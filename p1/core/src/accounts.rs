@@ -21,10 +21,17 @@ struct SignedIn {
     vault: Vault,
     menu: Option<String>,
     last: Instant,
+    member: Option<String>,
+}
+struct LockedAccount {
+    username: String,
+    root: PathBuf,
+    member: String,
 }
 pub struct Accounts {
     legacy: Vault,
     signed: Option<SignedIn>,
+    locked: Option<LockedAccount>,
 }
 fn valid_name(name: &str) -> bool {
     (1..=32).contains(&name.chars().count()) && !name.chars().any(char::is_control)
@@ -40,7 +47,9 @@ fn create_member(
     let key = format!("{}{}", id()?, id()?);
     let path = vault.path(&member, false)?;
     if let Some(src) = source {
-        copy_verified(src, &path, &key)?
+        copy_verified(src, &path, &key)?;
+        let restored = open(&path, &key, false, false)?;
+        alerts::disable_after_restore(&restored)?;
     } else {
         open(&path, &key, true, false)?;
     }
@@ -60,10 +69,42 @@ impl Accounts {
         Ok(Self {
             legacy: Vault::new(root)?,
             signed: None,
+            locked: None,
         })
     }
     pub fn logout(&mut self) {
-        self.signed = None
+        self.signed = None;
+        self.locked = None;
+    }
+    /// Keep the profile identity, not either unlocked database or its token.
+    pub fn lock_current(&mut self) {
+        if let Some(s) = self.signed.take() {
+            self.locked = s.member.map(|member| LockedAccount {
+                username: s.username,
+                root: s.vault.root.clone(),
+                member,
+            });
+        }
+    }
+    pub fn resume_locked(&mut self, pass: &str) -> Result<Session> {
+        let locked = self.locked.as_ref().ok_or("locked")?;
+        let db = encrypted_db(&locked.root.join("account.db"), pass, false, false)
+            .map_err(|_| "badLogin")?;
+        let key: String = db
+            .query_row("SELECT secret FROM members WHERE id=?", [&locked.member], |r| r.get(0))
+            .map_err(|_| "badLogin")?;
+        let mut vault = Vault::new(locked.root.clone())?;
+        let data = vault.unlock(Some(locked.member.clone()), &key)?;
+        self.signed = Some(SignedIn {
+            username: locked.username.clone(),
+            db,
+            vault,
+            menu: None,
+            last: Instant::now(),
+            member: Some(locked.member.clone()),
+        });
+        self.locked = None;
+        Ok(data)
     }
     fn signed(&mut self) -> Result<&mut SignedIn> {
         if self
@@ -71,7 +112,7 @@ impl Accounts {
             .as_ref()
             .is_some_and(|s| s.last.elapsed() > Duration::from_secs(900))
         {
-            self.logout()
+            self.lock_current()
         }
         self.signed.as_mut().ok_or("locked")
     }
@@ -151,6 +192,7 @@ impl Accounts {
             vault,
             menu: None,
             last: Instant::now(),
+            member: None,
         });
         self.family()
     }
@@ -195,12 +237,14 @@ impl Accounts {
             .map_err(|_| "locked")?;
         let data = s.vault.unlock(Some(member.into()), &key)?;
         s.menu = None;
+        s.member = Some(member.into());
         Ok(data)
     }
     pub fn leave(&mut self, token: &str) -> Result<Family> {
         let s = self.signed()?;
         s.vault.touch(token)?;
         s.vault.lock();
+        s.member = None;
         s.last = Instant::now();
         self.family()
     }
@@ -228,5 +272,35 @@ impl Accounts {
         let s = self.menu(token)?;
         create_member(&s.db, &s.vault, name, role, src.as_ref())?;
         self.family()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn locked_account_requires_password_and_issues_new_session() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("healthdesk-account-lock-{}", id()?));
+        let result = (|| {
+            let mut accounts = Accounts::new(root.clone())?;
+            let pass = "Synthetic-account-pass!";
+            let family = accounts.authenticate("Synthetic account", pass, true)?;
+            let profile = accounts.enter(&family.token, &family.members[0].id)?;
+            accounts.lock_current();
+            assert!(accounts.signed.is_none());
+            assert!(matches!(accounts.resume_locked(""), Err("badLogin")));
+            assert!(matches!(accounts.resume_locked("Wrong-synthetic-pass!"), Err("badLogin")));
+            assert!(matches!(accounts.touch(&profile.token), Err("locked")));
+            let resumed = accounts.resume_locked(pass)?;
+            assert_ne!(resumed.token, profile.token);
+            accounts.touch(&resumed.token)?;
+            assert!(accounts.touch(&profile.token).is_err());
+            accounts.lock_current();
+            accounts.logout();
+            assert!(matches!(accounts.resume_locked(pass), Err("locked")));
+            Ok(())
+        })();
+        let _ = fs::remove_dir_all(root);
+        result
     }
 }

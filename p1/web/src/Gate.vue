@@ -7,7 +7,7 @@ import TInput from 'tdesign-vue-next/es/input'
 import {brand,landscape} from './art'
 import type {Session,Family,Member} from './model'
 const props=defineProps<{family:Family|null}>()
-const emit=defineEmits<{authenticated:[family:Family],opened:[session:Session,member:Member],lock:[]}>()
+const emit=defineEmits<{authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'>(props.family?'family':'login')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
@@ -60,6 +60,9 @@ function refresh(){
   if(alive){emit('authenticated',f)}
  })
 }
+async function signOut(){
+ await run(async()=>{await invoke('logout');if(alive)emit('signedout')})
+}
 </script>
 <template>
 <main class="gate">
@@ -81,7 +84,7 @@ function refresh(){
     <small>{{t(mode==='register'?'signHint':'authHint')}}</small>
    </template>
    <template v-else-if="mode==='family'">
-    <div class="spread"><strong>{{family.username}}</strong><button type="button" class="link" @click="emit('lock')"><LogOut :size="16"/>{{t('signOut')}}</button></div>
+    <div class="spread"><strong>{{family.username}}</strong><button type="button" class="link" data-test="signout" @click="signOut"><LogOut :size="16"/>{{t('signOut')}}</button></div>
     <small>{{t('memberHint')}}</small>
     <div class="people">
      <button type="button" class="person" v-for="m in family.members" :key="m.id" @click="enter(m)" :disabled="busy">

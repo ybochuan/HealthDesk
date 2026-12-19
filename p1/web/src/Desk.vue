@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {provide,ref,reactive,computed,watch,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
+import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import {pending,type Report} from './reports'
@@ -15,14 +15,35 @@ import Drawer from 'tdesign-vue-next/es/drawer'
 import Dialog from 'tdesign-vue-next/es/dialog'
 import TInput from 'tdesign-vue-next/es/input'
 import {brand,landscape} from './art'
-import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind} from './model'
+import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,dark:boolean}>()
+const props=defineProps<{session:Session,member:Member,dark:boolean,pending?:PendingAlert[]}>()
 const theme=defineModel<string>('theme',{required:true})
-const emit=defineEmits<{lock:[],family:[]}>()
+const emit=defineEmits<{lock:[],family:[],ack:[key:string]}>()
 const {t,locale}=useI18n()
+const alertSettings=ref<AlertSettings|null>(null),alertSaving=ref(false),alertError=ref('')
+async function loadAlerts(){
+ try{alertSettings.value=await invoke<AlertSettings>('read_alerts',{token:props.session.token})}catch(e){alertError.value=typeof e==='string'?e:'storage'}
+}
+async function saveAlerts(patch:Partial<AlertSettings>){
+ if(!alertSettings.value||alertSaving.value)return
+ alertSaving.value=true;alertError.value=''
+ try{alertSettings.value=await invoke<AlertSettings>('save_alerts',{token:props.session.token,value:{...alertSettings.value,...patch}})}
+ catch(e){alertError.value=typeof e==='string'?e:'storage';if(e==='revisionConflict')void loadAlerts()}
+ finally{alertSaving.value=false}
+}
+function setAlert(field:'enabled'|'follow',e:Event){void saveAlerts({[field]:(e.target as HTMLInputElement).checked} as Partial<AlertSettings>)}
+function setClock(e:Event){const clock=(e.target as HTMLInputElement).value;if(/^\d{2}:\d{2}$/.test(clock))void saveAlerts({clock})}
+async function previewAlert(){
+ if(alertSaving.value)return
+ alertSaving.value=true;alertError.value=''
+ try{await invoke('preview_alert');toast.value=t('alertPreviewed');clearTimeout(timeout);timeout=window.setTimeout(()=>toast.value='',2200)}
+ catch(e){alertError.value=typeof e==='string'?e:'storage'}
+ finally{alertSaving.value=false}
+}
+function alertTime(at:number){return new Date(at).toLocaleString(locale.value==='zh'?'zh-CN':'en-US',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
 const regions=['head','chest','arm','finger','whole']
 const icons={bp:HeartPulse,pulse:Activity,weight:Scale,glucose:Droplet,temp:Thermometer}
 const tones={bp:'main',pulse:'blue',weight:'iris',glucose:'sea',temp:'main'}
@@ -235,6 +256,7 @@ function open(name:string){
  if(sheetSaving.value)return
  if(!panel.value)origin=document.activeElement as HTMLElement
  clearInput();error.value='';file.value=''
+ if(name==='settings'){alertError.value='';void loadAlerts()}
  if(name==='custom')selection.value=cards.value.slice()
  if(name==='edit')selection.value=mapped.value[region.value].slice()
  if(name==='quick'){
@@ -311,6 +333,7 @@ async function backup(){
 const folder=()=>invoke('backup_folder',{token:props.session.token}).catch(handleError)
 const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
 const summary=(r?:Entry)=>r?[r.date,r.time,r.context?t(r.context):'',r.source?.split(' · ')[0]||t('manual')].filter(Boolean).join(' · '):t('empty')
+onMounted(()=>{void loadAlerts()})
 onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
 </script>
 <template>
@@ -346,6 +369,11 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
  <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
+ <section v-if="props.pending?.length" class="card alert-inbox" data-test="pending-alerts" aria-live="polite">
+ <div class="spread"><h3>{{t('pendingAlerts')}}</h3><span class="count">{{t('pendingCount',{n:props.pending.length})}}</span></div>
+ <p class="small">{{t('pendingHint')}}</p>
+ <button v-for="p in props.pending" :key="p.key" class="pending-review" data-test="pending-alert" @click="emit('ack',p.key)"><span class="event-icon"><AlarmClock/></span><span class="event-name">{{t('alertFollow')}}</span><span class="count">{{alertTime(p.at)}}</span><span class="ack">{{t('pendingAck')}}</span><ChevronRight/></button>
+ </section>
 
  <template v-if="page==='overview'">
  <section :class="{'map-grid':view==='body'}">
@@ -427,6 +455,17 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
  <div class="row wrap"><button class="outline" @click="go('history')">{{t('history')}}</button><button v-if="page!=='reports'" class="outline" @click="go('reports')">{{t('reports')}}</button><button class="outline" data-test="calendar-menu" @click="go('calendar')">{{t('calendar')}}</button><button class="outline" @click="openSleep()" data-test="sleep-menu">{{t('sleep')}}</button><button class="outline" @click="openRoutine()" data-test="routine-menu">{{t('routine')}}</button><button class="outline" @click="openEpisode()" data-test="episode-menu">{{t('episode')}}</button><button class="outline" @click="openEncounter()" data-test="encounter-menu">{{t('encounter')}}</button><button class="outline" @click="openMedication()" data-test="medLog-menu">{{t('medLog')}}</button><button class="outline" @click="openActivity()" data-test="activity-menu">{{t('activity')}}</button><button class="outline" data-test="visit-menu" @click="go('visit')">{{t('visit')}}</button><button class="outline" @click="open('backup')">{{t('backup')}}</button><button class="primary" @click="close">{{t('close')}}</button></div>
  <small>{{t('local')}}</small>
+ <section v-if="alertSettings" class="alert-settings" data-test="alert-settings">
+ <h3>{{t('alertSettings')}}</h3>
+ <label class="row"><input type="checkbox" data-test="alert-enabled" :checked="alertSettings.enabled" :disabled="alertSaving" @change="setAlert('enabled',$event)"/>{{t('alertEnabled')}}</label>
+ <p class="small">{{t('alertLocked')}}</p>
+ <label class="row"><input type="checkbox" data-test="alert-follow" :checked="alertSettings.follow" :disabled="alertSaving" @change="setAlert('follow',$event)"/>{{t('alertFollow')}}</label>
+ <p class="small">{{t('alertDaily')}}</p>
+ <label class="row">{{t('time')}}<input type="time" data-test="alert-clock" :value="alertSettings.clock" :disabled="alertSaving" @change="setClock($event)"/></label>
+ <p class="small">{{t('alertWindow')}}</p>
+ <button class="outline" data-test="alert-preview" :disabled="alertSaving" @click="previewAlert">{{t('alertPreview')}}</button>
+ <p v-if="alertError" role="alert">{{t(alertError)}}</p>
+ </section>
  </template>
  <template v-else-if="panel==='edit'||panel==='custom'">
  <small v-if="panel==='custom'">{{t('choose')}}</small>
@@ -457,3 +496,10 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
 </Dialog>
 <div id="notice" role="status" v-if="toast"><Check/>{{toast}}</div>
 </template>
+<style scoped>
+.alert-inbox{padding:12px 20px;margin-bottom:14px}
+.alert-inbox .small,.alert-settings .small{color:var(--muted)}
+.alert-inbox .pending-review{margin-top:4px}
+.alert-settings{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--edge);padding-top:12px}
+.alert-settings .row{gap:8px}
+</style>

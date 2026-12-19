@@ -9,9 +9,9 @@ windows-sys={version="=0.61.2",features=["Win32_UI_Shell","Win32_UI_WindowsAndMe
 sha2="0.11"
 base64="0.21"
 rusqlite={version="0.37",features=["bundled-sqlcipher-vendored-openssl"]}
-chrono={version="0.4",default-features=false,features=["std"]}
+chrono={version="0.4",default-features=false,features=["std","clock"]}
 serde_json="1"
-tauri={version="2",features=["custom-protocol"]}
+tauri={version="2",features=["custom-protocol","tray-icon"]}
 serde={version="1",features=["derive"]}
 getrandom="0.3"
 rapidocr-core={version="0.3.1",default-features=false,features=["download-binaries"]}

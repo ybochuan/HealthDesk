@@ -2,7 +2,7 @@
 use chrono::NaiveDate;
 mod accounts;
 mod alerts;
-pub use alerts::Alerts;
+pub use alerts::{Alerts,ReminderOccurrence,in_delivery_window};
 mod daily;
 mod export;
 mod follow;
@@ -520,7 +520,10 @@ impl Vault {
         }
         let source = open(&self.path(name, true)?, pass, false, true)?;
         let target = id()?;
-        copy_verified(&source, &self.path(&target, false)?, new_pass)?;
+        let path = self.path(&target, false)?;
+        copy_verified(&source, &path, new_pass)?;
+        let restored = open(&path, new_pass, false, false)?;
+        alerts::disable_after_restore(&restored)?;
         Ok(target)
     }
 }

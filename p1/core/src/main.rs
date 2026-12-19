@@ -11,7 +11,7 @@ use healthdesk::{MedicationChange, MedicationEvent};
 use healthdesk::{RoutineChange, RoutineEvent};
 use healthdesk::{SleepChange, SleepEvent};
 use std::sync::{Arc, Mutex};
-use tauri::Manager;
+use tauri::{Manager};
 #[tauri::command]
 async fn import_pdf(
     state: State<'_>,
@@ -86,7 +86,10 @@ async fn ocr_page(
 }
 #[tauri::command]
 async fn follow_up(state: State<'_>, token: String, edit: Follow) -> Result<Vec<FollowEvent>> {
-    vault(&state)?.current()?.follow_up(&token, edit)
+    let mut accounts=vault(&state)?;
+    let events=accounts.current()?.follow_up(&token,edit)?;
+    sync_reminders(&mut accounts,&token)?;
+    Ok(events)
 }
 #[tauri::command]
 async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> Result<()> {
@@ -95,6 +98,13 @@ async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> Resu
 type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 fn vault<'a>(state: &'a State<'_>) -> Result<std::sync::MutexGuard<'a, Accounts>> {
     state.lock().map_err(|_| "storage")
+}
+fn sync_reminders(accounts: &mut Accounts, token: &str) -> Result<()> {
+    let (settings, occurrences) = {
+        let vault = accounts.current()?;
+        (vault.read_alerts(token)?, vault.reminder_occurrences(token)?)
+    };
+    desktop_alert::arm(&settings, &occurrences)
 }
 
 #[tauri::command]
@@ -105,19 +115,21 @@ async fn authenticate(
     register: bool,
 ) -> Result<Family> {
     let mut accounts=vault(&state)?;
-    let result=accounts.authenticate(&username,&pass,register);
-    if result.is_ok(){desktop_alert::clear(false);}
-    result
+    // A new login always revokes the old anonymous queue, even if it fails.
+    desktop_alert::invalidate();
+    accounts.authenticate(&username,&pass,register)
 }
 #[tauri::command]
 async fn enter(state: State<'_>, token: String, member: String) -> Result<Session> {
     let mut accounts=vault(&state)?;
+    desktop_alert::invalidate();
     let session=accounts.enter(&token,&member)?;
-    desktop_alert::clear(false);Ok(session)
+    sync_reminders(&mut accounts,&session.token)?;
+    Ok(session)
 }
 #[tauri::command]
 fn leave(state: State<'_>, token: String) -> Result<Family> {
-    let mut accounts=vault(&state)?;let family=accounts.leave(&token)?;desktop_alert::clear(false);Ok(family)
+    let mut accounts=vault(&state)?;desktop_alert::invalidate();let family=accounts.leave(&token)?;Ok(family)
 }
 #[tauri::command]
 fn refresh_family(state: State<'_>, token: String) -> Result<Family> {
@@ -136,7 +148,22 @@ async fn add_member(
 }
 #[tauri::command]
 fn lock(state: State<'_>) -> Result<()> {
-    let mut accounts=vault(&state)?;accounts.logout();desktop_alert::clear(true);
+    let mut accounts=vault(&state)?;accounts.lock_current();
+    Ok(())
+}
+#[tauri::command]
+async fn resume_locked(state: State<'_>, pass: String) -> Result<Session> {
+    let mut accounts=vault(&state)?;
+    let session=accounts.resume_locked(&pass)?;
+    // A scheduler error cannot put the authenticated UI back behind an unusable lock screen.
+    let _ = sync_reminders(&mut accounts,&session.token);
+    Ok(session)
+}
+#[tauri::command]
+fn logout(state: State<'_>) -> Result<()> {
+    let mut accounts=vault(&state)?;
+    desktop_alert::invalidate();
+    accounts.logout();
     Ok(())
 }
 #[tauri::command]
@@ -251,23 +278,69 @@ fn read_alerts(state:State<'_>,token:String)->Result<healthdesk::Alerts>{
 fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<healthdesk::Alerts>{
  let mut accounts=vault(&state)?;
  let result=accounts.current()?.save_alerts(&token,value)?;
- desktop_alert::clear(false);
+ sync_reminders(&mut accounts,&token)?;
  Ok(result)
 }
 #[tauri::command]
-fn arm_alerts(state:State<'_>,token:String,version:u32,times:Vec<i64>,english:bool)->Result<()>{
+fn arm_alerts(state:State<'_>,token:String,version:u32)->Result<()>{
  let mut accounts=vault(&state)?;
- let settings=accounts.current()?.read_alerts(&token)?;
+ let (settings,occurrences)={let vault=accounts.current()?;(vault.read_alerts(&token)?,vault.reminder_occurrences(&token)?)};
  if settings.version!=version{return Err("revisionConflict");}
- desktop_alert::arm(&settings,times,english)
+ desktop_alert::arm(&settings,&occurrences)
 }
+#[tauri::command]
+fn pending_alerts()->Vec<desktop_alert::PendingReminder>{desktop_alert::pending()}
+#[tauri::command]
+fn acknowledge_alert(key:String)->bool{desktop_alert::acknowledge(&key);true}
+#[tauri::command]
+fn alert_language(english:bool){desktop_alert::set_language(english);}
+#[tauri::command]
+fn preview_alert()->Result<()>{desktop_alert::preview()}
+#[tauri::command]
+async fn sync_alerts(state:State<'_>,token:String)->Result<()>{
+    let mut accounts=vault(&state)?;
+    sync_reminders(&mut accounts,&token)
+}
+#[tauri::command]
+async fn retime_alerts(state:State<'_>,token:String)->Result<()>{
+    let mut accounts=vault(&state)?;
+    let (settings,occurrences)={let vault=accounts.current()?;(vault.read_alerts(&token)?,vault.reminder_occurrences(&token)?)};
+    desktop_alert::retime(&settings,&occurrences)
+}
+#[tauri::command]
+fn suspend_alerts(){desktop_alert::invalidate();}
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
-            desktop_alert::install(app.get_webview_window("main").ok_or("window")?,test_id.is_some());
+            let window=app.get_webview_window("main").ok_or("window")?;
+            desktop_alert::install(window.clone(),test_id.is_some());
+            let show=tauri::menu::MenuItem::with_id(app,"tray-show","打开 HealthDesk",true,None::<&str>)?;
+            let quit=tauri::menu::MenuItem::with_id(app,"tray-quit","退出 HealthDesk",true,None::<&str>)?;
+            let menu=tauri::menu::Menu::with_items(app,&[&show,&quit])?;
+            tauri::tray::TrayIconBuilder::with_id("healthdesk")
+                .icon(app.default_window_icon().cloned().ok_or("icon")?)
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app,event| match event.id().as_ref(){
+                    "tray-show"=>{if let Some(w)=app.get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}}
+                    "tray-quit"=>{desktop_alert::invalidate();app.exit(0);}
+                    _=>{}
+                })
+                .on_tray_icon_event(|tray,event|{
+                    if let tauri::tray::TrayIconEvent::Click{button:tauri::tray::MouseButton::Left,button_state:tauri::tray::MouseButtonState::Up,..}=event{
+                        if let Some(w)=tray.app_handle().get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}
+                    }
+                })
+                .build(app)?;
+            let hide_window=window.clone();
+            window.on_window_event(move |event|{
+                if let tauri::WindowEvent::CloseRequested{api,..}=event{
+                    if desktop_alert::is_enabled(){api.prevent_close();let _=hide_window.hide();}
+                }
+            });
             let root = if let Some(id) = test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else {
@@ -281,7 +354,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            read_alerts,save_alerts,arm_alerts,
+            read_alerts,save_alerts,arm_alerts,pending_alerts,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
+            resume_locked,logout,
             authenticate,
             enter,
             leave,

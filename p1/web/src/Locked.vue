@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import {ref,onBeforeUnmount} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {invoke} from '@tauri-apps/api/core'
+import {LockKeyhole,ArrowRight,LogOut} from 'lucide-vue-next'
+import {Input as TInput} from 'tdesign-vue-next'
+import {brand,landscape} from './art'
+import type {Session} from './model'
+defineProps<{alerting?:boolean}>()
+const emit=defineEmits<{unlocked:[session:Session],exit:[]}>()
+const {t,locale}=useI18n()
+const busy=ref(false),error=ref(''),password=ref(''),passwordField=ref<HTMLElement|null>(null)
+const focusPassword=()=>passwordField.value?.querySelector('input')?.focus()
+const onAlertOpen=()=>focusPassword()
+window.addEventListener('hd-alert-open',onAlertOpen)
+let alive=true
+onBeforeUnmount(()=>{alive=false;password.value='';window.removeEventListener('hd-alert-open',onAlertOpen)})
+async function resume(){
+ if(busy.value||!password.value)return
+ busy.value=true;error.value=''
+ const pass=password.value;password.value=''
+ try{const session=await invoke<Session>('resume_locked',{pass});if(alive)emit('unlocked',session)}
+ catch(e){if(alive)error.value=typeof e==='string'?e:'storage'}
+ finally{busy.value=false;if(alive)focusPassword()}
+}
+async function logout(){
+ if(busy.value)return
+ busy.value=true;error.value=''
+ try{await invoke('logout');if(alive)emit('exit')}
+ catch(e){if(alive)error.value=typeof e==='string'?e:'storage'}
+ finally{busy.value=false}
+}
+</script>
+<template>
+<main class="gate" data-test="locked"><section class="entry card">
+ <div class="welcome"><div class="brand"><span v-html="brand"/>HealthDesk</div>
+ <div class="identity"><LockKeyhole :size="16"/>{{t('offline')}}</div>
+ <div class="tagline"><h2>{{t('lockedTitle')}}</h2><p>{{t('lockedHint')}}</p></div>
+ <div v-html="landscape(true)" class="hills"/></div>
+ <form class="stack" @submit.prevent="resume" autocomplete="off">
+  <div class="spread"><h1>{{t('lockedTitle')}}</h1><button type="button" class="link" @click="locale=locale==='en'?'zh':'en'">{{locale==='zh'?'English':'中文'}}</button></div>
+  <label ref="passwordField" class="field" data-test="locked-password">{{t('accountPass')}}<TInput v-model="password" size="large" type="password" autocomplete="current-password" :maxlength="512"/></label>
+  <p v-if="alerting" role="status">{{t('lockedAlert')}}</p>
+  <p v-if="error" role="alert">{{t(error)}}</p>
+  <button class="primary" data-test="resume-locked" type="submit" :disabled="busy||!password">{{t(busy?'waiting':'unlock')}}<ArrowRight :size="17"/></button>
+  <button class="link" data-test="locked-logout" type="button" :disabled="busy" @click="logout"><LogOut :size="16"/>{{t('signOut')}}</button>
+ </form>
+</section></main>
+</template>
+<style scoped>
+.tagline{margin-top:44px}.tagline h2{font-size:23px;line-height:1.45;letter-spacing:-.5px}.tagline p{color:var(--muted);line-height:1.65;margin-top:10px}
+.welcome .hills{min-height:155px}.welcome .hills :deep(svg){height:100%;width:100%}
+@media(max-height:600px){.gate{padding:8px}.entry form{gap:9px;padding:16px 24px}.entry form h1{font-size:21px}.tagline{margin-top:22px}.welcome .hills{min-height:110px}}
+@media(max-width:719px){.tagline{display:none}}
+</style>
