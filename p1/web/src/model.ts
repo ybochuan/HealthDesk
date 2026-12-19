@@ -16,8 +16,9 @@ export function dailyState(originals:Entry[],changes:DailyChange[]){
 }
 export type Member={id:string,name:string,role:string}
 export type Family={token:string,username:string,members:Member[],backups:string[],legacy:{profiles:string[],backups:string[]}}
-export type AlertSettings={version:number,enabled:boolean,desktop:boolean,locked:boolean,follow:boolean,medication:boolean,routine:boolean,preview:boolean,clock:string,rules:unknown[],marks:Record<string,unknown>}
-export type PendingAlert={key:string,at:number,kind:string}
+export type DoseRule={id:string,name:string,time:string,start:string,end:string,enabled:boolean}
+export type AlertSettings={inAppOnly:boolean,version:number,enabled:boolean,desktop:boolean,locked:boolean,follow:boolean,medication:boolean,routine:boolean,routineMode:'both'|'bed'|'wake',preview:boolean,clock:string,rules:DoseRule[],marks:Record<string,unknown>}
+export type PendingAlert={until?:number|null,key:string,at:number,kind:string}
 export const localDate=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 export const contexts=(kind:Kind)=>kind==='bp'?['unknown','left','right']:kind==='glucose'?['fasting','after','unknown']:['']
 export const validNumber=(x:string)=>/^\d{1,6}(\.\d{1,4})?$/.test(x)

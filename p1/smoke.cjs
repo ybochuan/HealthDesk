@@ -839,6 +839,422 @@ async function run(){
  console.log('PASS: register > self > native save > body map > reports > add child > isolation > switch > backup > lock > restart > login > restore as new member > compact layout')
 }
 
+async function routineAlertFlow(){
+ await launch()
+ await signIn(true)
+ await chooseMember()
+ const settings=()=>page.locator('aside .setting').last().click()
+ const close=async()=>{
+  await page.locator('.t-dialog:visible .primary').last().click()
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+ }
+ const set=async id=>{
+  await page.check('[data-test=alert-'+id+']')
+  await page.waitForSelector('[data-test=alert-enabled]:enabled')
+  await delay(200)
+ }
+ await settings()
+ await page.waitForSelector('[data-test=alert-routine]')
+ assert.equal(await page.isChecked('[data-test=alert-routine]'),false)
+ await set('enabled')
+ await set('routine')
+ await page.waitForSelector('[data-test=routine-no-plan]')
+ assert(await page.isChecked('[data-test=alert-routine-both]'))
+ await set('routine-bed')
+ await close()
+ await page.emulateMedia({reducedMotion:'reduce'})
+ for(const lang of ['zh','en'])for(const theme of ['light','dark']){
+  await page.setViewportSize({width:1440,height:900})
+  await settings()
+  assert(await page.isChecked('[data-test=alert-routine-bed]'))
+  const options=page.locator('.t-dialog:visible select')
+  await options.nth(0).selectOption(lang)
+  await options.nth(1).selectOption(theme)
+  await page.waitForSelector('html[lang^='+lang+'][theme-mode='+theme+']')
+  for(const [width,height] of [[853,480],[1440,900]]){
+   await page.setViewportSize({width,height})
+   await page.locator('[data-test=alert-routine-bed]').scrollIntoViewIfNeeded()
+   await shot(['routine-alert',width,lang,theme].join('-'))
+   assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.alert-settings [role=radiogroup] label')).every(e=>e.offsetHeight<=36)))
+   assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.t-dialog__body,.alert-settings,[role=radiogroup]')).every(e=>e.scrollWidth<=e.clientWidth+1)))
+  }
+  await close()
+ }
+ await settings()
+ await set('routine-both')
+ await close()
+ await click('[data-test=routine]')
+ const start=Date.now()+90000
+ const clock=n=>{const d=new Date(start+n*60000);return [d.getHours(),d.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')}
+ const plan=async bed=>{
+  await click('[data-test=routine-edit]')
+  await page.check('[data-test=weekend]')
+  for(const group of ['weekday','weekend']){
+   await fill('[data-test='+group+'-bed]',bed)
+   await fill('[data-test='+group+'-wake]',clock(1))
+  }
+  await click('[data-test=routine-save]')
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+ }
+ await plan(clock(0))
+ await page.waitForSelector('[data-test=next-reminder][data-kind=bed]')
+ await page.waitForSelector('[data-test=next-reminder][data-kind=wake]')
+ await shot('agenda-routine')
+ await page.waitForSelector('[data-test=pending-alert][data-kind=bed]',{timeout:105000})
+ await click('[data-test=alert-source][data-kind=bed]')
+ await page.waitForSelector('[data-test=routine-located]')
+ assert.match(await page.locator('[data-test=routine-located]').innerText(),/Bedtime/)
+ await shot('links-bed')
+ await click('[data-test=center-toggle]')
+ await click('[data-test=snooze-open]')
+ assert.equal(await page.locator('[data-test=snooze-30]').count(),0)
+ await click('[data-test=snooze-5]')
+ await page.waitForSelector('[data-test=snoozed-alert][data-kind=bed]')
+ await plan(clock(3))
+ await page.waitForSelector('[data-test=snoozed-alert]',{state:'hidden'})
+ console.log('PASS: changing bedtime cancels the snoozed occurrence')
+ await page.waitForSelector('[data-test=pending-alert][data-kind=wake]',{timeout:75000})
+ await click('[data-test=snooze-open]')
+ await click('[data-test=snooze-5]')
+ await page.waitForSelector('[data-test=snoozed-alert][data-kind=wake]')
+ await click('[data-test=alert-source][data-kind=wake]')
+ await page.waitForSelector('[data-test=routine-located]')
+ assert.match(await page.locator('[data-test=routine-located]').innerText(),/Wake-up/)
+ await click('[data-test=center-toggle]')
+ await page.waitForSelector('[data-test=snoozed-alert][data-kind=wake]')
+ await settings()
+ await set('routine-bed')
+ await page.waitForSelector('[data-test=snoozed-alert]',{state:'hidden'})
+ await page.uncheck('[data-test=alert-routine]')
+ await page.waitForSelector('[data-test=alert-routine-bed]',{state:'hidden'})
+ await close()
+ await page.waitForSelector('[data-state=rtMissing]')
+ assert.equal(await page.locator('[data-test=routine-actual]').count(),0)
+ assert.deepEqual(errors,[])
+ console.log('PASS: routine defaults, eight layouts, bedtime and wake-up, snooze, mode cancellation and no sleep entry')
+}
+
+async function doseFlow(){
+ await launch()
+ await signIn(true)
+ await chooseMember()
+ if(mode==='calendar-agenda')await add()
+ const settings=()=>page.locator('aside .setting').last().click()
+ const close=()=>page.locator('.t-dialog:visible .primary').last().click()
+ const pending=()=>page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('pending_alerts'))
+ await click('[data-test=new-plan]')
+ await fill('[data-test=plan-reason] input','Synthetic follow')
+ await click('[data-test=plan-save]')
+ await page.waitForSelector('[data-test=reminder]')
+ await settings()
+ await page.waitForSelector('[data-test=alert-medication]')
+ for(const id of ['enabled','follow','medication'])assert.equal(await page.isChecked('[data-test=alert-'+id+']'),false)
+ const clock=mode==='calendar-agenda'?'23:55':await page.evaluate(()=>{const d=new Date(Date.now()+95000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})
+ const saved=async()=>{await page.waitForSelector('[data-test=alert-enabled]:enabled');await delay(200)}
+ await fill('[data-test=alert-clock]',clock)
+ await page.locator('[data-test=alert-clock]').dispatchEvent('change')
+ await saved()
+ for(const id of ['enabled','follow','medication']){
+  await page.check('[data-test=alert-'+id+']')
+  await saved()
+ }
+ for(const name of ['Synthetic A','Synthetic B','Remove me']){
+  await click('[data-test=dose-add]')
+  await fill('[data-test=dose-name]',name)
+  await fill('[data-test=dose-time]',clock)
+  await click('[data-test=dose-save]')
+  await page.waitForSelector('[data-test=dose-name]',{state:'hidden'})
+ }
+ await page.locator('[data-test=dose-remove]').last().click()
+ await click('[data-test=dose-confirm]')
+ await saved()
+ assert.equal(await page.locator('[data-test=dose-rule]').count(),2)
+ await click('[data-test=dose-toggle]')
+ await saved()
+ assert.equal(await page.locator('[data-test=dose-toggle]').first().isChecked(),false)
+ await click('[data-test=dose-edit]')
+ await fill('[data-test=dose-name]','Synthetic edited')
+ await click('[data-test=dose-save]')
+ await page.waitForSelector('[data-test=dose-name]',{state:'hidden'})
+ await click('[data-test=dose-toggle]')
+ await saved()
+ if(mode==='calendar-agenda'){
+  await page.check('[data-test=alert-routine]')
+  await saved()
+  await close()
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  await click('[data-test=routine]')
+  await click('[data-test=routine-edit]')
+  await page.check('[data-test=weekend]')
+  for(const group of ['weekday','weekend']){
+   await fill('[data-test='+group+'-bed]','23:35')
+   await fill('[data-test='+group+'-wake]','07:00')
+  }
+  await click('[data-test=routine-save]')
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  await click('[data-test=calendar]')
+  await page.waitForSelector('.cal-event[data-scheduled=follow]')
+  assert.equal(await page.locator('.cal-event[data-kind=plan]').count(),1)
+  assert.equal(await page.locator('.cal-event[data-scheduled=medication]').count(),2)
+  assert.equal(await page.locator('.cal-event[data-kind=daily]:not(.planned)').count(),1)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
+   await page.setViewportSize({width:1440,height:900})
+   await settings()
+   const options=page.locator('.t-dialog:visible select')
+   await options.nth(0).selectOption(lang)
+   await options.nth(1).selectOption(theme)
+   await page.waitForSelector('html[lang^='+lang+'][theme-mode='+theme+']')
+   await close()
+   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+   for(const [width,height] of [[853,480],[1440,900]]){
+    await page.setViewportSize({width,height})
+    for(const view of ['day','week','month']){
+     await click('[data-test=cal-'+view+']')
+     await page.waitForSelector('.calendar-page.'+view)
+     assert(await page.evaluate(()=>Array.from(document.querySelectorAll('main,.calendar-page,.cal-event,.board,.grid button')).every(e=>e.scrollWidth<=e.clientWidth+1)))
+     assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.cal-event[data-scheduled] time')).every(e=>e.getClientRects().length===1)))
+    }
+    await shot(['calendar-agenda',width,lang,theme].join('-'))
+   }
+  }
+  await click('[data-test=cal-day]')
+  await page.selectOption('[data-test=cal-source]','reminder')
+  assert.equal(await page.locator('.cal-event:not([data-scheduled])').count(),0)
+  await page.selectOption('[data-test=cal-kind]','medication')
+  await click('[data-test=cal-next]')
+  await page.locator('.cal-event').filter({hasText:'Synthetic B'}).click()
+  await page.waitForSelector('.rule.located')
+  assert.match(await page.locator('.rule.located').innerText(),/Synthetic B/)
+  await close()
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  await page.selectOption('[data-test=cal-kind]','routine')
+  await click('.cal-event[data-scheduled=bed]')
+  await page.waitForSelector('[data-test=routine-located]')
+  await click('[data-test=calendar]')
+  await page.waitForSelector('.cal-event[data-scheduled=bed]')
+  assert.equal(await page.inputValue('[data-test=cal-source]'),'reminder')
+  await page.selectOption('[data-test=cal-kind]','plans')
+  await click('[data-test=cal-prev]')
+  await click('.cal-event[data-scheduled=follow]')
+  await page.waitForSelector('[data-test=plan-postpone]')
+  assert.match(await page.locator('.t-drawer:visible').innerText(),/Synthetic follow/)
+  assert.deepEqual(errors,[])
+  console.log('PASS: calendar planned and recorded groups, joined follow-up, tomorrow dose, bedtime link, filters and 24 layouts')
+  return
+ }
+ await close()
+ await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+ await click('.who button')
+ await page.waitForSelector('[data-test=locked]')
+ for(let i=0;i<110;i++){if((await pending()).length)break;await delay(1000)}
+ const batch=await pending()
+ assert.equal(batch.length,3)
+ assert.equal(batch.filter(p=>p.kind==='medication').length,2)
+ assert.equal(new Set(batch.map(p=>p.key)).size,3)
+ assert.doesNotMatch(JSON.stringify(batch),/Synthetic/)
+ if(mode==='center'){
+  const denied=await page.evaluate(async()=>{
+   try{await window.__TAURI_INTERNALS__.invoke('reminder_agenda',{token:'expired'});return false}
+   catch{return true}
+  })
+  assert(denied)
+ }
+ if(mode==='snooze'){
+  for(const command of ['snooze_alert','acknowledge_alert']){
+   const rejected=await page.evaluate(async({key,command})=>{
+    try{await window.__TAURI_INTERNALS__.invoke(command,{token:'expired',key,minutes:1});return false}
+    catch{return true}
+   },{key:batch[0].key,command})
+   assert.equal(rejected,true)
+  }
+  assert.deepEqual(await pending(),batch)
+ }
+ await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')))
+ await page.waitForSelector('[data-test=locked-password] input')
+ assert.doesNotMatch(await page.locator('body').innerText(),/Synthetic/)
+ await fill('[data-test=locked-password] input',pass)
+ await click('[data-test=resume-locked]')
+ await page.waitForFunction(()=>document.querySelector('[data-test=pending-alerts]')?.textContent.includes('Synthetic edited'))
+ assert.match(await page.locator('[data-test=pending-alerts]').innerText(),/Synthetic B/)
+ const defer=async(kind,n)=>{
+  const row=page.locator('.alert-entry').filter({has:page.locator('[data-test=pending-alert][data-kind='+kind+']')}).first()
+  await row.locator('[data-test=snooze-open]').click()
+  await row.locator('[data-test=snooze-'+n+']').click()
+  await page.waitForSelector('[data-test=snoozed-alert][data-kind='+kind+']')
+ }
+ if(mode==='center'){
+  await defer('follow',30)
+  await click('[data-test=period-today]')
+  await page.waitForSelector('[data-test=agenda-row][data-kind=follow]')
+  assert.equal(await page.locator('[data-test=agenda-row]').count(),1)
+  await click('[data-test=period-agendaTomorrow]')
+  assert.equal(await page.locator('[data-test=agenda-row]').count(),2)
+  await page.locator('[data-test=agenda-row]').filter({hasText:'Synthetic B'}).click()
+  await page.waitForSelector('.rule.located [data-test=next-reminder]')
+  assert.match(await page.locator('.rule.located').innerText(),/Synthetic B/)
+  await close()
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  await click('[data-test=period-agendaWeek]')
+  assert.equal(await page.locator('[data-test=agenda-day]').count(),7)
+  assert.equal(await page.locator('[data-test=agenda-row]').count(),13)
+  await click('[data-test=filter-follow]')
+  assert.equal(await page.locator('[data-test=agenda-row]').count(),1)
+  await click('[data-test=filter-allAlerts]')
+  await click('[data-test=period-agendaInbox]')
+  await click('[data-test=alert-source][data-kind=follow]')
+  await page.waitForSelector('[data-test=plan-postpone]')
+  await page.waitForSelector('[data-test=next-reminder][data-kind=follow]')
+  assert.match(await page.locator('.t-drawer:visible').innerText(),/Synthetic follow/)
+  await shot('links-follow')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('[data-test=plan-postpone]',{state:'hidden'})
+  await page.waitForFunction(()=>document.activeElement?.matches('[data-test=alert-source][data-kind=follow]'))
+  assert.equal((await pending()).filter(p=>p.until).length,1)
+  for(const name of ['Synthetic edited','Synthetic B']){
+   await page.locator('[data-test=alert-source][data-kind=medication]').filter({hasText:name}).click()
+   const rule=page.locator('[data-test=dose-rule].located')
+   await rule.waitFor()
+   assert((await rule.innerText()).includes(name))
+   await delay(500)
+   assert(await rule.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('.t-dialog__body').getBoundingClientRect();return r.top>=d.top-1&&r.bottom<=d.bottom+1}))
+   await shot('links-dose')
+   await close()
+   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  }
+  assert.equal((await pending()).length,3)
+  console.log('PASS: snoozed follow-up and both same-time dose rules open without acknowledgement')
+  await click('[data-test=filter-medication]')
+  await page.check('[data-test=select-visible]')
+  assert.equal(await page.locator('[data-test=select-alert]:checked').count(),2)
+  await click('[data-test=filter-routine]')
+  assert.equal(await page.locator('[data-test=pending-alert]').count(),0)
+  await click('[data-test=filter-allAlerts]')
+  assert.equal(await page.locator('[data-test=select-alert]:checked').count(),0)
+  await click('[data-test=center-settings]')
+  await page.check('[data-test=alert-private]')
+  await saved()
+  assert(await page.isDisabled('[data-test=alert-preview]'))
+  await close()
+  await click('.who button')
+  await page.waitForSelector('[data-test=locked]')
+  await delay(2300)
+  assert.deepEqual(await pending(),[])
+  assert.equal(await page.locator('[data-test=locked] [role=status]').count(),0)
+  await fill('[data-test=locked-password] input',pass)
+  await click('[data-test=resume-locked]')
+  await page.waitForSelector('[data-test=snoozed-alert]')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
+   await page.setViewportSize({width:1440,height:900})
+   await settings()
+   await page.waitForSelector('[data-test=alert-private]:checked')
+   const options=page.locator('.t-dialog:visible select')
+   await options.nth(0).selectOption(lang)
+   await options.nth(1).selectOption(theme)
+   await page.waitForSelector('html[lang^='+lang+'][theme-mode='+theme+']')
+   await close()
+   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+   for(const [width,height] of [[853,480],[1440,900]]){
+    await page.setViewportSize({width,height})
+    await click('[data-test=period-agendaWeek]')
+    await page.waitForSelector('[data-test=agenda-row]')
+    await shot(['agenda',width,lang,theme].join('-'))
+    assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.scheduled,.alert-inbox')).every(e=>e.scrollWidth<=e.clientWidth+1)))
+    await click('[data-test=period-agendaInbox]')
+    assert(await page.evaluate(()=>Array.from(document.querySelectorAll('main,header,.alert-inbox,.alert-entry')).every(e=>e.scrollWidth<=e.clientWidth+1)))
+   }
+  }
+  await click('[data-test=center-toggle]')
+  await page.waitForSelector('[data-test=pending-alerts]',{state:'hidden'})
+  await click('[data-test=center-toggle]')
+  await click('[data-test=filter-medication]')
+  await page.check('[data-test=select-visible]')
+  await click('[data-test=batch-ack]')
+  await page.waitForSelector('[data-test=pending-alert]',{state:'hidden'})
+  await click('[data-test=filter-allAlerts]')
+  await page.waitForSelector('[data-test=snoozed-alert][data-kind=follow]')
+  assert.equal(await page.locator('[data-test=pending-alert]').count(),0)
+  await click('[data-test=snoozed-alert]')
+  await page.waitForSelector('[data-test=snoozed-alert]',{state:'hidden'})
+  await click('[data-test=period-agendaWeek]')
+  await page.waitForFunction(()=>document.querySelectorAll('[data-test=agenda-row]').length===12)
+  await page.evaluate(()=>new Promise(resolve=>{
+   window.addEventListener('hd-agenda-refresh',()=>resolve(true),{once:true})
+   window.dispatchEvent(new Event('hd-clock-changed'))
+  }))
+  await settings()
+  await page.uncheck('[data-test=alert-medication]')
+  await saved()
+  await close()
+  await page.waitForSelector('[data-test=agenda-row]',{state:'hidden'})
+  console.log('PASS: agenda ranges, locked access, clock refresh, future source and cancellation')
+  assert.deepEqual(errors,[])
+  console.log('PASS: grouped inbox, scoped selection, privacy after lock, persisted settings, eight layouts and batch preserves snoozed follow-up')
+  return
+ }
+ if(mode==='snooze'){
+  await defer('medication',1)
+  const rows=await pending()
+  assert.equal(rows.filter(p=>p.until).length,1)
+  assert.equal(rows.filter(p=>!p.until).length,2)
+  assert.equal(rows.find(p=>p.until).kind,'medication')
+  await page.waitForSelector('[data-test=snoozed-alert]',{state:'hidden',timeout:72000})
+  assert.deepEqual(await pending(),batch)
+  console.log('PASS: one snoozed medication returned to the same mixed batch after one minute')
+ }
+ await click('[data-test=pending-alert][data-kind=medication]')
+ assert.equal((await pending()).length,2)
+ if(mode==='snooze'){
+  await defer('medication',5)
+  await click('[data-test=snooze-open]')
+ }
+ await page.emulateMedia({reducedMotion:'reduce'})
+ for(const lang of ['zh','en'])for(const theme of ['light','dark']){
+  await page.setViewportSize({width:1440,height:900})
+  await settings()
+  const options=page.locator('.t-dialog:visible select')
+  await options.nth(0).selectOption(lang)
+  await options.nth(1).selectOption(theme)
+  await page.waitForSelector('html[lang^='+lang+'][theme-mode='+theme+']')
+  for(const [width,height] of [[853,480],[1440,900]]){
+   await page.setViewportSize({width,height})
+   await page.locator('[data-test=dose-add]').scrollIntoViewIfNeeded()
+   if(mode==='dose')await shot(['dose',width,lang,theme].join('-'))
+   assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.alert-inbox .ack')).every(e=>e.scrollWidth<=e.clientWidth+1&&e.offsetHeight<36)))
+   assert(await page.evaluate(()=>{const e=document.querySelector('.t-dialog__body');return e.scrollWidth<=e.clientWidth+1}))
+  }
+  await close()
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  if(mode==='snooze'){
+   for(const [width,height] of [[853,480],[1440,900]]){
+    await page.setViewportSize({width,height})
+    await page.locator('.alert-inbox').scrollIntoViewIfNeeded()
+    await page.waitForSelector('[data-test=snooze-60]')
+    assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.alert-inbox,.alert-entry,.snooze-options')).every(e=>e.scrollWidth<=e.clientWidth+1)))
+    await shot(['snooze',width,lang,theme].join('-'))
+   }
+  }
+ }
+ if(mode==='snooze'){
+  await click('[data-test=snooze-30]')
+  await page.waitForSelector('[data-test=snoozed-alert][data-kind=follow]')
+  assert.equal((await pending()).filter(p=>p.until).length,2)
+ }
+ await settings()
+ await page.uncheck('[data-test=alert-medication]')
+ await saved()
+ assert.deepEqual((await pending()).map(p=>p.kind),['follow'])
+ await page.uncheck('[data-test=alert-enabled]')
+ await saved()
+ assert.deepEqual(await pending(),[])
+ await close()
+ await click('[data-test=medLog]')
+ await page.waitForSelector('[data-test=med-new]')
+ assert.equal(await page.locator('[data-test=item-medication]').count(),0)
+ assert.deepEqual(errors,[])
+ console.log('PASS: manual dose rules, mixed batch, private unlock, acknowledgement, category cancellation, eight layouts and no dose creation')
+}
 async function reminderFlow(){
  await launch()
  await signIn(true)
@@ -1805,7 +2221,7 @@ async function sleepFlow(){
 }
 
 const mode=process.env.HEALTHDESK_SMOKE_MODE
-const execute=mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:mode==='activity'?activityFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:mode==='activity'?activityFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  console.error(e.message,errors)
  if(page&&!page.isClosed()&&fs.existsSync(dir)){

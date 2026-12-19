@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NextReminder from './NextReminder.vue'
 import {computed,ref,watch,nextTick,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -8,7 +9,7 @@ import DatePicker from 'tdesign-vue-next/es/date-picker'
 import {schedule,type RoutineEvent,type Target,type Rule} from './routine'
 import type {SleepEvent} from './sleep'
 import {localDate} from './model'
-const props=defineProps<{events:RoutineEvent[],sleeps:SleepEvent[],date:string,member:string,token:string,refresh:()=>Promise<boolean>,fromCalendar:boolean}>()
+const props=defineProps<{alertKind?:string,events:RoutineEvent[],sleeps:SleepEvent[],date:string,member:string,token:string,refresh:()=>Promise<boolean>,fromCalendar:boolean}>()
 const emit=defineEmits<{effective:[string],update:[RoutineEvent[]],sleep:[string,string?],lock:[],calendar:[]}>()
 const {t,locale}=useI18n()
 const groups=['weekday','weekend'] as const
@@ -17,6 +18,14 @@ const cutoff=computed(()=>props.date>localDate(new Date())?localDate(new Date())
 const week=computed(()=>model.value.review(cutoff.value))
 const selected=ref(props.date)
 watch(()=>props.date,date=>selected.value=date)
+const focusPlan=ref<HTMLElement>()
+watch([()=>props.alertKind,()=>props.date],()=>{
+ if(!props.alertKind)return
+ nextTick(()=>{
+  focusPlan.value?.focus({preventScroll:true})
+  focusPlan.value?.scrollIntoView({block:'nearest'})
+ })
+},{immediate:true})
 const current=computed(()=>model.value.day(selected.value))
 const plan=computed(()=>model.value.day(props.date).plan)
 const dateText=(date:string,full=false)=>new Date(date+'T12:00Z').toLocaleDateString(locale.value,{month:'short',day:'numeric',year:full?'numeric':undefined,timeZone:'UTC'})
@@ -82,9 +91,10 @@ function pick(event:Event){
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small>
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
  <button ref="trigger" class="primary" data-test="routine-edit" @click="setup" :disabled="busy"><SlidersHorizontal/>{{t('rtEdit')}}</button></div></div>
- <div class="card stack">
+ <div ref="focusPlan" tabindex="-1" class="card stack" data-test="routine-plan">
  <div class="spread wrap"><h2 class="row"><AlarmClock :size="19"/>{{t('rtPlan')}}</h2><small v-if="plan">{{t('rtDate')}} · {{dateText(plan.date,true)}}</small></div>
- <div class="pair"><div v-for="key in groups" :key="key" class="target stack"><small>{{t(key)}}</small><strong>{{targetText(plan?.rule[key])}}</strong></div></div>
+ <div class="pair"><div v-for="key in groups" :key="key" class="target stack" :class="{located:alertKind&&selected===date&&key===current.group}"><small v-if="alertKind&&selected===date&&key===current.group" data-test="routine-located">{{t(alertKind==='bed'?'bedPending':'wakePending')}} · {{t('wakeDate')}} {{dateText(date,true)}}</small><small>{{t(key)}}</small><strong>{{targetText(plan?.rule[key])}}</strong></div></div>
+ <template v-if="plan"><NextReminder kind="bed" :source="plan.date"/><NextReminder kind="wake" :source="plan.date"/></template>
  <details v-if="model.plans.length"><summary>{{t('rtVersions')}} · {{model.plans.length}}</summary>
  <p class="small" v-for="(p,i) in [...model.plans].reverse()" :key="i">{{dateText(p.date,true)}} · {{t('weekday')}} {{targetText(p.rule.weekday)}} · {{t('weekend')}} {{targetText(p.rule.weekend)}}</p>
  </details>
@@ -133,6 +143,7 @@ function pick(event:Event){
 </section>
 </template>
 <style scoped>
+.target.located{outline:2px solid var(--main);outline-offset:1px}
 .card{padding:18px}
 .target{padding:12px 15px;gap:5px;background:color-mix(in srgb,var(--main) 6%,transparent);border-radius:12px}
 .target strong{font-size:17px;font-variant-numeric:tabular-nums}

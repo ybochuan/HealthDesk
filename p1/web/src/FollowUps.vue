@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import NextReminder from './NextReminder.vue'
 import EncounterLinks from './EncounterLinks.vue'
-import {computed,ref,onBeforeUnmount,nextTick} from 'vue'
+import {computed,ref,onBeforeUnmount,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {CalendarClock,ChevronRight,Plus} from 'lucide-vue-next'
@@ -51,6 +52,25 @@ const choices=computed(()=>{
  const start=find(source)
  return start?records.value.filter(r=>key(r.key)!==key(source)&&r.date>=start.date):[]
 })
+const closeButton=ref<HTMLButtonElement>()
+// The drawer body is mounted before its opening transition makes it focusable.
+function escapeDetail(e:KeyboardEvent){
+ if(e.key!=='Escape'||!visible.value||action.value||!chosen.value)return
+ e.preventDefault()
+ e.stopPropagation()
+ close()
+}
+watch(visible,(open,_,cleanup)=>{
+ if(!open)return
+ window.addEventListener('keydown',escapeDetail,true)
+ const timer=window.setTimeout(()=>{
+  if(chosen.value&&!action.value)closeButton.value?.focus({preventScroll:true})
+ },80)
+ cleanup(()=>{
+  clearTimeout(timer)
+  window.removeEventListener('keydown',escapeDetail,true)
+ })
+},{flush:'post'})
 function show(id='',mode:Action|''=''){
  if(busy.value)return
  if(!visible.value){origin=document.activeElement as HTMLElement;archive.value=false}
@@ -61,7 +81,8 @@ defineExpose({show,close})
 function close(){
  if(busy.value)return
  visible.value=false
- void nextTick(()=>origin?.focus({preventScroll:true}))
+ const trigger=origin
+ window.setTimeout(()=>{if(live&&!visible.value&&trigger?.isConnected)trigger.focus({preventScroll:true})},0)
 }
 function inspect(r?:RecordLink){
  if(!r||busy.value)return
@@ -105,16 +126,17 @@ async function commit(){
  <div class="spread wrap">
  <button v-if="plan||action" class="link" :disabled="busy" @click="show()">{{t('followAll')}}</button>
  <button v-else class="outline" @click="show('','create')">{{t('followNew')}}</button>
- <button class="link" :disabled="busy" @click="close">{{t('close')}}</button>
+ <button ref="closeButton" class="link" :disabled="busy" @click="close">{{t('close')}}</button>
  </div>
  <div v-if="error" class="attention" role="alert">{{t(error)}}</div>
  <template v-if="!plan&&!action">
  <div class="segment"><button :class="{on:!archive}" @click="archive=false">{{t('followOpen')}} · {{pending.length}}</button><button data-test="plan-history" :class="{on:archive}" @click="archive=true">{{t('followHistory')}} · {{history.length}}</button></div>
  <p v-if="!(archive?history:pending).length" class="small">{{t('followEmpty')}}</p>
- <button class="item-plan stack" data-test="plan-item" v-for="p in (archive?history:pending)" :key="p.id" @click="show(p.id)"><b>{{p.reason}}</b><span>{{fmt(p.due)}} · {{status(p)}}</span></button>
+ <button class="item-plan stack" data-test="plan-item" v-for="p in (archive?history:pending)" :key="p.id" @click="show(p.id)"><b>{{p.reason}}</b><span>{{fmt(p.due)}} · {{status(p)}}</span><NextReminder kind="follow" :source="p.id"/></button>
  </template>
  <template v-if="plan">
  <div class="stack item-plan">
+ <NextReminder kind="follow" :source="plan.id"/>
  <h3>{{plan.reason}}</h3><EncounterLinks :relation="'plan:'+plan.id" :disabled="busy||!!action"/><div>{{t('followDate')}} · {{fmt(plan.due)}} · {{status(plan)}}</div>
  <div v-for="field in (['source','result'] as const)" :key="field" v-show="field==='source'||plan.result">
  <small>{{t(field==='source'?'followSource':'followLinked')}}</small>

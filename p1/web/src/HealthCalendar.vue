@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight,Pill,ClipboardPlus,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon} from 'lucide-vue-next'
+import {Bell,ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight,Pill,ClipboardPlus,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon} from 'lucide-vue-next'
 import {localDate,kinds,units,type Entry} from './model'
-import {calendarIndex,dates,shift,type Category,type Mode,type Source,type Item,type CalendarData} from './calendar'
+import {deadline,reminderTitles,type AgendaRow} from './agenda'
+import {scheduledRow,isPlanned,calendarIndex,dates,shift,type Category,type Mode,type Source,type Item,type CalendarData} from './calendar'
 import {status} from './episode'
 import {duration} from './sleep'
-const props=defineProps<CalendarData&{date:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
-const emit=defineEmits<{select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
+const props=defineProps<CalendarData&{scheduleError?:boolean,date:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
+const emit=defineEmits<{locate:[row:AgendaRow],select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
 const {t,locale}=useI18n()
 const modes={month:'calMonth',week:'calWeek',day:'calDay'} as const
-const sources:Source[]=['all','manual','CSV','XLSX','PDF','plan']
+const sources:Source[]=['all','manual','CSV','XLSX','PDF','plan','reminder']
 const categories:Category[]=['all',...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction']
-const sourceName=(s:Source)=>s==='plan'?t('followTitle'):s==='manual'||s==='all'?t(s):s
-const categoryName=(s:Category)=>t(s==='labs'?'visitLabs':s==='plans'?'followTitle':s)
+const sourceName=(s:Source)=>s==='reminder'?t('calReminderSource'):s==='plan'?t('followTitle'):s==='manual'||s==='all'?t(s):s
+const categoryName=(s:Category)=>t(s==='labs'?'visitLabs':s==='plans'?'followTitle':s==='medication'?'calMedication':s)
 const mode=computed(()=>props.filters.mode)
 const index=computed(()=>calendarIndex(props,props.filters.category,props.filters.source,days.value,current.value))
 const days=computed(()=>dates(props.date,mode.value))
@@ -28,9 +29,11 @@ function fmt(day:string,options:Intl.DateTimeFormatOptions){
 const full=(day:string)=>fmt(day,{weekday:'short',year:'numeric',month:'short',day:'numeric'})
 const title=computed(()=>mode.value==='month'?fmt(props.date,{year:'numeric',month:'long'}):mode.value==='day'?full(props.date):full(days.value[0])+' – '+full(days.value[6]))
 const agenda=computed(()=>mode.value==='week'?days.value.filter(d=>index.value.has(d)||d===props.date):[props.date])
+const clock=(row:AgendaRow)=>new Date(deadline(row)).toLocaleTimeString(locale.value,{hour:'2-digit',minute:'2-digit'})
+const hasReminder=(d:string)=>index.value.get(d)?.some(item=>scheduledRow(item))
 const count=computed(()=>{
  const seen=new Set<string>()
- let total=0
+ let total=0,scheduled=0
  for(const d of days.value){
   if(mode.value==='month'&&d.slice(0,7)!==props.date.slice(0,7))continue
   for(const item of index.value.get(d)??[]){
@@ -38,14 +41,15 @@ const count=computed(()=>{
     if(seen.has(item.key))continue
     seen.add(item.key)
    }
+   if(scheduledRow(item))scheduled++
    total++
   }
  }
- return total
+ return {total,scheduled}
 })
-const types=['daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction'] as const
-const labels={daily:'calDaily',lab:'calLab',plan:'followTitle',medication:'medication',reaction:'reaction',encounter:'encounter',episode:'episode',routine:'routine',activity:'activity',sleep:'sleep'}
-const icons={daily:Clock3,lab:ClipboardList,plan:CalendarClock,medication:Pill,reaction:ClipboardPlus,encounter:Stethoscope,episode:ListTree,routine:AlarmClock,activity:Dumbbell,sleep:Moon}
+const types=['reminder','daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction'] as const
+const labels={reminder:'calScheduled',daily:'calDaily',lab:'calLab',plan:'followTitle',medication:'medication',reaction:'reaction',encounter:'encounter',episode:'episode',routine:'routine',activity:'activity',sleep:'sleep'}
+const icons={reminder:Bell,daily:Clock3,lab:ClipboardList,plan:CalendarClock,medication:Pill,reaction:ClipboardPlus,encounter:Stethoscope,episode:ListTree,routine:AlarmClock,activity:Dumbbell,sleep:Moon}
 const grid=ref<HTMLElement>(),agendaPanel=ref<HTMLElement>(),heading=ref<HTMLElement>()
 onMounted(()=>{
  const target=props.restoreFocus
@@ -64,7 +68,8 @@ function keyboard(e:KeyboardEvent){
 }
 function open(item:Item){
  emit('select',item.date)
- if(item.type==='daily')emit('daily',item.entry)
+ if(item.type==='reminder')emit('locate',item.reminder)
+ else if(item.type==='daily')emit('daily',item.entry)
  else if(item.type==='lab')emit('report',{id:item.id,index:item.index})
  else if(item.type==='sleep')emit('sleep',item.record.id)
  else if(item.type==='medication'||item.type==='reaction')emit('medication',item.record.id)
@@ -90,18 +95,20 @@ function state(item:Extract<Item,{type:'plan'}>){
  <button v-if="filters.category!=='all'||filters.source!=='all'" class="link" data-test="cal-clear" @click="emit('reset')">{{t('calReset')}}</button>
  </div>
  </div>
+ <small v-if="scheduleError" role="alert">{{t('agendaError')}}</small>
+ <small v-else-if="filters.source==='reminder'" class="small">{{t('calHorizon')}}</small>
  <div class="layout">
  <div class="card board">
  <div class="spread wrap">
  <div class="row"><button class="ico" :aria-label="t('calPrev')" data-test="cal-prev" @click="move(-1)"><ChevronLeft/></button><h2 aria-live="polite">{{title}}</h2><button class="ico" data-test="cal-next" :aria-label="t('calNext')" @click="move(1)"><ChevronRight/></button></div>
- <small>{{t('calCount',{n:count})}}</small>
+ <small>{{t('calCount',{n:count.total})}}<template v-if="count.scheduled"> · {{t('calScheduledCount',{n:count.scheduled})}}</template></small>
  </div>
  <template v-if="mode!=='day'">
  <div class="grid headings"><span v-for="d in days.slice(0,7)" :key="d">{{fmt(d,{weekday:'short'})}}</span></div>
  <div ref="grid" class="grid" @keydown="keyboard">
- <button v-for="d in days" :key="d" :data-date="d" :tabindex="d===date?0:-1" :aria-pressed="date===d" :aria-current="d===current?'date':undefined" :aria-label="full(d)+' · '+t('calCount',{n:index.get(d)?.length||0})" :class="{chosen:date===d,muted:mode==='month'&&d.slice(0,7)!==date.slice(0,7)}" @click="emit('select',d)">
+ <button v-for="d in days" :key="d" :data-date="d" :tabindex="d===date?0:-1" :aria-pressed="date===d" :aria-current="d===current?'date':undefined" :aria-label="full(d)+' · '+t('calCount',{n:index.get(d)?.length||0})+(hasReminder(d)?' · '+t('calScheduled'):'')" :class="{chosen:date===d,muted:mode==='month'&&d.slice(0,7)!==date.slice(0,7)}" @click="emit('select',d)">
  <div class="spread"><b>{{Number(d.slice(-2))}}</b><small v-if="index.has(d)">{{index.get(d)?.length}}</small></div>
- <div class="marks"><template v-for="kind in types" :key="kind"><i v-if="index.get(d)?.some(r=>r.type===kind)" :data-mark="kind"/></template></div>
+ <div class="marks"><template v-for="kind in types" :key="kind"><i v-if="kind==='reminder'?hasReminder(d):index.get(d)?.some(r=>r.type===kind)" :data-mark="kind"/></template></div>
  </button>
  </div>
  <div class="cal-key wrap"><span v-for="kind in types" :key="kind" class="row"><i :data-mark="kind"/>{{t(labels[kind])}}</span></div>
@@ -113,9 +120,12 @@ function state(item:Extract<Item,{type:'plan'}>){
  <section v-for="d in agenda" :key="d" class="day-list">
  <button v-if="mode==='week'" class="link" :class="{marked:d===date}" @click="emit('select',d)">{{full(d)}}</button>
  <p v-if="!index.has(d)" class="small">{{t('calEmpty')}}</p>
- <button v-for="item in index.get(d)" :key="item.key" class="cal-event" :data-kind="item.type" :data-report-id="item.type==='lab'?item.id:undefined" :data-report-row="item.type==='lab'?item.index:undefined" @click="open(item)">
+ <template v-for="(item,i) in index.get(d)" :key="item.key">
+ <h4 v-if="!i||isPlanned(item,current)!==isPlanned(index.get(d)![i-1],current)" class="section-name">{{t(isPlanned(item,current)?'calPlanned':'calRecords')}}</h4>
+ <button class="cal-event" :class="{planned:isPlanned(item,current)}" :data-scheduled="scheduledRow(item)?.kind" :data-kind="item.type" :data-report-id="item.type==='lab'?item.id:undefined" :data-report-row="item.type==='lab'?item.index:undefined" @click="open(item)">
  <span class="symbol" :data-mark="item.type"><component :is="icons[item.type]" :size="18"/></span>
- <span v-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>
+ <span v-if="item.type==='reminder'"><small><time>{{clock(item.reminder)}}</time> · {{t('calExpected')}}<template v-if="item.reminder.until"> · {{t('deferredAlerts')}}</template></small><b>{{t(reminderTitles[item.reminder.kind])}}</b>{{item.reminder.label}}<template v-if="item.reminder.kind==='bed'&&item.reminder.source!==d">{{t('wakeDate')}} · {{full(item.reminder.source)}}</template></span>
+ <span v-else-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>
  <span v-else-if="item.type==='lab'"><small>{{t('calSample')}} · {{item.name}}</small><b>{{item.row.metric}} {{item.row.context}}</b>{{item.row.value}} {{item.row.unit}}</span>
  <span v-else-if="item.type==='sleep'"><small>{{t('sleep')}} · {{t('manual')}}</small><b>{{t(item.record.row.kind==='night'?'sleepNight':'sleepNap')}}</b>{{duration(item.record.row)}} {{t('sleepMinutes')}}</span>
  <span v-else-if="item.type==='medication'||item.type==='reaction'"><small>{{t(item.type)}} · {{item.record.row.time}}</small><b>{{item.record.row.name}}</b>{{item.record.row.dose}}</span>
@@ -123,9 +133,10 @@ function state(item:Extract<Item,{type:'plan'}>){
  <span v-else-if="item.type==='episode'"><small>{{t('episode')}} · {{t(status(item.course.row,d))}}</small><b>{{item.course.row.name}}</b><span v-for="p in item.course.points.filter(p=>!p.voided&&p.row.date===d)" :key="p.id">{{p.row.time}} {{p.row.name}} · {{t('ep_'+p.row.level)}} </span></span>
  <span v-else-if="item.type==='routine'"><small>{{t('routine')}} · {{t(item.day.group)}}</small><b>{{item.day.target?.bed}} → {{item.day.target?.wake}}</b>{{t(item.date>current?'rtUpcoming':item.day.status)}}</span>
  <span v-else-if="item.type==='activity'"><small>{{t('activity')}} · {{t('manual')}}</small><b>{{t('sport_'+item.record.row.kind)}}</b>{{item.minutes}} {{t('sleepMinutes')}}</span>
- <span v-else-if="item.type==='plan'"><small>{{t('followDate')}} · {{state(item)}}</small><b>{{item.plan.reason}}</b></span>
+ <span v-else-if="item.type==='plan'"><small>{{t('followDate')}} · {{state(item)}}</small><b>{{item.plan.reason}}</b><small v-if="item.reminder"><time>{{clock(item.reminder)}}</time> · {{t('calExpected')}}<template v-if="item.reminder.until"> · {{t('deferredAlerts')}}</template></small></span>
  <ChevronRight :size="16"/>
  </button>
+ </template>
  </section>
  </div>
  </div>
@@ -166,6 +177,13 @@ i[data-mark=lab]{border-radius:2px}i[data-mark=plan]{border-radius:1px;transform
 .day-list{margin-top:12px}
 .day-list p{padding:20px 0}
 .cal-event{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:12px;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--rule);overflow-wrap:anywhere;border-radius:0}
+.cal-event time{white-space:nowrap;font-variant-numeric:tabular-nums}
+.section-name{font-size:13px;margin:14px 0 6px;color:var(--muted)}
+.cal-event.planned{border-top:1px dashed var(--edge);background:color-mix(in srgb,var(--blue) 5%,transparent);border-radius:8px;margin-bottom:4px;padding-inline:8px}
+.cal-event.planned:hover{background:var(--tint)}
+.cal-event.planned small,[data-mark=reminder]{color:var(--blue)}
+i[data-mark=reminder]{background:transparent;border:2px solid currentColor;transform:rotate(45deg);border-radius:1px}
+.marks{flex-wrap:wrap;height:auto;min-height:9px}
 .cal-event small,.cal-event b{display:block}
 .symbol{display:grid;place-items:center;background:var(--sub);border-radius:10px;height:36px}
 .cal-event>svg{color:var(--muted)}

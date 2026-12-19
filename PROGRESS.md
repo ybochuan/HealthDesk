@@ -1,6 +1,6 @@
 # HealthDesk 项目进度
 
-更新于 2026-12-20 · Windows x64 · P0 本机验证已收尾，P1 已接通日常记录修订与恢复、冲突自动刷新、离线 OCR、CSV / XLSX 批量导入、复查提醒、就诊摘要与范围导出，P2 已接通睡眠、运动、作息、病程、就诊、实际用药与不良反应、复查本地提醒
+更新于 2026-12-20 · Windows x64 · P0 本机验证已收尾，P1 已接通日常记录修订与恢复、冲突自动刷新、离线 OCR、CSV / XLSX 批量导入、复查提醒、就诊摘要与范围导出，P2 已接通睡眠、运动、作息、病程、就诊、实际用药与不良反应、复查、用药和作息本地提醒、稍后提醒及通知中心
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v1/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
@@ -23,6 +23,62 @@
 
 - 2026-12-18　基于合成数据完成设计审阅，三条原型链路通过浏览器测试。原生实现另验。
 - 2026-12-19　建立项目协作和进度文件。重新验证 P0，启动 P1 双总览与本地记录闭环。
+
+### P2 健康日历接入提醒日程 · 2026-12-20
+
+- 月、周、日视图共用通知中心的真实排程，按本地提示日及延后后的时间显示。复查按计划编号和日期合并，避免重复计数。用药提醒与实际用药记录分列，跨夜就寝标明醒来日期。预计提醒可定位规则或计划，不确认提醒，不新增健康记录。
+- 日历区分「计划与提醒」和「记录与历史」，以分组标题、浅底虚线和空心菱形标出预计事项。新增「已排程提醒」来源筛选，可叠加复查计划、用药或作息类别。日历使用全部有效队列，未将通知中心的七日筛选应用于整月。用药及作息仍最多预排 28 天。
+- 开发期自动检查使用合成数据。根目录 node --test p1/web/tests/calendar.test.mjs p1/web/tests/agenda.test.mjs p1/web/tests/routine.test.mjs p1/web/tests/medication.test.mjs 通过 17/17，包括复查合并、失效排程、同刻多条、延后排序、用药分流和跨夜定位。
+- p1/web 的 npm run build 及根目录 cargo build --locked --offline --manifest-path p1/core/Cargo.toml 通过，前端主包体积提示仍在。HEALTHDESK_SMOKE_MODE=calendar-agenda 运行 node p1/smoke.cjs p1/out/calendar-agenda/HealthDesk.exe 通过，模拟系统通知，验证三个来源跳转、日期与筛选保留、实际记录分组和复查去重。修复紧凑英文版时间换行后复测月周日 × 1440×900、853×480 × 浅深色 × 中英文共 24 种布局。截图见 p1/out/calendar-agenda-1440-zh-light.png、p1/out/calendar-agenda-853-en-dark.png。
+- 未打包、部署、推送或替换日用版。真实 Windows 通知、系统锁屏、休眠、时区切换及原生缩放人工验收仍暂缓。下一步建议在总览最近动态补充当日剩余提醒和日历入口。
+
+### P2 提醒日程预览 · 2026-12-20
+
+- 通知中心保留收件箱，新增今天、明天、未来七天三个范围。七天包含今天，按本地日历分组，支持复查、用药、作息筛选。预览读取本机当前有效的未来队列，按实际提示时间显示，延后项只显示一次。同刻不同事项分别保留，点开定位原计划，不标为已查看。
+- 复查列表与详情、用药规则、作息计划显示排程内下次预计提醒。作息按生效版本分开显示就寝和起床。计划页不受七天筛选限制，用药和作息仍使用滚动 28 日本地队列。关闭或未排程的项目不显示预计时间。解锁后在原生端批量核对来源，修改计划、延后、到点、跨日及系统重新排程后刷新。预览不写健康记录，不延长会话。
+- 自动检查通过。根目录 cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib alerts::tests（7/7）、--bin healthdesk desktop_alert::tests（11/11），node --test p1/web/tests/agenda.test.mjs（3/3），含延后排序、同刻、跨年、排程查询不消耗提醒和来源隔离。p1/web 的 npm run build 与根目录 cargo build --locked --offline --manifest-path p1/core/Cargo.toml 通过，前端仍有主包体积提示。
+- 独立合成档案的 HEALTHDESK_SMOKE_MODE=routine-alert 与 center 运行 node p1/smoke.cjs p1/out/agenda-preview/HealthDesk.exe 通过。验证就寝与起床的下次提醒、延后复查、同刻用药规则、七天共 13 条、按类筛选、点击明日提醒定位、减少动态模式下两种逻辑视口及中英文浅深色八种组合。截图见 p1/out/agenda-1440-zh-light.png、p1/out/agenda-853-en-dark.png、p1/out/agenda-routine.png。
+- 补充系统时间变化后的刷新后，HEALTHDESK_SMOKE_MODE=center 运行 node p1/smoke.cjs p1/out/agenda-ui/HealthDesk.exe 复测通过。锁定时失效令牌无法读取日程，取消延后复查后七天剩余 12 条，模拟系统时钟变化后收到排程刷新事件，关闭用药分类后预览清空。
+- 系统横幅为模拟发送，真实 Windows 横幅、锁屏、时区切换、休眠和原生缩放仍待人工验收。未打包、部署、推送或替换日用版。建议下一步将提醒日程接入健康日历，区分预计提醒与实际记录。
+
+### P2 从通知中心定位来源 · 2026-12-20
+
+- 在待查看和已延后两组中点击提醒主体或「查看来源」，与「知道了」「取消本次提醒」分开。复查打开对应计划详情，用药进入偏好设置并定位具体规则，作息打开对应醒来日并标明工作日或周末目标。作息定位日期独立于总览原日期。查看操作不改变确认、延后、服药或睡眠记录。
+- 原生端按当前会话与队列标识重新核对有效来源。仅在解锁后返回计划编号、用药规则编号或醒来日，系统通知和匿名队列不增加原始资料。已改期或失效的来源不回退到其他记录。
+- 根目录 cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib alerts::tests（7/7）及 --bin healthdesk desktop_alert::tests（10/10）通过。p1/web 运行 npm run build，根目录运行 cargo build --locked --offline --manifest-path p1/core/Cargo.toml 均通过，前端仍有主包体积提示。
+- 使用独立合成档案及模拟系统通知。HEALTHDESK_SMOKE_MODE=routine-alert 运行 node p1/smoke.cjs p1/out/links-preview/HealthDesk.exe，通过就寝、已延后起床的定位及无睡眠写入检查。复查抽屉曾出现 Esc 关闭后台通知中心的问题，改为详情优先响应 Esc 并恢复触发按钮焦点。HEALTHDESK_SMOKE_MODE=center 运行 node p1/smoke.cjs p1/out/links-key/HealthDesk.exe 复测通过，覆盖已延后复查、焦点返回、两条同刻用药规则分别滚动定位、查看不确认、隐私锁定与解锁、批量确认和减少动态模式下 1440×900、853×480 浅深色中英文八种组合。截图见 p1/out/links-follow.png、p1/out/links-dose.png、p1/out/links-bed.png、p1/out/links-853-en-dark.png。
+- 本轮未打包、部署、推送或替换日用版。真实 Windows 横幅、锁屏、休眠、时区变化和原生缩放继续待人工验收。建议下一步补充从复查计划、用药规则和作息计划查看下一次预计提醒时间。
+
+### P2 通知中心与通知隐私 · 2026-12-20
+
+- 顶栏铃铛显示待查看数量，可展开或收起通知中心。按全部、复查、用药、作息筛选，待查看与已延后分组，已延后按下次提示时间排序。切换分类清空选择。批量确认只提交勾选的待查看项，原生端校验成员会话和整批状态，重复、失效或已延后的标识会使整批失败。新到达的提醒不会被一并确认，不写健康记录。
+- 偏好设置新增按档案保存的「仅在应用内提醒」。默认沿用中性横幅。开启后不发送 Windows 横幅、禁用试发、档案锁定页不提示，解锁后可查看。通知列表仍仅保留在当前运行的队列中，切换档案或彻底退出会清空。
+- 开发期自动检查通过。根目录 cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib alerts::tests（6/6）、--bin healthdesk desktop_alert::tests（10/10），p1/web 的 npm run build 及根目录 cargo build --locked --offline --manifest-path p1/core/Cargo.toml 通过，前端主包仍有体积提示。
+- HEALTHDESK_SMOKE_MODE=center 运行 node p1/smoke.cjs p1/out/center-preview/HealthDesk.exe，首次连接测试窗口失败，新隔离合成档案重试通过。模拟系统通知，验证混合批次、分类切换、延后、隐私锁定与解锁、批量保留延后项、减少动态及 1440×900 和 853×480 浅深色中英文八种组合。截图见 p1/out/center-1440-zh-light.png、p1/out/center-853-en-dark.png。
+- 未替换日用版，未打包、部署或推送。真实 Windows 横幅、系统锁屏、休眠与原生缩放人工验收继续暂缓。下一步建议在解锁后从通知中心直接定位关联的复查计划、用药提醒规则或作息计划。
+
+### P2 作息提醒 · 2026-12-20
+
+- 偏好设置中新增默认关闭的作息提醒。开启总开关及作息分类后可选就寝和起床、仅就寝、仅起床。兼容旧版设置，按成员保存。沿用匿名系统通知、待查看和逐条稍后提醒，不创建睡眠记录。
+- 原生端根据已保存的作息计划生成今天起 28 个本地日的提醒。按醒来日匹配工作日或周末，跨夜就寝安排在前一天。同一生效日取最后保存的计划，暂停日跳过，选择实际睡眠来源不会改计划。保存计划或切换模式后重新排程，失效项连同延时一起撤销。解锁或解锁状态跨日时刷新，持续锁定不延长排程。通知窗口采用原定时间起 15 分钟且不跨本地日，与规律性分析的允许偏差独立。
+- 开发期自动检查通过。p1/web 运行 node --test tests/routine.test.mjs（4/4）、npm run build。根目录运行 cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib alerts::tests（6/6）及 --bin healthdesk desktop_alert::tests（8/8）、cargo build --locked --offline --manifest-path p1/core/Cargo.toml。前端主包体积提示仍在。
+- HEALTHDESK_SMOKE_MODE=routine-alert 运行 node p1/smoke.cjs p1/out/routine-alert-ui/HealthDesk.exe 通过。独立合成档案，模拟系统横幅，验证默认关闭、空计划提示、到点就寝及起床、两种延后、改计划和切换模式撤销延时、无睡眠写入。修正英文单选项断行后复跑，减少动态模式下 1440×900 和 853×480 逻辑视口浅深色中英文共八种组合通过。截图见 p1/out/routine-alert-1440-zh-light.png 和 p1/out/routine-alert-853-en-dark.png。
+- 真实 Windows 横幅、系统锁屏、休眠恢复、时区变化和原生缩放仍待人工验收。未打包、部署、推送或替换日用版。下一步建议整理通知中心，按类别区分待查看和已延后事项。
+
+### P2 逐条稍后提醒 · 2026-12-20
+
+- 解锁后在待查看项选择稍后提醒，可选 1、5、10、30、60 分钟中仍符合时限的选项。显示下次提示时间，可取消本次提醒。同批其他事项独立保留，不改复查日期、服药记录或库存。
+- 延时仅驻留本次运行的匿名队列，锁定同一档案后仍有效，退出程序、切换档案或关闭对应提醒即取消。按原定时间计算通知窗口，用药 15 分钟、复查 2 小时，均不跨本地日。唤醒时超窗仅回到待查看，不弹通知。时区或时钟突变时取消延时。软件时限不用于判断服药时间。
+- 自动检查通过。根目录 cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib alerts::tests（4/4）和 --bin healthdesk desktop_alert::tests（8/8），覆盖同批隔离、合并到点、重复请求、超时和跨日。p1/web 的 npm run build 及根目录 cargo build --locked --offline --manifest-path p1/core/Cargo.toml 通过，仍有前端主包体积提示。
+- HEALTHDESK_SMOKE_MODE=snooze 运行 node p1/smoke.cjs p1/out/snooze-preview/HealthDesk.exe。首轮发现解锁后名称重复加载导致短暂消失，改为等待提醒设置就绪再解析。复测通过，使用独立合成档案和模拟系统通知，验证锁定时拒绝无效会话操作、同批三条中一条延后一分钟后归位、关闭分类及总开关取消排程、不生成服药记录。减少动态模式下检查 1440×900 和 853×480 逻辑视口浅深色中英文共八种组合，截图见 p1/out/snooze-1440-zh-light.png、p1/out/snooze-853-en-dark.png。
+- 真实 Windows 横幅、锁屏、休眠恢复、时区变化及原生缩放人工验收继续暂缓。未打包、部署、推送或替换日用版。下一项为作息提醒。
+
+### P2 本地用药提醒 · 2026-12-20
+
+- 在偏好设置的提醒设置中手动添加名称、每天的本地时间、开始日和可选结束日。支持修改、逐条启停和删除。总开关及用药分类默认关闭。规则复用现有加密档案和备份，不从处方推断，不写服药记录或药箱流水。
+- Rust 从已保存的规则生成从今天开始的 28 个本地日，含首尾日期，解锁、修改和解锁状态下跨日刷新。持续锁定期间只运行已有匿名计划，超过计划范围需重新解锁。用药仅在同一本地日到点后 15 分钟内可发通知，复查维持 2 小时。两者均为软件通知窗口。跳过不存在的钟点，重复钟点取第一次。同一时刻共用一次中性系统提示，每个不同事项独立进入待查看。点击不解锁，只有有效成员会话才能解析用药提醒名称。
+- 开发期自动检查通过。根目录运行 cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib alerts::tests（4/4）和 --bin healthdesk desktop_alert::tests（6/6）。p1/web 运行 npm run build，根目录运行 cargo build --locked --offline --manifest-path p1/core/Cargo.toml，主包体积警告仍在。HEALTHDESK_SMOKE_MODE=dose 运行 node p1/smoke.cjs p1/out/dose-preview/HealthDesk.exe，使用全新合成档案和模拟系统通知。检查两条用药和一条复查同刻到期、锁定隐藏名称、密码解锁、单项确认、关闭分类保留复查、总关清空、不生成用药记录。1440×900、853×480 逻辑视口覆盖浅深色中英文。证据见 p1/out/dose-1440-zh-light.png、p1/out/dose-853-en-dark.png。
+- 按用户安排暂缓新增用药提醒在真实 Windows 横幅、系统锁屏、休眠恢复、时区切换和原生缩放下的人工验收。既有复查实测与本轮自动检查分开记录。本轮未打包、部署或推送，未替换日用版。作息提醒另行安排。
 
 ### P2 复查提醒：通知不解锁档案 · 2026-12-20
 

@@ -38,6 +38,42 @@ pub struct RoutineEvent {
     at: String,
 }
 
+// As in routine.ts, the effective date and weekday belong to the wake date.
+pub(super) fn reminder_times(events: &[RoutineEvent], today: NaiveDate, days: u64)
+    -> Vec<(NaiveDate, &'static str, String, NaiveDate)>
+{
+    use chrono::{Datelike, Days, Weekday};
+    let mut plans = std::collections::BTreeMap::new();
+    for event in events {
+        if let Rule::Plan { weekday, weekend } = &event.edit.rule {
+            plans.insert(event.edit.date.as_str(), (weekday, weekend));
+        }
+    }
+    let mut times = Vec::new();
+    // The final evening may belong to the next day's plan.
+    for offset in 0..=days {
+        let Some(date) = today.checked_add_days(Days::new(offset)) else { break };
+        let day = date.to_string();
+        let Some((_, (weekday, weekend))) = plans.range(..=day.as_str()).next_back() else { continue };
+        let target = match date.weekday() {
+            Weekday::Sat | Weekday::Sun => weekend,
+            _ => weekday,
+        };
+        let Some(target) = target else { continue };
+        if offset < days {
+            times.push((date, "wake", target.wake.clone(), date));
+        }
+        if target.bed > target.wake {
+            if offset > 0 {
+                times.push((date.pred_opt().unwrap(), "bed", target.bed.clone(), date));
+            }
+        } else if offset < days {
+            times.push((date, "bed", target.bed.clone(), date));
+        }
+    }
+    times
+}
+
 fn validate(events: &[RoutineEvent]) -> Result<()> {
     let mut ids = HashSet::new();
     for (version, e) in events.iter().enumerate() {

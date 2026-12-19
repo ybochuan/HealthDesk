@@ -31,6 +31,7 @@ let last=0,sync=0,timer=0
 const events=['pointerdown','keydown','wheel','pointermove'] as const
 async function lock(){
  if(!session.value&&!family.value&&!switching.value)return
+ pendingAlerts.value=[]
  const same=!!session.value
  session.value=null;family.value=null;if(!same)member.value=null;switching.value=false;locked.value=same
  try{await invoke('lock')}catch{location.reload()}
@@ -49,17 +50,35 @@ async function switchMember(){
   if(switching.value)authenticated(f)
  }catch{await lock()}finally{switching.value=false}
 }
+let pendingRequest=0
 async function loadPending(){
- try{pendingAlerts.value=await invoke<PendingAlert[]>('pending_alerts')}catch{}
+ const request=++pendingRequest,owner=member.value,token=session.value?.token
+ try{
+  const rows=await invoke<PendingAlert[]>('pending_alerts',{token:token??null})
+  if(request===pendingRequest&&owner===member.value&&token===session.value?.token)pendingAlerts.value=rows
+ }catch{}
 }
 async function acknowledge(key:string){
- try{await invoke('acknowledge_alert',{key});pendingAlerts.value=pendingAlerts.value.filter(p=>p.key!==key)}catch{}
+ const token=session.value?.token
+ if(!token)return
+ try{
+  await invoke('acknowledge_alert',{token,key})
+  if(session.value?.token===token){++pendingRequest;pendingAlerts.value=pendingAlerts.value.filter(p=>p.key!==key)}
+ }catch{void loadPending()}
 }
 function alertOpened(){void loadPending()}
 let zone=''
 const zoneNow=()=>Intl.DateTimeFormat().resolvedOptions().timeZone+'|'+new Date().getTimezoneOffset()
 function clockChanged(){
- if(session.value)void invoke('retime_alerts',{token:session.value.token}).catch(()=>{})
+ if(session.value){
+  const token=session.value.token
+  void invoke('retime_alerts',{token}).then(()=>{
+   if(token===session.value?.token){
+    void loadPending()
+    window.dispatchEvent(new Event('hd-agenda-refresh'))
+   }
+  }).catch(()=>{})
+ }
  else if(locked.value)void invoke('suspend_alerts').catch(()=>{})
 }
 function clockMoved(){
@@ -92,7 +111,7 @@ onMounted(()=>{
 onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);media.removeEventListener('change',apply);events.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
- <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @lock="lock" @family="switchMember"/>
- <Locked v-else-if="locked&&member" :alerting="pendingAlerts.length>0" @unlocked="unlocked" @exit="exitedLocked"/>
+ <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Locked v-else-if="locked&&member" :alerting="pendingAlerts.some(p=>!p.until)" @unlocked="unlocked" @exit="exitedLocked"/>
  <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked"/>
 </ConfigProvider></template>

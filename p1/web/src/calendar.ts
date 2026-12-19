@@ -3,19 +3,21 @@ import {encounters,type EncounterRecord,type EncounterEvent} from './encounter.t
 import {cases,type Case,type EpisodeEvent} from './episode.ts'
 import {schedule,type RoutineDay,type RoutineEvent} from './routine.ts'
 import {activities,parts,type ActivityRecord,type ActivityEvent} from './activity.ts'
-import {dailyState,type Entry,type DailyChange,type Kind} from './model.ts'
+import {dailyState,localDate,type Entry,type DailyChange,type Kind} from './model.ts'
 import {currentResults,type LabRow,type Report} from './reports.ts'
 import {sleeping,type SleepEvent,type SleepRecord} from './sleep.ts'
 import {plans,type Plan,type FollowEvent} from './follow.ts'
+import {deadline,type AgendaRow} from './agenda.ts'
 
 export type Mode='month'|'week'|'day'
 export type Category='all'|Kind|'labs'|'plans'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medication'|'reaction'
-export type Source='all'|'manual'|'CSV'|'XLSX'|'PDF'|'plan'
-export type CalendarData={entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
+export type Source='all'|'manual'|'CSV'|'XLSX'|'PDF'|'plan'|'reminder'
+export type CalendarData={scheduled?:AgendaRow[],entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
 export type Item={key:string,source:Source,date:string}&(
  {type:'daily',entry:Entry}|
  {type:'lab',row:LabRow,id:string,index:number,name:string}|
- {type:'plan',plan:Plan}|
+ {type:'plan',plan:Plan,reminder?:AgendaRow}|
+ {type:'reminder',reminder:AgendaRow}|
  {type:'sleep',record:SleepRecord}|
  {type:'medication'|'reaction',record:MedicationRecord}|
  {type:'encounter',record:EncounterRecord}|
@@ -23,6 +25,11 @@ export type Item={key:string,source:Source,date:string}&(
  {type:'routine',day:RoutineDay}|
  {type:'activity',record:ActivityRecord,minutes:number}
 )
+export const scheduledRow=(item:Item)=>item.type==='plan'||item.type==='reminder'?item.reminder:undefined
+export function isPlanned(item:Item,today:string){
+ return item.type==='reminder'||(item.type==='plan'&&item.plan.state==='open')||
+  (item.type==='routine'&&!item.day.source&&item.date>=today)
+}
 // UTC is only used for date arithmetic. Event dates remain the recorded local dates.
 const iso=(d:Date)=>d.toISOString().slice(0,10)
 export function shift(date:string,mode:Mode,step:number){
@@ -46,7 +53,8 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
  const index=new Map<string,Item[]>()
  const active=new Set<string>()
  function add(item:Item,kind:Category){
-  if((category!=='all'&&category!==kind)||(source!=='all'&&source!==item.source))return
+  if(category!=='all'&&category!==kind)return
+  if(source==='reminder'?!scheduledRow(item):source!=='all'&&source!==item.source)return
   if(!index.has(item.date))index.set(item.date,[])
   index.get(item.date)!.push(item)
  }
@@ -90,9 +98,27 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
  for(const record of sleeping(data.sleeps??[])){
   if(!record.voided)add({type:'sleep',record,date:record.row.end.date,key:record.id,source:'manual'},'sleep')
  }
- for(const plan of plans(data.events,active)){
-  add({type:'plan',plan,date:plan.due,key:plan.id,source:'plan'},'plans')
+ // Joined follow-ups keep their plan identity even under the reminder filter.
+ const followTimes=new Map<string,AgendaRow>()
+ for(const reminder of data.scheduled??[]){
+  const date=localDate(new Date(deadline(reminder)))
+  if(reminder.kind==='follow'){
+   followTimes.set(reminder.source,reminder)
+   continue
+  }
+  add({type:'reminder',date,reminder,key:'reminder-'+reminder.key,source:'reminder'},reminder.kind==='medication'?'medication':'routine')
  }
- for(const items of index.values())items.sort((a,b)=>a.type==='daily'&&b.type==='daily'?a.entry.time.localeCompare(b.entry.time):0)
+ for(const plan of plans(data.events,active)){
+  const row=followTimes.get(plan.id)
+  const reminder=row&&plan.state==='open'&&localDate(new Date(deadline(row)))===plan.due?row:undefined
+  add({type:'plan',plan,reminder,date:plan.due,key:plan.id,source:'plan'},'plans')
+ }
+ for(const items of index.values())items.sort((a,b)=>{
+  const left=scheduledRow(a),right=scheduledRow(b)
+  if(left&&right)return deadline(left)-deadline(right)
+  if(left||right)return left?-1:1
+  if(isPlanned(a,today)!==isPlanned(b,today))return isPlanned(a,today)?-1:1
+  return a.type==='daily'&&b.type==='daily'?a.entry.time.localeCompare(b.entry.time):0
+ })
  return index
 }

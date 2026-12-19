@@ -12,10 +12,18 @@ struct DoseRule{id:String,name:String,time:String,start:String,end:String,enable
 struct Mark{until:i64,at:i64}
 
 #[derive(Clone,Debug,Default,PartialEq,Serialize,Deserialize)]
+#[serde(rename_all="lowercase")]
+enum RoutineMode{#[default] Both,Bed,Wake}
+
+#[derive(Clone,Debug,Default,PartialEq,Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Alerts{
+ #[serde(default,rename="inAppOnly")]
+ pub in_app_only:bool,
  pub version:u32,pub enabled:bool,pub desktop:bool,pub locked:bool,
  pub follow:bool,pub medication:bool,pub routine:bool,pub preview:bool,pub clock:String,
+ #[serde(default,rename="routineMode")]
+ routine_mode:RoutineMode,
  rules:Vec<DoseRule>,marks:HashMap<String,Mark>
 }
 impl Alerts{
@@ -53,6 +61,10 @@ pub fn in_delivery_window(at:i64,now:i64,kind:&str)->bool{
  a.is_some()&&a==b
 }
 pub fn follow_occurrences(db:&Connection,settings:&Alerts)->Result<Vec<ReminderOccurrence>>{
+ Ok(follow_targets(db,settings)?.into_iter().map(|(item,_)|item).collect())
+}
+// Keep source identifiers inside the unlocked vault, never in the desktop queue.
+fn follow_targets(db:&Connection,settings:&Alerts)->Result<Vec<(ReminderOccurrence,String)>>{
  if !settings.enabled||!settings.follow{return Ok(vec![]);}
  let mut states:HashMap<String,(String,String)>=HashMap::new();
  for event in follow::list(db,None)?{
@@ -70,9 +82,52 @@ pub fn follow_occurrences(db:&Connection,settings:&Alerts)->Result<Vec<ReminderO
  for (plan,(state,due)) in states{
   if state!="open"{continue}
   let Some(at)=local_millis(&due,&settings.clock)else{continue};
-  out.push(ReminderOccurrence{key:occurrence_key(&plan,&due),at,kind:"follow".into()});
+  out.push((ReminderOccurrence{key:occurrence_key(&plan,&due),at,kind:"follow".into()},plan));
  }
- out.sort_by(|a,b|(a.at,&a.key).cmp(&(b.at,&b.key)));Ok(out)
+ out.sort_by(|(a,_),(b,_)|(a.at,&a.key).cmp(&(b.at,&b.key)));Ok(out)
+}
+// A local calendar day, not a fixed 24-hour interval. Only opaque keys leave the vault.
+const REMINDER_DAYS:u64=28;
+fn dose_key(profile:&str,rule:&DoseRule,date:NaiveDate)->String{
+ use sha2::{Digest,Sha256};
+ let id=format!("healthdesk.dose.v1:{profile}:{}:{date}:{}",rule.id,rule.time);
+ Sha256::digest(id.as_bytes()).iter().map(|b|format!("{b:02x}")).collect()
+}
+fn applies(rule:&DoseRule,date:&str)->bool{
+ rule.enabled&&rule.start.as_str()<=date&&(rule.end.is_empty()||date<=rule.end.as_str())
+}
+fn dose_occurrences(profile:&str,settings:&Alerts,today:NaiveDate)->Vec<ReminderOccurrence>{
+ dose_targets(profile,settings,today).into_iter().map(|(item,_)|item).collect()
+}
+fn dose_targets(profile:&str,settings:&Alerts,today:NaiveDate)->Vec<(ReminderOccurrence,String)>{
+ let mut result=vec![];
+ if !settings.enabled||!settings.medication{return result}
+ for offset in 0..REMINDER_DAYS{
+  let Some(date)=today.checked_add_days(chrono::Days::new(offset)) else{break};
+  let day=date.to_string();
+  for r in settings.rules.iter().filter(|r|applies(r,&day)){
+   if let Some(at)=local_millis(&day,&r.time){
+    result.push((ReminderOccurrence{key:dose_key(profile,r,date),at,kind:"medication".into()},r.id.clone()));
+   }
+  }
+ }
+ result
+}
+fn routine_occurrences(profile:&str,settings:&Alerts,today:NaiveDate,events:&[RoutineEvent])->Vec<ReminderOccurrence>{
+ routine_targets(profile,settings,today,events,REMINDER_DAYS).into_iter().map(|(item,_)|item).collect()
+}
+fn routine_targets(profile:&str,settings:&Alerts,today:NaiveDate,events:&[RoutineEvent],days:u64)->Vec<(ReminderOccurrence,NaiveDate)>{
+ use sha2::{Digest,Sha256};
+ if !settings.enabled||!settings.routine{return vec![]}
+ let mut seen=HashSet::new();
+ routine::reminder_times(events,today,days).into_iter().filter_map(|(date,kind,time,wake_date)|{
+  if matches!((&settings.routine_mode,kind),(RoutineMode::Wake,"bed")|(RoutineMode::Bed,"wake")){return None}
+  let at=local_millis(&date.to_string(),&time)?;
+  if !seen.insert((kind,at)){return None}
+  let id=format!("healthdesk.routine.v1:{profile}:{kind}:{date}:{time}");
+  let key=Sha256::digest(id.as_bytes()).iter().map(|b|format!("{b:02x}")).collect();
+  Some((ReminderOccurrence{key,at,kind:kind.into()},wake_date))
+ }).collect()
 }
 fn write(db:&Connection,a:&Alerts)->Result<()>{
  db.execute("INSERT OR REPLACE INTO alert_settings(id,payload) VALUES(1,?)",[serde_json::to_string(a).storage()?]).storage()?;
@@ -111,12 +166,191 @@ impl Vault{
  pub fn reminder_occurrences(&self,token:&str)->Result<Vec<ReminderOccurrence>>{
   let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or("locked")?;
   let settings=load(&active.db,None)?;
-  follow_occurrences(&active.db,&settings)
+  let mut items=follow_occurrences(&active.db,&settings)?;
+  let today=Local::now().date_naive();
+  items.extend(dose_occurrences(&active.profile,&settings,today));
+  if settings.enabled&&settings.routine{
+   items.extend(routine_occurrences(&active.profile,&settings,today,&routine::list(&active.db,None)?));
+  }
+  items.sort_by(|a,b|(a.at,&a.key).cmp(&(b.at,&b.key)));
+  Ok(items)
+ }
+ // Batch resolve once per schedule change, never once per row or per timer tick.
+ pub fn reminder_sources(&self,token:&str)->Result<HashMap<String,(i64,String)>>{
+  let settings=self.read_alerts(token)?;
+  let active=self.active.as_ref().ok_or("locked")?;
+  let today=Local::now().date_naive();
+  let mut sources=follow_targets(&active.db,&settings)?;
+  sources.extend(dose_targets(&active.profile,&settings,today));
+  if settings.enabled&&settings.routine{
+   sources.extend(routine_targets(&active.profile,&settings,today,&routine::list(&active.db,None)?,REMINDER_DAYS)
+    .into_iter().map(|(item,date)|(item,date.to_string())));
+  }
+  Ok(sources.into_iter().map(|(item,id)|(item.key,(item.at,id))).collect())
+ }
+ pub fn reminder_target(&self,token:&str,key:&str,at:i64,kind:&str)->Result<String>{
+  let settings=self.read_alerts(token)?;
+  let active=self.active.as_ref().ok_or("locked")?;
+  let date=Local.timestamp_millis_opt(at).earliest().ok_or("input")?.date_naive();
+  let matches=|item:&ReminderOccurrence|item.key==key&&item.at==at&&item.kind==kind;
+  match kind{
+   "follow"=>follow_targets(&active.db,&settings)?.into_iter().find(|(item,_)|matches(item)).map(|(_,plan)|plan),
+   "medication" if settings.enabled&&settings.medication=>{
+    let day=date.to_string();
+    settings.rules.iter().find(|rule|applies(rule,&day)&&local_millis(&day,&rule.time)==Some(at)
+     &&dose_key(&active.profile,rule,date)==key).map(|rule|rule.id.clone())
+   }
+   "bed"|"wake"=>routine_targets(&active.profile,&settings,date,&routine::list(&active.db,None)?,1)
+    .into_iter().find(|(item,_)|matches(item)).map(|(_,wake)|wake.to_string()),
+   _=>None
+  }.ok_or("revisionConflict")
+ }
+ pub fn dose_labels(&self,token:&str,pending:&[(String,i64)])->Result<HashMap<String,String>>{
+  let settings=self.read_alerts(token)?;
+  let profile=&self.active.as_ref().ok_or("locked")?.profile;
+  let mut labels=HashMap::new();
+  if settings.enabled&&settings.medication{
+   for (key,at) in pending{
+    let Some(local)=Local.timestamp_millis_opt(*at).earliest() else{continue};
+    let date=local.date_naive();
+    let day=date.to_string();
+    if let Some(rule)=settings.rules.iter().find(|r|applies(r,&day)&&dose_key(profile,r,date)==*key){
+     labels.insert(key.clone(),rule.name.clone());
+    }
+   }
+  }
+  Ok(labels)
  }
 }
 #[cfg(test)]
 mod tests{
  use super::*;
+ fn plan(date:&str,weekday:Option<(&str,&str)>,weekend:Option<(&str,&str)>)->RoutineEvent{
+  let target=|(bed,wake):(&str,&str)|serde_json::json!({"bed":bed,"wake":wake,"window":30});
+  serde_json::from_value(serde_json::json!({"edit":{"date":date,"expected":0,"operation":"synthetic",
+   "rule":{"kind":"plan","weekday":weekday.map(target),"weekend":weekend.map(target)}},"at":"2026-12-18T00:00:00Z"})).unwrap()
+ }
+ #[test]
+ fn routine_by_wake_date_and_last_effective_revision(){
+  let friday=NaiveDate::from_ymd_opt(2026,12,18).unwrap();
+  let mut events=vec![
+   plan("2026-12-18",Some(("22:00","06:00")),None),
+   plan("2026-12-19",None,Some(("23:00","09:00"))),
+   plan("2026-12-21",None,None),
+   plan("2026-12-19",None,Some(("23:30","08:00")))];
+  let mut a=Alerts{enabled:true,..Default::default()};
+  let run=|a:&Alerts,events:&[RoutineEvent]|routine_occurrences("a",a,friday,events);
+  assert!(run(&a,&events).is_empty());
+  a.routine=true;
+  let all=run(&a,&events);
+  assert_eq!(all.len(),5);
+  assert!(all.iter().any(|r|r.kind=="bed"&&r.at==local_millis("2026-12-18","23:30").unwrap()));
+  assert!(all.iter().any(|r|r.kind=="wake"&&r.at==local_millis("2026-12-19","08:00").unwrap()));
+  assert_eq!(all,run(&a,&events));
+  assert_ne!(all[0].key,routine_occurrences("b",&a,friday,&events)[0].key);
+  a.routine_mode=RoutineMode::Bed;
+  assert_eq!(run(&a,&events).len(),2);
+  a.routine_mode=RoutineMode::Wake;
+  assert_eq!(run(&a,&events).len(),3);
+  a.enabled=false;
+  assert!(run(&a,&events).is_empty());
+  events.clear();
+  a.enabled=true;
+  assert!(run(&a,&events).is_empty());
+ }
+ #[test]
+ fn bedtime_target_is_the_correct_wake_day(){
+  let day=NaiveDate::from_ymd_opt(2026,12,18).unwrap();
+  let a=Alerts{enabled:true,routine:true,..Default::default()};
+  for (hours,wake) in [(("23:00","07:00"),day.succ_opt().unwrap()),(("01:00","07:00"),day)]{
+   let rows=routine_targets("a",&a,day,&[plan("2026-12-18",Some(hours),Some(hours))],1);
+   assert_eq!(rows.iter().find(|(item,_)|item.kind=="bed").unwrap().1,wake);
+   assert_eq!(rows.iter().find(|(item,_)|item.kind=="wake").unwrap().1,day);
+  }
+ }
+ #[test]
+ fn routine_full_horizon_and_same_day_sleep(){
+  let today=NaiveDate::from_ymd_opt(2026,12,18).unwrap();
+  let mut a=Alerts{enabled:true,routine:true,..Default::default()};
+  let mut legacy=serde_json::to_value(&a).unwrap();
+  legacy.as_object_mut().unwrap().remove("routineMode");
+  legacy.as_object_mut().unwrap().remove("inAppOnly");
+  a=serde_json::from_value(legacy).unwrap();
+  assert!(!a.in_app_only);
+  for hours in [Some(("23:00","07:00")),Some(("01:00","08:00"))]{
+   let rows=routine_occurrences("a",&a,today,&[plan("2026-12-18",hours,hours)]);
+   assert_eq!(rows.len(),56);
+   assert_eq!(rows.iter().map(|r|&r.key).collect::<HashSet<_>>().len(),56);
+   assert!(rows.iter().all(|r|r.at>=local_millis("2026-12-18","00:00").unwrap()&&r.at<local_millis("2027-01-15","00:00").unwrap()));
+  }
+ }
+ #[test]
+ fn dose_calendar_identity_and_switches(){
+  let day=NaiveDate::from_ymd_opt(2026,12,31).unwrap();
+  let mut a=Alerts{enabled:true,medication:true,..Default::default()};
+  let r=DoseRule{id:id().unwrap(),name:"private sample".into(),time:"10:15".into(),start:"2027-01-01".into(),end:"2027-01-02".into(),enabled:true};
+  a.rules.push(r.clone());
+  let run=|s:&Alerts|dose_occurrences("profile",s,day);
+  let items=run(&a);
+  assert_eq!(items.len(),2);
+  assert_eq!(items,run(&a));
+  assert_ne!(items[0].key,items[1].key);
+  assert_ne!(items[0].key,dose_occurrences("other",&a,day)[0].key);
+  assert!(!serde_json::to_string(&items).unwrap().contains("private"));
+  a.rules[0].time="10:16".into();
+  assert_ne!(items[0].key,run(&a)[0].key);
+  a.rules[0].end.clear();
+  assert_eq!(run(&a).len(),REMINDER_DAYS as usize-1);
+  a.enabled=false;assert!(run(&a).is_empty());
+  a.enabled=true;a.medication=false;assert!(run(&a).is_empty());
+  a.medication=true;a.rules[0].enabled=false;assert!(run(&a).is_empty());
+  a.rules.clear();assert!(run(&a).is_empty());
+  let at=items[0].at;
+  assert!(in_delivery_window(at,at+900000,"medication"));
+  assert!(!in_delivery_window(at,at+900001,"medication"));
+  let late=local_millis("2026-12-31","23:59").unwrap();
+  assert!(!in_delivery_window(late,late+60000,"medication"));
+ }
+ #[test]
+ fn dose_label_requires_current_member_and_valid_rule()->Result<()>{
+  let directory=std::env::temp_dir().join(format!("healthdesk-dose-{}",id()?));
+  let result=(||{
+   let mut vault=Vault::new(directory.clone())?;
+   let s=vault.unlock(None,"synthetic-password")?;
+   let mut settings=vault.read_alerts(&s.token)?;
+   settings.enabled=true;
+   settings.medication=true;
+   settings.rules.push(DoseRule{id:id()?,name:"Private synthetic".into(),time:"12:00".into(),start:Local::now().date_naive().to_string(),end:String::new(),enabled:true});
+   let mut settings=vault.save_alerts(&s.token,settings)?;
+   let items=vault.reminder_occurrences(&s.token)?;
+   let item=items.first().ok_or("missing")?;
+   let pending=vec![(item.key.clone(),item.at)];
+   assert_eq!(vault.reminder_sources(&s.token)?[&item.key],(item.at,settings.rules[0].id.clone()));
+   assert!(vault.reminder_sources("expired").is_err());
+   assert_eq!(vault.reminder_target(&s.token,&item.key,item.at,"medication")?,settings.rules[0].id);
+   assert!(vault.reminder_target("expired",&item.key,item.at,"medication").is_err());
+   assert!(vault.reminder_target(&s.token,&item.key,item.at+1,"medication").is_err());
+   let before=vault.active.as_ref().unwrap().last;
+   assert_eq!(vault.dose_labels(&s.token,&pending)?[&item.key],"Private synthetic");
+   assert_eq!(before,vault.active.as_ref().unwrap().last);
+   settings.rules[0].time="13:00".into();
+   let mut settings=vault.save_alerts(&s.token,settings)?;
+   assert!(vault.reminder_target(&s.token,&item.key,item.at,"medication").is_err());
+   assert!(!vault.reminder_sources(&s.token)?.contains_key(&item.key));
+   assert!(vault.dose_labels(&s.token,&pending)?.is_empty());
+   assert!(!vault.reminder_occurrences(&s.token)?.iter().any(|v|v.key==item.key));
+   settings.rules.clear();
+   vault.save_alerts(&s.token,settings)?;
+   assert!(vault.reminder_occurrences(&s.token)?.is_empty());
+   vault.lock();
+   assert!(vault.dose_labels(&s.token,&pending).is_err());
+   let other=vault.unlock(None,"another-synthetic-password")?;
+   assert!(vault.dose_labels(&other.token,&pending)?.is_empty());
+   Ok(())
+  })();
+  fs::remove_dir_all(directory).storage()?;
+  result
+ }
  #[test]
  fn alert_defaults_conflict_backup_isolation()->Result<()>{
  let directory=std::env::temp_dir().join(format!("healthdesk-alerts-{}",id()?));
@@ -161,7 +395,10 @@ mod tests{
    let first=v.reminder_occurrences(&s.token)?;
    assert_eq!(first.len(),1);assert_eq!(first[0].kind,"follow");assert_eq!(first, v.reminder_occurrences(&s.token)?);
    v.follow_up(&s.token,Follow{plan:plan.clone(),operation:id()?,expected:1,action:"postpone".into(),due:"2099-01-02".into(),reason:"Synthetic".into(),link:"".into()})?;
+   assert!(!v.reminder_sources(&s.token)?.contains_key(&first[0].key));
+   assert!(v.reminder_target(&s.token,&first[0].key,first[0].at,"follow").is_err());
    let second=v.reminder_occurrences(&s.token)?;
+   assert_eq!(v.reminder_target(&s.token,&second[0].key,second[0].at,"follow")?,plan);
    assert_eq!(second.len(),1);assert_ne!(first[0].key,second[0].key);
    v.follow_up(&s.token,Follow{plan:plan.clone(),operation:id()?,expected:2,action:"dismiss".into(),due:"".into(),reason:"".into(),link:"".into()})?;
    assert!(v.reminder_occurrences(&s.token)?.is_empty());

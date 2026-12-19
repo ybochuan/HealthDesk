@@ -244,7 +244,10 @@ async fn save_routine(
     token: String,
     change: RoutineChange,
 ) -> Result<Vec<RoutineEvent>> {
-    vault(&state)?.current()?.save_routine(&token, change)
+    let mut accounts = vault(&state)?;
+    let events = accounts.current()?.save_routine(&token, change)?;
+    sync_reminders(&mut accounts, &token)?;
+    Ok(events)
 }
 #[tauri::command]
 async fn save_episode(
@@ -279,6 +282,8 @@ fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<he
  let mut accounts=vault(&state)?;
  let result=accounts.current()?.save_alerts(&token,value)?;
  sync_reminders(&mut accounts,&token)?;
+ let labels=accounts.current()?.dose_labels(&token,&dose_pending())?;
+ desktop_alert::prune_doses(&labels);
  Ok(result)
 }
 #[tauri::command]
@@ -288,10 +293,62 @@ fn arm_alerts(state:State<'_>,token:String,version:u32)->Result<()>{
  if settings.version!=version{return Err("revisionConflict");}
  desktop_alert::arm(&settings,&occurrences)
 }
+fn dose_pending()->Vec<(String,i64)>{
+ desktop_alert::pending().into_iter().filter(|p|p.kind=="medication").map(|p|(p.key,p.at)).collect()
+}
 #[tauri::command]
-fn pending_alerts()->Vec<desktop_alert::PendingReminder>{desktop_alert::pending()}
+fn dose_labels(state:State<'_>,token:String)->Result<std::collections::HashMap<String,String>>{
+ vault(&state)?.current()?.dose_labels(&token,&dose_pending())
+}
 #[tauri::command]
-fn acknowledge_alert(key:String)->bool{desktop_alert::acknowledge(&key);true}
+fn pending_alerts(state:State<'_>,token:Option<String>)->Result<Vec<desktop_alert::PendingReminder>>{
+ let mut accounts=vault(&state)?;
+ if desktop_alert::in_app_only(){
+  let Some(token)=token else{return Ok(vec![])};
+  accounts.current()?.read_alerts(&token)?;
+ }
+ Ok(desktop_alert::pending())
+}
+#[tauri::command]
+fn reminder_agenda(state:State<'_>,token:String)->Result<Vec<AgendaItem>>{
+ let mut accounts=vault(&state)?;
+ let mut sources=accounts.current()?.reminder_sources(&token)?;
+ Ok(desktop_alert::scheduled()?.into_iter().filter_map(|item|{
+  let (at,source)=sources.remove(&item.key)?;
+  (at==item.at).then_some(AgendaItem{item,source})
+ }).collect())
+}
+#[derive(serde::Serialize)]
+struct AgendaItem{
+ #[serde(flatten)]
+ item:desktop_alert::PendingReminder,
+ source:String
+}
+#[tauri::command]
+fn reminder_target(state:State<'_>,token:String,key:String)->Result<String>{
+ let mut accounts=vault(&state)?;
+ let item=desktop_alert::pending().into_iter().chain(desktop_alert::scheduled()?).find(|p|p.key==key).ok_or("revisionConflict")?;
+ accounts.current()?.reminder_target(&token,&key,item.at,&item.kind)
+}
+#[tauri::command]
+fn acknowledge_batch(state:State<'_>,token:String,keys:Vec<String>)->Result<()>{
+ let mut accounts=vault(&state)?;
+ accounts.current()?.read_alerts(&token)?;
+ desktop_alert::acknowledge_batch(&keys)
+}
+#[tauri::command]
+fn snooze_alert(state:State<'_>,token:String,key:String,minutes:u32)->Result<i64>{
+ let mut accounts=vault(&state)?;
+ accounts.current()?.read_alerts(&token)?;
+ desktop_alert::snooze(&key,minutes)
+}
+#[tauri::command]
+fn acknowledge_alert(state:State<'_>,token:String,key:String)->Result<()>{
+ let mut accounts=vault(&state)?;
+ accounts.current()?.read_alerts(&token)?;
+ desktop_alert::acknowledge(&key);
+ Ok(())
+}
 #[tauri::command]
 fn alert_language(english:bool){desktop_alert::set_language(english);}
 #[tauri::command]
@@ -354,7 +411,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            read_alerts,save_alerts,arm_alerts,pending_alerts,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
+            read_alerts,save_alerts,arm_alerts,dose_labels,pending_alerts,reminder_agenda,reminder_target,acknowledge_batch,snooze_alert,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
             resume_locked,logout,
             authenticate,
             enter,
