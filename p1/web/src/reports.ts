@@ -16,14 +16,15 @@ export function currentResults(report:Report){
 export type Cell={text:string,x:number,y:number,w:number,h:number}
 export type LabPoint=LabRow & {id:string,index:number,name:string}
 // Revisions can remove the selected group; fall back to the first one instead of an empty card.
-export function groupIndex(count:number,current:number){
- return Number.isInteger(current)&&current>=0&&current<count?current:0
+export const labGroupKey=(p:Pick<LabRow,'metric'|'unit'|'context'>)=>JSON.stringify([p.metric,p.unit,p.context])
+export function groupIndex(groups:LabPoint[][],current:string){
+ return Math.max(0,groups.findIndex(([point])=>point&&labGroupKey(point)===current))
 }
 export function series(reports:Report[]){
  const groups=new Map<string,LabPoint[]>()
  for(const report of reports)for(const {index,row,skip,voided} of currentResults(report)){
   if(skip||voided)continue
-  const key=JSON.stringify([row.metric,row.unit,row.context])
+  const key=labGroupKey(row)
   if(!groups.has(key))groups.set(key,[])
   groups.get(key)!.push({...row,id:report.id,index,name:report.name})
  }

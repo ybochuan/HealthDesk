@@ -6,15 +6,16 @@ import {use,init,type ECharts} from 'echarts/core'
 import {ScatterChart} from 'echarts/charts'
 import {GridComponent,TooltipComponent} from 'echarts/components'
 import {SVGRenderer} from 'echarts/renderers'
-import {pending,series,groupIndex,type Report,type LabPoint} from './reports'
+import {pending,series,groupIndex,labGroupKey,type Report,type LabPoint} from './reports'
 use([ScatterChart,GridComponent,TooltipComponent,SVGRenderer])
 const props=defineProps<{reports:Report[],end:string}>()
+const selection=defineModel<string>('selection',{required:true})
 const emit=defineEmits<{open:[point?:{id:string,index:number}]}>()
 const {t,locale}=useI18n()
 const groups=computed(()=>series(props.reports).map(points=>points.filter(p=>p.date<=props.end)).filter(points=>points.length))
 const count=computed(()=>props.reports.reduce((sum,r)=>sum+pending(r),0))
-const group=ref(0),points=computed(()=>groups.value[groupIndex(groups.value.length,group.value)]||[])
-watch(()=>groups.value.length,n=>{if(group.value>=n)group.value=0})
+const group=computed({get:()=>groupIndex(groups.value,selection.value),set:(i:number)=>{const point=groups.value[i]?.[0];if(point)selection.value=labGroupKey(point)}})
+const points=computed(()=>groups.value[group.value]||[])
 const plot=ref<HTMLElement>()
 let chart:ECharts|undefined,observer:ResizeObserver,theme:MutationObserver
 const label=(p:LabPoint)=>[p.metric,p.unit,p.context].filter(Boolean).join(' · ')
@@ -49,10 +50,10 @@ onBeforeUnmount(()=>{theme.disconnect();observer.disconnect();chart?.dispose()})
 <section class="card labs">
  <div class="spread wrap">
   <h2>{{t('labTrend')}}</h2>
-  <select v-if="points.length" class="scene" v-model="group" :aria-label="t('labName')"><option v-for="(g,i) in groups" :value="i">{{label(g[0])}}</option></select>
+  <select v-if="points.length" class="scene" v-model="group" :aria-label="t('labName')"><option v-for="(g,i) in groups" :key="labGroupKey(g[0])" :value="i">{{label(g[0])}}</option></select>
   <button class="link" @click="emit('open')"><FileText/>{{t('reports')}}<span v-if="count" class="badge">{{count}} {{t('labPending')}}</span><ChevronRight/></button>
  </div>
- <p class="small">{{points.length?t('labAll')+' · '+t('labPick'):t('labEmpty')}}</p>
+ <p class="small">{{points.length?t('labAll',{date:end})+' · '+t('labPick'):t('labEmpty')}}</p>
  <div v-show="points.length" ref="plot" style="height:160px"></div>
  <div class="point-list"><button v-for="p in points" :key="p.id+p.index" class="lab-point" @click="emit('open',p)">
   <small>{{p.date}}</small><strong>{{p.value}} {{p.unit}}</strong><small>{{p.name}} · P{{p.page}}</small>

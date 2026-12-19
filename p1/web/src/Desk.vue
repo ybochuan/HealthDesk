@@ -64,8 +64,10 @@ const Visit=defineAsyncComponent(()=>import('./Visit.vue'))
 import type {Category,Mode,Source} from './calendar'
 const HealthCalendar=defineAsyncComponent(()=>import('./HealthCalendar.vue'))
 const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
+const labSelection=ref('')
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
+const calendarRestore=ref<{id:string,index:number}|null>()
 type Page='overview'|'history'|'reports'|'visit'|'calendar'
 const page=ref<Page>('overview')
 const follows=ref(props.session.follows)
@@ -133,7 +135,7 @@ function imported(rows:Entry[]){
  importing.value=false
  notify()
 }
-function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
+function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
@@ -271,9 +273,9 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  </button></section></template>
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
- <LabTrends :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
+ <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
  <template v-if="page==='calendar'">
- <HealthCalendar :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <HealthCalendar :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
  <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>

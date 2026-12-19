@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import {computed,ref,onBeforeUnmount,nextTick} from 'vue'
+import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight} from 'lucide-vue-next'
 import {localDate,kinds,units,type Entry} from './model'
 import {calendarIndex,dates,shift,type Category,type Mode,type Source,type Item,type CalendarData} from './calendar'
-const props=defineProps<CalendarData&{date:string,filters:{mode:Mode,category:Category,source:Source}}>()
+const props=defineProps<CalendarData&{date:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
 const emit=defineEmits<{select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],overview:[],reset:[]}>()
 const {t,locale}=useI18n()
 const modes={month:'calMonth',week:'calWeek',day:'calDay'} as const
@@ -30,7 +30,13 @@ const count=computed(()=>days.value.reduce((total,d)=>total+(mode.value==='month
 const types=['daily','lab','plan'] as const
 const labels={daily:'calDaily',lab:'calLab',plan:'followTitle'}
 const icons={daily:Clock3,lab:ClipboardList,plan:CalendarClock}
-const grid=ref<HTMLElement>()
+const grid=ref<HTMLElement>(),agendaPanel=ref<HTMLElement>(),heading=ref<HTMLElement>()
+onMounted(()=>{
+ const target=props.restoreFocus
+ if(target===undefined)return
+ const event=target&&Array.from(agendaPanel.value?.querySelectorAll<HTMLButtonElement>('[data-report-id]')??[]).find(button=>button.dataset.reportId===target.id&&button.dataset.reportRow===String(target.index))
+ ;(event||grid.value?.querySelector<HTMLButtonElement>('[tabindex="0"]')||heading.value)?.focus()
+})
 function move(step:number){emit('select',shift(props.date,mode.value,step))}
 function keyboard(e:KeyboardEvent){
  const step:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}
@@ -79,13 +85,13 @@ function state(item:Extract<Item,{type:'plan'}>){
  <div class="cal-key wrap"><span v-for="kind in types" :key="kind" class="row"><i :data-mark="kind"/>{{t(labels[kind])}}</span></div>
  </template>
  </div>
- <div class="card agenda">
- <div class="spread wrap"><h3 class="row"><CalendarDays :size="18"/>{{mode==='week'?t('calWeekList'):full(date)}}</h3>
+ <div ref="agendaPanel" class="card agenda">
+ <div class="spread wrap"><h3 ref="heading" class="row" tabindex="-1"><CalendarDays :size="18"/>{{mode==='week'?t('calWeekList'):full(date)}}</h3>
  <button class="link" data-test="cal-overview" @click="emit('overview')">{{t('calOverview')}}<ArrowUpRight :size="15"/></button></div>
  <section v-for="d in agenda" :key="d" class="day-list">
  <button v-if="mode==='week'" class="link" :class="{marked:d===date}" @click="emit('select',d)">{{full(d)}}</button>
  <p v-if="!index.has(d)" class="small">{{t('calEmpty')}}</p>
- <button v-for="item in index.get(d)" :key="item.key" class="cal-event" :data-kind="item.type" @click="open(item)">
+ <button v-for="item in index.get(d)" :key="item.key" class="cal-event" :data-kind="item.type" :data-report-id="item.type==='lab'?item.id:undefined" :data-report-row="item.type==='lab'?item.index:undefined" @click="open(item)">
  <span class="symbol" :data-mark="item.type"><component :is="icons[item.type]" :size="18"/></span>
  <span v-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>
  <span v-else-if="item.type==='lab'"><small>{{t('calSample')}} · {{item.name}}</small><b>{{item.row.metric}} {{item.row.context}}</b>{{item.row.value}} {{item.row.unit}}</span>
