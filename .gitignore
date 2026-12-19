@@ -1,0 +1,13 @@
+/.p0/
+/p0/out/
+/p0/core/target/
+/p0/core/gen/
+/p0/web/node_modules/
+/p0/web/dist/
+**/__pycache__/
+
+/p1/core/target/
+/p1/core/gen/
+/p1/web/dist/
+/p1/web/node_modules/
+/p1/out/
