@@ -5,16 +5,21 @@ import {invoke} from '@tauri-apps/api/core'
 import {ArrowLeft,ChevronLeft,ChevronRight,FileText,Scan,Check,Upload} from 'lucide-vue-next'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
-import {candidates,encoded,openPdf} from './pdf'
+import {candidates,encoded,openPdf,pageImage} from './pdf'
 import {pending,currentResults,type Action,type Report,type LabRow} from './reports'
+import {ocrRows,lowConfidence,unitSuspect,type OcrLine} from './ocr'
 import {validNumber} from './model'
-const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number}}>()
+const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
 const emit=defineEmits<{update:[report:Report],lock:[]}>()
 const {t,locale}=useI18n()
 const id=ref(props.target?.id||''),report=computed(()=>props.reports.find(r=>r.id===id.value))
-const file=ref<File>(),owner=ref(false),busy=ref(false),error=ref(''),ready=ref(false)
+const file=ref<File>(),owner=ref(false),busy=ref(false),error=ref(''),ready=ref(false),stage=ref('')
+const low=(row?:LabRow)=>!!row&&lowConfidence(row)
+const unitCheck=(row?:LabRow)=>!!row&&row.confidence!==undefined&&unitSuspect(row.unit)
+const flagged=(row?:LabRow)=>low(row)||unitCheck(row)
 const page=ref(1),zoom=ref(100),tab=ref('review'),canvas=ref<HTMLCanvasElement>(),paper=ref<HTMLElement>()
 const index=ref(-1),draft=ref<LabRow>(),pulse=ref(0),marking=ref(false)
+const failedReport=ref('')
 const edits=new Map<number,LabRow>()
 const results=computed(()=>report.value?currentResults(report.value):[])
 const current=computed(()=>results.value.find(r=>r.index===index.value))
@@ -60,20 +65,34 @@ async function commitChange(){
   const result=await invoke<Report>('revise',{token:props.token,id:id.value,change})
   if(!alive)return
   emit('update',result);action.value=undefined;reason.value='';notice.value=true
- }catch(e){failure(e)}finally{busy.value=false}
+ }catch(e){
+  if(e==='revisionConflict')await reload(e)
+  else failure(e)
+ }finally{busy.value=false}
 }
 let task:ReturnType<typeof openPdf>|undefined,alive=true,renderId=0,start:number[]=[]
 function reset(){
  action.value=undefined;reason.value='';notice.value=false
  edits.clear();start=[]
  renderId++;void task?.destroy();task=undefined;ready.value=false;draft.value=undefined
- error.value='';marking.value=false;page.value=1;zoom.value=100;index.value=-1
+ error.value='';stage.value='';marking.value=false;page.value=1;zoom.value=100;index.value=-1
 }
 onBeforeUnmount(()=>{alive=false;reset()})
 function failure(e:unknown){
  if(!alive)return
  if(e==='locked')emit('lock')
  else error.value=typeof e==='string'?e:'pdfInvalid'
+}
+// A stale decision or revision reloads the member and returns the form to the latest version.
+async function reload(code:string){
+ const ok=await props.refresh()
+ if(!alive)return
+ await nextTick()
+ if(ok){
+  action.value=undefined;reason.value='';notice.value=false;edits.clear()
+  if(current.value)draft.value={...current.value.row,rect:[...current.value.row.rect]}
+ }
+ error.value=code
 }
 function choose(e:Event){
  file.value=(e.target as HTMLInputElement).files?.[0];owner.value=false;error.value=''
@@ -87,13 +106,32 @@ async function store(){
   const data=await f.arrayBuffer()
   if(!alive)return
   task=openPdf(data.slice(0))
-  const doc=await task.promise,items=await candidates(doc)
+  const doc=await task.promise,{rows:baseRows,ocrPages}=await candidates(doc)
   if(!alive)return
-  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items})
+  const items=[...baseRows]
+  let ocrFailed=false
+  // OCR only runs for pages whose text layer is missing or unusable; every result stays pending.
+  for(let i=0;i<ocrPages.length;i++){
+   stage.value=t('ocrRunning')+' '+(i+1)+'/'+ocrPages.length
+   try{
+    const png=await pageImage(doc,ocrPages[i])
+    if(!alive)return
+    const lines=await invoke<OcrLine[]>('ocr_page',{token:props.token,data:png})
+    if(!alive)return
+    items.push(...ocrRows(lines,ocrPages[i]))
+   }catch(e){
+    if(e==='locked')throw e
+    ocrFailed=true
+   }
+  }
+  stage.value=''
+  if(!alive)return
+  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items.slice(0,500)})
   if(!alive)return
   emit('update',r);file.value=undefined;owner.value=false
   await nextTick();id.value=r.id
- }catch(e){failure(e)}finally{busy.value=false}
+  if(ocrFailed)failedReport.value=r.id
+ }catch(e){stage.value='';failure(e)}finally{busy.value=false}
 }
 function focusAnchor(){
  pulse.value++
@@ -176,7 +214,10 @@ async function decide(skip:boolean){
   const decision={index:index.value,skip,row:skip?r.candidates[index.value]:d}
   const result=await invoke<Report>('review',{token:props.token,id:r.id,decision})
   if(alive){edits.delete(index.value);emit('update',result);draft.value=decision.row}
- }catch(e){failure(e)}finally{busy.value=false}
+ }catch(e){
+  if(e==='conflict'||e==='revisionConflict')await reload('revisionConflict')
+  else failure(e)
+ }finally{busy.value=false}
 }
 </script>
 <template>
@@ -191,6 +232,7 @@ async function decide(skip:boolean){
     <strong>{{file?.name}}</strong></div>
     <label v-if="file" class="row"><input type="checkbox" v-model="owner" data-test="owner"/>{{t('owner')}} · {{profile}}</label>
     <button v-if="file" class="primary" data-test="import" :disabled="!owner||busy" @click="store">{{t(busy?'waiting':'pdfAdd')}}</button>
+    <p v-if="stage" class="small" role="status" data-test="ocr-stage">{{stage}}</p>
    </div>
   </section>
   <button v-for="r in reports" :key="r.id" class="card report-file" @click="id=r.id" :disabled="busy">
@@ -198,6 +240,7 @@ async function decide(skip:boolean){
   </button>
  </template>
  <template v-else>
+  <p v-if="failedReport===report.id" role="alert">{{t('ocrFailed')}}</p>
   <div class="spread wrap pdf-title">
    <button class="link" :disabled="busy" @click="id=''"><ArrowLeft/>{{t('labReturn')}}</button>
    <strong>{{report.name}}</strong>
@@ -230,7 +273,7 @@ async function decide(skip:boolean){
     <p v-if="!rows.length&&!draft" class="small">{{t('labNoRows')}}</p>
     <div class="review-list">
      <button v-for="r in rows" :key="r.index" class="review-row" :class="{done:r.state==='labDone',chosen:r.index===index,voided:r.state==='voided'}" :disabled="busy||!!action" @click="select(r.index)">
-      <span><b>{{r.row.metric}}</b><small>{{r.row.date}} · P{{r.row.page}}</small></span>
+      <span><b>{{r.row.metric}}</b><small>{{r.row.date}} · P{{r.row.page}} <em v-if="r.row.confidence!==undefined" class="ocr-tag" :class="{low:flagged(r.row)}">{{t(low(r.row)?'ocrLow':unitCheck(r.row)?'ocrUnit':'ocrTag')}} {{Math.round(r.row.confidence*100)}}%</em></small></span>
       <strong>{{r.row.value}} {{r.row.unit}}</strong><small :class="{badge:r.state==='labPending'}">{{t(r.state)}}</small>
      </button>
     </div>
@@ -238,6 +281,9 @@ async function decide(skip:boolean){
      <label>{{t('sampleDate')}}<DatePicker :key="locale" v-model="draft.date" :disabled="readonly" value-type="YYYY-MM-DD" :format="locale==='zh'?'YYYY年M月D日':'MM/DD/YYYY'" :clearable="false"/></label>
      <label v-for="(name,k) in fields" :key="k" :data-test="k+'-field'">{{t(name)}}<TInput v-model="draft[k]" :disabled="readonly" :maxlength="96" placeholder=""/></label>
      <span class="small">PDF · P{{draft.page}}</span>
+     <p v-if="draft.confidence!==undefined" class="small ocr-note" :class="{low:flagged(draft)}" data-test="ocr-note">
+      {{t(low(draft)?'ocrLowHint':unitCheck(draft)?'ocrUnitHint':'ocrHint')}} · {{t('ocrTag')}} {{Math.round(draft.confidence*100)}}%<template v-if="!draft.date"> · {{t('ocrNoDate')}}</template>
+     </p>
      <template v-if="!decided">
       <p class="small">{{t(duplicate?'labSame':'labCheck')}}</p>
       <div class="row wrap"><button type="button" v-if="index<report.candidates.length" :disabled="busy" class="outline" @click="decide(true)">{{t('labSkip')}}</button>
@@ -317,6 +363,10 @@ progress{width:100%;height:6px;accent-color:var(--main);margin:12px 0}
 .review-row span{margin-right:auto;display:grid;gap:4px}
 .review-row.chosen{background:var(--tint);border-color:var(--main)}
 .badge{font-size:12px;padding:4px 9px;background:var(--wait);color:var(--amber);border-radius:8px}
+.ocr-tag{font-style:normal;font-size:11px;margin-left:4px;padding:1px 6px;border-radius:6px;background:var(--sub);color:var(--muted)}
+.ocr-tag.low,.ocr-note.low{color:var(--amber);background:var(--wait)}
+.pdf-form .ocr-note{grid-column:1/-1;justify-content:start;padding:8px 10px;border-radius:8px;background:var(--sub)}
+.pdf-form .ocr-note.low{background:var(--wait)}
 .pdf-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:16px}
 .pdf-form label{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--muted)}
 .pdf-form :deep(.t-date-picker){width:100%;min-width:0}

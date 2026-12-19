@@ -1,0 +1,121 @@
+import type {LabRow} from './reports'
+
+/** One OCR line returned by the native engine; rect is [x, y, width, height] in 0..1000 page units. */
+export type OcrLine={text:string,confidence:number,rect:[number,number,number,number]}
+/** Candidates below this recognition confidence are highlighted for extra care. */
+export const OCR_LOW=0.9
+export function lowConfidence(row:{confidence?:number}){return row.confidence!==undefined&&row.confidence<OCR_LOW}
+/** Common units used only to flag a recognized unit for review; the stored text is never changed. */
+export const COMMON_UNITS=['mmol/L','μmol/L','nmol/L','pmol/L','U/L','IU/L','mIU/L','mU/L','IU/mL','mIU/mL','10^9/L','10^12/L','g/L','g/dL','mg/dL','mg/L','μg/L','ng/mL','pg/mL','%','‰','mL/min','mL/min/1.73m²','mmHg','cmH2O','kg','g','cm','m','kg/m²','°C','℃','bpm','次/分','秒','s','fL','pg','10^6/μL']
+export function unitSuspect(unit:string){return !COMMON_UNITS.includes(unit.trim().replace(/\s+/g,'').replace(/µ/g,'μ'))}
+
+/** A text layer with fewer non-space characters than this is treated as scanned/unusable. */
+export const TEXT_LAYER_MIN=12
+export function textLayerUsable(cells:{text:string}[]){
+ const text=cells.map(c=>c.text).join('').replace(/[\s\uFFFD\u0000-\u001f\ue000-\uf8ff]/g,'')
+ return text.length>=TEXT_LAYER_MIN && /\d/.test(text) && /[\p{L}]/u.test(text)
+}
+
+const compact=(s:string)=>s.replace(/\s+/g,'')
+const METRIC=['检验项目','检查项目','项目名称','检验项目名称','检查项目名称','项目']
+const CURRENT=['本次结果','本次测定','本次值','本次','当前结果','测定结果','结果值','结果']
+const PREVIOUS=['上次结果','上次测定','上次值','上次','前次结果','前次','既往结果']
+const UNIT=['单位名称','计量单位','单位']
+type Kind='metric'|'current'|'previous'|'unit'
+function kindOf(text:string):Kind|undefined{
+ const t=compact(text)
+ if(METRIC.includes(t))return 'metric'
+ if(CURRENT.includes(t))return 'current'
+ if(PREVIOUS.includes(t))return 'previous'
+ if(UNIT.includes(t))return 'unit'
+ return undefined
+}
+type Cell={text:string,x:number,y:number,w:number,h:number,confidence:number}
+const cell=(l:OcrLine):Cell=>{const [x,y,w,h]=l.rect;return {text:l.text.trim(),x,y,w,h,confidence:l.confidence}}
+const cx=(c:Cell)=>c.x+c.w/2
+const cy=(c:Cell)=>c.y+c.h/2
+const median=(xs:number[])=>{const s=[...xs].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0}
+
+function datesIn(text:string){
+ const out:string[]=[],re=/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/g
+ let m:RegExpExecArray|null
+ while((m=re.exec(text))){
+  const y=+m[1],mo=+m[2],d=+m[3]
+  if(y<1900||y>2100)continue
+  const t=new Date(Date.UTC(y,mo-1,d))
+  if(t.getUTCFullYear()!==y||t.getUTCMonth()!==mo-1||t.getUTCDate()!==d)continue
+  out.push(`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`)
+ }
+ return out
+}
+/** Use an explicit sampling date on the page; ambiguous pages leave the date empty for manual entry. */
+export function ocrDate(lines:OcrLine[]){
+ const sampled=new Set<string>()
+ for(const l of lines){
+  if(!/采样|采集|留样/.test(l.text))continue
+  const ds=datesIn(l.text)
+  if(ds.length){for(const d of ds)sampled.add(d);continue}
+  const [x,y,w,h]=l.rect
+  const right=lines.filter(r=>r.rect[0]>=x+w-5&&Math.abs(r.rect[1]+r.rect[3]/2-y-h/2)<Math.max(h,r.rect[3])*.55).sort((a,b)=>a.rect[0]-b.rect[0])
+  const next=right[0]
+  if(next&&next.rect[0]-x-w<260&&/^\s*\d{4}/.test(next.text))
+   for(const d of datesIn(next.text))sampled.add(d)
+ }
+ if(sampled.size===1)return [...sampled][0]
+ return ''
+}
+
+/**
+ * Turn OCR lines into pending lab candidates using only explicit table headers.
+ * Values and units are kept exactly as recognized (trimmed); nothing is guessed or converted.
+ */
+export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
+ const cells=lines.map(cell).filter(c=>c.text&&c.w>0&&c.h>0)
+ const labels=cells.map(c=>({c,k:kindOf(c.text)!})).filter(v=>v.k)
+ const band=Math.max(14,.75*median(labels.map(v=>v.c.h)))
+ let best:{m:Cell,cur:Cell,unit:Cell,prev?:Cell}|undefined
+ for(const {c:m,k} of labels){
+  if(k!=='metric')continue
+  const near=(kind:Kind,minX:number)=>labels
+   .filter(v=>v.k===kind&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>minX)
+   .sort((a,b)=>Math.abs(cy(a.c)-cy(m))-Math.abs(cy(b.c)-cy(m))||Math.abs(cx(a.c)-cx(m))-Math.abs(cx(b.c)-cx(m)))
+  const cur=near('current',cx(m))[0]?.c
+  if(!cur)continue
+  const unit=near('unit',cx(cur))[0]?.c
+  if(!unit)continue
+  const prev=labels.filter(v=>v.k==='previous'&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>cx(m)&&cx(v.c)<cx(unit))
+   .sort((a,b)=>Math.abs(cy(a.c)-cy(m))-Math.abs(cy(b.c)-cy(m)))[0]?.c
+  best={m,cur,unit,prev};break
+ }
+ if(!best)return []
+ const headers=[{c:best.m,k:'metric' as Kind},{c:best.cur,k:'current' as Kind},{c:best.unit,k:'unit' as Kind}]
+ if(best.prev)headers.push({c:best.prev,k:'previous'})
+ headers.sort((a,b)=>cx(a.c)-cx(b.c))
+ const centers=headers.map(h=>cx(h.c))
+ const headBottom=Math.max(...headers.map(h=>cy(h.c)))+.6*median(headers.map(h=>h.c.h))
+ const skip=new Set<Cell>([best.m,best.cur,best.unit,...(best.prev?[best.prev]:[])])
+ const column=(x:number)=>{let i=0;for(let k=1;k<centers.length;k++)if(x>(centers[k-1]+centers[k])/2)i=k;return headers[i].k}
+ const body=cells.filter(c=>!skip.has(c)&&cy(c)>headBottom).sort((a,b)=>cy(a)-cy(b)||a.x-b.x)
+ if(!body.length)return []
+ const rowTol=Math.max(8,.6*median(body.map(c=>c.h)))
+ const rows:{y:number,cells:Cell[]}[]=[]
+ for(const c of body){
+  const last=rows.at(-1),y=cy(c)
+  if(last&&Math.abs(y-last.y)<=rowTol){last.cells.push(c);last.y=(last.y*(last.cells.length-1)+y)/last.cells.length}
+  else rows.push({y,cells:[c]})
+ }
+ const date=ocrDate(lines),out:LabRow[]=[]
+ for(const r of rows){
+  const by:{[k in Kind]:Cell[]}={metric:[],current:[],previous:[],unit:[]}
+  for(const c of r.cells)by[column(cx(c))].push(c)
+  for(const k of Object.keys(by) as Kind[])by[k].sort((a,b)=>a.y-b.y||a.x-b.x)
+  const metric=by.metric.map(c=>c.text).join('').trim()
+  const unit=by.unit.map(c=>c.text).join('').trim()
+  const numbers=by.current.filter(c=>/^\d{1,6}(\.\d{1,4})?$/.test(c.text))
+  if(!metric||!unit||numbers.length!==1||by.current.length!==1||metric.length>96||unit.length>96)continue
+  const value=numbers[0]
+  const confidence=Math.min(...by.metric.map(c=>c.confidence),value.confidence,...by.unit.map(c=>c.confidence))
+  out.push({page,rect:[value.x,value.y,value.w,value.h],metric,date,value:value.text,unit,context:'',range:'',flag:'',confidence:Math.round(confidence*1000)/1000})
+ }
+ return out
+}

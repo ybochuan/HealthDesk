@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extract,series} from '../src/reports.ts'
+import {extract,series,groupIndex} from '../src/reports.ts'
 const cells=['采样日期','2026-12-01','项目','本次','上次','单位','血糖','5.20','4.9','mmol/L'].map((text,i)=>({text,x:[50,300,50,300,500,750,50,300,500,750][i],y:i<2?100:i<6?200:350,w:70,h:40}))
 test('only use the current column with an explicit sampling date',()=>{
  const rows=extract(cells,2)
@@ -35,4 +35,17 @@ test('edits regroup points without replacing original, void hides, restore uses 
  assert.equal(series([r])[1][0].date,'2026-12-03')
  assert.equal(series([r])[1][0].value,'91.00')
  assert.equal(r.decisions[1].row.value,'5.20')
+})
+test('voiding the selected lab group falls back to the first available group',()=>{
+ const [row]=extract(cells,1)
+ const report={id:'a',name:'Test',decisions:[{index:0,row,skip:false},{index:1,row:{...row,metric:'白细胞',unit:'10^9/L'},skip:false}],revisions:[]}
+ const before=series([report])
+ assert.equal(before.length,2)
+ assert.equal(groupIndex(before.length,1),1)
+ report.revisions.push({change:{index:1,action:'voidResult',row:null}})
+ const after=series([report])
+ assert.equal(after.length,1)
+ assert.equal(groupIndex(after.length,1),0)
+ assert.equal(after[groupIndex(after.length,1)][0].metric,'血糖')
+ for(const [count,current] of [[0,0],[0,3],[2,-1],[2,1.5],[2,2]])assert.equal(groupIndex(count,current),0)
 })

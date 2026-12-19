@@ -2,7 +2,13 @@
 use chrono::NaiveDate;
 mod accounts;
 mod daily;
+mod export;
+mod follow;
 pub use daily::{Edit, Event};
+pub use export::{ExportData, ExportSnapshot};
+pub use follow::{Follow, FollowEvent};
+mod ocr;
+pub use ocr::{OcrLine, OcrService};
 mod reports;
 pub use accounts::{Accounts, Family};
 pub use reports::{Change, Decision, LabRow, Report};
@@ -35,6 +41,8 @@ pub struct Entry {
     pub values: Vec<String>,
     pub context: String,
     pub note: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 #[derive(Serialize)]
 pub struct Catalog {
@@ -48,11 +56,14 @@ pub struct Session {
     pub entries: Vec<Entry>,
     pub changes: Vec<Event>,
     pub reports: Vec<Report>,
+    pub follows: Vec<FollowEvent>,
 }
 struct Opened {
     db: Connection,
+    profile: String,
     token: String,
     last: Instant,
+    permit: Option<export::Permit>,
 }
 pub struct Vault {
     root: PathBuf,
@@ -82,6 +93,11 @@ fn decimal(s: &String) -> bool {
 fn valid(e: &Entry) -> bool {
     is_id(&e.id)
         && e.note.chars().count() <= 500
+        && e.source.as_ref().is_none_or(|s| {
+            (s.starts_with("CSV · ") || s.starts_with("XLSX · "))
+                && s.len() <= 1500
+                && !s.chars().any(char::is_control)
+        })
         && !e.note.contains('\0')
         && e.date.len() == 10
         && NaiveDate::parse_from_str(&e.date, "%Y-%m-%d").is_ok_and(|d| d.to_string() == e.date)
@@ -147,11 +163,14 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
         .map_err(|_| "invalid")?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=3).contains(&v) {
+    } else if !(1..=4).contains(&v) {
         return Err("invalid");
     }
     if v < 3 && !readonly {
         db.execute_batch(daily::SQL).storage()?
+    }
+    if v < 4 && !readonly {
+        db.execute_batch(follow::SQL).storage()?
     }
     Ok(db)
 }
@@ -239,11 +258,13 @@ fn copy_verified(source: &Connection, dest: &Path, pass: &str) -> Result<()> {
         }
         let reports = reports::list(source, Some(&tx))?;
         let changes = daily::list(source, &entries, Some(&tx))?;
+        let follows = follow::list(source, Some(&tx))?;
         tx.commit().storage()?;
         drop(out);
         let check = open(&tmp, pass, false, true)?;
         verify(&check)?;
         if read(&check)? != entries
+            || follow::list(&check, None)? != follows
             || reports::list(&check, None)? != reports
             || daily::list(&check, &entries, None)? != changes
         {
@@ -320,11 +341,14 @@ impl Vault {
         let entries = read(&db)?;
         let changes = daily::list(&db, &entries, None)?;
         let reports = reports::list(&db, None)?;
+        let follows = follow::list(&db, None)?;
         let token = id()?;
         self.active = Some(Opened {
             db,
+            profile: name.clone(),
             token: token.clone(),
             last: Instant::now(),
+            permit: None,
         });
         Ok(Session {
             profile: name,
@@ -332,6 +356,7 @@ impl Vault {
             entries,
             changes,
             reports,
+            follows,
         })
     }
     fn db(&mut self, token: &str) -> Result<&mut Connection> {
@@ -353,8 +378,42 @@ impl Vault {
     pub fn touch(&mut self, token: &str) -> Result<()> {
         self.db(token).map(|_| ())
     }
+    /// Re-read the active profile for a still-valid session, e.g. after a revision conflict.
+    pub fn refresh(&mut self, token: &str) -> Result<Session> {
+        let (entries, changes, reports, follows) = {
+            let db = self.db(token)?;
+            let entries = read(db)?;
+            let changes = daily::list(db, &entries, None)?;
+            let reports = reports::list(db, None)?;
+            (entries, changes, reports, follow::list(db, None)?)
+        };
+        let profile = self
+            .active
+            .as_ref()
+            .filter(|s| s.token == token)
+            .map(|s| s.profile.clone())
+            .ok_or("locked")?;
+        Ok(Session {
+            profile,
+            token: token.to_owned(),
+            entries,
+            changes,
+            reports,
+            follows,
+        })
+    }
     pub fn add(&mut self, token: &str, entry: Entry) -> Result<()> {
+        if entry.source.is_some() {
+            return Err("input");
+        }
         write(self.db(token)?, &[entry])
+    }
+    pub fn import_daily(&mut self, token: &str, rows: Vec<Entry>) -> Result<()> {
+        let db = self.db(token)?;
+        if rows.is_empty() || rows.len() > 2000 || rows.iter().any(|e| e.source.is_none()) {
+            return Err("input");
+        }
+        write(db, &rows)
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
         let name = id()?;

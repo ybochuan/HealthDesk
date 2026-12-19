@@ -1,4 +1,4 @@
-export type LabRow={page:number,rect:number[],metric:string,date:string,value:string,unit:string,context:string,range:string,flag:string}
+export type LabRow={page:number,rect:number[],metric:string,date:string,value:string,unit:string,context:string,range:string,flag:string,confidence?:number}
 export type Decision={index:number,row:LabRow,skip:boolean}
 export type Action='correct'|'voidResult'|'reinstate'
 export type Revision={at:string,change:{operation:string,index:number,action:Action,expected:number,row:LabRow|null,reason:string}}
@@ -15,6 +15,10 @@ export function currentResults(report:Report){
 }
 export type Cell={text:string,x:number,y:number,w:number,h:number}
 export type LabPoint=LabRow & {id:string,index:number,name:string}
+// Revisions can remove the selected group; fall back to the first one instead of an empty card.
+export function groupIndex(count:number,current:number){
+ return Number.isInteger(current)&&current>=0&&current<count?current:0
+}
 export function series(reports:Report[]){
  const groups=new Map<string,LabPoint[]>()
  for(const report of reports)for(const {index,row,skip,voided} of currentResults(report)){

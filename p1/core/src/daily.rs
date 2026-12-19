@@ -29,6 +29,7 @@ fn validate(events: &[Event], entries: &[Entry]) -> Result<()> {
         }
         if !valid(&e.row)
             || old.kind != e.row.kind
+            || old.source != e.row.source
             || e.reason.trim().is_empty()
             || e.reason.chars().count() > 200
             || e.reason.chars().any(char::is_control)

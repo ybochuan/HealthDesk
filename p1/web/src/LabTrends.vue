@@ -6,14 +6,15 @@ import {use,init,type ECharts} from 'echarts/core'
 import {ScatterChart} from 'echarts/charts'
 import {GridComponent,TooltipComponent} from 'echarts/components'
 import {SVGRenderer} from 'echarts/renderers'
-import {pending,series,type Report,type LabPoint} from './reports'
+import {pending,series,groupIndex,type Report,type LabPoint} from './reports'
 use([ScatterChart,GridComponent,TooltipComponent,SVGRenderer])
-const props=defineProps<{reports:Report[]}>()
+const props=defineProps<{reports:Report[],end:string}>()
 const emit=defineEmits<{open:[point?:{id:string,index:number}]}>()
 const {t,locale}=useI18n()
-const groups=computed(()=>series(props.reports))
+const groups=computed(()=>series(props.reports).map(points=>points.filter(p=>p.date<=props.end)).filter(points=>points.length))
 const count=computed(()=>props.reports.reduce((sum,r)=>sum+pending(r),0))
-const group=ref(0),points=computed(()=>groups.value[group.value]||[])
+const group=ref(0),points=computed(()=>groups.value[groupIndex(groups.value.length,group.value)]||[])
+watch(()=>groups.value.length,n=>{if(group.value>=n)group.value=0})
 const plot=ref<HTMLElement>()
 let chart:ECharts|undefined,observer:ResizeObserver,theme:MutationObserver
 const label=(p:LabPoint)=>[p.metric,p.unit,p.context].filter(Boolean).join(' · ')

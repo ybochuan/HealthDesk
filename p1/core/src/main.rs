@@ -1,8 +1,9 @@
 #![windows_subsystem = "windows"]
 use base64::{engine::general_purpose::STANDARD, Engine};
-use healthdesk::{Accounts, Entry, Family, Result, Session};
-use healthdesk::{Change, Decision, LabRow, Report};
-use std::sync::Mutex;
+use healthdesk::{Accounts, Entry, Family, OcrLine, OcrService, Result, Session};
+use healthdesk::{Change, Decision, Follow, FollowEvent, LabRow, Report};
+use healthdesk::{ExportData, ExportSnapshot};
+use std::sync::{Arc, Mutex};
 use tauri::Manager;
 #[tauri::command]
 async fn import_pdf(
@@ -42,6 +43,41 @@ async fn edit_daily(
     edit: healthdesk::Edit,
 ) -> Result<Vec<healthdesk::Event>> {
     vault(&state)?.current()?.edit_daily(&token, edit)
+}
+#[tauri::command]
+async fn refresh_session(state: State<'_>, token: String) -> Result<Session> {
+    vault(&state)?.current()?.refresh(&token)
+}
+#[tauri::command]
+async fn ocr_page(
+    state: State<'_>,
+    service: tauri::State<'_, Arc<Mutex<OcrService>>>,
+    token: String,
+    data: String,
+) -> Result<Vec<OcrLine>> {
+    // Only an unlocked member session may submit a page; late results are dropped after lock/switch.
+    vault(&state)?.current()?.touch(&token)?;
+    if data.len() > 16_000_000 {
+        return Err("ocrInput");
+    }
+    let bytes = STANDARD.decode(data).map_err(|_| "ocrInput")?;
+    let service = service.inner().clone();
+    let lines = tauri::async_runtime::spawn_blocking(move || {
+        let mut ocr = service.lock().map_err(|_| "ocrFailed")?;
+        ocr.recognize(&bytes)
+    })
+    .await
+    .map_err(|_| "ocrFailed")??;
+    vault(&state)?.current()?.touch(&token)?;
+    Ok(lines)
+}
+#[tauri::command]
+async fn follow_up(state: State<'_>, token: String, edit: Follow) -> Result<Vec<FollowEvent>> {
+    vault(&state)?.current()?.follow_up(&token, edit)
+}
+#[tauri::command]
+async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> Result<()> {
+    vault(&state)?.current()?.import_daily(&token, rows)
 }
 type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 fn vault<'a>(state: &'a State<'_>) -> Result<std::sync::MutexGuard<'a, Accounts>> {
@@ -106,6 +142,41 @@ fn backup_folder(state: State<'_>, token: String) -> Result<()> {
         .map_err(|_| "storage")?;
     Ok(())
 }
+#[tauri::command]
+async fn export_snapshot(state: State<'_>, token: String) -> Result<ExportSnapshot> {
+    vault(&state)?.current()?.export_snapshot(&token)
+}
+#[tauri::command]
+async fn prepare_export(
+    state: State<'_>,
+    token: String,
+    stamp: String,
+    data: ExportData,
+) -> Result<String> {
+    vault(&state)?
+        .current()?
+        .prepare_export(&token, &stamp, &data)
+}
+#[tauri::command]
+async fn commit_export(
+    state: State<'_>,
+    token: String,
+    permit: String,
+    data: ExportData,
+) -> Result<String> {
+    vault(&state)?
+        .current()?
+        .commit_export(&token, &permit, &data)
+}
+#[tauri::command]
+fn export_folder(state: State<'_>, token: String) -> Result<()> {
+    let path = vault(&state)?.current()?.export_folder(&token)?;
+    std::process::Command::new("explorer.exe")
+        .arg(path)
+        .spawn()
+        .map_err(|_| "storage")?;
+    Ok(())
+}
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -119,8 +190,9 @@ fn main() {
                 app.path().app_local_data_dir()?
             };
             app.manage(Mutex::new(
-                Accounts::new(root).map_err(std::io::Error::other)?,
+                Accounts::new(root.clone()).map_err(std::io::Error::other)?,
             ));
+            app.manage(Arc::new(Mutex::new(OcrService::new(root))));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -136,8 +208,16 @@ fn main() {
             lock,
             touch,
             add,
+            import_daily,
+            follow_up,
             edit_daily,
+            refresh_session,
+            ocr_page,
             backup,
+            export_snapshot,
+            prepare_export,
+            commit_export,
+            export_folder,
             backup_folder
         ])
         .run(tauri::generate_context!())

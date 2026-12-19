@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {ref,reactive,computed,watch,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
-import {FileText,UsersRound} from 'lucide-vue-next'
+import {CalendarDays,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import {type Report} from './reports'
+import FollowUps from './FollowUps.vue'
 import LabTrends from './LabTrends.vue'
 const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
 import {useI18n} from 'vue-i18n'
@@ -30,6 +31,7 @@ import {dailyState,type DailyChange} from './model'
 const originals=ref<Entry[]>([...props.session.entries]),changes=ref<DailyChange[]>(props.session.changes)
 const state=computed(()=>dailyState(originals.value,changes.value))
 const entries=computed(()=>state.value.active),removed=ref(false)
+const revision=ref(0)
 async function editDaily(edit:DailyChange['edit']){
  if(busy.value)return
  busy.value=true;error.value=''
@@ -43,7 +45,11 @@ async function editDaily(edit:DailyChange['edit']){
  removed.value=false
  }
  busy.value=false;close();notify()
- }catch(e){handleError(e)}finally{busy.value=false}
+ }catch(e){
+  if(e==='revisionConflict'||e==='conflict'){
+   if(await reload())error.value='revisionConflict'
+  }else handleError(e)
+ }finally{busy.value=false}
 }
 const screen=matchMedia('(max-width:959px)'),narrow=ref(screen.matches),fold=ref(innerWidth<1200)
 const resized=()=>{narrow.value=screen.matches}
@@ -54,8 +60,15 @@ for(const k of kinds)scenes[k]=entries.value.find(e=>e.kind===k)?.context??scene
 const today=()=>localDate(new Date()),end=ref(today())
 const rangeRows=computed(()=>Object.fromEntries(kinds.map(k=>[k,daily(entries.value,k,scenes[k],end.value,period.value)])) as Record<Kind,ReturnType<typeof daily>>)
 const current=(k:Kind)=>latest(rangeRows.value[k])
-type Page='overview'|'history'|'reports'
+const Visit=defineAsyncComponent(()=>import('./Visit.vue'))
+import type {Category,Mode,Source} from './calendar'
+const HealthCalendar=defineAsyncComponent(()=>import('./HealthCalendar.vue'))
+const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
+const calendarPlans=ref<InstanceType<typeof FollowUps>>()
+const fromCalendar=ref(false)
+type Page='overview'|'history'|'reports'|'visit'|'calendar'
 const page=ref<Page>('overview')
+const follows=ref(props.session.follows)
 const reports=ref<Report[]>(props.session.reports)
 const target=ref<{id:string,index:number}>()
 function updateReport(r:Report){
@@ -109,13 +122,25 @@ function pick(k:Kind){
  if(view.value==='body')align()
  window.scrollTo(0,0)
 }
-function go(p:Page,point?:{id:string,index:number}){target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
+const SheetImport=defineAsyncComponent(()=>import('./SheetImport.vue'))
+const importing=ref(false),sheetSaving=ref(false)
+function imported(rows:Entry[]){
+ originals.value.unshift(...[...rows].reverse())
+ removed.value=false
+ historyFilter.value='all'
+ scenes[rows[0].kind]=rows[0].context
+ end.value=rows.reduce((max,e)=>e.date>max?e.date:max,end.value)
+ importing.value=false
+ notify()
+}
+function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
 const draft=reactive({kind:'bp' as Kind,first:'',second:'',date:'',time:'',note:'',context:''})
 function clearInput(){draft.first='';draft.second='';draft.note='';secret.value='';again.value=''}
 function open(name:string){
+ if(sheetSaving.value)return
  if(!panel.value)origin=document.activeElement as HTMLElement
  clearInput();error.value='';file.value=''
  if(name==='custom')selection.value=cards.value.slice()
@@ -136,6 +161,22 @@ function handleError(e:unknown){
  if(!alive)return
  if(e==='locked')emit('lock')
  else error.value=typeof e==='string'?e:'storage'
+}
+// Reload the active member after a stale write so the dialog shows the latest version.
+async function reload(){
+ try{
+  const fresh=await invoke<Session>('refresh_session',{token:props.session.token})
+  if(!alive)return false
+  originals.value=[...fresh.entries];changes.value=fresh.changes;reports.value=fresh.reports;follows.value=fresh.follows
+  selected.value=selected.value.map(e=>state.value.active.find(x=>x.id===e.id)??state.value.removed.find(x=>x.id===e.id)??e)
+  revision.value++
+  return true
+ }catch(e){handleError(e);return false}
+}
+async function refreshSession(){
+ if(busy.value)return false
+ busy.value=true
+ try{return await reload()}finally{busy.value=false}
 }
 function notify(){
  toast.value=t('success');clearTimeout(timeout)
@@ -163,7 +204,7 @@ async function save(){
  const r:Entry={id:crypto.randomUUID().replaceAll('-',''),kind:draft.kind,date:draft.date,time:draft.time,values,context:draft.context,note:draft.note,offset:offsetFor(draft.date,draft.time),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
  await invoke('add',{token:props.session.token,entry:r})
  if(!alive)return
- originals.value.unshift(r);scenes[r.kind]=r.context;end.value=r.date;page.value='overview';pick(r.kind)
+ originals.value.unshift(r);scenes[r.kind]=r.context;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
  busy.value=false;close();notify()
  }catch(e){handleError(e instanceof Error?'input':e)}
  finally{busy.value=false}
@@ -177,7 +218,7 @@ async function backup(){
 }
 const folder=()=>invoke('backup_folder',{token:props.session.token}).catch(handleError)
 const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
-const summary=(r?:Entry)=>r?[r.date,r.time,r.context?t(r.context):'',t('manual')].filter(Boolean).join(' · '):t('empty')
+const summary=(r?:Entry)=>r?[r.date,r.time,r.context?t(r.context):'',r.source?.split(' · ')[0]||t('manual')].filter(Boolean).join(' · '):t('empty')
 onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
 </script>
 <template>
@@ -188,6 +229,8 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <button :class="{active:page==='overview'}" :title="t('overview')" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
  <button :class="{active:page==='history'}" :title="t('history')" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
  <button data-test="reports" :class="{active:page==='reports'}" :title="t('reports')" @click="go('reports')"><FileText/><span class="wide">{{t('reports')}}</span></button>
+ <button data-test="calendar" :class="{active:page==='calendar'}" :title="t('calendar')" @click="go('calendar')"><CalendarDays/><span class="wide">{{t('calendar')}}</span></button>
+ <button data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
  </nav>
  <div class="hills" v-html="landscape()"/>
  <button class="setting" :title="t('backup')" @click="open('backup')"><DatabaseBackup/><span class="wide">{{t('backup')}}</span></button>
@@ -198,12 +241,12 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <header class="spread wrap">
  <div class="heading"><button class="ico" :title="t('switchNav')" @click="narrow?open('settings'):fold=!fold"><Menu v-if="narrow"/><PanelLeft v-else/></button>
  <h1>{{t(page)}}</h1>
- <div v-if="page!=='reports'" class="date"><DatePicker :key="locale" v-model="end" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="end!==today()" class="link" @click="end=today()">{{t('today')}}</button></div></div>
+ <div v-if="page!=='reports'&&page!=='visit'" class="date"><DatePicker :key="locale" v-model="end" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="end!==today()" class="link" @click="end=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'&&showMap"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button></div>
- <div class="tools"><button class="outline" v-if="page!=='overview'" @click="go('overview')"><ArrowLeft/>{{t('back')}}</button>
+ <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" @click="go('overview')"><ArrowLeft/>{{t('back')}}</button>
  <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+member.name" @click="emit('family')"><UsersRound/><span class="member-text">{{member.name}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
- <button v-if="page!=='reports'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
+ <button v-if="page!=='reports'&&page!=='visit'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
 
  <template v-if="page==='overview'">
@@ -227,13 +270,20 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <small>{{summary(current(k))}}</small>
  </button></section></template>
  </template>
- <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" @update="updateReport" @lock="emit('lock')"/>
- <LabTrends v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
- <section v-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
+ <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
+ <LabTrends :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
+ <template v-if="page==='calendar'">
+ <HealthCalendar :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ </template>
+ <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
+ <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="member.name" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
+ <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
  <div class="segment" v-if="page==='history'"><button :class="{on:!removed}" @click="removed=false">{{t('activeRecords')}}</button><button data-test="removed" :class="{on:removed}" @click="removed=true">{{t('voided')}} · {{state.removed.length}}</button></div>
  <div class="spread"><h3>{{t(page==='overview'?'recent':'history')}}</h3>
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
- <select v-else v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div>
+ <div class="row" v-else><button class="outline" data-test="sheet-open" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
+ <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
  <div v-if="!displayEntries.length" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
@@ -262,7 +312,7 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <label class="field">{{t('lang')}}<select v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
  <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt)}}</option></select></label>
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
- <div class="row wrap"><button class="outline" @click="go('history')">{{t('history')}}</button><button v-if="page!=='reports'" class="outline" @click="go('reports')">{{t('reports')}}</button><button class="outline" @click="open('backup')">{{t('backup')}}</button><button class="primary" @click="close">{{t('close')}}</button></div>
+ <div class="row wrap"><button class="outline" @click="go('history')">{{t('history')}}</button><button v-if="page!=='reports'" class="outline" @click="go('reports')">{{t('reports')}}</button><button class="outline" data-test="calendar-menu" @click="go('calendar')">{{t('calendar')}}</button><button class="outline" data-test="visit-menu" @click="go('visit')">{{t('visit')}}</button><button class="outline" @click="open('backup')">{{t('backup')}}</button><button class="primary" @click="close">{{t('close')}}</button></div>
  <small>{{t('local')}}</small>
  </template>
  <template v-else-if="panel==='edit'||panel==='custom'">
@@ -285,9 +335,9 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <article v-for="e in selected" :key="e.id" class="record">
  <h3>{{t(e.kind)}} {{e.context?t(e.context):''}}</h3>
  <div class="num">{{e.values.join(' / ')}} <span class="unit">{{units[e.kind]}}</span></div>
- <small>{{e.date}} {{e.time}} · {{e.zone}} · {{t('manual')}}</small>
+ <small>{{e.date}} {{e.time}} · {{e.zone}} · <span style="overflow-wrap:anywhere">{{e.source||t('manual')}}</span></small>
  <p>{{e.note}}</p>
- <DailyEditor :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily"/></article>
+ <DailyEditor :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily"/></article>
  </template>
  <p v-if="error" role="alert">{{t(error)}}</p>
  </div>

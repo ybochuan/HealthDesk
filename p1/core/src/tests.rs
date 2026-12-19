@@ -20,7 +20,7 @@ fn version_one_profile_and_backup_keep_measurements() -> Result<()> {
         let name = id()?;
         let mut db = open(&v.path(&name, backup)?, PASS, true, false)?;
         write(&mut db, std::slice::from_ref(&entry))?;
-        db.execute_batch("DROP TABLE daily_changes; DROP TABLE reports; PRAGMA user_version=1;")
+        db.execute_batch("DROP TABLE follow_events; DROP TABLE daily_changes; DROP TABLE reports; PRAGMA user_version=1;")
             .storage()?;
         Ok(name)
     };
@@ -53,6 +53,7 @@ fn report_review_roundtrip() -> Result<()> {
         context: String::new(),
         range: String::new(),
         flag: String::new(),
+        confidence: None,
     };
     let r = v.import_pdf(
         token,
@@ -62,6 +63,16 @@ fn report_review_roundtrip() -> Result<()> {
         vec![row.clone()],
     )?;
     assert!(r.decisions.is_empty());
+    let plan = Follow {
+        plan: id()?,
+        operation: id()?,
+        expected: 0,
+        action: "create".into(),
+        due: "2027-01-01".into(),
+        reason: "synthetic".into(),
+        link: format!("{}:0@1", r.id),
+    };
+    assert!(v.follow_up(token, plan.clone()).is_err());
     assert!(v
         .import_pdf(token, "copy.pdf".into(), 3, pdf.clone(), vec![])
         .is_err());
@@ -77,6 +88,7 @@ fn report_review_roundtrip() -> Result<()> {
     assert!(v.review(token, &r.id, d.clone()).is_err());
     d.row.date = "2026-12-01".into();
     let done = v.review(token, &r.id, d.clone())?;
+    let follow_events = v.follow_up(token, plan)?;
     assert!(v.review(token, &r.id, d.clone()).is_err());
     assert_eq!(done.decisions, vec![d]);
     let backup = v.backup(token, BK)?;
@@ -84,11 +96,13 @@ fn report_review_roundtrip() -> Result<()> {
     assert!(v.pdf(token, &r.id).is_err());
     let other = v.unlock(None, PASS)?;
     assert!(other.reports.is_empty());
+    assert!(other.follows.is_empty());
     assert!(v.pdf(&other.token, &r.id).is_err());
     v.lock();
     let restored = v.restore(&backup, BK, PASS)?;
     let s2 = v.unlock(Some(restored), PASS)?;
     assert_eq!(s2.reports, vec![done]);
+    assert_eq!(s2.follows, follow_events);
     assert_eq!(v.pdf(&s2.token, &r.id)?, pdf);
     Ok(())
 }
@@ -102,6 +116,7 @@ fn sample() -> Entry {
         offset: 480,
         values: vec!["120".into(), "78".into()],
         note: "SYNTHETIC-ONLY".into(),
+        source: None,
         context: "left".into(),
     }
 }
@@ -205,6 +220,7 @@ fn revisions_require_current_version_and_roundtrip() -> Result<()> {
         context: String::new(),
         range: String::new(),
         flag: String::new(),
+        confidence: None,
     };
     let r = v.import_pdf(
         token,
@@ -322,5 +338,368 @@ fn daily_edit_history() -> Result<()> {
     let restored = v.unlock(Some(profile), PASS)?;
     assert_eq!(restored.changes.len(), 15);
     assert_eq!(restored.changes.last().unwrap().edit.row.values[0], "5.20");
+    Ok(())
+}
+
+#[test]
+fn revision_errors_separate_state_from_input() -> Result<()> {
+    let dir = folder();
+    let mut v = Vault::new(dir.0.clone())?;
+    let s = v.unlock(None, PASS)?;
+    let token = &s.token;
+    let pdf = include_bytes!("../../../p0/fixtures/sample.pdf").to_vec();
+    let row = LabRow {
+        page: 1,
+        rect: [300, 605, 46, 40],
+        metric: "glucose".into(),
+        date: "2026-12-01".into(),
+        value: "5.20".into(),
+        unit: "mmol/L".into(),
+        context: String::new(),
+        range: String::new(),
+        flag: String::new(),
+        confidence: None,
+    };
+    let r = v.import_pdf(
+        token,
+        "sample.pdf".into(),
+        3,
+        pdf,
+        vec![row.clone(), row.clone()],
+    )?;
+    let change = |index: usize, expected: usize, action: &str, row: Option<LabRow>| Change {
+        index,
+        expected,
+        operation: id().unwrap(),
+        action: action.into(),
+        row,
+        reason: "checked source".into(),
+    };
+    // Unconfirmed or skipped rows are a state conflict, not malformed input.
+    assert_eq!(
+        v.revise(token, &r.id, change(1, 1, "correct", Some(row.clone())))
+            .err(),
+        Some("revisionConflict")
+    );
+    v.review(
+        token,
+        &r.id,
+        Decision {
+            index: 0,
+            row: row.clone(),
+            skip: false,
+        },
+    )?;
+    v.review(
+        token,
+        &r.id,
+        Decision {
+            index: 1,
+            row: row.clone(),
+            skip: true,
+        },
+    )?;
+    assert_eq!(
+        v.revise(token, &r.id, change(1, 1, "correct", Some(row.clone())))
+            .err(),
+        Some("revisionConflict")
+    );
+    // Bad values, no-op corrections and moved source anchors remain input errors.
+    let mut bad = row.clone();
+    bad.value = "abc".into();
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 1, "correct", Some(bad)))
+            .err(),
+        Some("pdfInput")
+    );
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 1, "correct", Some(row.clone())))
+            .err(),
+        Some("pdfInput")
+    );
+    let mut moved = row.clone();
+    moved.page = 2;
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 1, "correct", Some(moved)))
+            .err(),
+        Some("pdfInput")
+    );
+    // A stale version or the wrong state is a conflict and never writes a revision.
+    let mut edited = row.clone();
+    edited.value = "5.2".into();
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 2, "correct", Some(edited.clone())))
+            .err(),
+        Some("revisionConflict")
+    );
+    v.revise(token, &r.id, change(0, 1, "correct", Some(edited.clone())))?;
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 1, "voidResult", None))
+            .err(),
+        Some("revisionConflict")
+    );
+    v.revise(token, &r.id, change(0, 2, "voidResult", None))?;
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 3, "correct", Some(edited.clone())))
+            .err(),
+        Some("revisionConflict")
+    );
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 3, "voidResult", None))
+            .err(),
+        Some("revisionConflict")
+    );
+    let reinstated = v.revise(token, &r.id, change(0, 3, "reinstate", None))?;
+    assert_eq!(reinstated.revisions.len(), 3);
+    let mut next = edited.clone();
+    next.value = "5.30".into();
+    let corrected = v.revise(token, &r.id, change(0, 4, "correct", Some(next)))?;
+    assert_eq!(corrected.revisions.len(), 4);
+    assert_eq!(
+        v.revise(token, &r.id, change(0, 1, "reinstate", None))
+            .err(),
+        Some("revisionConflict")
+    );
+    // The failed attempts did not alter the stored history.
+    let fresh = v.refresh(token)?;
+    assert_eq!(fresh.reports, vec![corrected]);
+    Ok(())
+}
+
+#[test]
+fn refresh_replays_latest_state_for_the_active_session() -> Result<()> {
+    let dir = folder();
+    let mut v = Vault::new(dir.0.clone())?;
+    let s = v.unlock(None, PASS)?;
+    let mut row = sample();
+    let original = row.clone();
+    v.add(&s.token, row.clone())?;
+    row.values[0] = "119".into();
+    v.edit_daily(
+        &s.token,
+        Edit {
+            operation: id()?,
+            expected: 1,
+            action: "correct".into(),
+            reason: "synthetic".into(),
+            row,
+        },
+    )?;
+    let fresh = v.refresh(&s.token)?;
+    assert_eq!(fresh.profile, s.profile);
+    assert_eq!(fresh.token, s.token);
+    assert_eq!(fresh.entries, vec![original]);
+    assert_eq!(fresh.changes.len(), 1);
+    assert_eq!(fresh.changes[0].edit.row.values[0], "119");
+    assert!(fresh.reports.is_empty());
+    v.lock();
+    assert_eq!(v.refresh(&s.token).err(), Some("locked"));
+    let other = v.unlock(None, PASS)?;
+    assert_eq!(v.refresh(&s.token).err(), Some("locked"));
+    assert_eq!(v.refresh(&other.token)?.entries.len(), 0);
+    Ok(())
+}
+
+#[test]
+fn ocr_reads_synthetic_scan_and_keeps_coordinates() -> Result<()> {
+    let dir = folder();
+    let mut ocr = OcrService::new(dir.0.clone());
+    let lines = ocr.recognize(include_bytes!("../../../p0/fixtures/ocr-table.png"))?;
+    assert!(lines.iter().any(|l| l.text.contains("采样日期")));
+    assert!(lines.iter().any(|l| l.text.contains("2026-12-05")));
+    assert!(lines.len() >= 40);
+    for line in &lines {
+        assert!((0.0..=1.0).contains(&line.confidence), "{line:?}");
+        let [x, y, w, h] = line.rect;
+        assert!(w > 0 && h > 0 && x + w <= 1000 && y + h <= 1000, "{line:?}");
+    }
+    assert!(lines.iter().any(|l| l.confidence < 0.9));
+    assert!(lines
+        .windows(2)
+        .all(|w| (w[0].rect[1], w[0].rect[0]) <= (w[1].rect[1], w[1].rect[0])));
+    assert_eq!(fs::read_dir(dir.0.join("ocr-models")).storage()?.count(), 4);
+    assert_eq!(ocr.recognize(b"not an image").err(), Some("ocrInput"));
+    Ok(())
+}
+#[test]
+fn undated_ocr_can_wait_or_skip_but_cannot_be_confirmed() -> Result<()> {
+    let dir = folder();
+    let mut v = Vault::new(dir.0.clone())?;
+    let s = v.unlock(None, PASS)?;
+    let mut row = LabRow {
+        metric: "Synthetic".into(),
+        date: String::new(),
+        value: "5.20".into(),
+        unit: "1/n".into(),
+        confidence: Some(0.7),
+        rect: [50, 60, 30, 10],
+        page: 1,
+        flag: String::new(),
+        context: String::new(),
+        range: String::new(),
+    };
+    let report = v.import_pdf(
+        &s.token,
+        "sample.pdf".into(),
+        1,
+        include_bytes!("../../../p0/fixtures/ocr-table.pdf").to_vec(),
+        vec![row.clone(), row.clone()],
+    )?;
+    assert!(v
+        .review(
+            &s.token,
+            &report.id,
+            Decision {
+                index: 0,
+                row: row.clone(),
+                skip: false
+            }
+        )
+        .is_err());
+    v.review(
+        &s.token,
+        &report.id,
+        Decision {
+            index: 1,
+            row: row.clone(),
+            skip: true,
+        },
+    )?;
+    row.date = "2026-12-05".into();
+    row.unit = "mmol/L".into();
+    let saved = v.review(
+        &s.token,
+        &report.id,
+        Decision {
+            index: 0,
+            row,
+            skip: false,
+        },
+    )?;
+    assert_eq!(
+        serde_json::to_value(&saved).unwrap()["candidates"][0]["unit"],
+        "1/n"
+    );
+    assert_eq!(
+        serde_json::to_value(&saved).unwrap()["candidates"][0]["date"],
+        ""
+    );
+    let copy = v.backup(&s.token, BK)?;
+    v.lock();
+    let target = v.restore(&copy, BK, PASS)?;
+    assert_eq!(v.unlock(Some(target), PASS)?.reports, vec![saved]);
+    Ok(())
+}
+#[test]
+fn import_is_atomic_scoped_and_idempotent() -> Result<()> {
+    let dir = folder();
+    let mut v = Vault::new(dir.0.clone())?;
+    let s = v.unlock(None, PASS)?;
+    let mut a = sample();
+    a.source = Some("CSV · test.csv · 2".into());
+    let mut b = a.clone();
+    b.id = id()?;
+    b.date = "invalid".into();
+    assert!(v
+        .import_daily(&s.token, vec![a.clone(), b.clone()])
+        .is_err());
+    assert!(read(v.db(&s.token)?)?.is_empty());
+    b.date = a.date.clone();
+    b.source = Some("XLSX · test.xlsx · Sheet 1 · 4".into());
+    for _ in 0..2 {
+        v.import_daily(&s.token, vec![a.clone(), b.clone()])?
+    }
+    let backup = v.backup(&s.token, BK)?;
+    v.lock();
+    assert!(v.import_daily(&s.token, vec![a.clone()]).is_err());
+    let target = v.restore(&backup, BK, PASS)?;
+    assert_eq!(v.unlock(Some(target), PASS)?.entries, vec![b, a]);
+    Ok(())
+}
+
+#[test]
+fn follow_roundtrip() -> Result<()> {
+    let dir = folder();
+    let mut v = Vault::new(dir.0.clone())?;
+    let s = v.unlock(None, PASS)?;
+    let a = sample();
+    let mut b = sample();
+    b.date = "2026-12-19".into();
+    v.add(&s.token, a.clone())?;
+    let plan = id()?;
+    let cmd = |expected, action: &str, due: &str, reason: &str, link: &str| Follow {
+        plan: plan.clone(),
+        expected,
+        operation: id().unwrap(),
+        action: action.into(),
+        due: due.into(),
+        reason: reason.into(),
+        link: link.into(),
+    };
+    let start = cmd(
+        0,
+        "create",
+        "2026-12-19",
+        "synthetic",
+        &format!("{}@1", a.id),
+    );
+    v.follow_up(&s.token, start.clone())?;
+    assert_eq!(v.follow_up(&s.token, start)?.len(), 1);
+    assert!(v
+        .follow_up(&s.token, cmd(1, "postpone", "2026-12-18", "why", ""))
+        .is_err());
+    v.follow_up(&s.token, cmd(1, "postpone", "2026-12-21", "why", ""))?;
+    v.follow_up(&s.token, cmd(2, "dismiss", "", "", ""))?;
+    assert!(v
+        .follow_up(&s.token, cmd(2, "restore", "", "", ""))
+        .is_err());
+    v.follow_up(&s.token, cmd(3, "restore", "", "", ""))?;
+    let finish = cmd(4, "finish", "", "", &format!("{}@1", b.id));
+    assert!(v.follow_up(&s.token, finish.clone()).is_err());
+    assert!(v
+        .follow_up(&s.token, cmd(4, "finish", "", "", &format!("{}@1", a.id)))
+        .is_err());
+    v.add(&s.token, b)?;
+    let events = v.follow_up(&s.token, finish)?;
+    let backup = v.backup(&s.token, BK)?;
+    v.lock();
+    assert!(v
+        .follow_up(&s.token, cmd(5, "restore", "", "", ""))
+        .is_err());
+    let target = v.restore(&backup, BK, PASS)?;
+    assert_eq!(v.unlock(Some(target), PASS)?.follows, events);
+    Ok(())
+}
+
+#[test]
+fn scoped_export() -> Result<()> {
+    let dir = folder();
+    let mut v = Vault::new(dir.0.clone())?;
+    let s = v.unlock(None, PASS)?;
+    let t = &s.token;
+    v.add(t, sample())?;
+    let stamp = v.export_snapshot(t)?.stamp;
+    let mut data = ExportData {
+        format: "csv".into(),
+        headers: vec!["Note".into()],
+        rows: vec![vec![" =1+1".into()]],
+        scope: "test".into(),
+    };
+    let permit = v.prepare_export(t, &stamp, &data)?;
+    let name = v.commit_export(t, &permit, &data)?;
+    assert!(fs::read_to_string(v.export_folder(t)?.join(name))
+        .unwrap()
+        .contains("\"' =1+1\""));
+    assert!(v.commit_export(t, &permit, &data).is_err());
+    let permit = v.prepare_export(t, &stamp, &data)?;
+    data.format = "json".into();
+    assert!(v.commit_export(t, &permit, &data).is_err());
+    let permit = v.prepare_export(t, &stamp, &data)?;
+    v.add(t, sample())?;
+    assert!(v.commit_export(t, &permit, &data).is_err());
+    let stamp = v.export_snapshot(t)?.stamp;
+    let permit = v.prepare_export(t, &stamp, &data)?;
+    v.lock();
+    assert!(v.commit_export(t, &permit, &data).is_err());
     Ok(())
 }

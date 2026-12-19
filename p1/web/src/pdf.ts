@@ -1,6 +1,7 @@
 import {GlobalWorkerOptions,getDocument, type PDFDocumentProxy} from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import {extract,type LabRow} from './reports'
+import {textLayerUsable} from './ocr'
 GlobalWorkerOptions.workerSrc=worker
 export function openPdf(data:ArrayBuffer){
  const base=new URL('.',location.href).href
@@ -8,14 +9,17 @@ export function openPdf(data:ArrayBuffer){
   standardFontDataUrl:base+'standard_fonts/',useWorkerFetch:true,
   maxImageSize:24000000,enableXfa:false,useWasm:false,stopAtErrors:true})
 }
+/** Text-layer candidates plus pages whose text layer is missing or unusable and need OCR. */
 export async function candidates(doc:PDFDocumentProxy){
- const rows:LabRow[]=[]
+ const rows:LabRow[]=[],ocrPages:number[]=[]
  if(doc.numPages>40)throw Error()
  for(let n=1;n<=doc.numPages;n++){
   const p=await doc.getPage(n)
-  if(p.rotate!==0)continue
   const view=p.getViewport({scale:1})
-  const cells=(await p.getTextContent()).items.flatMap(i=>{
+  const items=await p.getTextContent().then(result=>result.items,()=>[])
+  if(!textLayerUsable(items.flatMap(i=>'str' in i?[{text:i.str}]:[])))ocrPages.push(n)
+  else if(p.rotate===0){
+  const cells=items.flatMap(i=>{
    if(!('str' in i)||!i.str.trim()||i.transform[1]||i.transform[2])return []
    const [left,base]=view.convertToViewportPoint(i.transform[4],i.transform[5])
    const x=Math.round(1000*left/view.width),y=Math.round(1000*(base-i.height*.88)/view.height)
@@ -23,9 +27,23 @@ export async function candidates(doc:PDFDocumentProxy){
    return x>=0&&y>=0&&w>0&&h>0&&x+w<=1000&&y+h<=1000?[{text:i.str.trim(),x,y,w,h}]:[]
   })
   rows.push(...extract(cells,n))
+  }
   p.cleanup()
  }
- return rows.slice(0,500)
+ return {rows:rows.slice(0,500),ocrPages}
+}
+/** Render one page to PNG bytes (base64) for the native OCR command; long side capped at 2000 px. */
+export async function pageImage(doc:PDFDocumentProxy,n:number){
+ const p=await doc.getPage(n)
+ const base=p.getViewport({scale:1})
+ const scale=Math.min(2,2000/Math.max(base.width,base.height))
+ const viewport=p.getViewport({scale})
+ const canvas=document.createElement('canvas')
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
+ await p.render({canvas,viewport}).promise
+ p.cleanup()
+ const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('ocrInput')),'image/png'))
+ return encoded(await blob.arrayBuffer())
 }
 export function encoded(data:ArrayBuffer){
  const bytes=new Uint8Array(data)

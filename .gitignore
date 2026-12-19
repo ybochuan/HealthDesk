@@ -8,6 +8,7 @@
 
 /p1/core/target/
 /p1/core/gen/
+/p1/core/models/
 /p1/web/dist/
 /p1/web/node_modules/
 /p1/out/

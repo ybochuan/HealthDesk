@@ -17,7 +17,7 @@ const announced=ref('')
 const short=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString(locale.value,{month:'short',day:'numeric'})
 function info(k:number){
  const p=props.rows[k],r=p?.records[0]
- return r?[r.date,r.time,r.values.join(' / '),unit.value,t('manual'),p.records.length+t('times')].join(' · '):''
+ return r?[r.date,r.time,r.values.join(' / '),unit.value,r.source?.split(' · ')[0]||t('manual'),p.records.length+t('times')].join(' · '):''
 }
 function inspect(k:number){if(props.rows[k]?.records.length)emit('detail',props.rows[k].records)}
 function move(step:number){
@@ -67,7 +67,7 @@ onBeforeUnmount(()=>{observer?.disconnect();chart?.dispose()})
  <select v-if="contexts(kind).length>1" class="scene" :aria-label="t('context')" :value="scene" @change="emit('scene',($event.target as HTMLSelectElement).value)">
  <option v-for="s in contexts(kind)" :key="s" :value="s">{{t(s)}}</option></select></div>
  <div class="segment"><button v-for="n in [7,30,90]" :key="n" :class="{on:period===n}" :aria-pressed="period===n" @click="emit('period',n)">{{n}} {{t('days')}}</button></div></div>
- <div class="spread reading" v-if="last"><div class="data"><span class="value">{{last.values.join(' / ')}}<span class="unit">{{unit}}</span></span><span class="small">{{last.date}} {{last.time}} · {{t('manual')}}</span></div>
+ <div class="spread reading" v-if="last"><div class="data"><span class="value">{{last.values.join(' / ')}}<span class="unit">{{unit}}</span></span><span class="small">{{last.date}} {{last.time}} · {{last.source?.split(' · ')[0]||t('manual')}}</span></div>
  <div v-if="kind==='bp'" class="legend"><span class="row"><i/>{{t('sys')}}</span><span class="row"><i class="second"/>{{t('dia')}}</span></div></div>
  <div id="plot" :tabindex="last?0:-1" :aria-label="t('keyboard')" @focus="move(0)" @blur="chart?.dispatchAction({type:'hideTip'})" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)" @keydown.enter.prevent="inspect(index)">
  <!-- ECharts owns its entire host and clears it on dispose. -->

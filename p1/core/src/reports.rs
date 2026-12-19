@@ -17,6 +17,9 @@ pub struct LabRow {
     pub context: String,
     pub range: String,
     pub flag: String,
+    /// OCR recognition confidence (0..=1); absent for PDF.js text-layer candidates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence: Option<f32>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -76,6 +79,9 @@ fn digest(bytes: &[u8]) -> Result<String> {
 }
 impl LabRow {
     fn valid(&self, pages: u16) -> bool {
+        self.validate(pages, false)
+    }
+    fn validate(&self, pages: u16, pending: bool) -> bool {
         let [x, y, w, h] = self.rect.map(u32::from);
         self.page > 0
             && self.page <= pages
@@ -98,10 +104,14 @@ impl LabRow {
             })
             && !self.metric.is_empty()
             && !self.unit.is_empty()
+            && self
+                .confidence
+                .is_none_or(|c| c.is_finite() && (0.0..=1.0).contains(&c))
             && decimal(&self.value)
-            && self.date.len() == 10
-            && NaiveDate::parse_from_str(&self.date, "%Y-%m-%d")
-                .is_ok_and(|d| d.to_string() == self.date)
+            && ((pending && self.confidence.is_some() && self.date.is_empty())
+                || (self.date.len() == 10
+                    && NaiveDate::parse_from_str(&self.date, "%Y-%m-%d")
+                        .is_ok_and(|d| d.to_string() == self.date)))
     }
 }
 impl Report {
@@ -115,14 +125,14 @@ impl Report {
             || self.candidates.len() > 500
             || self.decisions.len() > 500
             || self.audit.len() != 1 + self.decisions.len()
-            || !self.candidates.iter().all(|r| r.valid(self.pages))
+            || !self.candidates.iter().all(|r| r.validate(self.pages, true))
         {
             return false;
         }
         let mut next = self.candidates.len();
         let mut seen = std::collections::HashSet::new();
         for d in &self.decisions {
-            if !seen.insert(d.index) || d.index > next || !d.row.valid(self.pages) {
+            if !seen.insert(d.index) || d.index > next || !d.row.validate(self.pages, d.skip) {
                 return false;
             }
             if d.index == next {
@@ -173,6 +183,26 @@ impl Report {
             *version += 1;
         }
         true
+    }
+    /// Replay one confirmed row's revisions into its current version, void flag and value.
+    pub(super) fn result(&self, index: usize) -> Option<(usize, bool, &LabRow)> {
+        let confirmed = self
+            .decisions
+            .iter()
+            .find(|d| d.index == index && !d.skip)?;
+        let mut state = (1usize, false, &confirmed.row);
+        for revision in &self.revisions {
+            let change = &revision.change;
+            if change.index != index {
+                continue;
+            }
+            if let Some(row) = &change.row {
+                state.2 = row;
+            }
+            state.1 = change.action == "voidResult";
+            state.0 += 1;
+        }
+        Some(state)
     }
 }
 fn parse(id: &str, raw: &str) -> Result<Report> {
@@ -284,13 +314,30 @@ impl Vault {
                     Err("revisionConflict")
                 };
             }
-            if change.expected
-                != 1 + r
-                    .revisions
-                    .iter()
-                    .filter(|v| v.change.index == change.index)
-                    .count()
-            {
+            // State, version and operation mismatches are conflicts; bad field content is input.
+            if !is_id(&change.operation) {
+                return Err("revisionConflict");
+            }
+            let Some((version, voided, current)) = r.result(change.index) else {
+                return Err("revisionConflict");
+            };
+            if change.expected != version {
+                return Err("revisionConflict");
+            }
+            let allowed = match (change.action.as_str(), voided, &change.row) {
+                ("correct", false, Some(row)) => {
+                    if row.page != current.page || row.rect != current.rect {
+                        return Err("pdfInput");
+                    }
+                    true
+                }
+                ("voidResult", false, None) | ("reinstate", true, None) => true,
+                ("correct", false, None)
+                | ("voidResult", false, Some(_))
+                | ("reinstate", true, Some(_)) => return Err("pdfInput"),
+                _ => false,
+            };
+            if !allowed {
                 return Err("revisionConflict");
             }
             r.revisions.push(Revision {

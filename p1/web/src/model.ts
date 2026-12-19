@@ -1,9 +1,9 @@
 export const kinds=['bp','pulse','weight','glucose','temp'] as const
 export type Kind=typeof kinds[number]
 export const units:Record<Kind,string>={bp:'mmHg',pulse:'bpm',weight:'kg',glucose:'mmol/L',temp:'°C'}
-export type Entry={id:string,kind:Kind,date:string,time:string,values:string[],context:string,note:string,offset:number,zone:string}
+export type Entry={id:string,kind:Kind,date:string,time:string,values:string[],context:string,note:string,offset:number,zone:string,source?:string}
 export type DailyChange={at:string,edit:{operation:string,expected:number,action:'correct'|'voidResult'|'reinstate',reason:string,row:Entry}}
-export type Session={profile:string,token:string,entries:Entry[],changes:DailyChange[],reports:import('./reports').Report[]}
+export type Session={follows:import('./follow').FollowEvent[],profile:string,token:string,entries:Entry[],changes:DailyChange[],reports:import('./reports').Report[]}
 export function dailyState(originals:Entry[],changes:DailyChange[]){
  const latest=new Map(changes.map(c=>[c.edit.row.id,c.edit]))
  const active:Entry[]=[],removed:Entry[]=[]
