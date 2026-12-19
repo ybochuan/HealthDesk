@@ -1,0 +1,279 @@
+use super::*;
+
+use std::collections::{HashMap, HashSet};
+pub const SQL: &str = "BEGIN IMMEDIATE; CREATE TABLE activity_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=6; COMMIT;";
+
+use super::sleep::Moment;
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Activity {
+    kind: String,
+    intensity: String,
+    distance: String,
+    steps: String,
+    midnights: Vec<i32>,
+    start: Moment,
+    end: Moment,
+    note: String,
+}
+
+impl Activity {
+    fn range(&self) -> Result<(i64, i64)> {
+        let start = self.start.minute()?;
+        let end = self.end.minute()?;
+        if end <= start
+            || !matches!(
+                self.kind.as_str(),
+                "walk" | "run" | "cycle" | "swim" | "strength" | "other"
+            )
+            || !matches!(
+                self.intensity.as_str(),
+                "unknown" | "light" | "moderate" | "vigorous"
+            )
+            || self.steps.len() > 8
+            || !self.steps.bytes().all(|v| v.is_ascii_digit())
+            || self.note.chars().count() > 500
+            || self.note.contains('\0')
+        {
+            return Err("input");
+        }
+        let digits =
+            |s: &str, max| !s.is_empty() && s.len() <= max && s.bytes().all(|v| v.is_ascii_digit());
+        if !self.distance.is_empty() {
+            let (whole, frac) = self
+                .distance
+                .split_once('.')
+                .unwrap_or((&self.distance, "0"));
+            if !digits(whole, 6) || !digits(frac, 3) {
+                return Err("input");
+            }
+        }
+        let first = start + i64::from(self.start.offset);
+        let last = end + i64::from(self.end.offset);
+        let days = last.div_euclid(1440) - first.div_euclid(1440);
+        if days != self.midnights.len() as i64 {
+            return Err("input");
+        }
+        let mut prior = start;
+        for (index, offset) in self.midnights.iter().enumerate() {
+            let cut = (first.div_euclid(1440) + index as i64 + 1) * 1440 - i64::from(*offset);
+            if !(-840..=840).contains(offset) || cut <= prior || cut > end {
+                return Err("input");
+            }
+            prior = cut;
+        }
+        Ok((start, end))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActivityChange {
+    id: String,
+    operation: String,
+    expected: usize,
+    action: String,
+    row: Option<Activity>,
+    reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActivityEvent {
+    edit: ActivityChange,
+    at: String,
+}
+
+fn validate(events: &[ActivityEvent]) -> Result<()> {
+    let mut rows = HashMap::new();
+    let mut operations = HashSet::new();
+    for event in events {
+        let edit = &event.edit;
+        if !is_id(&edit.id)
+            || !is_id(&edit.operation)
+            || !operations.insert(&edit.operation)
+            || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
+        {
+            return Err("input");
+        }
+        if edit.reason.chars().count() > 200
+            || edit.reason.chars().any(char::is_control)
+            || (edit.action != "create" && edit.reason.trim().is_empty())
+            || (edit.action == "create" && !edit.reason.is_empty())
+        {
+            return Err("input");
+        }
+        let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
+        if edit.expected != *version {
+            return Err("revisionConflict");
+        }
+        match (edit.action.as_str(), *version, *active, &edit.row) {
+            ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
+                new.range()?;
+                if *row == Some(new) {
+                    return Err("input");
+                }
+                *row = Some(new);
+                *active = true;
+            }
+            ("voidResult", 1.., true, None) => *active = false,
+            ("reinstate", 1.., false, None) => *active = true,
+            _ => return Err("revisionConflict"),
+        }
+        *version += 1;
+    }
+    let mut intervals = rows
+        .values()
+        .filter(|(_, active, _)| *active)
+        .map(|(_, _, row)| row.ok_or("invalid")?.range())
+        .collect::<Result<Vec<_>>>()?;
+    intervals.sort_unstable();
+    if intervals.windows(2).any(|w| w[0].1 > w[1].0) {
+        return Err("activityOverlap");
+    }
+    Ok(())
+}
+
+fn insert(db: &Connection, event: &ActivityEvent) -> Result<()> {
+    db.execute(
+        "INSERT INTO activity_events(payload) VALUES(?)",
+        [serde_json::to_string(event).storage()?],
+    )
+    .storage()?;
+    Ok(())
+}
+pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<ActivityEvent>> {
+    let version = db
+        .query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+        .storage()?;
+    if version < 6 {
+        return Ok(Vec::new());
+    }
+    let mut stmt = db
+        .prepare("SELECT payload FROM activity_events ORDER BY seq")
+        .storage()?;
+    let mut rows = stmt.query([]).storage()?;
+    let mut events = Vec::new();
+    while let Some(row) = rows.next().storage()? {
+        let raw: String = row.get(0).storage()?;
+        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+    }
+    validate(&events)?;
+    if let Some(target) = copy {
+        for event in &events {
+            insert(target, event)?;
+        }
+    }
+    Ok(events)
+}
+
+impl Vault {
+    pub fn save_activity(
+        &mut self,
+        token: &str,
+        change: ActivityChange,
+    ) -> Result<Vec<ActivityEvent>> {
+        let tx = self
+            .db(token)?
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .storage()?;
+        let mut events = list(&tx, None)?;
+        if let Some(prior) = events.iter().find(|e| e.edit.operation == change.operation) {
+            return if prior.edit == change {
+                Ok(events)
+            } else {
+                Err("revisionConflict")
+            };
+        }
+        let at = tx
+            .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |r| {
+                r.get(0)
+            })
+            .storage()?;
+        events.push(ActivityEvent { edit: change, at });
+        validate(&events)?;
+        insert(&tx, events.last().ok_or("invalid")?)?;
+        tx.commit().storage()?;
+        Ok(events)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn activity_cross_midnight_overlap_lock_and_backup() -> Result<()> {
+        let directory = std::env::temp_dir().join(format!("healthdesk-activity-{}", id()?));
+        let result = (|| {
+            let mut vault = Vault::new(directory.clone())?;
+            let session = vault.unlock(None, "synthetic-password")?;
+            let moment = |date: &str, time: &str, offset| Moment {
+                date: date.into(),
+                time: time.into(),
+                offset,
+                zone: "America/New_York".into(),
+            };
+            let activity = Activity {
+                kind: "walk".into(),
+                intensity: "light".into(),
+                distance: "3.040".into(),
+                steps: "6012".into(),
+                midnights: vec![-300],
+                start: moment("2026-03-07", "23:00", -300),
+                end: moment("2026-03-08", "07:00", -240),
+                note: "synthetic".into(),
+            };
+            assert_eq!(activity.range()?.1 - activity.range()?.0, 420);
+            let mut invalid = activity.clone();
+            invalid.steps = "-1".into();
+            assert!(invalid.range().is_err());
+            invalid = activity.clone();
+            invalid.midnights.clear();
+            assert!(invalid.range().is_err());
+            let plan = id()?;
+            let change = |key: &str, expected, action: &str, row| ActivityChange {
+                id: key.into(),
+                operation: id().unwrap(),
+                expected,
+                action: action.into(),
+                row,
+                reason: if expected == 0 {
+                    String::new()
+                } else {
+                    "synthetic".into()
+                },
+            };
+            let first = change(&plan, 0, "create", Some(activity.clone()));
+            assert_eq!(
+                vault.save_activity(&session.token, first.clone())?,
+                vault.save_activity(&session.token, first)?
+            );
+            let duplicate = change(&id()?, 0, "create", Some(activity));
+            assert_eq!(
+                vault.save_activity(&session.token, duplicate).unwrap_err(),
+                "activityOverlap"
+            );
+            vault.save_activity(&session.token, change(&plan, 1, "voidResult", None))?;
+            assert!(vault
+                .save_activity(&session.token, change(&plan, 1, "reinstate", None))
+                .is_err());
+            let events =
+                vault.save_activity(&session.token, change(&plan, 2, "reinstate", None))?;
+            let file = vault.backup(&session.token, "synthetic-backup-pass")?;
+            vault.lock();
+            assert!(vault
+                .save_activity(&session.token, change(&plan, 3, "voidResult", None))
+                .is_err());
+            let profile = vault.restore(&file, "synthetic-backup-pass", "synthetic-password")?;
+            assert_eq!(
+                vault
+                    .unlock(Some(profile), "synthetic-password")?
+                    .activities,
+                events
+            );
+            Ok(())
+        })();
+        fs::remove_dir_all(directory).storage()?;
+        result
+    }
+}

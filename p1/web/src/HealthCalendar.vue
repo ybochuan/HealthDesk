@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import {computed,ref,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight} from 'lucide-vue-next'
+import {ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight,Pill,ClipboardPlus,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon} from 'lucide-vue-next'
 import {localDate,kinds,units,type Entry} from './model'
 import {calendarIndex,dates,shift,type Category,type Mode,type Source,type Item,type CalendarData} from './calendar'
+import {status} from './episode'
+import {duration} from './sleep'
 const props=defineProps<CalendarData&{date:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
-const emit=defineEmits<{select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],overview:[],reset:[]}>()
+const emit=defineEmits<{select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
 const {t,locale}=useI18n()
 const modes={month:'calMonth',week:'calWeek',day:'calDay'} as const
 const sources:Source[]=['all','manual','CSV','XLSX','PDF','plan']
-const categories:Category[]=['all',...kinds,'labs','plans']
+const categories:Category[]=['all',...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction']
 const sourceName=(s:Source)=>s==='plan'?t('followTitle'):s==='manual'||s==='all'?t(s):s
 const categoryName=(s:Category)=>t(s==='labs'?'visitLabs':s==='plans'?'followTitle':s)
 const mode=computed(()=>props.filters.mode)
-const index=computed(()=>calendarIndex(props,props.filters.category,props.filters.source))
+const index=computed(()=>calendarIndex(props,props.filters.category,props.filters.source,days.value,current.value))
 const days=computed(()=>dates(props.date,mode.value))
 const current=ref(localDate(new Date()))
 const tick=()=>current.value=localDate(new Date())
@@ -26,10 +28,24 @@ function fmt(day:string,options:Intl.DateTimeFormatOptions){
 const full=(day:string)=>fmt(day,{weekday:'short',year:'numeric',month:'short',day:'numeric'})
 const title=computed(()=>mode.value==='month'?fmt(props.date,{year:'numeric',month:'long'}):mode.value==='day'?full(props.date):full(days.value[0])+' – '+full(days.value[6]))
 const agenda=computed(()=>mode.value==='week'?days.value.filter(d=>index.value.has(d)||d===props.date):[props.date])
-const count=computed(()=>days.value.reduce((total,d)=>total+(mode.value==='month'&&d.slice(0,7)!==props.date.slice(0,7)?0:index.value.get(d)?.length||0),0))
-const types=['daily','lab','plan'] as const
-const labels={daily:'calDaily',lab:'calLab',plan:'followTitle'}
-const icons={daily:Clock3,lab:ClipboardList,plan:CalendarClock}
+const count=computed(()=>{
+ const seen=new Set<string>()
+ let total=0
+ for(const d of days.value){
+  if(mode.value==='month'&&d.slice(0,7)!==props.date.slice(0,7))continue
+  for(const item of index.value.get(d)??[]){
+   if(item.type==='episode'){
+    if(seen.has(item.key))continue
+    seen.add(item.key)
+   }
+   total++
+  }
+ }
+ return total
+})
+const types=['daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction'] as const
+const labels={daily:'calDaily',lab:'calLab',plan:'followTitle',medication:'medication',reaction:'reaction',encounter:'encounter',episode:'episode',routine:'routine',activity:'activity',sleep:'sleep'}
+const icons={daily:Clock3,lab:ClipboardList,plan:CalendarClock,medication:Pill,reaction:ClipboardPlus,encounter:Stethoscope,episode:ListTree,routine:AlarmClock,activity:Dumbbell,sleep:Moon}
 const grid=ref<HTMLElement>(),agendaPanel=ref<HTMLElement>(),heading=ref<HTMLElement>()
 onMounted(()=>{
  const target=props.restoreFocus
@@ -50,7 +66,13 @@ function open(item:Item){
  emit('select',item.date)
  if(item.type==='daily')emit('daily',item.entry)
  else if(item.type==='lab')emit('report',{id:item.id,index:item.index})
- else emit('plan',item.plan.id)
+ else if(item.type==='sleep')emit('sleep',item.record.id)
+ else if(item.type==='medication'||item.type==='reaction')emit('medication',item.record.id)
+ else if(item.type==='encounter')emit('encounter',item.record.id)
+ else if(item.type==='episode')emit('episode',item.course.id)
+ else if(item.type==='routine')emit('routine')
+ else if(item.type==='activity')emit('activity',item.record.id)
+ else if(item.type==='plan')emit('plan',item.plan.id)
 }
 function state(item:Extract<Item,{type:'plan'}>){
  const p=item.plan
@@ -95,7 +117,13 @@ function state(item:Extract<Item,{type:'plan'}>){
  <span class="symbol" :data-mark="item.type"><component :is="icons[item.type]" :size="18"/></span>
  <span v-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>
  <span v-else-if="item.type==='lab'"><small>{{t('calSample')}} · {{item.name}}</small><b>{{item.row.metric}} {{item.row.context}}</b>{{item.row.value}} {{item.row.unit}}</span>
- <span v-else><small>{{t('followDate')}} · {{state(item)}}</small><b>{{item.plan.reason}}</b></span>
+ <span v-else-if="item.type==='sleep'"><small>{{t('sleep')}} · {{t('manual')}}</small><b>{{t(item.record.row.kind==='night'?'sleepNight':'sleepNap')}}</b>{{duration(item.record.row)}} {{t('sleepMinutes')}}</span>
+ <span v-else-if="item.type==='medication'||item.type==='reaction'"><small>{{t(item.type)}} · {{item.record.row.time}}</small><b>{{item.record.row.name}}</b>{{item.record.row.dose}}</span>
+ <span v-else-if="item.type==='encounter'"><small>{{t('encounter')}}</small><b>{{item.record.row.hospital}}</b>{{item.record.row.department}} · {{item.record.row.reason}}</span>
+ <span v-else-if="item.type==='episode'"><small>{{t('episode')}} · {{t(status(item.course.row,d))}}</small><b>{{item.course.row.name}}</b><span v-for="p in item.course.points.filter(p=>!p.voided&&p.row.date===d)" :key="p.id">{{p.row.time}} {{p.row.name}} · {{t('ep_'+p.row.level)}} </span></span>
+ <span v-else-if="item.type==='routine'"><small>{{t('routine')}} · {{t(item.day.group)}}</small><b>{{item.day.target?.bed}} → {{item.day.target?.wake}}</b>{{t(item.date>current?'rtUpcoming':item.day.status)}}</span>
+ <span v-else-if="item.type==='activity'"><small>{{t('activity')}} · {{t('manual')}}</small><b>{{t('sport_'+item.record.row.kind)}}</b>{{item.minutes}} {{t('sleepMinutes')}}</span>
+ <span v-else-if="item.type==='plan'"><small>{{t('followDate')}} · {{state(item)}}</small><b>{{item.plan.reason}}</b></span>
  <ChevronRight :size="16"/>
  </button>
  </section>
@@ -124,7 +152,12 @@ function state(item:Extract<Item,{type:'plan'}>){
 .marks,.cal-key{display:flex;align-items:center;gap:5px}
 .marks{height:9px;padding-left:5px}
 .cal-key{margin-top:16px;color:var(--muted);font-size:13px;gap:16px}
-[data-mark=daily]{color:var(--main)}[data-mark=lab]{color:var(--blue)}[data-mark=plan]{color:var(--iris)}
+[data-mark=activity]{color:var(--main)}i[data-mark=activity]{border-radius:1px;transform:rotate(45deg)}
+[data-mark=medication]{color:var(--blue)}[data-mark=reaction]{color:var(--iris)}i[data-mark=reaction]{background:transparent;border:2px solid currentColor}
+[data-mark=encounter]{color:var(--main)}i[data-mark=encounter]{background:transparent;border:2px solid currentColor}
+[data-mark=episode]{color:var(--iris)}i[data-mark=episode]{border-radius:1px}
+[data-mark=routine]{color:var(--blue)}i[data-mark=routine]{background:transparent;border:2px solid currentColor;border-radius:1px}
+[data-mark=daily]{color:var(--main)}[data-mark=lab]{color:var(--blue)}[data-mark=plan]{color:var(--iris)}[data-mark=sleep]{color:var(--muted)}i[data-mark=sleep]{background:transparent;border:2px solid currentColor}
 i{display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%}
 i[data-mark=lab]{border-radius:2px}i[data-mark=plan]{border-radius:1px;transform:rotate(45deg);width:7px;height:7px}
 .month .agenda{max-height:max(320px,calc(100dvh - 184px));overflow:auto}

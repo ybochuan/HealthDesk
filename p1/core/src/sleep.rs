@@ -1,0 +1,264 @@
+use super::*;
+use chrono::NaiveDateTime;
+use std::collections::{HashMap, HashSet};
+pub const SQL: &str = "BEGIN IMMEDIATE; CREATE TABLE sleep_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=5; COMMIT;";
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Moment {
+    pub(super) date: String,
+    pub(super) time: String,
+    pub(super) offset: i32,
+    pub(super) zone: String,
+}
+
+impl Moment {
+    pub(super) fn minute(&self) -> Result<i64> {
+        if self.zone.is_empty()
+            || self.zone.len() > 96
+            || self.zone.chars().any(char::is_control)
+            || !(-840..=840).contains(&self.offset)
+        {
+            return Err("input");
+        }
+        let local = format!("{} {}", self.date, self.time);
+        let value = NaiveDateTime::parse_from_str(&local, "%Y-%m-%d %H:%M").map_err(|_| "input")?;
+        if value.format("%Y-%m-%d %H:%M").to_string() != local {
+            return Err("input");
+        }
+        Ok(value.and_utc().timestamp() / 60 - i64::from(self.offset))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sleep {
+    kind: String,
+    start: Moment,
+    end: Moment,
+    note: String,
+}
+
+impl Sleep {
+    fn range(&self) -> Result<(i64, i64)> {
+        let start = self.start.minute()?;
+        let end = self.end.minute()?;
+        if end <= start
+            || !matches!(self.kind.as_str(), "night" | "nap")
+            || self.note.chars().count() > 500
+            || self.note.contains('\0')
+        {
+            return Err("input");
+        }
+        Ok((start, end))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SleepChange {
+    id: String,
+    operation: String,
+    expected: usize,
+    action: String,
+    row: Option<Sleep>,
+    reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SleepEvent {
+    edit: SleepChange,
+    at: String,
+}
+
+fn validate(events: &[SleepEvent]) -> Result<()> {
+    let mut rows = HashMap::new();
+    let mut operations = HashSet::new();
+    for event in events {
+        let edit = &event.edit;
+        if !is_id(&edit.id)
+            || !is_id(&edit.operation)
+            || !operations.insert(&edit.operation)
+            || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
+        {
+            return Err("input");
+        }
+        if edit.reason.chars().count() > 200
+            || edit.reason.chars().any(char::is_control)
+            || (edit.action != "create" && edit.reason.trim().is_empty())
+            || (edit.action == "create" && !edit.reason.is_empty())
+        {
+            return Err("input");
+        }
+        let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
+        if edit.expected != *version {
+            return Err("revisionConflict");
+        }
+        match (edit.action.as_str(), *version, *active, &edit.row) {
+            ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
+                new.range()?;
+                if *row == Some(new) {
+                    return Err("input");
+                }
+                *row = Some(new);
+                *active = true;
+            }
+            ("voidResult", 1.., true, None) => *active = false,
+            ("reinstate", 1.., false, None) => *active = true,
+            _ => return Err("revisionConflict"),
+        }
+        *version += 1;
+    }
+    let mut intervals = rows
+        .values()
+        .filter(|(_, active, _)| *active)
+        .map(|(_, _, row)| row.ok_or("invalid")?.range())
+        .collect::<Result<Vec<_>>>()?;
+    intervals.sort_unstable();
+    if intervals.windows(2).any(|w| w[0].1 > w[1].0) {
+        return Err("sleepOverlap");
+    }
+    Ok(())
+}
+
+fn insert(db: &Connection, event: &SleepEvent) -> Result<()> {
+    db.execute(
+        "INSERT INTO sleep_events(payload) VALUES(?)",
+        [serde_json::to_string(event).storage()?],
+    )
+    .storage()?;
+    Ok(())
+}
+pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<SleepEvent>> {
+    let version = db
+        .query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+        .storage()?;
+    if version < 5 {
+        return Ok(Vec::new());
+    }
+    let mut stmt = db
+        .prepare("SELECT payload FROM sleep_events ORDER BY seq")
+        .storage()?;
+    let mut rows = stmt.query([]).storage()?;
+    let mut events = Vec::new();
+    while let Some(row) = rows.next().storage()? {
+        let raw: String = row.get(0).storage()?;
+        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+    }
+    validate(&events)?;
+    if let Some(target) = copy {
+        for event in &events {
+            insert(target, event)?;
+        }
+    }
+    Ok(events)
+}
+
+impl Vault {
+    pub fn save_sleep(&mut self, token: &str, change: SleepChange) -> Result<Vec<SleepEvent>> {
+        let tx = self
+            .db(token)?
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .storage()?;
+        let mut events = list(&tx, None)?;
+        if let Some(prior) = events.iter().find(|e| e.edit.operation == change.operation) {
+            return if prior.edit == change {
+                Ok(events)
+            } else {
+                Err("revisionConflict")
+            };
+        }
+        let at = tx
+            .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |r| {
+                r.get(0)
+            })
+            .storage()?;
+        events.push(SleepEvent { edit: change, at });
+        validate(&events)?;
+        insert(&tx, events.last().ok_or("invalid")?)?;
+        tx.commit().storage()?;
+        Ok(events)
+    }
+}
+
+pub(super) fn has_night(db: &Connection, id: &str, date: &str) -> Result<bool> {
+    let mut row = None;
+    let mut active = false;
+    for event in list(db, None)? {
+        if event.edit.id == id {
+            active = event.edit.action != "voidResult";
+            if event.edit.row.is_some() {
+                row = event.edit.row;
+            }
+        }
+    }
+    Ok(active && row.is_some_and(|r| r.kind == "night" && r.end.date == date))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn sleep_cross_midnight_overlap_lock_and_backup() -> Result<()> {
+        let directory = std::env::temp_dir().join(format!("healthdesk-sleep-{}", id()?));
+        let result = (|| {
+            let mut vault = Vault::new(directory.clone())?;
+            let session = vault.unlock(None, "synthetic-password")?;
+            let moment = |date: &str, time: &str, offset| Moment {
+                date: date.into(),
+                time: time.into(),
+                offset,
+                zone: "America/New_York".into(),
+            };
+            let sleep = Sleep {
+                kind: "night".into(),
+                start: moment("2026-03-07", "23:00", -300),
+                end: moment("2026-03-08", "07:00", -240),
+                note: "synthetic".into(),
+            };
+            assert_eq!(sleep.range()?.1 - sleep.range()?.0, 420);
+            let plan = id()?;
+            let change = |key: &str, expected, action: &str, row| SleepChange {
+                id: key.into(),
+                operation: id().unwrap(),
+                expected,
+                action: action.into(),
+                row,
+                reason: if expected == 0 {
+                    String::new()
+                } else {
+                    "synthetic".into()
+                },
+            };
+            let first = change(&plan, 0, "create", Some(sleep.clone()));
+            assert_eq!(
+                vault.save_sleep(&session.token, first.clone())?,
+                vault.save_sleep(&session.token, first)?
+            );
+            let duplicate = change(&id()?, 0, "create", Some(sleep));
+            assert_eq!(
+                vault.save_sleep(&session.token, duplicate).unwrap_err(),
+                "sleepOverlap"
+            );
+            vault.save_sleep(&session.token, change(&plan, 1, "voidResult", None))?;
+            assert!(vault
+                .save_sleep(&session.token, change(&plan, 1, "reinstate", None))
+                .is_err());
+            let events = vault.save_sleep(&session.token, change(&plan, 2, "reinstate", None))?;
+            let file = vault.backup(&session.token, "synthetic-backup-pass")?;
+            vault.lock();
+            assert!(vault
+                .save_sleep(&session.token, change(&plan, 3, "voidResult", None))
+                .is_err());
+            let profile = vault.restore(&file, "synthetic-backup-pass", "synthetic-password")?;
+            assert_eq!(
+                vault.unlock(Some(profile), "synthetic-password")?.sleeps,
+                events
+            );
+            Ok(())
+        })();
+        fs::remove_dir_all(directory).storage()?;
+        result
+    }
+}

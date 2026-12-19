@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EncounterLinks from './EncounterLinks.vue'
 import {computed,ref,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -346,6 +347,7 @@ async function decide(skip:boolean){
   <div class="spread wrap pdf-title">
    <button class="link" :disabled="busy" @click="id=''"><ArrowLeft/>{{t('labReturn')}}</button>
    <strong>{{report.name}}</strong>
+   <EncounterLinks :relation="'report:'+report.id" :disabled="busy||!!action"/>
    <span v-if="pending(report)" class="badge">{{pending(report)}} {{t('labPending')}}</span>
    <small>{{results.filter(d=>!d.skip&&!d.voided).length}} {{t('labDone')}} · {{results.filter(d=>d.skip).length}} {{t('labSkipped')}}<template v-if="results.some(d=>d.voided)"> · {{results.filter(d=>d.voided).length}} {{t('voided')}}</template></small>
   </div>

@@ -1,0 +1,267 @@
+use super::*;
+use std::collections::{HashMap, HashSet};
+pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE encounter_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=9; COMMIT;";
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Encounter {
+    date: String,
+    hospital: String,
+    department: String,
+    doctor: String,
+    reason: String,
+    diagnosis: String,
+    advice: String,
+    revisit: String,
+    note: String,
+    links: Vec<String>,
+}
+impl Encounter {
+    fn check(&self) -> Result<()> {
+        if chrono::NaiveDate::parse_from_str(&self.date,"%Y-%m-%d").map_err(|_|"input")?.to_string()!=self.date
+  || self.hospital.trim().is_empty() ||self.reason.trim().is_empty()
+  || [&self.hospital,&self.department,&self.doctor].iter().any(|s|s.chars().count()>120||s.chars().any(char::is_control))
+  || [&self.reason,&self.diagnosis,&self.advice,&self.revisit,&self.note].iter().any(|s|s.chars().count()>2000||s.contains('\0'))
+  || self.links.len()>500 ||self.links.iter().collect::<HashSet<_>>().len()!=self.links.len()
+  || self.links.iter().any(|k|!matches!(k.split_once(':'),Some(("episode"|"symptom"|"report"|"plan",v)) if is_id(v))){return Err("input");}
+        Ok(())
+    }
+}
+// Resolve references only from the member database in this transaction.
+fn link_keys(db: &Connection) -> Result<HashMap<String, bool>> {
+    let mut keys = episode::encounter_keys(db)?;
+    for event in follow::list(db, None)? {
+        keys.insert(format!("plan:{}", event.edit.plan), true);
+    }
+    let mut stmt = db.prepare("SELECT id FROM reports").storage()?;
+    for key in stmt.query_map([], |r| r.get::<_, String>(0)).storage()? {
+        keys.insert(format!("report:{}", key.storage()?), true);
+    }
+    Ok(keys)
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EncounterChange {
+    id: String,
+    operation: String,
+    expected: usize,
+    action: String,
+    row: Option<Encounter>,
+    reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EncounterEvent {
+    edit: EncounterChange,
+    at: String,
+}
+
+fn validate(events: &[EncounterEvent]) -> Result<()> {
+    let mut rows = HashMap::new();
+    let mut operations = HashSet::new();
+    for event in events {
+        let edit = &event.edit;
+        if !is_id(&edit.id)
+            || !is_id(&edit.operation)
+            || !operations.insert(&edit.operation)
+            || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
+        {
+            return Err("input");
+        }
+        if edit.reason.chars().count() > 200
+            || edit.reason.chars().any(char::is_control)
+            || (edit.action != "create" && edit.reason.trim().is_empty())
+            || (edit.action == "create" && !edit.reason.is_empty())
+        {
+            return Err("input");
+        }
+        let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
+        if edit.expected != *version {
+            return Err("revisionConflict");
+        }
+        match (edit.action.as_str(), *version, *active, &edit.row) {
+            ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
+                new.check()?;
+                if *row == Some(new) {
+                    return Err("input");
+                }
+                *row = Some(new);
+                *active = true;
+            }
+            ("voidResult", 1.., true, None) => *active = false,
+            ("reinstate", 1.., false, None) => *active = true,
+            _ => return Err("revisionConflict"),
+        }
+        *version += 1;
+    }
+    Ok(())
+}
+
+fn insert(db: &Connection, event: &EncounterEvent) -> Result<()> {
+    db.execute(
+        "INSERT INTO encounter_events(payload) VALUES(?)",
+        [serde_json::to_string(event).storage()?],
+    )
+    .storage()?;
+    Ok(())
+}
+pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<EncounterEvent>> {
+    let version = db
+        .query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+        .storage()?;
+    if version < 9 {
+        return Ok(Vec::new());
+    }
+    let mut stmt = db
+        .prepare("SELECT payload FROM encounter_events ORDER BY seq")
+        .storage()?;
+    let mut rows = stmt.query([]).storage()?;
+    let mut events = Vec::new();
+    while let Some(row) = rows.next().storage()? {
+        let raw: String = row.get(0).storage()?;
+        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+    }
+    validate(&events)?;
+    if let Some(target) = copy {
+        let keys = link_keys(db)?;
+        for row in events.iter().filter_map(|e| e.edit.row.as_ref()) {
+            if row.links.iter().any(|k| !keys.contains_key(k)) {
+                return Err("invalid");
+            }
+        }
+        for event in &events {
+            insert(target, event)?;
+        }
+    }
+    Ok(events)
+}
+
+impl Vault {
+    pub fn save_encounter(
+        &mut self,
+        token: &str,
+        change: EncounterChange,
+    ) -> Result<Vec<EncounterEvent>> {
+        let tx = self
+            .db(token)?
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .storage()?;
+        let mut events = list(&tx, None)?;
+        if let Some(prior) = events.iter().find(|e| e.edit.operation == change.operation) {
+            return if prior.edit == change {
+                Ok(events)
+            } else {
+                Err("revisionConflict")
+            };
+        }
+        if let Some(row) = &change.row {
+            row.check()?;
+            let keys = link_keys(&tx)?;
+            let old = events.iter().rev().find_map(|e| {
+                if e.edit.id == change.id {
+                    e.edit.row.as_ref()
+                } else {
+                    None
+                }
+            });
+            for k in &row.links {
+                if keys.get(k) != Some(&true) && !old.is_some_and(|prior| prior.links.contains(k)) {
+                    return Err("encLost");
+                }
+            }
+        }
+        let at = tx
+            .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |r| {
+                r.get(0)
+            })
+            .storage()?;
+        events.push(EncounterEvent { edit: change, at });
+        validate(&events)?;
+        insert(&tx, events.last().ok_or("invalid")?)?;
+        tx.commit().storage()?;
+        Ok(events)
+    }
+}
+
+// Bind to the original instruction text, never silently substitute a later revision.
+pub(super) fn advice_keys(db: &Connection) -> Result<HashMap<String, bool>> {
+    let mut keys = HashMap::new();
+    let mut current = HashMap::new();
+    for e in list(db, None)? {
+        let c = e.edit;
+        if let Some(row) = c.row {
+            if let Some(previous) = current.remove(&c.id) {
+                keys.insert(previous, false);
+            }
+            if !row.advice.trim().is_empty() {
+                let k = format!("encounter:{}@{}", c.id, c.operation);
+                keys.insert(k.clone(), true);
+                current.insert(c.id, k);
+            }
+        } else if let Some(k) = current.get(&c.id) {
+            keys.insert(k.clone(), c.action == "reinstate");
+        }
+    }
+    Ok(keys)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn encounter_member_links_backup() -> Result<()> {
+        let directory = std::env::temp_dir().join(format!("healthdesk-encounter-{}", id()?));
+        let result = (|| {
+            let mut v = Vault::new(directory.clone())?;
+            let s = v.unlock(None, "synthetic-password")?;
+            let r = v.import_pdf(
+                &s.token,
+                "synthetic.pdf".into(),
+                1,
+                include_bytes!("../../../p0/fixtures/sample.pdf").to_vec(),
+                vec![],
+                Default::default(),
+            )?;
+            let row = Encounter {
+                date: "2026-12-19".into(),
+                hospital: "sample".into(),
+                department: String::new(),
+                doctor: String::new(),
+                reason: "synthetic".into(),
+                diagnosis: String::new(),
+                advice: String::new(),
+                revisit: String::new(),
+                note: String::new(),
+                links: vec![format!("report:{}", r.id)],
+            };
+            let change = EncounterChange {
+                id: id()?,
+                operation: id()?,
+                expected: 0,
+                action: "create".into(),
+                row: Some(row),
+                reason: String::new(),
+            };
+            let events = v.save_encounter(&s.token, change.clone())?;
+            assert_eq!(events, v.save_encounter(&s.token, change.clone())?);
+            let file = v.backup(&s.token, "synthetic-backup-pass")?;
+            v.lock();
+            assert!(v.save_encounter(&s.token, change.clone()).is_err());
+            let other = v.unlock(None, "synthetic-password")?;
+            assert_eq!(
+                v.save_encounter(&other.token, change).unwrap_err(),
+                "encLost"
+            );
+            v.lock();
+            let profile = v.restore(&file, "synthetic-backup-pass", "synthetic-password")?;
+            assert_eq!(
+                v.unlock(Some(profile), "synthetic-password")?.encounters,
+                events
+            );
+            Ok(())
+        })();
+        fs::remove_dir_all(directory).storage()?;
+        result
+    }
+}

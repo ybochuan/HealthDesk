@@ -11,8 +11,8 @@ const props=defineProps<{token:string,member:string,end:string}>()
 const emit=defineEmits<{lock:[]}>()
 const {t,locale}=useI18n()
 const from=ref(new Date(Date.parse(props.end)-89*86400000).toISOString().slice(0,10)),to=ref(props.end)
-const categories:Category[]=[...kinds,'labs','plans']
-const enabled=ref([...categories]),excluded=ref(new Set<string>()),notes=ref(new Set<string>())
+const categories:Category[]=[...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction']
+const enabled=ref(categories.filter(kind=>kind!=='sleep'&&kind!=='activity'&&kind!=='routine'&&kind!=='episode'&&kind!=='encounter'&&kind!=='medication'&&kind!=='reaction') as Category[]),excluded=ref(new Set<string>()),notes=ref(new Set<string>())
 const question=ref(''),named=ref(false),format=ref<'print'|'csv'|'json'>('print')
 const snapshot=shallowRef<{session:Session,stamp:string}>()
 const error=ref(''),saved=ref(''),permit=ref(''),busy=ref(false),armed=ref(false)
@@ -22,7 +22,7 @@ const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY'
 const fmt=(d:string)=>new Date(d+'T12:00').toLocaleDateString(locale.value==='zh'?'zh-CN':'en-US')
 const range=computed(()=>fmt(from.value)+' – '+fmt(to.value))
 const invalid=computed(()=>!from.value||!to.value||from.value>to.value)
-const rows=computed(()=>snapshot.value?facts(snapshot.value.session,t):[])
+const rows=computed(()=>snapshot.value?facts(snapshot.value.session,t,from.value,to.value):[])
 const eligible=computed(()=>invalid.value?[]:scope(rows.value,from.value,to.value,enabled.value))
 const selected=computed(()=>eligible.value.filter(r=>!excluded.value.has(r.id)))
 const output=computed(()=>numbered(print.value?selected.value.slice(0,10):selected.value,notes.value))
@@ -44,6 +44,10 @@ function measure(){
 }
 watch(frame,(el)=>{resize.disconnect();if(el)resize.observe(el)})
 watch([enabled,from,to],()=>{notes.value.clear()},{deep:true})
+function clearConsent(id:string){
+ notes.value.delete(id)
+ for(const f of eligible.value.find(r=>r.id===id)?.privateFields??[])notes.value.delete(id+':'+f.key)
+}
 function pick(id:string){
  if(print.value){
   const keep=new Set(included.value)
@@ -51,9 +55,10 @@ function pick(id:string){
   else if(keep.size<10)keep.add(id)
   excluded.value=new Set(eligible.value.filter(r=>!keep.has(r.id)).map(r=>r.id))
  }else toggle(excluded.value,id)
- if(excluded.value.has(id))notes.value.delete(id)
+ if(excluded.value.has(id))clearConsent(id)
 }
 function selectGroup(){
+ notes.value.clear()
  const clear=output.value.length>0
  for(const r of eligible.value){
   if(clear){excluded.value.add(r.id);notes.value.delete(r.id)}
@@ -127,6 +132,9 @@ const folder=()=>invoke('export_folder',{token:props.token}).catch(fail)
  <small v-if="print&&eligible.length>10">{{t('visitSwap')}}</small>
  <div class="pick" v-for="r in eligible" :key="r.id">
  <label class="row"><input type="checkbox" :checked="included.has(r.id)" :disabled="print&&!included.has(r.id)&&output.length>=10" @change="pick(r.id)"><span>{{fmt(r.date)}} {{r.time}} · {{r.metric}} {{r.value}} {{r.unit}} {{r.context}}</span></label>
+ <template v-if="r.privateFields&&included.has(r.id)">
+ <label v-for="f in r.privateFields" :key="f.key" class="row small"><input type="checkbox" :data-test="'share-'+f.key" :checked="notes.has(r.id+':'+f.key)" @change="toggle(notes,r.id+':'+f.key)">{{f.text}}</label>
+ </template>
  <label v-if="r.note&&included.has(r.id)" class="row small"><input type="checkbox" :checked="notes.has(r.id)" @change="toggle(notes,r.id)">{{t('visitNote')}} · {{r.note}}</label>
  </div>
  </div>

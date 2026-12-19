@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EncounterLinks from './EncounterLinks.vue'
 import {computed,ref,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -56,7 +57,7 @@ function show(id='',mode:Action|''=''){
  visible.value=true;chosen.value=id;action.value=mode;error.value=''
  reason.value='';link.value='';due.value=plan.value?.due||today.value
 }
-defineExpose({show})
+defineExpose({show,close})
 function close(){
  if(busy.value)return
  visible.value=false
@@ -114,7 +115,7 @@ async function commit(){
  </template>
  <template v-if="plan">
  <div class="stack item-plan">
- <h3>{{plan.reason}}</h3><div>{{t('followDate')}} · {{fmt(plan.due)}} · {{status(plan)}}</div>
+ <h3>{{plan.reason}}</h3><EncounterLinks :relation="'plan:'+plan.id" :disabled="busy||!!action"/><div>{{t('followDate')}} · {{fmt(plan.due)}} · {{status(plan)}}</div>
  <div v-for="field in (['source','result'] as const)" :key="field" v-show="field==='source'||plan.result">
  <small>{{t(field==='source'?'followSource':'followLinked')}}</small>
  <div v-if="!plan[field]">{{field==='source'?t('followManual'):'—'}}</div>

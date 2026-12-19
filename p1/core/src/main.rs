@@ -1,8 +1,15 @@
 #![windows_subsystem = "windows"]
+mod desktop_alert;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use healthdesk::{Accounts, Entry, Family, OcrLine, OcrService, Result, Session};
+use healthdesk::{ActivityChange, ActivityEvent};
 use healthdesk::{Change, Decision, Follow, FollowEvent, LabRow, Report};
+use healthdesk::{EncounterChange, EncounterEvent};
+use healthdesk::{EpisodeChange, EpisodeEvent};
 use healthdesk::{ExportData, ExportSnapshot};
+use healthdesk::{MedicationChange, MedicationEvent};
+use healthdesk::{RoutineChange, RoutineEvent};
+use healthdesk::{SleepChange, SleepEvent};
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 #[tauri::command]
@@ -97,15 +104,20 @@ async fn authenticate(
     pass: String,
     register: bool,
 ) -> Result<Family> {
-    vault(&state)?.authenticate(&username, &pass, register)
+    let mut accounts=vault(&state)?;
+    let result=accounts.authenticate(&username,&pass,register);
+    if result.is_ok(){desktop_alert::clear(false);}
+    result
 }
 #[tauri::command]
 async fn enter(state: State<'_>, token: String, member: String) -> Result<Session> {
-    vault(&state)?.enter(&token, &member)
+    let mut accounts=vault(&state)?;
+    let session=accounts.enter(&token,&member)?;
+    desktop_alert::clear(false);Ok(session)
 }
 #[tauri::command]
 fn leave(state: State<'_>, token: String) -> Result<Family> {
-    vault(&state)?.leave(&token)
+    let mut accounts=vault(&state)?;let family=accounts.leave(&token)?;desktop_alert::clear(false);Ok(family)
 }
 #[tauri::command]
 fn refresh_family(state: State<'_>, token: String) -> Result<Family> {
@@ -124,7 +136,7 @@ async fn add_member(
 }
 #[tauri::command]
 fn lock(state: State<'_>) -> Result<()> {
-    vault(&state)?.logout();
+    let mut accounts=vault(&state)?;accounts.logout();desktop_alert::clear(true);
     Ok(())
 }
 #[tauri::command]
@@ -183,12 +195,79 @@ fn export_folder(state: State<'_>, token: String) -> Result<()> {
         .map_err(|_| "storage")?;
     Ok(())
 }
+#[tauri::command]
+async fn save_sleep(
+    state: State<'_>,
+    token: String,
+    change: SleepChange,
+) -> Result<Vec<SleepEvent>> {
+    vault(&state)?.current()?.save_sleep(&token, change)
+}
+#[tauri::command]
+async fn save_activity(
+    state: State<'_>,
+    token: String,
+    change: ActivityChange,
+) -> Result<Vec<ActivityEvent>> {
+    vault(&state)?.current()?.save_activity(&token, change)
+}
+#[tauri::command]
+async fn save_routine(
+    state: State<'_>,
+    token: String,
+    change: RoutineChange,
+) -> Result<Vec<RoutineEvent>> {
+    vault(&state)?.current()?.save_routine(&token, change)
+}
+#[tauri::command]
+async fn save_episode(
+    state: State<'_>,
+    token: String,
+    change: EpisodeChange,
+) -> Result<Vec<EpisodeEvent>> {
+    vault(&state)?.current()?.save_episode(&token, change)
+}
+#[tauri::command]
+async fn save_encounter(
+    state: State<'_>,
+    token: String,
+    change: EncounterChange,
+) -> Result<Vec<EncounterEvent>> {
+    vault(&state)?.current()?.save_encounter(&token, change)
+}
+#[tauri::command]
+async fn save_medication(
+    state: State<'_>,
+    token: String,
+    change: MedicationChange,
+) -> Result<Vec<MedicationEvent>> {
+    vault(&state)?.current()?.save_medication(&token, change)
+}
+#[tauri::command]
+fn read_alerts(state:State<'_>,token:String)->Result<healthdesk::Alerts>{
+ vault(&state)?.current()?.read_alerts(&token)
+}
+#[tauri::command]
+fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<healthdesk::Alerts>{
+ let mut accounts=vault(&state)?;
+ let result=accounts.current()?.save_alerts(&token,value)?;
+ desktop_alert::clear(false);
+ Ok(result)
+}
+#[tauri::command]
+fn arm_alerts(state:State<'_>,token:String,version:u32,times:Vec<i64>,english:bool)->Result<()>{
+ let mut accounts=vault(&state)?;
+ let settings=accounts.current()?.read_alerts(&token)?;
+ if settings.version!=version{return Err("revisionConflict");}
+ desktop_alert::arm(&settings,times,english)
+}
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
+            desktop_alert::install(app.get_webview_window("main").ok_or("window")?,test_id.is_some());
             let root = if let Some(id) = test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else {
@@ -202,6 +281,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            read_alerts,save_alerts,arm_alerts,
             authenticate,
             enter,
             leave,
@@ -217,6 +297,12 @@ fn main() {
             import_daily,
             follow_up,
             edit_daily,
+            save_sleep,
+            save_activity,
+            save_routine,
+            save_episode,
+            save_encounter,
+            save_medication,
             refresh_session,
             ocr_page,
             backup,

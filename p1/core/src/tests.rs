@@ -20,7 +20,7 @@ fn version_one_profile_and_backup_keep_measurements() -> Result<()> {
         let name = id()?;
         let mut db = open(&v.path(&name, backup)?, PASS, true, false)?;
         write(&mut db, std::slice::from_ref(&entry))?;
-        db.execute_batch("DROP TABLE follow_events; DROP TABLE daily_changes; DROP TABLE reports; PRAGMA user_version=1;")
+        db.execute_batch("DROP TABLE alert_settings; DROP TABLE medication_events; DROP TABLE encounter_events; DROP TABLE episode_events; DROP TABLE routine_events; DROP TABLE activity_events; DROP TABLE sleep_events; DROP TABLE follow_events; DROP TABLE daily_changes; DROP TABLE reports; PRAGMA user_version=1;")
             .storage()?;
         Ok(name)
     };

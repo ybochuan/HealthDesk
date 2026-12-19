@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {ref,reactive,computed,watch,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
-import {CalendarDays,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
+import {provide,ref,reactive,computed,watch,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
+import {CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import {pending,type Report} from './reports'
 import FollowUps from './FollowUps.vue'
@@ -62,13 +62,102 @@ const rangeRows=computed(()=>Object.fromEntries(kinds.map(k=>[k,daily(entries.va
 const current=(k:Kind)=>latest(rangeRows.value[k])
 const Visit=defineAsyncComponent(()=>import('./Visit.vue'))
 import type {Category,Mode,Source} from './calendar'
+import {sleeping,sleepWeek} from './sleep'
+const SleepPage=defineAsyncComponent(()=>import('./SleepPage.vue'))
+const sleepTarget=ref<string>()
+const sleepFromCalendar=ref(false)
+const sleeps=ref(props.session.sleeps)
+const sleepDays=computed(()=>sleepWeek(sleeping(sleeps.value),end.value).filter(day=>day.count).length)
+function openSleep(id?:string){
+ routineSleep.value=page.value==='routine'
+ sleepTarget.value=id
+ sleepFromCalendar.value=page.value==='calendar'
+ go('sleep')
+}
+import {medications,medBacklinks,type MedLink} from './medication'
+const MedicationPage=defineAsyncComponent(()=>import('./MedicationPage.vue'))
+const medEvents=ref(props.session.medications)
+const medRecords=computed(()=>medications(medEvents.value))
+const medTarget=ref<string>()
+const medNavigation=ref(0)
+const medCalendar=ref(false)
+function openMedication(id?:string){
+ medNavigation.value++
+ medTarget.value=id
+ const date=medRecords.value.find(c=>c.id===id)?.row.date
+ if(date&&date>end.value)end.value=date
+ medCalendar.value=page.value==='calendar'
+ go('medLog')
+}
+provide('medLinks',{index:computed(()=>medBacklinks(medRecords.value)),open:openMedication})
+function inspectMed(link:MedLink){
+ if(!link.active)return
+ const id=link.key.split(':')[1].split('@')[0]
+ if(link.kind==='encounter'){openEncounter(id);return}
+ if(link.kind==='medication'){openMedication(id);return}
+ if(link.date&&link.date>end.value)end.value=link.date
+ openEpisode(link.parent??id,link.kind==='symptom'?id:undefined)
+}
+import {encounters,reverseLinks,type Relation} from './encounter'
+const EncounterPage=defineAsyncComponent(()=>import('./EncounterPage.vue'))
+const encounterEvents=ref(props.session.encounters)
+const encounterTarget=ref<string>()
+const encounterPlans=ref<InstanceType<typeof FollowUps>>()
+const encounterRecords=computed(()=>encounters(encounterEvents.value))
+const encountersShown=computed(()=>encounterRecords.value.filter(c=>!c.voided&&c.row.date<=end.value))
+const encounterFromCalendar=ref(false)
+const symptomTarget=ref<string>()
+function openEncounter(id?:string){
+ encounterPlans.value?.close()
+ encounterTarget.value=id
+ const date=encounterRecords.value.find(c=>c.id===id)?.row.date
+ if(date&&date>end.value)end.value=date
+ encounterFromCalendar.value=page.value==='calendar'
+ go('encounter')
+}
+provide('encounterLinks',{index:computed(()=>reverseLinks(encounterRecords.value)),open:openEncounter})
+function inspectRelation(link:Relation){
+ if(!link.active)return
+ const id=link.key.split(':')[1]
+ if(link.kind==='plan'){encounterPlans.value?.show(id);return}
+ if(link.kind==='report'){go('reports',{id,index:0});return}
+ if(link.date&&link.date>end.value)end.value=link.date
+ openEpisode(link.parent??id,link.kind==='symptom'?id:undefined)
+}
+import {cases,summary as episodeSummary} from './episode'
+const EpisodePage=defineAsyncComponent(()=>import('./EpisodePage.vue'))
+const episodes=ref(props.session.episodes)
+const episodeTarget=ref<string>()
+const episodeStats=computed(()=>episodeSummary(cases(episodes.value),end.value))
+function openEpisode(id?:string,point?:string){symptomTarget.value=point;episodeTarget.value=id;go('episode')}
+import {schedule} from './routine'
+const RoutinePage=defineAsyncComponent(()=>import('./RoutinePage.vue'))
+const routines=ref(props.session.routines)
+const routineWeek=computed(()=>schedule(routines.value,sleeps.value).review(end.value>today()?today():end.value))
+const routineSleep=ref(false)
+const routineCalendar=ref(false)
+function openRoutine(){
+ routineCalendar.value=page.value==='calendar'
+ go('routine')
+}
+import {activities,activityWeek} from './activity'
+const ActivityPage=defineAsyncComponent(()=>import('./ActivityPage.vue'))
+const activityTarget=ref<string>()
+const activityFromCalendar=ref(false)
+const activityEvents=ref(props.session.activities)
+const sportWeek=computed(()=>activityWeek(activities(activityEvents.value),end.value))
+function openActivity(id?:string){
+ activityTarget.value=id
+ activityFromCalendar.value=page.value==='calendar'
+ go('activity')
+}
 const HealthCalendar=defineAsyncComponent(()=>import('./HealthCalendar.vue'))
 const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
 const labSelection=ref('')
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
-type Page='overview'|'history'|'reports'|'visit'|'calendar'
+type Page='overview'|'history'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'
 const page=ref<Page>('overview')
 const follows=ref(props.session.follows)
 const reports=ref<Report[]>(props.session.reports)
@@ -170,7 +259,7 @@ async function reload(){
  try{
   const fresh=await invoke<Session>('refresh_session',{token:props.session.token})
   if(!alive)return false
-  originals.value=[...fresh.entries];changes.value=fresh.changes;reports.value=fresh.reports;follows.value=fresh.follows
+  originals.value=[...fresh.entries];changes.value=fresh.changes;reports.value=fresh.reports;follows.value=fresh.follows;sleeps.value=fresh.sleeps;activityEvents.value=fresh.activities;routines.value=fresh.routines;episodes.value=fresh.episodes;encounterEvents.value=fresh.encounters;medEvents.value=fresh.medications
   selected.value=selected.value.map(e=>state.value.active.find(x=>x.id===e.id)??state.value.removed.find(x=>x.id===e.id)??e)
   revision.value++
   return true
@@ -233,6 +322,12 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <button :class="{active:page==='history'}" :title="t('history')" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
  <button data-test="reports" :class="{active:page==='reports'}" :title="t('reports')" @click="go('reports')"><FileText/><span class="wide">{{t('reports')}}</span></button>
  <button data-test="calendar" :class="{active:page==='calendar'}" :title="t('calendar')" @click="go('calendar')"><CalendarDays/><span class="wide">{{t('calendar')}}</span></button>
+ <button data-test="sleep" :class="{active:page==='sleep'}" :title="t('sleep')" @click="openSleep()"><Moon/><span class="wide">{{t('sleep')}}</span></button>
+ <button data-test="routine" :class="{active:page==='routine'}" :title="t('routine')" @click="openRoutine()"><AlarmClock/><span class="wide">{{t('routine')}}</span></button>
+ <button data-test="episode" :class="{active:page==='episode'}" :title="t('episode')" @click="openEpisode()"><ListTree/><span class="wide">{{t('episode')}}</span></button>
+ <button data-test="encounter" :class="{active:page==='encounter'}" :title="t('encounter')" @click="openEncounter()"><Stethoscope/><span class="wide">{{t('encounter')}}</span></button>
+ <button data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
+ <button data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
  <button data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
  </nav>
  <div class="hills" v-html="landscape()"/>
@@ -249,7 +344,7 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" @click="go('overview')"><ArrowLeft/>{{t('back')}}</button>
  <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+member.name" @click="emit('family')"><UsersRound/><span class="member-text">{{member.name}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
- <button v-if="page!=='reports'&&page!=='visit'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
+ <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
 
  <template v-if="page==='overview'">
@@ -275,9 +370,18 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
- <HealthCalendar :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <HealthCalendar :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
+ <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
+ <template v-else-if="page==='encounter'">
+ <EncounterPage :key="encounterTarget" :events="encounterEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="encounterTarget" :episodes="episodes" :reports="reports" :follows="follows" :from-calendar="encounterFromCalendar" @calendar="go('calendar')" @advance="end=$event" @update="encounterEvents=$event;notify()" @inspect="inspectRelation" @lock="emit('lock')"/>
+ <FollowUps ref="encounterPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ </template>
+ <EpisodePage :point="symptomTarget" v-else-if="page==='episode'" :events="episodes" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="episodeTarget" @calendar="go('calendar')" @advance="end=$event" @update="episodes=$event;notify()" @lock="emit('lock')"/>
+ <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="go('calendar')" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="end=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
+ <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="member.name" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
+ <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="member.name" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
  <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
  <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="member.name" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
  <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
@@ -286,10 +390,15 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
  <div class="row" v-else><button class="outline" data-test="sheet-open" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
  <button v-if="page==='overview'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&sleepDays" class="pending-review" @click="openSleep()"><span class="event-icon"><Moon/></span><span class="event-name">{{t('sleepWeek')}}</span><span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&routineWeek.unplanned<7" data-test="routine-overview" class="pending-review" @click="openRoutine()"><span class="event-icon"><AlarmClock/></span><span class="event-name">{{t('rtWeek')}}</span><span class="count">{{routineWeek.valid?routineWeek.inside+' / '+routineWeek.valid:t('rtNoData')}}</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&episodeStats.total" data-test="episode-overview" class="pending-review" @click="openEpisode()"><span class="event-icon"><ListTree/></span><span class="event-name">{{t('episode')}}</span><span class="count">{{t('epCounts',episodeStats)}}</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&encountersShown.length" data-test="enc-overview" class="pending-review" @click="openEncounter(encountersShown[0].id)"><span class="event-icon"><Stethoscope/></span><span class="event-name">{{t('encounter')}} · {{encountersShown[0].row.hospital}}</span><span class="count">{{encountersShown[0].row.date}}</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&sportWeek.total" data-test="activity-overview" class="pending-review" @click="openActivity()"><span class="event-icon"><Dumbbell/></span><span class="event-name">{{t('activityWeek')}}</span><span class="count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
  <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
- <div v-if="!displayEntries.length" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
+ <div v-if="!displayEntries.length&&(page!=='overview'||(!encountersShown.length&&!episodeStats.total&&routineWeek.unplanned===7&&!sportWeek.total&&!sleepDays&&!pendingRows))" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
  </section>
  <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
  </main>
@@ -316,7 +425,7 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <label class="field">{{t('lang')}}<select v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
  <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt)}}</option></select></label>
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
- <div class="row wrap"><button class="outline" @click="go('history')">{{t('history')}}</button><button v-if="page!=='reports'" class="outline" @click="go('reports')">{{t('reports')}}</button><button class="outline" data-test="calendar-menu" @click="go('calendar')">{{t('calendar')}}</button><button class="outline" data-test="visit-menu" @click="go('visit')">{{t('visit')}}</button><button class="outline" @click="open('backup')">{{t('backup')}}</button><button class="primary" @click="close">{{t('close')}}</button></div>
+ <div class="row wrap"><button class="outline" @click="go('history')">{{t('history')}}</button><button v-if="page!=='reports'" class="outline" @click="go('reports')">{{t('reports')}}</button><button class="outline" data-test="calendar-menu" @click="go('calendar')">{{t('calendar')}}</button><button class="outline" @click="openSleep()" data-test="sleep-menu">{{t('sleep')}}</button><button class="outline" @click="openRoutine()" data-test="routine-menu">{{t('routine')}}</button><button class="outline" @click="openEpisode()" data-test="episode-menu">{{t('episode')}}</button><button class="outline" @click="openEncounter()" data-test="encounter-menu">{{t('encounter')}}</button><button class="outline" @click="openMedication()" data-test="medLog-menu">{{t('medLog')}}</button><button class="outline" @click="openActivity()" data-test="activity-menu">{{t('activity')}}</button><button class="outline" data-test="visit-menu" @click="go('visit')">{{t('visit')}}</button><button class="outline" @click="open('backup')">{{t('backup')}}</button><button class="primary" @click="close">{{t('close')}}</button></div>
  <small>{{t('local')}}</small>
  </template>
  <template v-else-if="panel==='edit'||panel==='custom'">

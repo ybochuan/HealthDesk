@@ -1,6 +1,8 @@
 //! P1 local, per-profile storage. Only opaque IDs cross the IPC boundary.
 use chrono::NaiveDate;
 mod accounts;
+mod alerts;
+pub use alerts::Alerts;
 mod daily;
 mod export;
 mod follow;
@@ -9,11 +11,23 @@ pub use export::{ExportData, ExportSnapshot};
 pub use follow::{Follow, FollowEvent};
 mod ocr;
 pub use ocr::{OcrLine, OcrService};
+mod activity;
+mod encounter;
+mod episode;
+mod medication;
 mod reports;
+mod routine;
+mod sleep;
 pub use accounts::{Accounts, Family};
+pub use activity::{ActivityChange, ActivityEvent};
+pub use encounter::{EncounterChange, EncounterEvent};
+pub use episode::{EpisodeChange, EpisodeEvent};
+pub use medication::{MedicationChange, MedicationEvent};
 pub use reports::{Change, Decision, LabRow, Report};
+pub use routine::{RoutineChange, RoutineEvent};
 use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
+pub use sleep::{SleepChange, SleepEvent};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -57,6 +71,12 @@ pub struct Session {
     pub changes: Vec<Event>,
     pub reports: Vec<Report>,
     pub follows: Vec<FollowEvent>,
+    pub sleeps: Vec<SleepEvent>,
+    pub activities: Vec<ActivityEvent>,
+    pub routines: Vec<RoutineEvent>,
+    pub episodes: Vec<EpisodeEvent>,
+    pub encounters: Vec<EncounterEvent>,
+    pub medications: Vec<MedicationEvent>,
 }
 struct Opened {
     db: Connection,
@@ -163,7 +183,7 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
         .map_err(|_| "invalid")?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=4).contains(&v) {
+    } else if !(1..=11).contains(&v) {
         return Err("invalid");
     }
     if v < 3 && !readonly {
@@ -172,6 +192,25 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
     if v < 4 && !readonly {
         db.execute_batch(follow::SQL).storage()?
     }
+    if v < 5 && !readonly {
+        db.execute_batch(sleep::SQL).storage()?
+    }
+    if v < 6 && !readonly {
+        db.execute_batch(activity::SQL).storage()?
+    }
+    if v < 7 && !readonly {
+        db.execute_batch(routine::SQL).storage()?
+    }
+    if v < 8 && !readonly {
+        db.execute_batch(episode::SQL).storage()?
+    }
+    if v < 9 && !readonly {
+        db.execute_batch(encounter::SQL).storage()?
+    }
+    if v < 10 && !readonly {
+        db.execute_batch(medication::SQL).storage()?
+    }
+    if v < 11 && !readonly {db.execute_batch(alerts::SQL).storage()?}
     Ok(db)
 }
 fn read(db: &Connection) -> Result<Vec<Entry>> {
@@ -259,11 +298,25 @@ fn copy_verified(source: &Connection, dest: &Path, pass: &str) -> Result<()> {
         let reports = reports::list(source, Some(&tx))?;
         let changes = daily::list(source, &entries, Some(&tx))?;
         let follows = follow::list(source, Some(&tx))?;
+        let sleeps = sleep::list(source, Some(&tx))?;
+        let activities = activity::list(source, Some(&tx))?;
+        let routines = routine::list(source, Some(&tx))?;
+        let episodes = episode::list(source, Some(&tx))?;
+        let encounters = encounter::list(source, Some(&tx))?;
+        let alerts = alerts::load(source,Some(&tx))?;
+        let medications = medication::list(source, Some(&tx))?;
         tx.commit().storage()?;
         drop(out);
         let check = open(&tmp, pass, false, true)?;
         verify(&check)?;
         if read(&check)? != entries
+            || sleep::list(&check, None)? != sleeps
+            || activity::list(&check, None)? != activities
+            || routine::list(&check, None)? != routines
+            || episode::list(&check, None)? != episodes
+            || encounter::list(&check, None)? != encounters
+            || alerts::load(&check,None)? != alerts
+            || medication::list(&check, None)? != medications
             || follow::list(&check, None)? != follows
             || reports::list(&check, None)? != reports
             || daily::list(&check, &entries, None)? != changes
@@ -342,6 +395,12 @@ impl Vault {
         let changes = daily::list(&db, &entries, None)?;
         let reports = reports::list(&db, None)?;
         let follows = follow::list(&db, None)?;
+        let sleeps = sleep::list(&db, None)?;
+        let activities = activity::list(&db, None)?;
+        let routines = routine::list(&db, None)?;
+        let episodes = episode::list(&db, None)?;
+        let encounters = encounter::list(&db, None)?;
+        let medications = medication::list(&db, None)?;
         let token = id()?;
         self.active = Some(Opened {
             db,
@@ -357,6 +416,12 @@ impl Vault {
             changes,
             reports,
             follows,
+            sleeps,
+            activities,
+            routines,
+            episodes,
+            encounters,
+            medications,
         })
     }
     fn db(&mut self, token: &str) -> Result<&mut Connection> {
@@ -380,12 +445,34 @@ impl Vault {
     }
     /// Re-read the active profile for a still-valid session, e.g. after a revision conflict.
     pub fn refresh(&mut self, token: &str) -> Result<Session> {
-        let (entries, changes, reports, follows) = {
+        let (
+            entries,
+            changes,
+            reports,
+            follows,
+            sleeps,
+            activities,
+            routines,
+            episodes,
+            encounters,
+            medications,
+        ) = {
             let db = self.db(token)?;
             let entries = read(db)?;
             let changes = daily::list(db, &entries, None)?;
             let reports = reports::list(db, None)?;
-            (entries, changes, reports, follow::list(db, None)?)
+            (
+                entries,
+                changes,
+                reports,
+                follow::list(db, None)?,
+                sleep::list(db, None)?,
+                activity::list(db, None)?,
+                routine::list(db, None)?,
+                episode::list(db, None)?,
+                encounter::list(db, None)?,
+                medication::list(db, None)?,
+            )
         };
         let profile = self
             .active
@@ -400,6 +487,12 @@ impl Vault {
             changes,
             reports,
             follows,
+            sleeps,
+            activities,
+            routines,
+            episodes,
+            encounters,
+            medications,
         })
     }
     pub fn add(&mut self, token: &str, entry: Entry) -> Result<()> {
