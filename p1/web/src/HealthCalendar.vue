@@ -152,7 +152,7 @@ function state(item:Extract<Item,{type:'plan'}>){
 .marks,.cal-key{display:flex;align-items:center;gap:5px}
 .marks{height:9px;padding-left:5px}
 .cal-key{margin-top:16px;color:var(--muted);font-size:13px;gap:16px}
-[data-mark=activity]{color:var(--main)}i[data-mark=activity]{border-radius:1px;transform:rotate(45deg)}
+[data-mark=activity]{color:var(--main)}i[data-mark=activity]{border-radius:1px;transform:rotate(45deg);width:7px;height:7px}
 [data-mark=medication]{color:var(--blue)}[data-mark=reaction]{color:var(--iris)}i[data-mark=reaction]{background:transparent;border:2px solid currentColor}
 [data-mark=encounter]{color:var(--main)}i[data-mark=encounter]{background:transparent;border:2px solid currentColor}
 [data-mark=episode]{color:var(--iris)}i[data-mark=episode]{border-radius:1px}

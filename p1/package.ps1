@@ -1,7 +1,13 @@
-param([switch]$Verify)
+param([switch]$Verify, [string]$OutputDirectory)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
+$candidate=$PSBoundParameters.ContainsKey('OutputDirectory')
 $out=Join-Path $PSScriptRoot 'out'
+if($candidate){
+ if([string]::IsNullOrWhiteSpace($OutputDirectory)){throw 'Provide an empty candidate output directory.'}
+ $out=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+ if((Test-Path -LiteralPath $out) -and @(Get-ChildItem -LiteralPath $out -Force).Count){throw 'Candidate output directory must be empty.'}
+}
 $runtime=Join-Path $root '.p0\webview.exe'
 $signature=Get-AuthenticodeSignature -LiteralPath $runtime
 if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation'){throw 'Provide the signed Microsoft WebView2 standalone x64 runtime.'}
@@ -14,13 +20,24 @@ Copy-Item "$bin\DirectML.dll" $out
 foreach($dll in 'msvcp140.dll','msvcp140_1.dll','vcruntime140.dll','vcruntime140_1.dll'){
  Copy-Item (Join-Path $crt.FullName $dll) "$out\crt"
 }
-& makensis.exe /V2 "$PSScriptRoot\offline.nsi"
-if($LASTEXITCODE){throw "NSIS failure $LASTEXITCODE"}
+$probe=Join-Path $out 'webview2-probe.exe'
+& makensis.exe /V2 "/DHD_TEST_EXE=$probe" "$PSScriptRoot\webview2-runtime.test.nsi"
+if($LASTEXITCODE){throw "NSIS detection test build failure $LASTEXITCODE"}
+$process=Start-Process -WindowStyle Hidden -PassThru -Wait -FilePath $probe
+if($process.ExitCode -ne 0){throw "WebView2 version test failure $($process.ExitCode)"}
+Write-Output 'PASS: 13 WebView2 version cases'
+$argsForNsis=@('/V2',"/DHD_OUT=$out")
 $setup="$out\HealthDesk-P1-offline-x64.exe"
+if($candidate){
+ $argsForNsis+='/DHD_CANDIDATE'
+ $setup="$out\HealthDesk-P2-candidate-x64.exe"
+}
+& makensis.exe @argsForNsis "$PSScriptRoot\offline.nsi"
+if($LASTEXITCODE){throw "NSIS failure $LASTEXITCODE"}
 Get-FileHash $setup | Format-List
 if(!$Verify){return}
-$guid='{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-if(!(Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$guid","HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$guid" -Name pv -ErrorAction SilentlyContinue)){throw 'Verification expects existing WebView2'}
+$process=Start-Process -WindowStyle Hidden -PassThru -Wait -FilePath $setup -ArgumentList '/S /VERIFYWEBVIEW2'
+if($process.ExitCode -ne 0){throw 'This verification requires existing WebView2; use the clean offline checklist for missing-runtime acceptance.'}
 $dest=Join-Path $root ('.p0\p1-install-'+[guid]::NewGuid().ToString('N'))
 foreach($code in 0,11){
  $process=Start-Process -WindowStyle Hidden -PassThru -FilePath $setup -ArgumentList "/S /D=$dest"
