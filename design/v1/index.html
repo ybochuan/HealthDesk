@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HealthDesk · 设计审阅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8ede9;color:#202a2c;font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif}header,footer,.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:13px 2.2vw;background:#fff}header{border-bottom:1px solid #cedcd4}
+b{font-size:19px;color:#176b5d;letter-spacing:-.5px}span{color:#536762;font-size:13px}
+select,a,button{border:1px solid #c9d6d0;border-radius:9px;background:white;padding:7px 11px;text-decoration:none;color:#202a2c;font:inherit;cursor:pointer}
+a:hover,button:hover,button[aria-pressed=true]{background:#e2efe9;color:#176b5d}.live{color:#fff;background:#176b5d}
+main{display:grid;place-items:center;padding:16px;min-height:60vh}
+#board{position:relative;overflow:hidden;box-shadow:0 10px 36px #203a3214;border-radius:8px;background:white}
+iframe,img{border:none;display:block;transform-origin:0 0}img{width:100%;height:100%}
+footer{background:transparent;padding-top:0}#help{max-width:74ch;color:#39534e}
+</style></head><body>
+<header><div class="group"><b>HealthDesk</b><span>设计审阅　/　合成数据</span></div>
+<div class="group"><select id="screen" aria-label="场景"></select>
+<select id="theme" aria-label="主题"><option value="light">暖瓷白</option><option value="dark">深海石墨</option></select>
+<select id="lang" aria-label="语言"><option value="zh">中文</option><option value="en">English</option></select>
+<button id="toggle" class="live">试用交互</button><a id="open" target="_blank" rel="noopener">独立打开 ↗</a></div></header>
+<main><div id="board"></div></main>
+<footer><div id="help"></div><div class="group"><span id="scale"></span><a id="png" target="_blank" rel="noopener">查看原图</a></div></footer>
+<script>
+const scenes=[
+ ['regular','01　趋势总览','点选指标卡，再用方向键查看图表中的读数。按回车可回看记录。'],
+ ['compact','02　紧凑趋势总览','模拟 1280×720、150% 缩放。进入交互后向下滚动可看其余指标和待办。'],
+ ['single','03　首次导入','点击唯一的采样点，再选择「查看原文」。'],
+ ['weight','04　切换至体重','试试 7 天、30 天和 90 天。90 天范围可以看到缺测断线。'],
+ ['review','05　报告核对','选择右侧任一行，对照原件后确认。确认后行序保持不变。'],
+ ['confirmed','06　确认一项','第二行已确认。切换偏好后，选中行和核对进度会保留。'],
+ ['narrow-review','07　紧凑核对','选中一项会定位原文。切回「核对」后可确认所选行。'],
+ ['original','08　紧凑原文','合成报告采用固定中文白纸版面，在深色英文界面中保持原貌。'],
+ ['quick','09　快速记录','输入合成测量值，保存后检查首页读数。刷新页面即清空试填记录。'],
+ ['error','10　校验提示','留空保存可查看提示。'],
+ ['saved','11　保存成功','示例保存 121 / 77 mmHg。打开交互稿可自行试填。'],
+ ['calendar','12　月历选日','圆点标出有读数的日期，菱形标出采样日。可用方向键、Page Up / Down 和回车。'],
+ ['activity','13　最近动态','点开读数查看记录。核对报告或快速保存后，最新操作将出现在列表开头。'],
+ ['body','14　人体总览','点选身体部位查看关联趋势。切到趋势总览后，日期范围和指标会保留。'],
+ ['compact-body','15　紧凑人体总览','在总览顶部切换两种视图，人体图与所选部位的趋势并排显示。']]
+const $=s=>document.getElementById(s)
+let live=false,w,h
+scenes.forEach(([id,name])=>$('screen').add(new Option(name,id)))
+function fit(){
+ const scale=Math.min((innerWidth-36)/w,Math.max(340,innerHeight-document.querySelector('header').offsetHeight-96)/h,1.5)
+ Object.assign($('board').style,{width:w*scale+'px',height:h*scale+'px'})
+ if(live)$('board').firstChild.style.transform='scale('+scale+')'
+ $('scale').textContent=(w===853?'853 × 480 · 1.5×':'1440 × 900')+'　预览 '+Math.round(scale*100)+'%'
+}
+function show(){
+ const [id,title,help]=scenes[$('screen').selectedIndex],lang=$('lang').value,theme=$('theme').value
+ const compact=['compact','original','narrow-review','compact-body'].includes(id)
+ w=compact?853:1440;h=compact?480:900
+ const report=['review','confirmed','narrow-review','original'].includes(id)
+ const href='HealthDesk.html?state='+id+'&lang='+lang+'&theme='+theme+'&page='+(report?'review':'home')+'&panel='+(['quick','error','saved'].includes(id)?'quick':'')
+ $('open').href=href;$('png').href='screens/'+id+'-'+lang+'-'+theme+'.png'
+ $('toggle').textContent=live?'回到图稿':'试用交互';$('toggle').setAttribute('aria-pressed',live)
+ $('help').textContent=live?'交互预览使用合成数据。审阅栏切换场景会重置试填内容，保留现场请用界面内的偏好设置。':help
+ const child=document.createElement(live?'iframe':'img')
+ child.title=title;child.alt=title;child.width=w;child.height=h;child.src=live?href:$('png').href
+ $('board').replaceChildren(child);fit()
+}
+document.querySelectorAll('select').forEach(el=>el.onchange=show)
+$('toggle').onclick=()=>{live=!live;show()}
+window.onresize=fit;show()
+</script></body></html>

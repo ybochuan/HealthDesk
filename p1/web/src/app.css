@@ -1,0 +1,45 @@
+/* Shared Windows surfaces and TDesign overrides */
+:root,html[theme-mode=dark]{
+ --td-brand-color:var(--main);--td-brand-color-hover:var(--main);--td-brand-color-active:var(--main);
+ --td-brand-color-light:var(--tint);--td-bg-color-container:var(--card);
+ --td-text-color-primary:var(--ink);--td-text-color-secondary:var(--muted);
+ --td-bg-color-secondarycontainer:var(--sub);--td-border-level-1-color:var(--edge);
+ --td-radius-default:9px;--td-font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+.lucide{width:18px;height:18px;stroke-width:1.8}
+.gate{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.member-switch{color:var(--main);background:var(--tint);max-width:165px}
+.member-text{display:block;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-switch svg{flex:none}
+@media(max-width:959px){.member-switch .member-text{max-width:62px}.tools .member-switch{padding-inline:6px;gap:4px}}
+.entry{width:min(850px,96vw);display:grid;grid-template-columns:36% minmax(0,1fr);overflow:hidden}
+.welcome{position:relative;display:flex;flex-direction:column;background:var(--side);padding:30px 26px 0;border-right:1px solid var(--edge)}
+.welcome .brand{margin:4px 0 15px}.identity{display:flex;align-items:center;gap:8px;color:var(--main);font-size:13px}
+.hills,.hills .scenery{display:flex;flex:1;overflow:hidden}.hills{margin-inline:-16px}.hills .scenery{margin:0}
+.welcome .hills{margin-inline:-26px;min-height:240px}
+.entry form{padding:34px 40px;gap:16px;min-width:0}
+.entry form h1{font-size:24px}
+.entry .segment button{flex:1;padding-inline:7px}
+[role=alert]{color:var(--amber);background:var(--wait);padding:8px;border-radius:8px}
+.scene{width:auto;max-width:100%;padding:5px 8px;font-size:13px;background:var(--sub)}
+.date .t-date-picker{width:162px}
+.t-date-picker,.t-date-picker__input{width:100%;min-width:0}
+.date .t-input{border:none;background:transparent;box-shadow:none;color:var(--ink)}
+.t-input input{background:transparent;min-height:0}
+.t-input__inner{border:0;border-radius:0;padding:0}
+.t-date-picker__panel button,.t-input button,.t-dialog button.t-dialog__close,.t-drawer button.t-drawer__close{min-height:0}
+.t-dialog__body,.t-drawer__body{color:var(--ink);padding-block:20px}
+.t-dialog__body{max-height:70dvh;overflow:auto}
+.t-dialog__body .stack,.t-drawer__body .stack{padding:2px}
+.record{border-bottom:1px solid var(--edge);padding-bottom:14px}.record p{white-space:pre-wrap;overflow-wrap:anywhere}
+.record:last-child{border:0}
+.recent{margin-top:18px}
+#plot .empty{height:100%;min-height:0}
+body{overflow-wrap:break-word}
+@media(max-width:959px){
+ .entry form{padding:20px}.entry{grid-template-columns:31% minmax(0,1fr)}
+ .welcome{padding-inline:17px}.welcome .brand{font-size:19px}
+ .date .t-date-picker{width:145px}
+ .tools .ico{padding:0}
+}
+@media(max-width:719px){.entry{display:block}.welcome{padding:12px 16px}.welcome .hills,.identity{display:none}.welcome .brand{margin:0}}
+@media(prefers-reduced-motion:reduce){.t-drawer,.t-dialog,.t-popup *{animation:none!important;transition:none!important}}

@@ -1,0 +1,9 @@
+body{margin:0;font:15px 'Microsoft YaHei',sans-serif}
+#pane{width:100%;container-type:inline-size}
+#chart{height:235px}
+#split{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:10px}
+#page{width:100%;display:block}
+section{padding:12px}
+button{display:block;margin:10px 0;padding:8px}
+button[aria-pressed=true]{font-weight:bold}
+@container (width < 940px){#split{grid-template-columns:1fr}section{grid-row:1}}

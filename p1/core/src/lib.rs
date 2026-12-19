@@ -1,0 +1,376 @@
+//! P1 local, per-profile storage. Only opaque IDs cross the IPC boundary.
+use chrono::NaiveDate;
+mod accounts;
+mod daily;
+pub use daily::{Edit, Event};
+mod reports;
+pub use accounts::{Accounts, Family};
+pub use reports::{Change, Decision, LabRow, Report};
+use rusqlite::{params, Connection, OpenFlags};
+use serde::{Deserialize, Serialize};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+pub type Result<T> = std::result::Result<T, &'static str>;
+trait Storage<T> {
+    fn storage(self) -> Result<T>;
+}
+impl<T, E> Storage<T> for std::result::Result<T, E> {
+    fn storage(self) -> Result<T> {
+        self.map_err(|_| "storage")
+    }
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Entry {
+    pub id: String,
+    pub kind: String,
+    pub date: String,
+    pub time: String,
+    pub zone: String,
+    pub offset: i32,
+    pub values: Vec<String>,
+    pub context: String,
+    pub note: String,
+}
+#[derive(Serialize)]
+pub struct Catalog {
+    pub profiles: Vec<String>,
+    pub backups: Vec<String>,
+}
+#[derive(Serialize)]
+pub struct Session {
+    pub profile: String,
+    pub token: String,
+    pub entries: Vec<Entry>,
+    pub changes: Vec<Event>,
+    pub reports: Vec<Report>,
+}
+struct Opened {
+    db: Connection,
+    token: String,
+    last: Instant,
+}
+pub struct Vault {
+    root: PathBuf,
+    active: Option<Opened>,
+}
+
+fn id() -> Result<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).storage()?;
+    Ok(bytes.iter().map(|x| format!("{x:02x}")).collect())
+}
+fn is_id(v: &str) -> bool {
+    v.len() == 32 && v.bytes().all(|c| c.is_ascii_hexdigit())
+}
+fn valid_pass(v: &str) -> bool {
+    v.trim().chars().count() >= 10 && v.len() <= 512 && !v.contains('\0')
+}
+fn decimal(s: &String) -> bool {
+    let mut parts = s.split('.');
+    let a = parts.next().unwrap_or_default();
+    let b = parts.next();
+    (1..=6).contains(&a.len())
+        && a.bytes().all(|c| c.is_ascii_digit())
+        && b.is_none_or(|b| (1..=4).contains(&b.len()) && b.bytes().all(|c| c.is_ascii_digit()))
+        && parts.next().is_none()
+}
+fn valid(e: &Entry) -> bool {
+    is_id(&e.id)
+        && e.note.chars().count() <= 500
+        && !e.note.contains('\0')
+        && e.date.len() == 10
+        && NaiveDate::parse_from_str(&e.date, "%Y-%m-%d").is_ok_and(|d| d.to_string() == e.date)
+        && e.time.len() == 5
+        && chrono::NaiveTime::parse_from_str(&e.time, "%H:%M")
+            .is_ok_and(|d| d.format("%H:%M").to_string() == e.time)
+        && (-840..=840).contains(&e.offset)
+        && !e.zone.is_empty()
+        && e.zone.len() <= 96
+        && e.values.len() == if e.kind == "bp" { 2 } else { 1 }
+        && e.values.iter().all(decimal)
+        && match e.kind.as_str() {
+            "bp" => ["left", "right", "unknown"].contains(&e.context.as_str()),
+            "glucose" => ["fasting", "after", "unknown"].contains(&e.context.as_str()),
+            "weight" | "pulse" | "temp" => e.context.is_empty(),
+            _ => false,
+        }
+}
+const SCHEMA: &str = include_str!("001.sql");
+fn open(path: &Path, pass: &str, create: bool, readonly: bool) -> Result<Connection> {
+    let db = encrypted_db(path, pass, create, readonly)?;
+    profile_schema(db, create, readonly)
+}
+fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result<Connection> {
+    if !valid_pass(pass) {
+        return Err("password");
+    }
+    let flags = if readonly {
+        OpenFlags::SQLITE_OPEN_READ_ONLY
+    } else {
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+    };
+    if create {
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .storage()?;
+    } else if !fs::symlink_metadata(path).storage()?.is_file()
+        || fs::metadata(path).storage()?.len() == 0
+    {
+        return Err("invalid");
+    }
+    let db = Connection::open_with_flags(path, flags).storage()?;
+    // Prefix forces passphrase mode even when input resembles SQLCipher raw-key syntax.
+    db.pragma_update(None, "key", format!("HealthDesk-P1:{pass}"))
+        .storage()?;
+    let cipher: String = db
+        .query_row("PRAGMA cipher_version", [], |r| r.get(0))
+        .storage()?;
+    if cipher.is_empty() {
+        return Err("storage");
+    }
+    db.execute_batch("PRAGMA temp_store=MEMORY;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;").storage()?;
+    Ok(db)
+}
+fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connection> {
+    if create {
+        db.execute_batch(SCHEMA).storage()?;
+    }
+    let v: i64 = db
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(|_| "invalid")?;
+    if v == 1 && !readonly {
+        db.execute_batch(reports::MIGRATE).storage()?;
+    } else if !(1..=3).contains(&v) {
+        return Err("invalid");
+    }
+    if v < 3 && !readonly {
+        db.execute_batch(daily::SQL).storage()?
+    }
+    Ok(db)
+}
+fn read(db: &Connection) -> Result<Vec<Entry>> {
+    let mut q = db
+        .prepare("SELECT id,payload FROM measurements ORDER BY seq DESC")
+        .storage()?;
+    let mut rows = q.query([]).storage()?;
+    let mut data = vec![];
+    while let Some(row) = rows.next().storage()? {
+        let key: String = row.get(0).storage()?;
+        let raw: String = row.get(1).storage()?;
+        let entry: Entry = serde_json::from_str(&raw).map_err(|_| "invalid")?;
+        if entry.id != key || !valid(&entry) {
+            return Err("invalid");
+        }
+        data.push(entry)
+    }
+    Ok(data)
+}
+fn verify(db: &Connection) -> Result<()> {
+    let ok: String = db
+        .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+        .storage()?;
+    if ok!="ok"||db.prepare("PRAGMA cipher_integrity_check").storage()?.exists([]).storage()?||
+ db.prepare("PRAGMA foreign_key_check").storage()?.exists([]).storage()?||
+ db.prepare("SELECT 1 FROM measurements m LEFT JOIN audit a ON a.entry_id=m.id WHERE a.entry_id IS NULL OR a.action<>'create'").storage()?.exists([]).storage()?{return Err("invalid")}
+    Ok(())
+}
+fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
+    let tx = db.transaction().storage()?;
+    for entry in entries {
+        if !valid(entry) {
+            return Err("input");
+        }
+        let raw = serde_json::to_string(entry).storage()?;
+        let inserted = tx
+            .execute(
+                "INSERT INTO measurements(id,payload) VALUES(?1,?2) ON CONFLICT(id) DO NOTHING",
+                params![entry.id, raw],
+            )
+            .storage()?;
+        if inserted == 1 {
+            tx.execute(
+                "INSERT INTO audit(entry_id,action) VALUES(?1,'create')",
+                [&entry.id],
+            )
+            .storage()?;
+        } else if !tx
+            .prepare("SELECT 1 FROM measurements WHERE id=? AND payload=?")
+            .storage()?
+            .exists(params![entry.id, raw])
+            .storage()?
+        {
+            return Err("conflict");
+        }
+    }
+    tx.commit().storage()
+}
+fn copy_verified(source: &Connection, dest: &Path, pass: &str) -> Result<()> {
+    let snapshot = source.unchecked_transaction().storage()?;
+    verify(source)?;
+    let entries = read(source)?;
+    let tmp = dest.with_extension(format!("{}.tmp", id()?));
+    let result = (|| {
+        // Rebuild a known schema. Never copy triggers or views from a supplied database.
+        let mut out = open(&tmp, pass, true, false)?;
+        let tx = out.transaction().storage()?;
+        for e in entries.iter().rev() {
+            let created: String = source
+                .query_row("SELECT created FROM audit WHERE entry_id=?", [&e.id], |r| {
+                    r.get(0)
+                })
+                .storage()?;
+            tx.execute(
+                "INSERT INTO measurements(id,payload) VALUES(?,?)",
+                params![e.id, serde_json::to_string(e).storage()?],
+            )
+            .storage()?;
+            tx.execute(
+                "INSERT INTO audit(entry_id,action,created) VALUES(?,'create',?)",
+                params![e.id, created],
+            )
+            .storage()?;
+        }
+        let reports = reports::list(source, Some(&tx))?;
+        let changes = daily::list(source, &entries, Some(&tx))?;
+        tx.commit().storage()?;
+        drop(out);
+        let check = open(&tmp, pass, false, true)?;
+        verify(&check)?;
+        if read(&check)? != entries
+            || reports::list(&check, None)? != reports
+            || daily::list(&check, &entries, None)? != changes
+        {
+            return Err("invalid");
+        }
+        for report in reports {
+            reports::check_copy(source, &check, &report.id)?;
+        }
+        snapshot.commit().storage()?;
+        drop(check);
+        if dest.exists() {
+            return Err("conflict");
+        }
+        fs::rename(&tmp, dest).storage()
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
+}
+impl Vault {
+    pub fn new(root: PathBuf) -> Result<Self> {
+        fs::create_dir_all(root.join("profiles")).storage()?;
+        fs::create_dir_all(root.join("backups")).storage()?;
+        Ok(Self { root, active: None })
+    }
+    pub fn backups(&self) -> PathBuf {
+        self.root.join("backups")
+    }
+    fn path(&self, name: &str, backup: bool) -> Result<PathBuf> {
+        if !is_id(name) {
+            return Err("input");
+        }
+        Ok(if backup {
+            self.backups().join(format!("{name}.hdb"))
+        } else {
+            self.root.join("profiles").join(format!("{name}.db"))
+        })
+    }
+    pub fn catalog(&self) -> Result<Catalog> {
+        fn list(root: &Path, ext: &str) -> Result<Vec<String>> {
+            let mut all = vec![];
+            for e in fs::read_dir(root).storage()? {
+                let e = e.storage()?;
+                if !e.file_type().storage()?.is_file() {
+                    continue;
+                }
+                let file = e.file_name();
+                let name = file.to_string_lossy();
+                if let Some(k) = name.strip_suffix(ext).filter(|k| is_id(k)) {
+                    all.push((e.metadata().storage()?.modified().storage()?, k.to_owned()));
+                }
+            }
+            all.sort_by(|a, b| b.cmp(a));
+            Ok(all.into_iter().map(|(_, id)| id).collect())
+        }
+        Ok(Catalog {
+            profiles: list(&self.root.join("profiles"), ".db")?,
+            backups: list(&self.backups(), ".hdb")?,
+        })
+    }
+    pub fn lock(&mut self) {
+        self.active = None
+    }
+    pub fn unlock(&mut self, profile: Option<String>, pass: &str) -> Result<Session> {
+        self.lock();
+        let create = profile.is_none();
+        let name = match profile {
+            Some(p) => p,
+            None => id()?,
+        };
+        let path = self.path(&name, false)?;
+        let db = open(&path, pass, create, false)?;
+        let entries = read(&db)?;
+        let changes = daily::list(&db, &entries, None)?;
+        let reports = reports::list(&db, None)?;
+        let token = id()?;
+        self.active = Some(Opened {
+            db,
+            token: token.clone(),
+            last: Instant::now(),
+        });
+        Ok(Session {
+            profile: name,
+            token,
+            entries,
+            changes,
+            reports,
+        })
+    }
+    fn db(&mut self, token: &str) -> Result<&mut Connection> {
+        if self
+            .active
+            .as_ref()
+            .is_some_and(|s| s.last.elapsed() > Duration::from_secs(900))
+        {
+            self.lock()
+        }
+        let active = self
+            .active
+            .as_mut()
+            .filter(|s| s.token == token)
+            .ok_or("locked")?;
+        active.last = Instant::now();
+        Ok(&mut active.db)
+    }
+    pub fn touch(&mut self, token: &str) -> Result<()> {
+        self.db(token).map(|_| ())
+    }
+    pub fn add(&mut self, token: &str, entry: Entry) -> Result<()> {
+        write(self.db(token)?, &[entry])
+    }
+    pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
+        let name = id()?;
+        let path = self.path(&name, true)?;
+        copy_verified(self.db(token)?, &path, pass)?;
+        Ok(name)
+    }
+    pub fn restore(&mut self, name: &str, pass: &str, new_pass: &str) -> Result<String> {
+        if self.active.is_some() {
+            return Err("locked");
+        }
+        let source = open(&self.path(name, true)?, pass, false, true)?;
+        let target = id()?;
+        copy_verified(&source, &self.path(&target, false)?, new_pass)?;
+        Ok(target)
+    }
+}
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,27 @@
+{
+  "name": "healthdesk-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vue-tsc --noEmit && vite build",
+    "dev": "vite --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "echarts": "6.1.0",
+    "lucide-vue-next": "^0.468.0",
+    "motion": "12.23.12",
+    "pdfjs-dist": "5.7.284",
+    "tdesign-vue-next": "^1.12.0",
+    "vue": "3.5.47",
+    "vue-i18n": "^11.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vue-tsc": "^3.0.0"
+  }
+}

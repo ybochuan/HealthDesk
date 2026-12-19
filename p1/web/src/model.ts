@@ -1,0 +1,36 @@
+export const kinds=['bp','pulse','weight','glucose','temp'] as const
+export type Kind=typeof kinds[number]
+export const units:Record<Kind,string>={bp:'mmHg',pulse:'bpm',weight:'kg',glucose:'mmol/L',temp:'°C'}
+export type Entry={id:string,kind:Kind,date:string,time:string,values:string[],context:string,note:string,offset:number,zone:string}
+export type DailyChange={at:string,edit:{operation:string,expected:number,action:'correct'|'voidResult'|'reinstate',reason:string,row:Entry}}
+export type Session={profile:string,token:string,entries:Entry[],changes:DailyChange[],reports:import('./reports').Report[]}
+export function dailyState(originals:Entry[],changes:DailyChange[]){
+ const latest=new Map(changes.map(c=>[c.edit.row.id,c.edit]))
+ const active:Entry[]=[],removed:Entry[]=[]
+ for(const row of originals){
+  const edit=latest.get(row.id)
+  const list=edit?.action==='voidResult'?removed:active
+  list.push(edit?.row??row)
+ }
+ return {active,removed}
+}
+export type Member={id:string,name:string,role:string}
+export type Family={token:string,username:string,members:Member[],backups:string[],legacy:{profiles:string[],backups:string[]}}
+export const localDate=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+export const contexts=(kind:Kind)=>kind==='bp'?['unknown','left','right']:kind==='glucose'?['fasting','after','unknown']:['']
+export const validNumber=(x:string)=>/^\d{1,6}(\.\d{1,4})?$/.test(x)
+export type Point={date:string,records:Entry[]}
+// Keep all same-day readings. Most recent measurement wins the point, never the average.
+export function daily(entries:Entry[],kind:Kind,context:string,end:string,days:number):Point[]{
+ const t=Date.parse(end+'T00:00:00Z')
+ const dates=Array.from({length:days},(_,i)=>new Date(t-(days-1-i)*86400000).toISOString().slice(0,10))
+ const table=new Map(dates.map(date=>[date,[] as Entry[]]))
+ for(const r of entries)if(r.kind===kind&&r.context===context)table.get(r.date)?.push(r)
+ return dates.map(date=>({date,records:table.get(date)!.sort((a,b)=>b.time.localeCompare(a.time))}))
+}
+export function latest(rows:Point[]){return rows.filter(p=>p.records.length).at(-1)?.records[0]}
+export const offsetFor=(date:string,time:string)=>{
+ const d=new Date(date+'T'+time+':00')
+ if(isNaN(+d)||localDate(d)!==date||d.toTimeString().slice(0,5)!==time)throw Error('input')
+ return -d.getTimezoneOffset()
+}

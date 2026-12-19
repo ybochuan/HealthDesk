@@ -1,0 +1,1 @@
+{"name":"healthdesk-p0","private":true,"type":"module","scripts":{"build":"tsc --noEmit && vite build"},"dependencies":{"@tauri-apps/api":"2.13.0","echarts":"6.1.0","pdfjs-dist":"5.7.284","typescript":"5.9.3","vite":"7.3.8","vue":"3.5.47"}}

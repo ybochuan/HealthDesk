@@ -1,0 +1,150 @@
+{
+    "engine":  {
+                   "backupBytes":  122880,
+                   "cipher":  "4.6.1 community",
+                   "imports":  3,
+                   "negativeChecks":  [
+                                          "wrongKey",
+                                          "tamper",
+                                          "truncation"
+                                      ],
+                   "pendingCount":  0,
+                   "sha256":  "ae2a7cc695a9087a6a00bef8e01136cf2e4429e509965727783677f5422675d6",
+                   "snapshot":  {
+                                    "bp":  [
+                                               [
+                                                   "2026-12-01",
+                                                   118,
+                                                   76
+                                               ],
+                                               [
+                                                   "2026-12-03",
+                                                   120,
+                                                   78
+                                               ]
+                                           ],
+                                    "history":  [
+                                                    [
+                                                        1,
+                                                        "confirm",
+                                                        null,
+                                                        "5.2"
+                                                    ],
+                                                    [
+                                                        2,
+                                                        "confirm",
+                                                        null,
+                                                        "5.3"
+                                                    ],
+                                                    [
+                                                        3,
+                                                        "confirm",
+                                                        null,
+                                                        "5.4"
+                                                    ],
+                                                    [
+                                                        2,
+                                                        "correct",
+                                                        "5.3",
+                                                        "5.30"
+                                                    ]
+                                                ],
+                                    "obs":  [
+                                                {
+                                                    "bbox":  [
+                                                                 0.30147,
+                                                                 0.605,
+                                                                 0.34679,
+                                                                 0.64534
+                                                             ],
+                                                    "date":  "2026-12-01",
+                                                    "page":  1,
+                                                    "raw":  "5.2",
+                                                    "unit":  "mmol/L"
+                                                },
+                                                {
+                                                    "bbox":  [
+                                                                 0.29722,
+                                                                 0.6,
+                                                                 0.35167,
+                                                                 0.65263
+                                                             ],
+                                                    "date":  "2026-12-02",
+                                                    "page":  2,
+                                                    "raw":  "5.30",
+                                                    "unit":  "mmol/L"
+                                                },
+                                                {
+                                                    "bbox":  [
+                                                                 0.29611,
+                                                                 0.59912,
+                                                                 0.35167,
+                                                                 0.65088
+                                                             ],
+                                                    "date":  "2026-12-03",
+                                                    "page":  3,
+                                                    "raw":  "5.4",
+                                                    "unit":  "mmol/L"
+                                                }
+                                            ]
+                                },
+                   "test":  true
+               },
+    "webview":  {
+                    "checked":  [
+                                    1,
+                                    2,
+                                    3,
+                                    1
+                                ],
+                    "dpr":  1.5,
+                    "errors":  [
+
+                               ],
+                    "external":  0,
+                    "layouts":  [
+                                    [
+                                        1440,
+                                        1,
+                                        1440
+                                    ],
+                                    [
+                                        1440,
+                                        1.25,
+                                        1152
+                                    ],
+                                    [
+                                        1440,
+                                        1.5,
+                                        960
+                                    ],
+                                    [
+                                        1280,
+                                        1,
+                                        1280
+                                    ],
+                                    [
+                                        1280,
+                                        1.25,
+                                        1024
+                                    ],
+                                    [
+                                        1280,
+                                        1.5,
+                                        853
+                                    ]
+                                ],
+                    "missingBP":  true,
+                    "ok":  true,
+                    "sha256":  "ae2a7cc695a9087a6a00bef8e01136cf2e4429e509965727783677f5422675d6",
+                    "ua":  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+                    "zoom":  true
+                },
+    "installer":  {
+                      "payloadMatches":  true,
+                      "sha256":  "31F720034F84704D4BBA858E5965223390D07B49A66A809848E2BDA2D62FD201",
+                      "install":  0,
+                      "repeat":  11,
+                      "existingRuntime":  "159.0.4402.55"
+                  }
+}

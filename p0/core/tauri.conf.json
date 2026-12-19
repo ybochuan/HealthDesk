@@ -1,0 +1,11 @@
+{
+ "productName":"HealthDesk P0",
+ "version":"0.1.0",
+ "identifier":"dev.healthdesk.p0",
+ "build":{"frontendDist":"../web/dist"},
+ "app":{
+  "windows":[{"title":"HealthDesk P0 · Synthetic only","width":1100,"height":660,"visible":false}],
+  "security":{"csp":"default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; script-src 'self'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; object-src 'none'; frame-src 'none'"}
+ },
+ "bundle":{"active":false,"icon":["icons/icon.ico"]}
+}
