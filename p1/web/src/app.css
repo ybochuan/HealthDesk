@@ -4,7 +4,7 @@
  --td-brand-color-light:var(--tint);--td-bg-color-container:var(--card);
  --td-text-color-primary:var(--ink);--td-text-color-secondary:var(--muted);
  --td-bg-color-secondarycontainer:var(--sub);--td-border-level-1-color:var(--edge);
- --td-radius-default:9px;--td-font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+ --td-radius-default:var(--control-radius);--td-font-family:var(--font-ui)}
 .lucide{width:18px;height:18px;stroke-width:1.8}
 .gate{min-height:100dvh;display:grid;place-items:center;padding:20px}
 .member-switch{color:var(--main);background:var(--tint);max-width:165px}
@@ -24,6 +24,7 @@
 .date .t-date-picker{width:162px}
 .t-date-picker,.t-date-picker__input{width:100%;min-width:0}
 .date .t-input{border:none;background:transparent;box-shadow:none;color:var(--ink)}
+.t-input,.t-date-picker{--td-comp-size-m:var(--control);--td-comp-size-l:var(--control-lg)}
 .t-input input{background:transparent;min-height:0}
 .t-input__inner{border:0;border-radius:0;padding:0}
 .t-date-picker__panel button,.t-input button,.t-dialog button.t-dialog__close,.t-drawer button.t-drawer__close{min-height:0}
@@ -34,6 +35,7 @@
 .record:last-child{border:0}
 .recent{margin-top:18px}
 #plot .empty{height:100%;min-height:0}
+.hero--single:not(.full) #plot{height:clamp(116px,17dvh,148px)}
 body{overflow-wrap:break-word}
 @media(max-width:959px){
  .entry form{padding:20px}.entry{grid-template-columns:31% minmax(0,1fr)}

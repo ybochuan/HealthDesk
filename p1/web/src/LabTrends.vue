@@ -27,7 +27,7 @@ function draw(){
  chart=init(plot.value,undefined,{renderer:'svg'})
  const ticks=points.value.map(p=>Date.parse(p.date+'T12:00:00Z'))
  const pad=Math.max(86400000,(ticks.at(-1)!-ticks[0])*.06)
- chart.setOption({animation:false,grid:{left:60,right:50,top:12,bottom:32},
+ chart.setOption({animation:false,textStyle:{fontFamily:color('font-ui')},grid:{left:60,right:50,top:12,bottom:32},
   xAxis:{type:'time',min:ticks[0]-pad,max:ticks.at(-1)!+pad,splitNumber:5,axisLabel:{hideOverlap:true,color:color('muted'),formatter:(n:number)=>new Date(n).toLocaleDateString(locale.value,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'})}},
   yAxis:{type:'value',scale:true,splitNumber:3,axisLabel:{color:color('muted')},splitLine:{lineStyle:{color:color('edge'),type:'dashed'}}},
   tooltip:{renderMode:'richText',confine:true,formatter:({dataIndex:i}:{dataIndex:number})=>{

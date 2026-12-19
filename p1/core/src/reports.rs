@@ -51,6 +51,8 @@ pub struct Report {
     name: String,
     pages: u16,
     candidates: Vec<LabRow>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    ocr_issues: std::collections::BTreeMap<u16, String>,
     pub decisions: Vec<Decision>,
     #[serde(default)]
     pub revisions: Vec<Revision>,
@@ -122,6 +124,11 @@ impl Report {
             || self.name.contains(['/', '\\'])
             || self.name.chars().any(char::is_control)
             || !(1..=40).contains(&self.pages)
+            || self.ocr_issues.iter().any(|(&page, state)| {
+                !(1..=self.pages).contains(&page)
+                    || !matches!(state.as_str(), "noCandidates" | "failed")
+                    || self.candidates.iter().any(|row| row.page == page)
+            })
             || self.candidates.len() > 500
             || self.decisions.len() > 500
             || self.audit.len() != 1 + self.decisions.len()
@@ -270,6 +277,7 @@ impl Vault {
         pages: u16,
         pdf: Vec<u8>,
         candidates: Vec<LabRow>,
+        ocr_issues: std::collections::BTreeMap<u16, String>,
     ) -> Result<Report> {
         let db = self.db(token)?;
         let hash = digest(&pdf)?;
@@ -278,6 +286,7 @@ impl Vault {
             name,
             pages,
             candidates,
+            ocr_issues,
             decisions: vec![],
             revisions: vec![],
             audit: vec![stamp(db)?],

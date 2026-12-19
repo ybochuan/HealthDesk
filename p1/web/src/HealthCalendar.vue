@@ -137,5 +137,9 @@ i[data-mark=lab]{border-radius:2px}i[data-mark=plan]{border-radius:1px;transform
 .symbol{display:grid;place-items:center;background:var(--sub);border-radius:10px;height:36px}
 .cal-event>svg{color:var(--muted)}
 @media(max-width:1120px){.month .layout{grid-template-columns:minmax(0,1fr) minmax(268px, .6fr)}.grid button{padding:5px;min-height:54px}.board,.agenda{padding:12px}.month .agenda>.spread{top:-12px}.grid{gap:3px}.grid small{font-size:11px}.grid b{width:21px;line-height:21px}.marks{padding-left:2px}.headings{padding:9px 0}.cal-tools{gap:6px}.cal-key{margin-top:10px}.grid button{min-height:48px;gap:5px}}
+@media(max-width:1120px) and (max-height:560px){
+ .headings{padding-block:5px}.grid button{min-height:40px;gap:2px;padding:3px 5px}.grid b{line-height:20px}.marks{height:7px}.cal-key{margin-top:8px;gap:10px}
+ .month .agenda{max-height:none;overflow:visible}.month .agenda>.spread{position:static}
+}
 @media(max-width:760px){.month .layout{grid-template-columns:minmax(0,1fr)}}
 </style>

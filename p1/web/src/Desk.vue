@@ -2,7 +2,7 @@
 import {ref,reactive,computed,watch,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {CalendarDays,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
-import {type Report} from './reports'
+import {pending,type Report} from './reports'
 import FollowUps from './FollowUps.vue'
 import LabTrends from './LabTrends.vue'
 const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
@@ -72,6 +72,7 @@ type Page='overview'|'history'|'reports'|'visit'|'calendar'
 const page=ref<Page>('overview')
 const follows=ref(props.session.follows)
 const reports=ref<Report[]>(props.session.reports)
+const pendingRows=computed(()=>reports.value.reduce((sum,r)=>sum+pending(r),0))
 const target=ref<{id:string,index:number}>()
 function updateReport(r:Report){
  const i=reports.value.findIndex(old=>old.id===r.id)
@@ -273,7 +274,6 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  </button></section></template>
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
- <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
  <template v-if="page==='calendar'">
  <HealthCalendar :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
@@ -285,11 +285,13 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <div class="spread"><h3>{{t(page==='overview'?'recent':'history')}}</h3>
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
  <div class="row" v-else><button class="outline" data-test="sheet-open" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
+ <button v-if="page==='overview'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
  <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
  <div v-if="!displayEntries.length" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
  </section>
+ <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
  </main>
 </div>
 <Drawer :visible="panel==='quick'" :header="t('quick')" size="430px" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">

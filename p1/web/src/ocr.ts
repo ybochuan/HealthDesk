@@ -9,6 +9,29 @@ export function lowConfidence(row:{confidence?:number}){return row.confidence!==
 export const COMMON_UNITS=['mmol/L','μmol/L','nmol/L','pmol/L','U/L','IU/L','mIU/L','mU/L','IU/mL','mIU/mL','10^9/L','10^12/L','g/L','g/dL','mg/dL','mg/L','μg/L','ng/mL','pg/mL','%','‰','mL/min','mL/min/1.73m²','mmHg','cmH2O','kg','g','cm','m','kg/m²','°C','℃','bpm','次/分','秒','s','fL','pg','10^6/μL']
 export function unitSuspect(unit:string){return !COMMON_UNITS.includes(unit.trim().replace(/\s+/g,'').replace(/µ/g,'μ'))}
 
+// A deliberately small exact-name catalog for review hints, not a clinical validity rule.
+const GLUCOSE_LIPIDS=['mmol/L','mg/dL','mg/L','g/L']
+const UNIT_GROUPS:ReadonlyArray<readonly [readonly string[],readonly string[]]>=[
+ [['空腹血糖','空腹血浆葡萄糖','空腹血漿葡萄糖','FPG','Fasting glucose'],GLUCOSE_LIPIDS],
+ [['总胆固醇','總膽固醇','低密度脂蛋白胆固醇','低密度脂蛋白膽固醇','高密度脂蛋白胆固醇','高密度脂蛋白膽固醇',
+   '甘油三酯','三酸甘油酯','LDL-C','HDL-C','Total cholesterol','Triglycerides'],GLUCOSE_LIPIDS],
+ [['血红蛋白','血紅蛋白','HGB','Hemoglobin','Haemoglobin'],['g/L','g/dL','g/100mL','mmol/L']],
+ [['糖化血红蛋白','糖化血紅蛋白','HbA1c','糖化血红蛋白A1c','糖化血紅蛋白A1c'],['%','mmol/mol']],
+ [['血清肌酐','血清肌酸酐','Serum creatinine'],['μmol/L','umol/L','mmol/L','mg/dL','mg/L']],
+]
+const nameKey=(name:string)=>name.normalize('NFKC').replace(/\s+/g,'').toLowerCase()
+const unitKey=(unit:string)=>unit.normalize('NFKC').trim().replace(/\s+/g,'')
+const knownUnitKeys=new Set([...COMMON_UNITS,...UNIT_GROUPS.flatMap(([,units])=>units)].map(unitKey))
+const unitsByName=new Map(UNIT_GROUPS.flatMap(([names,units])=>names.map(name=>[nameKey(name),units] as const)))
+export function ocrUnitIssue(row:{metric:string,unit:string,confidence?:number}) {
+ if(row.confidence===undefined)return undefined
+ const unit=unitKey(row.unit)
+ const expected=unitsByName.get(nameKey(row.metric))
+ if(expected?.some(u=>unitKey(u)===unit))return undefined
+ if(!knownUnitKeys.has(unit))return 'unknown'
+ return expected?'mismatch':undefined
+}
+
 /** A text layer with fewer non-space characters than this is treated as scanned/unusable. */
 export const TEXT_LAYER_MIN=12
 export function textLayerUsable(cells:{text:string}[]){
@@ -118,4 +141,50 @@ export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
   out.push({page,rect:[value.x,value.y,value.w,value.h],metric,date,value:value.text,unit,context:'',range:'',flag:'',confidence:Math.round(confidence*1000)/1000})
  }
  return out
+}
+
+/** Strict four-column evidence for the optional retry, not a relaxation of normal OCR. */
+function deskewHeaders(lines:OcrLine[]){
+ const kinds:Kind[]=['metric','current','previous','unit']
+ const matches=kinds.map(k=>lines.filter(l=>kindOf(l.text)===k))
+ if(matches.some(xs=>xs.length!==1||xs[0].confidence<.90))return null
+ if(['结果','结果值','测定结果'].includes(compact(matches[1][0].text)))return null
+ const [m,c,p,u]=matches.map(([l])=>cell(l))
+ const x=[m,c,p,u].map(cx)
+ if(x[3]-x[0]<350||Math.min(x[1],x[2])-x[0]<75||
+    x[3]-Math.max(x[1],x[2])<75||Math.abs(x[1]-x[2])<75)return null
+ return {cells:[m,c,p,u],currentFirst:x[1]<x[2]}
+}
+/** Angle of the original bitmap, estimated from four explicit, well-separated header centers. */
+export function deskewAngle(lines:OcrLine[],width:number,height:number){
+ if(!(width>0&&height>0))return null
+ const headers=deskewHeaders(lines)
+ if(!headers)return null
+ const points=headers.cells
+ const x0=points.reduce((sum,c)=>sum+cx(c),0)/4,y0=points.reduce((sum,c)=>sum+cy(c),0)/4
+ const slope=points.reduce((sum,c)=>sum+(cx(c)-x0)*(cy(c)-y0),0)/
+             points.reduce((sum,c)=>sum+(cx(c)-x0)**2,0)
+ const angle=Math.atan(slope*height/width)
+ const deg=Math.abs(angle)*180/Math.PI
+ if(!Number.isFinite(deg)||deg<2||deg>6||points.some(c=>Math.abs(cy(c)-y0-slope*(cx(c)-x0))>4))return null
+ return angle
+}
+export function recoverDeskewRows(original:OcrLine[],rotated:OcrLine[],page:number,angle:number,width:number,height:number){
+ const a=deskewHeaders(original),b=deskewHeaders(rotated)
+ if(!a||!b||a.currentFirst!==b.currentFirst||!Number.isFinite(angle)||!(width>0&&height>0))return []
+ const originalDate=ocrDate(original)
+ const sin=Math.sin(angle),cos=Math.cos(angle)
+ // A retry can help identify units and row grouping, but must confirm the exact same
+ // number at the same physical location. Use the first pass box for original-PDF anchors.
+ return ocrRows(rotated,page).flatMap(row=>{
+  const [x,y,w,h]=row.rect
+  const u=((x+w/2)/1000-.5)*width,v=((y+h/2)/1000-.5)*height
+  const sx=((u*cos-v*sin)/width+.5)*1000,sy=((u*sin+v*cos)/height+.5)*1000
+  const matches=original.filter(l=>l.text.trim()===row.value).map(cell)
+   .filter(c=>Math.abs(cx(c)-sx)<=Math.max(8,c.w*.35)&&Math.abs(cy(c)-sy)<=Math.max(8,c.h*.35))
+  if(matches.length!==1)return []
+  const {x:ox,y:oy,w:ow,h:oh,confidence}=matches[0]
+  return [{...row,rect:[ox,oy,ow,oh],date:row.date===originalDate?row.date:'',
+   confidence:Math.round(Math.min(confidence,row.confidence??confidence)*1000)/1000}]
+ })
 }

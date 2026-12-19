@@ -13,14 +13,20 @@ async fn import_pdf(
     pages: u16,
     data: String,
     candidates: Vec<LabRow>,
+    ocr_issues: Option<std::collections::BTreeMap<u16, String>>,
 ) -> Result<Report> {
     if data.len() > 11_184_812 {
         return Err("pdfInvalid");
     }
     let bytes = STANDARD.decode(data).map_err(|_| "pdfInvalid")?;
-    vault(&state)?
-        .current()?
-        .import_pdf(&token, name, pages, bytes, candidates)
+    vault(&state)?.current()?.import_pdf(
+        &token,
+        name,
+        pages,
+        bytes,
+        candidates,
+        ocr_issues.unwrap_or_default(),
+    )
 }
 #[tauri::command]
 async fn original_pdf(state: State<'_>, token: String, id: String) -> Result<tauri::ipc::Response> {

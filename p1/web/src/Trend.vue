@@ -14,6 +14,7 @@ const emit=defineEmits<{period:[n:number],scene:[s:string],detail:[rows:Entry[]]
 const element=ref<HTMLElement>(),last=computed(()=>latest(props.rows)),unit=computed(()=>units[props.kind])
 let chart:ECharts|undefined,observer:ResizeObserver|undefined,index=0
 const announced=ref('')
+const singlePoint=computed(()=>props.rows.filter(point=>point.records.length>0).length===1)
 const short=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString(locale.value,{month:'short',day:'numeric'})
 function info(k:number){
  const p=props.rows[k],r=p?.records[0]
@@ -42,7 +43,7 @@ function draw(){
  index=props.rows.map(p=>p.records.length>0).lastIndexOf(true)
  chart.setOption({
  animation:false,grid:{top:18,bottom:35,left:52,right:34},
- textStyle:{fontFamily:'Segoe UI,Microsoft YaHei UI,sans-serif'},
+ textStyle:{fontFamily:css('font-ui')},
  xAxis:{type:'category',boundaryGap:false,data:props.rows.map(x=>x.date),axisTick:{show:false},axisLine:{show:false},axisLabel:{color:css('muted'),margin:14,formatter:short,interval:(_i:number)=>_i===len-1||_i<len-2&&_i%Math.ceil(len/(element.value!.clientWidth>650?7:5))===0,hideOverlap:true}},
  yAxis:{type:'value',scale:true,min,max,interval:(max-min)/size>5?size*Math.ceil((max-min)/size/5):size,splitNumber:4,axisLabel:{color:css('muted'),hideOverlap:true},splitLine:{lineStyle:{color:css('edge'),type:'dashed'}}},
  tooltip:{trigger:'axis',renderMode:'richText',confine:true,transitionDuration:0,formatter:(p:{dataIndex:number}[])=>info(p[0]?.dataIndex),backgroundColor:css('card'),textStyle:{color:css('ink')},borderColor:css('edge')},
@@ -62,7 +63,7 @@ watch(()=>[props.rows,props.dark,locale.value],()=>nextTick(draw))
 onBeforeUnmount(()=>{observer?.disconnect();chart?.dispose()})
 </script>
 <template>
-<section class="card hero">
+<section class="card hero" :class="{'hero--single':singlePoint}">
  <div class="spread wrap"><div class="row wrap"><h2>{{t(kind)}}</h2>
  <select v-if="contexts(kind).length>1" class="scene" :aria-label="t('context')" :value="scene" @change="emit('scene',($event.target as HTMLSelectElement).value)">
  <option v-for="s in contexts(kind)" :key="s" :value="s">{{t(s)}}</option></select></div>

@@ -2,7 +2,8 @@ export type LabRow={page:number,rect:number[],metric:string,date:string,value:st
 export type Decision={index:number,row:LabRow,skip:boolean}
 export type Action='correct'|'voidResult'|'reinstate'
 export type Revision={at:string,change:{operation:string,index:number,action:Action,expected:number,row:LabRow|null,reason:string}}
-export type Report={id:string,name:string,pages:number,candidates:LabRow[],decisions:Decision[],audit:string[],revisions?:Revision[]}
+export type OcrPageIssue='noCandidates'|'failed'
+export type Report={ocr_issues?:Record<number,OcrPageIssue>;id:string,name:string,pages:number,candidates:LabRow[],decisions:Decision[],audit:string[],revisions?:Revision[]}
 export function currentResults(report:Report){
  const byIndex=new Map(report.decisions.map(d=>[d.index,{...d,voided:false,version:1}]))
  for(const {change:c} of report.revisions??[]){

@@ -42,6 +42,19 @@ export async function pageImage(doc:PDFDocumentProxy,n:number){
  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
  await p.render({canvas,viewport}).promise
  p.cleanup()
+ return {canvas,png:await pngData(canvas)}
+}
+export async function rotateScan(original:HTMLCanvasElement,angle:number){
+ const canvas=document.createElement('canvas')
+ canvas.width=original.width;canvas.height=original.height
+ const ctx=canvas.getContext('2d')
+ if(!ctx)throw Error('ocrInput')
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(-angle)
+ ctx.drawImage(original,-canvas.width/2,-canvas.height/2)
+ return pngData(canvas)
+}
+async function pngData(canvas:HTMLCanvasElement){
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('ocrInput')),'image/png'))
  return encoded(await blob.arrayBuffer())
 }

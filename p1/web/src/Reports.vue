@@ -2,12 +2,12 @@
 import {computed,ref,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
-import {ArrowLeft,ChevronLeft,ChevronRight,FileText,Scan,Check,Upload} from 'lucide-vue-next'
+import {ArrowLeft,ChevronLeft,ChevronRight,FileText,Scan,Check,Upload,Clock3,AlertTriangle} from 'lucide-vue-next'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
-import {candidates,encoded,openPdf,pageImage} from './pdf'
-import {pending,currentResults,type Action,type Report,type LabRow} from './reports'
-import {ocrRows,lowConfidence,unitSuspect,type OcrLine} from './ocr'
+import {candidates,encoded,openPdf,pageImage,rotateScan} from './pdf'
+import {pending,currentResults,type Action,type Report,type LabRow,type OcrPageIssue} from './reports'
+import {ocrRows,lowConfidence,ocrUnitIssue,deskewAngle,recoverDeskewRows,type OcrLine} from './ocr'
 import {validNumber} from './model'
 const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
 const emit=defineEmits<{update:[report:Report],lock:[]}>()
@@ -15,11 +15,17 @@ const {t,locale}=useI18n()
 const id=ref(props.target?.id||''),report=computed(()=>props.reports.find(r=>r.id===id.value))
 const file=ref<File>(),owner=ref(false),busy=ref(false),error=ref(''),ready=ref(false),stage=ref('')
 const low=(row?:LabRow)=>!!row&&lowConfidence(row)
-const unitCheck=(row?:LabRow)=>!!row&&row.confidence!==undefined&&unitSuspect(row.unit)
-const flagged=(row?:LabRow)=>low(row)||unitCheck(row)
+const unitCheck=(row?:LabRow)=>row?ocrUnitIssue(row):undefined
+const flagged=(row?:LabRow)=>low(row)||!!unitCheck(row)
+const unitHint=(row:LabRow)=>unitCheck(row)==='mismatch'?'ocrUnitMismatchHint':'ocrUnitHint'
 const page=ref(1),zoom=ref(100),tab=ref('review'),canvas=ref<HTMLCanvasElement>(),paper=ref<HTMLElement>()
+const sourcePanel=ref<HTMLElement>(),reviewPanel=ref<HTMLElement>(),reviewList=ref<HTMLElement>(),reviewHeading=ref<HTMLElement>()
+const reviewFeedback=ref('')
 const index=ref(-1),draft=ref<LabRow>(),pulse=ref(0),marking=ref(false)
-const failedReport=ref('')
+type MarkPoint=[number,number]
+const markOrigin=ref<MarkPoint>(),markCursor=ref<MarkPoint>([500,500])
+const markToggle=ref<HTMLButtonElement>(),markGuide=ref<HTMLElement>()
+const ocrIssues=computed(()=>Object.entries(report.value?.ocr_issues??{}).map(([p,status])=>({page:Number(p),status})).sort((a,b)=>a.page-b.page))
 const edits=new Map<number,LabRow>()
 const results=computed(()=>report.value?currentResults(report.value):[])
 const current=computed(()=>results.value.find(r=>r.index===index.value))
@@ -72,10 +78,10 @@ async function commitChange(){
 }
 let task:ReturnType<typeof openPdf>|undefined,alive=true,renderId=0,start:number[]=[]
 function reset(){
- action.value=undefined;reason.value='';notice.value=false
+ action.value=undefined;reason.value='';notice.value=false;reviewFeedback.value=''
  edits.clear();start=[]
  renderId++;void task?.destroy();task=undefined;ready.value=false;draft.value=undefined
- error.value='';stage.value='';marking.value=false;page.value=1;zoom.value=100;index.value=-1
+ error.value='';stage.value='';clearMarking();page.value=1;zoom.value=100;index.value=-1
 }
 onBeforeUnmount(()=>{alive=false;reset()})
 function failure(e:unknown){
@@ -109,43 +115,81 @@ async function store(){
   const doc=await task.promise,{rows:baseRows,ocrPages}=await candidates(doc)
   if(!alive)return
   const items=[...baseRows]
-  let ocrFailed=false
+  const ocrIssues:Record<number,OcrPageIssue>={}
   // OCR only runs for pages whose text layer is missing or unusable; every result stays pending.
   for(let i=0;i<ocrPages.length;i++){
    stage.value=t('ocrRunning')+' '+(i+1)+'/'+ocrPages.length
    try{
-    const png=await pageImage(doc,ocrPages[i])
+    const {canvas,png}=await pageImage(doc,ocrPages[i])
     if(!alive)return
     const lines=await invoke<OcrLine[]>('ocr_page',{token:props.token,data:png})
     if(!alive)return
-    items.push(...ocrRows(lines,ocrPages[i]))
+    let rows=ocrRows(lines,ocrPages[i])
+    if(!rows.length){
+     const angle=deskewAngle(lines,canvas.width,canvas.height)
+     if(angle!==null){
+      const retry=await rotateScan(canvas,angle)
+      if(!alive)return
+      const aligned=await invoke<OcrLine[]>('ocr_page',{token:props.token,data:retry})
+      if(!alive)return
+      rows=recoverDeskewRows(lines,aligned,ocrPages[i],angle,canvas.width,canvas.height)
+     }
+    }
+    if(rows.length)items.push(...rows)
+    else ocrIssues[ocrPages[i]]='noCandidates'
    }catch(e){
     if(e==='locked')throw e
-    ocrFailed=true
+    ocrIssues[ocrPages[i]]='failed'
    }
   }
   stage.value=''
   if(!alive)return
-  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items.slice(0,500)})
+  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items.slice(0,500),ocrIssues})
   if(!alive)return
   emit('update',r);file.value=undefined;owner.value=false
   await nextTick();id.value=r.id
-  if(ocrFailed)failedReport.value=r.id
  }catch(e){stage.value='';failure(e)}finally{busy.value=false}
+}
+function openOcrPage(target:number){
+ if(busy.value||action.value)return
+ clearMarking()
+ page.value=target
+ tab.value='source'
+ void nextTick(()=>sourcePanel.value?.focus())
+}
+function showDraftSource(){
+ if(!draft.value)return
+ clearMarking()
+ page.value=draft.value.page
+ tab.value='source'
+ focusAnchor()
+ focusPane('source')
 }
 function focusAnchor(){
  pulse.value++
  void nextTick(()=>paper.value?.querySelector('.anchor')?.scrollIntoView({block:'nearest',inline:'nearest'}))
 }
-function select(i:number,source=true){
+function focusPane(p:'source'|'review'){
+ if(!matchMedia('(max-width:959px)').matches)return
+ void nextTick(()=>{
+  if(tab.value!==p)return
+  const panel=p==='source'?sourcePanel.value:reviewPanel.value
+  const row=p==='review'?panel?.querySelector<HTMLButtonElement>('.review-row.chosen:enabled'):undefined
+  const focusTarget=row??panel
+  focusTarget?.focus({preventScroll:p==='source'})
+ })
+}
+function switchPane(p:'source'|'review'){if(p!=='source')clearMarking();tab.value=p;focusPane(p)}
+function select(i:number,source=true,moveFocus=false){
  if(action.value)return
  notice.value=false
  if(draft.value&&!decided.value)edits.set(index.value,draft.value)
  const row=edits.get(i)??rows.value[i]?.row
  if(!row)return
- marking.value=false;index.value=i;error.value=''
+ clearMarking();index.value=i;error.value=''
  draft.value={...row,rect:[...row.rect]};page.value=row.page
  tab.value=source?'source':'review';focusAnchor()
+ if(moveFocus)focusPane('source')
 }
 async function draw(){
  const seq=++renderId
@@ -167,7 +211,7 @@ async function draw(){
   ready.value=true;focusAnchor()
  }catch(e){if(seq===renderId)failure(e)}
 }
-watch(page,draw)
+watch(page,()=>{if(marking.value)clearMarking();void draw()})
 watch(id,async key=>{
  reset()
  if(!key)return
@@ -187,23 +231,78 @@ const rect=computed(()=>{
  const [x,y,w,h]=draft.value?.rect||[]
  return {left:x/10+'%',top:y/10+'%',width:w/10+'%',height:h/10+'%'}
 })
+const markerStyle=computed(()=>({left:markCursor.value[0]/10+'%',top:markCursor.value[1]/10+'%'}))
+const markerBox=computed(()=>{
+ const a=markOrigin.value
+ if(!a)return undefined
+ const b=markCursor.value
+ return {left:Math.min(a[0],b[0])/10+'%',top:Math.min(a[1],b[1])/10+'%',
+  width:Math.abs(a[0]-b[0])/10+'%',height:Math.abs(a[1]-b[1])/10+'%'}
+})
+function clearMarking(){
+ marking.value=false;markOrigin.value=undefined;start=[]
+}
+function toggleMarking(){
+ if(marking.value){clearMarking();return}
+ if(!ready.value||busy.value||action.value)return
+ start=[];markOrigin.value=undefined;markCursor.value=[500,500];marking.value=true
+ void nextTick(()=>paper.value?.focus({preventScroll:true}))
+}
+function confirmMark(rect:number[],keyboard=false){
+ if(!marking.value||!ready.value)return
+ if(draft.value&&!decided.value)edits.set(index.value,draft.value)
+ clearMarking();index.value=rows.value.length;notice.value=false
+ draft.value={page:page.value,rect,metric:'',date:'',value:'',unit:'',range:'',flag:'',context:''}
+ tab.value='review';focusAnchor()
+ if(keyboard)void nextTick(()=>reviewPanel.value?.querySelector<HTMLInputElement>('[data-test=metric-field] input')?.focus())
+}
+function markKey(e:KeyboardEvent){
+ if(!marking.value||e.target!==paper.value||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.key==='Escape'){
+  e.preventDefault();e.stopPropagation();clearMarking();markToggle.value?.focus();return
+ }
+ const moves:Record<string,MarkPoint>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
+ if(Object.hasOwn(moves,e.key)){
+  e.preventDefault()
+  const [dx,dy]=moves[e.key],[x,y]=markCursor.value,step=e.shiftKey?48:16
+  const clamp=(n:number)=>Math.min(1000,Math.max(0,n))
+  markCursor.value=[clamp(x+dx*step),clamp(y+dy*step)]
+  void nextTick(()=>markGuide.value?.scrollIntoView({block:'nearest',inline:'nearest'}))
+ }else if(e.key==='Enter'||e.key===' '){
+  e.preventDefault()
+  if(!ready.value||e.repeat)return
+  const [x,y]=markCursor.value,a=markOrigin.value
+  if(!a){markOrigin.value=[x,y];return}
+  const w=Math.abs(x-a[0]),h=Math.abs(y-a[1])
+  if(w>=12&&h>=12)confirmMark([Math.min(x,a[0]),Math.min(y,a[1]),w,h],true)
+ }
+}
 function coords(e:PointerEvent){
  const box=paper.value!.getBoundingClientRect()
  return [(e.clientX-box.left)/box.width,(e.clientY-box.top)/box.height].map(v=>Math.min(999,Math.max(0,Math.round(v*1000))))
 }
 function begin(e:PointerEvent){
  if(!marking.value||!ready.value)return
- paper.value!.setPointerCapture(e.pointerId);start=coords(e)
+ markOrigin.value=undefined;paper.value!.setPointerCapture(e.pointerId);start=coords(e)
 }
 function mark(e:PointerEvent){
  if(!marking.value||!start.length||!ready.value)return
  const [a,b]=coords(e),[x,y]=start
  const w=Math.max(12,Math.abs(x-a)),h=Math.max(12,Math.abs(y-b))
  const rect=w===12&&h===12?[Math.min(910,Math.max(0,x-45)),Math.min(956,Math.max(0,y-22)),90,44]:[Math.min(1000-w,x,a),Math.min(1000-h,y,b),w,h]
- if(draft.value&&!decided.value)edits.set(index.value,draft.value)
- start=[];marking.value=false;index.value=rows.value.length;notice.value=false
- draft.value={page:page.value,rect,metric:'',date:'',value:'',unit:'',range:'',flag:'',context:''}
- tab.value='review';focusAnchor()
+ confirmMark(rect)
+}
+function advanceReview(result:Report,finished:number,skip:boolean){
+ const remaining=result.candidates.map((_,i)=>i).filter(i=>!result.decisions.some(d=>d.index===i))
+ const next=remaining.find(i=>i>finished)??remaining[0]
+ reviewFeedback.value=next===undefined?'reviewAllDone':skip?'reviewSkippedNext':'reviewSavedNext'
+ void nextTick(()=>{
+  if(!alive||id.value!==result.id||(tab.value!=='review'&&matchMedia('(max-width:959px)').matches))return
+  const target=next===undefined?reviewHeading.value:
+   reviewList.value?.querySelector<HTMLButtonElement>('[data-review-index="'+next+'"]:enabled')
+  target?.focus({preventScroll:true})
+  target?.scrollIntoView({block:'nearest',inline:'nearest'})
+ })
 }
 async function decide(skip:boolean){
  const r=report.value,d=draft.value
@@ -211,9 +310,13 @@ async function decide(skip:boolean){
  if(!skip&&(!d.date||!d.metric.trim()||!d.unit.trim()||!validNumber(d.value))){error.value='pdfInput';return}
  busy.value=true;error.value=''
  try{
-  const decision={index:index.value,skip,row:skip?r.candidates[index.value]:d}
+  const finished=index.value
+  const decision={index:finished,skip,row:skip?r.candidates[finished]:d}
   const result=await invoke<Report>('review',{token:props.token,id:r.id,decision})
-  if(alive){edits.delete(index.value);emit('update',result);draft.value=decision.row}
+  if(alive&&id.value===r.id){
+   edits.delete(finished);emit('update',result);draft.value=decision.row
+   advanceReview(result,finished,skip)
+  }
  }catch(e){
   if(e==='conflict'||e==='revisionConflict')await reload('revisionConflict')
   else failure(e)
@@ -240,41 +343,69 @@ async function decide(skip:boolean){
   </button>
  </template>
  <template v-else>
-  <p v-if="failedReport===report.id" role="alert">{{t('ocrFailed')}}</p>
   <div class="spread wrap pdf-title">
    <button class="link" :disabled="busy" @click="id=''"><ArrowLeft/>{{t('labReturn')}}</button>
    <strong>{{report.name}}</strong>
    <span v-if="pending(report)" class="badge">{{pending(report)}} {{t('labPending')}}</span>
    <small>{{results.filter(d=>!d.skip&&!d.voided).length}} {{t('labDone')}} · {{results.filter(d=>d.skip).length}} {{t('labSkipped')}}<template v-if="results.some(d=>d.voided)"> · {{results.filter(d=>d.voided).length}} {{t('voided')}}</template></small>
   </div>
+  <details v-if="ocrIssues.length" class="ocr-coverage" open>
+   <summary>{{t('ocrCoverage',{count:ocrIssues.length})}}</summary>
+   <p class="small">{{t('ocrCoverageHint')}}</p>
+   <div class="row wrap">
+    <button v-for="issue in ocrIssues" :key="issue.page" class="outline" data-test="ocr-page-issue"
+     :data-page="issue.page" :data-status="issue.status" :disabled="busy||!!action"
+     @click="openOcrPage(issue.page)">{{t(issue.status==='failed'?'ocrPageFailed':'ocrPageEmpty',{page:issue.page})}}<ChevronRight/></button>
+   </div>
+  </details>
   <div class="segment pdf-tabs">
-   <button :class="{on:tab==='source'}" @click="tab='source'">{{t('sourceTab')}}</button>
-   <button data-test="check-tab" :class="{on:tab==='review'}" @click="tab='review'">{{t('reviewTab')}}</button>
+   <button :class="{on:tab==='source'}" :aria-pressed="tab==='source'" @click="switchPane('source')">{{t('sourceTab')}}</button>
+   <button data-test="check-tab" :class="{on:tab==='review'}" :aria-pressed="tab==='review'" @click="switchPane('review')">{{t('reviewTab')}}</button>
   </div>
   <div class="pdf-grid">
-   <section class="card pdf-source" :class="{off:tab!=='source'}">
+   <section ref="sourcePanel" class="card pdf-source" tabindex="-1" :aria-label="t('sourceTab')" :class="{off:tab!=='source'}">
     <div class="spread wrap toolbar">
      <div class="row"><button :aria-label="t('labPage')+' -'" :disabled="page===1||busy" @click="page--"><ChevronLeft/></button>
      <span>{{page}} / {{report.pages}}</span><button :aria-label="t('labPage')+' +'" :disabled="page===report.pages||busy" @click="page++"><ChevronRight/></button></div>
      <select v-model="zoom" class="scene" :aria-label="t('labZoom')"><option v-for="z in [100,125,150,200]" :value="z">{{z}}%</option></select>
-     <button class="outline" :aria-pressed="marking" :disabled="busy||!ready||!!action" @click="marking=!marking"><Scan/>{{t(marking?'cancel':'labMark')}}</button>
+     <button ref="markToggle" class="outline" :aria-pressed="marking" :disabled="busy||!ready||!!action" @click="toggleMarking"><Scan/>{{t(marking?'cancel':'labMark')}}</button>
     </div>
-    <p v-if="marking" class="small">{{t('markHint')}}</p>
+    <p v-if="marking" id="mark-help" class="small">{{t('markHint')}} {{t('markKeyboard')}}</p>
+    <p v-if="marking&&markOrigin" class="sr" role="status">{{t('markCornerSet')}}</p>
     <div class="paper-scroll">
-     <div class="paper" ref="paper" :style="{width:zoom+'%'}" :class="{marking}" @pointerdown="begin" @pointerup="mark" @pointercancel="start=[]">
+     <div class="paper" ref="paper" :tabindex="marking?0:undefined" :aria-label="marking?t('sourceTab'):undefined" :aria-describedby="marking?'mark-help':undefined" :style="{width:zoom+'%'}" :class="{marking}" @keydown="markKey" @pointerdown="begin" @pointerup="mark" @pointercancel="start=[]">
       <canvas ref="canvas" v-show="ready"/>
+      <i v-if="marking&&markerBox" class="keyboard-box" :style="markerBox" aria-hidden="true"/>
+      <i v-if="marking" ref="markGuide" class="keyboard-cursor" :style="markerStyle" aria-hidden="true"/>
       <i v-if="ready&&draft?.page===page" class="anchor" :key="pulse" :style="rect"/>
      </div>
     </div>
    </section>
-   <section class="card pdf-review" :class="{off:tab!=='review'}">
-    <div class="spread"><h2>{{t('reviewTab')}}</h2><small>{{report.decisions.length}} / {{rows.length}}</small></div>
-    <progress :value="report.decisions.length" :max="rows.length||1"/>
+   <section ref="reviewPanel" class="card pdf-review" tabindex="-1" :aria-label="t('reviewTab')" :class="{off:tab!=='review'}">
+    <header class="review-header" data-test="review-progress">
+     <div class="spread"><h2 ref="reviewHeading" tabindex="-1">{{t('reviewTab')}}</h2>
+      <small>{{t('reviewProgress',{done:report.decisions.length,total:rows.length})}}</small></div>
+     <progress :value="report.decisions.length" :max="rows.length||1" :aria-label="t('reviewTab')"/>
+     <div v-if="rows.length" class="review-counts">
+      <span class="review-state pending"><Clock3 aria-hidden="true"/>{{pending(report)}} {{t('labPending')}}</span>
+      <span class="review-state confirmed"><Check aria-hidden="true"/>{{results.filter(r=>!r.skip&&!r.voided).length}} {{t('labDone')}}</span>
+     </div>
+     <p v-if="reviewFeedback" class="sr" role="status">{{t(reviewFeedback)}}</p>
+    </header>
     <p v-if="!rows.length&&!draft" class="small">{{t('labNoRows')}}</p>
-    <div class="review-list">
-     <button v-for="r in rows" :key="r.index" class="review-row" :class="{done:r.state==='labDone',chosen:r.index===index,voided:r.state==='voided'}" :disabled="busy||!!action" @click="select(r.index)">
-      <span><b>{{r.row.metric}}</b><small>{{r.row.date}} · P{{r.row.page}} <em v-if="r.row.confidence!==undefined" class="ocr-tag" :class="{low:flagged(r.row)}">{{t(low(r.row)?'ocrLow':unitCheck(r.row)?'ocrUnit':'ocrTag')}} {{Math.round(r.row.confidence*100)}}%</em></small></span>
-      <strong>{{r.row.value}} {{r.row.unit}}</strong><small :class="{badge:r.state==='labPending'}">{{t(r.state)}}</small>
+    <div ref="reviewList" class="review-list" :aria-label="t('reviewTab')">
+     <button v-for="r in rows" :key="r.index" class="review-row" :class="{done:r.state==='labDone',chosen:r.index===index,voided:r.state==='voided'}"
+      :data-review-index="r.index" :data-state="r.state" :aria-pressed="r.index===index" :disabled="busy||!!action" @click="select(r.index,true,true)">
+      <span class="review-test"><b>{{r.row.metric}}</b><small>{{r.row.date||t('reviewNoDate')}} · P{{r.row.page}}</small></span>
+      <span class="review-reading"><strong>{{r.row.value}} {{r.row.unit}}</strong>
+       <small class="review-state" :class="{pending:r.state==='labPending',confirmed:r.state==='labDone'}">
+        <Clock3 v-if="r.state==='labPending'" aria-hidden="true"/><Check v-else-if="r.state==='labDone'" aria-hidden="true"/>{{t(r.state)}}</small>
+      </span>
+      <span v-if="r.row.confidence!==undefined" class="ocr-tag" :class="{low:flagged(r.row)}" :data-unit-issue="unitCheck(r.row)">
+       <small class="ocr-score">OCR {{Math.round(r.row.confidence*100)}}%</small>
+       <small v-if="unitCheck(r.row)" class="review-issue unit"><AlertTriangle aria-hidden="true"/>{{t(unitCheck(r.row)==='mismatch'?'ocrUnitMismatch':'ocrUnit')}}</small>
+       <small v-if="low(r.row)" class="review-issue confidence">{{t('ocrLow')}}</small>
+      </span>
      </button>
     </div>
     <form v-if="draft" class="pdf-form" @submit.prevent="!decided&&decide(false)">
@@ -282,13 +413,17 @@ async function decide(skip:boolean){
      <label v-for="(name,k) in fields" :key="k" :data-test="k+'-field'">{{t(name)}}<TInput v-model="draft[k]" :disabled="readonly" :maxlength="96" placeholder=""/></label>
      <span class="small">PDF · P{{draft.page}}</span>
      <p v-if="draft.confidence!==undefined" class="small ocr-note" :class="{low:flagged(draft)}" data-test="ocr-note">
-      {{t(low(draft)?'ocrLowHint':unitCheck(draft)?'ocrUnitHint':'ocrHint')}} · {{t('ocrTag')}} {{Math.round(draft.confidence*100)}}%<template v-if="!draft.date"> · {{t('ocrNoDate')}}</template>
+      <template v-if="unitCheck(draft)">{{t(unitHint(draft))}}</template>
+      <template v-else>{{t(low(draft)?'ocrLowHint':'ocrHint')}}</template>
+      <template v-if="unitCheck(draft)&&low(draft)"> · {{t('ocrLow')}}</template>
+      · {{t('ocrTag')}} {{Math.round(draft.confidence*100)}}%<template v-if="!draft.date"> · {{t('ocrNoDate')}}</template>
+      <button v-if="unitCheck(draft)" type="button" class="link" data-test="ocr-unit-source" :disabled="busy||!!action" @click="showDraftSource">{{t('ocrUnitSource')}}</button>
      </p>
      <template v-if="!decided">
       <p class="small">{{t(duplicate?'labSame':'labCheck')}}</p>
       <div class="row wrap"><button type="button" v-if="index<report.candidates.length" :disabled="busy" class="outline" @click="decide(true)">{{t('labSkip')}}</button>
       <button v-if="draft.page===page" class="primary" data-test="confirm" :disabled="busy||!ready"><Check/>{{t('labConfirm')}}</button>
-      <button v-else type="button" class="outline" @click="page=draft.page;tab='source'">{{t('sourceTab')}}</button></div>
+      <button v-else type="button" class="outline" @click="page=draft.page;switchPane('source')">{{t('sourceTab')}}</button></div>
      </template>
      <p v-else-if="report.candidates[index]" class="small">{{t('labOriginal')}} · {{report.candidates[index].metric}} · {{report.candidates[index].date}} · {{report.candidates[index].value}} {{report.candidates[index].unit}}</p>
     </form>
@@ -343,6 +478,11 @@ async function decide(skip:boolean){
 .report-file strong{margin-right:auto}
 .pdf-title{gap:10px;padding:0 0 14px}
 .pdf-title strong{margin-right:auto}
+.ocr-coverage{padding:10px 12px;margin-bottom:12px;border:1px solid var(--edge);border-radius:10px;background:var(--wait)}
+.ocr-coverage summary{cursor:pointer;font-weight:600;color:var(--amber)}
+.ocr-coverage p{margin:6px 0 8px}
+.ocr-coverage .row{max-height:112px;overflow:auto;padding:2px;gap:8px}
+.ocr-coverage button{background:var(--bg)}
 .pdf-grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(390px,1fr);gap:16px}
 .pdf-source,.pdf-review{max-height:calc(100dvh - 180px);min-height:360px}
 .pdf-source{display:flex;flex-direction:column;overflow:hidden}
@@ -354,19 +494,39 @@ async function decide(skip:boolean){
 .paper{position:relative;background:white;box-shadow:0 2px 12px #0001}
 .paper canvas{width:100%;display:block}
 .paper.marking{touch-action:none;cursor:crosshair}
+.keyboard-box,.keyboard-cursor{position:absolute;pointer-events:none;z-index:2}
+.keyboard-box{border:2px dashed #176b5d;background:#62cbb633}
+.keyboard-cursor{width:14px;height:14px;border:2px solid #176b5d;border-radius:50%;background:#fff;transform:translate(-50%,-50%);scroll-margin:58px}
 .anchor{position:absolute;outline:2px solid #176b5d;background:#62cbb636;border-radius:3px;pointer-events:none;animation:focus-box 210ms ease-out}
 @keyframes focus-box{from{box-shadow:0 0 0 8px #62cbb65c}}
 .pdf-review{overflow:auto;padding:18px}
 progress{width:100%;height:6px;accent-color:var(--main);margin:12px 0}
-.review-list{max-height:23vh;overflow:auto}
-.review-row{display:flex;width:100%;gap:12px;padding:10px 12px;border:1px solid transparent}
-.review-row span{margin-right:auto;display:grid;gap:4px}
+.review-header{display:grid;gap:4px;padding-bottom:10px}
+.review-header h2{font-size:18px}
+.review-header progress{margin:4px 0}
+.review-counts{display:flex;flex-wrap:wrap;gap:6px}
+.review-list{max-height:clamp(138px,35vh,252px);overflow:auto;display:grid;align-content:start;gap:5px;padding:2px}
+.review-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:start;text-align:left;width:100%;
+ gap:5px 12px;padding:9px 10px;border:1px solid var(--edge);border-radius:10px;background:var(--card)}
+.review-test,.review-reading{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.review-reading{justify-items:end;text-align:right;max-width:180px}
+.review-state{display:inline-flex;align-items:center;justify-self:start;gap:4px;color:var(--muted);background:var(--sub);
+ border-radius:6px;padding:2px 6px;font-size:12px;line-height:1.35}
+.review-reading .review-state{justify-self:end}
+.review-state svg,.review-issue svg{width:12px;height:12px;flex:none}
+.review-state.pending{color:var(--ink);border:1px solid var(--edge)}
+.review-state.confirmed{background:var(--tint);color:var(--main)}
 .review-row.chosen{background:var(--tint);border-color:var(--main)}
+.review-row:focus-visible{outline:2px solid var(--main);outline-offset:-3px}
 .badge{font-size:12px;padding:4px 9px;background:var(--wait);color:var(--amber);border-radius:8px}
-.ocr-tag{font-style:normal;font-size:11px;margin-left:4px;padding:1px 6px;border-radius:6px;background:var(--sub);color:var(--muted)}
-.ocr-tag.low,.ocr-note.low{color:var(--amber);background:var(--wait)}
+.ocr-tag{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;text-align:left}
+.ocr-score{color:var(--muted);font-size:12px}
+.review-issue{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;font-size:12px}
+.review-issue.unit,.ocr-note.low{color:var(--amber);background:var(--wait)}
+.review-issue.confidence{color:var(--muted);border:1px dashed var(--edge);background:var(--sub)}
 .pdf-form .ocr-note{grid-column:1/-1;justify-content:start;padding:8px 10px;border-radius:8px;background:var(--sub)}
 .pdf-form .ocr-note.low{background:var(--wait)}
+.ocr-note .link{display:inline-flex;margin-inline-start:4px}
 .pdf-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:16px}
 .pdf-form label{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--muted)}
 .pdf-form :deep(.t-date-picker){width:100%;min-width:0}
@@ -377,7 +537,8 @@ progress{width:100%;height:6px;accent-color:var(--main);margin:12px 0}
 .pdf-tabs{display:none}
 @media(max-width:959px){
  .pdf-grid{display:block}
- .pdf-tabs{display:flex;margin-bottom:10px}
+ .pdf-tabs{display:flex;position:sticky;top:0;z-index:4;margin-bottom:10px;border:1px solid var(--edge);background:var(--bg)}
+ .anchor,.review-row{scroll-margin-top:52px}
  .pdf-tabs button{flex:1}
  .pdf-title{padding-bottom:8px}
  .pdf-grid .off{display:none}

@@ -61,7 +61,12 @@ fn report_review_roundtrip() -> Result<()> {
         3,
         pdf.clone(),
         vec![row.clone()],
+        [(2, "noCandidates".into()), (3, "failed".into())].into(),
     )?;
+    assert_eq!(
+        serde_json::to_value(&r).unwrap()["ocr_issues"],
+        serde_json::json!({"2":"noCandidates","3":"failed"})
+    );
     assert!(r.decisions.is_empty());
     let plan = Follow {
         plan: id()?,
@@ -74,7 +79,14 @@ fn report_review_roundtrip() -> Result<()> {
     };
     assert!(v.follow_up(token, plan.clone()).is_err());
     assert!(v
-        .import_pdf(token, "copy.pdf".into(), 3, pdf.clone(), vec![])
+        .import_pdf(
+            token,
+            "copy.pdf".into(),
+            3,
+            pdf.clone(),
+            vec![],
+            Default::default()
+        )
         .is_err());
     let mut d = Decision {
         index: 0,
@@ -228,6 +240,7 @@ fn revisions_require_current_version_and_roundtrip() -> Result<()> {
         3,
         pdf.clone(),
         vec![row.clone(), row.clone()],
+        Default::default(),
     )?;
     let change = |expected, action: &str, row| Change {
         index: 0,
@@ -366,6 +379,7 @@ fn revision_errors_separate_state_from_input() -> Result<()> {
         3,
         pdf,
         vec![row.clone(), row.clone()],
+        Default::default(),
     )?;
     let change = |index: usize, expected: usize, action: &str, row: Option<LabRow>| Change {
         index,
@@ -544,6 +558,7 @@ fn undated_ocr_can_wait_or_skip_but_cannot_be_confirmed() -> Result<()> {
         1,
         include_bytes!("../../../p0/fixtures/ocr-table.pdf").to_vec(),
         vec![row.clone(), row.clone()],
+        Default::default(),
     )?;
     assert!(v
         .review(
