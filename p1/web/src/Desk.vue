@@ -3,6 +3,7 @@ import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defin
 import NotificationCenter from './NotificationCenter.vue'
 import {BookOpen,Search,Bell,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
+import type {ReferenceReading} from './medical-reference-view'
 import {pending,type LabPoint,type LabRow,type Report} from './reports'
 import FollowUps from './FollowUps.vue'
 import DoseReminders from './DoseReminders.vue'
@@ -184,7 +185,9 @@ const screen=matchMedia('(max-width:959px)'),rail=matchMedia('(width < 1200px)')
 const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<boolean|null>(null)
 const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
 const navQuery=ref('')
+const navPages=['overview','history','reports','calendar','sleep','routine','episode','encounter','medLog','activity','visit']
 const navMatch=(key:string)=>fold.value||t(key).toLowerCase().includes(navQuery.value.trim().toLowerCase())
+const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch))
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
 function resized(){
@@ -450,7 +453,11 @@ function openLabReport(point?:{id:string,index:number}){
  go('reports',point)
 }
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
-const referenceReading=ref<{indicatorId?:string;metric:string;value:string;unit:string;range?:string;flag?:string;context?:Record<string,string>}>()
+const referenceReading=ref<ReferenceReading>()
+const editingDailyIds=reactive(new Set<string>())
+const dailyDraftOpen=computed(()=>editingDailyIds.size>0)
+function setDailyEditing(id:string,active:boolean){if(active)editingDailyIds.add(id);else editingDailyIds.delete(id)}
+function activeDaily(id:string){return state.value.active.some(e=>e.id===id)}
 const referenceSource=ref<{id:string,index:number}>()
 const referenceTitle=computed(()=>locale.value==='zh'?'医学参考':'Medical reference')
 const referenceAction=computed(()=>locale.value==='zh'?'说明与比对':'Explain and compare')
@@ -460,13 +467,13 @@ function showReference(){
 }
 function compareLab(row:LabRow,source?:{id:string,index:number}){
  if(sheetSaving.value||busy.value)return
- referenceReading.value={metric:row.metric,value:row.value,unit:row.unit,range:row.range,flag:row.flag,context:{aggregation:'single'}}
+ referenceReading.value={metric:row.metric,value:row.value,unit:row.unit,range:row.range,flag:row.flag,date:row.date,sourceLabel:[source&&reports.value.find(r=>r.id===source.id)?.name,'PDF · P'+row.page,row.context].filter(Boolean).join(' · '),context:{aggregation:'single'}}
  referenceSource.value=source;open('medicalReference')
 }
 function compareTrendLab(point:LabPoint){compareLab(point,{id:point.id,index:point.index})}
 function compareDaily(e:Entry){
- if(sheetSaving.value||busy.value)return
- referenceReading.value={indicatorId:e.kind,metric:t(e.kind),value:e.values.join(' / '),unit:units[e.kind],context:{aggregation:'single',...(e.kind==='glucose'&&e.context==='fasting'?{timing:'fasting'}:{})}}
+ if(sheetSaving.value||busy.value||dailyDraftOpen.value||!activeDaily(e.id))return
+ referenceReading.value={indicatorId:e.kind,metric:t(e.kind),value:e.values.join(' / '),unit:units[e.kind],date:e.date+' '+e.time,sourceLabel:[e.source||t('manual'),e.context?t(e.context):''].filter(Boolean).join(' · '),context:{aggregation:'single',...(e.kind==='glucose'&&e.context==='fasting'?{timing:'fasting'}:{})}}
  referenceSource.value=undefined;open('medicalReference')
 }
 function openReferenceSource(){
@@ -514,7 +521,7 @@ function open(name:string,reminderEntry=false){
 function close(){
  if(busy.value)return
  doseTarget.value=''
- panel.value='';error.value='';selected.value=[];referenceReading.value=undefined;referenceSource.value=undefined;clearInput()
+ panel.value='';error.value='';selected.value=[];editingDailyIds.clear();referenceReading.value=undefined;referenceSource.value=undefined;clearInput()
  const button=origin
  void nextTick(()=>{
   if(panel.value)return
@@ -698,6 +705,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-show="navMatch('medLog')" data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
  <button v-show="navMatch('activity')" data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
  <button v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
+ <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button type="button" class="link" @click="navQuery=''">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
  </nav>
  <div class="nav-space"/>
  <button class="setting" data-test="medical-reference-open" :title="referenceTitle" :aria-label="referenceTitle" @click="showReference"><BookOpen/><span class="wide">{{referenceTitle}}</span></button>
@@ -731,7 +739,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </NotificationCenter>
 
  <template v-if="page==='overview'">
- <ActivityOverview v-if="view==='activity'" :date="end" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @date="end=$event" @sport="openActivity()" @sleep="openSleep()" @calendar="end=$event;go('calendar')">
+ <ActivityOverview v-if="view==='activity'" :date="end" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @sport="openActivity()" @sleep="openSleep()" @calendar="end=$event;go('calendar')">
   <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  </ActivityOverview>
  <section v-else :class="{'map-grid':view==='body','trend-grid':view==='trend'}">
@@ -743,17 +751,17 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button @click="pick('pulse')">{{t('bodyMean')}}<strong>{{pulseSummary.value}} bpm</strong><small>{{t('bodySample',{n:period,count:pulseSummary.count})}}</small></button>
  <button @click="pick('temp')">{{t('temp')}}<strong>{{current('temp')?.values[0]??'—'}} °C</strong><small>{{current('temp')?.date}}</small></button>
  </div>
- <div class="zones"><button v-for="(z,i) in regions" :key="z" :class="{on:region===i}" @click="chooseRegion(i)">{{t(z)}}</button></div>
+ <div class="zones"><button v-for="(z,i) in regions" :key="z" :class="{on:region===i}" :aria-pressed="region===i" @click="chooseRegion(i)">{{t(z)}}</button></div>
  <div class="spread region-title"><h2>{{t(regions[region])}}</h2><button class="link" @click="open('edit')"><SlidersHorizontal/>{{t('edit')}}</button></div>
- <div class="map-metrics row wrap" v-if="mapped[region].length>1"><button v-for="k in mapped[region]" :key="k" :class="{on:active===k}" @click="pick(k)">{{t(k)}}</button></div>
+ <div class="map-metrics row wrap" v-if="mapped[region].length>1"><button v-for="k in mapped[region]" :key="k" :class="{on:active===k}" :aria-pressed="active===k" @click="pick(k)">{{t(k)}}</button></div>
  </template>
  <Trend :rows="rangeRows[active]" :kind="active" :period="period" :scene="scenes[active]" :dark="dark" @quick="open('quick')" @detail="detail" @scene="scenes[active]=$event" @period="period=$event"/>
  <div class="map-actions spread" v-if="view==='body'"><button class="outline" :disabled="!current(active)" @click="detail([current(active)!])">{{t('original')}}</button><button class="link" @click="setView('trend')">{{t('openTrend')}}<ChevronRight/></button></div>
  </div>
  <div v-if="view==='trend'" class="card today-card"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
- <button class="pending-review" @click="openSleep()"><Moon/>{{t('sleepWeek')}}<span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
- <button class="pending-review" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count">{{sportWeek.count}}</span><ChevronRight/></button>
- <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count">{{pendingRows}}</span><ChevronRight/></button>
+ <button class="pending-review" @click="openSleep()"><Moon/>{{t('sleepWeek')}}<span class="count neutral-count">{{sleepDays}} / 7</span><ChevronRight/></button>
+ <button class="pending-review" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count neutral-count">{{sportWeek.count}}</span><ChevronRight/></button>
+ <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count" :class="{'neutral-count':!pendingRows}">{{pendingRows}}</span><ChevronRight/></button>
  </div></section>
  <div v-if="view==='trend'" class="card metric-panel">
  <div class="section-line spread"><h2>{{t('metrics')}}</h2><button @click="open('custom')"><SlidersHorizontal/>{{t('custom')}}</button></div>
@@ -899,8 +907,9 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="num">{{e.values.join(' / ')}} <span class="unit">{{units[e.kind]}}</span></div>
  <small>{{e.date}} {{e.time}} · {{e.zone}} · <span style="overflow-wrap:anywhere">{{e.source||t('manual')}}</span></small>
  <p>{{e.note}}</p>
- <button type="button" class="outline" @click="compareDaily(e)">{{referenceAction}}</button>
- <DailyEditor :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily"/></article>
+ <button v-if="activeDaily(e.id)" type="button" class="outline" data-test="daily-reference" :disabled="busy||dailyDraftOpen" @click="compareDaily(e)">{{referenceAction}}</button>
+ <p v-if="dailyDraftOpen&&activeDaily(e.id)" class="small">{{locale==='zh'?'请先保存或取消修订，再打开比对。':'Save or cancel the edit before opening comparison.'}}</p>
+ <DailyEditor :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily" @editing="setDailyEditing"/></article>
  </template>
  <p v-if="error" role="alert">{{t(error)}}</p>
  </div>

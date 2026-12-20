@@ -518,10 +518,10 @@ fn main() {
             app.manage(Mutex::new(
                 Accounts::new(root.clone()).map_err(std::io::Error::other)?,
             ));
-            app.manage(Arc::new(Mutex::new(medical_reference_update::Updater::new(
+            app.manage(medical_reference_commands::ReferenceState::new(medical_reference_update::Updater::new(
                 root.join("medical-reference-updates"),
                 medical_reference::Catalog::builtin().map(|catalog| catalog.version()).unwrap_or(0),
-            ))));
+            )));
             app.manage(Arc::new(Mutex::new(OcrService::new(root))));
             Ok(())
         })

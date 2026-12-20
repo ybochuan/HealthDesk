@@ -2,7 +2,7 @@ import { fieldState } from './reports.ts'
 import type { ComparisonRule } from './medical-compare.ts'
 
 /** Ephemeral input from an unlocked confirmed reading. Never send it to online services. */
-export type ReferenceReading = {indicatorId?:string;metric:string;value:string;unit:string;range?:string;flag?:string;context?:Record<string,string>;canOpenOriginal?:boolean}
+export type ReferenceReading = {indicatorId?:string;metric:string;value:string;unit:string;range?:string;flag?:string;date?:string;sourceLabel?:string;context?:Record<string,string>;canOpenOriginal?:boolean}
 export type ReferenceSummary = {id:string;category:string;nameZh:string;nameEn:string;aliases:string[];unit:string;summaryZh:string;summaryEn:string}
 export type ReferenceSource = {id:string;titleZh:string;titleEn:string;publisher:string;version:string;url:string;locator:string}
 export type ReferenceRule = ComparisonRule & {labelZh:string;labelEn:string;noteZh:string;noteEn:string;sourceId:string;locator:string}
