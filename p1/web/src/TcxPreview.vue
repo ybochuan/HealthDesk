@@ -3,7 +3,7 @@ import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileUp} from 'lucide-vue-next'
 import Dialog from './P2Dialog.vue'
-import {compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
+import {batchDuplicateKeys,compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
 import {invoke} from '@tauri-apps/api/core'
 import {minute} from './sleep'
 import {importBatches,sources,type ActivityEvent,type ActivityRecord} from './activity'
@@ -109,6 +109,9 @@ const reviewed=computed(()=>entries.value.map(item=>{
 }))
 const pending=computed(()=>reviewed.value.filter(r=>r.item.row&&!r.duplicate&&!r.item.decision).length)
 const chosen=computed(()=>reviewed.value.filter(r=>r.item.row&&!r.duplicate&&r.item.decision&&r.item.decision!=='skip'))
+const batchConflicts=computed(()=>batchDuplicateKeys(chosen.value.map(r=>r.item)))
+const canConfirm=computed(()=>!saving.value&&!busy.value&&!pending.value&&!!chosen.value.length&&
+ !batchConflicts.value.size&&!chosen.value.some(r=>r.blocked))
 async function change(request:object){
  if(saving.value||busy.value)return
  const ticket=generation
@@ -138,7 +141,7 @@ async function change(request:object){
  }finally{if(ticket===generation)saving.value=false}
 }
 function confirmImport(){
- if(pending.value||!chosen.value.length||chosen.value.some(r=>r.blocked))return
+ if(!canConfirm.value)return
  const choices=chosen.value.map(({item})=>{
   const {id,device,sport,laps}=item.row!
   const attach=item.decision!=='keep'
@@ -185,10 +188,12 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
        <option value="skip">{{t('tcxSkip')}}</option>
       </select>
      </label>
+     <small v-if="batchConflicts.has(item.key)" data-test="tcx-batch-duplicate-row">{{t('tcxBatchDuplicateRow')}}</small>
      <small v-if="reviewed[i].blocked&&!reviewed[i].duplicate" role="alert">{{t('tcxMismatch')}}</small>
     </template>
    </article>
-   <button v-if="entries.length" class="primary" data-test="tcx-confirm" :disabled="saving||busy||!!pending||!chosen.length||chosen.some(r=>r.blocked)" @click="confirmImport">{{t('tcxConfirm',{n:chosen.length})}}</button>
+   <p v-if="batchConflicts.size" role="alert" data-test="tcx-batch-duplicate">{{t('tcxBatchDuplicate')}}</p>
+   <button v-if="entries.length" class="primary" data-test="tcx-confirm" :disabled="!canConfirm" @click="confirmImport">{{t('tcxConfirm',{n:chosen.length})}}</button>
    <p v-if="notice&&entries.length" role="status">{{notice}}</p>
    <template v-if="!entries.length">
     <h3 v-if="targets.length">{{t('tcxPrimary')}}</h3>

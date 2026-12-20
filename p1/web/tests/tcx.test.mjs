@@ -1,4 +1,5 @@
 import test from 'node:test'
+import * as tcx from '../src/tcx.ts'
 import assert from 'node:assert/strict'
 import {summarize,compare,matchingRecords,statisticalSpan} from '../src/tcx.ts'
 import {activityWeek,activities,importBatches,sources} from '../src/activity.ts'
@@ -97,4 +98,21 @@ test('statistical preview uses the file offset and rounds elapsed time, with a m
  assert.equal(span.minutes,1)
  assert.equal(span.from,'2026-12-20 23:59')
  assert.equal(span.to,'2026-12-21 00:00')
+})
+
+test('TCX batch conflicts match the backend source rules, not display overlap',()=>{
+ const repeated=candidate()
+ const item=(key,hash,index,row=repeated)=>({key,hash,index,row})
+ const keep=item('keep','digest-a',1)
+ const copied=item('copy','digest-b',2)
+ const slot=item('slot','digest-a',1,candidate(lap.start,'Different device'))
+ const variant=item('revised','digest-c',1,{...repeated,laps:[{...lap,seconds:'601'}]})
+ assert.deepEqual([...tcx.batchDuplicateKeys([keep,copied,slot,variant])].sort(),['copy','keep','slot'])
+ assert.deepEqual([...tcx.batchDuplicateKeys([keep,variant])],[])
+ assert.deepEqual([...tcx.batchDuplicateKeys([copied])],[])
+})
+test('TCX repeats are detected even when device names are missing',()=>{
+ const row=candidate(lap.start,'')
+ const keys=tcx.batchDuplicateKeys([{key:'a',hash:'a',index:1,row},{key:'b',hash:'a',index:2,row}])
+ assert.deepEqual([...keys].sort(),['a','b'])
 })

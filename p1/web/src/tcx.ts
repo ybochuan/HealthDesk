@@ -112,3 +112,21 @@ export function statisticalSpan(row:Candidate){
  const local=(minute:number)=>new Date((minute+offset)*60000).toISOString().slice(0,16).replace('T',' ')
  return {start,end:start+minutes,from:local(start),to:local(start+minutes),minutes}
 }
+
+// Match the two uniqueness rules in activity/tcx.rs, ignoring file names
+// and the preview's rounded totals or time overlap.
+export function batchDuplicateKeys(entries:readonly {key:string,hash:string,index:number,row?:Candidate}[]){
+ const duplicates=new Set<string>()
+ const slots=new Map<string,string>(),sources=new Map<string,string>()
+ function check(seen:Map<string,string>,identity:string,key:string){
+  const first=seen.get(identity)
+  if(first===undefined)seen.set(identity,key)
+  else{duplicates.add(first);duplicates.add(key)}
+ }
+ for(const {key,hash,index,row} of entries){
+  if(!row)continue
+  check(slots,JSON.stringify([hash,index]),key)
+  check(sources,JSON.stringify([row.device,row.id,row.sport,row.laps.map(l=>[l.start,l.seconds,l.metres,l.steps])]),key)
+ }
+ return duplicates
+}

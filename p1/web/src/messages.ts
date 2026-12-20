@@ -26,6 +26,8 @@ const pairs:Record<string,[string,string]>={
  tcxUndoHint:['本批新增运动将退出统计，附加来源将移除，已有运动恢复到导入前的主来源。保留审计记录。','Remove this batch from totals, unlink its sources and restore prior primary sources. Audit history is retained.'],
  tcxConflict:['存在后续变更，无法整批撤销。','Later changes prevent undoing this batch.'],
  tcxMismatch:['统计时段冲突。请只保留一条独立活动，其余附加至主来源或跳过。','Conflicting intervals. Keep one activity and link or skip the other sources.'],
+ tcxBatchDuplicate:['同批选中了重复活动。每组只保留一条，其余选「跳过」后再确认。','This batch contains duplicate activities. Keep one per group and skip the others before confirming.'],
+ tcxBatchDuplicateRow:['与本批其他已选活动重复','Duplicates another selected activity in this batch'],
  tcxDuplicate:['此来源已入档，不能重复导入。','Source already saved. Duplicate import blocked.'],
  tcxChoose:['添加 TCX 文件','Add TCX file'],tcxCount:['共 {n} 项 · 待核对 {p} 项','{n} items · {p} pending'],
  tcxFileError:['请选择不超过 8 MB 的 .tcx 文件。','Choose a .tcx file up to 8 MB.'],
