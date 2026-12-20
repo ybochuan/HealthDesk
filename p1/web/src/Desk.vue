@@ -345,6 +345,7 @@ const todayPanel=ref<InstanceType<typeof TodayAgenda>>()
 let todayOrigin:{date:string,mode:Mode,category:Category,source:Source}|undefined
 const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
 const labSelection=ref('')
+const labRestore=ref<{id:string,index:number}>()
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
@@ -417,7 +418,25 @@ function imported(rows:Entry[]){
  importing.value=false
  notify()
 }
-function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
+function go(p:Page,point?:{id:string,index:number}){
+ if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)
+ if(p==='overview'&&labRestore.value)restoreLabFocus()
+ else if(p!=='reports')labRestore.value=undefined
+}
+function restoreLabFocus(){
+ const point=labRestore.value
+ if(!point)return
+ labRestore.value=undefined
+ void nextTick(()=>{
+  const row=[...document.querySelectorAll<HTMLButtonElement>('.lab-point')].find(el=>el.dataset.labId===point.id&&el.dataset.labIndex===String(point.index))
+  row?.scrollIntoView({block:'nearest',inline:'nearest'})
+  row?.focus({preventScroll:true})
+ })
+}
+function openLabReport(point?:{id:string,index:number}){
+ labRestore.value=point?{id:point.id,index:point.index}:undefined
+ go('reports',point)
+}
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
 const quickMetric=ref<HTMLSelectElement>()
 watch(quickMetric,(select,_,cleanup)=>{
@@ -726,7 +745,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
  <div v-if="!displayEntries.length&&(page!=='overview'||(!encountersShown.length&&!episodeStats.total&&routineWeek.unplanned===7&&!sportWeek.total&&!sleepDays&&!pendingRows))" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
  </section>
- <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
+  <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="openLabReport"/>
  </main>
 </div>
 <Drawer v-if="panel==='quick'" :visible="true" role="dialog" aria-modal="true" aria-labelledby="quick-entry-title" :tabindex="-1" size="min(430px, 100vw)" :footer="false" :close-on-overlay-click="false" destroy-on-close @keydown.tab="keepQuickFocus" @close="close">

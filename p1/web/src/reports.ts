@@ -1,4 +1,11 @@
 export type LabRow={page:number,rect:number[],metric:string,date:string,value:string,unit:string,context:string,range:string,flag:string,confidence?:number}
+export const NOT_PROVIDED='原报告未提供'
+export type FieldState='recorded'|'notRecorded'|'notProvided'
+export function fieldState(value:string|undefined):FieldState{
+ const text=(value??'').trim()
+ if(text===NOT_PROVIDED)return 'notProvided'
+ return text?'recorded':'notRecorded'
+}
 export type Decision={index:number,row:LabRow,skip:boolean}
 export type Action='correct'|'voidResult'|'reinstate'
 export type Revision={at:string,change:{operation:string,index:number,action:Action,expected:number,row:LabRow|null,reason:string}}

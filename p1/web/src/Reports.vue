@@ -7,7 +7,7 @@ import {ArrowLeft,ChevronLeft,ChevronRight,FileText,Scan,Check,Upload,Clock3,Ale
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
 import {candidates,encoded,openPdf,pageImage,rotateScan} from './pdf'
-import {pending,currentResults,type Action,type Report,type LabRow,type OcrPageIssue} from './reports'
+import {pending,currentResults,fieldState,NOT_PROVIDED,type Action,type Report,type LabRow,type OcrPageIssue} from './reports'
 import {ocrRows,lowConfidence,ocrUnitIssue,deskewAngle,recoverDeskewRows,type OcrLine} from './ocr'
 import {validNumber} from './model'
 const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
@@ -55,6 +55,8 @@ const decided=computed(()=>!!rows.value[index.value]&&rows.value[index.value].st
 const duplicate=computed(()=>props.reports.some(r=>currentResults(r).some(d=>!d.skip&&!d.voided&&(r.id!==id.value||d.index!==index.value)&&d.row.metric===draft.value?.metric&&d.row.date===draft.value?.date)))
 const fields={metric:'labName',value:'labValue',unit:'labUnit',context:'labContext',range:'labRange',flag:'labFlag'} as const
 const auditFields={date:'sampleDate',...fields}
+function fieldText(value:string|undefined){const state=fieldState(value);return state==='recorded'?(value??'').trim():t(state==='notProvided'?'labRangeNotProvided':'labRangeNotRecorded')}
+function markNotProvided(k:'range'|'flag'){if(draft.value)draft.value[k]=NOT_PROVIDED}
 const differences=computed(()=>(Object.keys(auditFields) as (keyof typeof auditFields)[]).filter(k=>draft.value?.[k]!==current.value?.row[k]))
 const readonly=computed(()=>busy.value||decided.value&&action.value!=='correct')
 function startChange(next?:Action){
@@ -403,6 +405,11 @@ async function decide(skip:boolean){
        <small class="review-state" :class="{pending:r.state==='labPending',confirmed:r.state==='labDone'}">
         <Clock3 v-if="r.state==='labPending'" aria-hidden="true"/><Check v-else-if="r.state==='labDone'" aria-hidden="true"/>{{t(r.state)}}</small>
       </span>
+      <span class="review-reference" data-test="review-reference">
+       <small data-test="review-range"><span>{{t('labRange')}}</span> · <b :class="{missing:fieldState(r.row.range)!=='recorded'}">{{fieldText(r.row.range)}}</b></small>
+       <small data-test="review-flag"><span>{{t('labFlag')}}</span> · <b :class="{missing:fieldState(r.row.flag)!=='recorded'}">{{fieldText(r.row.flag)}}</b></small>
+       <span class="review-report">{{t('labViewReport')}}<ChevronRight aria-hidden="true"/></span>
+      </span>
       <span v-if="r.row.confidence!==undefined" class="ocr-tag" :class="{low:flagged(r.row)}" :data-unit-issue="unitCheck(r.row)">
        <small class="ocr-score">OCR {{Math.round(r.row.confidence*100)}}%</small>
        <small v-if="unitCheck(r.row)" class="review-issue unit"><AlertTriangle aria-hidden="true"/>{{t(unitCheck(r.row)==='mismatch'?'ocrUnitMismatch':'ocrUnit')}}</small>
@@ -412,7 +419,10 @@ async function decide(skip:boolean){
     </div>
     <form v-if="draft" class="pdf-form" @submit.prevent="!decided&&decide(false)">
      <label>{{t('sampleDate')}}<DatePicker :key="locale" v-model="draft.date" :disabled="readonly" value-type="YYYY-MM-DD" :format="locale==='zh'?'YYYY年M月D日':'MM/DD/YYYY'" :clearable="false"/></label>
-     <label v-for="(name,k) in fields" :key="k" :data-test="k+'-field'">{{t(name)}}<TInput v-model="draft[k]" :disabled="readonly" :maxlength="96" placeholder=""/></label>
+     <label v-for="(name,k) in fields" :key="k" :data-test="k+'-field'">
+       <span class="field-label">{{t(name)}}<button v-if="(k==='range'||k==='flag')&&!readonly&&fieldState(draft[k])==='notRecorded'" type="button" class="link field-provide" :data-test="k+'-not-provided'" @click.prevent="markNotProvided(k as 'range'|'flag')">{{t('labRangeNotProvided')}}</button></span>
+      <TInput v-model="draft[k]" :disabled="readonly" :maxlength="96" :placeholder="k==='range'||k==='flag'?t('labRangeNotRecorded'):''"/>
+     </label>
      <span class="small">PDF · P{{draft.page}}</span>
      <p v-if="draft.confidence!==undefined" class="small ocr-note" :class="{low:flagged(draft)}" data-test="ocr-note">
       <template v-if="unitCheck(draft)">{{t(unitHint(draft))}}</template>
@@ -515,6 +525,12 @@ progress{width:100%;height:6px;accent-color:var(--main);margin:12px 0}
 .review-state{display:inline-flex;align-items:center;justify-self:start;gap:4px;color:var(--muted);background:var(--sub);
  border-radius:6px;padding:2px 6px;font-size:12px;line-height:1.35}
 .review-reading .review-state{justify-self:end}
+.review-reference{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;text-align:left;font-size:12px;color:var(--muted)}
+.review-reference small{display:inline-flex;align-items:baseline;gap:4px}
+.review-reference b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.review-reference b.missing{font-weight:400;color:var(--muted)}
+.review-report{margin-left:auto;display:inline-flex;align-items:center;gap:2px;color:var(--main);font-weight:600}
+.review-reference svg{width:12px;height:12px}
 .review-state svg,.review-issue svg{width:12px;height:12px;flex:none}
 .review-state.pending{color:var(--ink);border:1px solid var(--edge)}
 .review-state.confirmed{background:var(--tint);color:var(--main)}
@@ -531,6 +547,8 @@ progress{width:100%;height:6px;accent-color:var(--main);margin:12px 0}
 .ocr-note .link{display:inline-flex;margin-inline-start:4px}
 .pdf-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:16px}
 .pdf-form label{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--muted)}
+.field-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field-provide{font-size:12px;padding:0;flex:none}
 .pdf-form :deep(.t-date-picker){width:100%;min-width:0}
 .pdf-form :deep(.t-input.t-is-disabled){background:var(--sub);border-color:var(--edge)}
 .pdf-form :deep(.t-input.t-is-disabled input){color:var(--ink);-webkit-text-fill-color:var(--ink)}
