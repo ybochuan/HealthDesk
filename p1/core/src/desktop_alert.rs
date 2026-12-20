@@ -2,7 +2,7 @@
 //! The queue is built by Rust from committed follow-ups, routine plans and manual dose rules; the front end only edits settings.
 use std::{sync::{Mutex,OnceLock},time::{SystemTime,UNIX_EPOCH}};
 use serde::Serialize;
-use windows_sys::Win32::{Foundation::HWND,UI::{Shell::*,WindowsAndMessaging::*}};
+use windows_sys::Win32::{Foundation::HWND,System::LibraryLoader::GetModuleHandleW,UI::{Shell::*,WindowsAndMessaging::*}};
 use healthdesk::{Alerts,ReminderOccurrence,Result,in_delivery_window};
 
 #[derive(Clone,Debug,PartialEq,Serialize)]
@@ -207,18 +207,31 @@ fn icon(hwnd:HWND)->NOTIFYICONDATAW{
 fn text(target:&mut [u16],value:&str){
  for (slot,c) in target.iter_mut().zip(value.encode_utf16()){*slot=c;}
 }
+// Tauri embeds the configured Windows ICO at resource 32512 (its primary application icon).
+// LoadIconW returns a shared module resource. It remains valid until process exit.
+fn notification_brand_icon()->HICON{
+ unsafe{
+  let module=GetModuleHandleW(std::ptr::null());
+  if module.is_null(){return std::ptr::null_mut();}
+  LoadIconW(module,32512usize as *const u16)
+ }
+}
+fn set_balloon_icon(data:&mut NOTIFYICONDATAW,brand:HICON){
+ data.hBalloonIcon=brand;
+ data.dwInfoFlags=NIIF_RESPECT_QUIET_TIME|if brand.is_null(){NIIF_INFO}else{NIIF_USER|NIIF_LARGE_ICON};
+}
 fn show(hwnd:HWND,english:bool)->bool{
  if DRY.get()==Some(&true){return true;}
  let mut data=icon(hwnd);
  data.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
  data.uCallbackMessage=CALLBACK;
  text(&mut data.szTip,"HealthDesk");
- // Shared system icon. Shell copies the UTF-16 buffers during this call.
+ let brand=notification_brand_icon();
  unsafe{
- data.hIcon=LoadIconW(std::ptr::null_mut(),IDI_INFORMATION);
+ data.hIcon=if brand.is_null(){LoadIconW(std::ptr::null_mut(),IDI_INFORMATION)}else{brand};
  Shell_NotifyIconW(NIM_ADD,&data);
  data.uFlags=NIF_INFO;
- data.dwInfoFlags=NIIF_INFO|NIIF_RESPECT_QUIET_TIME;
+ set_balloon_icon(&mut data,brand);
  text(&mut data.szInfoTitle,"HealthDesk");
  text(&mut data.szInfo,if english{"HealthDesk has an item to review."}else{"HealthDesk 有一项待查看"});
  Shell_NotifyIconW(NIM_MODIFY,&data)!=0
@@ -549,5 +562,21 @@ mod tests{
   let kept=future_only(&occurrences,&[],t);
   assert_eq!(kept.len(),1);assert_eq!(kept[0].key,"future");
   assert!(future_only(&occurrences,&["future".into()],t).is_empty());
+ }
+}
+
+#[cfg(test)]
+mod brand_icon_tests {
+ use super::*;
+ #[test]
+ fn keeps_quiet_time_with_custom_icon_and_system_fallback(){
+  let mut data=NOTIFYICONDATAW::default();
+  let marker=1usize as HICON;
+  set_balloon_icon(&mut data,marker);
+  assert_eq!(data.hBalloonIcon,marker);
+  assert_eq!(data.dwInfoFlags,NIIF_USER|NIIF_LARGE_ICON|NIIF_RESPECT_QUIET_TIME);
+  set_balloon_icon(&mut data,std::ptr::null_mut());
+  assert!(data.hBalloonIcon.is_null());
+  assert_eq!(data.dwInfoFlags,NIIF_INFO|NIIF_RESPECT_QUIET_TIME);
  }
 }

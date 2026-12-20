@@ -1721,7 +1721,10 @@ async function reviewPolishFlow(){
 
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   // At narrow size, preferences are behind the titlebar menu.
-  if(!(await page.locator('aside .setting').last().isVisible()))await page.locator('main > header .heading > button').first().press('Enter')
+  if(!(await page.locator('aside .setting').last().isVisible())){
+   await page.locator('[data-test=workspace-nav-toggle]').press('Enter')
+   await page.locator('[data-test=narrow-settings]').press('Enter')
+  }
   else await page.locator('aside .setting').last().click()
   const selects=page.locator('.t-dialog:visible select')
   await selects.nth(0).selectOption(lang);await selects.nth(1).selectOption(theme)

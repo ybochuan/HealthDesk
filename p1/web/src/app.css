@@ -46,7 +46,7 @@ body{overflow-wrap:break-word}
 @media(max-width:719px){.entry{display:block}.welcome{padding:12px 16px}.welcome .hills,.identity{display:none}.welcome .brand{margin:0}}
 @media(prefers-reduced-motion:reduce){.t-drawer,.t-dialog,.t-popup *{animation:none!important;transition:none!important}}
 
-/* Keep P2 modal headings and actions reachable in short, high-DPI windows. */
+/* Keep workspace and P2 dialog headings reachable in short, high-DPI windows. */
 .t-dialog.p2-form-dialog{
  display:flex;flex-direction:column;max-width:94vw;max-height:calc(100dvh - 24px);
 }

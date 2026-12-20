@@ -355,3 +355,9 @@ header:has(.views){flex-wrap:wrap}
  .atlas:lang(en) .part.left{margin-left:15px}
  .atlas:lang(en) .part.right{margin-left:-13px}
 }
+
+.compact-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.compact-nav button{min-width:0;min-height:40px;padding:0 8px;gap:8px;text-align:left}
+.compact-nav .compact-label{overflow-wrap:anywhere}
+.compact-actions{border-top:1px solid var(--rule);padding-top:10px}
+@media(max-width:420px){.compact-nav{grid-template-columns:minmax(0,1fr)}}

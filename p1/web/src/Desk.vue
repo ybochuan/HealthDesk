@@ -8,6 +8,7 @@ import FollowUps from './FollowUps.vue'
 import DoseReminders from './DoseReminders.vue'
 import LabTrends from './LabTrends.vue'
 import TodayAgenda from './TodayAgenda.vue'
+import P2Dialog from './P2Dialog.vue'
 const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -15,10 +16,11 @@ import {animate} from 'motion'
 import {LayoutGrid,NotebookText,LockKeyhole,Settings2,PanelLeft,Plus,HeartPulse,Activity,Scale,Droplet,Thermometer,PersonStanding,ChartSpline,DatabaseBackup,ChevronRight,SlidersHorizontal,ArrowLeft,Check,FolderOpen,Menu} from 'lucide-vue-next'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import Drawer from 'tdesign-vue-next/es/drawer'
-import Dialog from 'tdesign-vue-next/es/dialog'
+import {keepModalTab} from './modal-focus'
 import TInput from 'tdesign-vue-next/es/input'
 import {landscape} from './art'
 import BrandMark from './BrandMark.vue'
+import {sidebarFold} from './workspace-nav'
 import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
@@ -104,8 +106,7 @@ function showCenter(){
  nextTick(()=>document.getElementById('notification-center')?.scrollIntoView({block:'nearest'}))
 }
 function showAlertSettings(){
- open('settings')
- nextTick(()=>document.querySelector<HTMLElement>('[data-test=alert-private]')?.focus())
+ open('settings',true)
 }
 function openFromBanner(){
  bannerOpen.value++
@@ -174,9 +175,22 @@ async function editDaily(edit:DailyChange['edit']){
   }else handleError(e)
  }finally{busy.value=false}
 }
-const screen=matchMedia('(max-width:959px)'),narrow=ref(screen.matches),fold=ref(innerWidth<1200)
-const resized=()=>{narrow.value=screen.matches}
+const screen=matchMedia('(max-width:959px)'),rail=matchMedia('(width < 1200px)')
+const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<boolean|null>(null)
+const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
+const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
+function toggleSidebar(){manualFold.value=!fold.value}
+function resized(){
+ narrow.value=screen.matches
+ compactWidth.value=rail.matches
+ if(!narrow.value&&panel.value==='navigation')close()
+}
 screen.addEventListener('change',resized)
+rail.addEventListener('change',resized)
+function navigateFromMenu(action:()=>void){
+ action()
+ if(!panel.value)void nextTick(()=>pageTitle.value?.focus({preventScroll:true}))
+}
 const active=ref<Kind>(entries.value[0]?.kind||'bp'),period=ref(30)
 const scenes=reactive<Record<Kind,string>>({bp:'unknown',glucose:'fasting',temp:'',weight:'',pulse:''})
 for(const k of kinds)scenes[k]=entries.value.find(e=>e.kind===k)?.context??scenes[k]
@@ -405,13 +419,33 @@ function imported(rows:Entry[]){
 }
 function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
+const quickMetric=ref<HTMLSelectElement>()
+watch(quickMetric,(select,_,cleanup)=>{
+ const drawer=select?.closest('.t-drawer')
+ if(!select||!drawer||panel.value!=='quick')return
+ // TDesign mounts the form before it marks the drawer open.
+ const observer=new MutationObserver(focusWhenOpen)
+ function focusWhenOpen(){
+  if(!drawer?.classList.contains('t-drawer--open'))return
+  observer.disconnect()
+  if(panel.value==='quick')select?.focus({preventScroll:true})
+ }
+ observer.observe(drawer,{attributes:true,attributeFilter:['class']})
+ cleanup(()=>observer.disconnect())
+ focusWhenOpen()
+},{flush:'post'})
+function keepQuickFocus(event:KeyboardEvent){
+ if(panel.value==='quick'&&event.currentTarget instanceof HTMLElement)keepModalTab(event.currentTarget,event)
+}
+const reminderSettingsEntry=ref(false)
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
 const draft=reactive({kind:'bp' as Kind,first:'',second:'',date:'',time:'',note:'',context:''})
 function clearInput(){draft.first='';draft.second='';draft.note='';secret.value='';again.value=''}
-function open(name:string){
+function open(name:string,reminderEntry=false){
  if(sheetSaving.value)return
  if(!panel.value)origin=document.activeElement as HTMLElement
+ reminderSettingsEntry.value=name==='settings'&&reminderEntry
  clearInput();error.value='';file.value=''
  if(name==='settings'){alertError.value='';void loadAlerts()}
  if(name==='custom')selection.value=cards.value.slice()
@@ -427,7 +461,11 @@ function close(){
  doseTarget.value=''
  panel.value='';error.value='';selected.value=[];clearInput()
  const button=origin
- void nextTick(()=>button?.focus({preventScroll:true}))
+ void nextTick(()=>{
+  if(panel.value)return
+  if(button?.isConnected&&button.getClientRects().length)button.focus({preventScroll:true})
+  if(!button||document.activeElement!==button)navToggle.value?.focus({preventScroll:true})
+ })
 }
 function handleError(e:unknown){
  if(!alive)return
@@ -585,24 +623,24 @@ const reminderRefresh=window.setInterval(async()=>{
 },60000)
 onUnmounted(()=>clearInterval(reminderRefresh))
 onMounted(()=>{void loadAlerts()})
-onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
+onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized);rail.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
 </script>
 <template>
 <div id="app" :class="{fold}">
  <aside>
  <div class="brand"><BrandMark collapsible/></div>
- <nav class="nav">
- <button :class="{active:page==='overview'}" :title="t('overview')" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
- <button :class="{active:page==='history'}" :title="t('history')" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
- <button data-test="reports" :class="{active:page==='reports'}" :title="t('reports')" @click="go('reports')"><FileText/><span class="wide">{{t('reports')}}</span></button>
- <button data-test="calendar" :class="{active:page==='calendar'}" :title="t('calendar')" @click="go('calendar')"><CalendarDays/><span class="wide">{{t('calendar')}}</span></button>
- <button data-test="sleep" :class="{active:page==='sleep'}" :title="t('sleep')" @click="openSleep()"><Moon/><span class="wide">{{t('sleep')}}</span></button>
- <button data-test="routine" :class="{active:page==='routine'}" :title="t('routine')" @click="openRoutine()"><AlarmClock/><span class="wide">{{t('routine')}}</span></button>
- <button data-test="episode" :class="{active:page==='episode'}" :title="t('episode')" @click="openEpisode()"><ListTree/><span class="wide">{{t('episode')}}</span></button>
- <button data-test="encounter" :class="{active:page==='encounter'}" :title="t('encounter')" @click="openEncounter()"><Stethoscope/><span class="wide">{{t('encounter')}}</span></button>
- <button data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
- <button data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
- <button data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
+ <nav class="nav" :aria-label="t('navigation')">
+ <button :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
+ <button :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
+ <button data-test="reports" :class="{active:page==='reports'}" :title="t('reports')" :aria-label="t('reports')" :aria-current="page==='reports'?'page':undefined" @click="go('reports')"><FileText/><span class="wide">{{t('reports')}}</span></button>
+ <button data-test="calendar" :class="{active:page==='calendar'}" :title="t('calendar')" :aria-label="t('calendar')" :aria-current="page==='calendar'?'page':undefined" @click="go('calendar')"><CalendarDays/><span class="wide">{{t('calendar')}}</span></button>
+ <button data-test="sleep" :class="{active:page==='sleep'}" :title="t('sleep')" :aria-label="t('sleep')" :aria-current="page==='sleep'?'page':undefined" @click="openSleep()"><Moon/><span class="wide">{{t('sleep')}}</span></button>
+ <button data-test="routine" :class="{active:page==='routine'}" :title="t('routine')" :aria-label="t('routine')" :aria-current="page==='routine'?'page':undefined" @click="openRoutine()"><AlarmClock/><span class="wide">{{t('routine')}}</span></button>
+ <button data-test="episode" :class="{active:page==='episode'}" :title="t('episode')" :aria-label="t('episode')" :aria-current="page==='episode'?'page':undefined" @click="openEpisode()"><ListTree/><span class="wide">{{t('episode')}}</span></button>
+ <button data-test="encounter" :class="{active:page==='encounter'}" :title="t('encounter')" :aria-label="t('encounter')" :aria-current="page==='encounter'?'page':undefined" @click="openEncounter()"><Stethoscope/><span class="wide">{{t('encounter')}}</span></button>
+ <button data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
+ <button data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
+ <button data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
  </nav>
  <div class="hills" v-html="landscape()"/>
  <button class="setting" :title="t('backup')" @click="open('backup')"><DatabaseBackup/><span class="wide">{{t('backup')}}</span></button>
@@ -611,8 +649,9 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </aside>
  <main>
  <header class="spread wrap">
- <div class="heading"><button class="ico" :title="t('switchNav')" @click="narrow?open('settings'):fold=!fold"><Menu v-if="narrow"/><PanelLeft v-else/></button>
- <h1>{{t(page)}}</h1>
+ <div class="heading"><button ref="navToggle" class="ico" data-test="workspace-nav-toggle" :title="t('switchNav')" :aria-label="t('switchNav')" :aria-haspopup="narrow?'dialog':undefined" :aria-expanded="narrow?panel==='navigation':!fold" @click="narrow?open('navigation'):toggleSidebar()"><Menu v-if="narrow"/><PanelLeft v-else/></button>
+ <BrandMark v-if="narrow" icon-only/>
+ <h1 ref="pageTitle" tabindex="-1">{{t(page)}}</h1>
  <div v-if="page!=='reports'&&page!=='visit'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'&&showMap"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
@@ -690,10 +729,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="go('reports',$event)"/>
  </main>
 </div>
-<Drawer :visible="panel==='quick'" :header="t('quick')" size="430px" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">
+<Drawer v-if="panel==='quick'" :visible="true" role="dialog" aria-modal="true" aria-labelledby="quick-entry-title" :tabindex="-1" size="min(430px, 100vw)" :footer="false" :close-on-overlay-click="false" destroy-on-close @keydown.tab="keepQuickFocus" @close="close">
+ <template #header><span id="quick-entry-title">{{t('quick')}}</span></template>
  <form class="stack" @submit.prevent="save">
  <strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{member.name}}</strong>
- <label class="field">{{t('metric')}}<select v-model="draft.kind" @change="draft.context=scenes[draft.kind];draft.first='';draft.second=''"><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></label>
+ <label class="field">{{t('metric')}}<select ref="quickMetric" v-model="draft.kind" @change="draft.context=scenes[draft.kind];draft.first='';draft.second=''"><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></label>
  <div :class="{pair:draft.kind==='bp'}">
  <label class="field">{{t(draft.kind==='bp'?'sys':draft.kind)}} ({{units[draft.kind]}})<TInput size="large" v-model="draft.first" inputmode="decimal" placeholder="" autocomplete="off"/></label>
  <label v-if="draft.kind==='bp'" class="field">{{t('dia')}} (mmHg)<TInput size="large" v-model="draft.second" inputmode="decimal" placeholder="" autocomplete="off"/></label>
@@ -706,16 +746,32 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="flex"><button type="button" class="outline" :disabled="busy" @click="close">{{t('cancel')}}</button><button data-test="save" type="submit" class="primary" :disabled="busy"><Check/>{{t(busy?'waiting':'save')}}</button></div>
  </form>
 </Drawer>
-<Dialog :visible="!!panel&&panel!=='quick'" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
+<P2Dialog v-if="panel&&panel!=='quick'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
  <div class="stack">
- <template v-if="panel==='settings'">
- <label class="field">{{t('lang')}}<select v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
+ <template v-if="panel==='navigation'">
+ <nav class="nav compact-nav" :aria-label="t('navigation')">
+ <button data-test="overview-menu" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="navigateFromMenu(()=>go('overview'))"><LayoutGrid/><span class="compact-label">{{t('overview')}}</span></button>
+ <button data-test="history-menu" :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="navigateFromMenu(()=>go('history'))"><NotebookText/><span class="compact-label">{{t('history')}}</span></button>
+ <button data-test="reports-menu" :class="{active:page==='reports'}" :title="t('reports')" :aria-label="t('reports')" :aria-current="page==='reports'?'page':undefined" @click="navigateFromMenu(()=>go('reports'))"><FileText/><span class="compact-label">{{t('reports')}}</span></button>
+ <button data-test="calendar-menu" :class="{active:page==='calendar'}" :title="t('calendar')" :aria-label="t('calendar')" :aria-current="page==='calendar'?'page':undefined" @click="navigateFromMenu(()=>go('calendar'))"><CalendarDays/><span class="compact-label">{{t('calendar')}}</span></button>
+ <button data-test="sleep-menu" :class="{active:page==='sleep'}" :title="t('sleep')" :aria-label="t('sleep')" :aria-current="page==='sleep'?'page':undefined" @click="navigateFromMenu(()=>openSleep())"><Moon/><span class="compact-label">{{t('sleep')}}</span></button>
+ <button data-test="routine-menu" :class="{active:page==='routine'}" :title="t('routine')" :aria-label="t('routine')" :aria-current="page==='routine'?'page':undefined" @click="navigateFromMenu(()=>openRoutine())"><AlarmClock/><span class="compact-label">{{t('routine')}}</span></button>
+ <button data-test="episode-menu" :class="{active:page==='episode'}" :title="t('episode')" :aria-label="t('episode')" :aria-current="page==='episode'?'page':undefined" @click="navigateFromMenu(()=>openEpisode())"><ListTree/><span class="compact-label">{{t('episode')}}</span></button>
+ <button data-test="encounter-menu" :class="{active:page==='encounter'}" :title="t('encounter')" :aria-label="t('encounter')" :aria-current="page==='encounter'?'page':undefined" @click="navigateFromMenu(()=>openEncounter())"><Stethoscope/><span class="compact-label">{{t('encounter')}}</span></button>
+ <button data-test="medLog-menu" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="navigateFromMenu(()=>openMedication())"><Pill/><span class="compact-label">{{t('medLog')}}</span></button>
+ <button data-test="activity-menu" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="navigateFromMenu(()=>openActivity())"><Dumbbell/><span class="compact-label">{{t('activity')}}</span></button>
+ <button data-test="visit-menu" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="navigateFromMenu(()=>go('visit'))"><ClipboardList/><span class="compact-label">{{t('visit')}}</span></button>
+ </nav>
+ <div class="row wrap compact-actions"><button class="outline" data-test="narrow-settings" @click="open('settings')"><Settings2/>{{t('settings')}}</button><button class="outline" @click="open('backup')"><DatabaseBackup/>{{t('backup')}}</button></div>
+ </template>
+ <template v-else-if="panel==='settings'">
+ <label class="field">{{t('lang')}}<select :data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
  <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt)}}</option></select></label>
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
- <div class="row wrap"><button class="outline" @click="go('history')">{{t('history')}}</button><button v-if="page!=='reports'" class="outline" @click="go('reports')">{{t('reports')}}</button><button class="outline" data-test="calendar-menu" @click="go('calendar')">{{t('calendar')}}</button><button class="outline" @click="openSleep()" data-test="sleep-menu">{{t('sleep')}}</button><button class="outline" @click="openRoutine()" data-test="routine-menu">{{t('routine')}}</button><button class="outline" @click="openEpisode()" data-test="episode-menu">{{t('episode')}}</button><button class="outline" @click="openEncounter()" data-test="encounter-menu">{{t('encounter')}}</button><button class="outline" @click="openMedication()" data-test="medLog-menu">{{t('medLog')}}</button><button class="outline" @click="openActivity()" data-test="activity-menu">{{t('activity')}}</button><button class="outline" data-test="visit-menu" @click="go('visit')">{{t('visit')}}</button><button class="outline" @click="open('backup')">{{t('backup')}}</button><button class="primary" @click="close">{{t('close')}}</button></div>
  <small>{{t('local')}}</small>
- <section v-if="alertSettings" class="alert-settings" data-test="alert-settings">
- <h3>{{t('alertSettings')}}</h3>
+ <section class="alert-settings" :data-test="alertSettings?'alert-settings':undefined">
+ <h3 tabindex="-1" :data-dialog-initial-focus="reminderSettingsEntry||undefined" data-test="alert-settings-title">{{t('alertSettings')}}</h3>
+ <template v-if="alertSettings">
  <label class="row"><input type="checkbox" data-test="alert-enabled" :checked="alertSettings.enabled" :disabled="alertSaving" @change="setAlert('enabled',$event)"/>{{t('alertEnabled')}}</label>
  <b>{{t('alertPrivacy')}}</b>
  <label class="row"><input type="checkbox" data-test="alert-private" :checked="alertSettings.inAppOnly" :disabled="alertSaving" @change="setAlert('inAppOnly',$event)"/>{{t('inAppOnly')}}</label>
@@ -735,8 +791,10 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <DoseReminders :target="doseTarget" :settings="alertSettings" :busy="alertSaving" :save="saveAlerts"/>
  <button class="outline" data-test="alert-preview" :disabled="alertSaving||alertSettings.inAppOnly" @click="previewAlert">{{t('alertPreview')}}</button>
  <div v-if="alertSyncFailed" class="row wrap"><p role="status">{{t('alertSyncWarning')}}</p><button type="button" class="outline" :disabled="alertSaving" @click="retryAlertSync">{{t('routineSyncRetry')}}</button></div>
+ </template>
  <p v-if="alertError" role="alert">{{t(alertError)}}</p>
  </section>
+ <button class="primary" @click="close">{{t('close')}}</button>
  </template>
  <template v-else-if="panel==='edit'||panel==='custom'">
  <small v-if="panel==='custom'">{{t('choose')}}</small>
@@ -746,7 +804,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <template v-else-if="panel==='backup'"><strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{member.name}}</strong>
  <p class="small">{{t('backupHint')}}</p>
  <template v-if="!file">
- <label class="field">{{t('passBackup')}}<TInput type="password" autocomplete="off" placeholder="" v-model="secret"/></label>
+ <label class="field" data-dialog-initial-field>{{t('passBackup')}}<TInput type="password" autocomplete="off" placeholder="" v-model="secret"/></label>
  <label class="field">{{t('again')}}<TInput type="password" autocomplete="off" placeholder="" v-model="again"/></label>
  <small>{{t('warning')}}</small>
  <button class="primary" :disabled="busy" @click="backup">{{t(busy?'waiting':'backup')}}</button>
@@ -764,7 +822,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </template>
  <p v-if="error" role="alert">{{t(error)}}</p>
  </div>
-</Dialog>
+</P2Dialog>
 <div id="notice" role="status" v-if="toast"><Check/>{{toast}}</div>
 </template>
 <style scoped>

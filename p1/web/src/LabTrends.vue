@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {trendTooltipColors} from './chart-theme'
 import {ref,computed,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileText,ChevronRight} from 'lucide-vue-next'
@@ -30,7 +31,7 @@ function draw(){
  chart.setOption({animation:false,textStyle:{fontFamily:color('font-ui')},grid:{left:60,right:50,top:12,bottom:32},
   xAxis:{type:'time',min:ticks[0]-pad,max:ticks.at(-1)!+pad,splitNumber:5,axisLabel:{hideOverlap:true,color:color('muted'),formatter:(n:number)=>new Date(n).toLocaleDateString(locale.value,{timeZone:'UTC',year:'numeric',month:'short',day:'numeric'})}},
   yAxis:{type:'value',scale:true,splitNumber:3,axisLabel:{color:color('muted')},splitLine:{lineStyle:{color:color('edge'),type:'dashed'}}},
-  tooltip:{renderMode:'richText',confine:true,formatter:({dataIndex:i}:{dataIndex:number})=>{
+  tooltip:{renderMode:'richText',confine:true,transitionDuration:0,...trendTooltipColors(color),formatter:({dataIndex:i}:{dataIndex:number})=>{
    const p=points.value[i];return [p.date,p.value+' '+p.unit,p.name+' · P'+p.page].join('\n')
   }},
   series:[{type:'scatter',symbolSize:12,itemStyle:{color:color('blue')},data:points.value.map((p,i)=>[ticks[i],Number(p.value)])}]

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import NextReminder from './NextReminder.vue'
 import EncounterLinks from './EncounterLinks.vue'
-import {computed,ref,onBeforeUnmount,watch} from 'vue'
+import {computed,ref,onBeforeUnmount,watch,nextTick,useId} from 'vue'
+import {keepModalTab} from './modal-focus'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {CalendarClock,ChevronRight,Plus} from 'lucide-vue-next'
@@ -53,7 +54,33 @@ const choices=computed(()=>{
  return start?records.value.filter(r=>key(r.key)!==key(source)&&r.date>=start.date):[]
 })
 const closeButton=ref<HTMLButtonElement>()
-// The drawer body is mounted before its opening transition makes it focusable.
+const titleId='follow-title-'+useId()
+let drawerHasFocus=false
+function focusDrawer(){
+ const drawer=closeButton.value?.closest<HTMLElement>('.t-drawer--open')
+ if(!visible.value||!drawer)return
+ if(drawer.contains(document.activeElement)){drawerHasFocus=true;return}
+ const input=drawer.querySelector<HTMLInputElement>('[data-test=plan-reason] input, input[data-test=plan-reason]')
+ ;(input??closeButton.value)?.focus({preventScroll:true})
+ if(!drawer.contains(document.activeElement))drawer.focus({preventScroll:true})
+ drawerHasFocus=drawer.contains(document.activeElement)
+}
+function keepFollowFocus(event:KeyboardEvent){
+ if(visible.value&&event.currentTarget instanceof HTMLElement)keepModalTab(event.currentTarget,event)
+}
+// TDesign mounts the drawer before marking it open.
+watch(closeButton,(button,_,cleanup)=>{
+ const drawer=button?.closest('.t-drawer')
+ if(!drawer)return
+ const observer=new MutationObserver(()=>{
+  if(!drawer.classList.contains('t-drawer--open'))return
+  observer.disconnect()
+  focusDrawer()
+ })
+ observer.observe(drawer,{attributes:true,attributeFilter:['class']})
+ cleanup(()=>observer.disconnect())
+ focusDrawer()
+},{flush:'post'})
 function escapeDetail(e:KeyboardEvent){
  if(e.key!=='Escape'||!visible.value||action.value||!chosen.value)return
  e.preventDefault()
@@ -62,31 +89,37 @@ function escapeDetail(e:KeyboardEvent){
 }
 watch(visible,(open,_,cleanup)=>{
  if(!open)return
+ function guardOpeningTab(event:KeyboardEvent){
+  if(drawerHasFocus||event.key!=='Tab'||event.defaultPrevented)return
+  focusDrawer()
+  event.preventDefault()
+ }
+ window.addEventListener('keydown',guardOpeningTab,true)
  window.addEventListener('keydown',escapeDetail,true)
- const timer=window.setTimeout(()=>{
-  if(chosen.value&&!action.value)closeButton.value?.focus({preventScroll:true})
- },80)
  cleanup(()=>{
-  clearTimeout(timer)
+  window.removeEventListener('keydown',guardOpeningTab,true)
   window.removeEventListener('keydown',escapeDetail,true)
  })
 },{flush:'post'})
 function show(id='',mode:Action|''=''){
  if(busy.value)return
- if(!visible.value){origin=document.activeElement as HTMLElement;archive.value=false}
+ if(!visible.value){origin=document.activeElement as HTMLElement;archive.value=false;drawerHasFocus=false}
  visible.value=true;chosen.value=id;action.value=mode;error.value=''
  reason.value='';link.value='';due.value=plan.value?.due||today.value
+ void nextTick(focusDrawer)
 }
 defineExpose({show,close})
-function close(){
- if(busy.value)return
+function close(restoreFocus=true){
+ if(busy.value||!visible.value)return
  visible.value=false
  const trigger=origin
- window.setTimeout(()=>{if(live&&!visible.value&&trigger?.isConnected)trigger.focus({preventScroll:true})},0)
+ if(restoreFocus)void nextTick(()=>{
+  if(live&&!visible.value&&trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true})
+ })
 }
 function inspect(r?:RecordLink){
  if(!r||busy.value)return
- close()
+ close(false)
  if(r.daily)emit('daily',r.daily)
  if(r.report)emit('report',r.report)
 }
@@ -121,12 +154,13 @@ async function commit(){
  <b>{{p.reason}}</b><time>{{fmt(p.due)}}</time><strong :class="{attention:p.state==='review'||p.due<=today}">{{status(p)}}</strong><ChevronRight :size="16"/>
  </button>
 </div>
-<Drawer :visible="visible" :header="t('followTitle')+' · '+member" size="min(460px, 95vw)" :footer="false" destroy-on-close :close-on-overlay-click="false" @close="close">
+<Drawer v-if="visible" :visible="true" role="dialog" aria-modal="true" :aria-labelledby="titleId" :tabindex="-1" size="min(460px, 95vw)" :footer="false" destroy-on-close :close-on-overlay-click="false" @keydown.tab="keepFollowFocus" @close="close()">
+ <template #header><span :id="titleId">{{t('followTitle')}} · {{member}}</span></template>
  <div class="stack follow">
  <div class="spread wrap">
  <button v-if="plan||action" class="link" :disabled="busy" @click="show()">{{t('followAll')}}</button>
  <button v-else class="outline" @click="show('','create')">{{t('followNew')}}</button>
- <button ref="closeButton" class="link" :disabled="busy" @click="close">{{t('close')}}</button>
+ <button ref="closeButton" class="link" :disabled="busy" @click="close()">{{t('close')}}</button>
  </div>
  <div v-if="error" class="attention" role="alert">{{t(error)}}</div>
  <template v-if="!plan&&!action">

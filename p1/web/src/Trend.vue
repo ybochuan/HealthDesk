@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {trendTooltipColors} from './chart-theme'
 import {computed,ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {init,use,type ECharts} from 'echarts/core'
@@ -46,7 +47,7 @@ function draw(){
  textStyle:{fontFamily:css('font-ui')},
  xAxis:{type:'category',boundaryGap:false,data:props.rows.map(x=>x.date),axisTick:{show:false},axisLine:{show:false},axisLabel:{color:css('muted'),margin:14,formatter:short,interval:(_i:number)=>_i===len-1||_i<len-2&&_i%Math.ceil(len/(element.value!.clientWidth>650?7:5))===0,hideOverlap:true}},
  yAxis:{type:'value',scale:true,min,max,interval:(max-min)/size>5?size*Math.ceil((max-min)/size/5):size,splitNumber:4,axisLabel:{color:css('muted'),hideOverlap:true},splitLine:{lineStyle:{color:css('edge'),type:'dashed'}}},
- tooltip:{trigger:'axis',renderMode:'richText',confine:true,transitionDuration:0,formatter:(p:{dataIndex:number}[])=>info(p[0]?.dataIndex),backgroundColor:css('card'),textStyle:{color:css('ink')},borderColor:css('edge')},
+ tooltip:{trigger:'axis',renderMode:'richText',confine:true,transitionDuration:0,formatter:(p:{dataIndex:number}[])=>info(p[0]?.dataIndex),...trendTooltipColors(css)},
  series:series.map(i=>{
  const color=css(i?'blue':'main')
  return {name:props.kind==='bp'?t(i?'dia':'sys'):t(props.kind),type:'line',symbol:i?'roundRect':'circle',symbolSize:vals.length===series.length?11:len===90?5:8,showAllSymbol:true,connectNulls:false,clip:false,
