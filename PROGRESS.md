@@ -8,13 +8,14 @@
 
 - 用隔离标识 `dev.healthdesk.acceptance.20261220` 的验收副本（`.p0/reminder-native-qa-dec20/HealthDesk-Acceptance-20261220.exe`）和全新合成档案实测，未改日用版。启用复查提醒后关窗：窗口隐藏、进程仍响应；点击任务栏隐藏图标面板中的 HealthDesk 托盘按钮，窗口恢复且页面内容完整（`after-tray-restore-clean.png`）。探查脚本调用 `window.close()` 后的白屏在干净重跑中不复现，属脚本影响。
 - 原生改时区触发已通过：Windows 从 China Standard Time 切到 Tokyo Standard Time 后，原定 14:45 的未尝试复查提醒按新本地墙钟重算，在 14:45:13 +09:00 出现 1 项；切回原时区后仍只有这一项，不重发（`timezone-after-fired.png`）。系统时区已恢复；夏令时实际切换未验（待办，非阻断）。
-- 未验（待办，非阻断）：Windows 真实到期横幅未取得通过证据。13:35:01 的 Shell 受理信号（`NotifyIconGeneratedAumid_4488084781741336953` 的 LastNotificationAddedTime、SHQueryUserNotificationState=5）存在，但 95 秒 270 帧截图未捕到横幅，Win+N 也无法显示，未证明用户可见，未能人工点击。仍待人工验证的未验项：真实横幅点击→解锁→定位、Windows 锁屏、休眠唤醒、无 WebView2 断网首装、真实设备样本。
+- 用户 2026-12-20 14:00 人工验证通过「托盘与真实到期横幅点击」并列为已完成：Windows 真实到期横幅可见并可点击，点击后回到解锁页，解锁后定位到对应提醒。此前 13:35:01 的 Shell 受理信号（`NotifyIconGeneratedAumid_4488084781741336953` 的 LastNotificationAddedTime、SHQueryUserNotificationState=5）等自动证据未捕获横幅，现以用户人工验证为准。
+- 未验（待办，非阻断）：Windows 锁屏、休眠唤醒、无 WebView2 断网首装、真实设备样本。
 
 ## 2026-12-20 · 后续验收待办（不阻断当前推进）
 
 按当前安排，下列项目暂缓，不阻断开发、审查或提交推送。未取得证据的项目仍标为未验，不从“Shell 已受理”推定横幅已显示或可点击。
 
-- [ ] Windows 原生人工验收：真实到期横幅可见并可点击，回到应用后解锁、定位对应提醒；另验 Windows 系统锁屏、休眠唤醒。
+- [x] Windows 原生人工验收：用户 2026-12-20 14:00 已人工验证「托盘与真实到期横幅点击」通过（可见、可点击、解锁后定位对应提醒）；Windows 系统锁屏、休眠唤醒未验（待办，非阻断）。
 - [ ] 干净 Windows 环境：先确认没有 WebView2，再断网首装及首次启动；用合成便携备份恢复到新档案，核对原档未覆盖、成员隔离和恢复后提醒默认关闭。
 
 ## 2026-12-20 · P2 TCX 同批重复提示
