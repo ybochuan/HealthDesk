@@ -4,11 +4,17 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v1/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-20 · P2 复查提醒 Windows 验收（部分）
+
+- 用隔离标识 `dev.healthdesk.acceptance.20261220` 的验收副本（`.p0/reminder-native-qa-dec20/HealthDesk-Acceptance-20261220.exe`）和全新合成档案实测，未改日用版。启用复查提醒后关窗：窗口隐藏、进程仍响应；点击任务栏隐藏图标面板中的 HealthDesk 托盘按钮，窗口恢复且页面内容完整（`after-tray-restore-clean.png`）。探查脚本调用 `window.close()` 后的白屏在干净重跑中不复现，属脚本影响。
+- 原生改时区触发已通过：Windows 从 China Standard Time 切到 Tokyo Standard Time 后，原定 14:45 的未尝试复查提醒按新本地墙钟重算，在 14:45:13 +09:00 出现 1 项；切回原时区后仍只有这一项，不重发（`timezone-after-fired.png`）。系统时区已恢复；夏令时实际切换未测。
+- 未取得通过证据：Windows 真实到期横幅。13:35:01 的 Shell 受理信号（`NotifyIconGeneratedAumid_4488084781741336953` 的 LastNotificationAddedTime、SHQueryUserNotificationState=5）存在，但 95 秒 270 帧截图未捕到横幅，Win+N 也无法显示，未证明用户可见，未能人工点击。待人工验证：真实横幅点击→解锁→定位、Windows 锁屏、休眠唤醒、无 WebView2 断网首装、真实设备样本。
+
 ## 2026-12-20 · P2 TCX 同批重复提示
 
 - TCX 确认前按原生的两条来源规则标出本批已选重复项，提示每组只保留一条；跳过重复项后恢复确认。不把仅时间重叠或不同设备的活动误判为重复，也不替用户自动跳过。原生整批校验不变。
 - Windows 前端 95 项、前端及原生调试构建通过。隔离 WebView2 的 TCX 用例实测同批两条重复被标出且不能确认，跳过其中一条后可入档；原有主来源切换、撤销、键盘和布局回归通过。未部署。
-- 2026-12-20 复核：逐条对照 p1/core/src/activity/tcx.rs 的两条去重键（hash+index、device+id+sport+laps），确认纯时间重叠不算同批重复；预览标出冲突组并禁止确认，其余项选「跳过」后恢复确认。复跑 p1/web npm test 95/95、npm run build 通过；根目录 cargo test --locked --offline --manifest-path p1/core/Cargo.toml 44+19 项通过、cargo build 通过；HEALTHDESK_SMOKE_MODE=tcx node p1/smoke.cjs p1/out/tcx-dup-preview/healthdesk.exe 通过。Windows 真机锁屏、休眠、时区、无 WebView2 首装和真实设备样本未验。
+- 2026-12-20 复核：逐条对照 p1/core/src/activity/tcx.rs 的两条去重键（hash+index、device+id+sport+laps），确认纯时间重叠不算同批重复；预览标出冲突组并禁止确认，其余项选「跳过」后恢复确认。复跑 p1/web npm test 95/95、npm run build 通过；根目录 cargo test --locked --offline --manifest-path p1/core/Cargo.toml 44+19 项通过、cargo build 通过；HEALTHDESK_SMOKE_MODE=tcx node p1/smoke.cjs p1/out/tcx-dup-preview/healthdesk.exe 通过。当时 Windows 真机锁屏、休眠、时区、无 WebView2 首装和真实设备样本未验；后补的改时区与托盘结果见上条。
 
 ## 2026-12-20 · P2 恢复中断与档案隔离复审
 
