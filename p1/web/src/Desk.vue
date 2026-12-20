@@ -326,6 +326,8 @@ function openActivity(id?:string){
  go('activity')
 }
 const HealthCalendar=defineAsyncComponent(()=>import('./HealthCalendar.vue'))
+const todayPanel=ref<InstanceType<typeof TodayAgenda>>()
+let todayOrigin:{date:string,mode:Mode,category:Category,source:Source}|undefined
 const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
 const labSelection=ref('')
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
@@ -400,7 +402,7 @@ function imported(rows:Entry[]){
  importing.value=false
  notify()
 }
-function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
+function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
@@ -510,12 +512,23 @@ const todayAgendaState=computed(()=>{
  if(!hasAlertCategory.value)return 'disabled'
  return agendaLoaded.value?'ready':'loading'
 })
+function backToOverview(){
+ const origin=page.value==='calendar'?todayOrigin:undefined
+ go('overview')
+ if(!origin)return
+ const {date,...filters}=origin
+ end.value=date
+ Object.assign(calendarFilters,filters)
+ void nextTick(()=>todayPanel.value?.focusCalendar())
+}
 function todayCalendar(){
+ const origin={date:end.value,...calendarFilters}
  const next=todayAgendaState.value==='ready'?todayRows.value[0]:undefined
  end.value=today()
  calendarFilters.mode='day';calendarFilters.category='all'
  calendarFilters.source=todayAgendaState.value==='ready'?'reminder':'all'
  go('calendar')
+ todayOrigin=origin
  calendarRestore.value=null
  if(next)calendarReminderFocus.value=next.key
 }
@@ -601,7 +614,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <h1>{{t(page)}}</h1>
  <div v-if="page!=='reports'&&page!=='visit'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'&&showMap"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button></div>
- <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" @click="go('overview')"><ArrowLeft/>{{t('back')}}</button>
+ <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
  <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+member.name" @click="emit('family')"><UsersRound/><span class="member-text">{{member.name}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
@@ -661,7 +674,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="spread"><h3>{{t(page==='overview'?'recent':'history')}}</h3>
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
  <div class="row" v-else><button class="outline" data-test="sheet-open" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
- <TodayAgenda v-if="page==='overview'" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
+ <TodayAgenda ref="todayPanel" v-if="page==='overview'" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  <button v-if="page==='overview'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&sleepDays" class="pending-review" @click="openSleep()"><span class="event-icon"><Moon/></span><span class="event-name">{{t('sleepWeek')}}</span><span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
  <button v-if="page==='overview'&&routineWeek.unplanned<7" data-test="routine-overview" class="pending-review" @click="openRoutine()"><span class="event-icon"><AlarmClock/></span><span class="event-name">{{t('rtWeek')}}</span><span class="count">{{routineWeek.valid?routineWeek.inside+' / '+routineWeek.valid:t('rtNoData')}}</span><ChevronRight/></button>

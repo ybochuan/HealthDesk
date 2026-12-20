@@ -3,18 +3,53 @@ export const sports=['walk','run','cycle','swim','strength','other'] as const
 export const levels=['unknown','light','moderate','vigorous'] as const
 export type Activity={kind:typeof sports[number],intensity:typeof levels[number],distance:string,steps:string,midnights:number[],start:Moment,end:Moment,note:string}
 export type ActivityChange={id:string,operation:string,expected:number,action:'create'|'correct'|'voidResult'|'reinstate',row:Activity|null,reason:string}
-export type ActivityEvent={edit:ActivityChange,at:string}
-export type ActivityRecord={id:string,row:Activity,voided:boolean,history:ActivityEvent[]}
+export type TcxSource={hash:string,file:string,index:number,device:string,id:string,sport:string,laps:import('./tcx.ts').Lap[]}
+export type ActivityEvent={edit:Omit<ActivityChange,'action'> & {action:ActivityChange['action']|'tcxImport'|'tcxAttach'|'tcxSelect'|'tcxUndo'},at:string,tcx?:TcxSource}
+export type ActivityRecord={id:string,row:Activity,voided:boolean,history:ActivityEvent[],primary?:ActivityEvent}
 export function activities(events:ActivityEvent[]){
  const records=new Map<string,ActivityRecord>()
+ const before=new Map<string,ActivityEvent|undefined>()
  for(const event of events){
   const {edit}=event
   const prior=records.get(edit.id)
-  const row=edit.row??prior?.row
+  if(edit.action==='tcxUndo'&&!edit.row){records.delete(edit.id);continue}
+  const key=edit.id+':'+edit.reason
+  if(event.tcx&&!before.has(key))before.set(key,prior?.primary)
+  let primary=prior?.primary
+  if(edit.action==='tcxUndo')primary=before.get(key)
+  else if(edit.action==='tcxSelect')primary=prior?.history.find(e=>e.edit.operation===edit.reason)
+  else if(edit.row&&edit.action!=='tcxAttach')primary=event
+  const row=primary?.edit.row
   if(!row)continue
-  records.set(edit.id,{id:edit.id,row,voided:edit.action==='voidResult',history:[...(prior?.history??[]),event]})
+  const history=prior?.history??[]
+  history.push(event)
+  records.set(edit.id,{id:edit.id,row,primary,voided:edit.action==='voidResult',history})
  }
  return [...records.values()].sort((a,b)=>b.row.end.date.localeCompare(a.row.end.date)||b.row.end.time.localeCompare(a.row.end.time))
+}
+
+export function sources(record:ActivityRecord){
+ const removed=new Set(record.history.filter(e=>e.edit.action==='tcxUndo').map(e=>e.edit.reason))
+ const manual=[...record.history].reverse().find(e=>e.edit.action==='create'||e.edit.action==='correct')
+ return record.history.filter(e=>e===manual||e.tcx&&!removed.has(e.edit.reason))
+}
+
+export function importBatches(events:ActivityEvent[]){
+ const batches=new Map<string,ActivityEvent[]>()
+ for(const event of events){
+  const batch=event.edit.reason
+  if(event.edit.action==='tcxUndo')batches.delete(batch)
+  if(!event.tcx)continue
+  if(!batches.has(batch))batches.set(batch,[])
+  batches.get(batch)!.push(event)
+ }
+ return [...batches].reverse().map(([batch,items])=>{
+  const targets=new Set(items.map(e=>e.edit.id))
+  const conflicts=events.slice(events.indexOf(items[0])).filter(({edit})=>targets.has(edit.id)&&
+   (['correct','voidResult','reinstate'].includes(edit.action)||
+   (['tcxAttach','tcxImport'].includes(edit.action)&&batch!==edit.reason&&batches.has(edit.reason))))
+  return {batch,items,conflicts}
+ })
 }
 
 const midnight=(date:string)=>Date.parse(date+'T00:00Z')

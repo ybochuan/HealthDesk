@@ -1,4 +1,6 @@
 use super::*;
+mod tcx;
+pub use tcx::TcxRequest;
 
 use std::collections::{HashMap, HashSet};
 pub const SQL: &str = "BEGIN IMMEDIATE; CREATE TABLE activity_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=6; COMMIT;";
@@ -82,10 +84,13 @@ pub struct ActivityChange {
 pub struct ActivityEvent {
     edit: ActivityChange,
     at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tcx: Option<tcx::Source>,
 }
 
 fn validate(events: &[ActivityEvent]) -> Result<()> {
     let mut rows = HashMap::new();
+    let mut histories: HashMap<&str, Vec<&ActivityEvent>> = HashMap::new();
     let mut operations = HashSet::new();
     for event in events {
         let edit = &event.edit;
@@ -107,8 +112,24 @@ fn validate(events: &[ActivityEvent]) -> Result<()> {
         if edit.expected != *version {
             return Err("revisionConflict");
         }
+        let history = histories.entry(&edit.id).or_default();
+        if edit.action.starts_with("tcx") {
+            tcx::check(history, event, *row)?;
+        } else if event.tcx.is_some() {
+            return Err("input");
+        }
+        if history
+            .iter()
+            .any(|e| e.edit.action == "tcxUndo" && e.edit.row.is_none())
+        {
+            return Err("revisionConflict");
+        }
+        history.push(event);
         match (edit.action.as_str(), *version, *active, &edit.row) {
-            ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
+            ("tcxAttach", 1.., true, Some(_)) => {}
+            ("tcxUndo", 1.., true, None) => *active = false,
+            ("tcxSelect" | "tcxUndo", 1.., true, Some(new)) => *row = Some(new),
+            ("create" | "tcxImport", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
                 new.range()?;
                 if *row == Some(new) {
                     return Err("input");
@@ -122,6 +143,7 @@ fn validate(events: &[ActivityEvent]) -> Result<()> {
         }
         *version += 1;
     }
+    tcx::unique(events)?;
     let mut intervals = rows
         .values()
         .filter(|(_, active, _)| *active)
@@ -173,6 +195,9 @@ impl Vault {
         token: &str,
         change: ActivityChange,
     ) -> Result<Vec<ActivityEvent>> {
+        if change.action.starts_with("tcx") {
+            return Err("input");
+        }
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -190,7 +215,7 @@ impl Vault {
                 r.get(0)
             })
             .storage()?;
-        events.push(ActivityEvent { edit: change, at });
+        events.push(ActivityEvent { edit: change, at, tcx: None });
         validate(&events)?;
         insert(&tx, events.last().ok_or("invalid")?)?;
         tx.commit().storage()?;

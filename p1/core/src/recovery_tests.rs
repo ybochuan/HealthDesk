@@ -1,0 +1,263 @@
+// Run the restore in another test process so that the OS, not Drop, closes
+// SQLCipher handles and releases locks at the simulated interruption.
+pub(super) fn interrupt_copy(phase: &str) {
+    if std::env::var("HD_TEST_COPY_PHASE").as_deref() == Ok(phase)
+        && std::thread::current().name() == Some("tests::restore_worker")
+    {
+        std::process::exit(86);
+    }
+}
+#[test]
+fn restore_worker() -> Result<()> {
+    let Some(root) = std::env::var_os("HD_TEST_COPY_ROOT") else {
+        return Ok(());
+    };
+    let mut account = Accounts::new(root.into())?;
+    let family = account.authenticate("Synthetic", PASS, false)?;
+    let backups = account.current()?.catalog()?.backups;
+    account.add_member(&family.token, "Recovered", "restore", &backups[0], BK)?;
+    panic!("expected interruption")
+}
+
+fn crash_restore(root: &Path, phase: &str) -> Result<()> {
+    let output = std::process::Command::new(std::env::current_exe().storage()?)
+        .args(["--exact", "tests::restore_worker", "--nocapture"])
+        .env("HD_TEST_COPY_ROOT", root)
+        .env("HD_TEST_COPY_PHASE", phase)
+        .output()
+        .storage()?;
+    assert_eq!(
+        output.status.code(),
+        Some(86),
+        "worker failed at {phase}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(())
+}
+
+fn contains_marker(root: &Path, marker: &str) -> bool {
+    let utf16 = marker
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect::<Vec<_>>();
+    fs::read_dir(root).unwrap().any(|e| {
+        let e = e.unwrap();
+        if e.file_type().unwrap().is_dir() {
+            return contains_marker(&e.path(), marker);
+        }
+        let bytes = fs::read(e.path()).unwrap();
+        bytes.windows(marker.len()).any(|w| w == marker.as_bytes())
+            || bytes.windows(utf16.len()).any(|w| w == utf16)
+    })
+}
+#[test]
+fn recovery_after_process_exit_at_three_boundaries() -> Result<()> {
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let family = a.authenticate("Synthetic", PASS, true)?;
+    let original = a.enter(&family.token, &family.members[0].id)?;
+    let entry = sample();
+    let vault = a.current()?;
+    vault.add(&original.token, entry.clone())?;
+    let mut alerts = vault.read_alerts(&original.token)?;
+    alerts.enabled = true;
+    vault.save_alerts(&original.token, alerts)?;
+    let archive = vault.backup(&original.token, BK)?;
+    let root = vault.root.clone();
+    let profile = vault.path(&original.profile, false)?;
+    let backup = vault.path(&archive, true)?;
+    a.logout();
+    let before = fs::read(&profile).storage()?;
+    let copy = fs::read(&backup).storage()?;
+    for phase in ["writing", "verified", "registered"] {
+        crash_restore(&dir.0, phase)?;
+        let stage = root.join(".staging");
+        let file = fs::read_dir(&stage)
+            .storage()?
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|s| s == "member"))
+            .unwrap();
+        assert!(file.is_file());
+        assert!(!contains_marker(&dir.0, &entry.note));
+        assert!(!contains_marker(&dir.0, PASS));
+        assert!(!contains_marker(&dir.0, BK));
+        assert!(a.authenticate("Synthetic", BK, false).is_err());
+        assert!(file.exists(), "wrong password must not trigger recovery");
+        let family = a.authenticate("Synthetic", PASS, false)?;
+        let expected = if phase == "registered" { 2 } else { 1 };
+        assert_eq!(family.members.len(), expected);
+        assert_eq!(a.current()?.catalog()?.profiles.len(), expected);
+        assert_eq!(fs::read_dir(&stage).storage()?.count(), 1); // writer.lock
+        assert_eq!(fs::read(&profile).storage()?, before);
+        assert_eq!(fs::read(&backup).storage()?, copy);
+        let s = a.enter(&family.token, &family.members[0].id)?;
+        assert_eq!(s.entries, vec![entry.clone()]);
+        assert!(a.current()?.read_alerts(&s.token)?.enabled);
+        let menu = a.leave(&s.token)?;
+        if expected == 2 {
+            let recovered = a.enter(&menu.token, &menu.members[1].id)?;
+            assert_ne!(s.profile, recovered.profile);
+            assert_eq!(s.entries, recovered.entries);
+            assert!(!a.current()?.read_alerts(&recovered.token)?.enabled);
+        }
+        a.logout();
+    }
+    Ok(())
+}
+
+#[test]
+fn publication_never_replaces_and_live_jobs_survive_reopen() -> Result<()> {
+    let dir = folder();
+    let vault = Vault::new(dir.0.clone())?;
+    let writer = staging::Writer::acquire(&vault)?;
+    let stage = writer.stage(&id()?, false)?;
+    fs::write(&stage.path, b"synthetic").storage()?;
+    let dest = vault.path(&id()?, false)?;
+    fs::write(&dest, b"existing").storage()?;
+    let _second = Vault::new(dir.0.clone())?;
+    assert!(stage.path.exists());
+    assert_eq!(stage.finish(&dest), Err("conflict"));
+    assert_eq!(fs::read(&dest).storage()?, b"existing");
+    let other = dir.0.join(".staging").join("unrelated.copy");
+    fs::write(&other, b"unrelated").storage()?;
+    let pending = writer.stage(&id()?, false)?;
+    fs::write(&pending.path, b"abandoned").storage()?;
+    let path = pending.path.clone();
+    std::mem::forget(pending);
+    drop(writer);
+    Vault::new(dir.0.clone())?;
+    assert!(!path.exists());
+    assert!(other.is_file());
+    Ok(())
+}
+
+#[test]
+fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
+    let destination = folder();
+    let mut account = Accounts::new(destination.0.clone())?;
+    let family = account.authenticate("New household", "Destination-only-pass", true)?;
+    let original = account.enter(&family.token, &family.members[0].id)?;
+    let mut local = sample();
+    local.note = "SECOND-PRIVATE".into();
+    account.current()?.add(&original.token, local.clone())?;
+    let menu = account.leave(&original.token)?;
+    let backup_dir = account.current()?.backups();
+    let source = folder();
+    let mut entry = sample();
+    entry.note = "FIRST-PRIVATE".into();
+    let mut old = Accounts::new(source.0.clone())?;
+    let first = old.authenticate("First household", PASS, true)?;
+    let profile = old.enter(&first.token, &first.members[0].id)?;
+    old.current()?.add(&profile.token, entry.clone())?;
+    let archive = old.current()?.backup(&profile.token, BK)?;
+    let file = old.current()?.path(&archive, true)?;
+    let portable = backup_dir.join(file.file_name().unwrap());
+    fs::copy(&file, &portable).storage()?;
+    drop(old);
+    drop(source); // no original account.db, profiles or stored credentials remain
+    let bytes = fs::read(&portable).storage()?;
+    assert!(account
+        .add_member(&menu.token, "Copy", "restore", &id()?, BK)
+        .is_err());
+    assert!(account
+        .add_member(&menu.token, "Copy", "restore", &archive, PASS)
+        .is_err());
+    fs::write(&portable, &bytes[..bytes.len() / 2]).storage()?;
+    assert!(account
+        .add_member(&menu.token, "Copy", "restore", &archive, BK)
+        .is_err());
+    fs::write(&portable, &bytes).storage()?;
+    let future = open(&portable, BK, false, false)?;
+    future.pragma_update(None, "user_version", 999).storage()?;
+    drop(future);
+    assert!(account
+        .add_member(&menu.token, "Copy", "restore", &archive, BK)
+        .is_err());
+    fs::write(&portable, &bytes).storage()?;
+    assert!(account
+        .add_member(&menu.token, "New household", "restore", &archive, BK)
+        .is_err());
+    assert_eq!(account.current()?.catalog()?.profiles.len(), 1);
+    let family = account.add_member(&menu.token, "Copy", "restore", &archive, BK)?;
+    assert_eq!(family.members.len(), 2);
+    let copy = account.enter(&family.token, &family.members[1].id)?;
+    assert_eq!(copy.entries, vec![entry.clone()]);
+    let data = ExportData {
+        format: "json".into(),
+        headers: vec!["Note".into()],
+        rows: vec![vec![entry.note.clone()]],
+        scope: "synthetic".into(),
+    };
+    let vault = account.current()?;
+    let temp: i64 = vault
+        .db(&copy.token)?
+        .query_row("PRAGMA temp_store", [], |r| r.get(0))
+        .storage()?;
+    assert_eq!(temp, 2);
+    let stamp = vault.export_snapshot(&copy.token)?.stamp;
+    let permit = vault.prepare_export(&copy.token, &stamp, &data)?;
+    let menu = account.leave(&copy.token)?;
+    let self_session = account.enter(&menu.token, &menu.members[0].id)?;
+    assert_eq!(self_session.entries, vec![local.clone()]);
+    let vault = account.current()?;
+    assert_eq!(
+        vault.commit_export(&copy.token, &permit, &data),
+        Err("locked")
+    );
+    assert_eq!(
+        vault.commit_export(&self_session.token, &permit, &data),
+        Err("exportChanged")
+    );
+    assert!(!vault.root.join("exports").exists());
+    assert!(!contains_marker(&destination.0, &entry.note));
+    assert!(!contains_marker(&destination.0, &local.note));
+    let menu = account.leave(&self_session.token)?;
+    let copy = account.enter(&menu.token, &menu.members[1].id)?;
+    let vault = account.current()?;
+    let stamp = vault.export_snapshot(&copy.token)?.stamp;
+    let permit = vault.prepare_export(&copy.token, &stamp, &data)?;
+    let file = vault.commit_export(&copy.token, &permit, &data)?;
+    let export = vault.export_folder(&copy.token)?.join(file);
+    let output = fs::read_to_string(export).storage()?;
+    assert!(output.contains(&entry.note) && !output.contains(&local.note));
+    assert!(!vault.root.join("exports").join(original.profile).exists());
+    assert_eq!(fs::read(&portable).storage()?, bytes);
+    Ok(())
+}
+
+#[test]
+fn damaged_pending_member_cannot_block_original_or_publish() -> Result<()> {
+    let dir = folder();
+    let mut account = Accounts::new(dir.0.clone())?;
+    let family = account.authenticate("Synthetic", PASS, true)?;
+    let original = account.enter(&family.token, &family.members[0].id)?;
+    let row = sample();
+    let vault = account.current()?;
+    vault.add(&original.token, row.clone())?;
+    vault.backup(&original.token, BK)?;
+    let root = vault.root.clone();
+    account.logout();
+    crash_restore(&dir.0, "registered")?;
+    let path = fs::read_dir(root.join(".staging"))
+        .storage()?
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|s| s == "member"))
+        .unwrap();
+    let bytes = fs::read(&path).storage()?;
+    fs::write(&path, &bytes[..bytes.len() / 2]).storage()?;
+    let menu = account.authenticate("Synthetic", PASS, false)?;
+    assert_eq!(menu.members.len(), 1);
+    assert_eq!(
+        account.enter(&menu.token, &original.profile)?.entries,
+        vec![row]
+    );
+    assert!(path.exists());
+    account.logout();
+    fs::write(&path, bytes).storage()?;
+    let menu = account.authenticate("Synthetic", PASS, false)?;
+    assert_eq!(menu.members.len(), 2);
+    assert!(!path.exists());
+    Ok(())
+}

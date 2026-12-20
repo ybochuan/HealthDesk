@@ -23,7 +23,7 @@ export function facts(s:Session,t:(k:string)=>string,from='0001-01-01',to='9999-
   if(r.voided)continue
   const {row}=r
   const context=[row.start.date+' '+row.start.time+' → '+row.end.date+' '+row.end.time,t('level_'+row.intensity),row.distance&&row.distance+' km',row.steps&&row.steps+' '+t('sportSteps')].filter(Boolean).join(' · ')
-  rows.push({id:r.id+'@'+r.history.length,category:'activity',date:row.start.date,time:row.start.time,metric:t('sport_'+row.kind),value:String(duration(row)),unit:t('sleepMinutes'),context,source:t('manual'),note:row.note,links:[],zone:row.start.zone})
+  rows.push({id:r.id+'@'+r.history.length,category:'activity',date:row.start.date,time:row.start.time,metric:t('sport_'+row.kind),value:String(duration(row)),unit:t('sleepMinutes'),context,source:r.primary?.tcx?'TCX':t('manual'),note:row.note,links:[],zone:row.start.zone})
  }
  for(const c of cases(s.episodes??[])){
   const {start,end,name,source,note}=c.row
@@ -47,7 +47,7 @@ export function facts(s:Session,t:(k:string)=>string,from='0001-01-01',to='9999-
  for(const r of sleeping(s.sleeps??[])){
   if(r.voided)continue
   const row=r.row
-  rows.push({id:r.id,category:'sleep',date:row.end.date,time:row.end.time,metric:t(row.kind==='night'?'sleepNight':'sleepNap'),value:String(duration(row)),unit:t('sleepMinutes'),context:row.start.date+' '+row.start.time+' → '+row.end.date+' '+row.end.time,source:t('manual'),note:row.note,links:[],zone:row.end.zone})
+  rows.push({id:r.id,category:'sleep',date:row.end.date,time:row.end.time,metric:t(row.kind==='night'?'sleepNight':'sleepNap'),value:String(duration(row)),unit:t('sleepMinutes'),context:row.start.date+' '+row.start.time+' → '+row.end.date+' '+row.end.time,source:r.primary?.source?'CSV':t('manual'),note:row.note,links:[],zone:row.end.zone})
  }
  for(const p of plans(s.follows,new Set(rows.map(r=>r.id)))){
   const state={open:'followOpen',finish:'followDone',dismiss:'followIgnored',review:'followReview'}[p.state]

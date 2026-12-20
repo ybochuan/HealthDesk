@@ -1,0 +1,114 @@
+import {minute} from './sleep.ts'
+import type {ActivityRecord} from './activity.ts'
+
+export type Lap = {start:string,seconds:string,metres:string,steps:string}
+const day=86400000
+function instant(value:string){
+ const match=/^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value)
+ const ms=Date.parse(value)
+ if(!match||!Number.isFinite(ms)||new Date(match[1]).toISOString().slice(0,10)!==match[1])throw Error('tcxTime')
+ const zone=match[3]
+ const offset=zone==='Z'?0:(zone[0]==='-'?-1:1)*(Number(zone.slice(1,3))*60+Number(zone.slice(4)))
+ if(Math.abs(offset)>840||zone==='-00:00')throw Error('tcxTime')
+ return {ms,zone,offset}
+}
+function nanos(raw:string){
+ if(!/^\d{1,10}(?:\.\d{1,9})?$/.test(raw))throw Error('tcxInvalid')
+ const [whole,fraction='']=raw.split('.')
+ return BigInt(whole+fraction.padEnd(9,'0'))
+}
+export function summarize(laps:Lap[]){
+ if(!laps.length||laps.length>500)throw Error('tcxInvalid')
+ const {ms:start,zone,offset}=instant(laps[0].start)
+ let end=start,active=0,metres=0n,steps=0
+ for(const lap of laps){
+  const time=instant(lap.start)
+  const length=Number((nanos(lap.seconds)+500000n)/1000000n)
+  if(time.offset!==offset||time.ms<end||length<=0)throw Error('tcxTime')
+  end=time.ms+length
+  if(end-start>7*day)throw Error('tcxTime')
+  active+=length
+  if(lap.metres!=='')metres+=nanos(lap.metres)
+  if(lap.steps!==''){
+   if(!/^\d{1,9}$/.test(lap.steps))throw Error('tcxInvalid')
+   steps+=Number(lap.steps)
+  }
+ }
+ const local=(ms:number)=>new Date(ms+offset*60000).toISOString()
+ const parts:{date:string,seconds:number}[]=[]
+ for(let cursor=start;cursor<end;){
+  const date=local(cursor).slice(0,10)
+  const cut=Math.min(end,Date.parse(date+'T00:00Z')+day-offset*60000)
+  parts.push({date,seconds:(cut-cursor)/1000})
+  cursor=cut
+ }
+ return {start,end,finish:local(end).replace(/(\.000)?Z$/,zone),parts,seconds:active/1000,
+  metres:laps.every(l=>l.metres!=='')?Number(metres)/1e9:null,
+  roundedMetres:laps.every(l=>l.metres!=='')?Number((metres+500000000n)/1000000000n):null,
+  steps:laps.every(l=>l.steps!=='')?steps:null}
+}
+
+function children(parent:Element,name:string){
+ return Array.from(parent.children).filter(e=>e.localName===name&&e.namespaceURI===parent.namespaceURI)
+}
+function single(parent:Element,name:string){
+ const nodes=children(parent,name)
+ if(nodes.length>1)throw Error('tcxInvalid')
+ return nodes[0] as Element|undefined
+}
+function field(parent:Element,name:string){
+ const el=single(parent,name)
+ if(!el)return ''
+ const value=el.textContent?.trim()
+ if(el.childElementCount||!value||value.length>200)throw Error('tcxInvalid')
+ return value
+}
+function extract(activity:Element){
+ const sport=activity.getAttribute('Sport')
+ if(!sport||!['Running','Biking','Other'].includes(sport))throw Error('tcxInvalid')
+ const creator=single(activity,'Creator')
+ const device=creator?field(creator,'Name'):''
+ const id=field(activity,'Id')
+ const laps=children(activity,'Lap').map(lap=>({
+  start:lap.getAttribute('StartTime')?.trim()??'',seconds:field(lap,'TotalTimeSeconds'),
+  metres:field(lap,'DistanceMeters'),steps:field(lap,'Steps')
+ }))
+ return {sport,device,id,laps,...summarize(laps)}
+}
+export type Candidate=ReturnType<typeof extract>
+export type Preview={index:number,row?:Candidate,error?:string}
+export function parseTcx(bytes:ArrayBuffer):Preview[]{
+ const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+ if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error('tcxInvalid')
+ const doc=new DOMParser().parseFromString(xml,'application/xml')
+ const root=doc.documentElement
+ if(doc.querySelector('parsererror')||root.localName!=='TrainingCenterDatabase'||
+    (root.namespaceURI&&root.namespaceURI!=='http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2'))throw Error('tcxInvalid')
+ const group=single(root,'Activities')
+ const entries=group?children(group,'Activity'):[]
+ if(!entries.length||entries.length>100)throw Error('tcxInvalid')
+ return entries.map((entry,i)=>{
+  try{return {index:i+1,row:extract(entry)}}
+  catch(e){return {index:i+1,error:e instanceof Error&&e.message==='tcxTime'?'tcxTime':'tcxInvalid'}}
+ })
+}
+
+type Span={start:number,end:number}
+const overlaps=(a:Span,b:Span)=>a.start<b.end&&b.start<a.end
+export function compare(a:Candidate,b:Candidate){
+ if(a.id&&a.id===b.id&&a.device&&a.device===b.device){
+  return a.sport===b.sport&&JSON.stringify(a.laps)===JSON.stringify(b.laps)?'tcxRepeat':'tcxRevision'
+ }
+ return overlaps(a,b)?'tcxOverlap':null
+}
+export function matchingRecords(candidate:Candidate,records:ActivityRecord[]){
+ return records.filter(({row,voided})=>!voided&&overlaps(candidate,{start:minute(row.start)*60000,end:minute(row.end)*60000}))
+}
+
+export function statisticalSpan(row:Candidate){
+ const start=Math.floor(row.start/60000)
+ const minutes=Math.max(1,Math.round((row.end-row.start)/60000))
+ const offset=instant(row.laps[0].start).offset
+ const local=(minute:number)=>new Date((minute+offset)*60000).toISOString().slice(0,16).replace('T',' ')
+ return {start,end:start+minutes,from:local(start),to:local(start+minutes),minutes}
+}

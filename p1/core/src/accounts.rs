@@ -46,21 +46,30 @@ fn create_member(
     let member = id()?;
     let key = format!("{}{}", id()?, id()?);
     let path = vault.path(&member, false)?;
-    if let Some(src) = source {
-        copy_verified(src, &path, &key)?;
-        let restored = open(&path, &key, false, false)?;
-        alerts::disable_after_restore(&restored)?;
-    } else {
-        open(&path, &key, true, false)?;
+    let writer = staging::Writer::acquire(vault)?;
+    let mut stage = writer.stage(&member, true)?;
+    if path.try_exists().storage()? {
+        return Err("conflict");
     }
-    let result = db.execute(
+    if let Some(src) = source {
+        copy_verified(src, &stage.path, &key, true)?;
+    } else {
+        open(&stage.path, &key, true, false)?;
+    }
+    stage.sync()?;
+    #[cfg(test)]
+    if source.is_some() { crate::tests::interrupt_copy("verified"); }
+    db.execute(
         "INSERT INTO members(id,name,role,secret) VALUES(?,?,?,?)",
         params![member, name, role, key],
-    );
-    if result.is_err() {
-        let _ = fs::remove_file(&path);
-        return Err("memberExists");
-    }
+    ).map_err(|e| match e {
+        rusqlite::Error::SqliteFailure(code, _) if code.code == rusqlite::ErrorCode::ConstraintViolation => "memberExists",
+        _ => "storage",
+    })?;
+    stage.registered();
+    #[cfg(test)]
+    if source.is_some() { crate::tests::interrupt_copy("registered"); }
+    stage.finish(&path)?;
     Ok(())
 }
 impl Accounts {
@@ -202,11 +211,15 @@ impl Accounts {
     fn family(&mut self) -> Result<Family> {
         let legacy = self.legacy.catalog()?;
         let s = self.signed()?;
+        // An interrupted publication must not prevent access to unrelated members.
+        if let Ok(writer) = staging::Writer::acquire(&s.vault) {
+            writer.recover(&s.vault, Some(&s.db))?;
+        }
         let token = id()?;
         let mut q =
             s.db.prepare("SELECT id,name,role FROM members ORDER BY rowid")
                 .storage()?;
-        let members = q
+        let mut members = q
             .query_map([], |r| {
                 Ok(Member {
                     id: r.get(0)?,
@@ -217,7 +230,9 @@ impl Accounts {
             .storage()?
             .collect::<rusqlite::Result<Vec<_>>>()
             .storage()?;
-        let backups = s.vault.catalog()?.backups;
+        let catalog = s.vault.catalog()?;
+        members.retain(|member| catalog.profiles.contains(&member.id));
+        let backups = catalog.backups;
         s.menu = Some(token.clone());
         Ok(Family {
             token,

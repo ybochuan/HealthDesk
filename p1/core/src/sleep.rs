@@ -1,5 +1,7 @@
 use super::*;
+mod sources;
 use chrono::NaiveDateTime;
+pub use sources::SleepRequest;
 use std::collections::{HashMap, HashSet};
 pub const SQL: &str = "BEGIN IMMEDIATE; CREATE TABLE sleep_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=5; COMMIT;";
 
@@ -70,10 +72,13 @@ pub struct SleepChange {
 pub struct SleepEvent {
     edit: SleepChange,
     at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source: Option<sources::Source>,
 }
 
 fn validate(events: &[SleepEvent]) -> Result<()> {
     let mut rows = HashMap::new();
+    let mut histories: HashMap<&str, Vec<&SleepEvent>> = HashMap::new();
     let mut operations = HashSet::new();
     for event in events {
         let edit = &event.edit;
@@ -95,8 +100,24 @@ fn validate(events: &[SleepEvent]) -> Result<()> {
         if edit.expected != *version {
             return Err("revisionConflict");
         }
+        let history = histories.entry(&edit.id).or_default();
+        if edit.action.starts_with("sleep") {
+            sources::check(history, event, *row)?;
+        } else if event.source.is_some() {
+            return Err("input");
+        }
+        if history
+            .last()
+            .is_some_and(|e| e.edit.action == "sleepUndo" && e.edit.row.is_none())
+        {
+            return Err("revisionConflict");
+        }
+        history.push(event);
         match (edit.action.as_str(), *version, *active, &edit.row) {
-            ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
+            ("sleepLink", 1.., true, Some(_)) => {}
+            ("sleepUndo", 1.., true, None) => *active = false,
+            ("sleepSelect" | "sleepUndo", 1.., true, Some(new)) => *row = Some(new),
+            ("create" | "sleepImport", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
                 new.range()?;
                 if *row == Some(new) {
                     return Err("input");
@@ -110,6 +131,7 @@ fn validate(events: &[SleepEvent]) -> Result<()> {
         }
         *version += 1;
     }
+    sources::unique(events)?;
     let mut intervals = rows
         .values()
         .filter(|(_, active, _)| *active)
@@ -157,6 +179,9 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<SleepEvent
 
 impl Vault {
     pub fn save_sleep(&mut self, token: &str, change: SleepChange) -> Result<Vec<SleepEvent>> {
+        if change.action.starts_with("sleep") {
+            return Err("input");
+        }
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -174,7 +199,11 @@ impl Vault {
                 r.get(0)
             })
             .storage()?;
-        events.push(SleepEvent { edit: change, at });
+        events.push(SleepEvent {
+            edit: change,
+            at,
+            source: None,
+        });
         validate(&events)?;
         insert(&tx, events.last().ok_or("invalid")?)?;
         tx.commit().storage()?;
@@ -186,8 +215,9 @@ pub(super) fn has_night(db: &Connection, id: &str, date: &str) -> Result<bool> {
     let mut row = None;
     let mut active = false;
     for event in list(db, None)? {
-        if event.edit.id == id {
-            active = event.edit.action != "voidResult";
+        if event.edit.id == id && event.edit.action != "sleepLink" {
+            active = event.edit.action != "voidResult"
+                && !(event.edit.action == "sleepUndo" && event.edit.row.is_none());
             if event.edit.row.is_some() {
                 row = event.edit.row;
             }

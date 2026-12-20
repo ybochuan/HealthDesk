@@ -1,0 +1,5 @@
+device,algorithm,id,kind,start,end,start_zone,end_zone
+Watch A,v1,s-1,night,2026-03-07T23:00:00-05:00,2026-03-08T07:00:00-04:00,America/New_York,America/New_York
+Watch A,v2,s-1,night,2026-03-07T23:20:00-05:00,2026-03-08T06:50:00-04:00,America/New_York,America/New_York
+Band B,2026.1,s-2,night,2026-03-07T23:10:00-05:00,2026-03-08T07:10:00-04:00,America/New_York,America/New_York
+Band B,2026.1,s-3,nap,2026-03-08T13:00:00-04:00,2026-03-08T13:30:00-04:00,America/New_York,America/New_York

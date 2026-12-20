@@ -11,7 +11,7 @@ import {deadline,type AgendaRow} from './agenda.ts'
 
 export type Mode='month'|'week'|'day'
 export type Category='all'|Kind|'labs'|'plans'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medication'|'reaction'
-export type Source='all'|'manual'|'CSV'|'XLSX'|'PDF'|'plan'|'reminder'
+export type Source='all'|'manual'|'CSV'|'XLSX'|'TCX'|'PDF'|'plan'|'reminder'
 export type CalendarData={scheduled?:AgendaRow[],entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
 export type Item={key:string,source:Source,date:string}&(
  {type:'daily',entry:Entry}|
@@ -72,7 +72,7 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
   add({key,type:'lab',date:row.date,row,source:'PDF',id:r.id,index:i,name:r.name},'labs')
  }
  for(const record of activities(data.activities??[])){
-  if(!record.voided)for(const part of parts(record.row))add({type:'activity',record,...part,key:record.id,source:'manual'},'activity')
+  if(!record.voided)for(const part of parts(record.row))add({type:'activity',record,...part,key:record.id,source:record.primary?.tcx?'TCX':'manual'},'activity')
  }
  for(const record of medications(data.medications??[])){
   if(!record.voided)add({type:record.row.kind,record,date:record.row.date,key:record.id,source:'manual'},record.row.kind)
@@ -96,7 +96,7 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
   }
  }
  for(const record of sleeping(data.sleeps??[])){
-  if(!record.voided)add({type:'sleep',record,date:record.row.end.date,key:record.id,source:'manual'},'sleep')
+  if(!record.voided)add({type:'sleep',record,date:record.row.end.date,key:record.id,source:record.primary?.source?'CSV':'manual'},'sleep')
  }
  // Joined follow-ups keep their plan identity even under the reminder filter.
  const followTimes=new Map<string,AgendaRow>()

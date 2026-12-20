@@ -11,7 +11,7 @@ const props=defineProps<CalendarData&{scheduleError?:boolean,date:string,restore
 const emit=defineEmits<{locate:[row:AgendaRow],retryAgenda:[],select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
 const {t,locale}=useI18n()
 const modes={month:'calMonth',week:'calWeek',day:'calDay'} as const
-const sources:Source[]=['all','manual','CSV','XLSX','PDF','plan','reminder']
+const sources:Source[]=['all','manual','CSV','XLSX','TCX','PDF','plan','reminder']
 const categories:Category[]=['all',...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction']
 const sourceName=(s:Source)=>s==='reminder'?t('calReminderSource'):s==='plan'?t('followTitle'):s==='manual'||s==='all'?t(s):s
 const categoryName=(s:Category)=>t(s==='labs'?'visitLabs':s==='plans'?'followTitle':s==='medication'?'calMedication':s)
@@ -128,12 +128,12 @@ function state(item:Extract<Item,{type:'plan'}>){
  <span v-if="item.type==='reminder'"><small><time>{{clock(item.reminder)}}</time> · {{t('calExpected')}}<template v-if="item.reminder.until"> · {{t('deferredAlerts')}}</template></small><b>{{t(reminderTitles[item.reminder.kind])}}</b>{{item.reminder.label}}<template v-if="item.reminder.kind==='bed'&&item.reminder.source!==d">{{t('wakeDate')}} · {{full(item.reminder.source)}}</template></span>
  <span v-else-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>
  <span v-else-if="item.type==='lab'"><small>{{t('calSample')}} · {{item.name}}</small><b>{{item.row.metric}} {{item.row.context}}</b>{{item.row.value}} {{item.row.unit}}</span>
- <span v-else-if="item.type==='sleep'"><small>{{t('sleep')}} · {{t('manual')}}</small><b>{{t(item.record.row.kind==='night'?'sleepNight':'sleepNap')}}</b>{{duration(item.record.row)}} {{t('sleepMinutes')}}</span>
+ <span v-else-if="item.type==='sleep'"><small>{{t('sleep')}} · {{sourceName(item.source)}}</small><b>{{t(item.record.row.kind==='night'?'sleepNight':'sleepNap')}}</b>{{duration(item.record.row)}} {{t('sleepMinutes')}}</span>
  <span v-else-if="item.type==='medication'||item.type==='reaction'"><small>{{t(item.type)}} · {{item.record.row.time}}</small><b>{{item.record.row.name}}</b>{{item.record.row.dose}}</span>
  <span v-else-if="item.type==='encounter'"><small>{{t('encounter')}}</small><b>{{item.record.row.hospital}}</b>{{item.record.row.department}} · {{item.record.row.reason}}</span>
  <span v-else-if="item.type==='episode'"><small>{{t('episode')}} · {{t(status(item.course.row,d))}}</small><b>{{item.course.row.name}}</b><span v-for="p in item.course.points.filter(p=>!p.voided&&p.row.date===d)" :key="p.id">{{p.row.time}} {{p.row.name}} · {{t('ep_'+p.row.level)}} </span></span>
  <span v-else-if="item.type==='routine'"><small>{{t('routine')}} · {{t(item.day.group)}}</small><b>{{item.day.target?.bed}} → {{item.day.target?.wake}}</b>{{t(item.date>current?'rtUpcoming':item.day.status)}}</span>
- <span v-else-if="item.type==='activity'"><small>{{t('activity')}} · {{t('manual')}}</small><b>{{t('sport_'+item.record.row.kind)}}</b>{{item.minutes}} {{t('sleepMinutes')}}</span>
+ <span v-else-if="item.type==='activity'"><small>{{t('activity')}} · {{sourceName(item.source)}}</small><b>{{t('sport_'+item.record.row.kind)}}</b>{{item.minutes}} {{t('sleepMinutes')}}</span>
  <span v-else-if="item.type==='plan'"><small>{{t('followDate')}} · {{state(item)}}</small><b>{{item.plan.reason}}</b><small v-if="item.reminder"><time>{{clock(item.reminder)}}</time> · {{t('calExpected')}}<template v-if="item.reminder.until"> · {{t('deferredAlerts')}}</template></small></span>
  <ChevronRight :size="16"/>
  </button>

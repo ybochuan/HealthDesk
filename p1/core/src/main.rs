@@ -253,12 +253,27 @@ fn export_folder(state: State<'_>, token: String) -> Result<()> {
     Ok(())
 }
 #[tauri::command]
+async fn change_sleep_sources(
+    state: State<'_>,
+    token: String,
+    expected: usize,
+    request: healthdesk::SleepRequest,
+) -> Result<Vec<SleepEvent>> {
+    vault(&state)?.current()?.change_sleep_sources(&token, expected, request)
+}
+#[tauri::command]
 async fn save_sleep(
     state: State<'_>,
     token: String,
     change: SleepChange,
 ) -> Result<Vec<SleepEvent>> {
     vault(&state)?.current()?.save_sleep(&token, change)
+}
+#[tauri::command]
+async fn change_tcx(
+    state: State<'_>, token: String, expected: usize, request: healthdesk::TcxRequest,
+) -> Result<Vec<ActivityEvent>> {
+    vault(&state)?.current()?.change_tcx(&token, expected, request)
 }
 #[tauri::command]
 async fn save_activity(
@@ -490,7 +505,9 @@ fn main() {
             follow_up,
             edit_daily,
             save_sleep,
+            change_sleep_sources,
             save_activity,
+            change_tcx,
             save_routine,
             save_episode,
             save_encounter,

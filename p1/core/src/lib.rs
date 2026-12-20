@@ -1,6 +1,7 @@
 //! P1 local, per-profile storage. Only opaque IDs cross the IPC boundary.
 use chrono::NaiveDate;
 mod accounts;
+mod staging;
 mod alerts;
 pub use alerts::{Alerts,ReminderOccurrence,in_delivery_window};
 mod daily;
@@ -19,7 +20,7 @@ mod reports;
 mod routine;
 mod sleep;
 pub use accounts::{Accounts, Family};
-pub use activity::{ActivityChange, ActivityEvent};
+pub use activity::{ActivityChange, ActivityEvent, TcxRequest};
 pub use encounter::{EncounterChange, EncounterEvent};
 pub use episode::{EpisodeChange, EpisodeEvent};
 pub use medication::{MedicationChange, MedicationEvent};
@@ -27,7 +28,7 @@ pub use reports::{Change, Decision, LabRow, Report};
 pub use routine::{RoutineChange, RoutineEvent};
 use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
-pub use sleep::{SleepChange, SleepEvent};
+pub use sleep::{SleepChange, SleepEvent, SleepRequest};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -279,80 +280,82 @@ fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
     }
     tx.commit().storage()
 }
-fn copy_verified(source: &Connection, dest: &Path, pass: &str) -> Result<()> {
+fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> Result<()> {
     let snapshot = source.unchecked_transaction().storage()?;
     verify(source)?;
     let entries = read(source)?;
-    let tmp = dest.with_extension(format!("{}.tmp", id()?));
-    let result = (|| {
-        // Rebuild a known schema. Never copy triggers or views from a supplied database.
-        let mut out = open(&tmp, pass, true, false)?;
-        let tx = out.transaction().storage()?;
-        for e in entries.iter().rev() {
-            let created: String = source
-                .query_row("SELECT created FROM audit WHERE entry_id=?", [&e.id], |r| {
-                    r.get(0)
-                })
-                .storage()?;
-            tx.execute(
-                "INSERT INTO measurements(id,payload) VALUES(?,?)",
-                params![e.id, serde_json::to_string(e).storage()?],
-            )
+    // Rebuild a known schema. Never copy triggers or views from a supplied database.
+    let mut out = open(tmp, pass, true, false)?;
+    let tx = out.transaction().storage()?;
+    for e in entries.iter().rev() {
+        let created: String = source
+            .query_row("SELECT created FROM audit WHERE entry_id=?", [&e.id], |r| {
+                r.get(0)
+            })
             .storage()?;
-            tx.execute(
-                "INSERT INTO audit(entry_id,action,created) VALUES(?,'create',?)",
-                params![e.id, created],
-            )
-            .storage()?;
-        }
-        let reports = reports::list(source, Some(&tx))?;
-        let changes = daily::list(source, &entries, Some(&tx))?;
-        let follows = follow::list(source, Some(&tx))?;
-        let sleeps = sleep::list(source, Some(&tx))?;
-        let activities = activity::list(source, Some(&tx))?;
-        let routines = routine::list(source, Some(&tx))?;
-        let episodes = episode::list(source, Some(&tx))?;
-        let encounters = encounter::list(source, Some(&tx))?;
-        let alerts = alerts::load(source,Some(&tx))?;
-        let medications = medication::list(source, Some(&tx))?;
-        tx.commit().storage()?;
-        drop(out);
-        let check = open(&tmp, pass, false, true)?;
-        verify(&check)?;
-        if read(&check)? != entries
-            || sleep::list(&check, None)? != sleeps
-            || activity::list(&check, None)? != activities
-            || routine::list(&check, None)? != routines
-            || episode::list(&check, None)? != episodes
-            || encounter::list(&check, None)? != encounters
-            || alerts::load(&check,None)? != alerts
-            || medication::list(&check, None)? != medications
-            || follow::list(&check, None)? != follows
-            || reports::list(&check, None)? != reports
-            || daily::list(&check, &entries, None)? != changes
-        {
-            return Err("invalid");
-        }
-        for report in reports {
-            reports::check_copy(source, &check, &report.id)?;
-        }
-        snapshot.commit().storage()?;
-        drop(check);
-        if dest.exists() {
-            return Err("conflict");
-        }
-        fs::rename(&tmp, dest).storage()
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(tmp);
+        tx.execute(
+            "INSERT INTO measurements(id,payload) VALUES(?,?)",
+            params![e.id, serde_json::to_string(e).storage()?],
+        )
+        .storage()?;
+        tx.execute(
+            "INSERT INTO audit(entry_id,action,created) VALUES(?,'create',?)",
+            params![e.id, created],
+        )
+        .storage()?;
     }
-    result
+    let reports = reports::list(source, Some(&tx))?;
+    let changes = daily::list(source, &entries, Some(&tx))?;
+    let follows = follow::list(source, Some(&tx))?;
+    let sleeps = sleep::list(source, Some(&tx))?;
+    let activities = activity::list(source, Some(&tx))?;
+    let routines = routine::list(source, Some(&tx))?;
+    let episodes = episode::list(source, Some(&tx))?;
+    let encounters = encounter::list(source, Some(&tx))?;
+    let mut alerts = alerts::load(source, Some(&tx))?;
+    if restore {
+        alerts::disable_after_restore(&tx)?;
+        alerts.enabled = false;
+    }
+    #[cfg(test)]
+    tests::interrupt_copy("writing");
+    let medications = medication::list(source, Some(&tx))?;
+    tx.commit().storage()?;
+    drop(out);
+    let check = open(tmp, pass, false, true)?;
+    verify(&check)?;
+    if read(&check)? != entries
+        || sleep::list(&check, None)? != sleeps
+        || activity::list(&check, None)? != activities
+        || routine::list(&check, None)? != routines
+        || episode::list(&check, None)? != episodes
+        || encounter::list(&check, None)? != encounters
+        || alerts::load(&check, None)? != alerts
+        || medication::list(&check, None)? != medications
+        || follow::list(&check, None)? != follows
+        || reports::list(&check, None)? != reports
+        || daily::list(&check, &entries, None)? != changes
+    {
+        return Err("invalid");
+    }
+    for report in reports {
+        reports::check_copy(source, &check, &report.id)?;
+    }
+    snapshot.commit().storage()?;
+    drop(check);
+    Ok(())
 }
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
         fs::create_dir_all(root.join("profiles")).storage()?;
         fs::create_dir_all(root.join("backups")).storage()?;
-        Ok(Self { root, active: None })
+        let vault = Self { root, active: None };
+        if vault.root.join(".staging").is_dir() {
+            if let Ok(writer) = staging::Writer::acquire(&vault) {
+                writer.recover(&vault, None)?;
+            }
+        }
+        Ok(vault)
     }
     pub fn backups(&self) -> PathBuf {
         self.root.join("backups")
@@ -521,7 +524,12 @@ impl Vault {
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
         let name = id()?;
         let path = self.path(&name, true)?;
-        copy_verified(self.db(token)?, &path, pass)?;
+        self.touch(token)?;
+        let writer = staging::Writer::acquire(self)?;
+        let stage = writer.stage(&name, false)?;
+        copy_verified(self.db(token)?, &stage.path, pass, false)?;
+        stage.sync()?;
+        stage.finish(&path)?;
         Ok(name)
     }
     pub fn restore(&mut self, name: &str, pass: &str, new_pass: &str) -> Result<String> {
@@ -531,9 +539,13 @@ impl Vault {
         let source = open(&self.path(name, true)?, pass, false, true)?;
         let target = id()?;
         let path = self.path(&target, false)?;
-        copy_verified(&source, &path, new_pass)?;
-        let restored = open(&path, new_pass, false, false)?;
-        alerts::disable_after_restore(&restored)?;
+        let writer = staging::Writer::acquire(self)?;
+        let stage = writer.stage(&target, false)?;
+        copy_verified(&source, &stage.path, new_pass, true)?;
+        stage.sync()?;
+        #[cfg(test)]
+        tests::interrupt_copy("verified");
+        stage.finish(&path)?;
         Ok(target)
     }
 }

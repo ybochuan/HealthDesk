@@ -1,18 +1,51 @@
 export type Moment={date:string,time:string,offset:number,zone:string}
 export type Sleep={kind:'night'|'nap',start:Moment,end:Moment,note:string}
 export type SleepChange={id:string,operation:string,expected:number,action:'create'|'correct'|'voidResult'|'reinstate',row:Sleep|null,reason:string}
-export type SleepEvent={edit:SleepChange,at:string}
-export type SleepRecord={id:string,row:Sleep,voided:boolean,history:SleepEvent[]}
+export type SleepSource={file:string,index:number,device:string,algorithm:string,id:string,kind:Sleep['kind'],start:string,end:string,start_zone:string,end_zone:string}
+export type SleepEvent={edit:Omit<SleepChange,'action'>&{action:SleepChange['action']|'sleepImport'|'sleepLink'|'sleepSelect'|'sleepUndo'},at:string,source?:SleepSource}
+export type SleepRecord={id:string,row:Sleep,voided:boolean,history:SleepEvent[],primary?:SleepEvent}
 export function sleeping(events:SleepEvent[]){
  const records=new Map<string,SleepRecord>()
+ const before=new Map<string,SleepEvent|undefined>()
  for(const event of events){
   const {edit}=event
   const prior=records.get(edit.id)
-  const row=edit.row??prior?.row
+  if(edit.action==='sleepUndo'&&!edit.row){records.delete(edit.id);continue}
+  const key=edit.id+':'+edit.reason
+  if(event.source&&!before.has(key))before.set(key,prior?.primary)
+  let primary=prior?.primary
+  if(edit.action==='sleepUndo')primary=before.get(key)
+  else if(edit.action==='sleepSelect')primary=prior?.history.find(e=>e.edit.operation===edit.reason)
+  else if(edit.row&&edit.action!=='sleepLink')primary=event
+  const row=primary?.edit.row
   if(!row)continue
-  records.set(edit.id,{id:edit.id,row,voided:edit.action==='voidResult',history:[...(prior?.history??[]),event]})
+  const history=prior?.history??[]
+  history.push(event)
+  records.set(edit.id,{id:edit.id,row,primary,voided:edit.action==='voidResult',history})
  }
  return [...records.values()].sort((a,b)=>b.row.end.date.localeCompare(a.row.end.date)||b.row.end.time.localeCompare(a.row.end.time))
+}
+export function sleepSources(record:SleepRecord){
+ const removed=new Set(record.history.filter(e=>e.edit.action==='sleepUndo').map(e=>e.edit.reason))
+ const manual=[...record.history].reverse().find(e=>e.edit.action==='create'||e.edit.action==='correct')
+ return record.history.filter(e=>e===manual||e.source&&!removed.has(e.edit.reason))
+}
+export function sleepBatches(events:SleepEvent[]){
+ const batches=new Map<string,SleepEvent[]>()
+ for(const event of events){
+  const batch=event.edit.reason
+  if(event.edit.action==='sleepUndo')batches.delete(batch)
+  if(!event.source)continue
+  if(!batches.has(batch))batches.set(batch,[])
+  batches.get(batch)!.push(event)
+ }
+ return [...batches].reverse().map(([batch,items])=>{
+  const targets=new Set(items.map(e=>e.edit.id))
+  const conflicts=events.slice(events.indexOf(items[0])).filter(({edit})=>targets.has(edit.id)&&
+   (['correct','voidResult','reinstate'].includes(edit.action)||
+   (edit.action==='sleepLink'&&batch!==edit.reason&&batches.has(edit.reason))))
+  return {batch,items,conflicts}
+ })
 }
 export const minute=(m:Moment)=>Date.parse(m.date+'T'+m.time+':00Z')/60000-m.offset
 export const duration=(row:Pick<Sleep,'start'|'end'>)=>minute(row.end)-minute(row.start)

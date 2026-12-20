@@ -4,6 +4,7 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {Moon,Plus,ChevronRight} from 'lucide-vue-next'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
+import SleepImport from './SleepImport.vue'
 import Dialog from './P2Dialog.vue'
 import {init,use,type ECharts} from 'echarts/core'
 import {BarChart} from 'echarts/charts'
@@ -106,7 +107,7 @@ async function save(){
 <template>
 <section class="stack sleep-page">
  <div class="spread wrap"><p class="small">{{t('recordFor')}} · {{member}}</p>
- <div class="row wrap"><button class="outline" data-test="sleep-routine" @click="emit('routine')">{{t('routine')}}</button><button v-if="fromCalendar" class="outline" data-test="sleep-calendar" @click="emit('calendar')">{{t('calendar')}}</button><button class="primary" data-test="sleep-new" @click="show('create')"><Plus/>{{t('sleepNew')}}</button></div></div>
+ <div class="row wrap"><button class="outline" data-test="sleep-routine" @click="emit('routine')">{{t('routine')}}</button><button v-if="fromCalendar" class="outline" data-test="sleep-calendar" @click="emit('calendar')">{{t('calendar')}}</button><SleepImport :records="records" :events="events" :token="token" :member="member" :refresh="refresh" @update="emit('update',$event)" @lock="emit('lock')"/><button class="primary" data-test="sleep-new"  @click="show('create')"><Plus/>{{t('sleepNew')}}</button></div></div>
  <div class="card stack sleep-panel">
  <div class="spread wrap"><h2 class="row"><Moon :size="18"/>{{t('sleepWeek')}}</h2><strong>{{days?t(days===1?'sleepTotalOne':'sleepTotal',{time:amount(subtotal),n:days}):t('sleepEmpty')}}</strong></div>
  <div ref="plot" class="bars" aria-hidden="true"/>
@@ -121,7 +122,7 @@ async function save(){
  <div class="spread wrap"><h2>{{t('sleepLog')}}</h2><div class="segment"><button :class="{on:!archived}" @click="archived=false">{{t('activeRecords')}}</button><button data-test="sleep-archived" :class="{on:archived}" @click="archived=true">{{t('voided')}}</button></div></div>
  <p v-if="!items.length" class="small">{{t('empty')}}</p>
  <button class="sleep-row" v-for="item in items" :key="item.id" data-test="sleep-item" @click="show('detail',item)">
- <span class="row"><Moon :size="16"/><b>{{t(item.row.kind==='night'?'sleepNight':'sleepNap')}}</b></span><span>{{fmt(item.row.start.date)}} {{item.row.start.time}} → {{fmt(item.row.end.date)}} {{item.row.end.time}}</span><strong>{{amount(duration(item.row))}}</strong><ChevronRight :size="16"/>
+ <span class="row"><Moon :size="16"/><b>{{t(item.row.kind==='night'?'sleepNight':'sleepNap')}}</b></span><span>{{item.primary?.source?'CSV · ':''}}{{fmt(item.row.start.date)}} {{item.row.start.time}} → {{fmt(item.row.end.date)}} {{item.row.end.time}}</span><strong>{{amount(duration(item.row))}}</strong><ChevronRight :size="16"/>
  </button>
  </div>
  <Dialog :visible="!!mode" :header="t(mode==='create'?'sleepNew':'sleep')" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">
@@ -129,12 +130,13 @@ async function save(){
  <h3>{{t(current.row.kind==='night'?'sleepNight':'sleepNap')}} · {{amount(duration(current.row))}}</h3>
  <p>{{t('sleepStart')}} · {{current.row.start.date}} {{current.row.start.time}} · {{current.row.start.zone}}</p>
  <p>{{t('sleepEnd')}} · {{current.row.end.date}} {{current.row.end.time}} · {{current.row.end.zone}}</p>
+ <p v-if="current.primary?.source">{{current.primary.source.device}} · {{current.primary.source.algorithm}} · {{current.primary.source.id}}</p>
  <p v-if="current.row.note">{{current.row.note}}</p>
  <div v-if="error" role="alert">{{t(error)}}</div>
  <div class="row wrap"><button v-if="!current.voided" class="primary" data-test="sleep-correct" @click="show('correct',current)">{{t('correct')}}</button><button v-if="!current.voided" class="outline" data-test="sleep-void" @click="show('voidResult',current)">{{t('voidResult')}}</button><button v-else class="primary" data-test="sleep-restore" @click="show('reinstate',current)">{{t('reinstate')}}</button></div>
  <details><summary>{{t('revisionLog')}} · {{current.history.length}}</summary>
  <div class="log" v-for="{edit,at} in [...current.history].reverse()" :key="edit.operation">
- <small>{{new Date(at).toLocaleString(locale)}} · {{t(edit.action==='create'?'initialReading':edit.action)}}</small><div v-if="edit.row">{{edit.row.start.date}} {{edit.row.start.time}} → {{edit.row.end.date}} {{edit.row.end.time}}</div><div v-if="edit.reason">{{edit.reason}}</div>
+ <small>{{new Date(at).toLocaleString(locale)}} · {{t(edit.action==='create'?'initialReading':edit.action)}}</small><div v-if="edit.row">{{edit.row.start.date}} {{edit.row.start.time}} → {{edit.row.end.date}} {{edit.row.end.time}}</div><div v-if="edit.reason">{{edit.action.startsWith('sleep')?edit.reason.slice(0,8):edit.reason}}</div>
  </div></details>
  </div>
  <form v-else-if="mode&&mode!=='detail'" class="stack part-sleep" @submit.prevent="save">

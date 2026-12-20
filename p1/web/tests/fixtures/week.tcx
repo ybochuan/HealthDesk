@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+  <Activities>
+    <Activity Sport="Running">
+      <Id>2026-12-20T15:50:00Z</Id>
+      <Lap StartTime="2026-12-20T23:50:00+08:00">
+        <TotalTimeSeconds>600.000</TotalTimeSeconds>
+        <DistanceMeters>1200.000</DistanceMeters>
+        <Track>
+          <Trackpoint>
+            <Time>2026-12-20T15:50:00Z</Time>
+            <Position><LatitudeDegrees>10.1234567</LatitudeDegrees><LongitudeDegrees>20.7654321</LongitudeDegrees></Position>
+          </Trackpoint>
+        </Track>
+      </Lap>
+      <Lap StartTime="2026-12-21T00:00:00+08:00">
+        <TotalTimeSeconds>300.000</TotalTimeSeconds>
+        <DistanceMeters>1000.030</DistanceMeters>
+      </Lap>
+      <Creator><Name>Watch A</Name></Creator>
+    </Activity>
+    <Activity Sport="Running">
+      <Id>2026-12-20T15:51:00Z</Id>
+      <Lap StartTime="2026-12-20T15:51:00Z">
+        <TotalTimeSeconds>900.000</TotalTimeSeconds>
+      </Lap>
+      <Creator><Name>Watch B</Name></Creator>
+    </Activity>
+    <Activity Sport="Running">
+      <Id>2026-12-20T07:00:00Z</Id>
+      <Lap StartTime="2026-12-20T07:00:00Z">
+        <TotalTimeSeconds>900.000</TotalTimeSeconds>
+        <DistanceMeters>2200.030</DistanceMeters>
+      </Lap>
+      <Creator><Name>Watch C</Name></Creator>
+    </Activity>
+    <Activity Sport="Other">
+      <Id>2026-12-20T06:00:00</Id>
+      <Lap StartTime="2026-12-20T06:00:00">
+        <TotalTimeSeconds>900</TotalTimeSeconds>
+      </Lap>
+    </Activity>
+  </Activities>
+</TrainingCenterDatabase>

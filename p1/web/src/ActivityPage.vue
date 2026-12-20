@@ -4,6 +4,7 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {Dumbbell,Plus,ChevronRight} from 'lucide-vue-next'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
+import TcxPreview from './TcxPreview.vue'
 import Dialog from './P2Dialog.vue'
 import {init,use,type ECharts} from 'echarts/core'
 import {BarChart} from 'echarts/charts'
@@ -105,7 +106,7 @@ async function save(){
 <template>
 <section class="stack activity-page">
  <div class="spread wrap"><p class="small">{{t('recordFor')}} · {{member}}</p>
- <div class="row wrap"><button v-if="fromCalendar" class="outline" data-test="activity-calendar" @click="emit('calendar')">{{t('calendar')}}</button><button class="primary" data-test="activity-new" @click="show('create')"><Plus/>{{t('activityNew')}}</button></div></div>
+ <div class="row wrap"><button v-if="fromCalendar" class="outline" data-test="activity-calendar" @click="emit('calendar')">{{t('calendar')}}</button><TcxPreview :events="events" :refresh="refresh" @update="emit('update',$event)" @lock="emit('lock')" :token="token"  :member="member" :records="records"/><button class="primary" data-test="activity-new" @click="show('create')"><Plus/>{{t('activityNew')}}</button></div></div>
  <div class="card stack activity-panel">
  <div class="spread wrap"><h2 class="row"><Dumbbell :size="18"/>{{t('activityWeek')}}</h2><strong>{{week.total?t('sportSummary',{n:week.count,m:week.total}):t('activityEmpty')}}</strong></div>
  <div ref="plot" class="bars" aria-hidden="true"/>
@@ -120,7 +121,7 @@ async function save(){
  <div class="spread wrap"><h2>{{t('activityLog')}}</h2><div class="segment"><button :class="{on:!archived}" @click="archived=false">{{t('activeRecords')}}</button><button data-test="activity-archived" :class="{on:archived}" @click="archived=true">{{t('voided')}}</button></div></div>
  <p v-if="!items.length" class="small">{{t('empty')}}</p>
  <button class="activity-row" v-for="item in items" :key="item.id" data-test="activity-item" @click="show('detail',item)">
- <span class="row"><Dumbbell :size="16"/><b>{{t('sport_'+item.row.kind)}}</b></span><span>{{fmt(item.row.start.date)}} {{item.row.start.time}} → {{fmt(item.row.end.date)}} {{item.row.end.time}}<small class="meta">{{details(item.row)}}</small></span><strong>{{amount(duration(item.row))}}</strong><ChevronRight :size="16"/>
+ <span class="row"><Dumbbell :size="16"/><b>{{t('sport_'+item.row.kind)}}</b></span><span>{{fmt(item.row.start.date)}} {{item.row.start.time}} → {{fmt(item.row.end.date)}} {{item.row.end.time}}<small class="meta">{{item.primary?.tcx?'TCX · ':''}}{{details(item.row)}}</small></span><strong>{{amount(duration(item.row))}}</strong><ChevronRight :size="16"/>
  </button>
  </div>
  <Dialog :visible="!!mode" :header="t(mode==='create'?'activityNew':'activity')" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">
@@ -134,7 +135,7 @@ async function save(){
  <div class="row wrap"><button v-if="!current.voided" class="primary" data-test="activity-correct" @click="show('correct',current)">{{t('correct')}}</button><button v-if="!current.voided" class="outline" data-test="activity-void" @click="show('voidResult',current)">{{t('voidResult')}}</button><button v-else class="primary" data-test="activity-restore" @click="show('reinstate',current)">{{t('reinstate')}}</button></div>
  <details><summary>{{t('revisionLog')}} · {{current.history.length}}</summary>
  <div class="log" v-for="{edit,at} in [...current.history].reverse()" :key="edit.operation">
- <small>{{new Date(at).toLocaleString(locale)}} · {{t(edit.action==='create'?'initialReading':edit.action)}}</small><div v-if="edit.row">{{t('sport_'+edit.row.kind)}} · {{details(edit.row)}} · {{edit.row.note}} · {{edit.row.start.date}} {{edit.row.start.time}} → {{edit.row.end.date}} {{edit.row.end.time}}</div><div v-if="edit.reason">{{edit.reason}}</div>
+ <small>{{new Date(at).toLocaleString(locale)}} · {{t(edit.action==='create'?'initialReading':edit.action)}}</small><div v-if="edit.row">{{t('sport_'+edit.row.kind)}} · {{details(edit.row)}} · {{edit.row.note}} · {{edit.row.start.date}} {{edit.row.start.time}} → {{edit.row.end.date}} {{edit.row.end.time}}</div><div v-if="edit.reason&&!edit.action.startsWith('tcx')">{{edit.reason}}</div><small v-else-if="edit.reason">{{edit.reason.slice(0,8)}}</small>
  </div></details>
  </div>
  <form v-else-if="mode&&mode!=='detail'" class="stack part-activity" @submit.prevent="save">
