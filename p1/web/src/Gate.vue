@@ -8,7 +8,7 @@ import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import type {Session,Family,Member} from './model'
 const props=defineProps<{family:Family|null}>()
-const emit=defineEmits<{authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
+const emit=defineEmits<{'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'>(props.family?'family':'login')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
@@ -112,6 +112,7 @@ async function signOut(){
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
    <button v-if="mode!=='family'" class="primary" type="submit" :disabled="busy||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode)}}<ArrowRight :size="17"/></button>
+   <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
   </form>
  </section>
 </main>

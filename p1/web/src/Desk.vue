@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import NotificationCenter from './NotificationCenter.vue'
-import {Search,Bell,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
+import {BookOpen,Search,Bell,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
-import {pending,type Report} from './reports'
+import {pending,type LabPoint,type LabRow,type Report} from './reports'
 import FollowUps from './FollowUps.vue'
 import DoseReminders from './DoseReminders.vue'
 import LabTrends from './LabTrends.vue'
@@ -11,6 +11,7 @@ import TodayAgenda from './TodayAgenda.vue'
 import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
+const MedicalReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -449,6 +450,30 @@ function openLabReport(point?:{id:string,index:number}){
  go('reports',point)
 }
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
+const referenceReading=ref<{indicatorId?:string;metric:string;value:string;unit:string;range?:string;flag?:string;context?:Record<string,string>}>()
+const referenceSource=ref<{id:string,index:number}>()
+const referenceTitle=computed(()=>locale.value==='zh'?'医学参考':'Medical reference')
+const referenceAction=computed(()=>locale.value==='zh'?'说明与比对':'Explain and compare')
+function showReference(){
+ if(sheetSaving.value||busy.value)return
+ referenceReading.value=undefined;referenceSource.value=undefined;open('medicalReference')
+}
+function compareLab(row:LabRow,source?:{id:string,index:number}){
+ if(sheetSaving.value||busy.value)return
+ referenceReading.value={metric:row.metric,value:row.value,unit:row.unit,range:row.range,flag:row.flag,context:{aggregation:'single'}}
+ referenceSource.value=source;open('medicalReference')
+}
+function compareTrendLab(point:LabPoint){compareLab(point,{id:point.id,index:point.index})}
+function compareDaily(e:Entry){
+ if(sheetSaving.value||busy.value)return
+ referenceReading.value={indicatorId:e.kind,metric:t(e.kind),value:e.values.join(' / '),unit:units[e.kind],context:{aggregation:'single',...(e.kind==='glucose'&&e.context==='fasting'?{timing:'fasting'}:{})}}
+ referenceSource.value=undefined;open('medicalReference')
+}
+function openReferenceSource(){
+ const point=referenceSource.value
+ if(!point)return
+ referenceReading.value=undefined;referenceSource.value=undefined;openLabReport(point)
+}
 const quickMetric=ref<HTMLSelectElement>()
 watch(quickMetric,(select,_,cleanup)=>{
  const drawer=select?.closest('.t-drawer')
@@ -489,7 +514,7 @@ function open(name:string,reminderEntry=false){
 function close(){
  if(busy.value)return
  doseTarget.value=''
- panel.value='';error.value='';selected.value=[];clearInput()
+ panel.value='';error.value='';selected.value=[];referenceReading.value=undefined;referenceSource.value=undefined;clearInput()
  const button=origin
  void nextTick(()=>{
   if(panel.value)return
@@ -675,6 +700,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
  </nav>
  <div class="nav-space"/>
+ <button class="setting" data-test="medical-reference-open" :title="referenceTitle" :aria-label="referenceTitle" @click="showReference"><BookOpen/><span class="wide">{{referenceTitle}}</span></button>
  <button class="setting" :title="t('backup')" @click="open('backup')"><DatabaseBackup/><span class="wide">{{t('backup')}}</span></button>
  <button class="setting" :title="t('settings')" @click="open('settings')"><Settings2/><span class="wide">{{t('settings')}}</span></button>
  <div class="who"><div class="wide"><b>{{t('recordFor')}}</b><small class="member-text" :title="member.name">{{member.name}}</small></div><button class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button></div>
@@ -739,7 +765,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </button></section></div>
  <div class="card today-card" v-if="view==='body'"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/></div>
  </template>
- <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
+ <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @reference="compareLab" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
  <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
@@ -772,7 +798,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
  <div v-if="!displayEntries.length&&(page!=='overview'||(!encountersShown.length&&!episodeStats.total&&routineWeek.unplanned===7&&!sportWeek.total&&!sleepDays&&!pendingRows))" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
  </section>
-  <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="openLabReport"/>
+  <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="openLabReport" @reference="compareTrendLab"/>
  </main>
 </div>
 <Drawer v-if="panel==='quick'" :visible="true" role="dialog" aria-modal="true" aria-labelledby="quick-entry-title" :tabindex="-1" size="min(430px, 100vw)" :footer="false" :close-on-overlay-click="false" destroy-on-close @keydown.tab="keepQuickFocus" @close="close">
@@ -796,7 +822,10 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <PrivateSpaceV15 v-if="panel==='privateSpace'&&privatePreview&&privateV15" :token="session.token" :member="member.name" @close="close" @lock="emit('lock')"/>
  <PrivateSpace v-else-if="panel==='privateSpace'&&privatePreview" :token="session.token" :member="member.name" @close="close" @lock="emit('lock')"/>
 </P2Dialog>
-<P2Dialog v-if="panel&&panel!=='quick'&&panel!=='privateSpace'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
+<P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(920px,94vw)" destroy-on-close @close="close">
+ <MedicalReference :reading="referenceReading" :can-open-original="!!referenceSource" @open-original="openReferenceSource"/>
+</P2Dialog>
+<P2Dialog v-if="panel&&panel!=='quick'&&panel!=='privateSpace'&&panel!=='medicalReference'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
  <div class="stack">
  <template v-if="panel==='navigation'">
  <nav class="nav compact-nav" :aria-label="t('navigation')">
@@ -812,13 +841,14 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button data-test="activity-menu" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="navigateFromMenu(()=>openActivity())"><Dumbbell/><span class="compact-label">{{t('activity')}}</span></button>
  <button data-test="visit-menu" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="navigateFromMenu(()=>go('visit'))"><ClipboardList/><span class="compact-label">{{t('visit')}}</span></button>
  </nav>
- <div class="row wrap compact-actions"><button class="outline" data-test="narrow-settings" @click="open('settings')"><Settings2/>{{t('settings')}}</button><button class="outline" @click="open('backup')"><DatabaseBackup/>{{t('backup')}}</button></div>
+ <div class="row wrap compact-actions"><button class="outline" data-test="narrow-medical-reference" @click="showReference"><BookOpen/>{{referenceTitle}}</button><button class="outline" data-test="narrow-settings" @click="open('settings')"><Settings2/>{{t('settings')}}</button><button class="outline" @click="open('backup')"><DatabaseBackup/>{{t('backup')}}</button></div>
  </template>
  <template v-else-if="panel==='settings'">
  <label class="field">{{t('lang')}}<select :data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
  <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt==='light'?'v2Light':opt==='dark'?'v2Dark':opt)}}</option></select></label>
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
  <button v-if="privatePreview" data-test="private-open" class="outline" @click="open('privateSpace')"><LockKeyhole/>{{t('privateSpace')}}</button>
+ <button type="button" class="outline" @click="showReference"><BookOpen/>{{referenceTitle}}</button>
  <small>{{t('local')}}</small>
  <section class="alert-settings" :data-test="alertSettings?'alert-settings':undefined">
  <h3 tabindex="-1" :data-dialog-initial-focus="reminderSettingsEntry||undefined" data-test="alert-settings-title">{{t('alertSettings')}}</h3>
@@ -869,6 +899,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="num">{{e.values.join(' / ')}} <span class="unit">{{units[e.kind]}}</span></div>
  <small>{{e.date}} {{e.time}} · {{e.zone}} · <span style="overflow-wrap:anywhere">{{e.source||t('manual')}}</span></small>
  <p>{{e.note}}</p>
+ <button type="button" class="outline" @click="compareDaily(e)">{{referenceAction}}</button>
  <DailyEditor :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily"/></article>
  </template>
  <p v-if="error" role="alert">{{t(error)}}</p>

@@ -1,6 +1,9 @@
 #![windows_subsystem = "windows"]
 mod desktop_alert;
 mod private_preview;
+mod medical_reference;
+mod medical_reference_commands;
+mod medical_reference_update;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use healthdesk::{Accounts, Entry, Family, OcrLine, OcrService, Result, Session};
 use healthdesk::{ActivityChange, ActivityEvent};
@@ -515,10 +518,16 @@ fn main() {
             app.manage(Mutex::new(
                 Accounts::new(root.clone()).map_err(std::io::Error::other)?,
             ));
+            app.manage(Arc::new(Mutex::new(medical_reference_update::Updater::new(
+                root.join("medical-reference-updates"),
+                medical_reference::Catalog::builtin().map(|catalog| catalog.version()).unwrap_or(0),
+            ))));
             app.manage(Arc::new(Mutex::new(OcrService::new(root))));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
+            medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
             private_preview::preview_enabled, private_preview::preview_v15_enabled, private_preview::private_exists,
             private_preview::private_prepare, private_preview::private_confirm,
             private_preview::private_view, private_preview::private_original, private_preview::private_close,

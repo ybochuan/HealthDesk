@@ -8,7 +8,7 @@ import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import type {Session} from './model'
 defineProps<{alerting?:boolean}>()
-const emit=defineEmits<{unlocked:[session:Session],exit:[]}>()
+const emit=defineEmits<{'medical-reference':[event:MouseEvent],unlocked:[session:Session],exit:[]}>()
 const {t,locale}=useI18n()
 const busy=ref(false),error=ref(''),password=ref(''),passwordField=ref<HTMLElement|null>(null)
 const focusPassword=()=>passwordField.value?.querySelector('input')?.focus()
@@ -45,6 +45,7 @@ async function logout(){
   <p v-if="error" role="alert">{{t(error)}}</p>
   <button class="primary" data-test="resume-locked" type="submit" :disabled="busy||!password">{{t(busy?'waiting':'unlock')}}<ArrowRight :size="17"/></button>
   <button class="link" data-test="locked-logout" type="button" :disabled="busy" @click="logout"><LogOut :size="16"/>{{t('signOut')}}</button>
+   <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
  </form>
 </section></main>
 </template>

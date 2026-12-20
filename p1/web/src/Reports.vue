@@ -11,7 +11,7 @@ import {pending,currentResults,fieldState,NOT_PROVIDED,type Action,type Report,t
 import {ocrRows,lowConfidence,ocrUnitIssue,deskewAngle,recoverDeskewRows,type OcrLine} from './ocr'
 import {validNumber} from './model'
 const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
-const emit=defineEmits<{update:[report:Report],lock:[]}>()
+const emit=defineEmits<{update:[report:Report],lock:[],reference:[row:LabRow]}>()
 const {t,locale}=useI18n()
 const id=ref(props.target?.id||''),report=computed(()=>props.reports.find(r=>r.id===id.value))
 const file=ref<File>(),owner=ref(false),busy=ref(false),error=ref(''),ready=ref(false),stage=ref('')
@@ -442,6 +442,7 @@ async function decide(skip:boolean){
     <section v-if="current&&!current.skip&&draft" class="changes">
      <div v-if="!action" class="row wrap">
       <small role="status">{{notice?t('changed')+' · ':''}}v{{current.version}}</small>
+      <button v-if="!current.voided" type="button" class="outline" data-test="report-reference" :disabled="busy" @click="emit('reference',current.row)">{{locale==='zh'?'说明与比对':'Explain and compare'}}</button>
       <button v-for="a in (current.voided?['reinstate']:['correct','voidResult'])" :key="a" :data-test="a" :disabled="busy" class="outline" @click="startChange(a as Action)">{{t(a)}}</button>
      </div>
      <div v-else class="change-box">

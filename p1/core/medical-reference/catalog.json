@@ -1,0 +1,1873 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "sources": [
+    {
+      "id": "aha-home-bp",
+      "titleZh": "家庭血压监测",
+      "titleEn": "Home Blood Pressure Monitoring",
+      "publisher": "American Heart Association",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home",
+      "locator": "How to use a home blood pressure monitor"
+    },
+    {
+      "id": "niddk-glucose",
+      "titleZh": "糖尿病相关检测与诊断",
+      "titleEn": "Diabetes Tests & Diagnosis",
+      "publisher": "NIDDK, NIH",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+      "locator": "Fasting plasma glucose (FPG) test; A1C test; oral glucose tolerance test"
+    },
+    {
+      "id": "niddk-a1c",
+      "titleZh": "糖化血红蛋白检测与糖尿病",
+      "titleEn": "The A1C Test & Diabetes",
+      "publisher": "NIDDK, NIH",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.niddk.nih.gov/health-information/diagnostic-tests/a1c-test",
+      "locator": "What is the A1C test?; What may cause false A1C test results?"
+    },
+    {
+      "id": "nlm-lipid",
+      "titleZh": "胆固醇水平",
+      "titleEn": "Cholesterol Levels",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "locator": "What is a cholesterol test?; What do the results mean?"
+    },
+    {
+      "id": "nlm-tg",
+      "titleZh": "甘油三酯检测",
+      "titleEn": "Triglycerides Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/triglycerides-test/",
+      "locator": "What is a triglycerides test?; Will I need to do anything to prepare for the test?"
+    },
+    {
+      "id": "nlm-plt",
+      "titleZh": "血小板检测",
+      "titleEn": "Platelet Tests",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/platelet-tests/",
+      "locator": "What are platelet tests?"
+    },
+    {
+      "id": "nlm-liver",
+      "titleZh": "肝功能检测组合",
+      "titleEn": "Liver Function Tests",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "locator": "What are liver function tests?"
+    },
+    {
+      "id": "nlm-alt",
+      "titleZh": "丙氨酸氨基转移酶检测",
+      "titleEn": "ALT Blood Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/alt-blood-test/",
+      "locator": "What is an ALT blood test?"
+    },
+    {
+      "id": "nlm-ast",
+      "titleZh": "天门冬氨酸氨基转移酶检测",
+      "titleEn": "AST Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/ast-test/",
+      "locator": "What is an AST test?"
+    },
+    {
+      "id": "nlm-ggt",
+      "titleZh": "γ-谷氨酰转移酶检测",
+      "titleEn": "Gamma-glutamyl Transferase (GGT) Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/gamma-glutamyl-transferase-ggt-test/",
+      "locator": "What is a GGT test?"
+    },
+    {
+      "id": "nlm-creatinine",
+      "titleZh": "肌酐检测",
+      "titleEn": "Creatinine Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "locator": "What is a creatinine test?"
+    },
+    {
+      "id": "niddk-egfr",
+      "titleZh": "成人 eGFR 估算公式",
+      "titleEn": "eGFR Equations for Adults",
+      "publisher": "NIDDK, NIH",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.niddk.nih.gov/research-funding/research-programs/kidney-clinical-research-epidemiology/laboratory/glomerular-filtration-rate-equations/adults",
+      "locator": "Estimating GFR in adults"
+    },
+    {
+      "id": "niddk-uacr",
+      "titleZh": "测量尿白蛋白",
+      "titleEn": "Assess Urine Albumin",
+      "publisher": "NIDDK, NIH",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.niddk.nih.gov/health-information/professionals/clinical-tools-patient-management/kidney-disease/identify-manage-patients/evaluate-ckd/assess-urine-albumin",
+      "locator": "Urine albumin-to-creatinine ratio (UACR)"
+    },
+    {
+      "id": "nlm-uric",
+      "titleZh": "尿酸检测",
+      "titleEn": "Uric Acid Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/uric-acid-test/",
+      "locator": "What is a uric acid test?"
+    },
+    {
+      "id": "nlm-uprot",
+      "titleZh": "尿蛋白检测",
+      "titleEn": "Protein in Urine",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/protein-in-urine/",
+      "locator": "What is a protein in urine test?"
+    },
+    {
+      "id": "nlm-ublood",
+      "titleZh": "尿血检测",
+      "titleEn": "Blood in Urine",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/blood-in-urine/",
+      "locator": "What is a blood in urine test?"
+    },
+    {
+      "id": "nlm-urine-sg",
+      "titleZh": "尿比重检测",
+      "titleEn": "Urine specific gravity test",
+      "publisher": "MedlinePlus Medical Encyclopedia / A.D.A.M.",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/ency/article/003587.htm",
+      "locator": "Urine specific gravity test"
+    },
+    {
+      "id": "nhlbi-diary",
+      "titleZh": "睡眠日记",
+      "titleEn": "Sleep Diary",
+      "publisher": "National Heart, Lung, and Blood Institute, NIH",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.nhlbi.nih.gov/resources/sleep-diary",
+      "locator": "Sleep Diary"
+    },
+    {
+      "id": "aasm-tracker",
+      "titleZh": "美国睡眠医学学会关于消费级睡眠技术的立场声明",
+      "titleEn": "Consumer Sleep Technology: An American Academy of Sleep Medicine Position Statement",
+      "publisher": "American Academy of Sleep Medicine",
+      "version": "2018; 14(5):877–880",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29734997/",
+      "locator": "2018 position statement; abstract and DOI 10.5664/jcsm.7128"
+    },
+    {
+      "id": "who-activity",
+      "titleZh": "身体活动和久坐行为指南",
+      "titleEn": "WHO guidelines on physical activity and sedentary behaviour",
+      "publisher": "World Health Organization",
+      "version": "2020",
+      "url": "https://www.who.int/publications/i/item/9789240015128/",
+      "locator": "Overview"
+    },
+    {
+      "id": "nlm-results",
+      "titleZh": "如何阅读检验结果",
+      "titleEn": "How to Understand Your Lab Results",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
+      "locator": "What is a reference range?"
+    },
+    {
+      "id": "aha-pulse",
+      "titleZh": "认识心率",
+      "titleEn": "All About Heart Rate",
+      "publisher": "American Heart Association",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse",
+      "locator": "Resting heart rate; checking your pulse"
+    },
+    {
+      "id": "nhs-weight",
+      "titleZh": "如何记录体重",
+      "titleEn": "How to record your weight",
+      "publisher": "NHS England",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://www.england.nhs.uk/long-read/how-to-record-your-weight/",
+      "locator": "Measuring weight consistently"
+    },
+    {
+      "id": "nlm-temperature",
+      "titleZh": "体温测量",
+      "titleEn": "Temperature measurement",
+      "publisher": "MedlinePlus Medical Encyclopedia / A.D.A.M.",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/ency/article/003400.htm",
+      "locator": "How the test is performed; considerations"
+    },
+    {
+      "id": "nlm-hgb",
+      "titleZh": "血红蛋白检测",
+      "titleEn": "Hemoglobin Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+      "locator": "Overview and meaning of results"
+    },
+    {
+      "id": "nlm-rbc",
+      "titleZh": "红细胞计数",
+      "titleEn": "Red Blood Cell (RBC) Count",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/red-blood-cell-rbc-count/",
+      "locator": "Overview and meaning of results"
+    },
+    {
+      "id": "nlm-wbc",
+      "titleZh": "白细胞计数",
+      "titleEn": "White Blood Count (WBC)",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/white-blood-count-wbc/",
+      "locator": "Overview and meaning of results"
+    },
+    {
+      "id": "nlm-hct",
+      "titleZh": "红细胞比容检测",
+      "titleEn": "Hematocrit Test",
+      "publisher": "MedlinePlus, US National Library of Medicine",
+      "version": "Web edition / 网页版；内容包 1",
+      "url": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+      "locator": "Overview and meaning of results"
+    },
+    {
+      "id": "cn-bp-2024",
+      "titleZh": "中国高血压防治指南（2024年修订版）",
+      "titleEn": "Chinese Guidelines for the Prevention and Treatment of Hypertension (2024 Revision)",
+      "publisher": "中国高血压防治指南修订委员会等",
+      "version": "2024 revision; 32(7)",
+      "url": "https://jf2.hep.com.cn/1e34185432924b83b4cb75b6f7b61f3a.pdf#page=11",
+      "locator": "§4.5.1, 表7 / Table 7, p.613"
+    },
+    {
+      "id": "cn-diabetes-2024",
+      "titleZh": "中国糖尿病防治指南（2024版）",
+      "titleEn": "Guideline for the Prevention and Treatment of Diabetes Mellitus in China (2024 edition)",
+      "publisher": "中华医学会糖尿病学分会",
+      "version": "2024 edition, published 2025; 17(1):16–139",
+      "url": "https://rs.yiigle.com/cmaid/1525739",
+      "locator": "第二章表3及相邻正文 / Chapter 2, Table 3 and accompanying text, p.20"
+    },
+    {
+      "id": "cn-lipids-2023",
+      "titleZh": "中国血脂管理指南（2023年）",
+      "titleEn": "Chinese Guideline for Lipid Management (2023)",
+      "publisher": "中国血脂管理指南修订联合专家委员会",
+      "version": "2023; 51(3):221–255",
+      "url": "https://rs.yiigle.com/cmaid/1449955",
+      "locator": "表3与表7 / Tables 3 and 7, pp.228, 231"
+    },
+    {
+      "id": "cn-reference-intervals-2024",
+      "titleZh": "临床实验室定量检验项目参考区间的制定",
+      "titleEn": "Defining, establishing, and verifying reference intervals of quantitative analytes in the clinical laboratory",
+      "publisher": "国家卫生健康委员会",
+      "version": "WS/T 402—2024",
+      "url": "https://www.nhc.gov.cn/fzs/c100048/202407/758b8a012f4748c9b23ee48d22d0a79a/files/1733821990523_65339.pdf",
+      "locator": "§4 概述、§5.2.1 适用人群与测量条件 / §§4, 5.2.1: population and measurement conditions"
+    },
+    {
+      "id": "cn-physical-activity",
+      "titleZh": "中国人群身体活动指南（2021）",
+      "titleEn": "Physical Activity Guidelines for Chinese (2021)",
+      "publisher": "中国人群身体活动指南编写委员会",
+      "version": "2021; published 2022, 43(1):5–6",
+      "url": "https://html.rhhz.net/zhlxbx/20220102.htm",
+      "locator": "第（五）项：18–64 岁成人 / Item 5, adults aged 18–64"
+    },
+    {
+      "id": "cn-sleep-literacy",
+      "titleZh": "中国公民健康素养——基本知识与技能释义（2024年版）",
+      "titleEn": "Health Literacy for Chinese Citizens: Basic Knowledge and Skills (2024)",
+      "publisher": "国家卫生健康委员会",
+      "version": "2024 edition",
+      "url": "https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf#page=33",
+      "locator": "第39项：睡眠 / Item 39: sleep"
+    }
+  ],
+  "indicators": [
+    {
+      "id": "bp",
+      "category": "vitals",
+      "nameZh": "血压（收缩压／舒张压）",
+      "nameEn": "Blood pressure (systolic/diastolic)",
+      "aliases": [
+        "血压",
+        "高压",
+        "低压",
+        "SBP",
+        "DBP",
+        "BP",
+        "收缩压",
+        "舒张压"
+      ],
+      "unit": "mmHg",
+      "summaryZh": "心脏收缩与舒张时的两项动脉压力；保留两个数值及其顺序。",
+      "summaryEn": "Two arterial pressures, during contraction and relaxation. Keep the pair in order.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "区分家测、诊室和动态监测。家测注明上臂、体位、日期与是否多次平均；袖带合适，静坐后测，手臂与心脏同高。",
+          "bodyEn": "Distinguish home, office and ambulatory readings. At home use a correctly sized cuff, rest seated and support the arm at heart level; note arm, time and whether this is an average."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "单次测量不能代替多日平均。不要把缺少舒张压的读数补成一对，或用家测数值套用诊室条件。",
+          "bodyEn": "One reading is not a multi-day average. Do not invent a missing component or apply office criteria to home readings."
+        }
+      ],
+      "sourceIds": [
+        "aha-home-bp",
+        "cn-bp-2024"
+      ],
+      "rules": [
+        {
+          "id": "cn-bp-office-systolic",
+          "indicatorId": "bp",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmHg",
+          "labelZh": "诊室收缩压条件（仅供查阅）",
+          "labelEn": "Office systolic criterion (reference only)",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "setting": "office",
+            "measurementSeries": "threeSeparateDays",
+            "component": "systolic",
+            "antihypertensive": "untreated"
+          },
+          "noteZh": "非同日三次规范诊室测量的各次读数；在未用降压药条件下看收缩压和／或舒张压，不以单个分量为一份完整判定。",
+          "noteEn": "Use standardized office readings from all three separate days. The guideline considers systolic and/or diastolic values without antihypertensive treatment. This component is not a diagnosis.",
+          "sourceId": "cn-bp-2024",
+          "locator": "§4.5.1 表7 / Table 7, p.613",
+          "lower": {
+            "value": "140",
+            "inclusive": true
+          }
+        },
+        {
+          "id": "cn-bp-office-diastolic",
+          "indicatorId": "bp",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmHg",
+          "labelZh": "诊室舒张压条件（仅供查阅）",
+          "labelEn": "Office diastolic criterion (reference only)",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "setting": "office",
+            "measurementSeries": "threeSeparateDays",
+            "component": "diastolic",
+            "antihypertensive": "untreated"
+          },
+          "noteZh": "非同日三次规范诊室测量的各次读数；在未用降压药条件下看收缩压和／或舒张压，不以单个分量为一份完整判定。",
+          "noteEn": "Use standardized office readings from all three separate days. The guideline considers systolic and/or diastolic values without antihypertensive treatment. This component is not a diagnosis.",
+          "sourceId": "cn-bp-2024",
+          "locator": "§4.5.1 表7 / Table 7, p.613",
+          "lower": {
+            "value": "90",
+            "inclusive": true
+          }
+        },
+        {
+          "id": "cn-bp-home-systolic",
+          "indicatorId": "bp",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmHg",
+          "labelZh": "家庭收缩压条件（仅供查阅）",
+          "labelEn": "Home systolic criterion (reference only)",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "setting": "home",
+            "measurementSeries": "fiveToSevenDays",
+            "component": "systolic",
+            "antihypertensive": "untreated"
+          },
+          "noteZh": "连续 5–7 天规范家测的全部读数均值；在未用降压药条件下看收缩压和／或舒张压，不以单个分量为一份完整判定。",
+          "noteEn": "Use the average of all standardized home readings over 5–7 consecutive days. The guideline considers systolic and/or diastolic values without antihypertensive treatment. This component is not a diagnosis.",
+          "sourceId": "cn-bp-2024",
+          "locator": "§4.5.1 表7 / Table 7, p.613",
+          "lower": {
+            "value": "135",
+            "inclusive": true
+          }
+        },
+        {
+          "id": "cn-bp-home-diastolic",
+          "indicatorId": "bp",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmHg",
+          "labelZh": "家庭舒张压条件（仅供查阅）",
+          "labelEn": "Home diastolic criterion (reference only)",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "setting": "home",
+            "measurementSeries": "fiveToSevenDays",
+            "component": "diastolic",
+            "antihypertensive": "untreated"
+          },
+          "noteZh": "连续 5–7 天规范家测的全部读数均值；在未用降压药条件下看收缩压和／或舒张压，不以单个分量为一份完整判定。",
+          "noteEn": "Use the average of all standardized home readings over 5–7 consecutive days. The guideline considers systolic and/or diastolic values without antihypertensive treatment. This component is not a diagnosis.",
+          "sourceId": "cn-bp-2024",
+          "locator": "§4.5.1 表7 / Table 7, p.613",
+          "lower": {
+            "value": "85",
+            "inclusive": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fasting-glucose",
+      "category": "glycemia",
+      "nameZh": "空腹血浆葡萄糖",
+      "nameEn": "Fasting plasma glucose",
+      "aliases": [
+        "空腹血糖",
+        "FPG",
+        "空腹血浆葡萄糖",
+        "fasting blood glucose"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "实验室测量空腹状态下血浆中的葡萄糖，反映采样当时而非长期平均。",
+      "summaryEn": "A laboratory measurement of plasma glucose after fasting. It reflects the sampling moment rather than a long-term average.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "记录标本、采样时间、是否按要求禁食及单位。空腹状态未记载时，不因清晨抽血便推断为空腹。",
+          "bodyEn": "Record specimen, sampling time, documented fasting status and unit. A morning draw alone does not establish fasting."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "指尖血糖、连续葡萄糖传感器、随机血糖和糖耐量试验负荷后结果不是同一测量。单次结果不自动判病。",
+          "bodyEn": "Finger-stick readings, interstitial sensor glucose, random glucose and post-load results are not interchangeable. A single result does not automatically establish a diagnosis."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "niddk-glucose",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "rules": [
+        {
+          "id": "cn-fpg-venous",
+          "indicatorId": "fasting-glucose",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmol/L",
+          "labelZh": "空腹静脉血浆数值条件",
+          "labelEn": "Fasting venous plasma criterion",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "specimen": "venousPlasma",
+            "fasting": "atLeast8h"
+          },
+          "noteZh": "至少 8 小时未摄入热量；指尖／传感器读数不能套用。无典型症状还须按指南确认，单次读数不作诊断。",
+          "noteEn": "At least eight hours without caloric intake. Not for capillary or sensor readings. In the absence of typical symptoms, the guideline requires confirmation; one reading is not a diagnosis.",
+          "sourceId": "cn-diabetes-2024",
+          "locator": "第二章表3及正文 / Chapter 2, Table 3, p.20",
+          "lower": {
+            "value": "7.0",
+            "inclusive": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "hba1c",
+      "category": "glycemia",
+      "nameZh": "糖化血红蛋白",
+      "nameEn": "Hemoglobin A1c",
+      "aliases": [
+        "HbA1c",
+        "A1C",
+        "糖化",
+        "糖化血色素",
+        "glycated hemoglobin"
+      ],
+      "unit": "%",
+      "summaryZh": "反映过去约三个月的平均血糖暴露，不能显示一天内的波动。",
+      "summaryEn": "Reflects average glucose exposure over roughly the past three months, not within-day swings.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留报告单位（% 或 mmol/mol）及方法／标准化信息，不将两种单位的数字直接相减。",
+          "bodyEn": "Keep the reported unit (% or mmol/mol) and assay/standardization information. Do not subtract numbers reported on different scales."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "近期失血、输血、红细胞寿命改变或某些血红蛋白变异可影响结果。与即时血糖不一致时，保留两项原值。",
+          "bodyEn": "Recent blood loss, transfusion, altered red-cell lifespan or certain hemoglobin variants can affect results. Preserve the originals when they disagree with a glucose reading."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "niddk-a1c",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "rules": [
+        {
+          "id": "cn-a1c-ngsp",
+          "indicatorId": "hba1c",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "%",
+          "labelZh": "标准化 HbA1c 数值条件",
+          "labelEn": "Standardized HbA1c criterion",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "assay": "standardizedNGSP",
+            "interference": "excluded"
+          },
+          "noteZh": "限标准化、严格质控的实验室方法；近期输血、红细胞寿命异常等会影响解释。无典型症状还须确认，不能把报告中的百分值一律套用。",
+          "noteEn": "Requires a standardized, quality-controlled laboratory assay. Recent transfusion or altered red-cell turnover can affect interpretation. Confirmation is required in the absence of typical symptoms.",
+          "sourceId": "cn-diabetes-2024",
+          "locator": "第二章表3及正文 / Chapter 2, Table 3, p.20",
+          "lower": {
+            "value": "6.5",
+            "inclusive": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "ldl-c",
+      "category": "lipids",
+      "nameZh": "低密度脂蛋白胆固醇",
+      "nameEn": "LDL cholesterol",
+      "aliases": [
+        "LDL-C",
+        "LDL",
+        "低密度脂蛋白胆固醇",
+        "低密度胆固醇"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "指 LDL 颗粒所携带的胆固醇量，不等于颗粒数。",
+      "summaryEn": "Cholesterol carried in LDL particles; not a count of particles.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "抄录完整指标名、单位、采样状态和直接测定／计算方式；无法确认方法时保留未知。",
+          "bodyEn": "Retain the test name, unit, sampling conditions and whether LDL-C was measured or calculated. Leave an unstated method unknown."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "报告区间与风险分层后的控制目标不同。平台不能根据一条 LDL-C 为用户分层、选目标或建议用药。",
+          "bodyEn": "A laboratory interval is not an individualized treatment target. A single LDL-C value does not determine a risk stratum, a target or medication."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        },
+        {
+          "titleZh": "分层控制目标与报告区间不同",
+          "titleEn": "Risk-specific targets are not laboratory intervals",
+          "bodyZh": "2023 指南表7列出已由专业人员分层后的目标：低危 <3.4，中／高危 <2.6，极高危 <1.8 且较基线降低 >50%，超高危 <1.4 且较基线降低 >50%（均为 mmol/L）。糖尿病等情况另有专节。本库不为个人分层、代选目标或判定达标。",
+          "bodyEn": "Table 7 (2023) distinguishes clinician-assigned targets: low risk <3.4, moderate/high risk <2.6, very high risk <1.8 plus a reduction >50% from baseline, and ultra-high risk <1.4 plus a reduction >50% (all concentrations in mmol/L). Special populations including diabetes have separate guidance. No personal stratum, target or attainment is inferred."
+        }
+      ],
+      "sourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-lipids-2023"
+      ],
+      "rules": [
+        {
+          "id": "cn-ldl-primary-ideal",
+          "indicatorId": "ldl-c",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmol/L",
+          "labelZh": "原表类别：理想",
+          "labelEn": "Source-table category: Ideal",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "prevention": "primary",
+            "riskStratum": "low",
+            "lipidTherapy": "pretreatment",
+            "fasting": "12h"
+          },
+          "noteZh": "仅限一级预防且经专业评估为低危的中国成人：干预前、空腹 12 小时样本。「理想」属于「合适」的子集；此表不是个人控制目标。",
+          "noteEn": "For Chinese adults assessed as low risk in primary prevention, before intervention and after a 12-hour fast. Ideal is nested within desirable. This is not an individual treatment target.",
+          "sourceId": "cn-lipids-2023",
+          "locator": "§5 表3 / Table 3, p.228",
+          "upper": {
+            "value": "2.6",
+            "inclusive": false
+          }
+        },
+        {
+          "id": "cn-ldl-primary-reasonable",
+          "indicatorId": "ldl-c",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmol/L",
+          "labelZh": "原表类别：合适",
+          "labelEn": "Source-table category: Desirable",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "prevention": "primary",
+            "riskStratum": "low",
+            "lipidTherapy": "pretreatment",
+            "fasting": "12h"
+          },
+          "noteZh": "仅限一级预防且经专业评估为低危的中国成人：干预前、空腹 12 小时样本。「理想」属于「合适」的子集；此表不是个人控制目标。",
+          "noteEn": "For Chinese adults assessed as low risk in primary prevention, before intervention and after a 12-hour fast. Ideal is nested within desirable. This is not an individual treatment target.",
+          "sourceId": "cn-lipids-2023",
+          "locator": "§5 表3 / Table 3, p.228",
+          "upper": {
+            "value": "3.4",
+            "inclusive": false
+          }
+        },
+        {
+          "id": "cn-ldl-primary-borderline",
+          "indicatorId": "ldl-c",
+          "status": "informational",
+          "kind": "interval",
+          "unit": "mmol/L",
+          "labelZh": "原表类别：边缘升高",
+          "labelEn": "Source-table category: Borderline high",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "prevention": "primary",
+            "riskStratum": "low",
+            "lipidTherapy": "pretreatment",
+            "fasting": "12h"
+          },
+          "noteZh": "仅限一级预防且经专业评估为低危的中国成人：干预前、空腹 12 小时样本。「理想」属于「合适」的子集；此表不是个人控制目标。",
+          "noteEn": "For Chinese adults assessed as low risk in primary prevention, before intervention and after a 12-hour fast. Ideal is nested within desirable. This is not an individual treatment target.",
+          "sourceId": "cn-lipids-2023",
+          "locator": "§5 表3 / Table 3, p.228",
+          "lower": {
+            "value": "3.4",
+            "inclusive": true
+          },
+          "upper": {
+            "value": "4.1",
+            "inclusive": false
+          }
+        },
+        {
+          "id": "cn-ldl-primary-high",
+          "indicatorId": "ldl-c",
+          "status": "informational",
+          "kind": "threshold",
+          "unit": "mmol/L",
+          "labelZh": "原表类别：升高",
+          "labelEn": "Source-table category: High",
+          "requiredContext": {
+            "region": "CN",
+            "ageBand": "adult",
+            "pregnancy": "notPregnant",
+            "prevention": "primary",
+            "riskStratum": "low",
+            "lipidTherapy": "pretreatment",
+            "fasting": "12h"
+          },
+          "noteZh": "仅限一级预防且经专业评估为低危的中国成人：干预前、空腹 12 小时样本。「理想」属于「合适」的子集；此表不是个人控制目标。",
+          "noteEn": "For Chinese adults assessed as low risk in primary prevention, before intervention and after a 12-hour fast. Ideal is nested within desirable. This is not an individual treatment target.",
+          "sourceId": "cn-lipids-2023",
+          "locator": "§5 表3 / Table 3, p.228",
+          "lower": {
+            "value": "4.1",
+            "inclusive": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "total-cholesterol",
+      "category": "lipids",
+      "nameZh": "总胆固醇",
+      "nameEn": "Total cholesterol",
+      "aliases": [
+        "TC",
+        "总胆固醇",
+        "胆固醇总量"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "血样中各类脂蛋白携带的胆固醇总量。",
+      "summaryEn": "Total cholesterol carried across lipoprotein classes in a blood sample.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "按同一采血记录保存单位及来源，和 LDL-C、HDL-C、甘油三酯分列。",
+          "bodyEn": "Retain the unit and specimen record, separately from LDL-C, HDL-C and triglycerides."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "总胆固醇不能单独说明各成分所占比例，也不能替代 LDL-C 的个体目标。",
+          "bodyEn": "The total alone does not identify the contribution of each fraction or define an LDL-C target."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "hdl-c",
+      "category": "lipids",
+      "nameZh": "高密度脂蛋白胆固醇",
+      "nameEn": "HDL cholesterol",
+      "aliases": [
+        "HDL-C",
+        "HDL",
+        "高密度脂蛋白胆固醇"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "指 HDL 颗粒携带的胆固醇量，是血脂谱的一部分。",
+      "summaryEn": "Cholesterol carried by HDL particles, one component of a lipid profile.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留原单位；同其他项目对照时要确认同一采样日期。",
+          "bodyEn": "Preserve the reported unit; align sample dates before reviewing the lipid profile together."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不把 HDL-C 解释成单独的健康评分；它不是非 HDL-C，也不能抵消其他指标。",
+          "bodyEn": "Not a health score. HDL-C is distinct from non-HDL-C and does not cancel out other findings."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "non-hdl-c",
+      "category": "lipids",
+      "nameZh": "非高密度脂蛋白胆固醇",
+      "nameEn": "Non-HDL cholesterol",
+      "aliases": [
+        "non-HDL-C",
+        "非HDL-C",
+        "非高密度脂蛋白胆固醇"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "同一样本的总胆固醇减去 HDL-C，表示非 HDL 部分的胆固醇。",
+      "summaryEn": "Total cholesterol minus HDL-C from the same sample, representing cholesterol outside HDL.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "优先保留报告值和计算说明；不要取不同日或不同单位的两项作差。",
+          "bodyEn": "Preserve the reported value and calculation note. Never subtract measurements from different days or different units."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "非 HDL-C 不是 LDL-C；若总胆固醇或 HDL-C 缺失，不得当零补入。",
+          "bodyEn": "Non-HDL-C is not LDL-C. A missing total or HDL-C must not be treated as zero."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "triglycerides",
+      "category": "lipids",
+      "nameZh": "甘油三酯",
+      "nameEn": "Triglycerides",
+      "aliases": [
+        "TG",
+        "甘油三脂",
+        "三酰甘油"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "血中一种脂质，与胆固醇是不同的测量项目。",
+      "summaryEn": "A lipid measured in blood, distinct from cholesterol.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "记录采样是否空腹和时间。餐后数值可能不同，比较不同日期时注明条件。",
+          "bodyEn": "Document fasting status and collection time. Meals can affect levels, so label the conditions when comparing samples."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不能用胆固醇的单位换算系数换算甘油三酯，也不凭单次结果评分。",
+          "bodyEn": "A cholesterol conversion factor is not valid for triglycerides. A single value does not yield a health score."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-tg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "alt",
+      "category": "liver",
+      "nameZh": "丙氨酸氨基转移酶",
+      "nameEn": "Alanine aminotransferase",
+      "aliases": [
+        "ALT",
+        "谷丙转氨酶",
+        "GPT"
+      ],
+      "unit": "U/L",
+      "summaryZh": "ALT 主要位于肝细胞；血样测的是酶活性，不是肝脏工作的百分比。",
+      "summaryEn": "ALT is an enzyme found mainly in liver cells. The result measures enzyme activity, not a percentage of liver function.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "记录血液标本、单位和本院区间；留意报告对标本质量的说明。",
+          "bodyEn": "Record the blood specimen, unit, laboratory interval and any specimen-quality notes."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "单项升降不能确定原因或病情轻重；与 AST 分列，不因两者都叫转氨酶而合并。",
+          "bodyEn": "The value alone does not identify a cause or severity. Keep ALT separate from AST."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-alt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "ast",
+      "category": "liver",
+      "nameZh": "天门冬氨酸氨基转移酶",
+      "nameEn": "Aspartate aminotransferase",
+      "aliases": [
+        "AST",
+        "谷草转氨酶",
+        "GOT"
+      ],
+      "unit": "U/L",
+      "summaryZh": "AST 是肝脏和肌肉等组织均含有的酶，血中活性并不专属于肝脏。",
+      "summaryEn": "AST occurs in the liver, muscle and other tissues; its activity in blood is not liver-specific.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留取样时间、单位、标本备注及同次检测项目。",
+          "bodyEn": "Retain sample time, units, specimen notes and accompanying tests."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不把一次 AST 变化自动解释为肝病；运动或肌肉损伤也可能影响读数。",
+          "bodyEn": "Do not interpret a single change as liver disease. Strenuous activity or muscle injury can affect the reading."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-ast",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "ggt",
+      "category": "liver",
+      "nameZh": "γ-谷氨酰转移酶",
+      "nameEn": "Gamma-glutamyl transferase",
+      "aliases": [
+        "GGT",
+        "γ-GT",
+        "谷氨酰转肽酶"
+      ],
+      "unit": "U/L",
+      "summaryZh": "GGT 是与肝胆系统相关的酶，常和其他肝胆指标一起阅读。",
+      "summaryEn": "GGT is an enzyme often interpreted alongside other liver and bile-duct tests.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留原测定单位与当次实验室区间，可同时回看同一次报告中的 ALP 等项目。",
+          "bodyEn": "Retain the reported unit and laboratory interval. Review companion tests such as ALP on the same report."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "某些药物或饮酒可能影响结果；不能用数值反推饮酒量或诊断。",
+          "bodyEn": "Some medicines and alcohol can influence the result. It cannot identify how much a person drank or establish a diagnosis."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-ggt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "albumin-serum",
+      "category": "liver",
+      "nameZh": "血清白蛋白",
+      "nameEn": "Serum albumin",
+      "aliases": [
+        "ALB",
+        "血白蛋白",
+        "albumin serum"
+      ],
+      "unit": "g/L",
+      "summaryZh": "血清中的一种蛋白质，由肝脏合成；其浓度也受其他因素影响。",
+      "summaryEn": "A protein synthesized by the liver. Serum concentration is influenced by more than liver function.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "注明血清标本与 g/L 或 g/dL 原单位。尿白蛋白和白蛋白／肌酐比是另外的项目。",
+          "bodyEn": "Record serum as the specimen and retain g/L or g/dL as reported. Urine albumin and UACR are different tests."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不可依据一个白蛋白结果给营养打分或只归因于肝脏。",
+          "bodyEn": "One albumin result is not a nutrition score and cannot be attributed to the liver alone."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "bilirubin-total",
+      "category": "liver",
+      "nameZh": "总胆红素",
+      "nameEn": "Total bilirubin",
+      "aliases": [
+        "TBIL",
+        "TBili",
+        "总胆红素"
+      ],
+      "unit": "µmol/L",
+      "summaryZh": "胆红素来自红细胞分解等过程；总量包括直接及间接部分。",
+      "summaryEn": "Bilirubin is produced during breakdown of red blood cells. The total includes direct and indirect fractions.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "核对是总胆红素而非直接胆红素，保留标本及原单位。",
+          "bodyEn": "Verify that the analyte is total rather than direct bilirubin, and retain the specimen and original unit."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "各分项不是独立的总量。检验方法及年龄条件不同的区间不能直接互用。",
+          "bodyEn": "The fractions are not separate totals. Intervals may depend on method and age."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "creatinine-serum",
+      "category": "kidney",
+      "nameZh": "血清肌酐",
+      "nameEn": "Serum creatinine",
+      "aliases": [
+        "SCr",
+        "Scr",
+        "血肌酐",
+        "血清肌酸酐"
+      ],
+      "unit": "µmol/L",
+      "summaryZh": "肌酐是肌肉代谢的产物；其血清浓度可用于估算肾小球滤过率。",
+      "summaryEn": "Creatinine comes from muscle metabolism. Its serum concentration can contribute to an estimate of kidney filtration.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "核实为血清而非尿液，保留 µmol/L 或 mg/dL 原单位及测定方法。",
+          "bodyEn": "Check that this is serum, not urine. Retain the assay and reported unit, e.g. µmol/L or mg/dL."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "肌肉量等因素可影响肌酐；单个数值不是直接测得的滤过率。",
+          "bodyEn": "Muscle mass and other factors can affect creatinine. The concentration is not a direct measurement of filtration."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-creatinine",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "egfr",
+      "category": "kidney",
+      "nameZh": "估算肾小球滤过率",
+      "nameEn": "Estimated glomerular filtration rate",
+      "aliases": [
+        "eGFR",
+        "估算肾小球滤过率",
+        "肾丝球过滤率"
+      ],
+      "unit": "mL/min/1.73 m²",
+      "summaryZh": "基于肌酐和／或胱抑素 C 等资料及特定公式估算肾脏滤过能力。",
+      "summaryEn": "An equation estimates kidney filtration using creatinine and/or cystatin C with other inputs.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留报告给出的估算公式、单位和不等号；不要把按体表面积标化的单位当作 mL/min。",
+          "bodyEn": "Retain equation, units and any inequality sign. Indexed units are not the same as mL/min."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不同公式的结果不一定可直接对比；本库不从个人资料反算或诊断。",
+          "bodyEn": "Values from different equations may not be directly comparable. This library does not recalculate eGFR or diagnose disease."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "niddk-egfr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "uric-acid-serum",
+      "category": "kidney",
+      "nameZh": "血尿酸",
+      "nameEn": "Blood uric acid",
+      "aliases": [
+        "SUA",
+        "UA",
+        "血清尿酸",
+        "serum urate"
+      ],
+      "unit": "µmol/L",
+      "summaryZh": "血液中尿酸的浓度，反映产生和排泄等多种因素的共同作用。",
+      "summaryEn": "Blood uric acid reflects the balance of production and elimination.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "明确标本为血，保存时间、单位和本次实验室区间；尿尿酸另记。",
+          "bodyEn": "Verify a blood specimen, record the time, unit and interval, and keep urine uric acid separate."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "食物、部分药物等可影响测量；即使数值有标记也不能单凭这项确诊痛风。",
+          "bodyEn": "Diet and certain medicines may affect the level. A flagged result alone cannot diagnose gout."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-uric",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "urine-acr",
+      "category": "urine",
+      "nameZh": "尿白蛋白／肌酐比",
+      "nameEn": "Urine albumin-to-creatinine ratio",
+      "aliases": [
+        "UACR",
+        "ACR",
+        "尿微量白蛋白肌酐比"
+      ],
+      "unit": "mg/g",
+      "summaryZh": "用同份尿液的白蛋白与肌酐之比描述尿白蛋白排出，减弱尿液浓淡的影响。",
+      "summaryEn": "Albumin relative to creatinine in the same urine sample helps account for urine concentration.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留采集时段和原单位（如 mg/g 或 mg/mmol）。尿试纸蛋白结果不是 UACR。",
+          "bodyEn": "Retain collection timing and unit (e.g. mg/g or mg/mmol). A protein dipstick result is not UACR."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不得把尿白蛋白浓度直接当成比值，或用不同份标本拼算。",
+          "bodyEn": "Do not substitute a urine albumin concentration for this ratio or combine separate specimens."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "niddk-uacr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "urine-protein-strip",
+      "category": "urine",
+      "nameZh": "尿蛋白（试纸）",
+      "nameEn": "Urine protein (dipstick)",
+      "aliases": [
+        "尿蛋白定性",
+        "PRO",
+        "protein dipstick"
+      ],
+      "unit": "qualitative",
+      "summaryZh": "尿试纸以定性或半定量方式报告蛋白，常见原文包括阴性、微量、若干个「+」。",
+      "summaryEn": "A dipstick gives a qualitative or semiquantitative protein result, such as negative, trace or plus signs.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保存原文、试纸法和标本类型。24 小时总量、浓度、UACR 分列保存。",
+          "bodyEn": "Retain the original result, dipstick method and specimen. Keep collection totals, concentrations and UACR separate."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不把「±」或「阴性」转成数字零；与其他医院比较前要核对报告方式。",
+          "bodyEn": "Do not convert trace or negative to a numerical zero. Verify the reporting convention before comparing laboratories."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-uprot",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "urine-blood-strip",
+      "category": "urine",
+      "nameZh": "尿潜血（试纸）",
+      "nameEn": "Urine blood (dipstick)",
+      "aliases": [
+        "尿隐血",
+        "尿潜血",
+        "BLD",
+        "occult blood urine"
+      ],
+      "unit": "qualitative",
+      "summaryZh": "尿试纸检测血红素相关信号，和显微镜计数红细胞不是同一测量。",
+      "summaryEn": "A urine dipstick can detect a heme-related signal; it is not a microscopic red-cell count.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "记录试纸等级、采集情况与报告标记。如有镜检，以独立项目保留原单位。",
+          "bodyEn": "Record the dipstick grade, collection context and report flag. Retain microscopy separately in its original units."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "月经污染等会影响标本；不能由试纸等级换算每高倍视野红细胞数。",
+          "bodyEn": "Menstrual contamination can affect a sample. A dipstick grade cannot be converted to red cells per high-power field."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-ublood",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "urine-sg",
+      "category": "urine",
+      "nameZh": "尿比重",
+      "nameEn": "Urine specific gravity",
+      "aliases": [
+        "USG",
+        "尿液比重",
+        "尿比重",
+        "specific gravity"
+      ],
+      "unit": "ratio",
+      "summaryZh": "尿比重描述尿液相对水的密度，受溶质和水分影响。",
+      "summaryEn": "Urine specific gravity is density relative to water, influenced by solutes and water content.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留小数精度，记录晨尿或随机尿等采样条件以及测量方法。",
+          "bodyEn": "Preserve decimal precision. Record first-morning or random sampling and the measurement method when known."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "单个比重不是每日饮水量或滤过率，也不能换算成尿渗透压。",
+          "bodyEn": "A single value is not daily fluid intake or a filtration rate, and it does not directly convert to osmolality."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-urine-sg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "hemoglobin",
+      "category": "cbc",
+      "nameZh": "血红蛋白",
+      "nameEn": "Hemoglobin",
+      "aliases": [
+        "HGB",
+        "Hb",
+        "血色素",
+        "血红蛋白浓度"
+      ],
+      "unit": "g/L",
+      "summaryZh": "血红蛋白是红细胞内携带氧的蛋白质；这里记录其在全血中的浓度。",
+      "summaryEn": "Hemoglobin carries oxygen inside red blood cells; this entry records its concentration in whole blood.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "核对是浓度（如 g/L、g/dL），不是红细胞计数、血细胞比容或 HbA1c 百分比。",
+          "bodyEn": "Confirm a concentration (e.g. g/L or g/dL), not the red-cell count, hematocrit or HbA1c percentage."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "按本次报告人群和单位查阅。单个浓度不能确定变化的原因。",
+          "bodyEn": "Use the population and unit specified by the current report. A concentration alone cannot establish the cause of a change."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-hgb",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "wbc",
+      "category": "cbc",
+      "nameZh": "白细胞计数",
+      "nameEn": "White blood cell count",
+      "aliases": [
+        "WBC",
+        "白细胞总数",
+        "leukocyte count"
+      ],
+      "unit": "10⁹/L",
+      "summaryZh": "全血样本里每单位体积白细胞的总数，不是某一种白细胞的比例。",
+      "summaryEn": "Total white cells per volume of whole blood, not the proportion of a specific cell type.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留数量级、单位与总数。分类中的中性粒细胞百分比和绝对计数要分开。",
+          "bodyEn": "Retain the scale, unit and total count. Keep differential percentages separate from absolute counts."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不能凭白细胞总数判断感染类型；正常波动与许多状况均可影响读数。",
+          "bodyEn": "The total cannot identify a type of infection on its own; variation and many conditions may influence it."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-wbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "platelets",
+      "category": "cbc",
+      "nameZh": "血小板计数",
+      "nameEn": "Platelet count",
+      "aliases": [
+        "PLT",
+        "血小板总数",
+        "thrombocyte count"
+      ],
+      "unit": "10⁹/L",
+      "summaryZh": "单位体积全血内的血小板数量，与血小板功能是不同概念。",
+      "summaryEn": "Number of platelets per volume of whole blood, distinct from platelet function.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "从血常规保留单位、数量级和标本备注；平均血小板体积应另记。",
+          "bodyEn": "Retain unit, scale and specimen comments from the CBC; record mean platelet volume separately."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "计数不能单独说明止血功能或给个体生成出血风险评分。",
+          "bodyEn": "A count alone does not measure hemostatic function or provide an individual bleeding-risk score."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-plt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "rbc",
+      "category": "cbc",
+      "nameZh": "红细胞计数",
+      "nameEn": "Red blood cell count",
+      "aliases": [
+        "RBC",
+        "红细胞总数",
+        "erythrocyte count"
+      ],
+      "unit": "10¹²/L",
+      "summaryZh": "单位体积全血中红细胞的数目，不是血红蛋白浓度。",
+      "summaryEn": "Number of red blood cells per volume of whole blood, not hemoglobin concentration.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留全血标本和原单位／数量级。不要用尿沉渣中的 RBC 映射本指标。",
+          "bodyEn": "Keep the whole-blood specimen and the original unit and scale. Urinary RBCs are a different measurement."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "计数需结合红细胞大小、血红蛋白以及当次实验室范围阅读。",
+          "bodyEn": "Interpret the count in the context of cell size, hemoglobin and the reporting laboratory's interval."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-rbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "hematocrit",
+      "category": "cbc",
+      "nameZh": "红细胞比容",
+      "nameEn": "Hematocrit",
+      "aliases": [
+        "HCT",
+        "血细胞比容",
+        "红细胞压积"
+      ],
+      "unit": "%",
+      "summaryZh": "血液体积中红细胞所占比例。",
+      "summaryEn": "Proportion of blood volume occupied by red cells.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留 % 或 L/L 表达；不能直接比较一项百分数与另一项小数。",
+          "bodyEn": "Preserve percent or L/L notation; percentages and fractional values are not directly interchangeable numbers."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "并非血红蛋白浓度。体液状态、采样条件及本次报告范围影响解释。",
+          "bodyEn": "Not a hemoglobin concentration. Hydration, sampling and the report's interval matter."
+        },
+        {
+          "titleZh": "读报告标记",
+          "titleEn": "Reading report flags",
+          "bodyZh": "箭头、H/L 或文字标记只代表出具报告方的注释。按当次报告原文查看参考区间与标本条件；未提供时不自动补齐。",
+          "bodyEn": "Arrows, H/L and text flags belong to the reporting laboratory. Refer to that report's interval and specimen details. A missing interval remains missing."
+        }
+      ],
+      "sourceIds": [
+        "nlm-hct",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "rules": []
+    },
+    {
+      "id": "sleep-duration",
+      "category": "sleep",
+      "nameZh": "睡眠时长",
+      "nameEn": "Sleep duration",
+      "aliases": [
+        "总睡眠时间",
+        "TST",
+        "total sleep time",
+        "睡眠总时长"
+      ],
+      "unit": "min",
+      "summaryZh": "记录一次睡眠实际入睡的时长；躺床时间可能更长。",
+      "summaryEn": "Time spent asleep during a sleep episode; time in bed may be longer.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "区分日记估计和穿戴设备估计，保留起止时间、时区、小睡与跨午夜归属。",
+          "bodyEn": "Distinguish diary estimates from wearable estimates. Retain start/end, time zone, naps and overnight episode boundaries."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "未佩戴或缺测不等于没有睡觉；不同设备估算不可直接当成睡眠检查结果。",
+          "bodyEn": "Non-wear or missing data do not mean no sleep. Device estimates are not interchangeable with a clinical sleep study."
+        },
+        {
+          "titleZh": "健康教育资料如何描述",
+          "titleEn": "How public health guidance describes this",
+          "bodyZh": "国家卫生健康委 2024 年健康素养释义第 39 项以成人每日一般 7–8 小时说明睡眠，并指出个体需要不同。该建议不是单夜达标线，也不是给设备分期打分的依据。",
+          "bodyEn": "Item 39 in China's 2024 health-literacy guidance describes 7–8 hours per day as common advice for adults while noting individual variation. It is not a pass/fail test for one night or a benchmark for wearable sleep stages."
+        }
+      ],
+      "sourceIds": [
+        "nhlbi-diary",
+        "aasm-tracker",
+        "cn-sleep-literacy"
+      ],
+      "rules": []
+    },
+    {
+      "id": "sleep-stages",
+      "category": "sleep",
+      "nameZh": "睡眠分期（设备估计）",
+      "nameEn": "Sleep stages (device estimates)",
+      "aliases": [
+        "REM",
+        "浅睡",
+        "深睡",
+        "wearable sleep stages"
+      ],
+      "unit": "min",
+      "summaryZh": "设备根据传感器信号估算不同睡眠阶段的时间，标签随算法而异。",
+      "summaryEn": "Devices estimate time in sleep stages from sensor signals; labels depend on the algorithm.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留设备、算法版本（如已提供）和时段；注明是分钟还是该次睡眠的占比。",
+          "bodyEn": "Retain device, algorithm version if available and time window. Distinguish minutes from percentages of the episode."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不把设备的「深睡」直接等同于睡眠实验室判读，不设统一达标线或医学总分。",
+          "bodyEn": "A device's deep-sleep estimate is not equivalent to a scored clinical sleep stage. No universal target or medical score is assigned."
+        }
+      ],
+      "sourceIds": [
+        "aasm-tracker"
+      ],
+      "rules": []
+    },
+    {
+      "id": "activity-minutes",
+      "category": "activity",
+      "nameZh": "身体活动时长",
+      "nameEn": "Physical activity duration",
+      "aliases": [
+        "运动时长",
+        "运动时间",
+        "中等强度",
+        "activity duration",
+        "training duration"
+      ],
+      "unit": "min",
+      "summaryZh": "在一段时间内进行某项活动的时长。总时长、活动时长和按强度累计的分钟数可不同。",
+      "summaryEn": "Time spent in physical activity. Elapsed time, moving time and intensity-specific minutes may differ.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保留活动类型、强度定义以及是否剔除暂停；周累计和单次活动分开。",
+          "bodyEn": "Retain activity type, intensity definition and whether pauses are excluded. Keep weekly totals separate from individual sessions."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "休闲、通勤和家务也可能构成活动。人口层面的建议不是个人活动的医疗判定。",
+          "bodyEn": "Recreation, travel and household tasks may contribute. Population guidance is not a medical judgment about a particular session."
+        },
+        {
+          "titleZh": "周目标不等于单次时长",
+          "titleEn": "Weekly guidance is not a single-session cutoff",
+          "bodyZh": "中国人群指南对 18–64 岁成年人描述的是每周累计：150–300 分钟中等强度有氧活动，或 75–150 分钟高强度，或相当量的组合。不据总步数推定强度，也不拿一次训练判断达标。",
+          "bodyEn": "The Chinese guideline describes a weekly total for adults aged 18–64: 150–300 minutes of moderate aerobic activity, 75–150 minutes of vigorous aerobic activity, or an equivalent combination. A step count does not identify intensity, and one session cannot decide weekly attainment."
+        }
+      ],
+      "sourceIds": [
+        "who-activity",
+        "cn-physical-activity"
+      ],
+      "rules": []
+    },
+    {
+      "id": "steps",
+      "category": "activity",
+      "nameZh": "步数",
+      "nameEn": "Step count",
+      "aliases": [
+        "步数",
+        "计步",
+        "pedometer",
+        "steps"
+      ],
+      "unit": "steps",
+      "summaryZh": "设备或日记记录某一时段的步数，是活动量的一种描述。",
+      "summaryEn": "Steps recorded by a device or diary over a stated period, one description of activity volume.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "注明设备、佩戴时段和统计窗口。手机与手表同时记录时，不能简单相加。",
+          "bodyEn": "Identify device, wear time and counting window. Do not simply add overlapping phone and watch totals."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "步数不能说明每分钟的运动强度，也不涵盖许多非步行活动；无记录不等于零步。",
+          "bodyEn": "Steps alone do not establish intensity or include many non-stepping activities. Missing data are not zero steps."
+        }
+      ],
+      "sourceIds": [
+        "who-activity"
+      ],
+      "rules": []
+    },
+    {
+      "id": "pulse",
+      "category": "vitals",
+      "nameZh": "脉搏",
+      "nameEn": "Pulse rate",
+      "aliases": [
+        "脉搏",
+        "心率",
+        "pulse rate",
+        "heart rate"
+      ],
+      "unit": "bpm",
+      "summaryZh": "每分钟摸到或测到的脉动次数；要说明当时是静息还是活动。",
+      "summaryEn": "Pulses counted or detected per minute; note whether the person was resting or active.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "记录静息、活动或恢复期，注明触诊、手表或其他设备以及测量时段。",
+          "bodyEn": "Record rest, activity or recovery; note the device or manual method and measurement period."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "一段活动的平均心率不等于静息脉搏；心率数值本身不能判断心律。",
+          "bodyEn": "Average exercise heart rate is not resting pulse. The rate alone does not identify a heart rhythm."
+        }
+      ],
+      "sourceIds": [
+        "aha-pulse"
+      ],
+      "rules": []
+    },
+    {
+      "id": "weight",
+      "category": "vitals",
+      "nameZh": "体重",
+      "nameEn": "Body weight",
+      "aliases": [
+        "体重",
+        "体质量",
+        "body mass"
+      ],
+      "unit": "kg",
+      "summaryZh": "秤所测得的当时体重，是随时间记录的量，不等于体脂。",
+      "summaryEn": "Weight measured on a scale at a particular time. It is not a measurement of body fat.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "尽量使用同一台秤、平整地面、相近时段及衣着条件，保存 kg 或 lb 原单位。",
+          "bodyEn": "Use the same scale on a level surface under similar timing and clothing conditions; preserve kg or lb as reported."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不据一次波动评判健康或生成个人减重目标；不同来源要注明。",
+          "bodyEn": "One change does not grade health or set an individual weight-loss target. Identify differing sources."
+        }
+      ],
+      "sourceIds": [
+        "nhs-weight"
+      ],
+      "rules": []
+    },
+    {
+      "id": "temp",
+      "category": "vitals",
+      "nameZh": "体温",
+      "nameEn": "Body temperature",
+      "aliases": [
+        "体温",
+        "温度",
+        "temperature"
+      ],
+      "unit": "°C",
+      "summaryZh": "测量指定部位在当时的温度，结果受部位和测量方式影响。",
+      "summaryEn": "Temperature measured at a particular site and time; both site and method affect the result.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "保存部位（如口腔、腋下、耳部）、体温计类型、时间和 °C／°F。",
+          "bodyEn": "Retain site (such as oral, armpit or ear), thermometer type, time and °C/°F."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "不使用固定加减值强行把腋温换成核心温度；无测量部位时标注未知。",
+          "bodyEn": "Do not apply a fixed offset to turn an axillary reading into core temperature. An unstated site is unknown."
+        }
+      ],
+      "sourceIds": [
+        "nlm-temperature"
+      ],
+      "rules": []
+    },
+    {
+      "id": "glucose",
+      "category": "glycemia",
+      "nameZh": "日常血糖读数",
+      "nameEn": "Daily glucose reading",
+      "aliases": [
+        "指尖血糖",
+        "血糖自测",
+        "glucose meter",
+        "SMBG",
+        "日常血糖"
+      ],
+      "unit": "mmol/L",
+      "summaryZh": "个人血糖仪等在某一时点记录的数值，和实验室静脉血浆葡萄糖须区分。",
+      "summaryEn": "A point-in-time reading, often from a personal glucose meter; distinguish it from laboratory venous plasma glucose.",
+      "sections": [
+        {
+          "titleZh": "测量与记录",
+          "titleEn": "Measurement and recording",
+          "bodyZh": "记录指尖采血或传感器等来源、餐前餐后时点及单位；设备方法未知时不推断。",
+          "bodyEn": "Record finger-stick or sensor source, relation to meals and unit. Do not assume an undocumented method."
+        },
+        {
+          "titleZh": "何时不能直接比较",
+          "titleEn": "Limits and comparability",
+          "bodyZh": "仅标注「空腹」不能证明是静脉血浆实验室测定；不要借用实验室诊断阈值。",
+          "bodyEn": "A fasting label alone does not establish a laboratory venous plasma test. Do not substitute laboratory diagnostic criteria."
+        }
+      ],
+      "sourceIds": [
+        "niddk-glucose"
+      ],
+      "rules": []
+    }
+  ]
+}
