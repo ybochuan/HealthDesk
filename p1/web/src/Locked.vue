@@ -4,7 +4,7 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {LockKeyhole,ArrowRight,LogOut} from 'lucide-vue-next'
 import {Input as TInput} from 'tdesign-vue-next'
-import {landscape} from './art'
+import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import type {Session} from './model'
 defineProps<{alerting?:boolean}>()
@@ -37,7 +37,7 @@ async function logout(){
  <div class="welcome"><div class="brand"><BrandMark/></div>
  <div class="identity"><LockKeyhole :size="16"/>{{t('offline')}}</div>
  <div class="tagline"><h2>{{t('lockedTitle')}}</h2><p>{{t('lockedHint')}}</p></div>
- <div v-html="landscape(true)" class="hills"/></div>
+ <WelcomeArt/></div>
  <form class="stack" @submit.prevent="resume" autocomplete="off">
   <div class="spread"><h1>{{t('lockedTitle')}}</h1><button type="button" class="link" @click="locale=locale==='en'?'zh':'en'">{{locale==='zh'?'English':'中文'}}</button></div>
   <label ref="passwordField" class="field" data-test="locked-password">{{t('accountPass')}}<TInput v-model="password" size="large" type="password" autocomplete="current-password" :maxlength="512"/></label>

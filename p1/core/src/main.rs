@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod desktop_alert;
+mod private_preview;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use healthdesk::{Accounts, Entry, Family, OcrLine, OcrService, Result, Session};
 use healthdesk::{ActivityChange, ActivityEvent};
@@ -56,6 +57,10 @@ async fn edit_daily(
     edit: healthdesk::Edit,
 ) -> Result<Vec<healthdesk::Event>> {
     vault(&state)?.current()?.edit_daily(&token, edit)
+}
+#[tauri::command]
+async fn body_profile(state: State<'_>, token: String, change: Option<healthdesk::BodyProfile>) -> Result<healthdesk::BodyProfile> {
+    vault(&state)?.current()?.body_profile(&token, change)
 }
 #[tauri::command]
 async fn refresh_session(state: State<'_>, token: String) -> Result<Session> {
@@ -449,7 +454,34 @@ fn main() {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
             let window=app.get_webview_window("main").ok_or("window")?;
+            #[cfg(windows)]
+            {
+                use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
+                use windows_core::Interface;
+                let handle = app.handle().clone();
+                window.with_webview(move |view| {
+                    // Apply before the hidden window is shown. HTML autocomplete alone
+                    // does not prevent WebView2 from persisting health form values.
+                    let result = unsafe {
+                        view.controller().CoreWebView2()
+                            .and_then(|web| web.Settings())
+                            .and_then(|settings| settings.cast::<ICoreWebView2Settings4>())
+                            .and_then(|settings| {
+                                settings.SetIsGeneralAutofillEnabled(false)?;
+                                settings.SetIsPasswordAutosaveEnabled(false)
+                            })
+                    };
+                    if result.is_err() {
+                        handle.exit(1);
+                    }
+                })?;
+            }
             desktop_alert::install(window.clone(),test_id.is_some());
+            let smoke_mode = std::env::var("HEALTHDESK_SMOKE_MODE").ok();
+            let preview = test_id.is_some() && matches!(smoke_mode.as_deref(),Some("private-space"|"private-v15"));
+            let preview_v15 = preview && smoke_mode.as_deref()==Some("private-v15");
+            if preview { desktop_alert::watch_lock(&window)?; }
+            app.manage(private_preview::Preview::new(preview,preview_v15));
             let show=tauri::menu::MenuItem::with_id(app,"tray-show","打开 HealthDesk",true,None::<&str>)?;
             let quit=tauri::menu::MenuItem::with_id(app,"tray-quit","退出 HealthDesk",true,None::<&str>)?;
             let menu=tauri::menu::Menu::with_items(app,&[&show,&quit])?;
@@ -487,6 +519,17 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            private_preview::preview_enabled, private_preview::preview_v15_enabled, private_preview::private_exists,
+            private_preview::private_prepare, private_preview::private_confirm,
+            private_preview::private_view, private_preview::private_original, private_preview::private_close,
+            private_preview::private15_status, private_preview::private15_init,
+            private_preview::private15_authorize, private_preview::private15_view,
+            private_preview::private15_original, private_preview::private15_prepare_write,
+            private_preview::private15_confirm_write, private_preview::private15_prepare_export,
+            private_preview::private15_confirm_export, private_preview::private15_revoke,
+            private_preview::private15_disable, private_preview::private15_enable,
+            private_preview::private15_test_barrier, private_preview::private15_test_status,
+            private_preview::private15_test_advance, private_preview::private15_test_hook,
             read_alerts,save_alerts,arm_alerts,dose_labels,pending_alerts,locked_alert_status,reminder_agenda,reminder_target,acknowledge_batch,snooze_alert,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
             resume_locked,logout,
             authenticate,
@@ -513,6 +556,7 @@ fn main() {
             save_encounter,
             save_medication,
             refresh_session,
+            body_profile,
             ocr_page,
             backup,
             export_snapshot,

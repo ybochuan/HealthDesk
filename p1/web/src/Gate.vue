@@ -4,7 +4,7 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {FolderOpen,RefreshCw,LockKeyhole,ArrowRight,UserPlus,LogOut,ChevronRight,ArrowLeft,UserRound} from 'lucide-vue-next'
 import TInput from 'tdesign-vue-next/es/input'
-import {landscape} from './art'
+import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import type {Session,Family,Member} from './model'
 const props=defineProps<{family:Family|null}>()
@@ -72,7 +72,7 @@ async function signOut(){
    <div class="brand"><BrandMark/></div>
    <div class="identity"><LockKeyhole :size="16"/>{{t('offline')}}</div>
    <div class="tagline"><h2>{{t('authTitle')}}</h2><p>{{t('authSub')}}</p></div>
-   <div v-html="landscape(true)" class="hills"/>
+   <WelcomeArt/>
   </div>
   <form class="stack" @submit.prevent="submit" autocomplete="off">
    <div class="spread"><h1>{{t(mode==='login'?'welcomeBack':mode==='register'?'signUp':mode)}}</h1>

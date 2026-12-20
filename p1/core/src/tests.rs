@@ -1,6 +1,8 @@
 use super::*;
 include!("account_tests.rs");
 include!("recovery_tests.rs");
+include!("private_tests.rs");
+include!("v15_tests.rs");
 struct Temp(PathBuf);
 impl Drop for Temp {
     fn drop(&mut self) {

@@ -50,6 +50,68 @@ fn contains_marker(root: &Path, marker: &str) -> bool {
             || bytes.windows(utf16.len()).any(|w| w == utf16)
     })
 }
+fn seed_private_evidence(
+    v: &mut Vault,
+    t: &str,
+    key: &[u8; 32],
+    daily: &str,
+) -> Result<serde_json::Value> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use serde_json::json;
+    let mut book =
+        serde_json::to_value(v.private_book(t, CARD, PrivateCredential::Recovery(key), None)?)
+            .storage()?;
+    let png = include_bytes!("../../../p0/fixtures/ocr-table.png");
+    let started = Instant::now();
+    for mut input in [
+        json!({"action":"attach","name":"synthetic-private-original.png","data":STANDARD.encode(png)}),
+        json!({"action":"link","target":format!("daily:{daily}")}),
+    ] {
+        input["stamp"] = book["stamp"].clone();
+        input["id"] = book["records"][0]["id"].clone();
+        input["text"] = json!("");
+        input["reason"] = json!("Fixture");
+        let edit = serde_json::from_value(input).storage()?;
+        book = serde_json::to_value(v.private_book(
+            t,
+            CARD,
+            PrivateCredential::Recovery(key),
+            Some(edit),
+        )?)
+        .storage()?;
+    }
+    eprintln!(
+        "Private fixture {} bytes, attach and link {} ms",
+        png.len(),
+        started.elapsed().as_millis()
+    );
+    assert_eq!(book["links"].as_array().unwrap().len(), 1);
+    Ok(book)
+}
+
+fn check_private_evidence(
+    v: &mut Vault,
+    t: &str,
+    key: &[u8; 32],
+    expected: &serde_json::Value,
+) -> Result<()> {
+    let book = v.private_book(t, CARD, PrivateCredential::Recovery(key), None)?;
+    assert_eq!(&serde_json::to_value(book).storage()?, expected);
+    let data = v.private_original(
+        t,
+        CARD,
+        PrivateCredential::Recovery(key),
+        expected["stamp"].as_str().unwrap(),
+        expected["records"][0]["id"].as_str().unwrap(),
+        expected["attached"][0].as_str().unwrap(),
+    )?;
+    assert_eq!(
+        data.as_slice(),
+        include_bytes!("../../../p0/fixtures/ocr-table.png")
+    );
+    Ok(())
+}
+
 #[test]
 fn recovery_after_process_exit_at_three_boundaries() -> Result<()> {
     let dir = folder();
@@ -59,6 +121,9 @@ fn recovery_after_process_exit_at_three_boundaries() -> Result<()> {
     let entry = sample();
     let vault = a.current()?;
     vault.add(&original.token, entry.clone())?;
+    let marker = format!("SYNTHETIC-PRIVATE-{}", id()?);
+    let recovery = vault.create_private(&original.token, CARD, PRIVATE_PASS, &marker)?;
+    let evidence = seed_private_evidence(vault, &original.token, &recovery, &entry.id)?;
     let mut alerts = vault.read_alerts(&original.token)?;
     alerts.enabled = true;
     vault.save_alerts(&original.token, alerts)?;
@@ -80,6 +145,8 @@ fn recovery_after_process_exit_at_three_boundaries() -> Result<()> {
             .unwrap();
         assert!(file.is_file());
         assert!(!contains_marker(&dir.0, &entry.note));
+        assert!(!contains_marker(&dir.0, &marker));
+        assert!(!contains_marker(&dir.0, PRIVATE_PASS));
         assert!(!contains_marker(&dir.0, PASS));
         assert!(!contains_marker(&dir.0, BK));
         assert!(a.authenticate("Synthetic", BK, false).is_err());
@@ -100,6 +167,12 @@ fn recovery_after_process_exit_at_three_boundaries() -> Result<()> {
             assert_ne!(s.profile, recovered.profile);
             assert_eq!(s.entries, recovered.entries);
             assert!(!a.current()?.read_alerts(&recovered.token)?.enabled);
+            let v = a.current()?;
+            let t = &recovered.token;
+            assert!(v.read_private(t, CARD, &original.token).is_err());
+            let grant = v.unlock_private(t, CARD, PrivateCredential::Recovery(&recovery))?;
+            assert_eq!(v.read_private(t, CARD, &grant)?.as_str(), marker);
+            check_private_evidence(v, t, &recovery, &evidence)?;
         }
         a.logout();
     }
@@ -150,8 +223,25 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
     let first = old.authenticate("First household", PASS, true)?;
     let profile = old.enter(&first.token, &first.members[0].id)?;
     old.current()?.add(&profile.token, entry.clone())?;
+    let marker = format!("SEALED-{}", id()?);
+    let v = old.current()?;
+    let before = v.export_snapshot(&profile.token)?.stamp;
+    let recovery = v.create_private(&profile.token, CARD, PRIVATE_PASS, &marker)?;
+    let evidence = seed_private_evidence(v, &profile.token, &recovery, &entry.id)?;
+    let grant = v.unlock_private(
+        &profile.token,
+        CARD,
+        PrivateCredential::Password(PRIVATE_PASS),
+    )?;
+    assert_eq!(v.export_snapshot(&profile.token)?.stamp, before);
+    let start = Instant::now();
     let archive = old.current()?.backup(&profile.token, BK)?;
     let file = old.current()?.path(&archive, true)?;
+    eprintln!(
+        "Private portable backup {} bytes in {} ms",
+        fs::metadata(&file).storage()?.len(),
+        start.elapsed().as_millis()
+    );
     let portable = backup_dir.join(file.file_name().unwrap());
     fs::copy(&file, &portable).storage()?;
     drop(old);
@@ -179,10 +269,29 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
         .add_member(&menu.token, "New household", "restore", &archive, BK)
         .is_err());
     assert_eq!(account.current()?.catalog()?.profiles.len(), 1);
+    let start = Instant::now();
     let family = account.add_member(&menu.token, "Copy", "restore", &archive, BK)?;
+    eprintln!(
+        "Private portable restore {} ms",
+        start.elapsed().as_millis()
+    );
     assert_eq!(family.members.len(), 2);
     let copy = account.enter(&family.token, &family.members[1].id)?;
     assert_eq!(copy.entries, vec![entry.clone()]);
+    let v = account.current()?;
+    assert!(v.read_private(&copy.token, CARD, &grant).is_err());
+    assert!(v.read_private(&profile.token, CARD, &grant).is_err());
+    check_private_evidence(v, &copy.token, &recovery, &evidence)?;
+    assert!(v
+        .unlock_private(&copy.token, CARD, PrivateCredential::Password(BK))
+        .is_err());
+    let new_grant = v.unlock_private(&copy.token, CARD, PrivateCredential::Recovery(&recovery))?;
+    assert_eq!(
+        v.read_private(&copy.token, CARD, &new_grant)?.as_str(),
+        marker
+    );
+    let public = serde_json::to_string(&v.export_snapshot(&copy.token)?).storage()?;
+    assert!(public.contains(&entry.note) && !public.contains(&marker));
     let data = ExportData {
         format: "json".into(),
         headers: vec!["Note".into()],
@@ -221,6 +330,7 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
     let export = vault.export_folder(&copy.token)?.join(file);
     let output = fs::read_to_string(export).storage()?;
     assert!(output.contains(&entry.note) && !output.contains(&local.note));
+    assert!(!contains_marker(&destination.0, &marker));
     assert!(!vault.root.join("exports").join(original.profile).exists());
     assert_eq!(fs::read(&portable).storage()?, bytes);
     Ok(())
@@ -235,6 +345,8 @@ fn damaged_pending_member_cannot_block_original_or_publish() -> Result<()> {
     let row = sample();
     let vault = account.current()?;
     vault.add(&original.token, row.clone())?;
+    let _recovery =
+        vault.create_private(&original.token, CARD, PRIVATE_PASS, "Synthetic staged note")?;
     vault.backup(&original.token, BK)?;
     let root = vault.root.clone();
     account.logout();
@@ -246,6 +358,30 @@ fn damaged_pending_member_cannot_block_original_or_publish() -> Result<()> {
         .find(|p| p.extension().is_some_and(|s| s == "member"))
         .unwrap();
     let bytes = fs::read(&path).storage()?;
+    // Simulate a structurally valid SQLite file with a damaged private payload.
+    let registry = encrypted_db(&root.join("account.db"), PASS, false, true)?;
+    let key: String = registry
+        .query_row(
+            "SELECT secret FROM members WHERE id=?",
+            [path.file_stem().unwrap().to_str().unwrap()],
+            |r| r.get(0),
+        )
+        .storage()?;
+    drop(registry);
+    let staged = open(&path, &key, false, false)?;
+    staged
+        .execute(
+            "UPDATE private_space SET record=zeroblob(length(record))",
+            [],
+        )
+        .storage()?;
+    verify(&staged)?;
+    assert!(private_space::snapshot(&staged).is_err());
+    drop(staged);
+    let menu = account.authenticate("Synthetic", PASS, false)?;
+    assert_eq!(menu.members.len(), 1, "damaged private envelope published");
+    assert!(path.exists());
+    account.logout();
     fs::write(&path, &bytes[..bytes.len() / 2]).storage()?;
     let menu = account.authenticate("Synthetic", PASS, false)?;
     assert_eq!(menu.members.len(), 1);

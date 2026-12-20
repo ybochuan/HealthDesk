@@ -1,0 +1,125 @@
+/* Shared surfaces. --card remains the inner paper used by inputs, menus and charts. */
+:root{
+ --bg:#fff;--card:#fff;--side:#f7f7f7;--sub:#f7f7f7;--track:#ebebeb;
+ --ink:#101114;--muted:#68696d;--edge:#e5e6e9;--rule:#ededee;
+ --main:#155dfc;--blue:#008779;--iris:#9352d3;--sea:#007c9d;--tint:#eaf2ff;--on:#fff;
+ --control-radius:10px;--control-lg:36px;--pad:24px;--fast:150ms;--slide:300ms;--ease:cubic-bezier(.4,0,.2,1);
+ --shadow:0 1px 2px #0000000d;--action:linear-gradient(#2b7fff,#155dfc)
+}
+:root.dark{
+ --bg:#131416;--card:#16171a;--side:#202125;--sub:#23252a;--track:#303238;
+ --ink:#f8f8f8;--muted:#b2b5be;--edge:#383a41;--rule:#33353a;--main:#80b2ff;
+ --blue:#39dfc7;--tint:#213555;--on:#fff;--sea:#66d9fb;--iris:#c995ff
+}
+@media screen{
+ h1{font-size:20px}h2{font-size:17px}h3{font-size:15px}
+ .card{border-radius:20px;background:var(--side);border-color:transparent;box-shadow:none}
+ .primary,.primary:hover,.nav button.active,.nav button.active:hover{
+  color:white;background:var(--action);box-shadow:inset 0 1px #ffffff40,0 1px 2px #0001,0 0 0 1px #287cff;border-color:transparent;font-weight:500
+ }
+ .primary:hover{filter:brightness(1.06)}
+ .outline,.inbox-bell,.heading>.ico{background:var(--card);border:1px solid var(--edge);box-shadow:var(--shadow)}
+ .segment{background:var(--track);border-radius:13px;padding:3px;gap:2px}
+ .segment button{border-radius:10px;padding-inline:12px}
+ .segment .on{color:var(--ink);background:var(--card);box-shadow:0 1px 3px #0001}
+ .gate{background:radial-gradient(ellipse at center,var(--tint),var(--bg) 70%)}
+ .gate .entry{padding:10px;border:1px solid var(--edge);box-shadow:0 12px 50px #1528490d;grid-template-columns:40% minmax(0,1fr);border-radius:26px}
+ .gate .entry .welcome{border:0;padding:24px 26px 0}
+ .gate .entry form{background:var(--card);border-radius:16px}
+ .gate .entry .person,.gate .entry .t-input{border-radius:10px;background:var(--side);border-color:var(--rule)}
+ .gate .entry .primary{min-height:42px}
+ .gate .entry .identity{align-self:flex-start;background:var(--card);color:var(--muted);border-radius:18px;padding:6px 12px}
+ .gate .entry .tagline{margin-top:26px}
+ .gate .entry .tagline h2{font-size:22px}
+ #app>aside{padding:10px;gap:2px;top:12px;height:calc(100dvh - 24px);margin:12px 0 12px 12px;border:1px solid var(--rule);border-radius:22px;box-shadow:0 4px 22px #0000000a;scrollbar-width:thin}
+ #app>aside .brand{margin:4px auto 12px}
+ #app>aside .nav{gap:2px}
+ #app>aside .nav button,#app>aside .setting{min-height:36px;padding-inline:10px;gap:11px;border-radius:10px;font-size:14px}
+ #app>aside :is(.nav button:not(.active),.setting){color:var(--ink)}
+ #app>aside :is(.nav button:not(.active),.setting) svg{color:var(--muted)}
+ .side-name{justify-content:space-between;font-weight:600;font-size:17px;text-transform:uppercase;margin:0 0 10px;padding:0 10px}
+ .side-name .member-text{max-width:175px}
+ .nav-search{display:flex;align-items:center;gap:8px;background:var(--track);border-radius:24px;padding:0 12px;color:var(--muted);margin-bottom:10px}
+ .nav-search input{padding:0;min-height:36px;border:0;background:transparent;font-size:14px}
+ .nav-space{flex:1;min-height:10px}
+ #app>aside .who{background:var(--card);padding:6px 10px;border:0;border-radius:10px;margin-top:6px}
+ #app.fold>aside .who{padding:0}
+ #app header{min-height:68px;padding-block:12px}
+ #app header .heading{gap:10px}
+ .date{border:0;margin:0;padding:0}
+ .date .t-input{background:var(--side);border-radius:10px}
+ .tools .member-switch{color:var(--ink);background:var(--side)}
+ .trend-grid{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(0,1fr);gap:16px}
+ .trend-grid>div{min-width:0}
+ .trend-grid .hero{height:100%;padding:14px 10px 10px}
+ .trend-grid .hero>.spread:first-child{padding:0 6px 10px}
+ .trend-grid .reading{margin:0;padding:12px 14px;background:var(--card);border-radius:12px 12px 0 0}
+ .trend-grid #plot{background:var(--card);border-radius:0 0 12px 12px}
+ .reading .value{font-size:32px;font-weight:500}
+ .today-card,.metric-panel{padding:10px}
+ .today-card .today-agenda,.activity-grid .today-agenda{padding:6px;border:0;gap:10px}
+ .today-agenda .next,.today-card .pending-review,.feed>.pending-review,.feed>.event{
+  background:var(--card);border:none;border-radius:10px;margin:5px 0;padding:9px 10px;min-height:43px
+ }
+ .today-card .pending-review:hover,.feed>.pending-review:hover,.feed>.event:hover{background:var(--tint)}
+ .today-card .pending-review>svg:first-child{color:var(--iris)}
+ .today-card .pending-review:nth-of-type(2)>svg:first-child{color:var(--blue)}
+ .today-card .pending-review:nth-of-type(3)>svg:first-child{color:var(--main)}
+ .metric-panel,.map-grid+.today-card,main>.recent{margin-top:16px}
+ .metric-panel .section-line{margin:0 6px 8px}
+ .metrics{gap:10px}
+ .metrics .metric{background:var(--card);border-radius:11px;padding:12px 14px}
+ .metrics .metric[aria-pressed=true]{background:var(--card);border-color:var(--main)}
+ .metrics .metric .num{font-size:23px;margin-top:6px}
+ .metric-top .tile{width:26px;height:26px;border-radius:8px}
+ .metric-top .tile svg{width:16px}
+ .map-grid{gap:16px;min-height:auto;align-items:start}
+ .map-grid .map-side{padding:10px;background:var(--bg);gap:10px}
+ .map-grid .map-side .hero{background:var(--side);padding:12px;border-radius:16px}
+ .map-grid .map-side #plot{background:var(--card);border-radius:10px}
+ .map-side .region-title{margin:0}
+ .body-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .body-stats button{display:grid;text-align:left;justify-content:start;background:var(--side);border-radius:16px;padding:12px;gap:4px;overflow-wrap:anywhere}
+ .body-stats strong{font-size:18px;font-weight:500}
+ .body-stats button:hover{box-shadow:inset 0 0 0 1px var(--main)}
+ .feed{padding:12px}
+ .feed .event-icon:after{display:none}
+ #app main .card :is(.case,.enc-row,.record,.activity-row,.sleep-row,.headline,.part-activity,.part-sleep,.visit-paper,.item,.lab,.task){
+  border-radius:10px;background-color:var(--card);padding:10px;border-color:var(--rule)
+ }
+ #app main .card button:is(.case,.enc-row,.record,.activity-row,.sleep-row,.item,.lab,.task):is(:hover,[aria-pressed=true],.on){background:var(--tint);box-shadow:inset 0 0 0 1px var(--main)}
+ /* Keep the previous SVG width out of grid sizing during a viewport resize. */
+ :is(.activity-page,.sleep-page) .bars{contain:inline-size;min-width:0}
+ #app main :is(.activity-panel,.sleep-panel,.layout>.card,.board,.agenda,.audit,.viewer){border-radius:20px;padding:12px}
+ #app main :is(.layout,.review){gap:16px}
+ .t-dialog,.t-drawer{--td-radius-large:20px}
+}
+@media screen and (min-width:960px){
+ #app{grid-template-columns:264px minmax(0,1fr);transition:grid-template-columns var(--slide) var(--ease)}
+ #app.fold{grid-template-columns:84px minmax(0,1fr)}
+}
+@media screen and (max-width:1330px){
+ #app .views button{padding-inline:9px}
+ #app .views button svg{display:none}
+ .trend-grid{grid-template-columns:1fr}
+ .trend-grid .today-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .trend-grid .today-agenda{grid-column:1/-1}
+}
+@media screen and (max-width:959px){
+ :root{--pad:12px}
+ #app header{padding-block:8px;gap:8px}
+ .views{order:3;width:100%}.views button{flex:1}
+ .body-stats button{padding:6px;font-size:12px}
+ .body-stats strong{font-size:14px}
+ .map-grid .map-side{padding:0}
+}
+@media screen and (max-width:719px){
+ .gate .entry{grid-template-columns:1fr}
+ .gate .entry .welcome{padding:6px 10px}
+ .gate .entry form{padding:18px}
+ .trend-grid .today-card{display:block}
+ .views button{white-space:normal;padding:4px!important}
+ .map-grid .body-panel,.map-grid .map-side{width:100%}
+}
+@media(prefers-reduced-motion:reduce){:root{--fast:0ms;--slide:0ms}}
+

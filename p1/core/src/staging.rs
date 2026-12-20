@@ -71,6 +71,7 @@ impl Writer {
                     // or block access to other profiles when a move cannot finish.
                     if let Ok(check) = open(&path, &key, false, true) {
                         if verify(&check).is_ok()
+                            && private_space::snapshot_any(&check).is_ok()
                             && alerts::load(&check, None).is_ok_and(|a| !a.enabled)
                         {
                             drop(check);

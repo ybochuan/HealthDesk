@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordTimeline from "./RecordTimeline.vue"
 import MedicationLinks from './MedicationLinks.vue'
 import EncounterLinks from './EncounterLinks.vue'
 import {computed,ref,onBeforeUnmount,nextTick,watch} from 'vue'
@@ -111,6 +112,7 @@ async function save(){
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small><div class="row wrap">
  <button v-if="target" class="outline" data-test="ep-calendar" @click="emit('calendar')">{{t('calendar')}}</button>
  <button class="primary" data-test="ep-new" @click="open('create')"><Plus/>{{t('epNew')}}</button></div></div>
+ <RecordTimeline :rows="items.map(c=>({id:c.id,date:fmt(c.row.start),name:c.row.name,detail:days(c)?t('epEnd'):t('epOngoing')}))" :current="current?.id" @select="chosen=$event"/>
  <div class="layout">
  <div class="card stack">
  <h3>{{t('epCounts',stats)}}</h3><small>{{t('epSamples',{n:stats.closed})}}</small>

@@ -136,6 +136,7 @@ onMounted(()=>{
  media.addEventListener('change',apply)
  events.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:true}))
  window.addEventListener('hd-alert-open',alertOpened)
+ window.addEventListener('hd-session-lock',lock)
  window.addEventListener('hd-clock-changed',clockChanged)
  document.addEventListener('visibilitychange',checkResume)
  window.addEventListener('focus',checkResume)
@@ -145,6 +146,7 @@ onMounted(()=>{
  zone=zoneNow();clockTimer=window.setInterval(clockMoved,30000)
  void loadPending()
 })
+onUnmounted(()=>window.removeEventListener('hd-session-lock',lock))
 onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);events.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">

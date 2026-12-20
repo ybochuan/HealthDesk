@@ -248,7 +248,23 @@ pub fn preview()->Result<()>{
  let english=QUEUE.lock().map(|q|q.english).unwrap_or(false);
  if show(handle.0 as HWND,english){Ok(())}else{Err("alarmFailed")}
 }
+use windows_sys::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification,WTSUnRegisterSessionNotification,NOTIFY_FOR_THIS_SESSION};
+static WATCH_LOCK:OnceLock<()>=OnceLock::new();
+pub fn watch_lock(window:&tauri::WebviewWindow)->Result<()> {
+ let hwnd=window.hwnd().map_err(|_|"window")?.0 as HWND;
+ if WINDOW.get().is_none() || unsafe{WTSRegisterSessionNotification(hwnd,NOTIFY_FOR_THIS_SESSION)}==0{return Err("session notifications")}
+ WATCH_LOCK.set(()).map_err(|_|"session notifications")
+}
 unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:usize,l:isize,_:usize,_:usize)->isize{
+ if WATCH_LOCK.get().is_some() && msg==WM_WTSSESSION_CHANGE && w==WTS_SESSION_LOCK as usize {
+  use tauri::Manager;
+  if let Some(window)=WINDOW.get(){
+   if let Some(accounts)=window.try_state::<Mutex<healthdesk::Accounts>>() {
+    if let Ok(mut accounts)=accounts.lock(){accounts.lock_current();}
+   }
+   let _=window.eval("window.dispatchEvent(new Event('hd-session-lock'))");
+  }
+ }
  if msg==WM_TIMER&&w==ID{
   let alert=QUEUE.lock().ok().and_then(|mut q|{
    let batch=q.dispatch_batch(now());
@@ -282,6 +298,7 @@ unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:usize,l:isize,_:usize,_:usize
  return 0;
  }
  if msg==WM_NCDESTROY{
+ if WATCH_LOCK.get().is_some(){WTSUnRegisterSessionNotification(hwnd);}
  KillTimer(hwnd,ID);
  Shell_NotifyIconW(NIM_DELETE,&icon(hwnd));
  RemoveWindowSubclass(hwnd,Some(proc),ID);

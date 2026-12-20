@@ -67,7 +67,7 @@ async function signIn(register=false){
  if(register)await click('.gate .segment button:nth-child(2)')
  await fill('[data-test=username] input','Lin')
  await fill(passwords,...(register?[pass,pass]:[pass]))
- if(register)await shot('register')
+ if(register&&mode!=='private-space')await shot('register')
  await click('.gate button[type=submit]')
  await page.waitForSelector('.person')
 }
@@ -110,7 +110,7 @@ async function checkLayouts(){
   for(const [width,height] of [[1440,900],[853,480]]){
    await page.setViewportSize({width,height})
    for(const mode of ['trend','body']){
-    await click('.views button:'+(mode==='trend'?'first':'last')+'-child')
+    await click(mode==='trend'?'.views button:first-child':'[data-test=body-view]')
     await page.waitForSelector(mode==='trend'?'.metrics':'.atlas')
     await page.waitForSelector('#plot svg')
     await shot([mode,width,lang,theme].join('-'))
@@ -219,6 +219,89 @@ async function reportFlow(){
  await page.waitForSelector('.paper .anchor')
  await click('aside nav button:first-child')
 }
+async function referenceDisplayFlow(){
+ await launch()
+ await page.setDefaultTimeout(30000)
+ await signIn(true)
+ await chooseMember()
+ await click('[data-test=reports]')
+ await page.locator('input[type=file]').setInputFiles(path.resolve(__dirname,'../p0/fixtures/sample.pdf'))
+ await click('[data-test=owner]')
+ await click('[data-test=import]')
+ await page.waitForFunction(()=>document.querySelector('.report-file')||document.querySelector('.paper canvas'),null,{timeout:120000})
+ if(!(await page.locator('.paper canvas').count()))await click('.report-file')
+ await page.waitForSelector('.paper canvas',{timeout:120000})
+ await page.waitForSelector('.review-row',{timeout:15000})
+ const rows=page.locator('.review-row')
+ assert((await rows.count())>=1)
+ assert.match(await rows.nth(0).locator('[data-test=review-range]').innerText(),/本次报告参考区间[\s\S]*未记录/)
+ assert.match(await rows.nth(0).locator('[data-test=review-flag]').innerText(),/原文标记[\s\S]*未记录/)
+ await rows.nth(0).click()
+ const range=page.locator('[data-test=range-field] input'),flag=page.locator('[data-test=flag-field] input')
+ assert.equal(await range.inputValue(),'')
+ assert.equal(await range.getAttribute('placeholder'),'未记录')
+ assert.equal(await page.locator('[data-test=range-not-provided]').innerText(),'原报告未提供')
+ await fill('[data-test=range-field] input','3.9–6.1')
+ await fill('[data-test=flag-field] input','↑')
+ await click('[data-test=confirm]')
+ await page.waitForSelector('.review-row.done')
+ assert.match(await rows.nth(0).locator('[data-test=review-range]').innerText(),/3\.9–6\.1/)
+ assert.match(await rows.nth(0).locator('[data-test=review-flag]').innerText(),/↑/)
+ await click('aside nav button:first-child')
+ await page.waitForSelector('.lab-point')
+ await page.waitForSelector('[data-test=lab-detail]')
+ assert.equal(await page.locator('.lab-point').count(),1)
+ assert.equal(await page.locator('[data-test=lab-range]').innerText(),'3.9–6.1')
+ assert.equal(await page.locator('[data-test=lab-flag]').innerText(),'↑')
+ assert.doesNotMatch((await page.locator('[data-test=lab-range]').getAttribute('class'))||'',/missing/)
+ assert.match(await page.locator('[data-test=lab-detail]').innerText(),/读数详情/)
+ const pointId=await page.locator('.lab-point').getAttribute('data-lab-id')
+ await page.locator('[data-test=lab-report-link]').click()
+ await page.waitForSelector('.paper .anchor')
+ assert.equal(await page.locator('.review-row.chosen').getAttribute('data-review-index'),'0')
+ await click('aside nav button:first-child')
+ await page.waitForFunction(id=>document.activeElement?.getAttribute('data-lab-id')===id,pointId)
+ assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-lab-index')),'0')
+ await click('[data-test=reports]')
+ if(await page.locator('.report-file').count())await click('.report-file')
+ await page.waitForSelector('.review-row')
+ await rows.nth(1).click()
+ await page.locator('[data-test=range-not-provided]').click()
+ await page.locator('[data-test=flag-not-provided]').click()
+ assert.equal(await page.locator('[data-test=range-field] input').inputValue(),'原报告未提供')
+ assert.equal(await page.locator('[data-test=flag-field] input').inputValue(),'原报告未提供')
+ await click('[data-test=confirm]')
+ await page.waitForFunction(()=>document.querySelectorAll('.review-row.done').length>=2)
+ assert.match(await rows.nth(1).locator('[data-test=review-range]').innerText(),/原报告未提供/)
+ await rows.nth(2).click()
+ await fill('[data-test=range-field] input','<5.2')
+ await fill('[data-test=flag-field] input','↑')
+ await click('[data-test=confirm]')
+ await page.waitForFunction(()=>document.querySelectorAll('.review-row.done').length>=3)
+ await click('aside nav button:first-child')
+ await page.waitForFunction(()=>document.querySelectorAll('.lab-point').length===3)
+ assert.equal(await page.locator('[data-test=lab-range]').innerText(),'<5.2')
+ assert.match(await page.locator('[data-test=lab-detail]').innerText(),/5\.4/)
+ await page.locator('[data-test=lab-detail]').scrollIntoViewIfNeeded()
+ await shot('reference-display')
+ const plot=page.locator('.labs [aria-label^="左右方向键"]')
+ await plot.focus()
+ await page.keyboard.press('ArrowLeft')
+ assert.equal(await page.locator('[data-test=lab-range]').innerText(),'原报告未提供')
+ assert.match((await page.locator('[data-test=lab-range]').getAttribute('class'))||'',/missing/)
+ await page.keyboard.press('ArrowLeft')
+ assert.equal(await page.locator('[data-test=lab-range]').innerText(),'3.9–6.1')
+ assert.equal(await page.locator('[data-test=lab-flag]').innerText(),'↑')
+ await page.keyboard.press('ArrowRight')
+ assert.equal(await page.locator('[data-test=lab-range]').innerText(),'原报告未提供')
+ await page.keyboard.press('ArrowLeft')
+ await page.keyboard.press('Enter')
+ await page.waitForSelector('.paper .anchor')
+ assert.equal(await page.locator('.review-row.chosen').getAttribute('data-review-index'),'0')
+ await click('aside nav button:first-child')
+ await page.waitForFunction(()=>document.activeElement?.getAttribute('data-lab-index')==='0')
+ console.log('PASS: literal range and flag in review list, edit form, trend detail and report focus')
+}
 async function dailyFlow(){
  async function change(action){
   await click('.event')
@@ -231,7 +314,7 @@ async function dailyFlow(){
  await change('correct')
  assert.match(await page.locator('.hero .value').innerText(),/121\.0/)
  assert.match(await page.locator('.event').innerText(),/121\.0/)
- await click('.views button:last-child')
+ await click('[data-test=body-view]')
  await page.waitForSelector('.atlas')
  assert.match(await page.locator('.atlas').innerText(),/121\.0/)
  await click('.views button:first-child')
@@ -522,7 +605,7 @@ async function followFlow(){
  console.log('PASS: follow-up reminder, 8 layouts, dismiss, reopen, link a new reading, void and require review')
 }
 async function relinkFollowUp(){
- await click('.views button:last-child')
+ await click('[data-test=body-view]')
  await page.waitForSelector('.atlas')
  await click('.reminder[data-state=review]')
  await click('[data-test=plan-restore]')
@@ -1044,7 +1127,7 @@ async function doseFlow(){
    for(const [width,height] of [[853,480],[1440,900]]){
     await page.setViewportSize({width,height})
     for(const view of ['trend','body']){
-     await click('.views button:'+(view==='trend'?'first':'last')+'-child')
+     await click(view==='trend'?'.views button:first-child':'[data-test=body-view]')
      if(view==='body')await page.waitForSelector('.atlas')
      if((await more.getAttribute('aria-expanded')==='true')!==(view==='body'))await more.click()
      await today.evaluate(e=>e.scrollIntoView({block:'center'}))
@@ -2551,7 +2634,7 @@ async function todayReturn(){
  for(const [width,height] of [[853,480],[1440,900]]){
   await page.setViewportSize({width,height})
   for(const view of ['trend','body']){
-   const toggle=page.locator('.views button:'+(view==='trend'?'first':'last')+'-child')
+   const toggle=page.locator(view==='trend'?'.views button:first-child':'[data-test=body-view]')
    await toggle.click()
    await page.locator('[data-test=today-calendar]').press('Enter')
    await page.waitForSelector('.calendar-page.day')
@@ -2577,6 +2660,685 @@ async function todayReturn(){
  assert.equal(await header.inputValue(),today,'View overview for date must keep the selected date')
 }
 
+async function privateSpaceFlow(){
+ await launch()
+ const marker='HD-PRIVATE-'+randomUUID(),secret='Secret-'+randomUUID()
+ const extra='HD-SECOND-'+randomUUID(),revised='HD-EDIT-'+randomUUID(),reason='HD-REASON-'+randomUUID()
+ let code='',logged=false,external=false
+ const filename='HD-EVIDENCE-'+randomUUID()+'.png'
+ const original=fs.readFileSync(path.join(__dirname,'../p0/fixtures/ocr-table.png'))
+ const sensitive=()=>[marker,secret,code,extra,revised,reason,filename,original.toString('base64').slice(1000,1200)].filter(Boolean)
+ const watch=()=>{
+   page.on('console',msg=>{if(sensitive().some(s=>msg.text().includes(s)))logged=true})
+  page.on('request',req=>{
+   const url=new URL(req.url())
+   if(['http:','https:','ws:','wss:'].includes(url.protocol)&&!['tauri.localhost','ipc.localhost'].includes(url.hostname))external=true
+  })
+ }
+ watch()
+ const field=name=>'[data-test=ps-'+name+']'
+ const submit=()=>click(field('submit'))
+ const open=async(lang='zh',theme='light')=>{
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  if(page.viewportSize().width<960){await click('[data-test=workspace-nav-toggle]');await click('[data-test=narrow-settings]')}
+  else await page.locator('aside .setting').last().click()
+  const options=page.locator('.t-dialog:visible select')
+  await options.nth(0).selectOption(lang)
+  await options.nth(1).selectOption(theme)
+  await click('[data-test=private-open]')
+  await page.waitForSelector('[data-test=private-panel]')
+ }
+ const clean=async()=>{
+  await page.waitForSelector('[data-test=private-panel]',{state:'detached'})
+  assert(await page.evaluate(async secrets=>{
+   const values=[document.body.innerHTML,...Array.from(document.querySelectorAll('input,textarea,select'),e=>e.value),JSON.stringify([localStorage,sessionStorage,document.cookie])]
+   return !(await indexedDB.databases()).length&&!(await caches.keys()).length&&secrets.every(s=>values.every(v=>!v.includes(s)))
+  },sensitive()),'private content outside viewer')
+ }
+ const read=async(key=false)=>{
+  if(key)await click(field('toggle'))
+  await fill(field('secret'),key?code:secret)
+  await submit()
+  await page.waitForSelector(field('reading'))
+  assert(await page.locator(field('reading')).evaluate((el,s)=>el.textContent===s,marker))
+ }
+ // Same member, date and public fact. A private entry must not even change counts.
+ const ordinary=async(exportFiles=false)=>{
+  await page.waitForSelector('.event')
+  await clean()
+  const events=await page.locator('.event').allTextContents()
+  assert.equal(events.length,1)
+  await click('[data-test=center-toggle]')
+  await page.waitForSelector('#notification-center')
+  await clean()
+  const notifications=await page.locator('#notification-center [data-test^=filter-]').allTextContents()
+  await click('[data-test=center-toggle]')
+  await click('aside nav button:nth-child(2)')
+  await page.waitForSelector('.event')
+  await clean()
+  assert.equal(await page.locator('.event').count(),1)
+  await click('[data-test=calendar]')
+  await click('[data-test=cal-day]')
+  await page.waitForSelector('.calendar-page.day .cal-event')
+  await clean()
+  assert.equal(await page.locator('.cal-event').count(),1)
+  const calendar=await page.locator('.calendar-page select option,.calendar-page .cal-event,.calendar-page .cal-key').allTextContents()
+  await click('[data-test=visit]')
+  await page.waitForSelector('.visit-paper tbody tr')
+  await clean()
+  const summary=await page.locator('.visit-paper tbody').innerText()
+  assert(summary.includes('121')&&!summary.includes('Synthetic entry'))
+  if(exportFiles){
+   for(const format of ['json','csv']){
+    await click('[data-test=format-'+format+']')
+    const consent=page.locator('.pick-list label').filter({hasText:'Synthetic entry'}).locator('input')
+    if(!await consent.isChecked())await consent.check()
+    await page.waitForSelector('.detail-grid tbody tr')
+    assert.equal(await page.locator('.detail-grid tbody tr').count(),1)
+    await click('[data-test=visit-output]')
+    await page.waitForSelector('[data-test=visit-accept]')
+    await clean()
+    await click('[data-test=visit-accept]')
+    await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+    const label=await page.locator('[data-test=exported]').innerText()
+    const name=label.match(/HealthDesk-[a-f0-9]+\.(csv|json)/)?.[0]
+    assert(name?.endsWith('.'+format))
+    const paths=fs.readdirSync(dir,{recursive:true}).filter(f=>path.basename(f)===name)
+    assert.equal(paths.length,1)
+    const content=fs.readFileSync(path.join(dir,paths[0]),'utf8')
+    assert(content.includes('Synthetic entry')&&content.includes('121'),'missing consented ordinary note')
+    assert(!sensitive().some(s=>content.includes(s)))
+    if(format==='json')assert.equal(JSON.parse(content).records.length,1)
+    else assert.equal(content.trim().split('\r\n').length,2)
+   }
+  }
+  await click('aside nav button:first-child')
+  await page.waitForSelector('.event')
+  return JSON.stringify({events,notifications,calendar,summary})
+ }
+ await signIn(true)
+ await chooseMember()
+ await add()
+ const baseline=await ordinary()
+ await open()
+ await fill(field('pass'),secret)
+ await fill(field('again'),secret)
+ await fill(field('note'),marker)
+ await submit()
+ code=await page.locator(field('code')).innerText()
+ assert.equal(code.length,43)
+ await submit()
+ await fill(field('confirm'),code)
+ await submit()
+ console.log('Checking private passphrase')
+ await fill(field('secret'),pass)
+ await submit()
+ await page.waitForSelector('[data-test=private-panel] [role=alert]')
+ await read()
+ const change=async(kind,text)=>{
+  await click(field(kind))
+  if(text)await fill(field('text'),text)
+  if(kind!=='add')await fill(field('reason'),reason)
+  if(kind==='edit'){
+   await fill(field('secret'),pass)
+   await submit()
+   await page.waitForSelector('[data-test=private-panel] [role=alert]')
+   assert(await page.locator(field('text')).evaluate((el,s)=>el.value===s,text))
+  }
+  await click(field('toggle'))
+  await fill(field('secret'),code)
+  await submit()
+  await page.waitForSelector(field('select'))
+ }
+ const history=async()=>{
+  assert.equal(await page.locator(field('select')+' option').count(),2)
+  await page.selectOption(field('select'),'1')
+  assert(await page.locator(field('reading')).evaluate((el,s)=>el.textContent===s,revised))
+  await click(field('history')+' summary')
+  const rows=page.locator(field('history')+' article')
+  assert.equal(await rows.count(),4)
+  assert(await rows.evaluateAll((els,[a,b,r])=>els.every((el,i)=>
+   el.querySelector('p').textContent===(i===3?a:b)&&(i===3||el.textContent.includes(r))),[extra,revised,reason]))
+  await page.selectOption(field('select'),'0')
+  assert(await page.locator(field('reading')).evaluate((el,s)=>el.textContent===s,marker))
+ }
+ await change('add',extra)
+ await change('edit',revised)
+ await change('void')
+ assert.equal(await page.locator(field('reading')).count(),0)
+ await change('restore')
+ await history()
+ console.log('PASS: two private notes, rejected wrong edit credential, edit, void, restore and history')
+ const confirmEvidence=async()=>{
+  await fill(field('reason'),reason)
+  await click(field('toggle'))
+  await fill(field('secret'),code)
+  await submit()
+  await page.waitForSelector(field('select'))
+ }
+ const upload=async()=>{
+  await click(field('attach'))
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click(field('file'))])
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  assert(await page.evaluate(s=>!document.body.innerHTML.includes(s),marker))
+  await chooser.setFiles({name:filename,mimeType:'image/png',buffer:original})
+ }
+ const verifyEvidence=async()=>{
+  assert.equal(await page.locator(field('forward')).count(),2)
+  await click(field('forward'))
+  await page.waitForSelector(field('backlink'))
+  await page.selectOption(field('select'),'1')
+  await click(field('backlink'))
+  assert.equal(await page.locator(field('select')).inputValue(),'0')
+  await page.locator(field('forward')).nth(1).click()
+  assert.equal(await page.locator(field('select')).inputValue(),'1')
+  await page.selectOption(field('select'),'0')
+  await click(field('preview'))
+  await fill(field('secret'),backupPass)
+  await submit()
+  await page.waitForSelector('[data-test=private-panel] [role=alert]')
+  assert.equal(await page.locator(field('image')).count(),0)
+  await fill(field('secret'),secret)
+  await submit()
+  const image=page.locator(field('image'))
+  await image.waitFor()
+  await image.evaluate(el=>el.decode())
+  assert(await image.evaluate(el=>el.getBoundingClientRect().width<=innerWidth&&el.getBoundingClientRect().height<=innerHeight))
+  assert(Buffer.from((await image.getAttribute('src')).split(',')[1],'base64').equals(original))
+  await click(field('lock'))
+  await clean()
+ }
+ await upload()
+ await page.keyboard.press('Escape')
+ await clean()
+ await open()
+ await read()
+ assert.equal(await page.locator(field('preview')).count(),0)
+ await upload()
+ await confirmEvidence()
+ for(const prefix of ['daily:','private:']){
+  await click(field('link'))
+  const value=await page.locator(field('target')+' option[value^="'+prefix+'"]').first().getAttribute('value')
+  await page.selectOption(field('target'),value)
+  await confirmEvidence()
+ }
+ await verifyEvidence()
+ console.log('PASS: cancelled selection, protected PNG and bidirectional links')
+ await clean()
+ assert(await ordinary(true)===baseline,'public data changed after private creation')
+ await click('aside .setting')
+ await fill('.t-dialog:visible input[type=password]',backupPass,backupPass)
+ await click('.t-dialog:visible .primary')
+ const archive=await page.getByText(/\.hdb$/).first().innerText()
+ assert(/^[0-9a-f]{32}\.hdb$/.test(archive))
+ await clean()
+ await page.keyboard.press('Escape')
+ console.log('PASS: unchanged public views, consented JSON and CSV, opaque backup name')
+ await stop()
+ await launch()
+ watch()
+ await signIn()
+ await chooseMember()
+ for(const [width,height] of [[1440,900],[853,480]])for(const lang of ['zh','en'])for(const theme of ['light','dark']){
+  console.log('Checking private layout',width,lang,theme)
+  await page.setViewportSize({width,height})
+  await open(lang,theme)
+  await read(theme==='dark')
+  assert.equal(await page.locator(field('preview')).count(),1)
+  assert.equal(await page.locator(field('forward')).count(),2)
+  await delay(300)
+  assert(await page.locator('[data-test=private-panel]').evaluate(el=>{
+   const rect=el.closest('.t-dialog').getBoundingClientRect()
+   return rect.left>=0&&rect.right<=innerWidth+1&&rect.top>=0&&rect.bottom<=innerHeight+1&&el.scrollWidth<=el.clientWidth+1
+  }),'private layout overflow')
+  if(width===1440&&lang==='zh'&&theme==='light'){
+   await page.evaluate(()=>{const original=Date.now;Date.now=()=>original()+301000})
+  }else if(lang==='en'&&theme==='dark'){
+   await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  }else if(theme==='dark')await page.keyboard.press('Escape')
+  else {await page.locator(field('submit')).focus();await page.keyboard.press('Enter')}
+  await clean()
+ }
+ await page.setViewportSize({width:1440,height:900})
+ await open()
+ // Dismiss in the same task, before the asynchronous native answer can arrive.
+ await fill(field('secret'),secret)
+ await page.locator(field('submit')).evaluate(button=>{
+  button.click()
+  window.dispatchEvent(new Event('blur'))
+ })
+ await clean()
+ await delay(800)
+ await clean()
+ await open()
+ await read()
+ await page.evaluate(()=>window.dispatchEvent(new Event('hd-session-lock')))
+ await page.waitForSelector('[data-test=locked-password] input')
+ await clean()
+ await fill('[data-test=locked-password] input',pass)
+ await click('[data-test=resume-locked]')
+ await open()
+ await page.waitForSelector(field('secret'))
+ await page.keyboard.press('Escape')
+ await clean()
+ await click('[data-test=family]')
+ await click('[data-test=add-member]')
+ await fill('[data-test=member-name] input','Other')
+ await page.locator('.gate select').selectOption('child')
+ await click('.gate button[type=submit]')
+ await page.waitForSelector('.person:nth-child(2)')
+ await chooseMember(1)
+ await open()
+ await page.waitForSelector(field('pass'))
+ await page.keyboard.press('Escape')
+ await clean()
+ await click('[data-test=family]')
+ await click('[data-test=copies]')
+ await page.waitForSelector('.gate select')
+ await clean()
+ assert.deepEqual(await page.locator('.gate select').nth(1).locator('option').allTextContents(),[archive])
+ await fill('[data-test=member-name] input','Restored')
+ await fill(passwords,'Wrong-backup-only-2026!')
+ await click('.gate button[type=submit]')
+ await page.waitForSelector('.gate [role=alert]')
+ await clean()
+ await fill(passwords,backupPass)
+ await click('.gate button[type=submit]')
+ await page.waitForSelector('.person:nth-child(3)')
+ assert.equal(await page.locator('.person').count(),3)
+ await chooseMember(2)
+ await page.waitForSelector('.event')
+ assert(await ordinary(true)===baseline,'restored public data mismatch')
+ await open()
+ await page.waitForSelector(field('secret'))
+ assert.equal(await page.locator(field('reading')).count(),0)
+ await fill(field('secret'),backupPass)
+ await submit()
+ await page.waitForSelector('[data-test=private-panel] [role=alert]')
+ await read(true)
+ await history()
+ await verifyEvidence()
+ await clean()
+ await open()
+ await read()
+ await history()
+ await submit()
+ await clean()
+ console.log('PASS: restored member locked, independent key and passphrase work, public exports isolated')
+ await stop()
+ assert(!logged&&!external&&!errors.length)
+ const patterns=sensitive().flatMap(s=>['utf8','utf16le'].map(enc=>Buffer.from(s,enc)))
+ patterns.push(original.subarray(1000,1200))
+ let files=0
+ function scan(root){
+  for(const e of fs.readdirSync(root,{withFileTypes:true})){
+   const file=path.join(root,e.name)
+   if(e.isDirectory())scan(file)
+   if(!e.isFile())continue
+   const bytes=fs.readFileSync(file)
+   assert(!patterns.some(p=>bytes.includes(p)),'Private marker found in '+path.relative(dir+'-wv',file))
+   files++
+  }
+ }
+ scan(dir);scan(dir+'-wv')
+ console.log('PASS: private setup, unlock, restart, recovery, 8 layouts, timeout, focus, lock event, second member, files',files)
+}
+
+async function privateV15Flow(){
+ await launch()
+ const cardPass='Card-pass-'+randomUUID(),cabinetPass='Cabinet-pass-'+randomUUID()
+ const cardNote='HD-CARD-'+randomUUID(),cabinetNote='HD-CAB-'+randomUUID(),cardNote2='HD-CARD2-'+randomUUID()
+ const reason='HD-V15-REASON-'+randomUUID()
+ const filename='HD-V15-'+randomUUID()+'.png'
+ const original=fs.readFileSync(path.join(__dirname,'../p0/fixtures/ocr-table.png'))
+ let cardCode='',cabinetCode='',logged=false,external=false
+ const sensitive=()=>[cardPass,cabinetPass,cardNote,cabinetNote,cardNote2,reason,cardCode,cabinetCode,filename,original.toString('base64').slice(1000,1200)].filter(Boolean)
+ const watch=()=>{
+   page.on('console',msg=>{if(sensitive().some(s=>msg.text().includes(s)))logged=true})
+  page.on('request',req=>{
+   const url=new URL(req.url())
+   if(['http:','https:','ws:','wss:'].includes(url.protocol)&&!['tauri.localhost','ipc.localhost'].includes(url.hostname))external=true
+  })
+ }
+ watch()
+ const field=name=>'[data-test=pv-'+name+']'
+ const submit=()=>click(field('submit'))
+ const invoke=(cmd,args={})=>page.evaluate(([cmd,args])=>window.__TAURI_INTERNALS__.invoke(cmd,args),[cmd,args])
+ const filesUnder=(root,predicate)=>{
+  const found=[]
+  const walk=d=>{
+   for(const entry of fs.readdirSync(d,{withFileTypes:true})){
+    const file=path.join(d,entry.name)
+    if(entry.isDirectory())walk(file)
+    else if(entry.isFile()&&predicate(file))found.push(file)
+   }
+  }
+  if(fs.existsSync(root))walk(root)
+  return found
+ }
+  const exportJsons=()=>filesUnder(dir,f=>/^HealthDesk-.+\.json$/.test(path.basename(f)))
+ const waitReading=text=>page.waitForFunction(([sel,text])=>[...document.querySelectorAll(sel)].some(el=>el.textContent===text),['.pv-record .reading',text])
+ const waitIdle=()=>page.waitForFunction(()=>[...document.querySelectorAll('[data-test^=pv-tab-]')].every(el=>!el.disabled))
+ const waitPhase=async n=>{
+  const deadline=Date.now()+12000
+  while(Date.now()<deadline){
+   if(await invoke('private15_test_status')>=n)return
+   await delay(60)
+  }
+  throw Error('private-v15 barrier phase '+n+' not reached; status='+await invoke('private15_test_status')+' error='+JSON.stringify(await page.locator(field('error')).allInnerTexts())+' busy='+await page.locator(field('preview')).isDisabled().catch(()=>'missing')+' image='+await page.locator(field('image')).count())
+ }
+  const setBarrier=async ms=>{
+   const applied=await invoke('private15_test_barrier',{delayMs:ms})
+   if(applied!==ms)throw Error('private-v15 barrier not applied: '+applied)
+  }
+ const open=async(lang='zh',theme='light')=>{
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  if(page.viewportSize().width<960){await click('[data-test=workspace-nav-toggle]');await click('[data-test=narrow-settings]')}
+  else await page.locator('aside .setting').last().click()
+  const options=page.locator('.t-dialog:visible select')
+  await options.nth(0).selectOption(lang)
+  await options.nth(1).selectOption(theme)
+  await page.waitForSelector('[data-test=private-open]')
+  await click('[data-test=private-open]')
+  await page.waitForSelector(field('panel'))
+ }
+ const clean=async()=>{
+  await page.waitForSelector(field('panel'),{state:'detached'})
+  assert(await page.evaluate(async secrets=>{
+   const values=[document.body.innerHTML,...Array.from(document.querySelectorAll('input,textarea,select'),e=>e.value),JSON.stringify([localStorage,sessionStorage,document.cookie])]
+   return !(await indexedDB.databases()).length&&!(await caches.keys()).length&&secrets.every(s=>values.every(v=>!v.includes(s)))
+  },sensitive()),'private-v15 content outside viewer')
+ }
+ const closePanel=async()=>{
+  await page.keyboard.press('Escape')
+  await page.waitForSelector(field('panel'),{state:'detached'})
+  await clean()
+ }
+ const unlock=async(secret,note,recovery=false)=>{
+  if(recovery)await click(field('toggle'))
+  await fill(field('secret'),secret)
+  await submit()
+  await waitReading(note)
+ }
+ const initModule=async(pass,note)=>{
+  await fill(field('pass'),pass)
+  await fill(field('again'),pass)
+  await fill(field('setup-note'),note)
+  await submit()
+  await page.waitForSelector(field('code'))
+  const code=(await page.locator(field('code')).innerText()).trim()
+  assert(code.length>=40,'recovery code')
+  await click(field('saved'))
+  await fill(field('confirm'),'wrong-key-'+randomUUID())
+  await click(field('confirm-submit'))
+  await page.waitForSelector(field('error'))
+  assert(await page.locator(field('error')).isVisible())
+  await fill(field('confirm'),code)
+  await click(field('confirm-submit'))
+  await waitReading(note)
+  return code
+ }
+ const verifyImage=async()=>{
+  await click(field('preview'))
+  await page.waitForSelector(field('image'))
+  const got=await page.locator(field('image')).evaluate(async img=>{
+   const src=img.getAttribute('src')
+   if(src.startsWith('data:'))return src.slice(src.indexOf(',')+1)
+   const r=await fetch(src),b=new Uint8Array(await r.arrayBuffer())
+   let s=''
+   for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192))
+   return btoa(s)
+  })
+  assert(Buffer.from(got,'base64').equals(original),'private-v15 preview bytes')
+  await click(field('preview-close'))
+  await page.waitForSelector(field('image'),{state:'detached'})
+ }
+ await signIn(true)
+ await chooseMember()
+ await open()
+ await page.waitForSelector(field('pass'))
+ assert.equal(await page.locator(field('note')).count(),0)
+
+ // A1: two modules with separate setup, recovery confirmation and unlock.
+ cardCode=await initModule(cardPass,cardNote)
+ await page.waitForFunction(([sel,text])=>document.querySelector(sel)?.textContent.includes(text),[field('state-card'),'已授权'])
+ await click(field('tab-cabinet'))
+ await page.waitForSelector(field('pass'))
+ cabinetCode=await initModule(cabinetPass,cabinetNote)
+ await page.waitForFunction(([sel,text])=>document.querySelector(sel)?.textContent.includes(text),[field('state-cabinet'),'已授权'])
+ await click(field('tab-card'))
+ await page.waitForSelector(field('note'))
+ assert.equal((await page.locator(field('record')).first().locator('.reading').first().innerText()).trim(),cardNote)
+ assert((await page.locator(field('state-card')).innerText()).includes('已授权'))
+
+ // Revoking one module must not revoke or hide the other module's grant.
+ await click(field('tab-cabinet'))
+ await page.waitForSelector(field('note'))
+ await click(field('revoke'))
+ await page.waitForSelector(field('secret'))
+ assert((await page.locator(field('state-cabinet')).innerText()).includes('未授权'))
+ await click(field('tab-card'))
+ await page.waitForSelector(field('note'))
+ assert((await page.locator(field('state-card')).innerText()).includes('已授权'))
+ assert.equal((await page.locator(field('record')).first().locator('.reading').first().innerText()).trim(),cardNote)
+ await click(field('tab-cabinet'))
+ await unlock(cabinetPass,cabinetNote)
+
+ // Add a second note, attach a PNG to it, preview and export only that module.
+ await click(field('tab-card'))
+ await page.waitForSelector(field('note'))
+ await fill(field('note'),cardNote2)
+ await click(field('add'))
+ await waitReading(cardNote2)
+ await page.waitForFunction(sel=>!document.querySelector(sel)?.disabled,field('add'))
+ const targets=page.locator(field('attach-target')+' option')
+ assert.equal(await targets.count(),2)
+ await page.selectOption(field('attach-target'),{index:1})
+ await fill(field('attach-reason'),reason)
+ await page.locator(field('file')).setInputFiles({name:filename,mimeType:'image/png',buffer:original})
+ await page.waitForFunction(sel=>!document.querySelector(sel)?.disabled,field('attach'))
+ await click(field('attach'))
+ await page.waitForSelector(field('preview'))
+ await verifyImage()
+ await click(field('export'))
+ await page.waitForSelector(field('export-result'))
+ const exportText=await page.locator(field('export-result')).innerText()
+ const exportedName=exportText.match(/HealthDesk-[^\s.]+\.json/)?.[0]
+ assert(exportedName,'export file name')
+  const exportedFiles=exportJsons()
+  assert.equal(exportedFiles.length,1)
+  assert.equal(path.basename(exportedFiles[0]),exportedName)
+ const exported=JSON.parse(fs.readFileSync(exportedFiles[0],'utf8'))
+ assert.equal(exported.format,'healthdesk-private-export-v1')
+ assert.equal(exported.module,'card')
+ assert.equal(exported.entries.length,1)
+ assert.equal(exported.entries[0].name,filename)
+ assert(Buffer.from(exported.entries[0].data,'base64').equals(original),'private-v15 export bytes')
+ await page.waitForFunction(sel=>!document.querySelector(sel)?.disabled,field('export'))
+
+ // A3-08: a slow preview interrupted by revoke must not deliver or retain bytes.
+ await setBarrier(3000)
+ await click(field('preview'))
+ await waitPhase(1)
+ await click(field('revoke'))
+ await page.waitForSelector(field('secret'))
+ await waitPhase(3)
+ await waitIdle()
+ await delay(350)
+ assert.equal(await page.locator(field('image')).count(),0)
+ assert.equal(await page.locator(field('preview-box')).count(),0)
+ await setBarrier(null)
+ await unlock(cardPass,cardNote2)
+
+ // A3-09: revoke during an in-flight export leaves no success message or new file.
+ const exportsBefore=exportJsons().length
+ await setBarrier(3000)
+ await click(field('export'))
+ await waitPhase(1)
+ await click(field('revoke'))
+ await page.waitForSelector(field('secret'))
+  await waitPhase(3)
+  await waitIdle()
+  await page.waitForSelector(field('error'))
+  assert((await page.locator(field('error')).innerText()).includes('导出未完成'),'private-v15 export cancelled copy')
+  await delay(350)
+  assert.equal(await page.locator(field('export-result')).count(),0)
+ assert.equal(exportJsons().length,exportsBefore)
+  assert.equal(filesUnder(dir,f=>f.endsWith('.part')).length,0)
+ await setBarrier(null)
+ await unlock(cardPass,cardNote2)
+
+ // Lock during a slow preview: UI is torn down and no bytes reach the DOM.
+ await setBarrier(3000)
+ await click(field('preview'))
+ await waitPhase(1)
+ await page.evaluate(()=>window.dispatchEvent(new Event('hd-session-lock')))
+ await page.waitForSelector('[data-test=locked-password] input')
+ await waitPhase(3)
+ await delay(350)
+ assert.equal(await page.locator(field('panel')).count(),0)
+ assert.equal(await page.locator(field('image')).count(),0)
+ assert(await page.evaluate(secrets=>{
+  const values=[document.body.innerHTML,...Array.from(document.querySelectorAll('input,textarea'),e=>e.value)]
+  return secrets.every(s=>values.every(v=>!v.includes(s)))
+ },sensitive()),'private-v15 content on locked screen')
+ await setBarrier(null)
+ await fill('[data-test=locked-password] input',pass)
+ await click('[data-test=resume-locked]')
+ await page.waitForSelector('[data-test=family]')
+ await open()
+ await page.waitForSelector(field('secret'))
+ assert.equal(await page.locator(field('note')).count(),0)
+ assert((await page.locator(field('state-card')).innerText()).includes('未授权'))
+ await unlock(cardPass,cardNote2)
+ await click(field('tab-cabinet'))
+ await page.waitForSelector(field('secret'))
+ assert((await page.locator(field('state-cabinet')).innerText()).includes('未授权'))
+ await unlock(cabinetCode,cabinetNote,true)
+
+ // Narrow/wide and light/dark layouts with both modules unlocked.
+ await closePanel()
+ for(const [lang,theme,width,height] of [['zh','light',1440,900],['zh','dark',853,480],['en','light',853,480],['en','dark',1440,900]]){
+  await page.setViewportSize({width,height})
+  await open(lang,theme)
+  await page.waitForSelector(field('secret'))
+  await unlock(cardPass,cardNote2)
+  await click(field('tab-cabinet'))
+  await page.waitForSelector(field('secret'))
+  await unlock(cabinetCode,cabinetNote,true)
+  assert(await page.evaluate(()=>{
+   const panel=document.querySelector('[data-test=pv-panel]'),dialog=panel.closest('.t-dialog')
+   const p=panel.getBoundingClientRect(),d=dialog.getBoundingClientRect()
+   return panel.scrollWidth<=panel.clientWidth+1&&p.left>=d.left-1&&p.right<=d.right+1&&p.width>0&&p.height>0
+  }),'private-v15 layout overflow '+lang+theme+width)
+  await shot(`private-v15-${lang}-${theme}-${width}x${height}`)
+  await closePanel()
+ }
+
+ // A second member starts with no private modules and sees none of the first member's data.
+ await page.setViewportSize({width:1440,height:900})
+ await click('[data-test=family]')
+ await click('[data-test=add-member]')
+ await fill('[data-test=member-name] input','Other')
+ await page.locator('.gate select').selectOption('child')
+ await click('.gate button[type=submit]')
+ await page.waitForSelector('.person:nth-child(2)')
+ await chooseMember(1)
+ await page.waitForSelector('[data-test=family]')
+ await open()
+ await page.waitForSelector(field('pass'))
+ assert.equal(await page.locator(field('note')).count(),0)
+ assert.equal(await page.locator(field('secret')).count(),0)
+ assert((await page.locator(field('state-card')).innerText()).includes('未创建'))
+ assert(!(await page.locator('body').innerText()).includes(cardNote))
+ await closePanel()
+ await stop()
+ assert(!logged&&!external&&!errors.length)
+ const patterns=sensitive().flatMap(s=>['utf8','utf16le'].map(enc=>Buffer.from(s,enc)))
+ patterns.push(original.subarray(1000,1200))
+ let files=0
+ function scan(root){
+  for(const e of fs.readdirSync(root,{withFileTypes:true})){
+   const file=path.join(root,e.name)
+   if(e.isDirectory()){
+    if(e.name==='exports')continue
+    scan(file)
+    continue
+   }
+   if(!e.isFile())continue
+   const bytes=fs.readFileSync(file)
+   assert(!patterns.some(p=>bytes.includes(p)),'Private-v15 marker found in '+path.relative(dir+'-wv',file))
+   files++
+  }
+ }
+ scan(dir)
+ scan(dir+'-wv')
+ console.log('PASS: private-v15 independent modules, recovery, preview/export, revoke/lock interrupts, layouts, second member, files',files)
+}
+
+async function privacyFlow(){
+ await launch()
+ assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('preview_enabled')),false)
+ const marker='HD-SYNTHETIC-'+randomUUID()
+ let logged=false,external=false
+ page.on('console',msg=>{if(msg.text().includes(marker))logged=true})
+ page.on('request',request=>{
+  const url=new URL(request.url())
+  if(['http:','https:','ws:','wss:'].includes(url.protocol)&&!['tauri.localhost','ipc.localhost'].includes(url.hostname))external=true
+ })
+ const check=async hidden=>{
+  const result=await page.evaluate(async marker=>({
+   stored:JSON.stringify([localStorage,sessionStorage,document.cookie]).includes(marker),
+   databases:(await indexedDB.databases()).length,
+   caches:(await caches.keys()).length,
+   visible:document.body.textContent.includes(marker)||[...document.querySelectorAll('input,textarea')].some(e=>e.value.includes(marker))
+  }),marker)
+  assert.deepEqual(result,{stored:false,databases:0,caches:0,visible:!hidden})
+ }
+ await signIn(true)
+ await chooseMember()
+ await click('[data-test=quick]')
+ await fill('.t-drawer input.t-input__inner:not([readonly])','121','77')
+ await fill('.t-drawer textarea',marker)
+ await click('[data-test=save]')
+ await page.waitForSelector('.event')
+ await click('.event')
+ await page.getByText(marker,{exact:true}).first().waitFor()
+ await check(false)
+ await page.locator('.who button').evaluate(b=>b.click())
+ await page.waitForSelector('[data-test=locked-password] input')
+ await check(true)
+ await fill('[data-test=locked-password] input',pass)
+ await click('[data-test=resume-locked]')
+ await page.waitForSelector('.event')
+ await click('[data-test=family]')
+ await click('[data-test=add-member]')
+ await fill('[data-test=member-name] input','Other')
+ await page.locator('.gate select').selectOption('child')
+ await click('.gate button[type=submit]')
+ await page.waitForSelector('.person:nth-child(2)')
+ await chooseMember(1)
+ await check(true)
+ assert.equal(await page.locator('.event').count(),0)
+ assert(!logged&&!external&&!errors.length)
+ await stop()
+ const patterns=['utf8','utf16le'].map(encoding=>Buffer.from(marker,encoding))
+ let files=0
+ function scan(root){
+  for(const e of fs.readdirSync(root,{withFileTypes:true})){
+   const file=path.join(root,e.name)
+   if(e.isDirectory())scan(file)
+   if(!e.isFile())continue
+   const data=fs.readFileSync(file)
+   assert(!patterns.some(pattern=>data.includes(pattern)),'Synthetic note found in '+path.relative(dir+'-wv',file))
+   files++
+  }
+ }
+ scan(dir)
+ scan(dir+'-wv')
+ console.log('PASS: synthetic note absent after lock and switch, no storage or console hit, no external page requests, scanned files',files)
+}
+
 async function weekFlow(){
  await launch()
  await require('./p2-week.cjs')(page,pass,backupPass)
@@ -2596,11 +3358,87 @@ async function weekFlow(){
  assert.deepEqual(errors,[])
 }
 
+async function v2Flow(){
+ await launch()
+ const out=fs.mkdtempSync(path.join(os.tmpdir(),'hd-v2-review-'))
+ console.log(out)
+ const capture=async name=>{
+  await delay(380)
+  await page.screenshot({path:path.join(out,name+'.png')})
+  assert(await page.evaluate(()=>[document.body,document.querySelector('main')].every(n=>n.scrollWidth<=n.clientWidth+1)),name)
+ }
+ await capture('login')
+ await page.setViewportSize({width:853,height:480})
+ await click('.gate .link')
+ await capture('login-compact-en')
+ await click('.gate .link')
+ await page.setViewportSize({width:1440,height:900})
+ await click('.gate .segment button:nth-child(2)')
+ await capture('register')
+ await click('.gate .segment button:first-child')
+ await signIn(true)
+ await chooseMember()
+ await add()
+ await click('[data-test=body-view]')
+ await click('[data-test=body-edit]')
+ await page.locator('.body-panel dialog select').selectOption('female')
+ await fill('.body-panel dialog input','86','68.2','92','165')
+ await click('.body-panel dialog .primary')
+ await page.waitForSelector('.body-panel dialog',{state:'hidden'})
+ await click('[data-test=activity]')
+ await click('[data-test=activity-new]')
+ await fill('[data-test=activity-start]','06:00')
+ await fill('[data-test=activity-end]','06:45')
+ await fill('[data-test=steps]','4200')
+ await fill('[data-test=distance]','3.040')
+ await click('[data-test=activity-save]')
+ await page.waitForSelector('[data-test=activity-item]')
+ await click('aside nav button:first-child')
+ for(const lang of ['zh','en'])for(const theme of ['light','dark']){
+  await page.setViewportSize({width:1440,height:900})
+  await page.locator('aside .setting').last().click()
+  const opts=page.locator('.t-dialog:visible select')
+  await opts.nth(0).selectOption(lang)
+  await opts.nth(1).selectOption(theme)
+  await click('.t-dialog:visible .primary')
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  for(const [width,height] of [[1440,900],[853,480]]){
+   await page.setViewportSize({width,height})
+   const suffix='-'+width+'-'+lang+'-'+theme
+   await click('.views button:first-child')
+   await page.waitForSelector('#plot svg')
+   await capture('trend'+suffix)
+   await click('[data-test=body-view]')
+   await page.waitForSelector('.body-panel [data-test=body-edit]:enabled')
+   await click('.body-panel .segment button:first-child')
+   await page.waitForFunction(()=>document.querySelector('.atlas').innerText.includes('68.2'))
+   await capture('body'+suffix)
+   await click('[data-test=activity-view]')
+   await capture('activity'+suffix)
+   if(width===853)assert.equal(await page.locator('.heading .brand-mark img:visible').count(),1)
+   assert(await page.evaluate(()=>{
+    const tracks=[...document.querySelectorAll('.activity-grid .track')]
+    return tracks.length===7&&tracks.some(t=>t.querySelector('.fill').offsetHeight>0)&&tracks.every(t=>t.clientWidth===t.querySelector('.fill').offsetWidth)
+   }))
+  }
+ }
+ await page.setViewportSize({width:1440,height:900})
+ for(let i=2;i<=11;i++){
+  await click('aside nav button:nth-child('+i+')')
+  await capture('module-'+i)
+ }
+ assert.deepEqual(errors,[])
+ console.log('PASS V2 gate, registration, encrypted dimensions, active step tracks, modules and layouts')
+}
 const mode=process.env.HEALTHDESK_SMOKE_MODE
-const execute=mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='private-v15'?privateV15Flow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
+ if((mode==='private-space'||mode==='private-v15')&&page&&!page.isClosed()){
+  const prefix=mode==='private-v15'?'pv-':'ps-'
+  console.log(await page.evaluate(prefix=>[...document.querySelectorAll('[data-test^="'+prefix+'"],[data-test=private-panel] [role=alert]')].map(el=>el.dataset.test||el.textContent),prefix))
+ }
  console.error(mode==='p2-week'?e.stack:e.message,errors)
- if(page&&!page.isClosed()&&fs.existsSync(dir)){
+ if(mode!=='private-space'&&mode!=='private-v15'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
  console.log((await page.locator('body').innerText().catch(()=>'' )).slice(0,450))
  await shot('failed').catch(()=>{})
  }

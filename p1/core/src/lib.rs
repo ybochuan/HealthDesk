@@ -1,6 +1,12 @@
 //! P1 local, per-profile storage. Only opaque IDs cross the IPC boundary.
 use chrono::NaiveDate;
 mod accounts;
+mod body_profile;
+pub use body_profile::BodyProfile;
+mod private_space;
+pub use private_space::{
+    PrivateBook, PrivateChange, PrivateCredential, PrivateModule, PrivateModuleStatus,
+};
 mod staging;
 mod alerts;
 pub use alerts::{Alerts,ReminderOccurrence,in_delivery_window};
@@ -85,6 +91,9 @@ struct Opened {
     token: String,
     last: Instant,
     permit: Option<export::Permit>,
+    private: Option<private_space::Grant>,
+    pending_private: Option<private_space::Pending>,
+    private_access: private_space::access::Access,
 }
 pub struct Vault {
     root: PathBuf,
@@ -194,7 +203,7 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
         .map_err(|_| "invalid")?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=11).contains(&v) {
+    } else if !(1..=15).contains(&v) {
         return Err("invalid");
     }
     if v < 3 && !readonly {
@@ -309,6 +318,7 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
     let follows = follow::list(source, Some(&tx))?;
     let sleeps = sleep::list(source, Some(&tx))?;
     let activities = activity::list(source, Some(&tx))?;
+    let sizes = body_profile::history(source, Some(&tx))?;
     let routines = routine::list(source, Some(&tx))?;
     let episodes = episode::list(source, Some(&tx))?;
     let encounters = encounter::list(source, Some(&tx))?;
@@ -320,11 +330,18 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
     #[cfg(test)]
     tests::interrupt_copy("writing");
     let medications = medication::list(source, Some(&tx))?;
+    let private = private_space::snapshot_any(source)?;
+    if let Some(store) = &private {
+        private_space::install_store(&tx, store)?;
+        private_space::copy_store_files(source, &tx, store)?;
+    }
     tx.commit().storage()?;
     drop(out);
     let check = open(tmp, pass, false, true)?;
     verify(&check)?;
     if read(&check)? != entries
+        || body_profile::history(&check, None)? != sizes
+        || private_space::snapshot_any(&check)? != private
         || sleep::list(&check, None)? != sleeps
         || activity::list(&check, None)? != activities
         || routine::list(&check, None)? != routines
@@ -421,6 +438,9 @@ impl Vault {
             token: token.clone(),
             last: Instant::now(),
             permit: None,
+            private: None,
+            pending_private: None,
+            private_access: Default::default(),
         });
         Ok(Session {
             profile: name,
@@ -451,6 +471,12 @@ impl Vault {
             .filter(|s| s.token == token)
             .ok_or("locked")?;
         active.last = Instant::now();
+        let private_now = active.private_access.now();
+        active.private_access.prune(private_now);
+        if active.private.as_ref().is_some_and(private_space::Grant::expired) {
+            active.private = None;
+            active.permit = None;
+        }
         Ok(&mut active.db)
     }
     pub fn touch(&mut self, token: &str) -> Result<()> {

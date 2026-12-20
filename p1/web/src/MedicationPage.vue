@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordTimeline from "./RecordTimeline.vue"
 import {computed,ref,watch,nextTick,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -99,6 +100,7 @@ async function save(){
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
  <button class="outline" data-test="reaction-new" @click="show('create',undefined,'reaction')"><ClipboardPlus/>{{t('medReaction')}}</button>
  <button class="primary" data-test="med-new" @click="show('create')"><Pill/>{{t('medNew')}}</button></div></div>
+ <RecordTimeline :rows="items.map(c=>({id:c.id,date:fmt(c.row.date)+' · '+c.row.time,name:c.row.name,detail:t(c.row.kind)+' '+c.row.dose}))" :current="current?.id" @select="chosen=$event"/>
  <div class="layout">
  <div class="card stack">
  <select v-model="filter" data-test="med-filter" :aria-label="t('calType')"><option v-for="k in ['all','medication','reaction']" :key="k" :value="k">{{t(k)}}</option></select>

@@ -16,7 +16,7 @@ const asset = import.meta.env.BASE_URL + 'brand/'
 .brand-mark img{width:clamp(125px,14vw,166px);height:auto;max-width:100%;object-fit:contain}
 .brand-mark .brand-mark__dark,.brand-mark .brand-mark__compact{display:none}
 :root[theme-mode=dark] .brand-mark .brand-mark__light{display:none}
-:root[theme-mode=dark] .brand-mark .brand-mark__dark{display:block}
+:root[theme-mode=dark] .brand-mark:not(.brand-mark--icon-only) .brand-mark__dark{display:block}
 #app.fold .brand-mark--collapsible :is(.brand-mark__light,.brand-mark__dark){display:none}
 #app.fold .brand-mark--collapsible .brand-mark__compact{display:block;width:34px}
 .brand-mark.brand-mark--icon-only{height:26px;flex:none}

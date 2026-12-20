@@ -1,0 +1,455 @@
+use super::{vault, State};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
+use healthdesk::{
+    PrivateBook, PrivateChange, PrivateCredential, PrivateModule, PrivateModuleStatus, Result,
+};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use zeroize::Zeroizing;
+
+#[derive(Default)]
+struct Barrier {
+    delay_ms: Option<u64>,
+    phase: u8,
+}
+
+/// Only the smoke-triggered debug build sets `enabled`; the release binary and
+/// ordinary debug sessions keep every private preview command locked.
+pub struct Preview {
+    pub enabled: bool,
+    pub v15: bool,
+    barrier: Arc<Mutex<Barrier>>,
+}
+
+impl Preview {
+    pub fn new(enabled: bool, v15: bool) -> Self {
+        Self {
+            enabled,
+            v15,
+            barrier: Arc::new(Mutex::new(Barrier::default())),
+        }
+    }
+}
+
+type Mode<'a> = tauri::State<'a, Preview>;
+const CARD: PrivateModule = PrivateModule::SafetyCard;
+
+fn require_preview(mode: &Mode<'_>) -> Result<()> {
+    if cfg!(debug_assertions) && mode.enabled {
+        Ok(())
+    } else {
+        Err("locked")
+    }
+}
+
+fn parse_module(code: &str) -> Result<PrivateModule> {
+    match code {
+        "card" => Ok(PrivateModule::SafetyCard),
+        "cabinet" => Ok(PrivateModule::MedicineCabinet),
+        _ => Err("invalid"),
+    }
+}
+
+fn decode(input: &str) -> Result<Zeroizing<[u8; 32]>> {
+    // base64 0.21 reserves a full final quartet even for unpadded input.
+    let mut decoded = Zeroizing::new([0; 33]);
+    if input.len() != 43 || B64.decode_slice(input, decoded.as_mut()) != Ok(32) {
+        return Err("privateLocked");
+    }
+    let mut key = Zeroizing::new([0; 32]);
+    key.copy_from_slice(&decoded[..32]);
+    Ok(key)
+}
+
+#[test]
+fn recovery_code_round_trip() {
+    let key = [0xfb; 32];
+    let code = B64.encode(key);
+    assert_eq!(*decode(&code).unwrap(), key);
+    assert!(decode(&code[..42]).is_err());
+    assert!(decode(&"!".repeat(43)).is_err());
+}
+
+#[tauri::command]
+pub fn preview_enabled(mode: Mode<'_>) -> bool {
+    require_preview(&mode).is_ok()
+}
+
+#[tauri::command]
+pub fn preview_v15_enabled(mode: Mode<'_>) -> bool {
+    require_preview(&mode).is_ok() && mode.v15
+}
+
+// Legacy single-module preview commands remain for the existing smoke mode.
+#[tauri::command]
+pub fn private_exists(mode: Mode<'_>, state: State<'_>, token: String) -> Result<bool> {
+    require_preview(&mode)?;
+    vault(&state)?.current()?.has_private(&token)
+}
+
+#[tauri::command]
+pub async fn private_prepare(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    pass: String,
+    text: String,
+) -> Result<String> {
+    let pass = Zeroizing::new(pass);
+    let text = Zeroizing::new(text);
+    require_preview(&mode)?;
+    let key = vault(&state)?
+        .current()?
+        .prepare_private(&token, CARD, &pass, &text)?;
+    Ok(B64.encode(key.as_slice()))
+}
+
+#[tauri::command]
+pub fn private_confirm(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    code: String,
+) -> Result<()> {
+    let code = Zeroizing::new(code);
+    require_preview(&mode)?;
+    let key = decode(&code)?;
+    vault(&state)?.current()?.confirm_private(&token, &key)
+}
+
+#[tauri::command]
+pub async fn private_view(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    secret: String,
+    recovery: bool,
+    change: Option<healthdesk::PrivateChange>,
+) -> Result<healthdesk::PrivateBook> {
+    let secret = Zeroizing::new(secret);
+    require_preview(&mode)?;
+    let key;
+    let credential = if recovery {
+        key = decode(&secret)?;
+        PrivateCredential::Recovery(&key)
+    } else {
+        PrivateCredential::Password(&secret)
+    };
+    let mut accounts = vault(&state)?;
+    let v = accounts.current()?;
+    v.private_book(&token, CARD, credential, change)
+}
+
+#[tauri::command]
+pub async fn private_original(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    secret: String,
+    recovery: bool,
+    stamp: String,
+    owner: String,
+    file: String,
+) -> Result<String> {
+    let secret = Zeroizing::new(secret);
+    require_preview(&mode)?;
+    let key;
+    let credential = if recovery {
+        key = decode(&secret)?;
+        PrivateCredential::Recovery(&key)
+    } else {
+        PrivateCredential::Password(&secret)
+    };
+    let bytes = vault(&state)?
+        .current()?
+        .private_original(&token, CARD, credential, &stamp, &owner, &file)?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(bytes.as_slice()))
+}
+
+#[tauri::command]
+pub fn private_close(mode: Mode<'_>, state: State<'_>, token: String) -> Result<()> {
+    require_preview(&mode)?;
+    vault(&state)?.current()?.lock_private(&token)
+}
+
+// v15 two-module preview: native grants, separate write/export confirmations,
+// and debug-only deterministic interruption hooks.
+#[tauri::command]
+pub fn private15_status(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+) -> Result<Vec<PrivateModuleStatus>> {
+    require_preview(&mode)?;
+    vault(&state)?.current()?.private_status(&token)
+}
+
+#[tauri::command]
+pub fn private15_init(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    pass: String,
+    text: String,
+) -> Result<String> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    let pass = Zeroizing::new(pass);
+    let text = Zeroizing::new(text);
+    let key = vault(&state)?
+        .current()?
+        .private_init(&token, module, &pass, &text)?;
+    Ok(B64.encode(key.as_slice()))
+}
+
+#[tauri::command]
+pub fn private15_authorize(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    secret: String,
+    recovery: bool,
+) -> Result<String> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    let secret = Zeroizing::new(secret);
+    let key;
+    let credential = if recovery {
+        key = decode(&secret)?;
+        PrivateCredential::Recovery(&key)
+    } else {
+        PrivateCredential::Password(&secret)
+    };
+    vault(&state)?
+        .current()?
+        .private_authorize(&token, module, credential)
+}
+
+#[tauri::command]
+pub fn private15_view(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    nonce: String,
+) -> Result<PrivateBook> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?
+        .current()?
+        .private_view(&token, module, &nonce)
+}
+
+#[tauri::command]
+pub async fn private15_original(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    nonce: String,
+    owner: String,
+    file: String,
+) -> Result<tauri::ipc::Response> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    let bytes = vault(&state)?
+        .current()?
+        .private_original_grant(&token, module, &nonce, &owner, &file)?;
+    let delay = {
+        let mut barrier = mode.barrier.lock().map_err(|_| "locked")?;
+        barrier.phase = 0;
+        barrier.delay_ms
+    };
+    if let Some(ms) = delay {
+        mode.barrier.lock().map_err(|_| "locked")?.phase = 1;
+        let shared = mode.barrier.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            std::thread::sleep(Duration::from_millis(ms));
+            if let Ok(mut barrier) = shared.lock() {
+                barrier.phase = 2;
+            }
+        })
+        .await;
+        // Revalidate with a fresh native grant after the simulated slow read.
+        // If the grant was revoked, expired, switched or locked meanwhile, the
+        // already-read bytes are dropped instead of being returned to the UI.
+        let checked = vault(&state).and_then(|mut accounts| {
+            accounts
+                .current()?
+                .private_original_grant(&token, module, &nonce, &owner, &file)
+        });
+        if let Ok(mut barrier) = mode.barrier.lock() {
+            barrier.phase = 3;
+        }
+        let _still = checked?;
+    }
+    Ok(tauri::ipc::Response::new(bytes.to_vec()))
+}
+
+#[tauri::command]
+pub fn private15_prepare_write(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    nonce: String,
+    operation: String,
+) -> Result<String> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?
+        .current()?
+        .private_prepare_write(&token, module, &nonce, &operation)
+}
+
+#[tauri::command]
+pub fn private15_confirm_write(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    ticket: String,
+    change: PrivateChange,
+) -> Result<PrivateBook> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?
+        .current()?
+        .private_confirm_write(&token, module, &ticket, change)
+}
+
+#[tauri::command]
+pub fn private15_prepare_export(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    nonce: String,
+    operation: String,
+) -> Result<String> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?
+        .current()?
+        .private_prepare_export(&token, module, &nonce, &operation)
+}
+
+#[tauri::command]
+pub async fn private15_confirm_export(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    permit: String,
+) -> Result<String> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    let delay = {
+        let mut barrier = mode.barrier.lock().map_err(|_| "locked")?;
+        barrier.phase = 0;
+        barrier.delay_ms
+    };
+    if let Some(ms) = delay {
+        mode.barrier.lock().map_err(|_| "locked")?.phase = 1;
+        let shared = mode.barrier.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            std::thread::sleep(Duration::from_millis(ms));
+            if let Ok(mut barrier) = shared.lock() {
+                barrier.phase = 2;
+            }
+        })
+        .await;
+    }
+    let result = vault(&state).and_then(|mut accounts| {
+        accounts
+            .current()?
+            .private_confirm_export(&token, module, &permit)
+    });
+    if delay.is_some() {
+        if let Ok(mut barrier) = mode.barrier.lock() {
+            barrier.phase = 3;
+        }
+    }
+    result
+}
+
+#[tauri::command]
+pub fn private15_revoke(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+    nonce: String,
+) -> Result<()> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?.current()?.private_revoke(&token, module, &nonce)
+}
+
+#[tauri::command]
+pub fn private15_disable(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+) -> Result<()> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?.current()?.private_disable(&token, module)
+}
+
+#[tauri::command]
+pub fn private15_enable(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    module: String,
+) -> Result<()> {
+    require_preview(&mode)?;
+    let module = parse_module(&module)?;
+    vault(&state)?.current()?.private_enable(&token, module)
+}
+
+#[tauri::command]
+pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> Result<Option<u64>> {
+    require_preview(&mode)?;
+    let mut barrier = mode.barrier.lock().map_err(|_| "locked")?;
+    barrier.delay_ms = delay_ms.map(|ms| ms.min(30_000));
+    barrier.phase = 0;
+    Ok(barrier.delay_ms)
+}
+
+#[tauri::command]
+pub fn private15_test_status(mode: Mode<'_>) -> Result<u8> {
+    require_preview(&mode)?;
+    Ok(mode.barrier.lock().map_err(|_| "locked")?.phase)
+}
+
+#[tauri::command]
+pub fn private15_test_advance(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    seconds: u64,
+) -> Result<()> {
+    require_preview(&mode)?;
+    vault(&state)?.current()?.private_test_advance(&token, seconds)
+}
+
+#[tauri::command]
+pub fn private15_test_hook(
+    mode: Mode<'_>,
+    state: State<'_>,
+    token: String,
+    operation: String,
+    point: String,
+    fault: String,
+    after: u32,
+) -> Result<()> {
+    require_preview(&mode)?;
+    vault(&state)?
+        .current()?
+        .private_hook(&token, &operation, &point, &fault, after)
+}

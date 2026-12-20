@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordTimeline from "./RecordTimeline.vue"
 import MedicationLinks from './MedicationLinks.vue'
 import {computed,ref,nextTick,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -80,6 +81,7 @@ async function save(){
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small>
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
  <button class="primary" data-test="enc-new" @click="show('create')"><Plus/>{{t('encNew')}}</button></div></div>
+ <RecordTimeline :rows="items.map(c=>({id:c.id,date:fmt(c.row.date),name:c.row.hospital,detail:c.row.department+' '+c.row.doctor}))" :current="current?.id" @select="chosen=$event"/>
  <div class="layout">
  <div class="card stack">
  <div class="segment"><button :class="{on:!archived}" @click="archived=false">{{t('activeRecords')}}</button><button data-test="enc-archived" :class="{on:archived}" @click="archived=true">{{t('voided')}}</button></div>
