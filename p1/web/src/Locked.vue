@@ -4,7 +4,8 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {LockKeyhole,ArrowRight,LogOut} from 'lucide-vue-next'
 import {Input as TInput} from 'tdesign-vue-next'
-import {brand,landscape} from './art'
+import {landscape} from './art'
+import BrandMark from './BrandMark.vue'
 import type {Session} from './model'
 defineProps<{alerting?:boolean}>()
 const emit=defineEmits<{unlocked:[session:Session],exit:[]}>()
@@ -33,7 +34,7 @@ async function logout(){
 </script>
 <template>
 <main class="gate" data-test="locked"><section class="entry card">
- <div class="welcome"><div class="brand"><span v-html="brand"/>HealthDesk</div>
+ <div class="welcome"><div class="brand"><BrandMark/></div>
  <div class="identity"><LockKeyhole :size="16"/>{{t('offline')}}</div>
  <div class="tagline"><h2>{{t('lockedTitle')}}</h2><p>{{t('lockedHint')}}</p></div>
  <div v-html="landscape(true)" class="hills"/></div>

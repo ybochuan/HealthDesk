@@ -14,6 +14,7 @@ RequestExecutionLevel user
   OutFile "${HD_OUT}\HealthDesk-P1-offline-x64.exe"
   InstallDir "$LOCALAPPDATA\Programs\HealthDesk-P1"
 !endif
+Icon "core\icons\icon.ico"
 SetCompressor zlib
 Page directory
 Page instfiles

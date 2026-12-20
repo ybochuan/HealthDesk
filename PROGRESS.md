@@ -4,6 +4,14 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v1/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 品牌更新
+
+### 2026-12-20 · 品牌标识与跨平台资产接入
+
+- 保留既有私密空间开发改动，仅接入白底正红切面心、石墨深色图标及 Kaushan Script 字标。登录、锁定与工作台共用品牌组件并跟随既有主题；折叠侧栏只显示无底红心，保留可访问名称。
+- 当前 Windows 应用及托盘继续共用默认多尺寸 ICO，安装器指定相同图标；深浅备选及 Android、Web/PWA 资产、母版和 OFL 已纳入项目。详见 [品牌资产](design/brand/README.md) 与 [AGENTS.md](AGENTS.md)。未启用独立网页版服务或发布移动端。
+- 品牌定向回归 3/3、前端全量 98/98、前端构建和 git diff --check 通过；Edge 登录入口覆盖深浅色 × 中英文 × 1440×900/853×480 共 8 组，未登录、未访问健康档案。Windows 原生编译和隔离 NSIS 候选打包通过，WebView2 版本判定 13 项通过；直接从候选应用 EXE 与安装器 PE 提取并核对红心图标。没有运行安装器。未安装候选包，未更新日用版。
+
 ## 2026-12-20 · P2 复查提醒 Windows 验收
 
 - 用隔离标识 `dev.healthdesk.acceptance.20261220` 的验收副本（`.p0/reminder-native-qa-dec20/HealthDesk-Acceptance-20261220.exe`）和全新合成档案实测，未改日用版。启用复查提醒后关窗：窗口隐藏、进程仍响应；点击任务栏隐藏图标面板中的 HealthDesk 托盘按钮，窗口恢复且页面内容完整（`after-tray-restore-clean.png`）。探查脚本调用 `window.close()` 后的白屏在干净重跑中不复现，属脚本影响。

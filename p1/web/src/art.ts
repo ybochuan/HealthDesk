@@ -1,4 +1,3 @@
-export const brand=`<svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="currentColor"/><path d="M7 21h7l4-10 5 18 4-10h6" stroke="var(--on)" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 export function landscape(wide=false){
  let seed=33;const r=()=>((seed=seed*16807%2147483647)/2147483647)
  let art='<circle cx="140" cy="67" r="22" opacity=".10"/>'

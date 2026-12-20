@@ -17,7 +17,8 @@ import DatePicker from 'tdesign-vue-next/es/date-picker'
 import Drawer from 'tdesign-vue-next/es/drawer'
 import Dialog from 'tdesign-vue-next/es/dialog'
 import TInput from 'tdesign-vue-next/es/input'
-import {brand,landscape} from './art'
+import {landscape} from './art'
+import BrandMark from './BrandMark.vue'
 import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
@@ -589,7 +590,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 <template>
 <div id="app" :class="{fold}">
  <aside>
- <div class="brand"><span v-html="brand"/><span class="wide">HealthDesk</span></div>
+ <div class="brand"><BrandMark collapsible/></div>
  <nav class="nav">
  <button :class="{active:page==='overview'}" :title="t('overview')" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
  <button :class="{active:page==='history'}" :title="t('history')" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
