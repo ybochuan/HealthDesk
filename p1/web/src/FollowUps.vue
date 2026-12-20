@@ -12,7 +12,7 @@ import {localDate,units,type Entry,type DailyChange} from './model'
 import {currentResults,type Report} from './reports'
 import {daysUntil,plans,type FollowEvent,type Action,type Plan} from './follow'
 const props=defineProps<{drawerOnly?:boolean,events:FollowEvent[],entries:Entry[],changes:DailyChange[],reports:Report[],token:string,member:string,refresh:()=>Promise<boolean>}>()
-const emit=defineEmits<{update:[events:FollowEvent[]],daily:[entry:Entry],report:[target:{id:string,index:number}],lock:[]}>()
+const emit=defineEmits<{update:[events:FollowEvent[],synced:boolean],daily:[entry:Entry],report:[target:{id:string,index:number}],lock:[]}>()
 const {t,locale}=useI18n()
 const today=ref(localDate(new Date()))
 const tick=()=>today.value=localDate(new Date())
@@ -98,9 +98,9 @@ async function commit(){
  busy.value=true;error.value=''
  const edit={operation:uuid(),plan:chosen.value||uuid(),expected:plan.value?.history.length||0,action:action.value,due:dated.value?due.value:'',reason:reason.value.trim(),link:link.value}
  try{
-  const events=await invoke<FollowEvent[]>('follow_up',{token:props.token,edit})
+  const saved=await invoke<{events:FollowEvent[],remindersSynced:boolean}>('follow_up',{token:props.token,edit})
   if(!live)return
-  emit('update',events)
+  emit('update',saved.events,saved.remindersSynced)
   busy.value=false;close()
  }catch(e){
   if(!live)return

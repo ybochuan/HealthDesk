@@ -6,11 +6,16 @@ use windows_sys::Win32::{Foundation::HWND,UI::{Shell::*,WindowsAndMessaging::*}}
 use healthdesk::{Alerts,ReminderOccurrence,Result,in_delivery_window};
 
 #[derive(Clone,Debug,PartialEq,Serialize)]
-pub struct PendingReminder{pub key:String,pub at:i64,pub kind:String,pub until:Option<i64>}
+#[serde(rename_all="camelCase")]
+pub struct PendingReminder{
+ pub key:String,pub at:i64,pub kind:String,pub until:Option<i64>,
+ pub banner_failed:bool,pub snooze_blocked:bool,
+ #[serde(skip)] pub local_day:Option<chrono::NaiveDate>
+}
 
 #[derive(Default)]
-struct Queue{items:Vec<ReminderOccurrence>,attempted:Vec<String>,pending:Vec<PendingReminder>,english:bool,in_app_only:bool,enabled:bool,armed:bool,generation:u64}
-static QUEUE:Mutex<Queue>=Mutex::new(Queue{items:Vec::new(),attempted:Vec::new(),pending:Vec::new(),english:false,in_app_only:false,enabled:false,armed:false,generation:0});
+struct Queue{items:Vec<ReminderOccurrence>,attempted:Vec<String>,pending:Vec<PendingReminder>,english:bool,in_app_only:bool,enabled:bool,armed:bool,rebuild_pending:bool,configuring:bool,generation:u64}
+static QUEUE:Mutex<Queue>=Mutex::new(Queue{items:Vec::new(),attempted:Vec::new(),pending:Vec::new(),english:false,in_app_only:false,enabled:false,armed:false,rebuild_pending:false,configuring:false,generation:0});
 static WINDOW:OnceLock<tauri::WebviewWindow>=OnceLock::new();
 static DRY:OnceLock<bool>=OnceLock::new();
 const CALLBACK:u32=WM_APP+0x3b4;
@@ -25,12 +30,49 @@ pub fn acknowledge_batch(keys:&[String])->Result<()>{
 pub fn scheduled()->Result<Vec<PendingReminder>>{
  Ok(QUEUE.lock().map_err(|_|"storage")?.scheduled(now()))
 }
+pub fn agenda_items()->Result<Vec<PendingReminder>>{
+ let q=QUEUE.lock().map_err(|_|"storage")?;
+ if !q.armed||q.configuring{return Err("alarmPaused")}
+ Ok(q.scheduled(now()))
+}
+pub fn needs_rebuild()->Result<bool>{Ok(QUEUE.lock().map_err(|_|"storage")?.rebuild_pending)}
+pub fn generation()->Result<u64>{Ok(QUEUE.lock().map_err(|_|"storage")?.generation)}
+fn check_generation(q:&Queue,expected:u64)->Result<()>{
+ if q.generation==expected{Ok(())}else{Err("alarmPaused")}
+}
 impl Queue{
+ // An unavailable source is not a deleted source. Only an explicit
+ // category disable suppresses inbox items before a successful verification.
+ fn retain_enabled_inbox(&mut self,settings:&Alerts){
+  self.pending.retain(|item|settings.enabled&&match item.kind.as_str(){
+   "follow"=>settings.follow,
+   "medication"=>settings.medication,
+   "bed"|"wake"=>settings.routine,
+   _=>false
+  });
+ }
+ fn retain_delivered(&mut self,verified:&std::collections::HashSet<String>){
+  self.pending.retain(|p|verified.contains(&p.key));
+ }
+ fn fail_settings_rebuild(&mut self,settings:&Alerts){
+  self.pause_for_clock_change();
+  self.enabled=settings.enabled;
+  self.in_app_only=settings.in_app_only;
+  self.retain_enabled_inbox(settings);
+ }
+ // A stale wall clock invalidates deadlines, not the tray preference or inbox.
+ fn pause_for_clock_change(&mut self){
+  self.items.clear();
+  self.armed=false;
+  self.rebuild_pending=true;
+  for item in &mut self.pending{item.until=None;}
+  self.generation=self.generation.wrapping_add(1);
+ }
  // Preview only what the running scheduler can still deliver. Do not consume deadlines.
  fn scheduled(&self,time:i64)->Vec<PendingReminder>{
   if !self.armed{return Vec::new()}
   let mut rows:Vec<_>=self.items.iter().filter(|item|item.at>time)
-   .map(|item|PendingReminder{key:item.key.clone(),kind:item.kind.clone(),at:item.at,until:None}).collect();
+   .map(|item|PendingReminder{key:item.key.clone(),kind:item.kind.clone(),at:item.at,until:None,banner_failed:false,snooze_blocked:false,local_day:None}).collect();
   rows.extend(self.pending.iter().filter(|p|p.until.is_some_and(|until|until>time&&in_delivery_window(p.at,until,&p.kind))).cloned());
   rows.sort_by(|a,b|(a.until.unwrap_or(a.at),&a.key).cmp(&(b.until.unwrap_or(b.at),&b.key)));
   rows
@@ -44,24 +86,44 @@ impl Queue{
   self.pending.retain(|p|!selected.contains(&p.key));
   Ok(())
  }
+ // A committed edit changes the clock for future follow-ups only. Existing
+ // inbox entries still identify the delivered item, but cannot re-arm its old time.
+ fn cancel_follow_snoozes(&mut self){
+  for p in self.pending.iter_mut().filter(|p|p.kind=="follow"){
+   p.until=None;
+   p.snooze_blocked=true;
+  }
+ }
  fn snooze(&mut self,key:&str,minutes:u32,time:i64)->Result<i64>{
   if !self.armed||!matches!(minutes,1|5|10|30|60){return Err("input")}
-  let p=self.pending.iter_mut().find(|p|p.key==key&&p.until.is_none()).ok_or("input")?;
+  let p=self.pending.iter_mut().find(|p|p.key==key&&p.until.is_none()&&!p.snooze_blocked).ok_or("input")?;
   let until=time.checked_add(i64::from(minutes)*60_000).ok_or("input")?;
   if time<p.at||!in_delivery_window(p.at,until,&p.kind){return Err("snoozeWindow")}
   p.until=Some(until);
   Ok(until)
  }
  // Deferred items stay in pending so acknowledgement and rule removal cancel them too.
- fn dispatch(&mut self,time:i64)->bool{
-  let mut notify=self.due(time).is_some();
+ fn dispatch_batch(&mut self,time:i64)->Vec<String>{
+  if self.configuring{return Vec::new()}
+  let before=self.pending.len();
+  let _=self.due(time);
+  let mut keys:Vec<_>=self.pending[before..].iter().map(|p|p.key.clone()).collect();
   for p in &mut self.pending{
    if p.until.is_some_and(|until|until<=time){
     p.until=None;
-    notify|=self.armed&&in_delivery_window(p.at,time,&p.kind);
+    if self.armed&&in_delivery_window(p.at,time,&p.kind){keys.push(p.key.clone());}
    }
   }
-  notify&&!self.in_app_only
+  if self.in_app_only{keys.clear();}
+  keys
+ }
+ #[cfg(test)]
+ fn dispatch(&mut self,time:i64)->bool{!self.dispatch_batch(time).is_empty()}
+ fn record_banner_result(&mut self,keys:&[String],accepted:bool){
+  let batch:std::collections::HashSet<_>=keys.iter().map(String::as_str).collect();
+  for p in &mut self.pending{
+   if batch.contains(p.key.as_str()){p.banner_failed=!accepted;}
+  }
  }
  fn due(&mut self,time:i64)->Option<ReminderOccurrence>{
   let mut picked:Option<ReminderOccurrence>=None;
@@ -71,72 +133,71 @@ impl Queue{
    let item=self.items.remove(i);
    if !self.armed||self.attempted.iter().any(|k|k==&item.key){continue}
    if !in_delivery_window(item.at,time,&item.kind){continue}
-   // One wake-up gives one banner, including every distinct item at that deadline.
-   if picked.as_ref().is_some_and(|first|first.at!=item.at){continue}
+   // All valid items enter the inbox. The caller sends one neutral banner per tick.
    self.attempted.push(item.key.clone());
-   self.pending.push(PendingReminder{key:item.key.clone(),at:item.at,kind:item.kind.clone(),until:None});
+   self.pending.push(PendingReminder{key:item.key.clone(),at:item.at,kind:item.kind.clone(),until:None,banner_failed:false,snooze_blocked:false,local_day:chrono::DateTime::from_timestamp_millis(item.at).map(|t|t.with_timezone(&chrono::Local).date_naive())});
    if picked.is_none(){picked=Some(item)}
   }
   picked
  }
 }
+pub struct SettingsUpdate;
+impl SettingsUpdate{
+ pub fn begin()->Result<Self>{
+  let mut q=QUEUE.lock().map_err(|_|"storage")?;
+  q.configuring=true;
+  Ok(Self)
+ }
+ pub fn cancel_follow_snoozes(&self){
+  if let Ok(mut q)=QUEUE.lock(){q.cancel_follow_snoozes();}
+ }
+ pub fn fail(&self,settings:&Alerts){
+  if let Ok(mut q)=QUEUE.lock(){q.fail_settings_rebuild(settings);}
+ }
+}
+impl Drop for SettingsUpdate{
+ fn drop(&mut self){if let Ok(mut q)=QUEUE.lock(){q.configuring=false;}}
+}
 pub fn set_language(english:bool){if let Ok(mut q)=QUEUE.lock(){q.english=english;}}
 pub fn is_enabled()->bool{QUEUE.lock().map(|q|q.enabled).unwrap_or(false)}
+pub fn pause_for_clock_change(){
+ if let Ok(mut q)=QUEUE.lock(){q.pause_for_clock_change();}
+}
 pub fn invalidate(){
- if let Ok(mut q)=QUEUE.lock(){q.items.clear();q.pending.clear();q.armed=false;q.enabled=false;q.generation=q.generation.wrapping_add(1);}
+ if let Ok(mut q)=QUEUE.lock(){q.items.clear();q.pending.clear();q.armed=false;q.rebuild_pending=false;q.enabled=false;q.generation=q.generation.wrapping_add(1);}
 }
 /// Replace the candidate set after an ordinary unlocked change. Already attempted keys never return.
-pub fn arm(settings:&Alerts,occurrences:&[ReminderOccurrence])->Result<()>{
+pub fn arm(settings:&Alerts,occurrences:&[ReminderOccurrence],verified:&std::collections::HashSet<String>,generation:u64)->Result<()>{
  let mut q=QUEUE.lock().map_err(|_|"storage")?;
+ check_generation(&q,generation)?;
  let was_armed=q.armed;
  q.generation=q.generation.wrapping_add(1);
  q.in_app_only=settings.in_app_only;
  q.enabled=settings.enabled;
  q.armed=settings.enabled&&(settings.follow||settings.medication||settings.routine);
- q.pending.retain(|p|match p.kind.as_str(){
-  "bed"|"wake"=>settings.routine&&occurrences.iter().any(|o|o.key==p.key&&o.at==p.at),
-  "medication"=>settings.medication,
-  "follow"=>settings.follow&&occurrences.iter().any(|o|o.key==p.key&&o.at==p.at),
-  _=>false
- });
- if !q.armed{q.items.clear();q.pending.clear();return Ok(());}
+ q.retain_enabled_inbox(settings);
+ if !q.armed{q.items.clear();q.pending.clear();q.rebuild_pending=false;return Ok(());}
  if WINDOW.get().is_none(){return Err("alarmFailed");}
  if occurrences.len()>20000{q.items.clear();return Err("input");}
+ q.retain_delivered(verified);
  let t=now();
  let previous:Vec<String>=q.items.iter().map(|o|o.key.clone()).collect();
  let attempted=q.attempted.clone();
- q.items=occurrences.iter().filter(|o|!attempted.iter().any(|k|k==&o.key)&&(o.at>t||(was_armed&&previous.contains(&o.key)&&in_delivery_window(o.at,t,&o.kind)))).cloned().collect();
+ q.items=if was_armed{
+  occurrences.iter().filter(|o|!attempted.iter().any(|k|k==&o.key)&&(o.at>t||(previous.contains(&o.key)&&in_delivery_window(o.at,t,&o.kind)))).cloned().collect()
+ }else{future_only(occurrences,&attempted,t)};
  q.items.sort_by(|a,b|(a.at,&a.key).cmp(&(b.at,&b.key)));
+ q.rebuild_pending=false;
  Ok(())
 }
 fn future_only(occurrences:&[ReminderOccurrence],attempted:&[String],t:i64)->Vec<ReminderOccurrence>{
  occurrences.iter().filter(|o|o.at>t&&!attempted.iter().any(|k|k==&o.key)).cloned().collect()
 }
-/// Rebuild after a system clock or timezone jump. Only strictly future, never attempted keys survive.
-pub fn retime(settings:&Alerts,occurrences:&[ReminderOccurrence])->Result<()>{
- let mut q=QUEUE.lock().map_err(|_|"storage")?;
- q.generation=q.generation.wrapping_add(1);
- q.in_app_only=settings.in_app_only;
- q.enabled=settings.enabled;
- q.armed=settings.enabled&&(settings.follow||settings.medication||settings.routine);
- q.pending.retain(|p|match p.kind.as_str(){
-  "bed"|"wake"=>settings.routine&&occurrences.iter().any(|o|o.key==p.key&&o.at==p.at),
-  "medication"=>settings.medication,
-  "follow"=>settings.follow&&occurrences.iter().any(|o|o.key==p.key&&o.at==p.at),
-  _=>false
- });
- if !q.armed{q.items.clear();q.pending.clear();return Ok(());}
- if WINDOW.get().is_none(){return Err("alarmFailed");}
- if occurrences.len()>20000{q.items.clear();return Err("input");}
- let t=now();
- let attempted=q.attempted.clone();
- for p in &mut q.pending{p.until=None;}
- q.items=future_only(occurrences,&attempted,t);
- q.items.sort_by(|a,b|(a.at,&a.key).cmp(&(b.at,&b.key)));
- Ok(())
-}
-pub fn prune_doses(valid:&std::collections::HashMap<String,String>){
- if let Ok(mut q)=QUEUE.lock(){q.pending.retain(|p|p.kind!="medication"||valid.contains_key(&p.key));}
+// Match live candidates by their original timestamp; a deferred inbox row
+// has already been delivered and instead resolves through its historical source.
+pub fn resolve_agenda_source(item:&PendingReminder,scheduled:&std::collections::HashMap<String,(i64,String)>,delivered:&std::collections::HashMap<String,String>)->Option<String>{
+ if item.until.is_some(){return delivered.get(&item.key).cloned()}
+ scheduled.get(&item.key).filter(|(at,_)|*at==item.at).map(|(_,source)|source.clone())
 }
 pub fn pending()->Vec<PendingReminder>{QUEUE.lock().map(|q|q.pending.clone()).unwrap_or_default()}
 pub fn acknowledge(key:&str){if let Ok(mut q)=QUEUE.lock(){q.pending.retain(|p|p.key!=key);}}
@@ -163,9 +224,11 @@ fn show(hwnd:HWND,english:bool)->bool{
  Shell_NotifyIconW(NIM_MODIFY,&data)!=0
  }
 }
-pub fn in_app_only()->bool{QUEUE.lock().map(|q|q.in_app_only).unwrap_or(true)}
+pub fn locked_has_reminders()->bool{
+ QUEUE.lock().map(|q|!q.in_app_only&&q.pending.iter().any(|p|p.until.is_none())).unwrap_or(false)
+}
 pub fn preview()->Result<()>{
- if in_app_only(){return Err("input")}
+ if QUEUE.lock().map(|q|q.configuring||q.in_app_only).unwrap_or(true){return Err("input")}
  if DRY.get()==Some(&true){return Ok(())}
  let window=WINDOW.get().ok_or("alarmFailed")?;
  let handle=window.hwnd().map_err(|_|"alarmFailed")?;
@@ -174,14 +237,20 @@ pub fn preview()->Result<()>{
 }
 unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:usize,l:isize,_:usize,_:usize)->isize{
  if msg==WM_TIMER&&w==ID{
-  loop{
-   let alert=QUEUE.lock().ok().and_then(|mut q|q.dispatch(now()).then_some(q.english));
-   let Some(en)=alert else{break};
-   if !show(hwnd,en){if let Some(window)=WINDOW.get(){let _=window.eval("window.dispatchEvent(new Event('hd-alert-error'))");}}
+  let alert=QUEUE.lock().ok().and_then(|mut q|{
+   let batch=q.dispatch_batch(now());
+   (!batch.is_empty()).then_some((q.english,batch))
+  });
+  if let Some((en,batch))=alert{
+   let accepted=show(hwnd,en);
+   // Do not hold the queue mutex while calling the Windows Shell. A failure
+   // affects the inbox display only, not the schedule or the attempted keys.
+   if let Ok(mut q)=QUEUE.lock(){q.record_banner_result(&batch,accepted);}
   }
   return 0;
  }
- if msg==0x001E{
+ if msg==WM_TIMECHANGE{
+  pause_for_clock_change();
   if let Some(window)=WINDOW.get(){let _=window.eval("window.dispatchEvent(new Event('hd-clock-changed'))");}
   return 0;
  }
@@ -220,6 +289,40 @@ pub fn install(window:tauri::WebviewWindow,dry:bool){
 mod tests{
  use super::*;
  fn item(key:&str,at:i64)->ReminderOccurrence{ReminderOccurrence{key:key.into(),at,kind:"follow".into()}}
+ #[test]
+ fn follow_clock_edit_cancels_only_existing_follow_snoozes(){
+  let at=local_time(10,0);
+  let mut dose=item("dose",at);dose.kind="medication".into();
+  let mut q=Queue{armed:true,items:vec![item("follow",at),dose],..Default::default()};
+  assert!(q.dispatch(at));
+  q.snooze("follow",1,at).unwrap();
+  q.snooze("dose",5,at).unwrap();
+  q.cancel_follow_snoozes();
+  let follow=q.pending.iter().find(|p|p.key=="follow").unwrap();
+  assert_eq!((follow.at,follow.until),(at,None));
+  assert_eq!(q.snooze("follow",1,at),Err("input"));
+  assert!(!q.dispatch(at+60000));
+  assert!(q.dispatch(at+300000));
+  assert_eq!(q.pending.len(),2);
+ }
+ #[test]
+ fn rejecting_banner_marks_only_that_batch_without_retrying(){
+  let at=local_time(10,0);
+  let mut q=Queue{armed:true,items:vec![item("a",at),item("b",at),item("c",at+1000)],..Default::default()};
+  let batch=q.dispatch_batch(at);
+  assert_eq!(batch,["a","b"]);
+  q.record_banner_result(&batch,false);
+  assert!(q.pending.iter().all(|p|p.banner_failed));
+  assert!(q.dispatch_batch(at).is_empty());
+  let next=q.dispatch_batch(at+1000);
+  q.record_banner_result(&next,true);
+  assert_eq!(q.pending.iter().map(|p|p.banner_failed).collect::<Vec<_>>(),[true,true,false]);
+  q.snooze("a",1,at+1000).unwrap();
+  let retry=q.dispatch_batch(at+61000);
+  assert_eq!(retry,["a"]);
+  q.record_banner_result(&retry,true);
+  assert_eq!(q.pending.iter().map(|p|p.banner_failed).collect::<Vec<_>>(),[false,true,false]);
+ }
  #[test]
  fn preview_orders_by_actual_deadline_without_consuming_items(){
   let at=local_time(10,0);
@@ -329,11 +432,115 @@ mod tests{
   assert_eq!(q.attempted.len(),3);
  }
  #[test]
- fn wake_gives_at_most_one_notification(){
-  let mut q=Queue{armed:true,items:vec![item("a",10),item("b",20),item("c",30)],..Default::default()};
-  assert_eq!(q.due(30).unwrap().key,"a");
-  assert_eq!(q.pending.len(),1);assert!(q.due(30).is_none());assert!(q.items.is_empty());
-  assert_eq!(q.attempted.len(),1);
+ fn wake_keeps_all_valid_items_but_only_signals_once(){
+  let at=local_time(10,0);
+  let mut medicine=item("medicine",at+60000);medicine.kind="medication".into();
+  let mut q=Queue{armed:true,items:vec![item("follow",at),medicine,item("later",at+180000)],..Default::default()};
+  assert!(q.dispatch(at+120000));
+  assert!(!q.dispatch(at+120001));
+  assert_eq!(q.pending.iter().map(|p|p.key.as_str()).collect::<Vec<_>>(),["follow","medicine"]);
+  assert_eq!(q.items.len(),1);
+  assert_eq!(q.attempted.len(),2);
+ }
+ #[test]
+ fn configuration_pause_and_failed_rebuild_respect_saved_policy(){
+  let at=local_time(10,0);
+  let mut med=item("medicine",at);med.kind="medication".into();
+  let mut q=Queue{armed:true,enabled:true,items:vec![item("follow",at),med,item("old-future",at+120000)],..Default::default()};
+  q.configuring=true;
+  assert!(!q.dispatch(at));
+  assert_eq!(q.items.len(),3);
+  q.configuring=false; // unsuccessful database save leaves the old schedule intact
+  assert!(q.dispatch(at));
+  assert_eq!(q.pending.len(),2);
+  let mut saved=Alerts::default();saved.enabled=true;saved.follow=true;saved.in_app_only=true;
+  q.fail_settings_rebuild(&saved);
+  assert!(q.enabled);
+  assert!(q.in_app_only);
+  assert!(!q.armed);
+  assert_eq!(q.pending.iter().map(|p|p.key.as_str()).collect::<Vec<_>>(),["follow"]);
+  assert!(!q.dispatch(at+120000));
+  assert!(q.scheduled(at).is_empty());
+  let off=Alerts::default();
+  q.fail_settings_rebuild(&off);
+  assert!(!q.enabled);
+  assert!(q.pending.is_empty());
+ }
+ #[test]
+ fn transient_source_read_failure_keeps_unreviewed_inbox(){
+  let at=local_time(10,0);
+  let mut q=Queue{armed:true,enabled:true,items:vec![item("follow",at)],..Default::default()};
+  assert!(q.dispatch(at));
+  q.snooze("follow",5,at).unwrap();
+  let mut saved=Alerts::default();saved.enabled=true;saved.follow=true;
+  q.fail_settings_rebuild(&saved);
+  assert_eq!(q.pending.len(),1,"an unavailable source is not a removed source");
+  assert_eq!(q.pending[0].until,None);
+  assert!(!q.dispatch(at+300000));
+  let rebuilt=[item("follow",at+600000)];
+  assert!(future_only(&rebuilt,&q.attempted,at+300000).is_empty());
+ }
+ #[test]
+ fn explicit_resnooze_after_retime_is_visible_and_rings_once(){
+  let at=local_time(10,0);
+  let mut q=Queue{armed:true,items:vec![item("follow",at)],..Default::default()};
+  assert!(q.dispatch(at));
+  q.pause_for_clock_change();
+  q.retain_delivered(&std::collections::HashSet::from(["follow".to_owned()]));
+  q.armed=true;
+  let until=q.snooze("follow",5,at+1000).unwrap();
+  let rows=q.scheduled(at+1000);
+  assert_eq!(rows[0].until,Some(until));
+  let new_schedule=std::collections::HashMap::from([("follow".into(),(at+3_600_000,"plan".into()))]);
+  let history=std::collections::HashMap::from([("follow".into(),"plan".into())]);
+  assert_eq!(resolve_agenda_source(&rows[0],&new_schedule,&history),Some("plan".into()));
+  assert_eq!(resolve_agenda_source(&rows[0],&new_schedule,&Default::default()),None);
+  let mut live=rows[0].clone();live.until=None;
+  assert_eq!(resolve_agenda_source(&live,&new_schedule,&history),None);
+  assert_eq!(q.dispatch_batch(until),["follow"]);
+  assert!(q.dispatch_batch(until+1).is_empty());
+ }
+ #[test]
+ fn clock_pause_keeps_tray_and_inbox_but_drops_stale_schedule(){
+  let at=local_time(10,0);
+  let mut q=Queue{armed:true,enabled:true,items:vec![item("seen",at),item("stale",at+60000)],..Default::default()};
+  assert!(q.dispatch(at));
+  q.snooze("seen",1,at).unwrap();
+  q.pause_for_clock_change();
+  assert!(q.enabled,"the configured close-to-tray behavior must remain enabled");
+  assert!(q.rebuild_pending,"only a failed or paused schedule needs a retry");
+  assert!(!q.armed);
+  assert!(q.items.is_empty());
+  assert_eq!(q.pending.len(),1);
+  assert_eq!(q.pending[0].until,None);
+  assert!(!q.dispatch(at+60000));
+  let rebuilt=[item("seen",at+120000),item("new",at+180000)];
+  let upcoming=future_only(&rebuilt,&q.attempted,at+60000);
+  assert_eq!(upcoming,vec![rebuilt[1].clone()]);
+ }
+ #[test]
+ fn retimed_delivered_reminder_keeps_its_original_day_and_time(){
+  let at=local_time(10,0);
+  let mut q=Queue{armed:true,enabled:true,items:vec![item("follow",at)],..Default::default()};
+  assert!(q.dispatch(at));
+  let original=q.pending[0].clone();
+  assert!(original.local_day.is_some());
+  q.pause_for_clock_change();
+  q.retain_delivered(&std::collections::HashSet::from(["follow".to_owned()]));
+  assert_eq!(q.pending,vec![original]);
+  q.retain_delivered(&std::collections::HashSet::from(["rescheduled-different-day".to_owned()]));
+  assert!(q.pending.is_empty());
+ }
+ #[test]
+ fn clock_generation_rejects_a_snapshot_taken_before_pause(){
+  let at=local_time(10,0);
+  let mut q=Queue{armed:true,enabled:true,items:vec![item("before",at)],..Default::default()};
+  let old=q.generation;
+  assert!(check_generation(&q,old).is_ok());
+  q.pause_for_clock_change();
+  assert_eq!(check_generation(&q,old),Err("alarmPaused"));
+  assert!(check_generation(&q,q.generation).is_ok());
+  assert!(q.items.is_empty());
  }
  #[test]
  fn retime_only_keeps_unattempted_future_occurrences(){

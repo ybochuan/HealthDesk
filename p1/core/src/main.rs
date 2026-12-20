@@ -84,12 +84,17 @@ async fn ocr_page(
     vault(&state)?.current()?.touch(&token)?;
     Ok(lines)
 }
+#[derive(serde::Serialize)]
+#[serde(rename_all="camelCase")]
+struct SavedFollow{events:Vec<FollowEvent>,reminders_synced:bool}
 #[tauri::command]
-async fn follow_up(state: State<'_>, token: String, edit: Follow) -> Result<Vec<FollowEvent>> {
+async fn follow_up(state: State<'_>, token: String, edit: Follow) -> Result<SavedFollow> {
     let mut accounts=vault(&state)?;
-    let events=accounts.current()?.follow_up(&token,edit)?;
-    sync_reminders(&mut accounts,&token)?;
-    Ok(events)
+    let member=accounts.current()?;
+    let scheduler=desktop_alert::SettingsUpdate::begin();
+    let events=member.follow_up(&token,edit)?;
+    let reminders_synced=scheduler.is_ok_and(|guard|sync_saved_plan(&mut accounts,&token,&guard));
+    Ok(SavedFollow{events,reminders_synced})
 }
 #[tauri::command]
 async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> Result<()> {
@@ -99,12 +104,37 @@ type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 fn vault<'a>(state: &'a State<'_>) -> Result<std::sync::MutexGuard<'a, Accounts>> {
     state.lock().map_err(|_| "storage")
 }
+fn delivered_queries(items:&[desktop_alert::PendingReminder])->Vec<(String,String,chrono::NaiveDate)>{
+    items.iter().filter_map(|p|p.local_day.map(|day|(p.key.clone(),p.kind.clone(),day))).collect()
+}
+fn rebuild_reminders(accounts:&mut Accounts,token:&str,settings:&healthdesk::Alerts,scheduler:&desktop_alert::SettingsUpdate)->Result<()>{
+    let result=(|| -> Result<()>{
+        let generation=desktop_alert::generation()?;
+        let member=accounts.current()?;
+        let occurrences=member.reminder_occurrences(token)?;
+        let verified=member.delivered_reminder_sources(token,&delivered_queries(&desktop_alert::pending()))?
+            .into_keys().collect();
+        desktop_alert::arm(settings,&occurrences,&verified,generation)
+    })();
+    if result.is_err(){
+        // Fail closed for future deadlines; never delete inbox history on an
+        // unsuccessful source lookup. The committed category policy still applies.
+        scheduler.fail(settings);
+    }
+    result
+}
+// A committed plan is the source of truth. Hold the queue guard through the
+// save, then stop stale future deliveries if the reminder settings cannot be read.
+fn sync_saved_plan(accounts:&mut Accounts,token:&str,scheduler:&desktop_alert::SettingsUpdate)->bool{
+    match accounts.current().and_then(|member|member.read_alerts(token)){
+        Ok(settings)=>rebuild_reminders(accounts,token,&settings,scheduler).is_ok(),
+        Err(_)=>{desktop_alert::pause_for_clock_change();false}
+    }
+}
 fn sync_reminders(accounts: &mut Accounts, token: &str) -> Result<()> {
-    let (settings, occurrences) = {
-        let vault = accounts.current()?;
-        (vault.read_alerts(token)?, vault.reminder_occurrences(token)?)
-    };
-    desktop_alert::arm(&settings, &occurrences)
+    let settings=accounts.current()?.read_alerts(token)?;
+    let scheduler=desktop_alert::SettingsUpdate::begin()?;
+    rebuild_reminders(accounts,token,&settings,&scheduler)
 }
 
 #[tauri::command]
@@ -124,7 +154,7 @@ async fn enter(state: State<'_>, token: String, member: String) -> Result<Sessio
     let mut accounts=vault(&state)?;
     desktop_alert::invalidate();
     let session=accounts.enter(&token,&member)?;
-    sync_reminders(&mut accounts,&session.token)?;
+    let _=sync_reminders(&mut accounts,&session.token);
     Ok(session)
 }
 #[tauri::command]
@@ -238,16 +268,21 @@ async fn save_activity(
 ) -> Result<Vec<ActivityEvent>> {
     vault(&state)?.current()?.save_activity(&token, change)
 }
+#[derive(serde::Serialize)]
+#[serde(rename_all="camelCase")]
+struct SavedRoutine{events:Vec<RoutineEvent>,reminders_synced:bool}
 #[tauri::command]
 async fn save_routine(
     state: State<'_>,
     token: String,
     change: RoutineChange,
-) -> Result<Vec<RoutineEvent>> {
+) -> Result<SavedRoutine> {
     let mut accounts = vault(&state)?;
-    let events = accounts.current()?.save_routine(&token, change)?;
-    sync_reminders(&mut accounts, &token)?;
-    Ok(events)
+    let member=accounts.current()?;
+    let scheduler=desktop_alert::SettingsUpdate::begin();
+    let events=member.save_routine(&token, change)?;
+    let reminders_synced=scheduler.is_ok_and(|guard|sync_saved_plan(&mut accounts,&token,&guard));
+    Ok(SavedRoutine{events,reminders_synced})
 }
 #[tauri::command]
 async fn save_episode(
@@ -277,45 +312,54 @@ async fn save_medication(
 fn read_alerts(state:State<'_>,token:String)->Result<healthdesk::Alerts>{
  vault(&state)?.current()?.read_alerts(&token)
 }
+#[derive(serde::Serialize)]
+#[serde(rename_all="camelCase")]
+struct SavedAlerts{settings:healthdesk::Alerts,reminders_synced:bool}
 #[tauri::command]
-fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<healthdesk::Alerts>{
+fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<SavedAlerts>{
  let mut accounts=vault(&state)?;
- let result=accounts.current()?.save_alerts(&token,value)?;
- sync_reminders(&mut accounts,&token)?;
- let labels=accounts.current()?.dose_labels(&token,&dose_pending())?;
- desktop_alert::prune_doses(&labels);
- Ok(result)
+ let vault=accounts.current()?;
+ let before=vault.read_alerts(&token)?;
+ let scheduler=desktop_alert::SettingsUpdate::begin()?;
+ let saved=vault.save_alerts(&token,value)?;
+ if before.clock!=saved.clock{scheduler.cancel_follow_snoozes();}
+ let synced=rebuild_reminders(&mut accounts,&token,&saved,&scheduler).is_ok();
+ Ok(SavedAlerts{settings:saved,reminders_synced:synced})
 }
 #[tauri::command]
 fn arm_alerts(state:State<'_>,token:String,version:u32)->Result<()>{
  let mut accounts=vault(&state)?;
- let (settings,occurrences)={let vault=accounts.current()?;(vault.read_alerts(&token)?,vault.reminder_occurrences(&token)?)};
+ let settings=accounts.current()?.read_alerts(&token)?;
  if settings.version!=version{return Err("revisionConflict");}
- desktop_alert::arm(&settings,&occurrences)
+ sync_reminders(&mut accounts,&token)
 }
-fn dose_pending()->Vec<(String,i64)>{
- desktop_alert::pending().into_iter().filter(|p|p.kind=="medication").map(|p|(p.key,p.at)).collect()
+fn dose_pending()->Vec<(String,chrono::NaiveDate)>{
+ desktop_alert::pending().into_iter().filter(|p|p.kind=="medication").filter_map(|p|p.local_day.map(|day|(p.key,day))).collect()
 }
 #[tauri::command]
 fn dose_labels(state:State<'_>,token:String)->Result<std::collections::HashMap<String,String>>{
- vault(&state)?.current()?.dose_labels(&token,&dose_pending())
+ vault(&state)?.current()?.dose_labels_on(&token,&dose_pending())
 }
 #[tauri::command]
-fn pending_alerts(state:State<'_>,token:Option<String>)->Result<Vec<desktop_alert::PendingReminder>>{
+fn pending_alerts(state:State<'_>,token:String)->Result<Vec<desktop_alert::PendingReminder>>{
  let mut accounts=vault(&state)?;
- if desktop_alert::in_app_only(){
-  let Some(token)=token else{return Ok(vec![])};
-  accounts.current()?.read_alerts(&token)?;
- }
+ accounts.current()?.read_alerts(&token)?;
  Ok(desktop_alert::pending())
 }
 #[tauri::command]
+fn locked_alert_status()->bool{desktop_alert::locked_has_reminders()}
+#[tauri::command]
 fn reminder_agenda(state:State<'_>,token:String)->Result<Vec<AgendaItem>>{
  let mut accounts=vault(&state)?;
- let mut sources=accounts.current()?.reminder_sources(&token)?;
- Ok(desktop_alert::scheduled()?.into_iter().filter_map(|item|{
-  let (at,source)=sources.remove(&item.key)?;
-  (at==item.at).then_some(AgendaItem{item,source})
+ let member=accounts.current()?;
+ let settings=member.read_alerts(&token)?;
+ if !settings.enabled||!(settings.follow||settings.medication||settings.routine){return Ok(vec![])}
+ let items=desktop_alert::agenda_items()?;
+ let sources=member.reminder_sources(&token)?;
+ let delivered=member.delivered_reminder_sources(&token,&delivered_queries(&items))?;
+ Ok(items.into_iter().filter_map(|item|{
+  let source=desktop_alert::resolve_agenda_source(&item,&sources,&delivered)?;
+  Some(AgendaItem{item,source})
  }).collect())
 }
 #[derive(serde::Serialize)]
@@ -328,7 +372,7 @@ struct AgendaItem{
 fn reminder_target(state:State<'_>,token:String,key:String)->Result<String>{
  let mut accounts=vault(&state)?;
  let item=desktop_alert::pending().into_iter().chain(desktop_alert::scheduled()?).find(|p|p.key==key).ok_or("revisionConflict")?;
- accounts.current()?.reminder_target(&token,&key,item.at,&item.kind)
+ accounts.current()?.reminder_target_on(&token,&key,item.at,&item.kind,item.local_day)
 }
 #[tauri::command]
 fn acknowledge_batch(state:State<'_>,token:String,keys:Vec<String>)->Result<()>{
@@ -354,18 +398,35 @@ fn alert_language(english:bool){desktop_alert::set_language(english);}
 #[tauri::command]
 fn preview_alert()->Result<()>{desktop_alert::preview()}
 #[tauri::command]
-async fn sync_alerts(state:State<'_>,token:String)->Result<()>{
+async fn sync_alerts(state:State<'_>,token:String,only_pending:Option<bool>)->Result<()>{
     let mut accounts=vault(&state)?;
+    // Under the same account lock as manual sync: a delayed automatic
+    // request cannot rebuild (or pause) a queue another action recovered.
+    if only_pending==Some(true)&&!desktop_alert::needs_rebuild()?{return Ok(())}
     sync_reminders(&mut accounts,&token)
 }
 #[tauri::command]
 async fn retime_alerts(state:State<'_>,token:String)->Result<()>{
     let mut accounts=vault(&state)?;
-    let (settings,occurrences)={let vault=accounts.current()?;(vault.read_alerts(&token)?,vault.reminder_occurrences(&token)?)};
-    desktop_alert::retime(&settings,&occurrences)
+    let settings=match accounts.current().and_then(|member|member.read_alerts(&token)){
+        Ok(settings)=>settings,
+        Err(error)=>{
+            // Expiry can transition the account to a same-profile lock during this call.
+            // Do not let a stale renderer token pause a different unlocked profile.
+            if accounts.is_locked_profile()||error!="locked"{desktop_alert::pause_for_clock_change();}
+            return Err(error);
+        }
+    };
+    let scheduler=desktop_alert::SettingsUpdate::begin()?;
+    desktop_alert::pause_for_clock_change();
+    rebuild_reminders(&mut accounts,&token,&settings,&scheduler)
 }
 #[tauri::command]
-fn suspend_alerts(){desktop_alert::invalidate();}
+fn suspend_alerts(state:State<'_>)->Result<()>{
+    let accounts=vault(&state)?;
+    if accounts.is_locked_profile(){desktop_alert::pause_for_clock_change();}
+    Ok(())
+}
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
@@ -411,7 +472,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            read_alerts,save_alerts,arm_alerts,dose_labels,pending_alerts,reminder_agenda,reminder_target,acknowledge_batch,snooze_alert,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
+            read_alerts,save_alerts,arm_alerts,dose_labels,pending_alerts,locked_alert_status,reminder_agenda,reminder_target,acknowledge_batch,snooze_alert,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
             resume_locked,logout,
             authenticate,
             enter,

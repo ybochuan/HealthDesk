@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import {computed,ref,watch} from 'vue'
+import {computed,nextTick,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {Bell,Check,Settings2,X,ChevronRight,CalendarDays} from 'lucide-vue-next'
 import type {PendingAlert} from './model'
 
 import {agendaDays,deadline,reminderTitles,type AgendaRow,type Period} from './agenda'
-const props=defineProps<{agenda:AgendaRow[],agendaError:boolean,items:PendingAlert[],token:string,privateMode:boolean}>()
-const emit=defineEmits<{locate:[item:AgendaRow],refresh:[],settings:[],close:[]}>()
+const props=defineProps<{bannerOpen:number,agenda:AgendaRow[],agendaError:boolean,items:PendingAlert[],token:string,privateMode:boolean}>()
+const emit=defineEmits<{locate:[item:AgendaRow],refresh:[],settings:[],close:[],retryAgenda:[]}>()
 const {t,locale}=useI18n()
 const periods=['agendaInbox','today','agendaTomorrow','agendaWeek'] as const
 const period=ref<Period|'agendaInbox'>('agendaInbox')
@@ -17,6 +17,12 @@ const timeText=(item:AgendaRow)=>new Date(deadline(item)).toLocaleTimeString(loc
 const categories=['allAlerts','follow','medication','routine'] as const
 const titles={allAlerts:'allAlerts',follow:'alertFollow',medication:'doseCategory',routine:'routineAlerts'}
 const filter=ref<typeof categories[number]>('allAlerts')
+const heading=ref<HTMLElement>()
+watch(()=>props.bannerOpen,(value,previous)=>{
+ if(!value||value===previous)return
+ period.value='agendaInbox';filter.value='allAlerts'
+ void nextTick(()=>heading.value?.focus({preventScroll:true}))
+},{immediate:true})
 const selected=ref<string[]>([])
 const busy=ref(false),error=ref(false)
 function matches(p:PendingAlert){return filter.value==='allAlerts'||filter.value===(p.kind==='bed'||p.kind==='wake'?'routine':p.kind)}
@@ -45,7 +51,7 @@ async function acknowledge(){
 <template>
  <section id="notification-center" class="card alert-inbox" data-test="pending-alerts" :aria-label="t('notificationCenter')" @keydown.esc.stop="emit('close')">
   <div class="spread wrap">
-   <h3 class="row"><Bell :size="18"/>{{t('notificationCenter')}}</h3>
+   <h3 ref="heading" tabindex="-1" class="row"><Bell :size="18"/>{{t('notificationCenter')}}</h3>
    <div class="row">
     <button class="link" data-test="center-settings" @click="emit('settings')"><Settings2 :size="16"/>{{t(privateMode?'inAppOnly':'alertSettings')}}</button>
     <button class="ico" :aria-label="t('close')" @click="emit('close')"><X/></button>
@@ -59,7 +65,7 @@ async function acknowledge(){
    <button v-for="c in categories" :key="c" :data-test="'filter-'+c" :aria-pressed="filter===c" @click="filter=c">{{t(titles[c])}}</button>
   </div>
   <template v-if="period!=='agendaInbox'">
-   <p v-if="agendaError" role="alert">{{t('agendaError')}}</p>
+   <div v-if="agendaError" class="row wrap"><p role="alert">{{t('agendaError')}}</p><button class="link" type="button" @click="emit('retryAgenda')">{{t('routineSyncRetry')}}</button></div>
    <p v-else-if="!days.length" class="small" role="status">{{t('agendaEmpty')}}</p>
    <p v-else class="small">{{t('agendaDays')}}</p>
    <div v-for="[day,rows] in days" :key="day" class="inbox-group" data-test="agenda-day">
@@ -87,6 +93,7 @@ async function acknowledge(){
     <div v-for="p in group.rows" :key="p.key" class="alert-entry">
      <input v-if="!p.until" type="checkbox" data-test="select-alert" :aria-labelledby="'item-'+p.key" :value="p.key" v-model="selected" :disabled="busy"/>
      <slot :item="p"/>
+     <p v-if="p.bannerFailed" class="small" role="status" data-test="banner-failed">{{t('bannerFailed')}}</p>
     </div>
    </div>
   </template>
@@ -106,6 +113,7 @@ async function acknowledge(){
 .filters button[aria-pressed=true]{background:var(--tint);color:var(--main);font-weight:600}
 .inbox-group{margin-top:10px;border-top:1px solid var(--edge);padding-top:10px;font-size:14px}
 .alert-entry input{flex:none}
+.alert-entry [data-test=banner-failed]{flex:1 0 100%;margin:2px 0;color:var(--muted)}
 .alert-entry{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
 .link:disabled{color:var(--muted);opacity:.7}
 .alert-inbox{max-height:55dvh;overflow:auto}

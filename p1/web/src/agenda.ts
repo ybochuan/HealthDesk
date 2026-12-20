@@ -27,3 +27,8 @@ export function nextScheduled(items:AgendaRow[],kind:string,source:string){
  return items.find(row=>row.kind===kind&&
   (kind==='bed'||kind==='wake'?row.planDate:row.source)===source)
 }
+
+export function todayAgenda(items:AgendaRow[],now:number):AgendaRow[]{
+ const rows=agendaDays(items,'today',now)[0]?.[1]??[]
+ return [...rows].sort((a,b)=>deadline(a)-deadline(b)||a.key.localeCompare(b.key))
+}

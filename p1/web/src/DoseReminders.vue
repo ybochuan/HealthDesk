@@ -44,14 +44,23 @@ async function commit(){
 async function remove(id:string){
  if(await props.save({rules:props.settings.rules.filter(r=>r.id!==id)}))removing.value=''
 }
+async function setMedication(e:Event,id?:string){
+ const input=e.currentTarget as HTMLInputElement
+ const checked=input.checked
+ const patch=id?{rules:props.settings.rules.map(rule=>rule.id===id?{...rule,enabled:checked}:rule)}:{medication:checked}
+ if(!await props.save(patch)){
+  await nextTick()
+  input.checked=id?!!props.settings.rules.find(rule=>rule.id===id)?.enabled:props.settings.medication
+ }
+}
 </script>
 <template>
 <section ref="list" class="dose">
- <label class="row"><input type="checkbox" data-test="alert-medication" :checked="settings.medication" :disabled="busy" @change="save({medication:!settings.medication})"/>{{t('doseCategory')}}</label>
+ <label class="row"><input type="checkbox" data-test="alert-medication" :checked="settings.medication" :disabled="busy" @change="setMedication($event)"/>{{t('doseCategory')}}</label>
  <small>{{t('doseHint')}}</small>
  <small v-if="!settings.enabled||!settings.medication">{{t('doseOff')}}</small>
  <div class="rule" :class="{located:r.id===target}" tabindex="-1" v-for="r in settings.rules" :key="r.id" data-test="dose-rule">
-  <label class="row"><input type="checkbox" data-test="dose-toggle" :checked="r.enabled" :disabled="busy||!!draft" @change="save({rules:settings.rules.map(v=>v.id===r.id?{...v,enabled:!v.enabled}:v)})"/><strong>{{r.time}}</strong> {{r.name}}</label>
+  <label class="row"><input type="checkbox" data-test="dose-toggle" :checked="r.enabled" :disabled="busy||!!draft" @change="setMedication($event,r.id)"/><strong>{{r.time}}</strong> {{r.name}}</label>
   <NextReminder kind="medication" :source="r.id"/>
   <small>{{fmt(r.start)}} – {{r.end?fmt(r.end):t('doseOpen')}}</small>
   <div v-if="removing===r.id" class="row wrap"><small>{{t('doseConfirm')}}</small><button data-test="dose-confirm" class="outline" :disabled="busy" @click="remove(r.id)">{{t('doseDelete')}}</button><button class="link" :disabled="busy" @click="removing=''">{{t('cancel')}}</button></div>

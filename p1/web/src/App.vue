@@ -2,6 +2,7 @@
 import {ref,watch,onMounted,onUnmounted} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
+import {activityTime,elapsedSince,idleExpired} from './inactivity'
 import type {GlobalConfigProvider} from 'tdesign-vue-next/es/config-provider/type'
 import ConfigProvider from 'tdesign-vue-next/es/config-provider'
 import en from 'tdesign-vue-next/es/locale/en_US'
@@ -16,7 +17,7 @@ const {locale}=useI18n()
 // TDesign ships readonly locale tables, while ConfigProvider accepts mutable arrays.
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
-const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([])
+const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
  dark.value=theme.value==='dark'||theme.value==='system'&&media.matches
@@ -27,20 +28,20 @@ function apply(){
  localStorage.setItem('lang',locale.value);localStorage.setItem('theme',theme.value)
 }
 watch([locale,theme],apply,{immediate:true})
-let last=0,sync=0,timer=0
+let last=activityTime(),sync=last,timer=0
 const events=['pointerdown','keydown','wheel','pointermove'] as const
 async function lock(){
  if(!session.value&&!family.value&&!switching.value)return
- pendingAlerts.value=[]
+ pendingAlerts.value=[];lockedAlerting.value=false
  const same=!!session.value
  session.value=null;family.value=null;if(!same)member.value=null;switching.value=false;locked.value=same
  try{await invoke('lock')}catch{location.reload()}
  void loadPending()
 }
-function authenticated(f:Family){last=sync=Date.now();locked.value=false;family.value=f}
-function opened(s:Session,m:Member){last=sync=Date.now();member.value=m;session.value=s;family.value=null;locked.value=false;void loadPending()}
-function unlocked(s:Session){last=sync=Date.now();session.value=s;locked.value=false;void loadPending()}
-function exitedLocked(){locked.value=false;family.value=null;member.value=null;pendingAlerts.value=[]}
+function authenticated(f:Family){last=sync=activityTime();locked.value=false;family.value=f}
+function opened(s:Session,m:Member){last=sync=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;void loadPending()}
+function unlocked(s:Session){last=sync=activityTime();session.value=s;locked.value=false;void loadPending()}
+function exitedLocked(){locked.value=false;family.value=null;member.value=null;pendingAlerts.value=[];lockedAlerting.value=false}
 async function switchMember(){
  if(!session.value)return
  const token=session.value.token
@@ -54,8 +55,13 @@ let pendingRequest=0
 async function loadPending(){
  const request=++pendingRequest,owner=member.value,token=session.value?.token
  try{
-  const rows=await invoke<PendingAlert[]>('pending_alerts',{token:token??null})
-  if(request===pendingRequest&&owner===member.value&&token===session.value?.token)pendingAlerts.value=rows
+   if(token){
+    const rows=await invoke<PendingAlert[]>('pending_alerts',{token})
+    if(request===pendingRequest&&owner===member.value&&token===session.value?.token)pendingAlerts.value=rows
+   }else if(locked.value){
+    const alerting=await invoke<boolean>('locked_alert_status')
+    if(request===pendingRequest&&owner===member.value&&locked.value)lockedAlerting.value=alerting
+   }
  }catch{}
 }
 async function acknowledge(key:string){
@@ -68,18 +74,39 @@ async function acknowledge(key:string){
 }
 function alertOpened(){void loadPending()}
 let zone=''
-const zoneNow=()=>Intl.DateTimeFormat().resolvedOptions().timeZone+'|'+new Date().getTimezoneOffset()
+// Normal DST changes the current offset, not the named time zone. Future
+// deadlines already used the applicable local offset for each calendar day.
+const zoneNow=()=>Intl.DateTimeFormat().resolvedOptions().timeZone
+let clockRetry=0,clockGeneration=0
+const clockRetryDelays=[2000,10000,30000]
+function cancelClockRetry(){
+ clearTimeout(clockRetry)
+ return ++clockGeneration
+}
 function clockChanged(){
+ zone=zoneNow()
+ const generation=cancelClockRetry()
  if(session.value){
   const token=session.value.token
-  void invoke('retime_alerts',{token}).then(()=>{
-   if(token===session.value?.token){
-    void loadPending()
-    window.dispatchEvent(new Event('hd-agenda-refresh'))
-   }
-  }).catch(()=>{})
+  const active=()=>generation===clockGeneration&&token===session.value?.token
+  async function rebuild(attempt=0){
+   if(!active())return
+   let retry=false
+   try{
+    // The first call invalidates old deadlines. Retrying the ordinary sync
+    // avoids clearing a schedule or snooze already restored by a manual action.
+    if(attempt===0)await invoke('retime_alerts',{token})
+    else await invoke('sync_alerts',{token,onlyPending:true})
+   }catch(e){retry=e!=='locked'}
+   if(!active())return
+   void loadPending()
+   window.dispatchEvent(new Event('hd-agenda-refresh'))
+   const delay=clockRetryDelays[attempt]
+   if(retry&&delay!==undefined)clockRetry=window.setTimeout(()=>void rebuild(attempt+1),delay)
+  }
+  void rebuild()
  }
- else if(locked.value)void invoke('suspend_alerts').catch(()=>{})
+ else if(locked.value)void invoke('suspend_alerts').then(()=>{if(locked.value)void loadPending()}).catch(()=>{})
 }
 function clockMoved(){
  const z=zoneNow();if(z===zone)return
@@ -87,12 +114,19 @@ function clockMoved(){
  clockChanged()
 }
 watch(locale,v=>{void invoke('alert_language',{english:v==='en'}).catch(()=>{})},{immediate:true})
-function activity(){
+function lockIfIdle(sample=activityTime()){
+ if(!(session.value||family.value)||!idleExpired(last,sample))return false
+ void lock()
+ return true
+}
+function checkResume(){if(document.visibilityState==='visible')lockIfIdle()}
+function activity(event:Event){
  const token=session.value?.token??family.value?.token
  if(!token)return
- if(Date.now()-last>=900000){void lock();return}
- last=Date.now()
- if(last-sync>30000){
+ const sample=activityTime()
+ if(lockIfIdle(sample)){event.stopImmediatePropagation();return}
+ last=sample
+ if(elapsedSince(sync,sample)>30_000){
  sync=last
  invoke('touch',{token}).catch(()=>{if((session.value?.token??family.value?.token)===token)void lock()})
  }
@@ -103,15 +137,18 @@ onMounted(()=>{
  events.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:true}))
  window.addEventListener('hd-alert-open',alertOpened)
  window.addEventListener('hd-clock-changed',clockChanged)
- timer=window.setInterval(()=>{if((session.value||family.value)&&Date.now()-last>=900000)void lock()},2000)
+ document.addEventListener('visibilitychange',checkResume)
+ window.addEventListener('focus',checkResume)
+ window.addEventListener('pageshow',checkResume)
+ timer=window.setInterval(()=>lockIfIdle(),2000)
  pendingTimer=window.setInterval(()=>{if(session.value||locked.value)void loadPending()},2000)
  zone=zoneNow();clockTimer=window.setInterval(clockMoved,30000)
  void loadPending()
 })
-onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);media.removeEventListener('change',apply);events.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged)})
+onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);events.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
  <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
- <Locked v-else-if="locked&&member" :alerting="pendingAlerts.some(p=>!p.until)" @unlocked="unlocked" @exit="exitedLocked"/>
+ <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked"/>
  <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked"/>
 </ConfigProvider></template>

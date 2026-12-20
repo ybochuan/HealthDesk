@@ -161,6 +161,16 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
     {
         return Err("invalid");
     }
+    // A rollback journal appends "-journal" to the database filename. A regular
+    // Win32 path can open the database but fail its first write at that boundary.
+    // Creation/validation above guarantees the file exists for canonicalize().
+    #[cfg(windows)]
+    let db = {
+        let extended_path = fs::canonicalize(path).storage()?;
+        Connection::open_with_flags_and_vfs(extended_path, flags, "win32-longpath")
+    }
+    .storage()?;
+    #[cfg(not(windows))]
     let db = Connection::open_with_flags(path, flags).storage()?;
     // Prefix forces passphrase mode even when input resembles SQLCipher raw-key syntax.
     db.pragma_update(None, "key", format!("HealthDesk-P1:{pass}"))

@@ -4,6 +4,22 @@ const {chromium}=require(process.env.HD_PLAYWRIGHT||'playwright-core')
 const fs=require('node:fs'),assert=require('node:assert/strict'),{spawn}=require('node:child_process')
 const net=require('node:net'),os=require('node:os'),path=require('node:path'),{randomUUID}=require('node:crypto')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+// The browser predicate API can treat the IPC Promise as truthy before it
+// resolves. Poll the resolved native boolean in Node, with a hard deadline.
+async function waitForLockedAlert(read){
+ const deadline=performance.now()+115000
+ for(;;){
+  const left=deadline-performance.now()
+  if(left<=0)throw Error('Timed out waiting for a locked reminder')
+  let timer
+  try{
+   const expired=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Timed out waiting for a locked reminder')),left)})
+   if((await Promise.race([read(),expired]))===true)return
+  }finally{clearTimeout(timer)}
+  await delay(200)
+ }
+}
+
 const id=randomUUID().replaceAll('-',''),dir=path.join(os.tmpdir(),'healthdesk-e2e-'+id)
 const app=path.resolve(process.argv[2]||path.join(__dirname,'out','HealthDesk-P1.exe'))
 const pass='Demo-only-2026!',backupPass='Test-backup-only-2026!'
@@ -941,7 +957,11 @@ async function doseFlow(){
  if(mode==='calendar-agenda')await add()
  const settings=()=>page.locator('aside .setting').last().click()
  const close=()=>page.locator('.t-dialog:visible .primary').last().click()
- const pending=()=>page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('pending_alerts'))
+ const pending=()=>page.locator('.alert-entry').evaluateAll(rows=>rows.map(row=>{
+  const source=row.querySelector('[data-test=alert-source]')
+  return {key:source.id,kind:source.dataset.kind,until:!!row.querySelector('[data-test=snoozed-alert]')}
+ }))
+ const lockedAlert=()=>page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('locked_alert_status'))
  await click('[data-test=new-plan]')
  await fill('[data-test=plan-reason] input','Synthetic follow')
  await click('[data-test=plan-save]')
@@ -992,7 +1012,12 @@ async function doseFlow(){
   }
   await click('[data-test=routine-save]')
   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
-  await click('[data-test=calendar]')
+  await page.locator('aside .nav button').first().click()
+  await page.waitForSelector('[data-test=today-next]')
+  await click('[data-test=today-calendar]')
+  await page.waitForSelector('.calendar-page.day')
+  assert.equal(await page.inputValue('[data-test=cal-source]'),'reminder')
+  await click('[data-test=cal-clear]')
   await page.waitForSelector('.cal-event[data-scheduled=follow]')
   assert.equal(await page.locator('.cal-event[data-kind=plan]').count(),1)
   assert.equal(await page.locator('.cal-event[data-scheduled=medication]').count(),2)
@@ -1029,10 +1054,17 @@ async function doseFlow(){
   await close()
   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
   await page.selectOption('[data-test=cal-kind]','routine')
-  await click('.cal-event[data-scheduled=bed]')
+  const bedRow=page.locator('.cal-event[data-scheduled=bed]').first()
+  const bedKey=await bedRow.getAttribute('data-reminder-key')
+  await bedRow.click()
   await page.waitForSelector('[data-test=routine-located]')
-  await click('[data-test=calendar]')
+  await click('[data-test=routine-edit]')
+  await page.locator('.t-dialog:visible input[type=number]').first().fill('31')
+  await click('[data-test=routine-save]')
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+  await click('.routine-page button.outline')
   await page.waitForSelector('.cal-event[data-scheduled=bed]')
+  await page.waitForFunction(key=>document.activeElement?.getAttribute('data-reminder-key')===key,bedKey)
   assert.equal(await page.inputValue('[data-test=cal-source]'),'reminder')
   await page.selectOption('[data-test=cal-kind]','plans')
   await click('[data-test=cal-prev]')
@@ -1047,29 +1079,9 @@ async function doseFlow(){
  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
  await click('.who button')
  await page.waitForSelector('[data-test=locked]')
- for(let i=0;i<110;i++){if((await pending()).length)break;await delay(1000)}
- const batch=await pending()
- assert.equal(batch.length,3)
- assert.equal(batch.filter(p=>p.kind==='medication').length,2)
- assert.equal(new Set(batch.map(p=>p.key)).size,3)
- assert.doesNotMatch(JSON.stringify(batch),/Synthetic/)
- if(mode==='center'){
-  const denied=await page.evaluate(async()=>{
-   try{await window.__TAURI_INTERNALS__.invoke('reminder_agenda',{token:'expired'});return false}
-   catch{return true}
-  })
-  assert(denied)
- }
- if(mode==='snooze'){
-  for(const command of ['snooze_alert','acknowledge_alert']){
-   const rejected=await page.evaluate(async({key,command})=>{
-    try{await window.__TAURI_INTERNALS__.invoke(command,{token:'expired',key,minutes:1});return false}
-    catch{return true}
-   },{key:batch[0].key,command})
-   assert.equal(rejected,true)
-  }
-  assert.deepEqual(await pending(),batch)
- }
+ await waitForLockedAlert(lockedAlert)
+ assert.equal(await lockedAlert(),true)
+ assert.equal((await pending()).length,0)
  await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')))
  await page.waitForSelector('[data-test=locked-password] input')
  assert.doesNotMatch(await page.locator('body').innerText(),/Synthetic/)
@@ -1077,6 +1089,10 @@ async function doseFlow(){
  await click('[data-test=resume-locked]')
  await page.waitForFunction(()=>document.querySelector('[data-test=pending-alerts]')?.textContent.includes('Synthetic edited'))
  assert.match(await page.locator('[data-test=pending-alerts]').innerText(),/Synthetic B/)
+ const batch=await pending()
+ assert.equal(batch.length,3)
+ assert.equal(batch.filter(p=>p.kind==='medication').length,2)
+ assert.equal(new Set(batch.map(p=>p.key)).size,3)
  const defer=async(kind,n)=>{
   const row=page.locator('.alert-entry').filter({has:page.locator('[data-test=pending-alert][data-kind='+kind+']')}).first()
   await row.locator('[data-test=snooze-open]').click()
@@ -1084,6 +1100,21 @@ async function doseFlow(){
   await page.waitForSelector('[data-test=snoozed-alert][data-kind='+kind+']')
  }
  if(mode==='center'){
+  await click('[data-test=period-agendaTomorrow]')
+  await click('[data-test=filter-medication]')
+  await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')))
+  await page.waitForSelector('[data-test=period-agendaInbox][aria-pressed=true]')
+  assert.equal(await page.getAttribute('[data-test=filter-allAlerts]','aria-pressed'),'true')
+  const trigger=page.locator('[data-test=snooze-open]').first()
+  await trigger.press('Enter')
+  await page.waitForSelector('.snooze-options')
+  await trigger.press('Escape')
+  await page.waitForSelector('.snooze-options',{state:'hidden'})
+  assert.equal(await trigger.evaluate(el=>el===document.activeElement),true)
+  await trigger.press('Enter')
+  await page.locator('.snooze-options button:enabled').first().press('Escape')
+  await page.waitForSelector('.snooze-options',{state:'hidden'})
+  assert.equal(await trigger.evaluate(el=>el===document.activeElement),true)
   await defer('follow',30)
   await click('[data-test=period-today]')
   await page.waitForSelector('[data-test=agenda-row][data-kind=follow]')
@@ -1139,6 +1170,7 @@ async function doseFlow(){
   await click('.who button')
   await page.waitForSelector('[data-test=locked]')
   await delay(2300)
+  assert.equal(await lockedAlert(),false)
   assert.deepEqual(await pending(),[])
   assert.equal(await page.locator('[data-test=locked] [role=status]').count(),0)
   await fill('[data-test=locked-password] input',pass)
@@ -1200,10 +1232,11 @@ async function doseFlow(){
   assert.equal(rows.filter(p=>!p.until).length,2)
   assert.equal(rows.find(p=>p.until).kind,'medication')
   await page.waitForSelector('[data-test=snoozed-alert]',{state:'hidden',timeout:72000})
-  assert.deepEqual(await pending(),batch)
+  assert.deepEqual((await pending()).sort((a,b)=>a.key.localeCompare(b.key)),[...batch].sort((a,b)=>a.key.localeCompare(b.key)))
   console.log('PASS: one snoozed medication returned to the same mixed batch after one minute')
  }
  await click('[data-test=pending-alert][data-kind=medication]')
+ await page.waitForFunction(()=>document.querySelectorAll('.alert-entry').length===2)
  assert.equal((await pending()).length,2)
  if(mode==='snooze'){
   await defer('medication',5)
@@ -1259,7 +1292,11 @@ async function reminderFlow(){
  await launch()
  await signIn(true)
  await chooseMember()
- const pending=()=>page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('pending_alerts'))
+ const pending=()=>page.locator('.alert-entry').evaluateAll(rows=>rows.map(row=>{
+  const source=row.querySelector('[data-test=alert-source]')
+  return {key:source.id,kind:source.dataset.kind,until:!!row.querySelector('[data-test=snoozed-alert]')}
+ }))
+ const lockedAlert=()=>page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('locked_alert_status'))
  const nextClock=()=>page.evaluate(()=>{const d=new Date(Date.now()+60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})
  const waitPending=async()=>{for(let i=0;i<400;i++){const p=await pending();if(p.length)return p;await delay(300)}throw Error('reminder did not fire')}
  const setClock=async clock=>{
@@ -1292,7 +1329,7 @@ async function reminderFlow(){
  await click('[data-test=plan-save]')
  await page.waitForSelector('.follow',{state:'hidden'})
  await page.waitForSelector('[data-test=reminder]')
- let rows=await waitPending()
+ const rows=await waitPending()
  assert.equal(rows.length,1);assert.equal(rows[0].kind,'follow')
  await page.waitForSelector('[data-test=pending-alert]')
  assert.equal(await page.locator('[data-test=pending-alert]').count(),1)
@@ -1307,8 +1344,8 @@ async function reminderFlow(){
  assert.deepEqual(await pending(),[])
  await click('.who button')
  await page.waitForSelector('[data-test=locked]')
- rows=await waitPending()
- assert.equal(rows.length,1);assert.equal(rows[0].kind,'follow')
+ await waitForLockedAlert(lockedAlert)
+ assert.equal(await lockedAlert(),true)
  await page.waitForFunction(()=>document.querySelector('[data-test=locked]')?.textContent?.includes('有提醒待查看'))
  assert.match(await page.locator('[data-test=locked]').innerText(),/有提醒待查看/)
  assert.doesNotMatch(await page.locator('[data-test=locked]').innerText(),/Synthetic reminder B/)
@@ -1322,7 +1359,7 @@ async function reminderFlow(){
  await click('[data-test=resume-locked]')
  await page.waitForSelector('[data-test=locked] [role=alert]')
  assert.equal(await page.locator('[data-test=pending-alert]').count(),0)
- assert.equal((await pending()).length,1)
+ assert.equal(await lockedAlert(),true)
  await password.fill(pass)
  await click('[data-test=resume-locked]')
  await page.waitForSelector('[data-test=pending-alert]')

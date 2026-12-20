@@ -7,6 +7,7 @@ import {pending,type Report} from './reports'
 import FollowUps from './FollowUps.vue'
 import DoseReminders from './DoseReminders.vue'
 import LabTrends from './LabTrends.vue'
+import TodayAgenda from './TodayAgenda.vue'
 const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -25,19 +26,66 @@ const props=defineProps<{session:Session,member:Member,dark:boolean,pending?:Pen
 const theme=defineModel<string>('theme',{required:true})
 const emit=defineEmits<{lock:[],family:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
-const alertSettings=ref<AlertSettings|null>(null),alertSaving=ref(false),alertError=ref('')
+const alertSettings=ref<AlertSettings|null>(null),alertSaving=ref(false),alertError=ref(''),alertSyncFailed=ref(false)
+const alertLoadFailed=ref(false)
+let alertReadRequest=0
 async function loadAlerts(){
- try{alertSettings.value=await invoke<AlertSettings>('read_alerts',{token:props.session.token})}catch(e){alertError.value=typeof e==='string'?e:'storage'}
+ const request=++alertReadRequest
+ alertLoadFailed.value=false
+ try{
+  const settings=await invoke<AlertSettings>('read_alerts',{token:props.session.token})
+  if(request!==alertReadRequest||settings.version<(alertSettings.value?.version??0))return
+  alertSettings.value=settings
+ }catch(e){
+  if(request!==alertReadRequest)return
+  alertLoadFailed.value=true;alertError.value=typeof e==='string'?e:'storage'
+ }
 }
 async function saveAlerts(patch:Partial<AlertSettings>){
  if(!alertSettings.value||alertSaving.value)return false
+ ++alertReadRequest
  alertSaving.value=true;alertError.value=''
- try{alertSettings.value=await invoke<AlertSettings>('save_alerts',{token:props.session.token,value:{...alertSettings.value,...patch}});return true}
- catch(e){alertError.value=typeof e==='string'?e:'storage';void loadAlerts();return false}
+ try{
+  const result=await invoke<{settings:AlertSettings,remindersSynced:boolean}>('save_alerts',{token:props.session.token,value:{...alertSettings.value,...patch}})
+  // Reads launched before this commit must not overwrite it or revive an old error.
+  ++alertReadRequest
+  alertSettings.value=result.settings
+  alertLoadFailed.value=false;alertError.value=''
+  alertSyncFailed.value=!result.remindersSynced
+  emit('refreshAlerts')
+  return true
+ }
+ catch{await loadAlerts();alertError.value='alertSaveUnconfirmed';return false}
  finally{alertSaving.value=false}
 }
-function setAlert(field:'inAppOnly'|'enabled'|'follow'|'routine',e:Event){void saveAlerts({[field]:(e.target as HTMLInputElement).checked} as Partial<AlertSettings>)}
-function setClock(e:Event){const clock=(e.target as HTMLInputElement).value;if(/^\d{2}:\d{2}$/.test(clock))void saveAlerts({clock})}
+async function retryAlertSync(){
+ if(alertSaving.value)return
+ alertSaving.value=true
+ try{
+  await invoke('sync_alerts',{token:props.session.token})
+  alertSyncFailed.value=false
+  emit('refreshAlerts')
+  void loadAgenda()
+ }catch(e){if(e==='locked')emit('lock')}
+ finally{alertSaving.value=false}
+}
+async function setAlert(field:'inAppOnly'|'enabled'|'follow'|'routine',e:Event){
+ const input=e.currentTarget as HTMLInputElement
+ if(!await saveAlerts({[field]:input.checked}))input.checked=!!alertSettings.value?.[field]
+}
+async function setClock(e:Event){
+ const input=e.currentTarget as HTMLInputElement
+ const clock=input.value
+ if(!/^\d{2}:\d{2}$/.test(clock)||!await saveAlerts({clock}))input.value=alertSettings.value?.clock??''
+}
+async function setRoutineMode(mode:AlertSettings['routineMode'],e:Event){
+ const group=(e.currentTarget as HTMLInputElement).closest('[role="radiogroup"]')
+ if(!await saveAlerts({routineMode:mode})){
+  for(const radio of group?.querySelectorAll<HTMLInputElement>('input[name="routineMode"]')??[]){
+   radio.checked=radio.value===alertSettings.value?.routineMode
+  }
+ }
+}
 async function previewAlert(){
  if(alertSaving.value)return
  alertSaving.value=true;alertError.value=''
@@ -45,7 +93,7 @@ async function previewAlert(){
  catch(e){alertError.value=typeof e==='string'?e:'storage'}
  finally{alertSaving.value=false}
 }
-const centerOpen=ref(!!props.pending?.length)
+const centerOpen=ref(!!props.pending?.length),bannerOpen=ref(0)
 const bell=ref<HTMLButtonElement>()
 const readyCount=computed(()=>props.pending?.filter(p=>!p.until).length??0)
 watch(readyCount,(count,old)=>{if(count>old)centerOpen.value=true})
@@ -58,14 +106,30 @@ function showAlertSettings(){
  open('settings')
  nextTick(()=>document.querySelector<HTMLElement>('[data-test=alert-private]')?.focus())
 }
-onMounted(()=>window.addEventListener('hd-alert-open',showCenter))
-onUnmounted(()=>window.removeEventListener('hd-alert-open',showCenter))
+function openFromBanner(){
+ bannerOpen.value++
+ snoozeKey.value=''
+ showCenter()
+}
+onMounted(()=>window.addEventListener('hd-alert-open',openFromBanner))
+onUnmounted(()=>window.removeEventListener('hd-alert-open',openFromBanner))
 const routineModes=['both','bed','wake'] as const
-import {deadline,reminderTitles,type AgendaRow,type ScheduleItem} from './agenda'
+import {deadline,reminderTitles,todayAgenda,type AgendaRow,type ScheduleItem} from './agenda'
 const snoozeKey=ref(''),snoozeBusy=ref(false),snoozeError=ref('')
 function snoozeOptions(p:PendingAlert){
  const now=Date.now(),end=p.at+(p.kind==='follow'?120:15)*60000
  return [1,5,10,30,60].filter(n=>now+n*60000<=end&&new Date(now+n*60000).toDateString()===new Date(p.at).toDateString())
+}
+function closeSnooze(e:KeyboardEvent){
+ const target=e.currentTarget as HTMLElement
+ const trigger=target.closest('.alert-entry')?.querySelector<HTMLButtonElement>('[data-test=snooze-open]')
+ snoozeKey.value='';snoozeError.value=''
+ trigger?.focus()
+}
+function escapeSnoozeToggle(e:KeyboardEvent,key:string){
+ if(snoozeKey.value!==key)return
+ e.stopPropagation();e.preventDefault()
+ closeSnooze(e)
 }
 function toggleSnooze(key:string){
  snoozeError.value=''
@@ -167,6 +231,8 @@ const encounterFromCalendar=ref(false)
 const symptomTarget=ref<string>()
 function openEncounter(id?:string){
  encounterPlans.value?.close()
+ sourcePlan.value?.close()
+ calendarPlans.value?.close()
  encounterTarget.value=id
  const date=encounterRecords.value.find(c=>c.id===id)?.row.date
  if(date&&date>end.value)end.value=date
@@ -196,6 +262,22 @@ const routineSleep=ref(false)
 const routineCalendar=ref(false)
 const sourcePlan=ref<InstanceType<typeof FollowUps>>()
 const doseTarget=ref('')
+function updateFollow(events:typeof follows.value,synced:boolean){
+ follows.value=events;notify()
+ if(!synced)alertSyncFailed.value=true
+}
+
+const routineCalendarOrigin=ref<{date:string,mode:Mode,category:Category,source:Source,key:string}>(),calendarReminderFocus=ref<string>()
+function returnFromRoutine(){
+ const origin=routineCalendarOrigin.value
+ go('calendar')
+ if(origin){
+  end.value=origin.date
+  Object.assign(calendarFilters,{mode:origin.mode,category:origin.category,source:origin.source})
+  calendarReminderFocus.value=origin.key
+ }
+}
+
 const routineTarget=ref<{date:string,kind:string}>()
 const headerDate=computed({
  get:()=>routineTarget.value?.date??end.value,
@@ -216,7 +298,9 @@ async function locateReminder(item:PendingAlert){
   }else{
    routineTarget.value={date:target,kind:item.kind}
    centerOpen.value=false
+   const origin=page.value==='calendar'?{date:end.value,...calendarFilters,key:item.key}:undefined
    openRoutine()
+   routineCalendarOrigin.value=origin
   }
  }catch(e){
   if(!alive)return
@@ -316,7 +400,7 @@ function imported(rows:Entry[]){
  importing.value=false
  notify()
 }
-function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
+function go(p:Page,point?:{id:string,index:number}){if(sheetSaving.value)return;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)}
 const panel=ref(''),busy=ref(false),error=ref(''),toast=ref(''),selected=ref<Entry[]>([]),selection=ref<Kind[]>([])
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
@@ -417,18 +501,41 @@ watch([pendingDoses,()=>alertSettings.value?.version],async ([keys],_,cleanup)=>
  }catch{ /* Never fall back to a name from another session. */ }
 },{immediate:true})
 const agenda=ref<AgendaRow[]>([])
-const agendaError=ref(false)
+const agendaError=ref(false),agendaPaused=ref(false),agendaLoaded=ref(false)
+const hasAlertCategory=computed(()=>!!alertSettings.value?.enabled&&!!(alertSettings.value.follow||alertSettings.value.medication||alertSettings.value.routine))
+const todayRows=computed(()=>todayAgenda(agenda.value,Date.now()))
+const todayAgendaState=computed(()=>{
+ if(agendaError.value||agendaPaused.value||alertSyncFailed.value||alertLoadFailed.value)return 'unavailable'
+ if(!alertSettings.value)return 'loading'
+ if(!hasAlertCategory.value)return 'disabled'
+ return agendaLoaded.value?'ready':'loading'
+})
+function todayCalendar(){
+ const next=todayAgendaState.value==='ready'?todayRows.value[0]:undefined
+ end.value=today()
+ calendarFilters.mode='day';calendarFilters.category='all'
+ calendarFilters.source=todayAgendaState.value==='ready'?'reminder':'all'
+ go('calendar')
+ calendarRestore.value=null
+ if(next)calendarReminderFocus.value=next.key
+}
+function retryTodayAgenda(){
+ if(alertSyncFailed.value||agendaPaused.value)void retryAlertSync()
+ else if(alertLoadFailed.value)void loadAlerts()
+ else void loadAgenda()
+}
 provide('agenda',agenda)
-let agendaRequest=0,agendaTimer=0
+let agendaRequest=0,agendaTimer=0,agendaFailures=0
 async function loadAgenda(){
  const request=++agendaRequest
  clearTimeout(agendaTimer)
  agendaError.value=false
- if(!alertSettings.value?.enabled){agenda.value=[];return}
+ if(!hasAlertCategory.value){agenda.value=[];agendaLoaded.value=false;agendaPaused.value=false;return}
  try{
   const rows=await invoke<ScheduleItem[]>('reminder_agenda',{token:props.session.token})
   if(!alive||request!==agendaRequest)return
-  const meds=new Map(alertSettings.value.rules.map(r=>[r.id,r.name]))
+   agendaFailures=0;agendaLoaded.value=true;agendaPaused.value=false
+  const meds=new Map((alertSettings.value?.rules??[]).map(r=>[r.id,r.name]))
   const reasons=new Map(follows.value.filter(e=>e.edit.action==='create').map(e=>[e.edit.plan,e.edit.reason]))
   const routine=schedule(routines.value,[])
   const now=Date.now()
@@ -436,13 +543,17 @@ async function loadAgenda(){
    ...row,label:(row.kind==='follow'?reasons.get(row.source):row.kind==='medication'?meds.get(row.source):'')??'',
    planDate:row.kind==='bed'||row.kind==='wake'?routine.day(row.source).plan?.date:undefined
   }))
+  alertSyncFailed.value=false
   const midnight=new Date(now)
   midnight.setHours(24,0,0,0)
   const next=agenda.value[0]
   const refresh=next?Math.min(midnight.getTime(),deadline(next)):midnight.getTime()
   agendaTimer=window.setTimeout(loadAgenda,Math.max(100,refresh-now+50))
- }catch{
-  if(alive&&request===agendaRequest){agenda.value=[];agendaError.value=true}
+ }catch(e){
+   if(alive&&request===agendaRequest){
+    agenda.value=[];agendaPaused.value=e==='alarmPaused';agendaError.value=!agendaPaused.value
+    if(!agendaPaused.value)agendaTimer=window.setTimeout(loadAgenda,Math.min(60000,5000*2**Math.min(agendaFailures++,4)))
+   }
  }
 }
 watch([()=>alertSettings.value?.version,follows,routines,()=>props.pending?.map(p=>p.key+':'+p.until).join(',')],loadAgenda)
@@ -460,7 +571,7 @@ const reminderRefresh=window.setInterval(async()=>{
 },60000)
 onUnmounted(()=>clearInterval(reminderRefresh))
 onMounted(()=>{void loadAlerts()})
-onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
+onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
 </script>
 <template>
 <div id="app" :class="{fold}">
@@ -496,12 +607,12 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
  <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
- <FollowUps ref="sourcePlan" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
- <NotificationCenter v-if="centerOpen" :agenda="agenda" :agenda-error="agendaError" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
+ <FollowUps ref="sourcePlan" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
  <button :id="'item-'+p.key" class="pending-review" data-test="alert-source" :data-kind="p.kind" :aria-busy="locating" @click="locateReminder(p)"><span class="event-icon"><Pill v-if="p.kind==='medication'"/><AlarmClock v-else/></span><span class="event-name">{{t(reminderTitles[p.kind])}}<template v-if="doseLabels[p.key]"> · {{doseLabels[p.key]}}</template></span><span class="count">{{p.until?t('snoozeUntil',{time:alertTime(p.until)}):alertTime(p.at)}}</span><span class="ack">{{t('openReminder')}}</span><ChevronRight/></button>
  <button class="link" :data-test="p.until?'snoozed-alert':'pending-alert'" :data-kind="p.kind" @click="emit('ack',p.key)">{{t(p.until?'dismissSnooze':'pendingAck')}}</button>
- <button v-if="!p.until" class="link" data-test="snooze-open" :aria-expanded="snoozeKey===p.key" :disabled="snoozeBusy" @click="toggleSnooze(p.key)">{{t('snooze')}}</button>
- <div v-if="!p.until&&snoozeKey===p.key" class="snooze-options" @keydown.esc="toggleSnooze(p.key)">
+ <button v-if="!p.until&&!p.snoozeBlocked" class="link" data-test="snooze-open" :aria-expanded="snoozeKey===p.key" :disabled="snoozeBusy" @click="toggleSnooze(p.key)" @keydown.esc="escapeSnoozeToggle($event,p.key)">{{t('snooze')}}</button>
+ <div v-if="!p.until&&!p.snoozeBlocked&&snoozeKey===p.key" class="snooze-options" @keydown.esc.stop.prevent="closeSnooze">
  <p class="small">{{t('snoozeHint')}}</p>
  <button v-for="n in snoozeOptions(p)" :key="n" class="link" :disabled="snoozeBusy" :data-test="'snooze-'+n" @click="snooze(p.key,n)">{{t('snoozeFor',{n})}}</button>
  <span v-if="snoozeError||!snoozeOptions(p).length" role="status">{{t(snoozeError||'snoozeWindow')}}</span>
@@ -531,16 +642,16 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
- <HealthCalendar :scheduled="agenda" :schedule-error="agendaError" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
- <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
  <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
  <template v-else-if="page==='encounter'">
  <EncounterPage :key="encounterTarget" :events="encounterEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="encounterTarget" :episodes="episodes" :reports="reports" :follows="follows" :from-calendar="encounterFromCalendar" @calendar="go('calendar')" @advance="end=$event" @update="encounterEvents=$event;notify()" @inspect="inspectRelation" @lock="emit('lock')"/>
- <FollowUps ref="encounterPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <FollowUps ref="encounterPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
  <EpisodePage :point="symptomTarget" v-else-if="page==='episode'" :events="episodes" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="episodeTarget" @calendar="go('calendar')" @advance="end=$event" @update="episodes=$event;notify()" @lock="emit('lock')"/>
- <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="member.name" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="go('calendar')" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
+ <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="member.name" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="returnFromRoutine" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
  <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="member.name" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
  <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="member.name" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
  <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
@@ -550,13 +661,14 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <div class="spread"><h3>{{t(page==='overview'?'recent':'history')}}</h3>
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
  <div class="row" v-else><button class="outline" data-test="sheet-open" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
+ <TodayAgenda v-if="page==='overview'" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  <button v-if="page==='overview'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&sleepDays" class="pending-review" @click="openSleep()"><span class="event-icon"><Moon/></span><span class="event-name">{{t('sleepWeek')}}</span><span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
  <button v-if="page==='overview'&&routineWeek.unplanned<7" data-test="routine-overview" class="pending-review" @click="openRoutine()"><span class="event-icon"><AlarmClock/></span><span class="event-name">{{t('rtWeek')}}</span><span class="count">{{routineWeek.valid?routineWeek.inside+' / '+routineWeek.valid:t('rtNoData')}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&episodeStats.total" data-test="episode-overview" class="pending-review" @click="openEpisode()"><span class="event-icon"><ListTree/></span><span class="event-name">{{t('episode')}}</span><span class="count">{{t('epCounts',episodeStats)}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&encountersShown.length" data-test="enc-overview" class="pending-review" @click="openEncounter(encountersShown[0].id)"><span class="event-icon"><Stethoscope/></span><span class="event-name">{{t('encounter')}} · {{encountersShown[0].row.hospital}}</span><span class="count">{{encountersShown[0].row.date}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&sportWeek.total" data-test="activity-overview" class="pending-review" @click="openActivity()"><span class="event-icon"><Dumbbell/></span><span class="event-name">{{t('activityWeek')}}</span><span class="count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
- <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="follows=$event;notify()" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
  <div v-if="!displayEntries.length&&(page!=='overview'||(!encountersShown.length&&!episodeStats.total&&routineWeek.unplanned===7&&!sportWeek.total&&!sleepDays&&!pendingRows))" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
@@ -601,13 +713,14 @@ onUnmounted(()=>{screen.removeEventListener('change',resized);alive=false;clearT
  <label class="row"><input type="checkbox" data-test="alert-routine" :checked="alertSettings.routine" :disabled="alertSaving" @change="setAlert('routine',$event)"/>{{t('routineAlerts')}}</label>
  <template v-if="alertSettings.routine">
  <div class="row wrap" role="radiogroup" :aria-label="t('routineAlerts')">
- <label v-for="mode in routineModes" :key="mode" class="row"><input type="radio" name="routineMode" :data-test="'alert-routine-'+mode" :checked="alertSettings.routineMode===mode" :disabled="alertSaving" @change="saveAlerts({routineMode:mode})"/>{{t(mode==='both'?'routineBoth':mode==='bed'?'routineBed':'routineWake')}}</label>
+ <label v-for="mode in routineModes" :key="mode" class="row"><input type="radio" name="routineMode" :data-test="'alert-routine-'+mode" :value="mode" :checked="alertSettings.routineMode===mode" :disabled="alertSaving" @change="setRoutineMode(mode,$event)"/>{{t(mode==='both'?'routineBoth':mode==='bed'?'routineBed':'routineWake')}}</label>
  </div>
  <p v-if="!routines.some(e=>e.edit.rule.kind==='plan'&&(e.edit.rule.weekday||e.edit.rule.weekend))" class="small" data-test="routine-no-plan">{{t('routineNoSchedule')}}</p>
  <p class="small">{{t('routineNotice')}} {{t('routineWindow')}}</p>
  </template>
  <DoseReminders :target="doseTarget" :settings="alertSettings" :busy="alertSaving" :save="saveAlerts"/>
  <button class="outline" data-test="alert-preview" :disabled="alertSaving||alertSettings.inAppOnly" @click="previewAlert">{{t('alertPreview')}}</button>
+ <div v-if="alertSyncFailed" class="row wrap"><p role="status">{{t('alertSyncWarning')}}</p><button type="button" class="outline" :disabled="alertSaving" @click="retryAlertSync">{{t('routineSyncRetry')}}</button></div>
  <p v-if="alertError" role="alert">{{t(alertError)}}</p>
  </section>
  </template>

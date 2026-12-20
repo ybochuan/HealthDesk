@@ -718,3 +718,37 @@ fn scoped_export() -> Result<()> {
     assert!(v.commit_export(t, &permit, &data).is_err());
     Ok(())
 }
+
+#[cfg(windows)]
+#[test]
+fn windows_long_paths_keep_profile_and_backup_readable() -> Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    let dir = folder();
+    for (label, target) in [("below", 251_usize), ("boundary", 252), ("unicode", 320), ("wide", 512)] {
+        let mut root = dir.0.join(label).join("\u{732b}\u{54aa}");
+        let count = |p: &Path| p.as_os_str().encode_wide().count();
+        // A normal temp root reaches the precise boundaries. When TEMP is already
+        // deep, keep the test valid without altering the machine or shortening TEMP.
+        let suffix = Path::new("profiles").join(format!("{}.db", "0".repeat(32)));
+        let required = target.max(count(&root.join(&suffix)) + 2);
+        while required - count(&root.join(&suffix)) > 100 {
+            root.push(if label == "wide" { "\u{732b}".repeat(80) } else { "long-path-".repeat(8) });
+        }
+        let left = required - count(&root.join(&suffix));
+        if left > 1 { root.push("x".repeat(left - 1)); }
+        let mut v = Vault::new(root.clone())?;
+        let member = v.unlock(None, PASS)?;
+        assert_eq!(count(&v.path(&member.profile, false)?), required);
+        let entry = sample();
+        v.add(&member.token, entry.clone())?;
+        let archive = v.backup(&member.token, BK)?;
+        drop(v);
+        let mut reopened = Vault::new(root)?;
+        let original = reopened.unlock(Some(member.profile), PASS)?;
+        assert_eq!(original.entries, vec![entry.clone()]);
+        reopened.lock();
+        let restored = reopened.restore(&archive, BK, PASS)?;
+        assert_eq!(reopened.unlock(Some(restored), PASS)?.entries, vec![entry]);
+    }
+    Ok(())
+}

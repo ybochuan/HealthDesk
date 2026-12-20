@@ -86,6 +86,9 @@ impl Accounts {
             });
         }
     }
+    pub fn is_locked_profile(&self) -> bool {
+        self.locked.is_some()
+    }
     pub fn resume_locked(&mut self, pass: &str) -> Result<Session> {
         let locked = self.locked.as_ref().ok_or("locked")?;
         let db = encrypted_db(&locked.root.join("account.db"), pass, false, false)
@@ -286,12 +289,15 @@ mod tests {
             let pass = "Synthetic-account-pass!";
             let family = accounts.authenticate("Synthetic account", pass, true)?;
             let profile = accounts.enter(&family.token, &family.members[0].id)?;
+            assert!(!accounts.is_locked_profile());
             accounts.lock_current();
             assert!(accounts.signed.is_none());
+            assert!(accounts.is_locked_profile());
             assert!(matches!(accounts.resume_locked(""), Err("badLogin")));
             assert!(matches!(accounts.resume_locked("Wrong-synthetic-pass!"), Err("badLogin")));
             assert!(matches!(accounts.touch(&profile.token), Err("locked")));
             let resumed = accounts.resume_locked(pass)?;
+            assert!(!accounts.is_locked_profile());
             assert_ne!(resumed.token, profile.token);
             accounts.touch(&resumed.token)?;
             assert!(accounts.touch(&profile.token).is_err());

@@ -7,8 +7,8 @@ import {deadline,reminderTitles,type AgendaRow} from './agenda'
 import {scheduledRow,isPlanned,calendarIndex,dates,shift,type Category,type Mode,type Source,type Item,type CalendarData} from './calendar'
 import {status} from './episode'
 import {duration} from './sleep'
-const props=defineProps<CalendarData&{scheduleError?:boolean,date:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
-const emit=defineEmits<{locate:[row:AgendaRow],select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
+const props=defineProps<CalendarData&{scheduleError?:boolean,date:string,restoreReminder?:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
+const emit=defineEmits<{locate:[row:AgendaRow],retryAgenda:[],select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
 const {t,locale}=useI18n()
 const modes={month:'calMonth',week:'calWeek',day:'calDay'} as const
 const sources:Source[]=['all','manual','CSV','XLSX','PDF','plan','reminder']
@@ -53,9 +53,10 @@ const icons={reminder:Bell,daily:Clock3,lab:ClipboardList,plan:CalendarClock,med
 const grid=ref<HTMLElement>(),agendaPanel=ref<HTMLElement>(),heading=ref<HTMLElement>()
 onMounted(()=>{
  const target=props.restoreFocus
- if(target===undefined)return
+ if(target===undefined&&!props.restoreReminder)return
+ const reminder=props.restoreReminder&&Array.from(agendaPanel.value?.querySelectorAll<HTMLButtonElement>('[data-reminder-key]')??[]).find(button=>button.dataset.reminderKey===props.restoreReminder)
  const event=target&&Array.from(agendaPanel.value?.querySelectorAll<HTMLButtonElement>('[data-report-id]')??[]).find(button=>button.dataset.reportId===target.id&&button.dataset.reportRow===String(target.index))
- ;(event||grid.value?.querySelector<HTMLButtonElement>('[tabindex="0"]')||heading.value)?.focus()
+ ;(reminder||event||grid.value?.querySelector<HTMLButtonElement>('[tabindex="0"]')||heading.value)?.focus()
 })
 function move(step:number){emit('select',shift(props.date,mode.value,step))}
 function keyboard(e:KeyboardEvent){
@@ -95,7 +96,7 @@ function state(item:Extract<Item,{type:'plan'}>){
  <button v-if="filters.category!=='all'||filters.source!=='all'" class="link" data-test="cal-clear" @click="emit('reset')">{{t('calReset')}}</button>
  </div>
  </div>
- <small v-if="scheduleError" role="alert">{{t('agendaError')}}</small>
+ <div v-if="scheduleError" class="row wrap"><small role="alert">{{t('agendaError')}}</small><button class="link" type="button" @click="emit('retryAgenda')">{{t('routineSyncRetry')}}</button></div>
  <small v-else-if="filters.source==='reminder'" class="small">{{t('calHorizon')}}</small>
  <div class="layout">
  <div class="card board">
@@ -122,7 +123,7 @@ function state(item:Extract<Item,{type:'plan'}>){
  <p v-if="!index.has(d)" class="small">{{t('calEmpty')}}</p>
  <template v-for="(item,i) in index.get(d)" :key="item.key">
  <h4 v-if="!i||isPlanned(item,current)!==isPlanned(index.get(d)![i-1],current)" class="section-name">{{t(isPlanned(item,current)?'calPlanned':'calRecords')}}</h4>
- <button class="cal-event" :class="{planned:isPlanned(item,current)}" :data-scheduled="scheduledRow(item)?.kind" :data-kind="item.type" :data-report-id="item.type==='lab'?item.id:undefined" :data-report-row="item.type==='lab'?item.index:undefined" @click="open(item)">
+ <button class="cal-event" :class="{planned:isPlanned(item,current)}" :data-scheduled="scheduledRow(item)?.kind" :data-reminder-key="scheduledRow(item)?.key" :data-kind="item.type" :data-report-id="item.type==='lab'?item.id:undefined" :data-report-row="item.type==='lab'?item.index:undefined" @click="open(item)">
  <span class="symbol" :data-mark="item.type"><component :is="icons[item.type]" :size="18"/></span>
  <span v-if="item.type==='reminder'"><small><time>{{clock(item.reminder)}}</time> · {{t('calExpected')}}<template v-if="item.reminder.until"> · {{t('deferredAlerts')}}</template></small><b>{{t(reminderTitles[item.reminder.kind])}}</b>{{item.reminder.label}}<template v-if="item.reminder.kind==='bed'&&item.reminder.source!==d">{{t('wakeDate')}} · {{full(item.reminder.source)}}</template></span>
  <span v-else-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>

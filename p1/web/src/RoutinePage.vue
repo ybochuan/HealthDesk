@@ -34,7 +34,14 @@ const delta=(m:number)=>m?t(m>0?'rtLate':'rtEarly',{m:Math.abs(m)}):t('rtOnTime'
 const choice=(target?:Target|null)=>({enabled:!!target,bed:target?.bed??'',wake:target?.wake??'',window:target?.window??30})
 const draft=ref({weekday:choice(),weekend:choice()})
 const effective=ref(''),editing=ref(false),busy=ref(false),error=ref('')
-const trigger=ref<HTMLButtonElement>()
+const trigger=ref<HTMLButtonElement>(),reminderSyncFailed=ref(false),retrying=ref(false)
+async function retryReminders(){
+ if(retrying.value)return
+ retrying.value=true
+ try{await invoke('sync_alerts',{token:props.token});reminderSyncFailed.value=false;window.dispatchEvent(new Event('hd-agenda-refresh'))}
+ catch(e){if(e==='locked')emit('lock')}
+ finally{retrying.value=false}
+}
 let live=true
 onBeforeUnmount(()=>{live=false})
 function setup(){
@@ -57,9 +64,10 @@ async function save(date:string,rule:Rule){
  busy.value=true
  const change={date,rule,expected:props.events.length,operation:crypto.randomUUID().replaceAll('-','')}
  try{
-  const updated=await invoke<RoutineEvent[]>('save_routine',{change,token:props.token})
+  const saved=await invoke<{events:RoutineEvent[],remindersSynced:boolean}>('save_routine',{change,token:props.token})
   if(!live)return
-  emit('update',updated)
+  reminderSyncFailed.value=!saved.remindersSynced
+  emit('update',saved.events)
   busy.value=false
   if(editing.value){emit('effective',date);close()}
  }catch(e){
@@ -91,6 +99,7 @@ function pick(event:Event){
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small>
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
  <button ref="trigger" class="primary" data-test="routine-edit" @click="setup" :disabled="busy"><SlidersHorizontal/>{{t('rtEdit')}}</button></div></div>
+ <div v-if="reminderSyncFailed" class="card row wrap"><span role="status">{{t('routineSyncWarning')}}</span><button class="outline" :disabled="retrying" @click="retryReminders">{{t('routineSyncRetry')}}</button></div>
  <div ref="focusPlan" tabindex="-1" class="card stack" data-test="routine-plan">
  <div class="spread wrap"><h2 class="row"><AlarmClock :size="19"/>{{t('rtPlan')}}</h2><small v-if="plan">{{t('rtDate')}} · {{dateText(plan.date,true)}}</small></div>
  <div class="pair"><div v-for="key in groups" :key="key" class="target stack" :class="{located:alertKind&&selected===date&&key===current.group}"><small v-if="alertKind&&selected===date&&key===current.group" data-test="routine-located">{{t(alertKind==='bed'?'bedPending':'wakePending')}} · {{t('wakeDate')}} {{dateText(date,true)}}</small><small>{{t(key)}}</small><strong>{{targetText(plan?.rule[key])}}</strong></div></div>

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {agendaDays,nextScheduled} from '../src/agenda.ts'
+import {agendaDays,nextScheduled,todayAgenda} from '../src/agenda.ts'
 
 const at=(day,hour=10)=>new Date(2026,11,day,hour).getTime()
 const row=(key,day,extra={})=>({key,at:at(day),kind:'medication',source:'a',label:'Synthetic',...extra})
@@ -23,4 +23,19 @@ test('next reminder respects source identity, schedule revision and kind',()=>{
  assert.equal(nextScheduled(items,'bed','2026-12-09'),undefined)
  assert.equal(nextScheduled(items,'wake','2026-12-01'),undefined)
  assert.equal(nextScheduled(items,'follow','a'),undefined)
+})
+
+test('today summary picks first remaining reminder and counts simultaneous items independently',()=>{
+ const now=at(20,10)
+ const items=[
+  row('tomorrow',21),
+  row('later',20,{at:at(20,13)}),
+  row('elapsed',20,{at:now}),
+  row('bed',20,{kind:'bed',at:at(20,12)}),
+  row('deferred',20,{at:at(20,9),until:at(20,12)}),
+ ]
+ const remaining=todayAgenda(items,now)
+ assert.deepEqual(remaining.map(item=>item.key),['bed','deferred','later'])
+ assert.deepEqual(todayAgenda(items,at(20,13)),[])
+ assert.deepEqual(todayAgenda(items,at(21,9)).map(item=>item.key),['tomorrow'])
 })
