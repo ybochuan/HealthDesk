@@ -44,13 +44,17 @@ const METRIC=['检验项目','检查项目','项目名称','检验项目名称',
 const CURRENT=['本次结果','本次测定','本次值','本次','当前结果','测定结果','结果值','结果']
 const PREVIOUS=['上次结果','上次测定','上次值','上次','前次结果','前次','既往结果']
 const UNIT=['单位名称','计量单位','单位']
-type Kind='metric'|'current'|'previous'|'unit'
+const RANGE=['参考区间','参考范围','参考值','参考值范围','正常参考区间','正常参考范围','本次参考区间','本次参考范围']
+const FLAG=['原文标记','原报告标记','原始标记','异常提示','异常标记','提示']
+type Kind='metric'|'current'|'previous'|'unit'|'range'|'flag'
 function kindOf(text:string):Kind|undefined{
  const t=compact(text)
  if(METRIC.includes(t))return 'metric'
  if(CURRENT.includes(t))return 'current'
  if(PREVIOUS.includes(t))return 'previous'
  if(UNIT.includes(t))return 'unit'
+ if(RANGE.includes(t))return 'range'
+ if(FLAG.includes(t))return 'flag'
  return undefined
 }
 type Cell={text:string,x:number,y:number,w:number,h:number,confidence:number}
@@ -96,7 +100,7 @@ export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
  const cells=lines.map(cell).filter(c=>c.text&&c.w>0&&c.h>0)
  const labels=cells.map(c=>({c,k:kindOf(c.text)!})).filter(v=>v.k)
  const band=Math.max(14,.75*median(labels.map(v=>v.c.h)))
- let best:{m:Cell,cur:Cell,unit:Cell,prev?:Cell}|undefined
+ let best:{m:Cell,cur:Cell,unit:Cell,prev?:Cell,range?:Cell,flag?:Cell}|undefined
  for(const {c:m,k} of labels){
   if(k!=='metric')continue
   const near=(kind:Kind,minX:number)=>labels
@@ -108,16 +112,19 @@ export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
   if(!unit)continue
   const prev=labels.filter(v=>v.k==='previous'&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>cx(m)&&cx(v.c)<cx(unit))
    .sort((a,b)=>Math.abs(cy(a.c)-cy(m))-Math.abs(cy(b.c)-cy(m)))[0]?.c
-  best={m,cur,unit,prev};break
+  const extra=(kind:Kind)=>{const hits=labels.filter(v=>v.k===kind&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>cx(m));return hits.length===1?hits[0].c:undefined}
+  best={m,cur,unit,prev,range:extra('range'),flag:extra('flag')};break
  }
  if(!best)return []
  const headers=[{c:best.m,k:'metric' as Kind},{c:best.cur,k:'current' as Kind},{c:best.unit,k:'unit' as Kind}]
  if(best.prev)headers.push({c:best.prev,k:'previous'})
+ if(best.range)headers.push({c:best.range,k:'range'})
+ if(best.flag)headers.push({c:best.flag,k:'flag'})
  headers.sort((a,b)=>cx(a.c)-cx(b.c))
  const centers=headers.map(h=>cx(h.c))
  const headBottom=Math.max(...headers.map(h=>cy(h.c)))+.6*median(headers.map(h=>h.c.h))
- const skip=new Set<Cell>([best.m,best.cur,best.unit,...(best.prev?[best.prev]:[])])
- const column=(x:number)=>{let i=0;for(let k=1;k<centers.length;k++)if(x>(centers[k-1]+centers[k])/2)i=k;return headers[i].k}
+ const skip=new Set<Cell>([best.m,best.cur,best.unit,...(best.prev?[best.prev]:[]),...(best.range?[best.range]:[]),...(best.flag?[best.flag]:[])])
+ const column=(x:number):Kind|undefined=>{let i=0,best=Infinity;for(let k=0;k<centers.length;k++){const d=Math.abs(x-centers[k]);if(d<best){best=d;i=k}}return best<=Math.max(50,headers[i].c.w*.8)?headers[i].k:undefined}
  const body=cells.filter(c=>!skip.has(c)&&cy(c)>headBottom).sort((a,b)=>cy(a)-cy(b)||a.x-b.x)
  if(!body.length)return []
  const rowTol=Math.max(8,.6*median(body.map(c=>c.h)))
@@ -129,16 +136,19 @@ export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
  }
  const date=ocrDate(lines),out:LabRow[]=[]
  for(const r of rows){
-  const by:{[k in Kind]:Cell[]}={metric:[],current:[],previous:[],unit:[]}
-  for(const c of r.cells)by[column(cx(c))].push(c)
+  const by:{[k in Kind]:Cell[]}={metric:[],current:[],previous:[],unit:[],range:[],flag:[]}
+  for(const c of r.cells){const k=column(cx(c));if(k)by[k].push(c)}
   for(const k of Object.keys(by) as Kind[])by[k].sort((a,b)=>a.y-b.y||a.x-b.x)
   const metric=by.metric.map(c=>c.text).join('').trim()
   const unit=by.unit.map(c=>c.text).join('').trim()
   const numbers=by.current.filter(c=>/^\d{1,6}(\.\d{1,4})?$/.test(c.text))
   if(!metric||!unit||numbers.length!==1||by.current.length!==1||metric.length>96||unit.length>96)continue
   const value=numbers[0]
-  const confidence=Math.min(...by.metric.map(c=>c.confidence),value.confidence,...by.unit.map(c=>c.confidence))
-  out.push({page,rect:[value.x,value.y,value.w,value.h],metric,date,value:value.text,unit,context:'',range:'',flag:'',confidence:Math.round(confidence*1000)/1000})
+  const range=by.range.map(c=>c.text).join('').trim()
+  const flag=by.flag.map(c=>c.text).join('').trim()
+  if(range.length>96||flag.length>96)continue
+  const confidence=Math.min(...by.metric.map(c=>c.confidence),value.confidence,...by.unit.map(c=>c.confidence),...by.range.map(c=>c.confidence),...by.flag.map(c=>c.confidence))
+  out.push({page,rect:[value.x,value.y,value.w,value.h],metric,date,value:value.text,unit,context:'',range,flag,confidence:Math.round(confidence*1000)/1000})
  }
  return out
 }

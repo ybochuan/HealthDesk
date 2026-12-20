@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {OCR_LOW,lowConfidence,unitSuspect,ocrDate,ocrRows,textLayerUsable} from '../src/ocr.ts'
+import {series} from '../src/reports.ts'
 
 const line=(text,x,y,w=80,h=42,confidence=0.99)=>({text,confidence,rect:[x,y,w,h]})
 // Header order mirrors a report where the previous column sits left of the current column.
@@ -60,4 +61,35 @@ test('unknown units are flagged without rewriting the recognized unit',()=>{
  assert.equal(rows[0].unit,'1/6')
  assert.equal(lowConfidence(rows[0]),false)
  assert.equal(unitSuspect(rows[0].unit),true)
+})
+
+const richHeader=(rangeHeader='参考区间',flagHeader='原文标记')=>[...header,line(rangeHeader,850,210,80),line(flagHeader,950,210,46)]
+const richRow=(name,value,range,flag,y=275,rangeConf=.99,flagConf=.99)=>[
+ ...row(name,value,'mmol/L',y,0.99,0.99,[line(range,850,y,80,42,rangeConf),line(flag,950,y,30,42,flagConf)]),
+]
+test('本次／上次并列：OCR 的参考区间与原文标记只取本行本列，不串上次结果或邻行',()=>{
+ const rows=ocrRows([...richHeader(),...richRow('空腹血糖','5.24','3.9–6.1','↑'),...richRow('总胆固醇','4.10','0–5.2','',345)],2)
+ assert.equal(rows.length,2)
+ assert.equal(rows[0].value,'5.24')
+ assert.equal(rows[0].range,'3.9–6.1')
+ assert.equal(rows[0].flag,'↑')
+ assert.equal(rows[0].confidence,.99)
+ assert.equal(rows[1].range,'0–5.2')
+ assert.equal(rows[1].flag,'')
+ const low=ocrRows([...richHeader(),...richRow('空腹血糖','5.24','3.9–6.1','↑',275,.88)],1)[0]
+ assert.equal(low.confidence,.88);assert.equal(lowConfidence(low),true)
+})
+test('不同医院同一指标区间不同：OCR 读数分别携带各自报告的区间进入同一趋势',()=>{
+ const a=ocrRows([...richHeader('参考范围','提示'),...richRow('血糖','5.24','4.4–6.1','↑')],1)[0]
+ const b=ocrRows([...richHeader('参考区间','原文标记'),...richRow('血糖','5.24','3.9–6.1','↑')],2)[0]
+ assert.equal(a.range,'4.4–6.1');assert.equal(b.range,'3.9–6.1')
+ const group=series([{id:'a',name:'甲医院',decisions:[{index:0,row:a,skip:false}],revisions:[]},{id:'b',name:'乙医院',decisions:[{index:0,row:b,skip:false}],revisions:[]}])[0]
+ assert.deepEqual(group.map(p=>p.range),['4.4–6.1','3.9–6.1'])
+})
+test('OCR 参考字段缺失或表头重复时不猜，原候选仍可人工核对',()=>{
+ const plain=ocrRows([...header,...row('血糖','5.24','mmol/L')],1)[0]
+ assert.equal(plain.range,'');assert.equal(plain.flag,'')
+ const copied=[...richHeader(),line('参考区间',850,210,80),...richRow('血糖','5.24','3.9–6.1','↑')]
+ const rows=ocrRows(copied,1)
+ assert.equal(rows.length,1);assert.equal(rows[0].range,'');assert.equal(rows[0].flag,'↑')
 })

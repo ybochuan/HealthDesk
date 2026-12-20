@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {extract,series,groupIndex,labGroupKey} from '../src/reports.ts'
+import {readFileSync} from 'node:fs'
+import {extract,series,groupIndex,labGroupKey,fieldState,NOT_PROVIDED} from '../src/reports.ts'
 const cells=['采样日期','2026-12-01','项目','本次','上次','单位','血糖','5.20','4.9','mmol/L'].map((text,i)=>({text,x:[50,300,50,300,500,750,50,300,500,750][i],y:i<2?100:i<6?200:350,w:70,h:40}))
 test('only use the current column with an explicit sampling date',()=>{
  const rows=extract(cells,2)
@@ -57,4 +58,64 @@ test('preserves selected lab group after date filtering',()=>{
  const after=series([{id:'a',name:'Synthetic',decisions}]).map(g=>g.filter(p=>p.date<='2026-12-18')).filter(g=>g.length)
  const key=JSON.stringify(['C',row.unit,row.context])
  assert.equal(after[groupIndex(after,key)]?.[0]?.metric,'C')
+})
+
+test('reference text is literal, and only an explicit manual phrase means not provided',()=>{
+ assert.equal(fieldState(''),'notRecorded')
+ assert.equal(fieldState('   '),'notRecorded')
+ assert.equal(fieldState(undefined),'notRecorded')
+ assert.equal(fieldState('3.9–6.1'),'recorded')
+ assert.equal(fieldState('<5.2'),'recorded')
+ assert.equal(fieldState('↑'),'recorded')
+ assert.equal(fieldState(NOT_PROVIDED),'notProvided')
+ assert.equal(fieldState(' 原报告未提供 '),'notProvided')
+ assert.equal(NOT_PROVIDED,'原报告未提供')
+})
+
+test('review list and lab trend detail expose range, source flag and original report',()=>{
+ const reports=readFileSync(new URL('../src/Reports.vue',import.meta.url),'utf8')
+ const trends=readFileSync(new URL('../src/LabTrends.vue',import.meta.url),'utf8')
+ assert.match(reports,/data-test="review-range"[\s\S]*fieldText\(r\.row\.range\)/)
+ assert.match(reports,/data-test="review-flag"[\s\S]*fieldText\(r\.row\.flag\)/)
+ assert.match(reports,/class="review-report">\{\{t\('labViewReport'\)\}\}/)
+ assert.match(trends,/data-test="lab-detail"[\s\S]*data-test="lab-range"[\s\S]*data-test="lab-flag"[\s\S]*data-test="lab-report-link"/)
+ assert.match(trends,/@keydown\.left\.prevent="step\(-1\)"/)
+ assert.match(trends,/@keydown\.enter\.prevent="openPoint\(\)"/)
+ assert.match(trends,/:data-lab-id="p\.id" :data-lab-index="p\.index"/)
+})
+
+const labHeader=(rangeHeader='参考区间',flagHeader='原文标记',date='2026-12-01')=>[
+ {text:'采样日期',x:50,y:100,w:70,h:40},{text:date,x:300,y:100,w:70,h:40},
+ {text:'项目',x:50,y:200,w:70,h:40},{text:'上次',x:300,y:200,w:100,h:40},
+ {text:'本次',x:470,y:200,w:100,h:40},{text:'单位',x:630,y:200,w:70,h:40},
+ ...(rangeHeader?[{text:rangeHeader,x:740,y:200,w:90,h:40}]:[]),
+ ...(flagHeader?[{text:flagHeader,x:870,y:200,w:90,h:40}]:[]),
+]
+const labRow=(name,value,range,flag,y=350,prev='4.91',unit='mmol/L')=>[
+ {text:name,x:50,y,w:80,h:40},{text:prev,x:300,y,w:70,h:40},{text:value,x:470,y,w:70,h:40},
+ {text:unit,x:630,y,w:70,h:40},{text:range,x:740,y,w:70,h:40},{text:flag,x:870,y,w:40,h:40},
+]
+test('本次／上次并列：只认本次读数，参考区间与原文标记各归本行本列',()=>{
+ const rows=extract([...labHeader(),...labRow('血糖','5.24','3.9–6.1','↑'),...labRow('总胆固醇','4.10','0–5.2','',410)],4)
+ assert.equal(rows.length,2)
+ assert.equal(rows[0].value,'5.24')
+ assert.equal(rows[0].range,'3.9–6.1')
+ assert.equal(rows[0].flag,'↑')
+ assert.equal(rows[1].range,'0–5.2')
+ assert.equal(rows[1].flag,'')
+})
+test('不同医院同一指标区间不同：每条读数各随自己的原报告区间进入趋势，不铺统一正常带',()=>{
+ const first=extract([...labHeader('参考范围','提示','2026-11-01'),...labRow('血糖','5.24','4.4–6.1','↑')],1)[0]
+ const second=extract([...labHeader('参考区间','原文标记','2026-12-01'),...labRow('血糖','5.24','3.9–6.1','↑')],2)[0]
+ assert.equal(first.range,'4.4–6.1');assert.equal(second.range,'3.9–6.1')
+ const group=series([{id:'a',name:'甲医院',decisions:[{index:0,row:first,skip:false}],revisions:[]},{id:'b',name:'乙医院',decisions:[{index:0,row:second,skip:false}],revisions:[]}])[0]
+ assert.deepEqual(group.map(p=>p.range),['4.4–6.1','3.9–6.1'])
+ assert.deepEqual(group.map(p=>p.value),['5.24','5.24'])
+})
+test('reference columns are optional and only explicit, unambiguous headers attach; missing stays empty',()=>{
+  const without=extract([...labHeader('', ''),...labRow('血糖','5.24','3.9–6.1','↑')],1)
+  assert.equal(without.length,1);assert.equal(without[0].range,'');assert.equal(without[0].flag,'');assert.equal(without[0].unit,'mmol/L')
+  const dup=[...labHeader(),...labHeader().filter(c=>c.text==='参考区间'),...labRow('血糖','5.24','3.9–6.1','↑')]
+  const rows=extract(dup,1)
+  assert.equal(rows.length,1);assert.equal(rows[0].range,'');assert.equal(rows[0].flag,'↑');assert.equal(rows[0].unit,'mmol/L')
 })

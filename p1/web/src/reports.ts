@@ -40,13 +40,24 @@ export function series(reports:Report[]){
 }
 export function pending(r:Report){return r.candidates.length-r.decisions.filter(d=>d.index<r.candidates.length).length}
 // Only suggest rows for a single, explicit current/previous table. Never infer missing dates.
+const RANGE_HEADERS=['参考区间','参考范围','参考值','参考值范围','正常参考区间','正常参考范围','本次参考区间','本次参考范围']
+const FLAG_HEADERS=['原文标记','原报告标记','原始标记','异常提示','异常标记','提示']
+const compactHeader=(text:string)=>text.replace(/\s+/g,'')
 export function extract(cells:Cell[],page:number):LabRow[]{
  const find=(text:string)=>cells.filter(c=>c.text===text)
  const headers=['采样日期','项目','本次','上次','单位'].map(find)
  if(headers.some(h=>h.length!==1))return []
  const [[label],[metric],[now],[prev],[unit]]=headers
  const aligned=(a:Cell,b:Cell)=>Math.abs(a.y+a.h/2-b.y-b.h/2)<=Math.max(5,Math.min(a.h,b.h)*.6)
- if(!(label.y<metric.y&&metric.x<now.x&&now.x<prev.x&&prev.x<unit.x&&[now,prev,unit].every(c=>aligned(c,metric))))return []
+ if(!(label.y<metric.y&&[now,prev,unit].every(c=>aligned(c,metric))))return []
+ const optional=(names:string[])=>{const found=cells.filter(c=>names.includes(compactHeader(c.text))&&aligned(c,metric));return found.length===1?found[0]:undefined}
+ const rangeHeader=optional(RANGE_HEADERS),flagHeader=optional(FLAG_HEADERS)
+ type Key='metric'|'current'|'previous'|'unit'|'range'|'flag'
+ const columns:{key:Key,c:Cell}[]=[{key:'metric',c:metric},{key:'current',c:now},{key:'previous',c:prev},{key:'unit',c:unit}]
+ if(rangeHeader)columns.push({key:'range',c:rangeHeader});if(flagHeader)columns.push({key:'flag',c:flagHeader})
+ const center=(c:Cell)=>c.x+c.w/2
+ columns.sort((a,b)=>center(a.c)-center(b.c))
+ const columnOf=(c:Cell):Key|undefined=>{let i=0,best=Infinity;for(let k=0;k<columns.length;k++){const d=Math.abs(center(c)-center(columns[k].c));if(d<best){best=d;i=k}}return best<=Math.max(50,columns[i].c.w*.8)?columns[i].key:undefined}
  const dates=cells.filter(c=>aligned(c,label)&&c.x>label.x&&/^\d{4}-\d\d-\d\d$/.test(c.text))
  if(dates.length!==1)return []
  const date=dates[0].text
@@ -54,11 +65,19 @@ export function extract(cells:Cell[],page:number):LabRow[]{
  const rows:LabRow[]=[]
  for(const m of cells.filter(c=>c.y>metric.y+metric.h&&Math.abs(c.x-metric.x)<35)){
   const line=cells.filter(c=>aligned(c,m)).sort((a,b)=>a.x-b.x)
-  if(line.length!==4||line[0]!==m)continue
-  const [,v,p,u]=line
-  if(Math.abs(v.x-now.x)>35||Math.abs(p.x-prev.x)>35||Math.abs(u.x-unit.x)>35)continue
-  if(!/^\d{1,6}(\.\d{1,4})?$/.test(v.text)||!/[a-zA-Z%°μ]/.test(u.text)||m.text.length>96||u.text.length>96)continue
-  rows.push({page,rect:[v.x,v.y,v.w,v.h],metric:m.text,date,value:v.text,unit:u.text,context:'',range:'',flag:''})
+  if(line[0]!==m)continue
+  const by:Record<Key,Cell[]>={metric:[],current:[],previous:[],unit:[],range:[],flag:[]}
+  for(const c of line){const k=columnOf(c);if(k)by[k].push(c)}
+  const word=(xs:Cell[])=>xs.map(c=>c.text).join('').trim()
+  const metricText=word(by.metric),unitText=word(by.unit)
+  const numbers=by.current.filter(c=>/^\d{1,6}(\.\d{1,4})?$/.test(c.text))
+  if(by.metric.length!==1||by.current.length!==1||by.previous.length!==1||by.unit.length!==1)continue
+  if(Math.abs(by.current[0].x-now.x)>35||Math.abs(by.previous[0].x-prev.x)>35||Math.abs(by.unit[0].x-unit.x)>35)continue
+  if(!metricText||!unitText||numbers.length!==1||!/[a-zA-Z%°μ]/.test(unitText)||metricText.length>96||unitText.length>96)continue
+  const rangeText=word(by.range),flagText=word(by.flag)
+  if(rangeText.length>96||flagText.length>96)continue
+  const v=numbers[0]
+  rows.push({page,rect:[v.x,v.y,v.w,v.h],metric:metricText,date,value:v.text,unit:unitText,context:'',range:rangeText,flag:flagText})
  }
  return rows
 }
