@@ -29,7 +29,7 @@ import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type S
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,dark:boolean,pending?:PendingAlert[]}>()
+const props=defineProps<{session:Session,member:Member,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean}>()
 const theme=defineModel<string>('theme',{required:true})
 const emit=defineEmits<{lock:[],family:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
@@ -857,6 +857,10 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
  <button v-if="privatePreview" data-test="private-open" class="outline" @click="open('privateSpace')"><LockKeyhole/>{{t('privateSpace')}}</button>
  <button type="button" class="outline" @click="showReference"><BookOpen/>{{referenceTitle}}</button>
+ <details v-if="programUpdates" class="program-update-help" data-test="program-update-help">
+  <summary>{{t('appUpdateTitle')}}</summary>
+  <p class="small">{{t('appUpdateSignOutHint')}}</p>
+ </details>
  <small>{{t('local')}}</small>
  <section class="alert-settings" :data-test="alertSettings?'alert-settings':undefined">
  <h3 tabindex="-1" :data-dialog-initial-focus="reminderSettingsEntry||undefined" data-test="alert-settings-title">{{t('alertSettings')}}</h3>
@@ -923,6 +927,9 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 .snooze-options{flex-basis:100%;padding:6px 12px}
 .snooze-options button{min-height:34px;margin-right:16px}
 .alert-inbox{padding:12px 20px;margin-bottom:14px}
+.program-update-help{border:1px solid var(--edge);border-radius:10px;padding:9px 12px}
+.program-update-help summary{cursor:pointer;font-weight:600}
+.program-update-help p{margin:8px 0 0;color:var(--muted);line-height:1.5}
 .alert-inbox .small,.alert-settings .small{color:var(--muted)}
 .alert-inbox .pending-review{margin-top:4px;grid-template-columns:24px minmax(0,1fr) auto max-content}
 .alert-inbox .pending-review>svg{display:none}

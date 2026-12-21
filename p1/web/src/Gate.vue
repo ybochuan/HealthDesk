@@ -7,8 +7,8 @@ import TInput from 'tdesign-vue-next/es/input'
 import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import type {Session,Family,Member} from './model'
-const props=defineProps<{family:Family|null}>()
-const emit=defineEmits<{'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
+const props=defineProps<{family:Family|null,programUpdates?:boolean,installingUpdate?:boolean}>()
+const emit=defineEmits<{'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'>(props.family?'family':'login')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
@@ -31,6 +31,7 @@ async function run(action:()=>Promise<void>){
  }finally{busy.value=false}
 }
 async function submit(){
+ if(props.installingUpdate)return
  const f=props.family
  if(!f){
   if(!username.value.trim()){error.value='badName';return}
@@ -111,8 +112,9 @@ async function signOut(){
     </template>
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
-   <button v-if="mode!=='family'" class="primary" type="submit" :disabled="busy||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode)}}<ArrowRight :size="17"/></button>
+   <button v-if="mode!=='family'" class="primary" type="submit" :disabled="busy||installingUpdate||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode)}}<ArrowRight :size="17"/></button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
+   <button v-if="programUpdates&&!family" type="button" class="link" aria-haspopup="dialog" data-test="program-update-open" :disabled="busy||installingUpdate" @click="emit('program-update',$event)"><RefreshCw :size="16" aria-hidden="true"/>{{t('appUpdateTitle')}}</button>
   </form>
  </section>
 </main>

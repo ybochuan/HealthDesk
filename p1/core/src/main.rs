@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod app_update;
 mod desktop_alert;
 mod private_preview;
 mod medical_reference;
@@ -451,7 +452,10 @@ fn suspend_alerts(state:State<'_>)->Result<()>{
     Ok(())
 }
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(all(windows, feature = "app-updater"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .setup(|app| {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
@@ -509,12 +513,14 @@ fn main() {
                     if desktop_alert::is_enabled(){api.prevent_close();let _=hide_window.hide();}
                 }
             });
+            let test_mode = test_id.is_some();
             let root = if let Some(id) = test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else {
-                app.get_webview_window("main").ok_or("window")?.show()?;
                 app.path().app_local_data_dir()?
             };
+            #[cfg(all(windows, feature = "app-updater"))]
+            app.manage(app_update::candidate_root(app.handle(), &root)?);
             app.manage(Mutex::new(
                 Accounts::new(root.clone()).map_err(std::io::Error::other)?,
             ));
@@ -523,9 +529,11 @@ fn main() {
                 medical_reference::Catalog::builtin().map(|catalog| catalog.version()).unwrap_or(0),
             )));
             app.manage(Arc::new(Mutex::new(OcrService::new(root))));
+            if !test_mode { window.show()?; }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            app_update::app_update_info, app_update::app_update_check, app_update::app_update_download, app_update::app_update_install,
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
             private_preview::preview_enabled, private_preview::preview_v15_enabled, private_preview::private_exists,
