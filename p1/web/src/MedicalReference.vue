@@ -7,6 +7,7 @@ import {categoryLabel,termLabel,referenceMessages,extraCopy} from './medical-ref
 import {compareReading,compareReportReading,type CompareResult} from './medical-compare'
 import {canLinkReading,formatBound,referenceField,sourceUrl,type ReferenceReading,type ReferenceSummary,type ReferenceInfo,type ReferenceDetail,type ReferenceResults} from './medical-reference-view'
 import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
+import {referenceUpdate} from './medical-reference-update'
 
 const props=defineProps<{reading?:ReferenceReading|null;canOpenOriginal?:boolean}>()
 const emit=defineEmits<{'open-original':[]}>()
@@ -18,7 +19,8 @@ const initial=ref<HTMLInputElement>(), info=ref<ReferenceInfo|null>(null),query=
 const surface=ref<HTMLElement>(),layout=ref<HTMLElement>(),heading=ref<HTMLElement>(),ruleSelect=ref<HTMLSelectElement>(),browse=ref<HTMLButtonElement>()
 const results=ref<ReferenceResults>({items:[],total:0}),detail=ref<ReferenceDetail|null>(null)
 const busy=ref(false),loadingDetail=ref(false),searchError=ref(false),detailError=ref(false),infoError=ref(false)
-const lookup=ref(!props.reading),catalogState=ref<'ready'|'revoked'|'uncertain'>('ready'),favorites=ref<ReferenceSummary[]>([])
+const lookup=ref(!props.reading),favorites=ref<ReferenceSummary[]>([])
+const {availability:catalogState,version:catalogVersion}=referenceUpdate
 const paused=computed(()=>catalogState.value!=='ready')
 const pageSize=20, pages=computed(()=>Math.max(1,Math.ceil(results.value.total/pageSize))),page=computed(()=>1+Math.floor(offset.value/pageSize))
 const goalOrigin=ref(''),goalRange=ref(''),goalUnit=ref(''),goalResult=ref<CompareResult|null>(null)
@@ -105,15 +107,14 @@ function favorite(){
 }
 function beginLookup(){lookup.value=true;void search();void nextTick(focusSearch)}
 function refresh(){clearCatalog();if(!paused.value){void loadInfo();if(lookup.value)void search()}}
-function syncCatalog(next:'ready'|'changed'|'revoked'|'uncertain'){
-  if(next===catalogState.value)return
+watch([catalogState,catalogVersion],([state],[previousState,previousVersion])=>{
+  if(state==='ready'&&previousState==='ready'&&previousVersion===undefined)return
   const from=document.activeElement as HTMLElement
-  catalogState.value=next==='changed'?'ready':next
   refresh()
   void nextTick(()=>{
     if(!from.isConnected)recoverFocus(from,initial.value??surface.value?.querySelector<HTMLElement>('.med-update summary')??undefined)
   })
-}
+})
 function clearFilters(){query.value='';category.value='';void search(0);void nextTick(focusSearch)}
 function linkRule(){linked.value=true;void nextTick(()=>ruleSelect.value?.focus())}
 function showCompare(){
@@ -129,7 +130,7 @@ function copySelection(e:FocusEvent){(e.currentTarget as HTMLInputElement)?.sele
 watch(ruleId,()=>{facts.value={};compared.value=null},{flush:'sync'})
 watch(facts,()=>{compared.value=null},{deep:true,flush:'sync'})
 watch(()=>props.reading,()=>{lookup.value=!props.reading;query.value='';category.value='';reportResult.value=null;resetGoal();refresh()},{deep:true,flush:'sync'})
-onMounted(()=>{void loadInfo();if(lookup.value)void search()})
+onMounted(()=>{if(!referenceUpdate.status.value&&!referenceUpdate.busy.value)void referenceUpdate.read();void loadInfo();if(lookup.value)void search()})
 onBeforeUnmount(()=>{alive=false;clearCatalog();reportResult.value=null;resetGoal();facts.value={}})
 defineExpose({focusSearch})
 </script>
@@ -139,7 +140,7 @@ defineExpose({focusSearch})
    <span class="book"><BookOpen aria-hidden="true"/></span><div><small>{{t('headingBrush')}}</small><h2>{{t('lib')}}</h2></div>
    <span v-if="info" class="edition">{{t('edition',{v:info.version})}}</span>
   </div>
-  <MedicalReferenceUpdates v-if="!reading" @catalog-state="syncCatalog"/>
+  <MedicalReferenceUpdates v-if="!reading"/>
   <p class="muted intro">{{t('intro')}}</p>
   <article v-if="reading" class="surface" data-test="reference-reading">
    <h3>{{t('reading')}}</h3><strong>{{reading.metric}} · {{reading.value}} {{reading.unit}}</strong>

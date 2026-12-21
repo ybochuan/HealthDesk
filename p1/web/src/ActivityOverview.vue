@@ -4,11 +4,11 @@ import {useI18n} from 'vue-i18n'
 import {ChevronLeft,ChevronRight,ChevronsUpDown} from 'lucide-vue-next'
 import {activities,type ActivityEvent} from './activity'
 import {sleeping,type SleepEvent} from './sleep'
-import {activityDailyNumbers,activityNavigation,activityOverviewWeek,canAdvanceActivityMonth,chooseActivityDay,monthDays,shiftActivityMonth,shiftActivityWeek,shiftDate,weekdayColumn} from './activity-overview'
-const props=defineProps<{date:string,name:string,events:ActivityEvent[],sleeps:SleepEvent[],weight?:string,role:string}>()
-const emit=defineEmits<{family:[],sport:[],sleep:[],calendar:[string]}>()
+import {activityDailyNumbers,activityNavigation,activityOverviewWeek,canAdvanceActivityMonth,chooseActivityDay,monthDays,shiftActivityMonth,shiftActivityWeek,shiftDate,weekdayColumn,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
+const props=defineProps<{date:string,name:string,events:ActivityEvent[],sleeps:SleepEvent[],weight?:string,role:string,resume?:ActivityNavigation}>()
+const emit=defineEmits<{family:[],drilldown:[ActivityDrilldown,ActivityNavigation]}>()
 const {t,locale}=useI18n()
-const hover=ref(''),navigation=ref(activityNavigation(props.date))
+const hover=ref(''),navigation=ref(props.resume??activityNavigation(props.date))
 watch(()=>props.date,date=>{navigation.value=activityNavigation(date);hover.value=''})
 const selected=computed(()=>navigation.value.day)
 const records=computed(()=>activities(props.events))
@@ -86,7 +86,7 @@ function moveMonth(step:-1|1){
    </div>
   </section>
   <section class="card">
-   <div class="spread wrap"><h3>{{t('sleep')}} · {{weekRange}}</h3><button class="link" @click="emit('sleep')">{{t('more')}}<ChevronRight/></button></div>
+   <div class="spread wrap"><h3>{{t('sleep')}} · {{weekRange}}</h3><button class="link" @click="emit('drilldown','sleep',navigation)">{{t('more')}}<ChevronRight/></button></div>
    <strong>{{fmt(view.sleepTotal)}} <small>{{t('v2Minutes')}}</small></strong>
    <div class="sleep-ring">
     <svg viewBox="0 0 120 120"><circle v-for="(d,i) in view.nights" :key="d.date" cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="10 90" :transform="'rotate('+(i*360/7-90)+' 60 60)'" :stroke="d.count?'#bd76fa':'var(--track)'"/></svg>
@@ -95,7 +95,7 @@ function moveMonth(step:-1|1){
    <div class="strip"><span>{{selected}}</span>{{fmt(view.night?.count?view.night.night+view.night.nap:null)}} {{t('v2Minutes')}}</div>
   </section>
   <section class="card">
-   <div class="spread wrap"><h3>{{t('calendar')}}</h3><button class="link" :aria-label="t('calendar')+' · '+selected" @click="emit('calendar',selected)">{{t('more')}}<ChevronRight/></button></div>
+   <div class="spread wrap"><h3>{{t('calendar')}}</h3><button class="link" :aria-label="t('calendar')+' · '+selected" @click="emit('drilldown','calendar',navigation)">{{t('more')}}<ChevronRight/></button></div>
    <div class="row period month-period"><button class="ico" :aria-label="t('v2PrevMonth')" @click="moveMonth(-1)"><ChevronLeft/></button>{{navigation.month}}<button class="ico" :disabled="!canAdvanceActivityMonth(navigation,date)" :aria-label="t('v2NextMonth')" @click="moveMonth(1)"><ChevronRight/></button></div>
    <div class="activity-month">
     <button v-for="(d,i) in month" :key="d" :disabled="d>date" :aria-pressed="selected===d" :aria-label="d" :data-day="d" :style="{gridColumn:i===0?String(weekdayColumn(d)):undefined}" @click="choose(d)">{{i+1}}<svg viewBox="0 0 200 200" aria-hidden="true"><g v-for="(stat,j) in stats" :key="stat.key" :stroke="stat.color">
@@ -105,7 +105,7 @@ function moveMonth(step:-1|1){
    </div>
   </section>
   <section class="card">
-   <div class="spread"><h3>{{selected}}</h3><button class="link" @click="emit('sport')">{{t('activity')}}<ChevronRight/></button></div>
+   <div class="spread"><h3>{{selected}}</h3><button class="link" @click="emit('drilldown','activity',navigation)">{{t('activity')}}<ChevronRight/></button></div>
    <div class="stats"><div v-for="stat in stats" :key="stat.key"><small><i :style="{background:stat.color}"/>{{t(stat.key)}}</small><br>{{fmt(stat.n)}} {{stat.unit}}</div></div>
    <svg class="rings" viewBox="0 0 200 200" aria-hidden="true"><g v-for="(stat,i) in stats" :key="stat.key" :stroke="stat.color">
     <circle cx="100" cy="100" :r="89-i*26" opacity=".16"/>

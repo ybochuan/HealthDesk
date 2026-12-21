@@ -23,6 +23,7 @@ import Drawer from 'tdesign-vue-next/es/drawer'
 import {keepModalTab} from './modal-focus'
 import TInput from 'tdesign-vue-next/es/input'
 import ActivityOverview from './ActivityOverview.vue'
+import {activityDrilldownDate,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
 import BrandMark from './BrandMark.vue'
 import {sidebarFold} from './workspace-nav'
 import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
@@ -358,6 +359,8 @@ function openActivity(id?:string){
 const HealthCalendar=defineAsyncComponent(()=>import('./HealthCalendar.vue'))
 const todayPanel=ref<InstanceType<typeof TodayAgenda>>()
 let todayOrigin:{date:string,mode:Mode,category:Category,source:Source}|undefined
+let activityOrigin:{cutoff:string,navigation:ActivityNavigation}|undefined
+const activityResume=ref<ActivityNavigation>()
 const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
 const labSelection=ref('')
 const labRestore=ref<{id:string,index:number}>()
@@ -435,6 +438,12 @@ function imported(rows:Entry[]){
 }
 function go(p:Page,point?:{id:string,index:number}){
  navQuery.value='';if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)
+ if(p==='overview'&&activityOrigin){
+  end.value=activityOrigin.cutoff
+  activityResume.value=activityOrigin.navigation
+  activityOrigin=undefined
+  void nextTick(()=>{activityResume.value=undefined})
+ }
  if(p==='overview'&&labRestore.value)restoreLabFocus()
  else if(p!=='reports')labRestore.value=undefined
 }
@@ -458,14 +467,15 @@ const editingDailyIds=reactive(new Set<string>())
 const dailyDraftOpen=computed(()=>editingDailyIds.size>0)
 function setDailyEditing(id:string,active:boolean){if(active)editingDailyIds.add(id);else editingDailyIds.delete(id)}
 function activeDaily(id:string){return state.value.active.some(e=>e.id===id)}
-const referenceSource=ref<{id:string,index:number}>()
+type ReferenceSourcePoint={id:string,index:number,open?:()=>void}
+const referenceSource=ref<ReferenceSourcePoint>()
 const referenceTitle=computed(()=>locale.value==='zh'?'医学参考':'Medical reference')
 const referenceAction=computed(()=>locale.value==='zh'?'说明与比对':'Explain and compare')
 function showReference(){
  if(sheetSaving.value||busy.value)return
  referenceReading.value=undefined;referenceSource.value=undefined;open('medicalReference')
 }
-function compareLab(row:LabRow,source?:{id:string,index:number}){
+function compareLab(row:LabRow,source?:ReferenceSourcePoint){
  if(sheetSaving.value||busy.value)return
  referenceReading.value={metric:row.metric,value:row.value,unit:row.unit,range:row.range,flag:row.flag,date:row.date,sourceLabel:[source&&reports.value.find(r=>r.id===source.id)?.name,'PDF · P'+row.page,row.context].filter(Boolean).join(' · '),context:{aggregation:'single'}}
  referenceSource.value=source;open('medicalReference')
@@ -479,6 +489,7 @@ function compareDaily(e:Entry){
 function openReferenceSource(){
  const point=referenceSource.value
  if(!point)return
+ if(point.open){close();point.open();return}
  referenceReading.value=undefined;referenceSource.value=undefined;openLabReport(point)
 }
 const quickMetric=ref<HTMLSelectElement>()
@@ -576,7 +587,7 @@ async function save(){
  const r:Entry={id:crypto.randomUUID().replaceAll('-',''),kind:draft.kind,date:draft.date,time:draft.time,values,context:draft.context,note:draft.note,offset:offsetFor(draft.date,draft.time),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
  await invoke('add',{token:props.session.token,entry:r})
  if(!alive)return
- originals.value.unshift(r);scenes[r.kind]=r.context;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
+ originals.value.unshift(r);scenes[r.kind]=r.context;activityOrigin=undefined;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
  busy.value=false;close();notify()
  }catch(e){handleError(e instanceof Error?'input':e)}
  finally{busy.value=false}
@@ -607,6 +618,21 @@ const agenda=ref<AgendaRow[]>([])
 const agendaError=ref(false),agendaPaused=ref(false),agendaLoaded=ref(false)
 const hasAlertCategory=computed(()=>!!alertSettings.value?.enabled&&!!(alertSettings.value.follow||alertSettings.value.medication||alertSettings.value.routine))
 const todayRows=computed(()=>todayAgenda(agenda.value,Date.now()))
+function openActivityDrilldown(destination:ActivityDrilldown,navigation:ActivityNavigation){
+ if(sheetSaving.value)return
+ const cutoff=end.value
+ activityOrigin={cutoff,navigation}
+ end.value=activityDrilldownDate(destination,navigation,cutoff)
+ if(destination==='activity')openActivity()
+ else if(destination==='sleep')openSleep()
+ else go('calendar')
+}
+function calendarOverview(){
+ // Unlike Back, this action makes the calendar day the overview cutoff.
+ if(sheetSaving.value)return
+ activityOrigin=undefined
+ go('overview')
+}
 const todayAgendaState=computed(()=>{
  if(agendaError.value||agendaPaused.value||alertSyncFailed.value||alertLoadFailed.value)return 'unavailable'
  if(!alertSettings.value)return 'loading'
@@ -739,7 +765,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </NotificationCenter>
 
  <template v-if="page==='overview'">
- <ActivityOverview v-if="view==='activity'" :date="end" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @sport="openActivity()" @sleep="openSleep()" @calendar="end=$event;go('calendar')">
+ <ActivityOverview v-if="view==='activity'" :date="end" :resume="activityResume" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @drilldown="openActivityDrilldown">
   <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  </ActivityOverview>
  <section v-else :class="{'map-grid':view==='body','trend-grid':view==='trend'}">
@@ -775,7 +801,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @reference="compareLab" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
- <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
  <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>

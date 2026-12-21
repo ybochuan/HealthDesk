@@ -47,7 +47,7 @@ test('ambiguous rows and pages without a clear table are not guessed',()=>{
  const noUnit=ocrRows([...header,...row('血糖','5.24','')],1)
  assert.equal(noUnit.length,0)
 })
-test('only pages without a usable text layer are sent to OCR',()=>{
+test('text-layer heuristic rejects absent or unusable text',()=>{
  assert.equal(textLayerUsable([{text:'�'.repeat(24)}]),false)
  assert.equal(textLayerUsable([{text:'模拟医院体检结果对照报告（内部资料）'}]),false)
  assert.equal(textLayerUsable([]),false)

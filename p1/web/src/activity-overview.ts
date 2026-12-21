@@ -13,6 +13,12 @@ export function overviewPeriod(day:string,cutoff:string){
  return {monday,sunday,until:sunday<cutoff?sunday:cutoff,hasNext:sunday<cutoff,
   days:Array.from({length:7},(_,i)=>shiftDate(monday,i))}
 }
+export type ActivityDrilldown='activity'|'sleep'|'calendar'
+export function activityDrilldownDate(page:ActivityDrilldown,view:ActivityNavigation,cutoff:string){
+ // The calendar locates a day; the record pages use the last eligible date
+ // so the other records in the selected week aren't cut off.
+ return page==='calendar'?view.day:overviewPeriod(view.day,cutoff).until
+}
 export function chooseActivityDay(view:ActivityNavigation,day:string,cutoff:string){
  return day>cutoff?view:activityNavigation(day)
 }

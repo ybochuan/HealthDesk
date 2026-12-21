@@ -61,3 +61,10 @@ test('daily and weekly zero values stay distinct from unrecorded values',()=>{
  assert.equal(empty.sleepTotal,null)
  assert.equal(empty.activity.steps,null)
 })
+test('activity drilldowns keep the selected calendar day but keep the whole eligible week for logs',()=>{
+ const picked=api.chooseActivityDay(api.activityNavigation('2026-12-21'),'2026-12-14','2026-12-21')
+ assert.equal(api.activityDrilldownDate('calendar',picked,'2026-12-21'),'2026-12-14')
+ assert.equal(api.activityDrilldownDate('activity',picked,'2026-12-21'),'2026-12-20')
+ assert.equal(api.activityDrilldownDate('sleep',picked,'2026-12-21'),'2026-12-20')
+ assert.equal(api.activityDrilldownDate('sleep',api.activityNavigation('2026-12-14'),cutoff),cutoff)
+})
