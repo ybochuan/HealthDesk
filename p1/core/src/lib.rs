@@ -153,9 +153,26 @@ fn valid(e: &Entry) -> bool {
         }
 }
 const SCHEMA: &str = include_str!("001.sql");
+// Only call after creating the file ourselves: a failed create must not leave an
+// empty or half-initialized database behind for the catalog to pick up later.
+fn discard_created(path: &Path) {
+    for suffix in ["", "-journal", "-wal", "-shm"] {
+        let mut name = path.as_os_str().to_owned();
+        name.push(suffix);
+        let _ = fs::remove_file(name);
+    }
+}
 fn open(path: &Path, pass: &str, create: bool, readonly: bool) -> Result<Connection> {
     let db = encrypted_db(path, pass, create, readonly)?;
-    profile_schema(db, create, readonly)
+    match profile_schema(db, create, readonly) {
+        Ok(db) => Ok(db),
+        Err(e) => {
+            if create {
+                discard_created(path);
+            }
+            Err(e)
+        }
+    }
 }
 fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result<Connection> {
     if !valid_pass(pass) {
@@ -177,28 +194,34 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
     {
         return Err(error_codes::INPUT_INVALID);
     }
-    // A rollback journal appends "-journal" to the database filename. A regular
-    // Win32 path can open the database but fail its first write at that boundary.
-    // Creation/validation above guarantees the file exists for canonicalize().
-    #[cfg(windows)]
-    let db = {
-        let extended_path = fs::canonicalize(path).storage()?;
-        Connection::open_with_flags_and_vfs(extended_path, flags, "win32-longpath")
-    }
-    .storage()?;
-    #[cfg(not(windows))]
-    let db = Connection::open_with_flags(path, flags).storage()?;
-    // Prefix forces passphrase mode even when input resembles SQLCipher raw-key syntax.
-    db.pragma_update(None, "key", format!("HealthDesk-P1:{pass}"))
+    let opened = (|| -> Result<Connection> {
+        // A rollback journal appends "-journal" to the database filename. A regular
+        // Win32 path can open the database but fail its first write at that boundary.
+        // Creation/validation above guarantees the file exists for canonicalize().
+        #[cfg(windows)]
+        let db = {
+            let extended_path = fs::canonicalize(path).storage()?;
+            Connection::open_with_flags_and_vfs(extended_path, flags, "win32-longpath")
+        }
         .storage()?;
-    let cipher: String = db
-        .query_row("PRAGMA cipher_version", [], |r| r.get(0))
-        .storage()?;
-    if cipher.is_empty() {
-        return Err(error_codes::STORAGE_FAILED);
+        #[cfg(not(windows))]
+        let db = Connection::open_with_flags(path, flags).storage()?;
+        // Prefix forces passphrase mode even when input resembles SQLCipher raw-key syntax.
+        db.pragma_update(None, "key", format!("HealthDesk-P1:{pass}"))
+            .storage()?;
+        let cipher: String = db
+            .query_row("PRAGMA cipher_version", [], |r| r.get(0))
+            .storage()?;
+        if cipher.is_empty() {
+            return Err(error_codes::STORAGE_FAILED);
+        }
+        db.execute_batch("PRAGMA temp_store=MEMORY;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;").storage()?;
+        Ok(db)
+    })();
+    if opened.is_err() && create {
+        discard_created(path);
     }
-    db.execute_batch("PRAGMA temp_store=MEMORY;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;").storage()?;
-    Ok(db)
+    opened
 }
 fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connection> {
     if create {
