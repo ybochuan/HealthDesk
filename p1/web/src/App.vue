@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
+import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent,computed,reactive} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {activityTime,elapsedSince,idleExpired} from './inactivity'
@@ -14,10 +14,13 @@ import Gate from './Gate.vue'
 import Desk from './Desk.vue'
 import Locked from './Locked.vue'
 import P2Dialog from './P2Dialog.vue'
+import ProgramUpdate from './ProgramUpdate.vue'
+import {programUpdate} from './program-update'
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const publicReference=ref(false)
 let publicReferenceOpener:HTMLElement|null=null
 function openPublicReference(event:MouseEvent){
+ if(updateOpen.value)return
  publicReferenceOpener=event.currentTarget as HTMLElement|null
  publicReference.value=true
 }
@@ -27,12 +30,37 @@ function closePublicReference(){
  publicReferenceOpener=null
  void nextTick(()=>{if(opener?.isConnected)opener.focus({preventScroll:true})})
 }
-const {locale}=useI18n()
+const {locale,t}=useI18n()
 // TDesign ships readonly locale tables, while ConfigProvider accepts mutable arrays.
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
 watch(session,()=>{publicReference.value=false;publicReferenceOpener=null})
 const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
+const signedOut=computed(()=>!session.value&&!family.value&&!locked.value&&!switching.value)
+const updater=programUpdate(invoke,()=>signedOut.value,reactive)
+const updateOpen=ref(false)
+const updateNotice=computed(()=>{
+ const info=updater.state.info
+ const result=updater.lastResult()
+ return signedOut.value&&info?.enabled&&result
+  ?t(result,{target:info.lastAttempt?.targetVersion,current:info.currentVersion})
+  :''
+})
+let updateOpener:HTMLElement|null=null
+function openProgramUpdate(event:MouseEvent){
+ if(!signedOut.value||!updater.state.info?.enabled||publicReference.value)return
+ updateOpener=event.currentTarget as HTMLElement|null
+ updateOpen.value=true
+}
+function closeProgramUpdate(){
+ if(updater.state.phase==='installing')return
+ updateOpen.value=false
+ const opener=updateOpener
+ updateOpener=null
+ void nextTick(()=>{if(opener?.isConnected)opener.focus({preventScroll:true})})
+}
+watch(signedOut,value=>{if(!value){updateOpen.value=false;updateOpener=null}})
+
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
  dark.value=theme.value==='dark'||theme.value==='system'&&media.matches
@@ -148,6 +176,7 @@ function activity(event:Event){
 }
 let pendingTimer=0,clockTimer=0
 onMounted(()=>{
+ void updater.loadInfo()
  media.addEventListener('change',apply)
  events.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:true}))
  window.addEventListener('hd-alert-open',alertOpened)
@@ -165,9 +194,12 @@ onUnmounted(()=>window.removeEventListener('hd-session-lock',lock))
 onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);events.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
- <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
- <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :key="family?.username" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <P2Dialog v-if="updateOpen&&signedOut" :visible="true" :header="t('appUpdateTitle')" :footer="false" width="min(540px,94vw)" destroy-on-close :close-on-overlay-click="false" :close-btn="updater.state.phase!=='installing'" :close-on-esc-keydown="updater.state.phase!=='installing'" @close="closeProgramUpdate">
+  <ProgramUpdate :updater="updater"/>
+ </P2Dialog>
  <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(920px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>

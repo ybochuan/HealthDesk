@@ -4,6 +4,8 @@ version="0.1.0"
 edition="2021"
 [lib]
 crate-type=["rlib"]
+[features]
+app-updater = [] # Packaging injects Windows-only dependencies into the isolated staging copy.
 [dependencies]
 argon2={version="0.5.3",default-features=false,features=["alloc","zeroize"]}
 ring="0.17.14"

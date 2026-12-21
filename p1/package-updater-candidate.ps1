@@ -1,0 +1,201 @@
+#Requires -Version 7.2
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Version,
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [string]$CandidateLock,
+    [switch]$RunNativeTests
+)
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
+    throw 'Build the updater candidate on Windows x64.'
+}
+if ($Version -cnotmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\z' -or
+    ($Version.Split('.') | Where-Object { [int]$_ -gt 65535 })) {
+    throw 'Provide a three-part numeric version (each field 0 through 65535).'
+}
+
+$endpoint = $env:HEALTHDESK_APP_UPDATE_ENDPOINT
+$uri = $null
+if ($endpoint -cnotmatch '^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9._~-]+)+\z' -or
+    ![Uri]::TryCreate($endpoint, [UriKind]::Absolute, [ref]$uri) -or
+    $uri.HostNameType -ne [UriHostNameType]::Dns -or $uri.IsLoopback -or
+    $endpoint -match '(^|/)\.\.?(/|$)') {
+    throw 'Set HEALTHDESK_APP_UPDATE_ENDPOINT to the fixed staging HTTPS manifest URL (DNS host, no credentials, query, substitutions, or fragment).'
+}
+$publicKey = ([string]$env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY).Trim()
+try {
+    if ($publicKey -cnotmatch '^[A-Za-z0-9+/]+={0,2}\z') { throw 'invalid key text' }
+    $null = [Convert]::FromBase64String($publicKey)
+} catch {
+    throw 'Set HEALTHDESK_APP_UPDATE_PUBLIC_KEY to the contents of the staging Tauri .pub file, not its path.'
+}
+$privateKey = $env:TAURI_SIGNING_PRIVATE_KEY
+$privatePassword = $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+if ([string]::IsNullOrWhiteSpace($privateKey)) {
+    throw 'Provide the separate staging signer through TAURI_SIGNING_PRIVATE_KEY.'
+}
+
+$keyFile = Get-Item -LiteralPath $privateKey -ErrorAction SilentlyContinue
+$signingInput = if ($keyFile -is [IO.FileInfo]) { $keyFile.FullName } else { $privateKey }
+
+$output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
+if (Test-Path -LiteralPath $output) { throw 'Use a new, nonexistent output directory.' }
+if (!$env:VSINSTALLDIR) { throw 'Start from a Visual Studio x64 Developer PowerShell.' }
+$crt = Get-ChildItem -Path (Join-Path $env:VSINSTALLDIR 'VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT') -Directory |
+    Sort-Object -Property @{Expression = { [version]$_.Parent.Parent.Name }} -Descending |
+    Select-Object -First 1
+if (!$crt) { throw 'The MSVC x64 redistributable was not found.' }
+$crtFiles = 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
+foreach ($dll in $crtFiles) {
+    if (!(Test-Path -LiteralPath (Join-Path $crt.FullName $dll) -PathType Leaf)) { throw "Missing MSVC x64 $dll." }
+}
+
+function Write-Config($value, $path) {
+    $value | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $path -Encoding utf8NoBOM
+}
+
+$sourceCore = Join-Path $PSScriptRoot 'core'
+$sourceWeb = Join-Path $PSScriptRoot 'web'
+$sourceLock = Join-Path $sourceCore 'Cargo.lock'
+if ($PSBoundParameters.ContainsKey('CandidateLock')) {
+    $sourceLock = (Get-Item -LiteralPath $CandidateLock).FullName
+}
+$target = 'x86_64-pc-windows-msvc'
+$previousTarget = $env:CARGO_TARGET_DIR
+$previousPublicKey = $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY
+# Stage a separate project and target tree; the daily manifest, lock and outputs stay untouched.
+$work = [IO.Path]::GetFullPath((Join-Path $sourceCore ('target/hd-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 12))))
+if ($output -eq $work -or $output.StartsWith($work + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Choose an output directory outside the temporary build tree.'
+}
+$core = Join-Path $work 'core'
+$web = Join-Path $work 'web'
+$flavor = Join-Path $core 'tauri.updater-candidate.conf.json'
+New-Item -ItemType Directory -Path $core, $web | Out-Null
+$built = $false
+try {
+    $env:CARGO_TARGET_DIR = Join-Path $work 'target'
+    $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY = $publicKey
+    # Do not pass signing credentials to the frontend build or Cargo build scripts.
+    $env:TAURI_SIGNING_PRIVATE_KEY = $null
+    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $null
+
+    $tauriVersion = & cargo tauri --version
+    if ($LASTEXITCODE -ne 0 -or $tauriVersion -ne 'tauri-cli 2.12.0') {
+        throw 'Install the pinned Tauri CLI: cargo install tauri-cli --version 2.12.0 --locked.'
+    }
+
+    $buildConfig = Join-Path $work 'build.json'
+    Write-Config @{
+        version = $Version
+        plugins = @{ updater = @{ endpoints = @($endpoint); pubkey = $publicKey } }
+    } $buildConfig
+
+    foreach ($item in 'src', 'icons', 'medical-reference', 'Cargo.toml', 'build.rs',
+            'tauri.conf.json', 'tauri.updater-candidate.conf.json') {
+        Copy-Item -LiteralPath (Join-Path $sourceCore $item) -Destination $core -Recurse
+    }
+    if (Test-Path -LiteralPath (Join-Path $sourceCore 'models') -PathType Container) {
+        Copy-Item -LiteralPath (Join-Path $sourceCore 'models') -Destination $core -Recurse
+    }
+    Get-ChildItem -LiteralPath $sourceWeb -Force |
+        Where-Object { $_.Name -notin 'dist', 'node_modules' } |
+        Copy-Item -Destination $web -Recurse
+
+    $cargoManifest = Join-Path $core 'Cargo.toml'
+    $cargoLock = Join-Path $core 'Cargo.lock'
+    Copy-Item -LiteralPath $sourceLock -Destination $cargoLock
+    $windowsDeps = "[target.'cfg(windows)'.dependencies]"
+    $manifest = Get-Content -LiteralPath $cargoManifest
+    if (@($manifest -ceq $windowsDeps).Count -ne 1) { throw 'Expected one Windows dependency table in Cargo.toml.' }
+    $overlay = Get-Content -LiteralPath (Join-Path $sourceCore 'updater-candidate-deps.toml')
+    $manifest | ForEach-Object {
+        $_
+        if ($_ -ceq $windowsDeps) { $overlay }
+    } | Set-Content -LiteralPath $cargoManifest -Encoding utf8NoBOM
+
+    $fetchModels = Join-Path $work 'fetch-ocr-models.ps1'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fetch-ocr-models.ps1') -Destination $fetchModels
+    & $fetchModels
+    Push-Location $web
+    try {
+        & npm.cmd ci --ignore-scripts --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) { throw 'Frontend npm ci failed.' }
+        & npm.cmd run build
+        if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
+    } finally {
+        Pop-Location
+    }
+
+    Push-Location $core
+    try {
+        $metadataArgs = @('metadata', '--format-version', '1', '--filter-platform', $target, '--features', 'app-updater')
+        if ($PSBoundParameters.ContainsKey('CandidateLock')) { $metadataArgs += '--locked' }
+        & cargo @metadataArgs | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Candidate dependency resolution failed.' }
+
+        if ($RunNativeTests) {
+            & cargo test --locked --release --target $target --features app-updater --bins app_update::candidate::tests
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate native tests failed.' }
+        }
+
+        & cargo tauri build --ci --target $target --features app-updater --config $flavor --config $buildConfig --no-bundle -- --locked
+        if ($LASTEXITCODE -ne 0) { throw 'Candidate native build failed.' }
+
+        $release = Join-Path $env:CARGO_TARGET_DIR "$target/release"
+        $directML = Join-Path $release 'DirectML.dll'
+        if (!(Test-Path -LiteralPath $directML -PathType Leaf)) { throw 'The candidate release build did not supply DirectML.dll.' }
+        $resources = @{ $directML = 'DirectML.dll' }
+        foreach ($dll in $crtFiles) { $resources[(Join-Path $crt.FullName $dll)] = $dll }
+        $bundleConfig = Join-Path $work 'bundle.json'
+        Write-Config @{ bundle = @{ resources = $resources } } $bundleConfig
+
+        $env:TAURI_SIGNING_PRIVATE_KEY = $signingInput
+        $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $privatePassword
+        $wrongKey = $false
+        & cargo tauri bundle --ci --target $target --features app-updater --config $flavor --config $buildConfig --config $bundleConfig -v 2>&1 |
+            ForEach-Object {
+                # Tauri CLI 2.12.0 emits this warning but still exits 0 on a key-ID mismatch.
+                if ("$_" -match 'does not match the public key') { $wrongKey = $true }
+                Write-Host "$_"
+            }
+        if ($LASTEXITCODE -ne 0 -or $wrongKey) { throw 'Candidate bundling or updater signing failed.' }
+    } finally {
+        Pop-Location
+    }
+
+    $nsis = Join-Path $release 'bundle/nsis'
+    $installers = @(Get-ChildItem -LiteralPath $nsis -Filter '*-setup.exe' -File)
+    if ($installers.Count -ne 1 -or $installers[0].Length -le 0 -or $installers[0].Name -cnotlike "*_${Version}_x64-setup.exe") {
+        throw 'Expected exactly one nonempty candidate NSIS installer with the requested x64 version.'
+    }
+    $installer = $installers[0]
+    $signature = Get-Item -LiteralPath ($installer.FullName + '.sig')
+    $signatureText = (Get-Content -LiteralPath $signature.FullName -Raw).Trim()
+    if (!$signatureText) { throw 'Missing updater signature.' }
+    $installerUrl = [Uri]::new($uri, [Uri]::EscapeDataString($installer.Name)).AbsoluteUri
+    $latest = @{
+        version = $Version
+        notes = 'Windows updater candidate only'
+        platforms = @{ 'windows-x86_64' = @{ url = $installerUrl; signature = $signatureText } }
+    }
+
+    New-Item -ItemType Directory -Path $output | Out-Null
+    Copy-Item -LiteralPath $installer.FullName, $signature.FullName -Destination $output
+    $publishedLock = Join-Path $output 'Cargo.updater-candidate.lock'
+    Copy-Item -LiteralPath $cargoLock -Destination $publishedLock
+    $latestPath = Join-Path $output 'latest.json'
+    Write-Config $latest $latestPath
+    Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $output $installer.Name), (Join-Path $output $signature.Name), $latestPath, $publishedLock
+    $built = $true
+} finally {
+    $env:CARGO_TARGET_DIR = $previousTarget
+    $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY = $previousPublicKey
+    $env:TAURI_SIGNING_PRIVATE_KEY = $privateKey
+    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $privatePassword
+    if ($built) { Remove-Item -LiteralPath $work -Recurse -Force }
+    else { Write-Warning "Candidate work directory retained for diagnostics: $work" }
+}
