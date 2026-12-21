@@ -598,7 +598,6 @@ fn a_legacy_timezone_receipt_replays_without_reprojecting_or_accepting_new_inval
 }
 
 #[test]
-#[ignore = "run after integrating the R0 raw vectors: cargo test ... shared_r0_vectors -- --ignored"]
 fn shared_r0_vectors_and_independent_observations() {
     let inputs = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../fixtures/mobile-ingest-r0/raw-cases.json");
