@@ -17,6 +17,7 @@ const status=computed(()=>({
 <template>
  <section class="update-stack" data-test="program-update-controls">
   <p class="update-version" tabindex="-1" data-dialog-initial-focus>{{t('appUpdateVersion',{version:state.info?.currentVersion})}}</p>
+  <p v-if="updater.lastResult()" role="status" data-test="program-update-last-attempt">{{t(updater.lastResult(),{target:state.info?.lastAttempt?.targetVersion,current:state.info?.currentVersion})}}</p>
   <p>{{t('appUpdatePrivacy')}}</p>
   <div class="row wrap">
    <button type="button" class="outline" data-test="program-update-check" :aria-disabled="busy" @click="updater.check"><RefreshCw :size="16" aria-hidden="true"/>{{t('appUpdateCheck')}}</button>

@@ -1,7 +1,7 @@
-type UpdateInfo={enabled:boolean,currentVersion:string}
-type Release={version:string,notes:string}
+type UpdateInfo={enabled:boolean,currentVersion:string,lastAttempt?:{targetVersion:string,applied:boolean}|null}
+type Release={version:string,notes:string,downloaded?:boolean}
 type Phase='idle'|'checking'|'current'|'available'|'downloading'|'downloaded'|'installing'
-type UpdateError=''|'appUpdateCheckError'|'appUpdateDownloadError'|'appUpdateInstallError'
+type UpdateError=''|'appUpdateCheckError'|'appUpdateDownloadError'|'appUpdateInstallError'|'appUpdateCheckRetained'|'appUpdateInstallRecheckError'|'appUpdateInstallChanged'|'appUpdateUnverifiedPackage'
 
 export type UpdateState={
  info:UpdateInfo|null
@@ -20,17 +20,25 @@ export function programUpdate(
  const busy=()=>state.phase==='checking'||state.phase==='downloading'||state.phase==='installing'
  return {
   state,
+  lastResult(){
+   const attempt=state.info?.lastAttempt
+   return attempt?(attempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied'):''
+  },
   async loadInfo(){
    try{state.info=await invoke<UpdateInfo>('app_update_info')}
    catch{state.info=null}
   },
   async check(){
    if(!allowed()||busy())return
-   state.phase='checking';state.error='';state.release=null
+   const previous=state.phase
+   state.phase='checking';state.error=''
    try{
     state.release=await invoke<Release|null>('app_update_check')
-    state.phase=state.release?'available':'current'
-   }catch{state.phase='idle';state.error='appUpdateCheckError'}
+    state.phase=state.release?(state.release.downloaded?'downloaded':'available'):'current'
+   }catch{
+    state.phase=previous
+    state.error=previous==='downloaded'?'appUpdateCheckRetained':'appUpdateCheckError'
+   }
   },
   async download(){
    if(!allowed()||state.phase!=='available'||!state.release)return
@@ -39,7 +47,10 @@ export function programUpdate(
    try{
     await invoke('app_update_download',{expectedVersion})
     state.phase='downloaded'
-   }catch{state.phase='available';state.error='appUpdateDownloadError'}
+   }catch(error){
+    state.phase='available'
+    state.error=error==='appUpdatePackage'?'appUpdateUnverifiedPackage':'appUpdateDownloadError'
+   }
   },
   async install(){
    if(!allowed()||state.phase!=='downloaded'||!state.release)return
@@ -48,7 +59,16 @@ export function programUpdate(
    try{
     // A successful native invocation hands off to the installer and exits.
     await invoke('app_update_install',{expectedVersion})
-   }catch{state.phase='downloaded';state.error='appUpdateInstallError'}
+   }catch(error){
+    if(error==='appUpdateChanged'||error==='appUpdateStale'){
+     state.release=null
+     state.phase='idle'
+     state.error='appUpdateInstallChanged'
+    }else{
+     state.phase='downloaded'
+     state.error=error==='appUpdateNetwork'||error==='appUpdateSource'?'appUpdateInstallRecheckError':'appUpdateInstallError'
+    }
+   }
   },
  }
 }

@@ -20,12 +20,15 @@ function mock({lang,theme,enabled}){
  const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
  session.token='fixture';session.profile='fixture'
  window.updateCalls=[]
+ window.updateMode='normal'
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args)=>{
   if(cmd.startsWith('app_update_'))window.updateCalls.push([cmd,args])
   if(cmd==='app_update_download')return new Promise(resolve=>{window.finishDownload=resolve})
+  if(cmd==='app_update_check'&&window.updateMode==='offline')throw 'appUpdateNetwork'
+  if(cmd==='app_update_install'&&window.updateMode==='withdrawn')throw 'appUpdateChanged'
   return ({authenticate:family,enter:session,leave:family,preview_enabled:false,pending_alerts:[],reminder_agenda:[],
    read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
-   app_update_info:{enabled,currentVersion:'0.1.0'},
+   app_update_info:{enabled,currentVersion:'0.1.0',lastAttempt:{targetVersion:'0.1.1',applied:false}},
    app_update_check:{version:'0.2.0',notes:'<img src="https://example.com/private" onerror="alert(1)">'},
   })[cmd]
  }}
@@ -71,6 +74,8 @@ function mock({lang,theme,enabled}){
     const dialog=page.getByRole('dialog').last()
     await dialog.waitFor()
     assert((await dialog.innerText()).includes('0.1.0'))
+    await at('program-update-last-attempt').waitFor()
+    assert((await at('program-update-last-attempt').innerText()).includes('0.1.1'))
     assert.deepEqual(await reads(),['app_update_info'])
     await at('program-update-check').click()
     await dialog.getByText(/img src=/).waitFor()
@@ -87,8 +92,17 @@ function mock({lang,theme,enabled}){
     await page.evaluate(()=>window.finishDownload())
     await page.waitForFunction(()=>document.querySelector('[data-test=program-update-install]')?.getAttribute('aria-disabled')==='false')
     assert.deepEqual(await reads(),['app_update_info','app_update_check','app_update_download'])
+    await page.evaluate(()=>{window.updateMode='offline'})
+    await at('program-update-check').click()
+    const error=dialog.getByRole('alert')
+    await error.waitFor()
+    assert.equal(await at('program-update-download').getAttribute('aria-disabled'),'true')
+    assert.equal(await at('program-update-install').getAttribute('aria-disabled'),'false')
+    await page.evaluate(()=>{window.updateMode='withdrawn'})
     await at('program-update-install').click()
-    assert.deepEqual(await page.evaluate(()=>window.updateCalls.slice(-2)),[['app_update_download',{expectedVersion:'0.2.0'}],['app_update_install',{expectedVersion:'0.2.0'}]])
+    await at('program-update-install').waitFor({state:'detached'})
+    assert((await error.innerText()).includes(lang==='zh'?'撤下':'withdrawn'))
+    assert.deepEqual(await page.evaluate(()=>window.updateCalls.slice(-2)),[['app_update_check',{}],['app_update_install',{expectedVersion:'0.2.0'}]])
    }
    assert.deepEqual(foreign,[])
    console.log('OK',width,height,lang,theme,enabled)
