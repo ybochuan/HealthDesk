@@ -470,14 +470,15 @@ const editingDailyIds=reactive(new Set<string>())
 const dailyDraftOpen=computed(()=>editingDailyIds.size>0)
 function setDailyEditing(id:string,active:boolean){if(active)editingDailyIds.add(id);else editingDailyIds.delete(id)}
 function activeDaily(id:string){return state.value.active.some(e=>e.id===id)}
-const referenceSource=ref<{id:string,index:number}>()
+type ReferenceSourcePoint={id:string,index:number,open?:()=>void}
+const referenceSource=ref<ReferenceSourcePoint>()
 const referenceTitle=computed(()=>locale.value==='zh'?'医学参考':'Medical reference')
 const referenceAction=computed(()=>locale.value==='zh'?'说明与比对':'Explain and compare')
 function showReference(){
  if(sheetSaving.value||busy.value)return
  referenceReading.value=undefined;referenceSource.value=undefined;open('medicalReference')
 }
-function compareLab(row:LabRow,source?:{id:string,index:number}){
+function compareLab(row:LabRow,source?:ReferenceSourcePoint){
  if(sheetSaving.value||busy.value)return
  referenceReading.value={metric:row.metric,value:row.value,unit:row.unit,range:row.range,flag:row.flag,date:row.date,sourceLabel:[source&&reports.value.find(r=>r.id===source.id)?.name,'PDF · P'+row.page,row.context].filter(Boolean).join(' · '),context:{aggregation:'single'}}
  referenceSource.value=source;open('medicalReference')
@@ -491,6 +492,7 @@ function compareDaily(e:Entry){
 function openReferenceSource(){
  const point=referenceSource.value
  if(!point)return
+ if(point.open){close();point.open();return}
  referenceReading.value=undefined;referenceSource.value=undefined;openLabReport(point)
 }
 const quickMetric=ref<HTMLSelectElement>()

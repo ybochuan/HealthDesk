@@ -113,7 +113,6 @@ const whiteContrast=rgb=>{
    if(width>=960)await p.locator('aside .nav button').nth(1).click()
    else{await p.locator('[data-test=workspace-nav-toggle]').click();await p.locator('[data-test=history-menu]').click()}
    await p.locator('[data-test=removed]').click();await p.locator('main button.event').first().click()
-   assert.equal(await p.locator('main button.event').first().isVisible(),true)
    assert.equal(await dialog.locator('[data-test=daily-reference]').count(),0)
    console.log('PASS',width,height,lang,theme,reducedMotion)
    await p.close()

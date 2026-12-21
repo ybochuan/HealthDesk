@@ -8,9 +8,9 @@ const root=path.resolve(process.env.HEALTHDESK_WEB_DIST || 'p1/web/dist')
 const server=http.createServer(async(req,res)=>{
  const file=path.resolve(root,'.'+(req.url==='/'?'/index.html':new URL(req.url,'http://localhost').pathname))
  if(!file.startsWith(root+path.sep))return res.writeHead(404).end()
- try{res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'}).end(await fs.readFile(file))}catch{res.end()}
+ try{res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'}).end(await fs.readFile(file))}catch{res.end()}
 })
-function mock({lang,theme}){
+function mock({lang,theme,pdf}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
  const member={id:'demo',name:'Synthetic member',role:'self'}
  const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
@@ -24,7 +24,7 @@ function mock({lang,theme}){
   window.__referenceCalls.push({cmd,args})
   return ({
    authenticate:{token:'demo',username:'Demo',members:[member],backups:[],legacy:{profiles:[],backups:[]}},
-   enter:session,preview_enabled:false,read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
+   enter:session,original_pdf:Uint8Array.from(atob(pdf),c=>c.charCodeAt(0)).buffer,preview_enabled:false,read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
    dose_labels:{},pending_alerts:[],reminder_agenda:[],
    medical_reference_info:{schemaVersion:1,version:1,indicatorCount:1,sourceCount:1,categories:['glycemia']},
    medical_reference_search:{items:[measure],total:1},medical_reference_detail:measure,
@@ -37,12 +37,13 @@ function mock({lang,theme}){
  const executablePath=process.env.HEALTHDESK_CHROMIUM_PATH
  const browser=await chromium.launch(executablePath?{headless:true,executablePath,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
  try{
+  const pdf=(await fs.readFile('p0/fixtures/sample.pdf')).toString('base64')
   for(const [width,height,lang,theme,reducedMotion] of [[1440,900,'zh','light','no-preference'],[853,480,'en','dark','reduce'],[853,480,'zh','dark','no-preference'],[1440,900,'en','light','reduce']]){
    const page=await browser.newPage({viewport:{width,height},reducedMotion})
    const foreign=[]
    const url='http://127.0.0.1:'+server.address().port
    await page.route('**/*',r=>{if(new URL(r.request().url()).origin===url)return r.continue();foreign.push(r.request().url());return r.abort()})
-   await page.addInitScript(mock,{lang,theme})
+   await page.addInitScript(mock,{lang,theme,pdf})
    await page.goto(url)
    const opener=page.locator('[data-test=public-medical-reference]')
    await opener.press('Enter')
@@ -69,6 +70,19 @@ function mock({lang,theme}){
    await page.keyboard.press('Escape')
    await dlg.waitFor({state:'hidden'})
    await page.waitForFunction(()=>document.activeElement?.getAttribute('data-test')==='lab-reference')
+   await compare.press('Enter')
+   await dlg.getByRole('button',{name:lang==='zh'?'查看原报告':'View original report'}).click()
+   await dlg.waitFor({state:'hidden'})
+   const review=page.locator('[data-test=check-tab]')
+   if(width<=959)await review.click()
+   await page.locator('[data-test=report-reference]').click()
+   await dlg.getByText('Synthetic test report · PDF · P1',{exact:true}).waitFor({timeout:3000})
+   const originalCount=await page.evaluate(()=>window.__referenceCalls.filter(x=>x.cmd==='original_pdf').length)
+   await dlg.getByRole('button',{name:lang==='zh'?'查看原报告':'View original report'}).click()
+   await dlg.waitFor({state:'hidden'})
+   await page.waitForFunction(()=>document.activeElement?.classList.contains('pdf-source'))
+   await page.locator('.pdf-source .anchor').waitFor({timeout:6000})
+   assert.equal(await page.evaluate(()=>window.__referenceCalls.filter(x=>x.cmd==='original_pdf').length),originalCount)
    assert.deepEqual(foreign,[])
    console.log('OK',width,height,lang,theme,reducedMotion)
    await page.close()
