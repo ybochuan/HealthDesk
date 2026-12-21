@@ -639,3 +639,31 @@ mod pinned_zone_tests {
         assert_eq!(views[0]["date"], "9999-12-31");
     }
 }
+
+#[cfg(test)]
+#[test]
+fn byte_boundary_is_strict_utf8_without_bom_and_capped_at_two_mib() {
+    let examples: Value =
+        serde_json::from_str(include_str!("../../fixtures/mobile-ingest-r0/golden.json")).unwrap();
+    let input = examples[0]["batch"].to_string();
+    let mut boundary = vec![b' '; MAX_WIRE_BYTES - input.len()];
+    boundary.extend_from_slice(input.as_bytes());
+    assert!(decode(&boundary).is_ok());
+    boundary.push(b' ');
+    assert_eq!(decode(&boundary), Err("TOO_LARGE"));
+    let bom: Vec<_> = [0xef, 0xbb, 0xbf]
+        .into_iter()
+        .chain(input.bytes())
+        .collect();
+    let utf16: Vec<_> = [0xff, 0xfe]
+        .into_iter()
+        .chain(input.encode_utf16().flat_map(u16::to_le_bytes))
+        .collect();
+    let utf32: Vec<_> = [0xff, 0xfe, 0, 0]
+        .into_iter()
+        .chain(input.chars().flat_map(|ch| (ch as u32).to_le_bytes()))
+        .collect();
+    for non_utf8 in [bom, utf16, utf32] {
+        assert_eq!(decode(&non_utf8), Err("JSON"));
+    }
+}

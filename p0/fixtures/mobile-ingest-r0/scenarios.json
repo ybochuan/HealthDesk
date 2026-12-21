@@ -632,7 +632,9 @@
         {
           "base": "weight",
           "context": "A",
-          "set": {},
+          "set": {
+            "events.0.revision": 3
+          },
           "expect": "inserted"
         },
         {
@@ -640,6 +642,84 @@
           "context": "A",
           "set": {
             "batch_id": "kind-change",
+            "events.0.revision": 4,
+            "events.0.payload": {
+              "kind": "sleep_session",
+              "start": {
+                "utc": "2026-11-01T03:30:00.000Z",
+                "offset_min": -240,
+                "zone": "America/New_York"
+              },
+              "end": {
+                "utc": "2026-11-01T12:30:00.000Z",
+                "offset_min": -300,
+                "zone": "America/New_York"
+              },
+              "stages": [
+                {
+                  "kind": "light",
+                  "start": "2026-11-01T03:40:00.000Z",
+                  "end": "2026-11-01T05:45:00.000Z"
+                },
+                {
+                  "kind": "unknown",
+                  "start": "2026-11-01T05:45:00.000Z",
+                  "end": "2026-11-01T06:15:00.000Z"
+                },
+                {
+                  "kind": "awake",
+                  "start": "2026-11-01T07:00:00.000Z",
+                  "end": "2026-11-01T07:05:00.000Z"
+                }
+              ]
+            }
+          },
+          "expect": "needs_review"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "batch_id": "kind-change-same",
+            "events.0.revision": 3,
+            "events.0.payload": {
+              "kind": "sleep_session",
+              "start": {
+                "utc": "2026-11-01T03:30:00.000Z",
+                "offset_min": -240,
+                "zone": "America/New_York"
+              },
+              "end": {
+                "utc": "2026-11-01T12:30:00.000Z",
+                "offset_min": -300,
+                "zone": "America/New_York"
+              },
+              "stages": [
+                {
+                  "kind": "light",
+                  "start": "2026-11-01T03:40:00.000Z",
+                  "end": "2026-11-01T05:45:00.000Z"
+                },
+                {
+                  "kind": "unknown",
+                  "start": "2026-11-01T05:45:00.000Z",
+                  "end": "2026-11-01T06:15:00.000Z"
+                },
+                {
+                  "kind": "awake",
+                  "start": "2026-11-01T07:00:00.000Z",
+                  "end": "2026-11-01T07:05:00.000Z"
+                }
+              ]
+            }
+          },
+          "expect": "needs_review"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "batch_id": "kind-change-lower",
             "events.0.revision": 2,
             "events.0.payload": {
               "kind": "sleep_session",
@@ -677,7 +757,48 @@
         {
           "base": "weight",
           "context": "A",
-          "set": {},
+          "set": {
+            "batch_id": "kind-change-unknown",
+            "events.0.revision": null,
+            "events.0.payload": {
+              "kind": "sleep_session",
+              "start": {
+                "utc": "2026-11-01T03:30:00.000Z",
+                "offset_min": -240,
+                "zone": "America/New_York"
+              },
+              "end": {
+                "utc": "2026-11-01T12:30:00.000Z",
+                "offset_min": -300,
+                "zone": "America/New_York"
+              },
+              "stages": [
+                {
+                  "kind": "light",
+                  "start": "2026-11-01T03:40:00.000Z",
+                  "end": "2026-11-01T05:45:00.000Z"
+                },
+                {
+                  "kind": "unknown",
+                  "start": "2026-11-01T05:45:00.000Z",
+                  "end": "2026-11-01T06:15:00.000Z"
+                },
+                {
+                  "kind": "awake",
+                  "start": "2026-11-01T07:00:00.000Z",
+                  "end": "2026-11-01T07:05:00.000Z"
+                }
+              ]
+            }
+          },
+          "expect": "needs_review"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "events.0.revision": 3
+          },
           "expect": "replayed"
         }
       ],

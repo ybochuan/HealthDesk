@@ -241,3 +241,93 @@ fn failed_native_login_and_menu_only_state_never_authorize_ingest() -> Result<()
     ));
     Ok(())
 }
+
+#[test]
+fn fixture_reopen_restores_original_members_receipt_independent_of_input_order() -> Result<()> {
+    let mut w = World::new()?;
+    let binding = w.binding()?;
+    let ticket = w.ticket(&binding)?;
+    let first = w
+        .native
+        .confirm(&mut w.accounts, &binding, ticket, |_, _| Ok(()))?;
+    w.native = NativeLedger::new(w._ledger.path(), w.profile_b.clone(), w.profile_a.clone())?;
+    let binding = w.binding()?;
+    let ticket = w.ticket(&binding)?;
+    let replay = w
+        .native
+        .confirm(&mut w.accounts, &binding, ticket, |_, _| Ok(()))?;
+    assert!(replay.replayed);
+    assert_eq!(replay.receipt, first.receipt);
+    Ok(())
+}
+
+#[test]
+fn native_fixture_does_not_adopt_an_unbound_legacy_ledger() -> Result<()> {
+    let w = World::new()?;
+    let legacy = tempfile::Builder::new()
+        .prefix("hd-r1-fixture-")
+        .tempdir()
+        .storage()?;
+    {
+        let mut old = Runtime::open_fixture(legacy.path())?;
+        let lease = old.enter(Member::A);
+        let ticket = old.preview(&lease, std::io::Cursor::new(batch().to_string()), || false)?;
+        old.confirm(&lease, ticket)?;
+    }
+    assert!(matches!(
+        NativeLedger::new(legacy.path(), w.profile_a.clone(), w.profile_b.clone()),
+        Err("invalid_fixture")
+    ));
+    Ok(())
+}
+
+#[test]
+fn existing_ticket_survives_elapsed_binding_age_with_active_native_session() -> Result<()> {
+    let mut w = World::new()?;
+    let binding = w.binding()?;
+    let ticket = w.ticket(&binding)?;
+    // Many minutes have passed since binding. Foreground interaction refreshed
+    // the actual account and vault clocks; ingestion must not refresh them.
+    w.native.runtime.gate.last = Instant::now() - Duration::from_secs(901);
+    w.accounts.touch(&w.session.token)?;
+    let account_before = accounts::r1_clock::last(&w.accounts)?;
+    let vault_before = w.accounts.current()?.active.as_ref().unwrap().last;
+    w.native.review(&mut w.accounts, &binding, &ticket)?;
+    let result = w
+        .native
+        .confirm(&mut w.accounts, &binding, ticket, |_, _| Ok(()))?;
+    assert_eq!(result.receipt["items"], json!(["inserted"]));
+    assert_eq!(accounts::r1_clock::last(&w.accounts)?, account_before);
+    assert_eq!(
+        w.accounts.current()?.active.as_ref().unwrap().last,
+        vault_before
+    );
+    Ok(())
+}
+
+#[test]
+fn fixture_profile_binding_rejects_changed_profile_set_without_losing_original() -> Result<()> {
+    let mut w = World::new()?;
+    let binding = w.binding()?;
+    let ticket = w.ticket(&binding)?;
+    let original = w
+        .native
+        .confirm(&mut w.accounts, &binding, ticket, |_, _| Ok(()))?;
+    assert!(matches!(
+        NativeLedger::new(
+            w._ledger.path(),
+            w.profile_a.clone(),
+            "unrelated-synthetic-profile".into()
+        ),
+        Err("invalid_fixture")
+    ));
+    w.native = NativeLedger::new(w._ledger.path(), w.profile_a.clone(), w.profile_b.clone())?;
+    let binding = w.binding()?;
+    let ticket = w.ticket(&binding)?;
+    let replay = w
+        .native
+        .confirm(&mut w.accounts, &binding, ticket, |_, _| Ok(()))?;
+    assert!(replay.replayed);
+    assert_eq!(replay.receipt, original.receipt);
+    Ok(())
+}

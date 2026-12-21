@@ -51,6 +51,7 @@ struct Prepared {
 pub(super) struct Gate {
     current: Option<Lease>,
     pub(super) last: Instant,
+    fixture_idle_clock: bool,
     pending: Option<Prepared>,
     request: Option<Arc<()>>,
     sources: BTreeSet<(Member, String, String)>,
@@ -71,6 +72,7 @@ impl Gate {
         Self {
             current: None,
             last: Instant::now(),
+            fixture_idle_clock: true,
             pending: None,
             request: None,
             sources,
@@ -92,7 +94,7 @@ impl Gate {
         s
     }
     fn check(&mut self, s: &Lease) -> R<()> {
-        if self.last.elapsed() > Duration::from_secs(900) {
+        if self.fixture_idle_clock && self.last.elapsed() > Duration::from_secs(900) {
             self.revoke();
         }
         match &self.current {
@@ -236,6 +238,67 @@ impl Runtime {
             db,
             gate: Gate::fixture(),
         })
+    }
+    // Only the native test adapter calls this with stable IDs from its trusted
+    // Accounts fixture. The slots are persisted before any native UI action.
+    #[allow(dead_code)] // Entry point of the separately compiled native harness.
+    pub(super) fn open_native_fixture(dir: &Path, profiles: [String; 2]) -> R<(Self, [String; 2])> {
+        let [a, b] = &profiles;
+        if a.is_empty() || b.is_empty() || a == b {
+            return Err("invalid_fixture");
+        }
+        let mut runtime = Self::open_fixture(dir)?;
+        let tx = runtime
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .stored()?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS native_fixture_members(
+               slot INTEGER PRIMARY KEY CHECK(slot IN (1,2)),
+               profile TEXT NOT NULL UNIQUE CHECK(length(profile)>0)
+             ) WITHOUT ROWID;",
+        )
+        .stored()?;
+        let by_slot = |member: Member| -> R<Option<String>> {
+            tx.query_row(
+                "SELECT profile FROM native_fixture_members WHERE slot=?",
+                [member.id()],
+                |row| row.get(0),
+            )
+            .optional()
+            .stored()
+        };
+        let slots = match (by_slot(Member::A)?, by_slot(Member::B)?) {
+            (Some(first), Some(second))
+                if (&first == a && &second == b) || (&first == b && &second == a) =>
+            {
+                [first, second]
+            }
+            (None, None) => {
+                let already_populated: bool = tx
+                    .query_row(
+                        "SELECT EXISTS(SELECT 1 FROM facts) OR EXISTS(SELECT 1 FROM receipts)",
+                        [],
+                        |row| row.get(0),
+                    )
+                    .stored()?;
+                if already_populated {
+                    return Err("invalid_fixture");
+                }
+                tx.execute(
+                    "INSERT INTO native_fixture_members(slot,profile) VALUES(?1,?2),(?3,?4)",
+                    params![Member::A.id(), a, Member::B.id(), b],
+                )
+                .stored()?;
+                profiles
+            }
+            _ => return Err("invalid_fixture"),
+        };
+        tx.commit().stored()?;
+        // The adapter checks its actual Accounts and Vault clocks at the
+        // delivery/commit boundaries. Keep the extra clock for standalone tests.
+        runtime.gate.fixture_idle_clock = false;
+        Ok((runtime, slots))
     }
     pub(super) fn cipher_version(&self) -> String {
         self.db

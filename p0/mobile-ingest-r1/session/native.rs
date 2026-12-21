@@ -43,12 +43,10 @@ fn active_profile<'a>(accounts: &'a mut Accounts, token: &str) -> Result<&'a str
 
 impl NativeLedger {
     fn new(path: &Path, a: String, b: String) -> Result<Self> {
-        if a == b {
-            return Err("invalid_fixture");
-        }
+        let (runtime, members) = Runtime::open_native_fixture(path, [a, b])?;
         Ok(Self {
-            runtime: Runtime::open_fixture(path)?,
-            members: [a, b],
+            runtime,
+            members,
             active_token: None,
         })
     }

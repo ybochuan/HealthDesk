@@ -15,6 +15,7 @@ import tzdata
 HERE = Path(__file__).resolve().parent / "fixtures" / "mobile-ingest-r0"
 UTC = timezone.utc
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
+MAX_WIRE_BYTES = 2 * 1024 * 1024
 TZDATA_VERSION = "2026.6"
 IANA_VERSION = "2026f"
 # Test adapter registry only; no claim that a vendor/platform is integrated.
@@ -59,7 +60,10 @@ def reject_constant(_token):
 
 def wire_json(raw):
     try:
-        value = json.loads(raw, object_pairs_hook=unique_keys, parse_float=exact_integer,
+        # json.loads accepts UTF-16/32 if passed bytes. The wire contract does not.
+        wire = raw.encode("utf-8") if isinstance(raw, str) else raw
+        require(len(wire) <= MAX_WIRE_BYTES, "TOO_LARGE")
+        value = json.loads(wire.decode("utf-8"), object_pairs_hook=unique_keys, parse_float=exact_integer,
                            parse_int=exact_integer, parse_constant=reject_constant)
         # Escaping an invalid Unicode scalar does not make it valid UTF-8 text.
         json.dumps(value, ensure_ascii=False).encode("utf-8")
@@ -206,6 +210,8 @@ class Ledger:
             old = self.history[k][-1] if k in self.history else None
             if old is None:
                 outcome = "inserted"
+            elif old["payload"]["kind"] != e["payload"]["kind"]:
+                return "needs_review", None
             elif old == e:
                 outcome = "unchanged"
             elif None in (e["revision"], old["revision"]):
@@ -214,8 +220,6 @@ class Ledger:
                 return "stale", None
             elif e["revision"] == old["revision"]:
                 return "revision_conflict", None
-            elif old["payload"]["kind"] != e["payload"]["kind"]:
-                return "needs_review", None
             else:
                 outcome = "revised"
             outcomes.append(outcome)
@@ -249,6 +253,22 @@ def main():
         result, receipt = ledger.submit("all-positive-fixtures", batch, schema)
         check(result, "inserted", example["id"] + " coexistence")
         check(receipt, {"batch_id": batch["batch_id"], "items": ["inserted"]}, example["id"] + " receipt")
+    # Byte encodings and the exact 2 MiB boundary, also checked in Rust.
+    source = json.dumps(gold[0]["batch"]).encode("utf-8")
+    boundary = source.rjust(MAX_WIRE_BYTES, b" ")
+    for name, raw, expected in (
+        ("utf8-limit", boundary, "accepted"),
+        ("utf8-over-limit", b" " + boundary, "TOO_LARGE"),
+        ("utf8-bom", b"\xef\xbb\xbf" + source, "JSON"),
+        ("utf16", source.decode("utf-8").encode("utf-16"), "JSON"),
+        ("utf32", source.decode("utf-8").encode("utf-32"), "JSON"),
+    ):
+        try:
+            validate(wire_json(raw), schema)
+            result = "accepted"
+        except Invalid as exc:
+            result = str(exc)
+        check(result, expected, name)
     for case in raw_cases:
         try:
             batch = wire_json(case["source"])
@@ -280,7 +300,7 @@ def main():
                       receipts=len(ledger.receipts))
         check(counts, case["expected_counts"], case["id"])
     print(f"PASS: IANA {IANA_VERSION}; schema; {len(gold)} coexisting projections; "
-          f"{len(cases['invalid'])} invalid batches; {len(raw_cases)} raw JSON vectors; "
+          f"{len(cases['invalid'])} invalid batches; {len(raw_cases)} raw JSON vectors + 5 wire cases; "
           f"{len(cases['sequences'])} sequences / {sum(len(c['attempts']) for c in cases['sequences'])} attempts")
     return 0
 
