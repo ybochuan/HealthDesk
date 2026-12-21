@@ -4,6 +4,51 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-21 · R0／R1 最终候选与独立修复集成（合入 main）
+
+- 从最新 `origin/main`（`6782468`）建临时集成分支 `integrate/r01-audit-fixes-20261221`。R0/R1 仅纳入最终分支 `fix/mobile-ingest-r01-final-audit`（`6772306`，基于 `6782468` 的 10 个提交）；旧候选 `feat/mobile-ingest-contract-r0`、`feat/mobile-ingest-offline-r1`、`feat/mobile-ingest-session-r1` 只是最终分支的早期提交，未重复合并，未开启 R2。
+- 从 `fix/healthdesk-audit-findings`（`b7a1cd0`，共享历史 `3f6d87c`、`cded63f`）仅按文件提取通用修复：活动概览键盘与日期钻取／返回焦点（`activity-overview.ts`、`ActivityOverview.vue`、`Desk.vue` 对应接入）；`aria-pressed` 与选中态对比度（`#1766DA` 渐变，`BodyMap.vue`、`v2.css`、`AGENTS.md`、`docs/10`）；窄窗侧栏滚动与搜索空态；`modal-focus.ts` 对 `<details>` 的处理；报告导入文本层判定与 OCR／PDF 导入安全（`ocr.ts`、`pdf.ts`、`reports.ts` 及相应测试）。未取其 `PROGRESS.md` 记录、参考库组件／数据／原生模块、`DailyEditor.vue` 及 `Reports.vue` 的参考库接线。
+- 暂留未纳入：`feat/offline-medical-reference`（`977490a`，及共享 `3f6d87c`、`cded63f`）、`feat/windows-app-update-candidate`（`16adcbc`，含 `f827566`、`72d8d6d`、`530306e` 及共享历史）、`ci/windows-updater-acceptance-0dc8410`（`cb6e525`）。错误码体系仍是方案，未开工；未安装、未覆盖日用版、未触碰真实健康档案。
+- 验证（本机 Windows x64，合成数据与临时目录）：`p0/verify_mobile_contract.py` 默认及 `TZ=Pacific/Auckland`、`TZ=America/Los_Angeles` 均通过（IANA 2026f；schema；10 个共存投影；26 个反例；18 个原始 JSON 向量 + 5 个字节边界；7 组／30 次状态尝试；临时 Python 3.14.11 环境安装 jsonschema 4.26.0、tzdata 2026.6）。`cargo test --locked --offline --manifest-path p0/mobile-ingest-r1/Cargo.toml` 27 项通过、0 失败、1 项子进程辅助用例由主用例驱动。`session/check.py` 新增原生会话用例 10/10；`--existing` 74 项通过、0 失败、1 项真实 OCR 引擎用例按工具设计过滤（SQLCipher 错口令日志属预期）。`cargo test --locked --offline --manifest-path p1/core/Cargo.toml` 57 + 21 项通过；`cargo build --locked --offline --manifest-path p1/core/Cargo.toml` 通过。
+- 前端（`p1/web`，Node 24.22.3）：`node --experimental-strip-types --test tests/*.test.mjs` 124/124；`npm run build`（`vue-tsc --noEmit && vite build`）通过，仅大分块提示。`node p1/web/tests/v2-interaction-polish.browser.cjs`（合成 mock-IPC，Edge headless）在 1280×720 中文浅色及 853×480 英文深色减少动态下通过。`node design/v2/check.cjs` 853／1440 通过；`HEALTHDESK_SMOKE_MODE=v2 node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过（调试构建、临时目录，未安装）。Windows 原生缩放未单独实测。
+- 相对 `origin/main` 共 41 个文件，无二进制、安装包、临时产物或真实健康档案。下一步：经 PR 合入 main 后仅快进同步本地源码；医学参考库、Windows 更新候选、CI 演练与 R2 另行评审。
+
+## 2026-12-21 · R0／R1 解析错误语义对齐
+
+- 合法 JSON 的全零系数先归一为 0，超大指数也不改变其值，非零下溢仍拒绝。Python 先完成批次身份与源修订时间校验，再处理回执或测量投影，与 Rust 对齐；同时出现重复身份和测量偏移错误时先报 `DUPLICATE_ID`。Rust 分块读取和原始解析超限统一为 `TOO_LARGE`。
+- 已更新[R0/R1 错误码与处理](docs/11-外部采集契约R0.md#错误码与处理)，仅定义隔离采集候选现有原始码，不改桌面端 IPC。Python 默认及替换宿主时区环境通过（10 个投影、26 个反例、18 个原始 JSON、5 个字节边界、7 组／30 次状态尝试）；独立 Rust 27 项、原生 Accounts/Vault 回归 73 项通过（仅过滤真实 OCR 引擎）。未验 Windows、未接 R2、未动日用版。
+
+## 2026-12-21 · R0／R1 第二轮审查修复
+
+- 仅隔离原型：将稳定档案 ID 与 SQLCipher 内的槽位绑定，重开时沿用原映射；拒绝不匹配的成员集合、缺失绑定的非空旧账本，不迁移真实档案。原生会话桥只用真实 Accounts/Vault 空闲时钟；前台正常活动后旧预览仍可提交，后台不续期，真正过期仍拒绝。
+- Python 与 Rust 按无 BOM UTF-8 和 2 MiB 完整字节上限校验（含空白）。跨指标类型改动一律优先返回 `needs_review`，整批不写，增加相同、较低及未知修订号的共享状态用例。
+- Linux 合成验收：Python 默认及替换宿主时区环境均通过（10 个投影、25 个反例、15 个原始 JSON、5 个字节边界、7 组／30 次状态尝试）；独立 Rust 27 项通过，崩溃子进程由主用例调用；原生 Accounts/Vault 隔离回归 73 项通过，0 失败，只过滤真实 OCR 引擎测试。未验 Windows 原生与 WebView2，不开启 R2，不改日用版或正式数据库。
+
+## 2026-12-21 · R0／R1 收尾修复候选
+
+- R0 与 R1 的合成入口统一按精确整数验证、拒绝无效 Unicode、规范化日期边界错误。两端固定 IANA `2026f`，不使用宿主区时库；覆盖温哥华新偏移、重复／缺失零时，并保留历史事实的原日期和投影。
+- R1 仅对同成员、同来源且完整内容一致的已存批次重放旧回执；不会按新规则重算，也不放行新提交。派生时长用整数毫秒保存，显示分钟经 SQLCipher 回读不漂移；同一来源记录跨指标修订仅返回待核对。10 条合法合成观测可同档案共存；新增 Python／Rust 共享字节用例默认参加测试。
+- v15 测试在发授权前冻结逻辑时钟，保留 299 秒可读、300 秒失效，确认票按精确 120 秒验收。只改 `v15_tests.rs`，未改正式授权时长或代码。真实档案、日用版，HTTP、Android、备份迁移均未动。
+- 复验：`python3 -B p0/verify_mobile_contract.py` 默认及替换宿主环境均通过（10 个投影、25 个反例、15 个共享原始 JSON、7 组／27 次状态尝试）；`cargo test --locked --offline --manifest-path p0/mobile-ingest-r1/Cargo.toml` 26 项通过，子进程辅助用例由主测试调用；release 空壳构建与 Rust 格式检查通过。`python3 -B p0/mobile-ingest-r1/session/check.py --existing` 并行原生回归 68 项通过，0 失败，只过滤 1 项真实 OCR 引擎测试；覆盖新增原生会话用例和此前波动的 v15 计时用例。
+- Windows/WebView2、系统锁屏和正式入口仍待隔离实机；不把 Linux 结果当成 Windows 或手机验收。不提前开启 R2。
+
+## 2026-12-21 · 外部采集 R1：真实原生会话桥（独立验收候选）
+
+- [原生会话验收与 Windows 点验说明](docs/13-外部采集R1原生会话验收.md)。隔离测试编译实际 Accounts/Vault 源码并创建两个合成成员；R1 预览、确认和回执通过原生解锁代次及两级无操作时钟重验，不依赖包中的成员字段，也不续期。
+- 云端 Linux 首轮 RED 缺绑定时 6 项预期失败；加入会话桥后 6/6。包含既有原生模块的首轮回归 66 项通过，只过滤真实 OCR 引擎用例；复跑 65 项通过、既有 v15 超时用例一次报 `privateLocked`，同一未改主线用例单跑通过。新增 6 项两轮均通过。测试器临时副本仅替换无关 OCR 并挂入验收模块，跟日用版无关；SQLCipher 的错口令拒绝属预期。
+- 尚未验 Windows/WebView2、系统锁屏/休眠和生产主动清除链路。日用版、p1、真实档案、迁移及同步不变。R2、手机和网络均未开启。
+
+## 2026-12-21 · 外部采集 R1：合成档案离线确认与原生事务
+
+- 基于 R0，完成[本机采集原型与复核说明](docs/12-外部采集R1离线验证.md)。仅合成样本、测试会话与临时 SQLCipher；严格解析、显式确认、历史与原回执同一事务。测试覆盖重放、跨成员、不续期、来源撤销和迟到结果。原工作区重置后按实际源码与用例恢复，本提交 SHA 与原本地候选不同。
+- 20 项原生测试通过，1 项子进程辅助用例由主用例调用；命令 `cargo test --locked --offline --manifest-path p0/mobile-ingest-r1/Cargo.toml`；提交前、提交后未交付两个真实进程中断场景分别重开得到 0/0/0、1/1/1。前端基线 113/113 与构建为未改动 p1 的独立验证。
+- 未改 p1、真实档案、日用版、网络或备份；未接手机、未开放任何入口。实际 Accounts/Vault 及 Windows 桌面生命周期另验，A1–A8 和 P5 排期不变。
+
+## 2026-12-21 · 外部采集契约 R0（独立候选）
+- 基于主线 `6782468`，新增[契约、验收证据与 R1 清单](docs/11-外部采集契约R0.md)。本轮仅冻结外部来源身份、批次与源修订、点值/睡眠区间/自然日步数的时间及单位语义，未接通设备、应用导入、网络、回写或档案持久化。
+- 云端复跑 `python3 p0/verify_mobile_contract.py`：schema、7 个投影、21 个反例、6 组状态序列（24 次尝试）及重复 JSON 字段检查通过。仅用合成样本与内存预期，未运行 Rust/Windows 桌面或真实设备验收；p1、数据库、日用版未变。
+- 云端工作区重置后，从原开发步骤恢复本改动；原本地提交 `623e34b` 不在此工作区，恢复提交不冒充旧提交。下一步为 R1 隔离离线入口验证。现有 A1–A8 验收结果及 F/P5 排期不变。
+
 ## 2026-12-20 · 体检参考区间与原文标记展示
 
 - 体检报告核对列表逐行显示本次报告的参考区间、原文标记和「查看原报告」入口；核对表单沿用已有 `range`、`flag` 字段，可录入原文并用「原报告未提供」作人工确认。空值只显示「未记录」，不把未填写成已确认。未改数据库、未补历史数据、未引入标准值表，不自动判读，也不使用红绿健康判定。

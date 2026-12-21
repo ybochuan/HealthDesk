@@ -1,0 +1,22 @@
+[package]
+name = "healthdesk-r1-session-check"
+version = "0.0.0"
+edition = "2021"
+publish = false
+[dependencies]
+argon2={version="0.5.3",default-features=false,features=["alloc","zeroize"]}
+ring="0.17.14"
+zeroize="1.9"
+sha2="0.11"
+base64="0.21"
+rusqlite={version="=0.37.0",features=["bundled-sqlcipher-vendored-openssl"]}
+chrono={version="0.4",default-features=false,features=["std","clock"]}
+serde_json={version="1",features=["raw_value", "float_roundtrip"]}
+serde={version="1",features=["derive"]}
+getrandom="0.3"
+image={version="0.25",default-features=false,features=["png"]}
+jiff-tzdb = "=1.0.0"
+tz-rs = { version = "=0.7.3", default-features = false, features = ["alloc"] }
+tempfile="3"
+[target.'cfg(windows)'.dependencies]
+windows-sys={version="=0.61.2",features=["Win32_Storage_FileSystem","Win32_Foundation"]}

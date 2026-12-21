@@ -109,7 +109,7 @@ const degrees=computed(()=>Math.round((angle.value%360+360)%360)%360)
    </g></svg>
    <button v-for="(mark,i) in marks" :key="i" class="mark" :class="{selected:!sizes&&i===region}" :style="{left:mark.tx/5+'%',top:mark.ty/5.5+'%'}" @click="!sizes?emit('select',i):i===4?emit('weight'):edit()">{{t((sizes?labels:regions)[i])}}<b>{{mark.text}}</b></button>
   </div>
-  <div class="segment"><button v-for="(key,i) in ['bodyFront','bodySide','bodyBack']" :key="key" :class="{on:degrees===i*90}" @click="rotate(i*90)">{{t(key)}}</button></div>
+  <div class="segment"><button v-for="(key,i) in ['bodyFront','bodySide','bodyBack']" :key="key" :class="{on:degrees===i*90}" :aria-pressed="degrees===i*90" @click="rotate(i*90)">{{t(key)}}</button></div>
   <small>{{t('bodyHint')}}</small>
  </div>
  <p v-if="error&&!editor?.open" role="alert">{{t(error)}}</p>

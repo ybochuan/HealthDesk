@@ -100,31 +100,34 @@ export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
  const cells=lines.map(cell).filter(c=>c.text&&c.w>0&&c.h>0)
  const labels=cells.map(c=>({c,k:kindOf(c.text)!})).filter(v=>v.k)
  const band=Math.max(14,.75*median(labels.map(v=>v.c.h)))
- let best:{m:Cell,cur:Cell,unit:Cell,prev?:Cell,range?:Cell,flag?:Cell}|undefined
+ let headers:{c:Cell,k?:Kind}[]|undefined
  for(const {c:m,k} of labels){
   if(k!=='metric')continue
-  const near=(kind:Kind,minX:number)=>labels
-   .filter(v=>v.k===kind&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>minX)
-   .sort((a,b)=>Math.abs(cy(a.c)-cy(m))-Math.abs(cy(b.c)-cy(m))||Math.abs(cx(a.c)-cx(m))-Math.abs(cx(b.c)-cx(m)))
-  const cur=near('current',cx(m))[0]?.c
-  if(!cur)continue
-  const unit=near('unit',cx(cur))[0]?.c
-  if(!unit)continue
-  const prev=labels.filter(v=>v.k==='previous'&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>cx(m)&&cx(v.c)<cx(unit))
-   .sort((a,b)=>Math.abs(cy(a.c)-cy(m))-Math.abs(cy(b.c)-cy(m)))[0]?.c
-  const extra=(kind:Kind)=>{const hits=labels.filter(v=>v.k===kind&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>cx(m));return hits.length===1?hits[0].c:undefined}
-  best={m,cur,unit,prev,range:extra('range'),flag:extra('flag')};break
+  const near=(kind:Kind,minX:number)=>labels.filter(v=>v.k===kind&&Math.abs(cy(v.c)-cy(m))<=band&&cx(v.c)>minX).map(v=>v.c)
+  const current=near('current',cx(m))
+  const units=near('unit',cx(m))
+  if(!current.length||!units.length)continue
+  // One unambiguous layout per page. Another recognized header can swap the meaning of later cells.
+  if(headers||current.length!==1||units.length!==1)return []
+  const [cur]=current,[unit]=units
+  if(cx(unit)<=cx(cur))continue
+  const previous=near('previous',cx(m))
+  if(previous.length>1)return []
+  headers=[{c:m,k:'metric'},{c:cur,k:'current'},{c:unit,k:'unit'}]
+  if(previous.length)headers.push({c:previous[0],k:'previous'})
+  for(const key of ['range','flag'] as const){
+   const matches=near(key,cx(m))
+   // Ambiguous optional columns stay in the geometry but cannot populate any field.
+   headers.push(...matches.map(c=>({c,k:matches.length===1?key:undefined})))
+  }
  }
- if(!best)return []
- const headers=[{c:best.m,k:'metric' as Kind},{c:best.cur,k:'current' as Kind},{c:best.unit,k:'unit' as Kind}]
- if(best.prev)headers.push({c:best.prev,k:'previous'})
- if(best.range)headers.push({c:best.range,k:'range'})
- if(best.flag)headers.push({c:best.flag,k:'flag'})
+ if(!headers)return []
  headers.sort((a,b)=>cx(a.c)-cx(b.c))
  const centers=headers.map(h=>cx(h.c))
  const headBottom=Math.max(...headers.map(h=>cy(h.c)))+.6*median(headers.map(h=>h.c.h))
- const skip=new Set<Cell>([best.m,best.cur,best.unit,...(best.prev?[best.prev]:[]),...(best.range?[best.range]:[]),...(best.flag?[best.flag]:[])])
- const column=(x:number):Kind|undefined=>{let i=0,best=Infinity;for(let k=0;k<centers.length;k++){const d=Math.abs(x-centers[k]);if(d<best){best=d;i=k}}return best<=Math.max(50,headers[i].c.w*.8)?headers[i].k:undefined}
+ const skip=new Set(headers.map(h=>h.c))
+ const lanes=headers
+ const column=(x:number):Kind|undefined=>{let i=0,best=Infinity;for(let k=0;k<centers.length;k++){const d=Math.abs(x-centers[k]);if(d<best){best=d;i=k}}return best<=Math.max(50,lanes[i].c.w*.8)?lanes[i].k:undefined}
  const body=cells.filter(c=>!skip.has(c)&&cy(c)>headBottom).sort((a,b)=>cy(a)-cy(b)||a.x-b.x)
  if(!body.length)return []
  const rowTol=Math.max(8,.6*median(body.map(c=>c.h)))

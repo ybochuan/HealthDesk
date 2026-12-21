@@ -1,0 +1,15 @@
+[package]
+name = "healthdesk-offline-ingest-r1"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Synthetic offline harness only; never linked by the desktop application.
+[dev-dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+jiff-tzdb = "=1.0.0"
+tz-rs = { version = "=0.7.3", default-features = false, features = ["alloc"] }
+rusqlite = { version = "0.37", features = ["bundled-sqlcipher-vendored-openssl"] }
+serde = "1"
+serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
+tempfile = "3"
