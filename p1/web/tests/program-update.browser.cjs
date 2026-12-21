@@ -24,8 +24,8 @@ function mock({lang,theme,enabled}){
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args)=>{
   if(cmd.startsWith('app_update_'))window.updateCalls.push([cmd,args])
   if(cmd==='app_update_download')return new Promise(resolve=>{window.finishDownload=resolve})
-  if(cmd==='app_update_check'&&window.updateMode==='offline')throw 'appUpdateNetwork'
-  if(cmd==='app_update_install'&&window.updateMode==='withdrawn')throw 'appUpdateChanged'
+  if(cmd==='app_update_check'&&window.updateMode==='offline')throw 'appUpdate.network'
+  if(cmd==='app_update_install'&&window.updateMode==='withdrawn')throw 'appUpdate.changed'
   return ({authenticate:family,enter:session,leave:family,preview_enabled:false,pending_alerts:[],reminder_agenda:[],
    read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
    app_update_info:{enabled,currentVersion:'0.1.0',lastAttempt:{targetVersion:'0.1.1',applied:false}},
