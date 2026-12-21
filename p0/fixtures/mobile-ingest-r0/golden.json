@@ -152,7 +152,7 @@
         {
           "op": "upsert",
           "identity": {
-            "external_id": "record-01"
+            "external_id": "record-travel"
           },
           "revision": 1,
           "origin": {
@@ -196,7 +196,7 @@
         {
           "op": "upsert",
           "identity": {
-            "external_id": "record-01"
+            "external_id": "record-unknown"
           },
           "revision": 1,
           "origin": {
@@ -286,7 +286,7 @@
         {
           "op": "upsert",
           "identity": {
-            "external_id": "record-01"
+            "external_id": "record-fall"
           },
           "revision": 1,
           "origin": {
@@ -316,6 +316,146 @@
       "date": "2026-11-01",
       "elapsed_minutes": 1500,
       "count": null
+    }
+  },
+  {
+    "id": "weight-vancouver-2026f",
+    "batch": {
+      "schema_version": 1,
+      "batch_id": "weight-vancouver-2026f",
+      "source": {
+        "namespace": "fixture.scale",
+        "instance": "demo-01",
+        "channel": "fixture"
+      },
+      "events": [
+        {
+          "op": "upsert",
+          "identity": {
+            "external_id": "record-vancouver"
+          },
+          "revision": 1,
+          "origin": {
+            "app": "test.logger",
+            "device": null
+          },
+          "payload": {
+            "kind": "weight",
+            "at": {
+              "utc": "2026-11-15T07:30:00.000Z",
+              "offset_min": -420,
+              "zone": "America/Vancouver"
+            },
+            "value": "60125.00",
+            "unit": "g"
+          }
+        }
+      ]
+    },
+    "projection": {
+      "kilograms": "60.125",
+      "date": "2026-11-15"
+    }
+  },
+  {
+    "id": "sleep-fractional-ms",
+    "batch": {
+      "schema_version": 1,
+      "batch_id": "sleep-fractional-ms",
+      "source": {
+        "namespace": "fixture.sleep",
+        "instance": "demo-01",
+        "channel": "fixture"
+      },
+      "events": [
+        {
+          "op": "upsert",
+          "identity": {
+            "external_id": "record-fractional-ms"
+          },
+          "revision": 1,
+          "origin": {
+            "app": null,
+            "device": null
+          },
+          "payload": {
+            "kind": "sleep_session",
+            "start": {
+              "utc": "2026-01-01T00:00:00.000Z",
+              "offset_min": 0,
+              "zone": "UTC"
+            },
+            "end": {
+              "utc": "2026-01-01T00:00:00.005Z",
+              "offset_min": 0,
+              "zone": "UTC"
+            },
+            "stages": [
+              {
+                "kind": "light",
+                "start": "2026-01-01T00:00:00.000Z",
+                "end": "2026-01-01T00:00:00.001Z"
+              },
+              {
+                "kind": "deep",
+                "start": "2026-01-01T00:00:00.001Z",
+                "end": "2026-01-01T00:00:00.005Z"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "projection": {
+      "date": "2026-01-01",
+      "elapsed_minutes": 0.00008333333333333333,
+      "staged_minutes": 0.00008333333333333333
+    }
+  },
+  {
+    "id": "steps-havana-midnight",
+    "batch": {
+      "schema_version": 1,
+      "batch_id": "day-havana-repeated-midnight",
+      "source": {
+        "namespace": "fixture.pedometer",
+        "instance": "demo-01",
+        "channel": "fixture"
+      },
+      "events": [
+        {
+          "op": "upsert",
+          "identity": {
+            "external_id": "record-havana"
+          },
+          "revision": 1,
+          "origin": {
+            "app": null,
+            "device": null
+          },
+          "payload": {
+            "kind": "daily_steps",
+            "date": "2025-11-02",
+            "start": {
+              "utc": "2025-11-02T04:00:00.000Z",
+              "offset_min": -240,
+              "zone": "America/Havana"
+            },
+            "end": {
+              "utc": "2025-11-03T05:00:00.000Z",
+              "offset_min": -300,
+              "zone": "America/Havana"
+            },
+            "value": 1234,
+            "unit": "count"
+          }
+        }
+      ]
+    },
+    "projection": {
+      "date": "2025-11-02",
+      "elapsed_minutes": 1500,
+      "count": 1234
     }
   }
 ]

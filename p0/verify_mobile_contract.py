@@ -1,16 +1,22 @@
 """R0 synthetic contract oracle. No database, network, accounts or runtime imports."""
 import copy
 from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from functools import lru_cache
+from importlib.resources import files
 import json
 from pathlib import Path
 import sys
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from jsonschema import Draft202012Validator
+import tzdata
 
 HERE = Path(__file__).resolve().parent / "fixtures" / "mobile-ingest-r0"
 UTC = timezone.utc
+MAX_SAFE_INTEGER = 9_007_199_254_740_991
+TZDATA_VERSION = "2026.6"
+IANA_VERSION = "2026f"
 # Test adapter registry only; no claim that a vendor/platform is integrated.
 SOURCES = {"fixture.scale", "fixture.sleep", "fixture.pedometer"}
 
@@ -33,7 +39,48 @@ def unique_keys(pairs):
 
 
 def load(name):
+    # The outer fixture envelopes also contain EXPECTED floating display values.
+    # Protocol inputs themselves use wire_json(), never the fixture loader.
     return json.loads((HERE / name).read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+
+
+def exact_integer(token):
+    try:
+        value = Decimal(token)
+    except InvalidOperation:
+        raise Invalid("SCHEMA") from None
+    require(-MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER and value == value.to_integral_value(), "SCHEMA")
+    return int(value)
+
+
+def reject_constant(_token):
+    raise Invalid("JSON")
+
+
+def wire_json(raw):
+    try:
+        value = json.loads(raw, object_pairs_hook=unique_keys, parse_float=exact_integer,
+                           parse_int=exact_integer, parse_constant=reject_constant)
+        # Escaping an invalid Unicode scalar does not make it valid UTF-8 text.
+        json.dumps(value, ensure_ascii=False).encode("utf-8")
+    except (json.JSONDecodeError, UnicodeError, RecursionError):
+        raise Invalid("JSON") from None
+    return value
+
+
+@lru_cache(maxsize=1)
+def packaged_zones():
+    if (tzdata.__version__, tzdata.IANA_VERSION) != (TZDATA_VERSION, IANA_VERSION):
+        raise SystemExit(f"Expected Python tzdata {TZDATA_VERSION} / IANA {IANA_VERSION}")
+    return frozenset(files("tzdata").joinpath("zones").read_text(encoding="utf-8").splitlines())
+
+
+@lru_cache(maxsize=64)
+def iana_zone(name):
+    require(name in packaged_zones(), "TIME")
+    path = files("tzdata.zoneinfo").joinpath(*name.split("/"))
+    with path.open("rb") as stream:
+        return ZoneInfo.from_file(stream, key=name)
 
 
 def utc(s):
@@ -46,14 +93,20 @@ def utc(s):
 def stamp(s):
     u = utc(s["utc"])
     offset, zone = s["offset_min"], s["zone"]
-    if zone is not None:
-        try:
-            local = u.astimezone(ZoneInfo(zone))
-        except (ValueError, ZoneInfoNotFoundError, OverflowError):
-            raise Invalid("TIME") from None
-        require(offset is not None and local.utcoffset() == timedelta(minutes=offset), "TIME")
-        return u, local
-    return u, None if offset is None else u.astimezone(timezone(timedelta(minutes=offset)))
+    try:
+        if zone is not None:
+            local = u.astimezone(iana_zone(zone))
+            require(offset is not None and local.utcoffset() == timedelta(minutes=offset), "TIME")
+        else:
+            local = None if offset is None else u.astimezone(timezone(timedelta(minutes=offset)))
+    except (ValueError, OverflowError):
+        raise Invalid("TIME") from None
+    return u, local
+
+
+def elapsed_ms(start, end):
+    delta = end - start
+    return delta.days * 86_400_000 + delta.seconds * 1000 + delta.microseconds // 1000
 
 
 def project(p):
@@ -68,7 +121,7 @@ def project(p):
     start, local_start = stamp(p["start"])
     end, local_end = stamp(p["end"])
     require(start < end, "INTERVAL")
-    minutes = (end - start).total_seconds() / 60
+    minutes = elapsed_ms(start, end) / 60_000
     if p["kind"] == "daily_steps":
         # Exact interval, not 86400 s. Reject a day without the specified midnights.
         zone = p["start"]["zone"]
@@ -86,18 +139,21 @@ def project(p):
     for stage in p["stages"] or []:
         a, b = utc(stage["start"]), utc(stage["end"])
         require(prev <= a < b <= end, "STAGES")
-        prev, staged = b, staged + (b - a).total_seconds() / 60
+        prev, staged = b, staged + elapsed_ms(a, b)
     return {"date": local_end.date().isoformat() if local_end else None, "elapsed_minutes": minutes,
-            "staged_minutes": None if p["stages"] is None else staged}
+            "staged_minutes": None if p["stages"] is None else staged / 60_000}
 
 
 def id_tuple(e):
     return tuple(sorted(e["identity"].items()))
 
 
-def validate(b, schema):
+def validate_shape(b, schema):
     require(schema.is_valid(b), "SCHEMA")
     require(b["source"]["namespace"] in SOURCES, "SOURCE")
+
+
+def project_batch(b):
     ids, views = set(), []
     for e in b["events"]:
         ident = id_tuple(e)
@@ -107,6 +163,11 @@ def validate(b, schema):
             utc(e["source_modified_utc"])
         views.append(project(e["payload"]))
     return views
+
+
+def validate(b, schema):
+    validate_shape(b, schema)
+    return project_batch(b)
 
 
 def edited(case, by_id):
@@ -131,13 +192,14 @@ class Ledger:
         self.receipts = {}
 
     def submit(self, member, batch, schema):
-        validate(batch, schema)
+        validate_shape(batch, schema)
         src = batch["source"]
         scope = (member, src["namespace"], src["instance"])
         bid = (*scope, batch["batch_id"])
         if bid in self.receipts:
             saved_batch, receipt = self.receipts[bid]
             return ("replayed", receipt) if saved_batch == batch else ("batch_conflict", None)
+        project_batch(batch)
         changes, outcomes = {}, []
         for e in batch["events"]:
             k = (*scope, id_tuple(e))
@@ -152,6 +214,8 @@ class Ledger:
                 return "stale", None
             elif e["revision"] == old["revision"]:
                 return "revision_conflict", None
+            elif old["payload"]["kind"] != e["payload"]["kind"]:
+                return "needs_review", None
             else:
                 outcome = "revised"
             outcomes.append(outcome)
@@ -170,14 +234,29 @@ def check(actual, expected, case):
 
 
 def main():
+    packaged_zones()
     definition, gold, cases = load("batch.schema.json"), load("golden.json"), load("scenarios.json")
+    raw_cases = load("raw-cases.json")
     Draft202012Validator.check_schema(definition)
     schema = Draft202012Validator(definition)
     by_id = {g["id"]: g for g in gold}
-    all_ids = [g["id"] for g in [*gold, *cases["invalid"], *cases["sequences"]]]
+    all_ids = [g["id"] for g in [*gold, *cases["invalid"], *cases["sequences"], *raw_cases]]
     check(len(all_ids), len(set(all_ids)), "unique case ids")
+    ledger = Ledger()
     for example in gold:
-        check(validate(example["batch"], schema), [example["projection"]], example["id"])
+        batch = wire_json(json.dumps(example["batch"], ensure_ascii=False))
+        check(validate(batch, schema), [example["projection"]], example["id"])
+        result, receipt = ledger.submit("all-positive-fixtures", batch, schema)
+        check(result, "inserted", example["id"] + " coexistence")
+        check(receipt, {"batch_id": batch["batch_id"], "items": ["inserted"]}, example["id"] + " receipt")
+    for case in raw_cases:
+        try:
+            batch = wire_json(case["source"])
+            validate(batch, schema)
+            actual = "accepted"
+        except Invalid as exc:
+            actual = str(exc)
+        check(actual, case["expect"], case["id"])
     for case in cases["invalid"]:
         try:
             validate(edited(case, by_id), schema)
@@ -200,14 +279,9 @@ def main():
         counts = dict(entities=len(ledger.history), versions=sum(map(len, ledger.history.values())),
                       receipts=len(ledger.receipts))
         check(counts, case["expected_counts"], case["id"])
-    try:
-        json.loads('{"unit":"kg","unit":"g"}', object_pairs_hook=unique_keys)
-    except Invalid as exc:
-        check(str(exc), "DUPLICATE_KEY", "duplicate JSON member")
-    else:
-        raise AssertionError("duplicate JSON member not rejected")
-    print(f"PASS: schema; {len(gold)} projections; {len(cases['invalid'])} invalid batches; "
-          f"{len(cases['sequences'])} sequences / {sum(len(c['attempts']) for c in cases['sequences'])} attempts; duplicate JSON member")
+    print(f"PASS: IANA {IANA_VERSION}; schema; {len(gold)} coexisting projections; "
+          f"{len(cases['invalid'])} invalid batches; {len(raw_cases)} raw JSON vectors; "
+          f"{len(cases['sequences'])} sequences / {sum(len(c['attempts']) for c in cases['sequences'])} attempts")
     return 0
 
 

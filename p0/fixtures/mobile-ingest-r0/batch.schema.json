@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "HealthDesk external observation batch v1 (R0 contract, not an endpoint)",
+  "$comment": "Validate UTF-8 Unicode scalars and unique JSON members, parse numeric tokens exactly, and normalize mathematically integral safe integers before applying this schema. Never coerce a rounded binary float to an integer. Semantic time, source and revision rules are checked separately.",
   "type": "object",
   "properties": {
     "schema_version": {

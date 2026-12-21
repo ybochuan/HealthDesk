@@ -212,6 +212,44 @@
         ]
       },
       "expect": "DUPLICATE_ID"
+    },
+    {
+      "id": "vancouver-pre2026f-offset",
+      "base": "weight-vancouver-2026f",
+      "set": {
+        "events.0.payload.at.offset_min": -480
+      },
+      "expect": "TIME"
+    },
+    {
+      "id": "machine-local-zone-is-not-iana",
+      "base": "weight",
+      "set": {
+        "events.0.payload.at.zone": "localtime",
+        "events.0.payload.at.offset_min": 0
+      },
+      "expect": "TIME"
+    },
+    {
+      "id": "ambiguous-midnight-second-occurrence",
+      "base": "steps-havana-midnight",
+      "set": {
+        "events.0.payload.start.utc": "2025-11-02T05:00:00.000Z",
+        "events.0.payload.start.offset_min": -300
+      },
+      "expect": "DAY"
+    },
+    {
+      "id": "nonexistent-havana-midnight",
+      "base": "steps-havana-midnight",
+      "set": {
+        "events.0.payload.date": "2026-03-08",
+        "events.0.payload.start.utc": "2026-03-08T05:00:00.000Z",
+        "events.0.payload.start.offset_min": -240,
+        "events.0.payload.end.utc": "2026-03-09T04:00:00.000Z",
+        "events.0.payload.end.offset_min": -240
+      },
+      "expect": "DAY"
     }
   ],
   "sequences": [
@@ -586,6 +624,67 @@
         "entities": 2,
         "versions": 2,
         "receipts": 2
+      }
+    },
+    {
+      "id": "different-kind-needs-review",
+      "attempts": [
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {},
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "batch_id": "kind-change",
+            "events.0.revision": 2,
+            "events.0.payload": {
+              "kind": "sleep_session",
+              "start": {
+                "utc": "2026-11-01T03:30:00.000Z",
+                "offset_min": -240,
+                "zone": "America/New_York"
+              },
+              "end": {
+                "utc": "2026-11-01T12:30:00.000Z",
+                "offset_min": -300,
+                "zone": "America/New_York"
+              },
+              "stages": [
+                {
+                  "kind": "light",
+                  "start": "2026-11-01T03:40:00.000Z",
+                  "end": "2026-11-01T05:45:00.000Z"
+                },
+                {
+                  "kind": "unknown",
+                  "start": "2026-11-01T05:45:00.000Z",
+                  "end": "2026-11-01T06:15:00.000Z"
+                },
+                {
+                  "kind": "awake",
+                  "start": "2026-11-01T07:00:00.000Z",
+                  "end": "2026-11-01T07:05:00.000Z"
+                }
+              ]
+            }
+          },
+          "expect": "needs_review"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {},
+          "expect": "replayed"
+        }
+      ],
+      "expected_counts": {
+        "entities": 1,
+        "versions": 1,
+        "receipts": 1
       }
     }
   ]
