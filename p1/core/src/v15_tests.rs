@@ -374,8 +374,12 @@ fn private_v15_expiry_disable_and_confirmation_boundaries() -> Result<()> {
     let profile = session.profile.clone();
     let rec_s = v.private_init(&t, CARD_V15, PRIVATE_PASS, "Synthetic card")?;
     let rec_m = v.private_init(&t, CABINET_V15, V15_OTHER_PASS, "Synthetic cabinet")?;
+    // Freeze before issuing either grant; credential checks must not consume the 299s boundary.
+    v.private_test_advance(&t, 0)?;
+    let issued_at = v.active.as_ref().unwrap().private_access.now();
     let nonce_s = v.private_authorize(&t, CARD_V15, Password(PRIVATE_PASS))?;
     let nonce_m = v.private_authorize(&t, CABINET_V15, Password(V15_OTHER_PASS))?;
+    assert_eq!(v.active.as_ref().unwrap().private_access.now(), issued_at);
     v.private_test_advance(&t, 299)?;
     assert_eq!(
         v.private_read(&t, CARD_V15, &nonce_s)?.as_str(),
@@ -402,7 +406,7 @@ fn private_v15_expiry_disable_and_confirmation_boundaries() -> Result<()> {
     let book = v15_view(&mut v, &t, CARD_V15, &nonce_s)?;
     let create = v15_change_json(&book, "create", "", "Synthetic card record", "", "", &[]);
     let ticket = v.private_prepare_write(&t, CARD_V15, &nonce_s, "op-expired-ticket")?;
-    v.private_test_advance(&t, 121)?;
+    v.private_test_advance(&t, 120)?;
     assert!(matches!(
         v.private_confirm_write(&t, CARD_V15, &ticket, v15_change(&create)),
         Err("privateOperation")
@@ -424,7 +428,7 @@ fn private_v15_expiry_disable_and_confirmation_boundaries() -> Result<()> {
     .storage()?;
     assert_eq!(confirmed["records"].as_array().unwrap().len(), 2);
     // Confirming a write neither grants export nor extends the read grant's fixed expiry.
-    v.private_test_advance(&t, 179)?;
+    v.private_test_advance(&t, 180)?;
     assert!(matches!(
         v.private_read(&t, CARD_V15, &nonce_s),
         Err("privateLocked")
