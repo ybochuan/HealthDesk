@@ -98,6 +98,7 @@ dialog.drawer[open]{animation:slide var(--slide) var(--ease)}
 .d-head{top:0;border-bottom:1px solid var(--rule)}.d-foot{bottom:0;border-top:1px solid var(--rule);justify-content:flex-end}
 .inside{padding:24px}.field{display:grid;gap:8px;min-width:0;font-weight:600}
 input,textarea,select{padding:10px 12px;min-width:0;width:100%;border:1px solid var(--edge);border-radius:9px;background:var(--card);font-weight:400}
+.p2-form-dialog select{padding-block:0}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--main)}
 textarea{resize:vertical}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #notice:not(:empty){position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:12px;z-index:10;animation:appear var(--fast)}

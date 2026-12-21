@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { nextTick, ref, useId, watch } from 'vue'
 import Dialog from 'tdesign-vue-next/es/dialog'
+import { useI18n } from 'vue-i18n'
 import {keepModalTab} from './modal-focus'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{visible:boolean}>()
+const { t } = useI18n()
 const id = 'p2-dialog-' + useId()
 const captionId = id + '-title'
 const anchor = ref<HTMLElement>()
@@ -23,6 +25,18 @@ function opened() {
     dialog.setAttribute('aria-labelledby', captionId)
   }
   dialog.tabIndex = -1
+  const close = dialog.querySelector<HTMLElement>('.t-dialog__close')
+  if (close) {
+    close.tabIndex = 0
+    close.setAttribute('role', 'button')
+    close.setAttribute('aria-label', t('close'))
+    close.onkeydown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        close.click()
+      }
+    }
+  }
   const initial = dialog.querySelector<HTMLElement>('[data-dialog-initial-focus], [data-dialog-initial-field] input')
   if (!dialog.contains(document.activeElement)) {
     if (initial) initial.focus()
