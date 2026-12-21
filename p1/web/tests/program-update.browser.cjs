@@ -48,8 +48,15 @@ function mock({lang,theme,enabled}){
    const opener=at('program-update-open')
    const reads=()=>page.evaluate(()=>window.updateCalls.map(([cmd])=>cmd))
    await page.waitForFunction(()=>window.updateCalls.length===1)
-   if(enabled)await opener.waitFor()
-   else assert.equal(await opener.count(),0)
+   if(enabled){
+    await opener.waitFor()
+    const notice=at('program-update-startup-notice')
+    assert.equal(await notice.count(),1)
+    assert((await notice.innerText()).includes('0.1.1'))
+   }else{
+    assert.equal(await opener.count(),0)
+    assert.equal(await at('program-update-startup-notice').count(),0)
+   }
    await at('username').locator('input').fill('Fixture')
    await page.locator('.gate input[type=password]').first().fill('Fixture-password')
    await page.locator('.gate button[type=submit]').click()

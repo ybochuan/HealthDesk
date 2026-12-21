@@ -39,6 +39,13 @@ const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref
 const signedOut=computed(()=>!session.value&&!family.value&&!locked.value&&!switching.value)
 const updater=programUpdate(invoke,()=>signedOut.value,reactive)
 const updateOpen=ref(false)
+const updateNotice=computed(()=>{
+ const info=updater.state.info
+ const result=updater.lastResult()
+ return signedOut.value&&info?.enabled&&result
+  ?t(result,{target:info.lastAttempt?.targetVersion,current:info.currentVersion})
+  :''
+})
 let updateOpener:HTMLElement|null=null
 function openProgramUpdate(event:MouseEvent){
  if(!signedOut.value||!updater.state.info?.enabled||publicReference.value)return
@@ -189,7 +196,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
 <template><ConfigProvider :global-config="dictionaries[locale]">
  <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
- <Gate v-else-if="!switching" :key="family?.username" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" @program-update="openProgramUpdate" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :key="family?.username" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  <P2Dialog v-if="updateOpen&&signedOut" :visible="true" :header="t('appUpdateTitle')" :footer="false" width="min(540px,94vw)" destroy-on-close :close-on-overlay-click="false" :close-btn="updater.state.phase!=='installing'" :close-on-esc-keydown="updater.state.phase!=='installing'" @close="closeProgramUpdate">
   <ProgramUpdate :updater="updater"/>
  </P2Dialog>
