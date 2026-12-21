@@ -1,0 +1,592 @@
+{
+  "invalid": [
+    {
+      "id": "future-version",
+      "base": "weight",
+      "set": {
+        "schema_version": 2
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "untrusted-profile-field",
+      "base": "weight",
+      "set": {
+        "member_id": "fixture-B"
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "unknown-kind",
+      "base": "weight",
+      "set": {
+        "events.0.payload.kind": "heart_rate"
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "unknown-source",
+      "base": "weight",
+      "set": {
+        "source.namespace": "unknown.source"
+      },
+      "expect": "SOURCE"
+    },
+    {
+      "id": "unknown-unit",
+      "base": "weight",
+      "set": {
+        "events.0.payload.unit": "stone"
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "unknown-operation",
+      "base": "weight",
+      "set": {
+        "events.0.op": "remove"
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "fractional-binary-number",
+      "base": "weight",
+      "set": {
+        "events.0.payload.value": 60.125
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "bad-calendar",
+      "base": "weight",
+      "set": {
+        "events.0.payload.at.utc": "2026-02-30T01:02:03.000Z"
+      },
+      "expect": "TIME"
+    },
+    {
+      "id": "wrong-offset",
+      "base": "weight",
+      "set": {
+        "events.0.payload.at.offset_min": 0
+      },
+      "expect": "TIME"
+    },
+    {
+      "id": "conflicting-identities",
+      "base": "missing-weight",
+      "set": {
+        "events.0.identity.external_id": "fake-id"
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "missing-unit",
+      "base": "weight",
+      "set": {},
+      "expect": "SCHEMA",
+      "remove": [
+        "events.0.payload.unit"
+      ]
+    },
+    {
+      "id": "empty-known-stages",
+      "base": "sleep",
+      "set": {
+        "events.0.payload.stages": []
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "stage-overlap",
+      "base": "sleep",
+      "set": {
+        "events.0.payload.stages.1.start": "2026-11-01T05:44:59.000Z"
+      },
+      "expect": "STAGES"
+    },
+    {
+      "id": "stage-outside",
+      "base": "sleep",
+      "set": {
+        "events.0.payload.stages.2.end": "2026-11-01T12:31:00.000Z"
+      },
+      "expect": "STAGES"
+    },
+    {
+      "id": "backwards-interval",
+      "base": "sleep",
+      "set": {
+        "events.0.payload.end.utc": "2026-10-31T03:30:00.000Z",
+        "events.0.payload.end.offset_min": -240
+      },
+      "expect": "INTERVAL"
+    },
+    {
+      "id": "unknown-day-zone",
+      "base": "steps-spring",
+      "set": {
+        "events.0.payload.start.zone": null
+      },
+      "expect": "DAY"
+    },
+    {
+      "id": "wrong-calendar-day",
+      "base": "steps-spring",
+      "set": {
+        "events.0.payload.date": "2026-03-09"
+      },
+      "expect": "DAY"
+    },
+    {
+      "id": "fixed-24h-mistake",
+      "base": "steps-spring",
+      "set": {
+        "events.0.payload.end.utc": "2026-03-09T05:00:00.000Z"
+      },
+      "expect": "DAY"
+    },
+    {
+      "id": "negative-steps",
+      "base": "steps-spring",
+      "set": {
+        "events.0.payload.value": -1
+      },
+      "expect": "SCHEMA"
+    },
+    {
+      "id": "unrecognized-zone",
+      "base": "weight",
+      "set": {
+        "events.0.payload.at.zone": "Nowhere/Synthetic"
+      },
+      "expect": "TIME"
+    },
+    {
+      "id": "duplicate-identity-in-batch",
+      "base": "weight",
+      "set": {
+        "events": [
+          {
+            "op": "upsert",
+            "identity": {
+              "external_id": "record-01"
+            },
+            "revision": 1,
+            "origin": {
+              "app": "test.logger",
+              "device": null
+            },
+            "payload": {
+              "kind": "weight",
+              "at": {
+                "utc": "2026-02-12T01:02:03.000Z",
+                "offset_min": 480,
+                "zone": "Asia/Shanghai"
+              },
+              "value": "60125.00",
+              "unit": "g"
+            }
+          },
+          {
+            "op": "upsert",
+            "identity": {
+              "external_id": "record-01"
+            },
+            "revision": 1,
+            "origin": {
+              "app": "test.logger",
+              "device": null
+            },
+            "payload": {
+              "kind": "weight",
+              "at": {
+                "utc": "2026-02-12T01:02:03.000Z",
+                "offset_min": 480,
+                "zone": "Asia/Shanghai"
+              },
+              "value": "60125.00",
+              "unit": "g"
+            }
+          }
+        ]
+      },
+      "expect": "DUPLICATE_ID"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "replay-after-lost-response",
+      "attempts": [
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "replayed"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "events.0.payload.value": "60126"
+          },
+          "context": "A",
+          "expect": "batch_conflict"
+        },
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "replayed"
+        }
+      ],
+      "expected_counts": {
+        "entities": 1,
+        "versions": 1,
+        "receipts": 1
+      }
+    },
+    {
+      "id": "source-revisions-not-clock-or-channel",
+      "attempts": [
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "batch_id": "w-02",
+            "source.channel": "file"
+          },
+          "context": "A",
+          "expect": "unchanged"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "batch_id": "w-03",
+            "events.0.payload.value": "60126"
+          },
+          "context": "A",
+          "expect": "revision_conflict"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "batch_id": "w-04",
+            "events.0.revision": 3,
+            "events.0.payload.value": "60126",
+            "events.0.source_modified_utc": "2026-02-01T00:00:00.000Z"
+          },
+          "context": "A",
+          "expect": "revised"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "batch_id": "w-05"
+          },
+          "context": "A",
+          "expect": "stale"
+        }
+      ],
+      "expected_counts": {
+        "entities": 1,
+        "versions": 2,
+        "receipts": 3
+      }
+    },
+    {
+      "id": "different-source-different-observation",
+      "attempts": [
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "source.instance": "demo-02"
+          },
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "set": {
+            "batch_id": "w-03",
+            "events.0.identity.external_id": "record-02"
+          },
+          "context": "A",
+          "expect": "inserted"
+        }
+      ],
+      "expected_counts": {
+        "entities": 3,
+        "versions": 3,
+        "receipts": 3
+      }
+    },
+    {
+      "id": "different-member-context",
+      "attempts": [
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "set": {},
+          "context": "B",
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "set": {},
+          "context": "A",
+          "expect": "replayed"
+        }
+      ],
+      "expected_counts": {
+        "entities": 2,
+        "versions": 2,
+        "receipts": 2
+      }
+    },
+    {
+      "id": "file-locator-and-unordered-revisions",
+      "attempts": [
+        {
+          "base": "missing-weight",
+          "set": {},
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "missing-weight",
+          "set": {
+            "batch_id": "f-02"
+          },
+          "context": "A",
+          "expect": "unchanged"
+        },
+        {
+          "base": "missing-weight",
+          "set": {
+            "batch_id": "f-03",
+            "events.0.payload.value": "60126"
+          },
+          "context": "A",
+          "expect": "needs_review"
+        },
+        {
+          "base": "missing-weight",
+          "set": {
+            "batch_id": "f-04",
+            "events.0.identity.file_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "context": "A",
+          "expect": "inserted"
+        },
+        {
+          "base": "missing-weight",
+          "set": {
+            "batch_id": "f-05",
+            "events.0.identity.locator": "row:8"
+          },
+          "context": "A",
+          "expect": "inserted"
+        }
+      ],
+      "expected_counts": {
+        "entities": 3,
+        "versions": 3,
+        "receipts": 4
+      }
+    },
+    {
+      "id": "atomic-conflict",
+      "attempts": [
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {},
+          "expect": "inserted"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "batch_id": "multi",
+            "events": [
+              {
+                "op": "upsert",
+                "identity": {
+                  "external_id": "record-new"
+                },
+                "revision": 1,
+                "origin": {
+                  "app": "test.logger",
+                  "device": null
+                },
+                "payload": {
+                  "kind": "weight",
+                  "at": {
+                    "utc": "2026-02-12T01:02:03.000Z",
+                    "offset_min": 480,
+                    "zone": "Asia/Shanghai"
+                  },
+                  "value": "60125.00",
+                  "unit": "g"
+                }
+              },
+              {
+                "op": "upsert",
+                "identity": {
+                  "external_id": "record-01"
+                },
+                "revision": 1,
+                "origin": {
+                  "app": "test.logger",
+                  "device": null
+                },
+                "payload": {
+                  "kind": "weight",
+                  "at": {
+                    "utc": "2026-02-12T01:02:03.000Z",
+                    "offset_min": 480,
+                    "zone": "Asia/Shanghai"
+                  },
+                  "value": "99123",
+                  "unit": "g"
+                }
+              }
+            ]
+          },
+          "expect": "revision_conflict"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "batch_id": "multi",
+            "events": [
+              {
+                "op": "upsert",
+                "identity": {
+                  "external_id": "record-new"
+                },
+                "revision": 1,
+                "origin": {
+                  "app": "test.logger",
+                  "device": null
+                },
+                "payload": {
+                  "kind": "weight",
+                  "at": {
+                    "utc": "2026-02-12T01:02:03.000Z",
+                    "offset_min": 480,
+                    "zone": "Asia/Shanghai"
+                  },
+                  "value": "60125.00",
+                  "unit": "g"
+                }
+              },
+              {
+                "op": "upsert",
+                "identity": {
+                  "external_id": "record-01"
+                },
+                "revision": 1,
+                "origin": {
+                  "app": "test.logger",
+                  "device": null
+                },
+                "payload": {
+                  "kind": "weight",
+                  "at": {
+                    "utc": "2026-02-12T01:02:03.000Z",
+                    "offset_min": 480,
+                    "zone": "Asia/Shanghai"
+                  },
+                  "value": "60125.00",
+                  "unit": "g"
+                }
+              }
+            ]
+          },
+          "expect": "inserted,unchanged"
+        },
+        {
+          "base": "weight",
+          "context": "A",
+          "set": {
+            "batch_id": "multi",
+            "events": [
+              {
+                "op": "upsert",
+                "identity": {
+                  "external_id": "record-new"
+                },
+                "revision": 1,
+                "origin": {
+                  "app": "test.logger",
+                  "device": null
+                },
+                "payload": {
+                  "kind": "weight",
+                  "at": {
+                    "utc": "2026-02-12T01:02:03.000Z",
+                    "offset_min": 480,
+                    "zone": "Asia/Shanghai"
+                  },
+                  "value": "60125.00",
+                  "unit": "g"
+                }
+              },
+              {
+                "op": "upsert",
+                "identity": {
+                  "external_id": "record-01"
+                },
+                "revision": 1,
+                "origin": {
+                  "app": "test.logger",
+                  "device": null
+                },
+                "payload": {
+                  "kind": "weight",
+                  "at": {
+                    "utc": "2026-02-12T01:02:03.000Z",
+                    "offset_min": 480,
+                    "zone": "Asia/Shanghai"
+                  },
+                  "value": "60125.00",
+                  "unit": "g"
+                }
+              }
+            ]
+          },
+          "expect": "replayed"
+        }
+      ],
+      "expected_counts": {
+        "entities": 2,
+        "versions": 2,
+        "receipts": 2
+      }
+    }
+  ]
+}

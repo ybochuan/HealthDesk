@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HealthDesk external observation batch v1 (R0 contract, not an endpoint)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "batch_id": {
+      "$ref": "#/$defs/token"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      },
+      "minItems": 1,
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "schema_version",
+    "batch_id",
+    "source",
+    "events"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "token": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,95}(?![\\s\\S])",
+      "maxLength": 96
+    },
+    "instant": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$",
+      "minLength": 24,
+      "maxLength": 24
+    },
+    "time": {
+      "type": "object",
+      "properties": {
+        "utc": {
+          "$ref": "#/$defs/instant"
+        },
+        "offset_min": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": -840,
+              "maximum": 840
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "zone": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "utc",
+        "offset_min",
+        "zone"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "$ref": "#/$defs/token"
+        },
+        "instance": {
+          "$ref": "#/$defs/token"
+        },
+        "channel": {
+          "enum": [
+            "fixture",
+            "file",
+            "device_bridge"
+          ]
+        }
+      },
+      "required": [
+        "namespace",
+        "instance",
+        "channel"
+      ],
+      "additionalProperties": false
+    },
+    "identity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "external_id": {
+              "$ref": "#/$defs/token"
+            }
+          },
+          "required": [
+            "external_id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "locator": {
+              "$ref": "#/$defs/token"
+            }
+          },
+          "required": [
+            "file_sha256",
+            "locator"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "origin": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/token"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "device": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "app",
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "weight": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "weight"
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,8})(\\.[0-9]{1,9})?(?![\\s\\S])",
+              "maxLength": 19
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "enum": [
+            "kg",
+            "g"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "at",
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "stage": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "awake",
+            "light",
+            "deep",
+            "rem",
+            "unknown"
+          ]
+        },
+        "start": {
+          "$ref": "#/$defs/instant"
+        },
+        "end": {
+          "$ref": "#/$defs/instant"
+        }
+      },
+      "required": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "sleep": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "sleep_session"
+        },
+        "start": {
+          "$ref": "#/$defs/time"
+        },
+        "end": {
+          "$ref": "#/$defs/time"
+        },
+        "stages": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/stage"
+              },
+              "minItems": 1,
+              "maxItems": 256
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "start",
+        "end",
+        "stages"
+      ],
+      "additionalProperties": false
+    },
+    "steps": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "daily_steps"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "minLength": 10,
+          "maxLength": 10
+        },
+        "start": {
+          "$ref": "#/$defs/time"
+        },
+        "end": {
+          "$ref": "#/$defs/time"
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "const": "count"
+        }
+      },
+      "required": [
+        "kind",
+        "date",
+        "start",
+        "end",
+        "value",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "upsert"
+        },
+        "identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "revision": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "source_modified_utc": {
+          "$ref": "#/$defs/instant"
+        },
+        "payload": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/weight"
+            },
+            {
+              "$ref": "#/$defs/sleep"
+            },
+            {
+              "$ref": "#/$defs/steps"
+            }
+          ]
+        }
+      },
+      "required": [
+        "op",
+        "identity",
+        "revision",
+        "origin",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
