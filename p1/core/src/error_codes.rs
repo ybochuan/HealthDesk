@@ -107,6 +107,17 @@ pub const PRIVATE_DUPLICATE: &str = "private.duplicate";
 pub const PRIVATE_FILE_INVALID: &str = "private.fileInvalid";
 pub const PRIVATE_FULL: &str = "private.full";
 
+// reference
+pub const REFERENCE_INVALID_PACK: &str = "reference.invalidPack";
+pub const REFERENCE_NOT_FOUND: &str = "reference.notFound";
+pub const REFERENCE_UPDATE_REVOKED: &str = "reference.updateRevoked";
+pub const REFERENCE_UPDATE_STALE: &str = "reference.updateStale";
+pub const REFERENCE_UPDATE_INVALID_PACKAGE: &str = "reference.updateInvalidPackage";
+pub const REFERENCE_UPDATE_INVALID_MANIFEST: &str = "reference.updateInvalidManifest";
+pub const REFERENCE_UPDATE_NETWORK: &str = "reference.updateNetwork";
+pub const REFERENCE_UPDATE_NOT_CONFIGURED: &str = "reference.updateNotConfigured";
+pub const REFERENCE_UPDATE_CONSENT: &str = "reference.updateConsent";
+
 // app
 pub const APP_UNEXPECTED: &str = "app.unexpected";
 
@@ -170,5 +181,14 @@ pub const ALL: &[&str] = &[
     PRIVATE_DUPLICATE,
     PRIVATE_FILE_INVALID,
     PRIVATE_FULL,
+    REFERENCE_INVALID_PACK,
+    REFERENCE_NOT_FOUND,
+    REFERENCE_UPDATE_REVOKED,
+    REFERENCE_UPDATE_STALE,
+    REFERENCE_UPDATE_INVALID_PACKAGE,
+    REFERENCE_UPDATE_INVALID_MANIFEST,
+    REFERENCE_UPDATE_NETWORK,
+    REFERENCE_UPDATE_NOT_CONFIGURED,
+    REFERENCE_UPDATE_CONSENT,
     APP_UNEXPECTED,
 ];

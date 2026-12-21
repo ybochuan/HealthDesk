@@ -24,6 +24,7 @@ function mock({lang,theme}){
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async cmd=>({
    authenticate:{token:'demo',username:'Demo',members:[member],backups:[],legacy:{profiles:[],backups:[]}},
    enter:session,preview_enabled:false,pending_alerts:[],reminder_agenda:[],
+   medical_reference_info:{schemaVersion:1,version:1,indicatorCount:1,sourceCount:1,categories:['vitals']},
    read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
  })[cmd]}
 }
@@ -60,6 +61,15 @@ const whiteContrast=rgb=>{
     await p.locator('aside .nav-empty button').click()
     assert.equal(await query.inputValue(),'')
    }
+   const detail=p.locator('main button.event').first()
+   await detail.click()
+   const dialog=p.getByRole('dialog').last()
+   await dialog.locator('[data-test=daily-correct]').click()
+   const reason=dialog.locator('[data-test=daily-reason] input')
+   await reason.fill('SYNTHETIC UNSAVED EDIT')
+   assert(await dialog.locator('[data-test=daily-reference]').isDisabled())
+   assert.equal(await reason.inputValue(),'SYNTHETIC UNSAVED EDIT')
+   await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
    await p.locator('[data-test=activity-view]').click()
    const date=p.locator('main header .date input'), cutoff=await date.inputValue()
    const month=p.locator('.activity-month')
@@ -104,6 +114,7 @@ const whiteContrast=rgb=>{
    else{await p.locator('[data-test=workspace-nav-toggle]').click();await p.locator('[data-test=history-menu]').click()}
    await p.locator('[data-test=removed]').click();await p.locator('main button.event').first().click()
    assert.equal(await p.locator('main button.event').first().isVisible(),true)
+   assert.equal(await dialog.locator('[data-test=daily-reference]').count(),0)
    console.log('PASS',width,height,lang,theme,reducedMotion)
    await p.close()
   }

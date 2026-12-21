@@ -1,20 +1,21 @@
 <script setup lang="ts">
-import {ref,computed} from 'vue'
+import {ref,computed,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
 import {units,contexts,validNumber,offsetFor,type Entry,type DailyChange} from './model'
 import {errorMessageKey} from './errors.ts'
 const props=defineProps<{entry:Entry,original:Entry,history:DailyChange[],busy:boolean}>()
-const emit=defineEmits<{save:[edit:DailyChange['edit']]}>()
+const emit=defineEmits<{save:[edit:DailyChange['edit']],editing:[id:string,active:boolean]}>()
 const {t,locale}=useI18n()
 type Action=DailyChange['edit']['action']
 const action=ref<Action>(),reason=ref(''),error=ref('')
 const copy=()=>({...props.entry,values:[...props.entry.values]})
 const draft=ref(copy())
 const removed=computed(()=>props.history.at(-1)?.edit.action==='voidResult')
+onBeforeUnmount(()=>emit('editing',props.entry.id,false))
 function begin(next?:Action){
- draft.value=copy();reason.value='';error.value='';action.value=next
+ draft.value=copy();reason.value='';error.value='';action.value=next;emit('editing',props.entry.id,!!next)
 }
 function describe(e:Entry){
  return [e.date,e.time,e.zone,e.context?t(e.context):'',e.values.join(' / ')+' '+units[e.kind],e.note].filter(Boolean).join(' · ')

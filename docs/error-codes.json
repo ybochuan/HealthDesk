@@ -28,7 +28,8 @@
     "import",
     "report",
     "export",
-    "private"
+    "private",
+    "reference"
   ],
   "fallbackCodes": [
     "app.unexpected"
@@ -613,6 +614,96 @@
       "ui": "inline",
       "retryable": false,
       "messageKey": "errPrivateFull"
+    },
+    {
+      "code": "reference.invalidPack",
+      "domain": "reference",
+      "title": "离线医学参考库内容无效",
+      "meaning": "离线医学参考库文件不完整、已损坏，或未通过结构、内容与版本校验。",
+      "userAction": "重新安装应用或重新获取完整的参考库；不要继续使用已损坏的内容。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errReferenceInvalidPack"
+    },
+    {
+      "code": "reference.notFound",
+      "domain": "reference",
+      "title": "未找到参考条目",
+      "meaning": "请求查看的离线医学参考条目不存在，可能链接已过期或参考库已更新。",
+      "userAction": "重新搜索并选择当前参考库中的条目。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReferenceNotFound"
+    },
+    {
+      "code": "reference.updateRevoked",
+      "domain": "reference",
+      "title": "参考库版本已撤回",
+      "meaning": "当前参考库版本已被发布方撤回，不能继续用于查询或更新。",
+      "userAction": "查看更新状态并获取新的有效版本。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateRevoked"
+    },
+    {
+      "code": "reference.updateStale",
+      "domain": "reference",
+      "title": "参考库状态已变化",
+      "meaning": "本次操作依据的参考库版本或更新状态已变化，操作未继续。",
+      "userAction": "重新检查参考库状态后再试。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateStale"
+    },
+    {
+      "code": "reference.updateInvalidPackage",
+      "domain": "reference",
+      "title": "参考库更新包无效",
+      "meaning": "下载的参考库更新包不完整、已损坏或未通过内容校验。",
+      "userAction": "重新检查更新并下载；不要使用未通过校验的更新包。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateInvalidPackage"
+    },
+    {
+      "code": "reference.updateInvalidManifest",
+      "domain": "reference",
+      "title": "参考库更新说明无效",
+      "meaning": "参考库更新的签名说明缺失、已过期、签名不符或版本信息无效。",
+      "userAction": "重新检查更新；如仍失败，继续使用当前参考库。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateInvalidManifest"
+    },
+    {
+      "code": "reference.updateNetwork",
+      "domain": "reference",
+      "title": "参考库更新网络请求失败",
+      "meaning": "检查参考库更新时无法连接或读取更新服务，未更改当前参考库。",
+      "userAction": "确认网络后重试；离线查询不受影响。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateNetwork"
+    },
+    {
+      "code": "reference.updateNotConfigured",
+      "domain": "reference",
+      "title": "参考库更新未配置",
+      "meaning": "此应用包未配置可用的参考库更新渠道。",
+      "userAction": "继续使用内置参考库，无需重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReferenceUpdateNotConfigured"
+    },
+    {
+      "code": "reference.updateConsent",
+      "domain": "reference",
+      "title": "参考库更新未获同意",
+      "meaning": "未获得明确的联网同意，未发起参考库更新请求。",
+      "userAction": "如需检查更新，请先明确同意联网。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReferenceUpdateConsent"
     },
     {
       "code": "app.unexpected",
@@ -1218,16 +1309,148 @@
       "files": [],
       "migrated": true,
       "migratedCount": 2
+    },
+    "invalidReferencePack": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.invalidPack"
+      ],
+      "meaning": "旧字面量 invalidReferencePack：离线医学参考库文件结构或内容校验失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUnavailable": {
+      "disposition": "renamed",
+      "codes": [
+        "internal.unavailable"
+      ],
+      "meaning": "旧字面量 referenceUnavailable：参考库读取时互斥锁中毒或后台任务异常，内部状态不可用。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceInvalidQuery": {
+      "disposition": "renamed",
+      "codes": [
+        "input.invalid"
+      ],
+      "meaning": "旧字面量 referenceInvalidQuery：参考库搜索或详情查询参数不合法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceNotFound": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.notFound"
+      ],
+      "meaning": "旧字面量 referenceNotFound：请求的离线医学参考条目不存在。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateRevoked": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateRevoked"
+      ],
+      "meaning": "旧字面量 referenceUpdateRevoked：当前参考库版本已被发布方撤回。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceUpdateStale": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateStale"
+      ],
+      "meaning": "旧字面量 referenceUpdateStale：操作依据的参考库版本或更新状态已变化。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceUpdateStorage": {
+      "disposition": "renamed",
+      "codes": [
+        "storage.failed"
+      ],
+      "meaning": "旧字面量 referenceUpdateStorage：参考库更新状态文件的本地存储读写失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateInvalidPackage": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateInvalidPackage"
+      ],
+      "meaning": "旧字面量 referenceUpdateInvalidPackage：下载的参考库更新包不完整、损坏或未通过内容校验。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateInvalidManifest": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateInvalidManifest"
+      ],
+      "meaning": "旧字面量 referenceUpdateInvalidManifest：参考库更新的签名说明无效或已过期。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateNetwork": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateNetwork"
+      ],
+      "meaning": "旧字面量 referenceUpdateNetwork：参考库更新网络请求失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateNotConfigured": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateNotConfigured"
+      ],
+      "meaning": "旧字面量 referenceUpdateNotConfigured：此应用包未配置参考库更新渠道。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateConsent": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateConsent"
+      ],
+      "meaning": "旧字面量 referenceUpdateConsent：未获得明确的联网同意，未发起更新请求。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
     }
   },
   "inventory": {
     "scannedAt": "2026-12-21",
     "baseCommit": "b17f73a",
     "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
-    "filesScanned": 30,
-    "legacyLiterals": 53,
+    "filesScanned": 33,
+    "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 325,
+    "nonErrorLiteralOccurrences": 385,
     "nonErrorLiterals": [
       "Biking",
       "HealthDesk",
@@ -1238,16 +1461,22 @@
       "action",
       "add",
       "after",
+      "aliases",
       "authenticate",
       "backup",
       "backups",
       "bed",
+      "bodyEn",
+      "bodyZh",
       "bp",
       "camelCase",
       "card",
+      "categories",
+      "category",
       "child",
       "code",
       "command",
+      "comparable",
       "copy",
       "correct",
       "create",
@@ -1273,19 +1502,31 @@
       "glucose",
       "gone",
       "healthdesk",
+      "id",
+      "identity",
       "inAppOnly",
+      "inclusive",
+      "indicatorCount",
+      "indicatorId",
+      "informational",
+      "interval",
+      "items",
       "json",
       "key",
       "kind",
+      "labelEn",
+      "labelZh",
       "leave",
       "left",
       "legacy",
       "level",
       "light",
       "linktest",
+      "locator",
       "lock",
       "login",
       "logout",
+      "lower",
       "lowercase",
       "main",
       "male",
@@ -1293,10 +1534,14 @@
       "member",
       "mild",
       "moderate",
+      "nameEn",
+      "nameZh",
       "nap",
       "night",
       "no",
       "noCandidates",
+      "noteEn",
+      "noteZh",
       "ok",
       "oldBackup",
       "open",
@@ -1308,20 +1553,25 @@
       "postpone",
       "print",
       "profiles",
+      "publisher",
       "pulse",
       "reaction",
       "records",
       "register",
       "reinstate",
       "report",
+      "requiredContext",
       "restore",
       "review",
       "revise",
       "revoke",
       "right",
       "routineMode",
+      "rules",
       "run",
       "schema",
+      "schemaVersion",
+      "sections",
       "self",
       "selfRole",
       "severe",
@@ -1330,7 +1580,14 @@
       "sleepLink",
       "sleepSelect",
       "sleepUndo",
+      "sourceCount",
+      "sourceId",
+      "sourceIds",
+      "sources",
+      "status",
       "strength",
+      "summaryEn",
+      "summaryZh",
       "swim",
       "switch",
       "symptom",
@@ -1341,10 +1598,19 @@
       "tcxSelect",
       "tcxUndo",
       "temp",
+      "threshold",
       "time",
+      "titleEn",
+      "titleZh",
+      "total",
       "touch",
       "traceId",
+      "unit",
       "unknown",
+      "upper",
+      "url",
+      "value",
+      "version",
       "vigorous",
       "visit",
       "voidResult",
@@ -1354,8 +1620,8 @@
       "windows",
       "yes"
     ],
-    "migratedLegacyLiterals": 53,
-    "migratedLegacyLiteralOccurrences": 465,
-    "legacyLiteralBaseline": 465
+    "migratedLegacyLiterals": 65,
+    "migratedLegacyLiteralOccurrences": 481,
+    "legacyLiteralBaseline": 481
   }
 }

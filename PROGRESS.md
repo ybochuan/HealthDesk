@@ -4,6 +4,12 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-21 · 离线医学参考库集成（第一批准入）
+
+- 在独立 worktree `D:\HealthDesk-worktrees\offline-medical-reference-20261221` 的集成分支 `integrate/offline-medical-reference-20261221`，以 `origin/feat/offline-medical-reference`（`977490a`）为来源整合离线医学参考库。最初基线为 `origin/main` `b17f73a`；`origin/main` 随后前进到 `ad88184`（错误码体系 v1.1、成员健康模块与最新工作区记录），已将最新主线合入并重新对齐，保留主线全部既有改动。冲突按主线语义逐项合并；医学参考库界面、数据、原生命令及文档接入，文档编号 16–18。原工作区全程未动。
+- 初版集成为提交 `1a45318`（37 文件，+4851/−22）并推送，PR 因主线前进暂报冲突后，将 `ad88184` 合入同一分支并重解 `App.vue`、`Desk.vue`、`PROGRESS.md` 三处冲突。按主线错误码体系 v1.1 收口医学参考：注册表新增 `reference` 域 9 个规范码、映射 12 个旧字面量，医学参考命令改返 `healthdesk::CommandResult<Value>`（`command_result_async`），前端改用 `errorMessageKey` 与全局 i18n 展示。`error-codes --check`：68 码、22 域、65 旧字面量（65 已迁移、0 残留、481/481）、167 非错误字面量、33 文件。
+- 复验（合入 `ad88184` 后）：`npm test` 169/169、`npm run build` 通过（23.66s）、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项、`HEALTHDESK_SMOKE_MODE=v2 node p1/smoke.cjs`、隔离 WebView2 交互均通过。初版集成复验（`b17f73a` 基线）：`npm test` 138/138、`cargo test` 90（57 + 33）、Python `build.py --check` 与 unittest 4/4、浏览器与隔离 WebView2 通过；Windows 下 `build.py`/`test_build.py`/`release.py` 的 SQLite 连接改用 `contextlib.closing`，未改断言。
+
 ## 2026-12-22 · 坏备份、私密撤权与药箱边界补验
 
 - **备份失败保护**：Windows 调试版在有药箱、周期和附件的合成账本上验证，备份文件缺失、截断或损坏时都不能新增成员或发布新档案；原成员和完好的备份不受影响。随后仍能从完好备份恢复，账本和 PNG／JPEG 原件逐字节一致。另复跑原生恢复的三个进程中断点，全部通过。没有填盘，恢复目标实际空间不足仍待隔离磁盘验证。

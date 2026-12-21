@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {isLockedError} from './errors.ts'
-import {ref,watch,onMounted,onUnmounted} from 'vue'
+import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {activityTime,elapsedSince,idleExpired} from './inactivity'
@@ -14,10 +14,25 @@ const switching=ref(false)
 import Gate from './Gate.vue'
 import Desk from './Desk.vue'
 import Locked from './Locked.vue'
+import P2Dialog from './P2Dialog.vue'
+const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
+const publicReference=ref(false)
+let publicReferenceOpener:HTMLElement|null=null
+function openPublicReference(event:MouseEvent){
+ publicReferenceOpener=event.currentTarget as HTMLElement|null
+ publicReference.value=true
+}
+function closePublicReference(){
+ publicReference.value=false
+ const opener=publicReferenceOpener
+ publicReferenceOpener=null
+ void nextTick(()=>{if(opener?.isConnected)opener.focus({preventScroll:true})})
+}
 const {locale}=useI18n()
 // TDesign ships readonly locale tables, while ConfigProvider accepts mutable arrays.
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
+watch(session,()=>{publicReference.value=false;publicReferenceOpener=null})
 const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
@@ -152,6 +167,9 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
  <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
- <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked"/>
- <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked"/>
+ <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(920px,94vw)" destroy-on-close @close="closePublicReference">
+  <PublicReference/>
+ </P2Dialog>
 </ConfigProvider></template>

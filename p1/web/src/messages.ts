@@ -316,6 +316,15 @@ const pairs:Record<string,[string,string]>={
  errPrivateDuplicate:['存在重复的附件或关联，请检查后重试。','An attachment or link is duplicated. Review and try again.'],
  errPrivateFileInvalid:['附件格式、大小或内容不符合要求。','The attachment format, size or content is not supported.'],
  errPrivateFull:['私密空间容量已达上限，请清理后重试。','The private space is full. Remove items and try again.'],
+ errReferenceInvalidPack:['离线医学参考库内容无效，请重新安装或重新获取完整资料。','The offline medical reference content is invalid. Reinstall or obtain a complete copy.'],
+ errReferenceNotFound:['未找到对应的参考条目，请重新搜索。','That reference entry was not found. Search again.'],
+ errReferenceUpdateRevoked:['当前参考库版本已被撤回，请查看更新状态。','This reference library version was revoked. Check update status.'],
+ errReferenceUpdateStale:['参考库状态已变化，请重新检查后再试。','The reference library status changed. Check again and retry.'],
+ errReferenceUpdateInvalidPackage:['参考库更新包无效，请重新检查更新。','The reference library update package is invalid. Check for updates again.'],
+ errReferenceUpdateInvalidManifest:['参考库更新说明无效，请重新检查更新。','The reference library update manifest is invalid. Check for updates again.'],
+ errReferenceUpdateNetwork:['参考库更新网络请求失败，请检查网络后重试。','The reference library update could not reach the network. Check your connection and try again.'],
+ errReferenceUpdateNotConfigured:['未配置参考库更新渠道，继续使用内置参考库。','No reference library update channel is configured. Continue using the built-in library.'],
+ errReferenceUpdateConsent:['未同意联网，未检查参考库更新。','Network access was not allowed. Reference updates were not checked.'],
  errAppUnexpected:['操作未完成，请稍后重试。','The action did not complete. Try again.'],
 // error-codes:end
 
