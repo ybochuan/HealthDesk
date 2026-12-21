@@ -19,12 +19,12 @@ fn private_scope_lock_and_member_switch() -> Result<()> {
     assert!(v.unlock_private(t, CARD, Password(PASS)).is_err());
     assert!(v.unlock_private(t, CARD, Recovery(&[0; 32])).is_err());
     assert!(v
-        .unlock_private(t, PrivateModule::MedicineCabinet, Recovery(&recovery))
+        .unlock_private(t, PrivateModule::LinkTest, Recovery(&recovery))
         .is_err());
     let grant = v.unlock_private(t, CARD, Password(PRIVATE_PASS))?;
     assert_eq!(v.read_private(t, CARD, &grant)?.as_str(), marker);
     assert!(v
-        .read_private(t, PrivateModule::MedicineCabinet, &grant)
+        .read_private(t, PrivateModule::LinkTest, &grant)
         .is_err());
     assert!(!serde_json::to_string(&v.export_snapshot(t)?)
         .storage()?
@@ -41,7 +41,7 @@ fn private_scope_lock_and_member_switch() -> Result<()> {
     let stamp = v.export_snapshot(t)?.stamp;
     let permit = v.prepare_export(t, &stamp, &data)?;
     v.active.as_mut().unwrap().private.as_mut().unwrap().issued -= Duration::from_secs(301);
-    assert_eq!(v.commit_export(t, &permit, &data), Err("exportChanged"));
+    assert_eq!(v.commit_export(t, &permit, &data), Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
     assert!(v.read_private(t, CARD, &grant).is_err());
     assert!(v.active.as_ref().unwrap().private.is_none());
     let grant = v.unlock_private(t, CARD, Recovery(&recovery))?;
@@ -182,7 +182,7 @@ fn private_v12_migrates_only_on_success_and_keeps_history() -> Result<()> {
     assert!(before["records"][0]["revisions"][0]["at"].is_null());
     let backup12 = v.backup(t, BK)?;
     assert!(v
-        .private_book(t, PrivateModule::MedicineCabinet, Recovery(&recovery), None)
+        .private_book(t, PrivateModule::LinkTest, Recovery(&recovery), None)
         .is_err());
     assert!(v
         .private_book(
@@ -208,7 +208,7 @@ fn private_v12_migrates_only_on_success_and_keeps_history() -> Result<()> {
     );
     assert!(matches!(
         apply(&mut v, change(&before, "edit", first, "Stale", "collision")),
-        Err("revisionConflict")
+        Err(crate::error_codes::RECORD_REVISION_CONFLICT)
     ));
     let second = apply(&mut v, change(&edited, "create", "", "Revised", ""))?;
     assert_ne!(second["records"][1]["id"], first);
@@ -271,7 +271,7 @@ fn private_originals_links_and_restore() -> Result<()> {
     v.add(&other.token, foreign.clone())?;
     let _other_key = v.create_private(
         &other.token,
-        PrivateModule::MedicineCabinet,
+        PrivateModule::LinkTest,
         PRIVATE_PASS,
         "Other",
     )?;
@@ -324,7 +324,7 @@ fn private_originals_links_and_restore() -> Result<()> {
     let large = include_bytes!("../../../p0/fixtures/ocr-table.png");
     assert!(matches!(
         apply(&mut v, input(&before, "attach", "", name, large)),
-        Err("storage")
+        Err(crate::error_codes::STORAGE_FAILED)
     ));
     set_limit(&mut v, pages + 4096)?;
     assert_eq!(read(&mut v)?, before);
@@ -335,7 +335,7 @@ fn private_originals_links_and_restore() -> Result<()> {
     assert!(apply(&mut v, input(&before, "attach", "", name, &png)).is_err());
     assert!(matches!(
         apply(&mut v, input(&attached, "attach", "", "renamed.png", &png)),
-        Err("privateDuplicate")
+        Err(crate::error_codes::PRIVATE_DUPLICATE)
     ));
     assert_eq!(read(&mut v)?, attached);
     let second = apply(
@@ -361,7 +361,7 @@ fn private_originals_links_and_restore() -> Result<()> {
     assert!(v
         .private_original(
             t,
-            PrivateModule::MedicineCabinet,
+            PrivateModule::LinkTest,
             Recovery(&key),
             stamp,
             owner,

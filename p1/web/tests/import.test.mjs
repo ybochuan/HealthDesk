@@ -22,7 +22,7 @@ test('explicit date order, both Excel epochs and minute precision',()=>{
 test('invalid fields never become guessed data',()=>{
  for(const args of [['2025-02-29'],['2025-03-01',''],['2025-03-01','15:30:02'],['60','0','Excel'],['45658','0.001','Excel']])assert.throws(()=>read(...args),/badDate/)
  assert.throws(()=>read('2025-01-01',undefined,undefined,false,'kPa'),/badUnit/)
- assert.throws(()=>read('2025-01-01',undefined,undefined,false,'mmHg','=1+1'),/input/)
+ assert.throws(()=>read('2025-01-01',undefined,undefined,false,'mmHg','=1+1'),/input\.invalid/)
 })
 
 

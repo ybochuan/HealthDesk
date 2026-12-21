@@ -6,6 +6,7 @@ mod medical_reference_commands;
 mod medical_reference_update;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use healthdesk::{Accounts, Entry, Family, OcrLine, OcrService, Result, Session};
+use healthdesk::error_codes as ec;
 use healthdesk::{ActivityChange, ActivityEvent};
 use healthdesk::{Change, Decision, Follow, FollowEvent, LabRow, Report};
 use healthdesk::{EncounterChange, EncounterEvent};
@@ -25,11 +26,12 @@ async fn import_pdf(
     data: String,
     candidates: Vec<LabRow>,
     ocr_issues: Option<std::collections::BTreeMap<u16, String>>,
-) -> Result<Report> {
+) -> healthdesk::CommandResult<Report>{
+    healthdesk::command_result_async("import_pdf", async move {
     if data.len() > 11_184_812 {
-        return Err("pdfInvalid");
+        return Err(ec::REPORT_PDF_INVALID);
     }
-    let bytes = STANDARD.decode(data).map_err(|_| "pdfInvalid")?;
+    let bytes = STANDARD.decode(data).map_err(|_| ec::REPORT_PDF_INVALID)?;
     vault(&state)?.current()?.import_pdf(
         &token,
         name,
@@ -38,36 +40,56 @@ async fn import_pdf(
         candidates,
         ocr_issues.unwrap_or_default(),
     )
+
+    }).await
 }
 #[tauri::command]
-async fn original_pdf(state: State<'_>, token: String, id: String) -> Result<tauri::ipc::Response> {
+async fn original_pdf(state: State<'_>, token: String, id: String) -> healthdesk::CommandResult<tauri::ipc::Response>{
+    healthdesk::command_result_async("original_pdf", async move {
     Ok(tauri::ipc::Response::new(
         vault(&state)?.current()?.pdf(&token, &id)?,
     ))
+
+    }).await
 }
 #[tauri::command]
-async fn review(state: State<'_>, token: String, id: String, decision: Decision) -> Result<Report> {
+async fn review(state: State<'_>, token: String, id: String, decision: Decision) -> healthdesk::CommandResult<Report>{
+    healthdesk::command_result_async("review", async move {
     vault(&state)?.current()?.review(&token, &id, decision)
+
+    }).await
 }
 #[tauri::command]
-async fn revise(state: State<'_>, token: String, id: String, change: Change) -> Result<Report> {
+async fn revise(state: State<'_>, token: String, id: String, change: Change) -> healthdesk::CommandResult<Report>{
+    healthdesk::command_result_async("revise", async move {
     vault(&state)?.current()?.revise(&token, &id, change)
+
+    }).await
 }
 #[tauri::command]
 async fn edit_daily(
     state: State<'_>,
     token: String,
     edit: healthdesk::Edit,
-) -> Result<Vec<healthdesk::Event>> {
+) -> healthdesk::CommandResult<Vec<healthdesk::Event>>{
+    healthdesk::command_result_async("edit_daily", async move {
     vault(&state)?.current()?.edit_daily(&token, edit)
+
+    }).await
 }
 #[tauri::command]
-async fn body_profile(state: State<'_>, token: String, change: Option<healthdesk::BodyProfile>) -> Result<healthdesk::BodyProfile> {
+async fn body_profile(state: State<'_>, token: String, change: Option<healthdesk::BodyProfile>) -> healthdesk::CommandResult<healthdesk::BodyProfile>{
+    healthdesk::command_result_async("body_profile", async move {
     vault(&state)?.current()?.body_profile(&token, change)
+
+    }).await
 }
 #[tauri::command]
-async fn refresh_session(state: State<'_>, token: String) -> Result<Session> {
+async fn refresh_session(state: State<'_>, token: String) -> healthdesk::CommandResult<Session>{
+    healthdesk::command_result_async("refresh_session", async move {
     vault(&state)?.current()?.refresh(&token)
+
+    }).await
 }
 #[tauri::command]
 async fn ocr_page(
@@ -75,42 +97,51 @@ async fn ocr_page(
     service: tauri::State<'_, Arc<Mutex<OcrService>>>,
     token: String,
     data: String,
-) -> Result<Vec<OcrLine>> {
+) -> healthdesk::CommandResult<Vec<OcrLine>>{
+    healthdesk::command_result_async("ocr_page", async move {
     // Only an unlocked member session may submit a page; late results are dropped after lock/switch.
     vault(&state)?.current()?.touch(&token)?;
     if data.len() > 16_000_000 {
-        return Err("ocrInput");
+        return Err(ec::REPORT_OCR_INPUT_INVALID);
     }
-    let bytes = STANDARD.decode(data).map_err(|_| "ocrInput")?;
+    let bytes = STANDARD.decode(data).map_err(|_| ec::REPORT_OCR_INPUT_INVALID)?;
     let service = service.inner().clone();
     let lines = tauri::async_runtime::spawn_blocking(move || {
-        let mut ocr = service.lock().map_err(|_| "ocrFailed")?;
+        let mut ocr = service.lock().map_err(|_| ec::INTERNAL_UNAVAILABLE)?;
         ocr.recognize(&bytes)
     })
     .await
-    .map_err(|_| "ocrFailed")??;
+    .map_err(|_| ec::INTERNAL_UNAVAILABLE)??;
     vault(&state)?.current()?.touch(&token)?;
     Ok(lines)
+
+    }).await
 }
 #[derive(serde::Serialize)]
 #[serde(rename_all="camelCase")]
 struct SavedFollow{events:Vec<FollowEvent>,reminders_synced:bool}
 #[tauri::command]
-async fn follow_up(state: State<'_>, token: String, edit: Follow) -> Result<SavedFollow> {
+async fn follow_up(state: State<'_>, token: String, edit: Follow) -> healthdesk::CommandResult<SavedFollow>{
+    healthdesk::command_result_async("follow_up", async move {
     let mut accounts=vault(&state)?;
     let member=accounts.current()?;
     let scheduler=desktop_alert::SettingsUpdate::begin();
     let events=member.follow_up(&token,edit)?;
     let reminders_synced=scheduler.is_ok_and(|guard|sync_saved_plan(&mut accounts,&token,&guard));
     Ok(SavedFollow{events,reminders_synced})
+
+    }).await
 }
 #[tauri::command]
-async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> Result<()> {
+async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result_async("import_daily", async move {
     vault(&state)?.current()?.import_daily(&token, rows)
+
+    }).await
 }
 type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 fn vault<'a>(state: &'a State<'_>) -> Result<std::sync::MutexGuard<'a, Accounts>> {
-    state.lock().map_err(|_| "storage")
+    state.lock().map_err(|_| ec::INTERNAL_UNAVAILABLE)
 }
 fn delivered_queries(items:&[desktop_alert::PendingReminder])->Vec<(String,String,chrono::NaiveDate)>{
     items.iter().filter_map(|p|p.local_day.map(|day|(p.key.clone(),p.kind.clone(),day))).collect()
@@ -151,27 +182,42 @@ async fn authenticate(
     username: String,
     pass: String,
     register: bool,
-) -> Result<Family> {
+) -> healthdesk::CommandResult<Family>{
+    healthdesk::command_result_async("authenticate", async move {
+    private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
     // A new login always revokes the old anonymous queue, even if it fails.
     desktop_alert::invalidate();
     accounts.authenticate(&username,&pass,register)
+
+    }).await
 }
 #[tauri::command]
-async fn enter(state: State<'_>, token: String, member: String) -> Result<Session> {
+async fn enter(state: State<'_>, token: String, member: String) -> healthdesk::CommandResult<Session>{
+    healthdesk::command_result_async("enter", async move {
+    private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
     desktop_alert::invalidate();
     let session=accounts.enter(&token,&member)?;
     let _=sync_reminders(&mut accounts,&session.token);
     Ok(session)
+
+    }).await
 }
 #[tauri::command]
-fn leave(state: State<'_>, token: String) -> Result<Family> {
+fn leave(state: State<'_>, token: String) -> healthdesk::CommandResult<Family>{
+    healthdesk::command_result("leave", (|| -> Result<Family> {
+    private_preview::interrupt_all();
     let mut accounts=vault(&state)?;desktop_alert::invalidate();let family=accounts.leave(&token)?;Ok(family)
+
+    })())
 }
 #[tauri::command]
-fn refresh_family(state: State<'_>, token: String) -> Result<Family> {
+fn refresh_family(state: State<'_>, token: String) -> healthdesk::CommandResult<Family>{
+    healthdesk::command_result("refresh_family", (|| -> Result<Family> {
     vault(&state)?.refresh(&token)
+
+    })())
 }
 #[tauri::command]
 async fn add_member(
@@ -181,53 +227,82 @@ async fn add_member(
     role: String,
     source: String,
     pass: String,
-) -> Result<Family> {
+) -> healthdesk::CommandResult<Family>{
+    healthdesk::command_result_async("add_member", async move {
     vault(&state)?.add_member(&token, &name, &role, &source, &pass)
+
+    }).await
 }
 #[tauri::command]
-fn lock(state: State<'_>) -> Result<()> {
+fn lock(state: State<'_>) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("lock", (|| -> Result<()> {
+    private_preview::interrupt_all();
     let mut accounts=vault(&state)?;accounts.lock_current();
     Ok(())
+
+    })())
 }
 #[tauri::command]
-async fn resume_locked(state: State<'_>, pass: String) -> Result<Session> {
+async fn resume_locked(state: State<'_>, pass: String) -> healthdesk::CommandResult<Session>{
+    healthdesk::command_result_async("resume_locked", async move {
     let mut accounts=vault(&state)?;
     let session=accounts.resume_locked(&pass)?;
     // A scheduler error cannot put the authenticated UI back behind an unusable lock screen.
     let _ = sync_reminders(&mut accounts,&session.token);
     Ok(session)
+
+    }).await
 }
 #[tauri::command]
-fn logout(state: State<'_>) -> Result<()> {
+fn logout(state: State<'_>) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("logout", (|| -> Result<()> {
+    private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
     desktop_alert::invalidate();
     accounts.logout();
     Ok(())
+
+    })())
 }
 #[tauri::command]
-fn touch(state: State<'_>, token: String) -> Result<()> {
+fn touch(state: State<'_>, token: String) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("touch", (|| -> Result<()> {
     vault(&state)?.touch(&token)
+
+    })())
 }
 #[tauri::command]
-async fn add(state: State<'_>, token: String, entry: Entry) -> Result<()> {
+async fn add(state: State<'_>, token: String, entry: Entry) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result_async("add", async move {
     vault(&state)?.current()?.add(&token, entry)
+
+    }).await
 }
 #[tauri::command]
-async fn backup(state: State<'_>, token: String, pass: String) -> Result<String> {
+async fn backup(state: State<'_>, token: String, pass: String) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result_async("backup", async move {
     vault(&state)?.current()?.backup(&token, &pass)
+
+    }).await
 }
 #[tauri::command]
-fn backup_folder(state: State<'_>, token: String) -> Result<()> {
+fn backup_folder(state: State<'_>, token: String) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("backup_folder", (|| -> Result<()> {
     let path = vault(&state)?.folder(&token)?;
     std::process::Command::new("explorer.exe")
         .arg(path)
         .spawn()
-        .map_err(|_| "storage")?;
+        .map_err(|_| ec::STORAGE_FAILED)?;
     Ok(())
+
+    })())
 }
 #[tauri::command]
-async fn export_snapshot(state: State<'_>, token: String) -> Result<ExportSnapshot> {
+async fn export_snapshot(state: State<'_>, token: String) -> healthdesk::CommandResult<ExportSnapshot>{
+    healthdesk::command_result_async("export_snapshot", async move {
     vault(&state)?.current()?.export_snapshot(&token)
+
+    }).await
 }
 #[tauri::command]
 async fn prepare_export(
@@ -235,10 +310,13 @@ async fn prepare_export(
     token: String,
     stamp: String,
     data: ExportData,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result_async("prepare_export", async move {
     vault(&state)?
         .current()?
         .prepare_export(&token, &stamp, &data)
+
+    }).await
 }
 #[tauri::command]
 async fn commit_export(
@@ -246,19 +324,25 @@ async fn commit_export(
     token: String,
     permit: String,
     data: ExportData,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result_async("commit_export", async move {
     vault(&state)?
         .current()?
         .commit_export(&token, &permit, &data)
+
+    }).await
 }
 #[tauri::command]
-fn export_folder(state: State<'_>, token: String) -> Result<()> {
+fn export_folder(state: State<'_>, token: String) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("export_folder", (|| -> Result<()> {
     let path = vault(&state)?.current()?.export_folder(&token)?;
     std::process::Command::new("explorer.exe")
         .arg(path)
         .spawn()
-        .map_err(|_| "storage")?;
+        .map_err(|_| ec::STORAGE_FAILED)?;
     Ok(())
+
+    })())
 }
 #[tauri::command]
 async fn change_sleep_sources(
@@ -266,30 +350,42 @@ async fn change_sleep_sources(
     token: String,
     expected: usize,
     request: healthdesk::SleepRequest,
-) -> Result<Vec<SleepEvent>> {
+) -> healthdesk::CommandResult<Vec<SleepEvent>>{
+    healthdesk::command_result_async("change_sleep_sources", async move {
     vault(&state)?.current()?.change_sleep_sources(&token, expected, request)
+
+    }).await
 }
 #[tauri::command]
 async fn save_sleep(
     state: State<'_>,
     token: String,
     change: SleepChange,
-) -> Result<Vec<SleepEvent>> {
+) -> healthdesk::CommandResult<Vec<SleepEvent>>{
+    healthdesk::command_result_async("save_sleep", async move {
     vault(&state)?.current()?.save_sleep(&token, change)
+
+    }).await
 }
 #[tauri::command]
 async fn change_tcx(
     state: State<'_>, token: String, expected: usize, request: healthdesk::TcxRequest,
-) -> Result<Vec<ActivityEvent>> {
+) -> healthdesk::CommandResult<Vec<ActivityEvent>>{
+    healthdesk::command_result_async("change_tcx", async move {
     vault(&state)?.current()?.change_tcx(&token, expected, request)
+
+    }).await
 }
 #[tauri::command]
 async fn save_activity(
     state: State<'_>,
     token: String,
     change: ActivityChange,
-) -> Result<Vec<ActivityEvent>> {
+) -> healthdesk::CommandResult<Vec<ActivityEvent>>{
+    healthdesk::command_result_async("save_activity", async move {
     vault(&state)?.current()?.save_activity(&token, change)
+
+    }).await
 }
 #[derive(serde::Serialize)]
 #[serde(rename_all="camelCase")]
@@ -299,47 +395,95 @@ async fn save_routine(
     state: State<'_>,
     token: String,
     change: RoutineChange,
-) -> Result<SavedRoutine> {
+) -> healthdesk::CommandResult<SavedRoutine>{
+    healthdesk::command_result_async("save_routine", async move {
     let mut accounts = vault(&state)?;
     let member=accounts.current()?;
     let scheduler=desktop_alert::SettingsUpdate::begin();
     let events=member.save_routine(&token, change)?;
     let reminders_synced=scheduler.is_ok_and(|guard|sync_saved_plan(&mut accounts,&token,&guard));
     Ok(SavedRoutine{events,reminders_synced})
+
+    }).await
 }
 #[tauri::command]
 async fn save_episode(
     state: State<'_>,
     token: String,
     change: EpisodeChange,
-) -> Result<Vec<EpisodeEvent>> {
+) -> healthdesk::CommandResult<Vec<EpisodeEvent>>{
+    healthdesk::command_result_async("save_episode", async move {
     vault(&state)?.current()?.save_episode(&token, change)
+
+    }).await
 }
 #[tauri::command]
 async fn save_encounter(
     state: State<'_>,
     token: String,
     change: EncounterChange,
-) -> Result<Vec<EncounterEvent>> {
+) -> healthdesk::CommandResult<Vec<EncounterEvent>>{
+    healthdesk::command_result_async("save_encounter", async move {
     vault(&state)?.current()?.save_encounter(&token, change)
+
+    }).await
+}
+#[tauri::command]
+async fn member_book(
+    state: State<'_>, token: String, kind: healthdesk::Collection,
+) -> healthdesk::CommandResult<healthdesk::RecordBook> {
+    healthdesk::command_result_async("member_book", async move {
+        vault(&state)?.current()?.member_book(&token, kind)
+    }).await
+}
+#[tauri::command]
+async fn save_member_record(
+    state: State<'_>, token: String, change: healthdesk::RecordChange, data: Option<String>,
+) -> healthdesk::CommandResult<healthdesk::RecordBook> {
+    healthdesk::command_result_async("save_member_record", async move {
+        vault(&state)?.current()?.save_member_record(&token, change, data)
+    }).await
+}
+#[tauri::command]
+async fn cabinet_original(
+    state: State<'_>, token: String, owner: String, file: String,
+) -> healthdesk::CommandResult<tauri::ipc::Response> {
+    healthdesk::command_result_async("cabinet_original", async move {
+        vault(&state)?.current()?.cabinet_original(&token, &owner, &file).map(tauri::ipc::Response::new)
+    }).await
+}
+#[tauri::command]
+async fn export_cabinet(
+    state: State<'_>, token: String, scope: healthdesk::RecordSelection,
+) -> healthdesk::CommandResult<String> {
+    healthdesk::command_result_async("export_cabinet", async move {
+        vault(&state)?.current()?.export_cabinet(&token, scope)
+    }).await
 }
 #[tauri::command]
 async fn save_medication(
     state: State<'_>,
     token: String,
     change: MedicationChange,
-) -> Result<Vec<MedicationEvent>> {
+) -> healthdesk::CommandResult<Vec<MedicationEvent>>{
+    healthdesk::command_result_async("save_medication", async move {
     vault(&state)?.current()?.save_medication(&token, change)
+
+    }).await
 }
 #[tauri::command]
-fn read_alerts(state:State<'_>,token:String)->Result<healthdesk::Alerts>{
+fn read_alerts(state:State<'_>,token:String)-> healthdesk::CommandResult<healthdesk::Alerts>{
+    healthdesk::command_result("read_alerts", (|| -> Result<healthdesk::Alerts> {
  vault(&state)?.current()?.read_alerts(&token)
+
+    })())
 }
 #[derive(serde::Serialize)]
 #[serde(rename_all="camelCase")]
 struct SavedAlerts{settings:healthdesk::Alerts,reminders_synced:bool}
 #[tauri::command]
-fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<SavedAlerts>{
+fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)-> healthdesk::CommandResult<SavedAlerts>{
+    healthdesk::command_result("save_alerts", (|| -> Result<SavedAlerts> {
  let mut accounts=vault(&state)?;
  let vault=accounts.current()?;
  let before=vault.read_alerts(&token)?;
@@ -348,31 +492,43 @@ fn save_alerts(state:State<'_>,token:String,value:healthdesk::Alerts)->Result<Sa
  if before.clock!=saved.clock{scheduler.cancel_follow_snoozes();}
  let synced=rebuild_reminders(&mut accounts,&token,&saved,&scheduler).is_ok();
  Ok(SavedAlerts{settings:saved,reminders_synced:synced})
+
+    })())
 }
 #[tauri::command]
-fn arm_alerts(state:State<'_>,token:String,version:u32)->Result<()>{
+fn arm_alerts(state:State<'_>,token:String,version:u32)-> healthdesk::CommandResult<()>{
+    healthdesk::command_result("arm_alerts", (|| -> Result<()> {
  let mut accounts=vault(&state)?;
  let settings=accounts.current()?.read_alerts(&token)?;
- if settings.version!=version{return Err("revisionConflict");}
+ if settings.version!=version{return Err(ec::RECORD_REVISION_CONFLICT);}
  sync_reminders(&mut accounts,&token)
+
+    })())
 }
 fn dose_pending()->Vec<(String,chrono::NaiveDate)>{
  desktop_alert::pending().into_iter().filter(|p|p.kind=="medication").filter_map(|p|p.local_day.map(|day|(p.key,day))).collect()
 }
 #[tauri::command]
-fn dose_labels(state:State<'_>,token:String)->Result<std::collections::HashMap<String,String>>{
+fn dose_labels(state:State<'_>,token:String)-> healthdesk::CommandResult<std::collections::HashMap<String,String>>{
+    healthdesk::command_result("dose_labels", (|| -> Result<std::collections::HashMap<String,String>> {
  vault(&state)?.current()?.dose_labels_on(&token,&dose_pending())
+
+    })())
 }
 #[tauri::command]
-fn pending_alerts(state:State<'_>,token:String)->Result<Vec<desktop_alert::PendingReminder>>{
+fn pending_alerts(state:State<'_>,token:String)-> healthdesk::CommandResult<Vec<desktop_alert::PendingReminder>>{
+    healthdesk::command_result("pending_alerts", (|| -> Result<Vec<desktop_alert::PendingReminder>> {
  let mut accounts=vault(&state)?;
  accounts.current()?.read_alerts(&token)?;
  Ok(desktop_alert::pending())
+
+    })())
 }
 #[tauri::command]
 fn locked_alert_status()->bool{desktop_alert::locked_has_reminders()}
 #[tauri::command]
-fn reminder_agenda(state:State<'_>,token:String)->Result<Vec<AgendaItem>>{
+fn reminder_agenda(state:State<'_>,token:String)-> healthdesk::CommandResult<Vec<AgendaItem>>{
+    healthdesk::command_result("reminder_agenda", (|| -> Result<Vec<AgendaItem>> {
  let mut accounts=vault(&state)?;
  let member=accounts.current()?;
  let settings=member.read_alerts(&token)?;
@@ -384,6 +540,8 @@ fn reminder_agenda(state:State<'_>,token:String)->Result<Vec<AgendaItem>>{
   let source=desktop_alert::resolve_agenda_source(&item,&sources,&delivered)?;
   Some(AgendaItem{item,source})
  }).collect())
+
+    })())
 }
 #[derive(serde::Serialize)]
 struct AgendaItem{
@@ -392,63 +550,87 @@ struct AgendaItem{
  source:String
 }
 #[tauri::command]
-fn reminder_target(state:State<'_>,token:String,key:String)->Result<String>{
+fn reminder_target(state:State<'_>,token:String,key:String)-> healthdesk::CommandResult<String>{
+    healthdesk::command_result("reminder_target", (|| -> Result<String> {
  let mut accounts=vault(&state)?;
- let item=desktop_alert::pending().into_iter().chain(desktop_alert::scheduled()?).find(|p|p.key==key).ok_or("revisionConflict")?;
+ let item=desktop_alert::pending().into_iter().chain(desktop_alert::scheduled()?).find(|p|p.key==key).ok_or(ec::RECORD_STATE_CONFLICT)?;
  accounts.current()?.reminder_target_on(&token,&key,item.at,&item.kind,item.local_day)
+
+    })())
 }
 #[tauri::command]
-fn acknowledge_batch(state:State<'_>,token:String,keys:Vec<String>)->Result<()>{
+fn acknowledge_batch(state:State<'_>,token:String,keys:Vec<String>)-> healthdesk::CommandResult<()>{
+    healthdesk::command_result("acknowledge_batch", (|| -> Result<()> {
  let mut accounts=vault(&state)?;
  accounts.current()?.read_alerts(&token)?;
  desktop_alert::acknowledge_batch(&keys)
+
+    })())
 }
 #[tauri::command]
-fn snooze_alert(state:State<'_>,token:String,key:String,minutes:u32)->Result<i64>{
+fn snooze_alert(state:State<'_>,token:String,key:String,minutes:u32)-> healthdesk::CommandResult<i64>{
+    healthdesk::command_result("snooze_alert", (|| -> Result<i64> {
  let mut accounts=vault(&state)?;
  accounts.current()?.read_alerts(&token)?;
  desktop_alert::snooze(&key,minutes)
+
+    })())
 }
 #[tauri::command]
-fn acknowledge_alert(state:State<'_>,token:String,key:String)->Result<()>{
+fn acknowledge_alert(state:State<'_>,token:String,key:String)-> healthdesk::CommandResult<()>{
+    healthdesk::command_result("acknowledge_alert", (|| -> Result<()> {
  let mut accounts=vault(&state)?;
  accounts.current()?.read_alerts(&token)?;
  desktop_alert::acknowledge(&key);
  Ok(())
+
+    })())
 }
 #[tauri::command]
 fn alert_language(english:bool){desktop_alert::set_language(english);}
 #[tauri::command]
-fn preview_alert()->Result<()>{desktop_alert::preview()}
+fn preview_alert()-> healthdesk::CommandResult<()>{
+    healthdesk::command_result("preview_alert", (|| -> Result<()> {desktop_alert::preview()
+    })())
+}
 #[tauri::command]
-async fn sync_alerts(state:State<'_>,token:String,only_pending:Option<bool>)->Result<()>{
+async fn sync_alerts(state:State<'_>,token:String,only_pending:Option<bool>)-> healthdesk::CommandResult<()>{
+    healthdesk::command_result_async("sync_alerts", async move {
     let mut accounts=vault(&state)?;
     // Under the same account lock as manual sync: a delayed automatic
     // request cannot rebuild (or pause) a queue another action recovered.
     if only_pending==Some(true)&&!desktop_alert::needs_rebuild()?{return Ok(())}
     sync_reminders(&mut accounts,&token)
+
+    }).await
 }
 #[tauri::command]
-async fn retime_alerts(state:State<'_>,token:String)->Result<()>{
+async fn retime_alerts(state:State<'_>,token:String)-> healthdesk::CommandResult<()>{
+    healthdesk::command_result_async("retime_alerts", async move {
     let mut accounts=vault(&state)?;
     let settings=match accounts.current().and_then(|member|member.read_alerts(&token)){
         Ok(settings)=>settings,
         Err(error)=>{
             // Expiry can transition the account to a same-profile lock during this call.
             // Do not let a stale renderer token pause a different unlocked profile.
-            if accounts.is_locked_profile()||error!="locked"{desktop_alert::pause_for_clock_change();}
+            if accounts.is_locked_profile()||error!=healthdesk::error_codes::SESSION_LOCKED{desktop_alert::pause_for_clock_change();}
             return Err(error);
         }
     };
     let scheduler=desktop_alert::SettingsUpdate::begin()?;
     desktop_alert::pause_for_clock_change();
     rebuild_reminders(&mut accounts,&token,&settings,&scheduler)
+
+    }).await
 }
 #[tauri::command]
-fn suspend_alerts(state:State<'_>)->Result<()>{
+fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
+    healthdesk::command_result("suspend_alerts", (|| -> Result<()> {
     let accounts=vault(&state)?;
     if accounts.is_locked_profile(){desktop_alert::pause_for_clock_change();}
     Ok(())
+
+    })())
 }
 fn main() {
     tauri::Builder::default()
@@ -456,7 +638,7 @@ fn main() {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
-            let window=app.get_webview_window("main").ok_or("window")?;
+            let window=app.get_webview_window("main").ok_or(ec::APP_WINDOW_UNAVAILABLE)?;
             #[cfg(windows)]
             {
                 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
@@ -489,7 +671,7 @@ fn main() {
             let quit=tauri::menu::MenuItem::with_id(app,"tray-quit","退出 HealthDesk",true,None::<&str>)?;
             let menu=tauri::menu::Menu::with_items(app,&[&show,&quit])?;
             tauri::tray::TrayIconBuilder::with_id("healthdesk")
-                .icon(app.default_window_icon().cloned().ok_or("icon")?)
+                .icon(app.default_window_icon().cloned().ok_or(ec::APP_ICON_MISSING)?)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app,event| match event.id().as_ref(){
@@ -512,7 +694,7 @@ fn main() {
             let root = if let Some(id) = test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else {
-                app.get_webview_window("main").ok_or("window")?.show()?;
+                app.get_webview_window("main").ok_or(ec::APP_WINDOW_UNAVAILABLE)?.show()?;
                 app.path().app_local_data_dir()?
             };
             app.manage(Mutex::new(
@@ -563,6 +745,10 @@ fn main() {
             save_routine,
             save_episode,
             save_encounter,
+            member_book,
+            save_member_record,
+            cabinet_original,
+            export_cabinet,
             save_medication,
             refresh_session,
             body_profile,

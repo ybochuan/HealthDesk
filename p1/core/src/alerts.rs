@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use std::collections::{HashMap,HashSet};
 use chrono::{Local,TimeZone};
 pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE alert_settings(id INTEGER PRIMARY KEY CHECK(id=1),payload TEXT NOT NULL); PRAGMA user_version=11; COMMIT;";
@@ -31,12 +32,12 @@ impl Alerts{
  let time=|s:&str|chrono::NaiveTime::parse_from_str(s,"%H:%M").is_ok_and(|t|t.format("%H:%M").to_string()==s);
  let date=|s:&str|NaiveDate::parse_from_str(s,"%Y-%m-%d").is_ok_and(|d|d.to_string()==s);
  let mut ids=HashSet::new();
- if !time(&self.clock)||self.rules.len()>100||self.marks.len()>10000{return Err("input");}
+ if !time(&self.clock)||self.rules.len()>100||self.marks.len()>10000{return Err(ec::INPUT_INVALID);}
  for r in &self.rules{
- if !is_id(&r.id)||!ids.insert(&r.id)||!time(&r.time)||!date(&r.start)||(!r.end.is_empty()&&(!date(&r.end)||r.end<r.start))||r.name.trim().is_empty()||r.name.chars().count()>100||r.name.chars().any(char::is_control){return Err("input");}
+ if !is_id(&r.id)||!ids.insert(&r.id)||!time(&r.time)||!date(&r.start)||(!r.end.is_empty()&&(!date(&r.end)||r.end<r.start))||r.name.trim().is_empty()||r.name.chars().count()>100||r.name.chars().any(char::is_control){return Err(ec::INPUT_INVALID);}
  }
  for (key,m) in &self.marks{
- if key.is_empty()||key.len()>180||!key.bytes().all(|b|b.is_ascii_alphanumeric()||b":-".contains(&b))||m.at<=0||m.at>8640000000000000||m.until!=0&&(!(m.at+60000..=m.at+3600000).contains(&m.until)){return Err("input");}
+ if key.is_empty()||key.len()>180||!key.bytes().all(|b|b.is_ascii_alphanumeric()||b":-".contains(&b))||m.at<=0||m.at>8640000000000000||m.until!=0&&(!(m.at+60000..=m.at+3600000).contains(&m.until)){return Err(ec::INPUT_INVALID);}
  }
  Ok(())
  }
@@ -157,7 +158,7 @@ pub fn load(db:&Connection,copy:Option<&Connection>)->Result<Alerts>{
  use rusqlite::OptionalExtension;
  let version=db.query_row("PRAGMA user_version",[],|r|r.get::<_,i64>(0)).storage()?;
  let raw=if version>=11{db.query_row("SELECT payload FROM alert_settings WHERE id=1",[],|r|r.get::<_,String>(0)).optional().storage()?}else{None};
- let a:Alerts=match raw{Some(value)=>serde_json::from_str(&value).map_err(|_|"invalid")?,None=>Alerts{clock:"09:00".into(),..Alerts::default()}};
+ let a:Alerts=match raw{Some(value)=>serde_json::from_str(&value).map_err(|_|ec::INPUT_INVALID)?,None=>Alerts{clock:"09:00".into(),..Alerts::default()}};
  a.validate()?;
  if let Some(target)=copy{write(target,&a)?;}
  Ok(a)
@@ -171,20 +172,20 @@ pub fn disable_after_restore(db:&Connection)->Result<()> {
 impl Vault{
  // Background timer maintenance must never extend the inactivity deadline.
  pub fn read_alerts(&self,token:&str)->Result<Alerts>{
- let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or("locked")?;
+ let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or(crate::error_codes::SESSION_LOCKED)?;
  load(&active.db,None)
  }
  pub fn save_alerts(&mut self,token:&str,mut value:Alerts)->Result<Alerts>{
  value.validate()?;
  let tx=self.db(token)?.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).storage()?;
- if load(&tx,None)?.version!=value.version{return Err("revisionConflict");}
- value.version=value.version.checked_add(1).ok_or("input")?;
+ if load(&tx,None)?.version!=value.version{return Err(ec::RECORD_REVISION_CONFLICT);}
+ value.version=value.version.checked_add(1).ok_or(ec::INPUT_INVALID)?;
  write(&tx,&value)?;
  tx.commit().storage()?;
  Ok(value)
  }
  pub fn reminder_occurrences(&self,token:&str)->Result<Vec<ReminderOccurrence>>{
-  let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or("locked")?;
+  let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or(crate::error_codes::SESSION_LOCKED)?;
   let settings=load(&active.db,None)?;
   let mut items=follow_occurrences(&active.db,&active.profile,&settings)?;
   let today=Local::now().date_naive();
@@ -199,7 +200,7 @@ impl Vault{
  // Batch resolve once per schedule change, never once per row or per timer tick.
  pub fn reminder_sources(&self,token:&str)->Result<HashMap<String,(i64,String)>>{
   let settings=self.read_alerts(token)?;
-  let active=self.active.as_ref().ok_or("locked")?;
+  let active=self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
   let today=Local::now().date_naive();
   let mut sources=follow_targets(&active.db,&active.profile,&settings)?;
   sources.extend(dose_targets(&active.profile,&settings,today));
@@ -213,7 +214,7 @@ impl Vault{
  // A DST gap can suppress a future deadline, never erase an already received item.
  pub fn delivered_reminder_sources(&self,token:&str,queries:&[(String,String,NaiveDate)])->Result<HashMap<String,String>>{
   let settings=self.read_alerts(token)?;
-  let active=self.active.as_ref().ok_or("locked")?;
+  let active=self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
   let profile=&active.profile;
   let mut sources=HashMap::new();
   if !settings.enabled||queries.is_empty(){return Ok(sources)}
@@ -248,11 +249,11 @@ impl Vault{
  pub fn reminder_target_on(&self,token:&str,key:&str,at:i64,kind:&str,delivered_day:Option<NaiveDate>)->Result<String>{
   if let Some(day)=delivered_day{
    return self.delivered_reminder_sources(token,&[(key.into(),kind.into(),day)])?
-    .remove(key).ok_or("revisionConflict");
+    .remove(key).ok_or(ec::RECORD_STATE_CONFLICT);
   }
   let settings=self.read_alerts(token)?;
-  let active=self.active.as_ref().ok_or("locked")?;
-  let date=Local.timestamp_millis_opt(at).single().map(|d|d.date_naive()).ok_or("input")?;
+  let active=self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
+  let date=Local.timestamp_millis_opt(at).single().map(|d|d.date_naive()).ok_or(ec::INPUT_INVALID)?;
   let matches=|item:&ReminderOccurrence|item.key==key&&item.at==at&&item.kind==kind;
   match kind{
    "follow"=>follow_targets(&active.db,&active.profile,&settings)?.into_iter().find(|(item,_)|matches(item)).map(|(_,plan)|plan),
@@ -264,7 +265,7 @@ impl Vault{
    "bed"|"wake"=>routine_targets(&active.profile,&settings,date,&routine::list(&active.db,None)?,1)
     .into_iter().find(|(item,_)|matches(item)).map(|(_,wake)|wake.to_string()),
    _=>None
-  }.ok_or("revisionConflict")
+  }.ok_or(ec::RECORD_STATE_CONFLICT)
  }
  #[cfg(test)]
  pub fn dose_labels(&self,token:&str,pending:&[(String,i64)])->Result<HashMap<String,String>>{
@@ -273,7 +274,7 @@ impl Vault{
  }
  pub fn dose_labels_on(&self,token:&str,pending:&[(String,NaiveDate)])->Result<HashMap<String,String>>{
   let settings=self.read_alerts(token)?;
-  let profile=&self.active.as_ref().ok_or("locked")?.profile;
+  let profile=&self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?.profile;
   let mut labels=HashMap::new();
   if settings.enabled&&settings.medication{
    for (key,date) in pending{
@@ -478,7 +479,7 @@ mod tests{
  a.rules.push(DoseRule{id:id()?,name:"Synthetic".into(),time:"08:00".into(),start:"2026-12-19".into(),end:"".into(),enabled:true});
  a.marks.insert("test".into(),Mark{at:1000,until:601000});
  let saved=v.save_alerts(&s.token,a.clone())?;
- assert_eq!(v.save_alerts(&s.token,a).unwrap_err(),"revisionConflict");
+ assert_eq!(v.save_alerts(&s.token,a).unwrap_err(),ec::RECORD_REVISION_CONFLICT);
  let file=v.backup(&s.token,"synthetic-backup-pass")?;
  v.lock();
  assert!(v.read_alerts(&s.token).is_err());

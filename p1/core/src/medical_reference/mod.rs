@@ -3,10 +3,11 @@
 use rusqlite::{params, Connection, OptionalExtension, MAIN_DB};
 use serde_json::{json, Value as V};
 use std::{collections::BTreeSet, fs::File, io::Read, path::Path};
+use healthdesk::error_codes as ec;
 
 type Res<T> = Result<T, &'static str>;
-const INVALID: &str = "invalidReferencePack";
-const UNAVAILABLE: &str = "referenceUnavailable";
+const INVALID: &str = ec::REFERENCE_INVALID_PACK;
+const UNAVAILABLE: &str = ec::INTERNAL_UNAVAILABLE;
 const MAX_FILE: usize = 16 * 1024 * 1024;
 const APP_ID: u32 = 0x48444d52;
 const SCHEMA: &str = include_str!("../../medical-reference/schema.sql");
@@ -318,7 +319,7 @@ impl Catalog {
             || offset > 4096
             || !(1..=100).contains(&limit)
         {
-            return Err("referenceInvalidQuery");
+            return Err(ec::INPUT_INVALID);
         }
         let q = q.trim().to_ascii_lowercase();
         let exact = format!("\x1f{}\x1f", q);
@@ -349,7 +350,7 @@ impl Catalog {
     }
     pub fn detail(&self, id: &str) -> Res<V> {
         if !key(id) {
-            return Err("referenceInvalidQuery");
+            return Err(ec::INPUT_INVALID);
         }
         let raw = self
             .db
@@ -358,7 +359,7 @@ impl Catalog {
             })
             .optional()
             .map_err(|_| INVALID)?
-            .ok_or("referenceNotFound")?;
+            .ok_or(ec::REFERENCE_NOT_FOUND)?;
         let mut v = parse(&raw)?;
         let mut sources = vec![];
         let mut s = self

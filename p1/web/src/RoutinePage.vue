@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import NextReminder from './NextReminder.vue'
 import {computed,ref,watch,nextTick,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -39,7 +40,7 @@ async function retryReminders(){
  if(retrying.value)return
  retrying.value=true
  try{await invoke('sync_alerts',{token:props.token});reminderSyncFailed.value=false;window.dispatchEvent(new Event('hd-agenda-refresh'))}
- catch(e){if(e==='locked')emit('lock')}
+ catch(e){if(isLockedError(e))emit('lock')}
  finally{retrying.value=false}
 }
 let live=true
@@ -72,10 +73,10 @@ async function save(date:string,rule:Rule){
   if(editing.value){emit('effective',date);close()}
  }catch(e){
   if(!live)return
-  if(e==='locked')emit('lock')
+  if(isLockedError(e))emit('lock')
   else{
-   if(e==='revisionConflict')await props.refresh()
-   error.value=typeof e==='string'?e:'storage'
+   if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict'))await props.refresh()
+   error.value=errorMessageKey(e)
   }
  }finally{busy.value=false}
 }

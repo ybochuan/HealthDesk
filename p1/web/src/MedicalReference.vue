@@ -8,20 +8,23 @@ import {compareReading,compareReportReading,type CompareResult} from './medical-
 import {canLinkReading,formatBound,referenceField,sourceUrl,type ReferenceReading,type ReferenceSummary,type ReferenceInfo,type ReferenceDetail,type ReferenceResults} from './medical-reference-view'
 import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
 import {referenceUpdate} from './medical-reference-update'
+import {errorMessageKey} from './errors.ts'
 
 const props=defineProps<{reading?:ReferenceReading|null;canOpenOriginal?:boolean}>()
 const emit=defineEmits<{'open-original':[]}>()
 const {t,locale}=useI18n({useScope:'local',inheritLocale:true,messages:{zh:{...referenceMessages.zh,...extraCopy.zh},en:{...referenceMessages.en,...extraCopy.en}}})
+const {t:globalT}=useI18n({useScope:'global',inheritLocale:true})
 const lang=(zh:string,en:string)=>locale.value.startsWith('en')?(en||zh):(zh||en)
 const term=(v:string)=>termLabel(v,locale.value)
 const cat=(v:string)=>categoryLabel(v,locale.value)
 const initial=ref<HTMLInputElement>(), info=ref<ReferenceInfo|null>(null),query=ref(''),category=ref(''),offset=ref(0)
 const surface=ref<HTMLElement>(),layout=ref<HTMLElement>(),heading=ref<HTMLElement>(),ruleSelect=ref<HTMLSelectElement>(),browse=ref<HTMLButtonElement>()
 const results=ref<ReferenceResults>({items:[],total:0}),detail=ref<ReferenceDetail|null>(null)
-const busy=ref(false),loadingDetail=ref(false),searchError=ref(false),detailError=ref(false),infoError=ref(false)
+const busy=ref(false),loadingDetail=ref(false),searchError=ref(''),detailError=ref(''),infoError=ref('')
 const lookup=ref(!props.reading),favorites=ref<ReferenceSummary[]>([])
 const {availability:catalogState,version:catalogVersion}=referenceUpdate
 const paused=computed(()=>catalogState.value!=='ready')
+const catalogRevoked=computed(()=>referenceUpdate.status.value?.revoked===true)
 const pageSize=20, pages=computed(()=>Math.max(1,Math.ceil(results.value.total/pageSize))),page=computed(()=>1+Math.floor(offset.value/pageSize))
 const goalOrigin=ref(''),goalRange=ref(''),goalUnit=ref(''),goalResult=ref<CompareResult|null>(null)
 function resetGoal(){goalOrigin.value='';goalRange.value='';goalUnit.value='';goalResult.value=null}
@@ -37,32 +40,32 @@ let alive=true,sq=0,dq=0,iq=0,lastPicked='',debounce=0,failedOffset=0
 let resultOrigin:HTMLElement|undefined
 function delaySearch(e:Event){
   if((e as InputEvent).isComposing)return
-  clearTimeout(debounce);++sq;discardDetail();results.value={items:[],total:0};searchError.value=false;busy.value=true
+  clearTimeout(debounce);++sq;discardDetail();results.value={items:[],total:0};searchError.value='';busy.value=true
   debounce=window.setTimeout(()=>void search(),160)
 }
 function resetComparison(){linked.value=false;ruleId.value='';facts.value={};compared.value=null}
-function discardDetail(){++dq;detail.value=null;loadingDetail.value=false;detailError.value=false;lastPicked='';resultOrigin=undefined;resetComparison()}
-function clearCatalog(){clearTimeout(debounce);++sq;++iq;discardDetail();results.value={items:[],total:0};info.value=null;favorites.value=[];offset.value=0;busy.value=false;searchError.value=false;infoError.value=false}
+function discardDetail(){++dq;detail.value=null;loadingDetail.value=false;detailError.value='';lastPicked='';resultOrigin=undefined;resetComparison()}
+function clearCatalog(){clearTimeout(debounce);++sq;++iq;discardDetail();results.value={items:[],total:0};info.value=null;favorites.value=[];offset.value=0;busy.value=false;searchError.value='';infoError.value=''}
 async function loadInfo(keepFocus=false){
   if(paused.value)return
   const token=++iq
-  infoError.value=false
+  infoError.value=''
   if(keepFocus)void nextTick(()=>{(initial.value??browse.value)?.focus()})
   try{const value=await invoke<ReferenceInfo>('medical_reference_info');if(alive&&iq===token)info.value=value}
-  catch{if(alive&&iq===token){infoError.value=true;info.value=null}}
+  catch(e){if(alive&&iq===token){infoError.value=errorMessageKey(e);info.value=null}}
 }
 async function search(at=0,paging=false){
   clearTimeout(debounce)
   if(!lookup.value||paused.value)return
   const token=++sq
   const target=Math.max(0,at)
-  busy.value=true;searchError.value=false;discardDetail()
+  busy.value=true;searchError.value='';discardDetail()
   if(!paging)results.value={items:[],total:0}
   try{
     // Send only a user-entered query and public category. Never serialize a reading or profile.
     const value=await invoke<ReferenceResults>('medical_reference_search',{query:query.value.trim(),category:category.value||null,limit:pageSize,offset:target})
     if(alive&&sq===token){results.value=value;offset.value=target}
-  }catch{if(alive&&sq===token){searchError.value=true;failedOffset=target}}
+  }catch(e){if(alive&&sq===token){searchError.value=errorMessageKey(e);failedOffset=target}}
   finally{if(alive&&sq===token)busy.value=false}
 }
 const focusSearch=()=>initial.value?.focus()
@@ -77,7 +80,7 @@ async function choose(id:string,trigger?:HTMLElement){
   const token=++dq
   if(trigger)resultOrigin=trigger
   const from=document.activeElement as HTMLElement
-  lastPicked=id;resetComparison();detail.value=null;loadingDetail.value=true;detailError.value=false
+  lastPicked=id;resetComparison();detail.value=null;loadingDetail.value=true;detailError.value=''
   try{
     const v=await invoke<ReferenceDetail>('medical_reference_detail',{id})
     if(!alive||dq!==token||v.id!==id)return
@@ -86,7 +89,7 @@ async function choose(id:string,trigger?:HTMLElement){
     const compact=layout.value&&getComputedStyle(layout.value).getPropertyValue('--medref-stacked').trim()==='1'
     if(dq===token&&(compact||!from.isConnected))recoverFocus(from,heading.value,true)
   }
-  catch{if(alive&&dq===token){detailError.value=true;await nextTick();recoverFocus(from,resultOrigin?.isConnected?resultOrigin:initial.value)}}
+  catch(e){if(alive&&dq===token){detailError.value=errorMessageKey(e);await nextTick();recoverFocus(from,resultOrigin?.isConnected?resultOrigin:initial.value)}}
   finally{if(alive&&dq===token)loadingDetail.value=false}
 }
 function backToResults(){
@@ -164,9 +167,9 @@ defineExpose({focusSearch})
     <p v-if="goalResult" role="status"><strong>{{goalResult.state==='unavailable'&&goalResult.reason==='differentUnit'?t('goalDifferentUnit'):outcome(goalResult)}}</strong></p>
    </details>
   </article>
-  <p v-if="paused" role="status">{{t(catalogState==='revoked'?'revoked':'catalogUncertain')}}</p>
+  <p v-if="paused" role="status">{{t(catalogRevoked?'revoked':'catalogUncertain')}}</p>
   <template v-else>
-   <p v-if="infoError" role="status">{{t('failed')}} <button class="link" @click="loadInfo(true)">{{t('retry')}}</button></p>
+    <p v-if="infoError" role="status">{{globalT(infoError)}} <button class="link" @click="loadInfo(true)">{{t('retry')}}</button></p>
    <button v-if="reading&&!lookup" ref="browse" type="button" class="outline" data-dialog-initial-focus @click="beginLookup"><BookOpen aria-hidden="true"/>{{t('searchFor')}}</button>
    <template v-if="lookup">
     <form class="filters" @submit.prevent="search(0)">
@@ -178,7 +181,7 @@ defineExpose({focusSearch})
     <div v-if="favorites.length" class="saved"><span>{{t('favOnly')}}</span><button v-for="f in favorites" :key="f.id" type="button" class="outline" @click="choose(f.id,$event.currentTarget as HTMLElement)">{{lang(f.nameZh,f.nameEn)}}</button></div>
     <div ref="layout" class="layout">
      <section class="catalog" :aria-label="t('results',{n:results.total})">
-      <div class="count" role="status">{{busy?t('busy'):searchError?t('failed'):t('results',{n:results.total})}}</div>
+      <div class="count" role="status">{{busy?t('busy'):searchError?globalT(searchError):t('results',{n:results.total})}}</div>
       <button v-if="searchError" type="button" class="link" @click="retrySearch">{{t('retry')}}</button>
       <p v-if="!busy&&!searchError&&!results.total" class="muted">{{t('none')}}</p>
       <ul class="rows" :aria-busy="busy">
@@ -190,7 +193,7 @@ defineExpose({focusSearch})
      </section>
      <section class="card-detail" :aria-label="t('about')" :aria-busy="loadingDetail">
       <p v-if="loadingDetail" role="status">{{t('busy')}}</p>
-      <p v-else-if="detailError" role="status">{{t('failed')}} <button class="link" type="button" @click="retryDetail">{{t('retry')}}</button></p>
+      <p v-else-if="detailError" role="status">{{globalT(detailError)}} <button class="link" type="button" @click="retryDetail">{{t('retry')}}</button></p>
       <div v-else-if="!detail" class="empty"><BookOpen aria-hidden="true"/><p>{{t('choose')}}</p></div>
       <template v-else>
        <div class="title"><small>{{cat(detail.category)}}</small><button type="button" class="outline save" :aria-label="t(isSaved?'unfavorite':'favorite')" :aria-pressed="isSaved" :title="t(isSaved?'unfavorite':'favorite')" @click="favorite"><Bookmark aria-hidden="true"/></button></div>

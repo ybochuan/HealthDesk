@@ -6,6 +6,7 @@ import {FolderOpen,RefreshCw,LockKeyhole,ArrowRight,UserPlus,LogOut,ChevronRight
 import TInput from 'tdesign-vue-next/es/input'
 import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
+import {isLockedError,presentError} from './errors.ts'
 import type {Session,Family,Member} from './model'
 const props=defineProps<{family:Family|null}>()
 const emit=defineEmits<{'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
@@ -26,15 +27,15 @@ async function run(action:()=>Promise<void>){
  busy.value=true;error.value=''
  try{await action()}catch(e){
   if(!alive)return
-  if(e==='locked')emit('lock')
-  else error.value=typeof e==='string'?e:'desktop'
+  if(isLockedError(e))emit('lock')
+  else error.value=presentError(e).messageKey
  }finally{busy.value=false}
 }
 async function submit(){
  const f=props.family
  if(!f){
-  if(!username.value.trim()){error.value='badName';return}
-  if(Array.from(password.value.trim()).length<10){error.value='shortPass';return}
+  if(!username.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
+  if(Array.from(password.value.trim()).length<10){error.value=presentError('auth.passwordInvalid').messageKey;return}
   if(mode.value==='register'&&password.value!==again.value){error.value='passDiff';return}
   await run(async()=>{
    const data=await invoke<Family>('authenticate',{username:username.value.trim(),pass:password.value,register:mode.value==='register'})
@@ -42,7 +43,7 @@ async function submit(){
   })
  }else if(mode.value==='addMember'||mode.value==='manageCopies'){
   const copy=mode.value==='manageCopies'
-  if(!name.value.trim()){error.value='badName';return}
+  if(!name.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
   await run(async()=>{
    const updated=await invoke<Family>('add_member',{token:f.token,name:name.value.trim(),role:copy?kind.value:role.value,source:copy?source.value:'',pass:copy?password.value:''})
    if(alive){clear();mode.value='family';emit('authenticated',updated)}

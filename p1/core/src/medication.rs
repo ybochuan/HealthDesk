@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use std::collections::{HashMap, HashSet};
 pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE medication_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=10; COMMIT;";
 
@@ -29,12 +30,12 @@ impl Medication {
             zone: self.zone.clone(),
             offset: self.offset,
         };
-        let instant = chrono::DateTime::parse_from_rfc3339(&self.utc).map_err(|_| "input")?;
+        let instant = chrono::DateTime::parse_from_rfc3339(&self.utc).map_err(|_| ec::INPUT_INVALID)?;
         if !self.utc.ends_with('Z')
             || instant.timestamp_subsec_nanos() != 0
             || instant.timestamp() != local.minute()? * 60
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if self.name.trim().is_empty()
             || [&self.name, &self.dose, &self.frequency]
@@ -46,10 +47,10 @@ impl Medication {
             || self.links.len() > 500
             || self.links.iter().collect::<HashSet<_>>().len() != self.links.len()
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         for k in &self.links {
-            let (kind, id) = k.split_once(':').ok_or("input")?;
+            let (kind, id) = k.split_once(':').ok_or(ec::INPUT_INVALID)?;
             let valid = match kind {
                 "episode" | "symptom" => is_id(id),
                 "medication" => self.kind == "reaction" && is_id(id),
@@ -59,7 +60,7 @@ impl Medication {
                 _ => false,
             };
             if !valid {
-                return Err("input");
+                return Err(ec::INPUT_INVALID);
             }
         }
         match self.kind.as_str() {
@@ -73,7 +74,7 @@ impl Medication {
                     || (!self.end.is_empty() && (!valid(&self.end) || self.end < self.date))
                     || (self.end.is_empty() && !self.stop.is_empty())
                 {
-                    return Err("medRange");
+                    return Err(ec::MEDICATION_RANGE_INVALID);
                 }
             }
             "reaction" => {
@@ -88,10 +89,10 @@ impl Medication {
                 .iter()
                 .any(|s| !s.is_empty())
                 {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
             }
-            _ => return Err("input"),
+            _ => return Err(ec::INPUT_INVALID),
         }
         Ok(())
     }
@@ -125,6 +126,26 @@ pub struct MedicationEvent {
     at: String,
 }
 
+// Only the authorized cabinet receives this projection. Keep links out of public data.
+pub(crate) fn cabinet_doses(db: &Connection) -> Result<std::collections::BTreeMap<String, String>> {
+    let mut doses = std::collections::BTreeMap::new();
+    let mut active = HashSet::new();
+    for event in list(db, None)? {
+        let edit = event.edit;
+        if let Some(row) = edit.row {
+            if row.kind != "medication" { continue; }
+            doses.insert(edit.id.clone(), format!("{} {} · {} · {}",row.date,row.time,row.name,row.dose));
+        }
+        if edit.action == "voidResult" {
+            active.remove(&edit.id);
+        } else {
+            active.insert(edit.id);
+        }
+    }
+    doses.retain(|id, _| active.contains(id));
+    Ok(doses)
+}
+
 fn validate(events: &[MedicationEvent]) -> Result<()> {
     let mut rows: HashMap<&String, (usize, bool, Option<&Medication>)> = HashMap::new();
     let mut operations = HashSet::new();
@@ -135,31 +156,31 @@ fn validate(events: &[MedicationEvent]) -> Result<()> {
             || !operations.insert(&edit.operation)
             || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if edit.reason.chars().count() > 200
             || edit.reason.chars().any(char::is_control)
             || (edit.action != "create" && edit.reason.trim().is_empty())
             || (edit.action == "create" && !edit.reason.is_empty())
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
         if edit.expected != *version {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         match (edit.action.as_str(), *version, *active, &edit.row) {
             ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
                 new.check()?;
                 if row.is_some_and(|old| old.kind != new.kind) || *row == Some(new) {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 *row = Some(new);
                 *active = true;
             }
             ("voidResult", 1.., true, None) => *active = false,
             ("reinstate", 1.., false, None) => *active = true,
-            _ => return Err("revisionConflict"),
+            _ => return Err(ec::RECORD_STATE_CONFLICT),
         }
         *version += 1;
     }
@@ -188,14 +209,14 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<Medication
     let mut events = Vec::new();
     while let Some(row) = rows.next().storage()? {
         let raw: String = row.get(0).storage()?;
-        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+        events.push(serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?);
     }
     validate(&events)?;
     if let Some(target) = copy {
         let keys = link_keys(db, &events)?;
         for row in events.iter().filter_map(|e| e.edit.row.as_ref()) {
             if row.links.iter().any(|k| !keys.contains_key(k)) {
-                return Err("invalid");
+                return Err(ec::INPUT_INVALID);
             }
         }
         for event in &events {
@@ -220,7 +241,7 @@ impl Vault {
             return if prior.edit == change {
                 Ok(events)
             } else {
-                Err("revisionConflict")
+                Err(ec::OPERATION_CONFLICT)
             };
         }
         if let Some(row) = &change.row {
@@ -235,7 +256,7 @@ impl Vault {
             });
             for k in &row.links {
                 if keys.get(k) != Some(&true) && !old.is_some_and(|prior| prior.links.contains(k)) {
-                    return Err("encLost");
+                    return Err(ec::RECORD_LINK_LOST);
                 }
             }
         }
@@ -246,7 +267,7 @@ impl Vault {
             .storage()?;
         events.push(MedicationEvent { edit: change, at });
         validate(&events)?;
-        insert(&tx, events.last().ok_or("invalid")?)?;
+        insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
         tx.commit().storage()?;
         Ok(events)
     }
@@ -314,7 +335,7 @@ mod tests {
             let other = v.unlock(None, "synthetic-password")?;
             assert_eq!(
                 v.save_medication(&other.token, reaction).unwrap_err(),
-                "encLost"
+                ec::RECORD_LINK_LOST
             );
             v.lock();
             let profile = v.restore(&file, "synthetic-backup-pass", "synthetic-password")?;

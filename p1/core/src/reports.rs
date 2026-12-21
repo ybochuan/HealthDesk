@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use sha2::{Digest, Sha256};
 pub const MIGRATE:&str="BEGIN IMMEDIATE;
 CREATE TABLE reports(id TEXT PRIMARY KEY,digest TEXT UNIQUE NOT NULL,pdf BLOB NOT NULL,metadata TEXT NOT NULL);
@@ -72,7 +73,7 @@ fn digest(bytes: &[u8]) -> Result<String> {
             .windows(5)
             .any(|w| w == b"%%EOF")
     {
-        return Err("pdfInvalid");
+        return Err(ec::REPORT_PDF_INVALID);
     }
     Ok(Sha256::digest(bytes)
         .iter()
@@ -213,9 +214,9 @@ impl Report {
     }
 }
 fn parse(id: &str, raw: &str) -> Result<Report> {
-    let r: Report = serde_json::from_str(raw).map_err(|_| "invalid")?;
+    let r: Report = serde_json::from_str(raw).map_err(|_| ec::INPUT_INVALID)?;
     if r.id != id || !r.valid() {
-        return Err("invalid");
+        return Err(ec::INPUT_INVALID);
     }
     Ok(r)
 }
@@ -252,7 +253,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<Report>> {
 }
 pub fn check_copy(source: &Connection, target: &Connection, id: &str) -> Result<()> {
     if original(source, id)? != original(target, id)? {
-        return Err("invalid");
+        return Err(ec::INPUT_INVALID);
     }
     Ok(())
 }
@@ -263,9 +264,9 @@ fn original(db: &Connection, id: &str) -> Result<Vec<u8>> {
             params![id, LIMIT],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
-        .map_err(|_| "invalid")?;
+        .map_err(|_| ec::INPUT_INVALID)?;
     if digest(&bytes)? != hash {
-        return Err("invalid");
+        return Err(ec::INPUT_INVALID);
     }
     Ok(bytes)
 }
@@ -292,9 +293,9 @@ impl Vault {
             audit: vec![stamp(db)?],
         };
         if !r.valid() {
-            return Err("pdfInput");
+            return Err(ec::REPORT_PDF_INPUT_INVALID);
         }
-        if db.execute("INSERT INTO reports(id,digest,pdf,metadata) VALUES(?,?,?,?) ON CONFLICT(digest) DO NOTHING",params![r.id,hash,pdf,serde_json::to_string(&r).storage()?]).storage()?==0{return Err("pdfDuplicate")}
+        if db.execute("INSERT INTO reports(id,digest,pdf,metadata) VALUES(?,?,?,?) ON CONFLICT(digest) DO NOTHING",params![r.id,hash,pdf,serde_json::to_string(&r).storage()?]).storage()?==0{return Err(ec::REPORT_PDF_DUPLICATE)}
         Ok(r)
     }
     pub fn pdf(&mut self, token: &str, id: &str) -> Result<Vec<u8>> {
@@ -303,7 +304,7 @@ impl Vault {
     pub fn review(&mut self, token: &str, id: &str, d: Decision) -> Result<Report> {
         self.update_report(token, id, |r, db| {
             if r.decisions.iter().any(|old| old.index == d.index) {
-                return Err("conflict");
+                return Err(ec::RECORD_STATE_CONFLICT);
             }
             r.decisions.push(d);
             r.audit.push(stamp(db)?);
@@ -320,34 +321,34 @@ impl Vault {
                 return if old.change == change {
                     Ok(false)
                 } else {
-                    Err("revisionConflict")
+                    Err(ec::OPERATION_CONFLICT)
                 };
             }
             // State, version and operation mismatches are conflicts; bad field content is input.
             if !is_id(&change.operation) {
-                return Err("revisionConflict");
+                return Err(ec::REPORT_PDF_INPUT_INVALID);
             }
             let Some((version, voided, current)) = r.result(change.index) else {
-                return Err("revisionConflict");
+                return Err(ec::RECORD_STATE_CONFLICT);
             };
             if change.expected != version {
-                return Err("revisionConflict");
+                return Err(ec::RECORD_REVISION_CONFLICT);
             }
             let allowed = match (change.action.as_str(), voided, &change.row) {
                 ("correct", false, Some(row)) => {
                     if row.page != current.page || row.rect != current.rect {
-                        return Err("pdfInput");
+                        return Err(ec::REPORT_PDF_INPUT_INVALID);
                     }
                     true
                 }
                 ("voidResult", false, None) | ("reinstate", true, None) => true,
                 ("correct", false, None)
                 | ("voidResult", false, Some(_))
-                | ("reinstate", true, Some(_)) => return Err("pdfInput"),
+                | ("reinstate", true, Some(_)) => return Err(ec::REPORT_PDF_INPUT_INVALID),
                 _ => false,
             };
             if !allowed {
-                return Err("revisionConflict");
+                return Err(ec::RECORD_STATE_CONFLICT);
             }
             r.revisions.push(Revision {
                 change,
@@ -376,7 +377,7 @@ impl Vault {
             return Ok(r);
         }
         if !r.valid() {
-            return Err("pdfInput");
+            return Err(ec::REPORT_PDF_INPUT_INVALID);
         }
         tx.execute(
             "UPDATE reports SET metadata=? WHERE id=?",

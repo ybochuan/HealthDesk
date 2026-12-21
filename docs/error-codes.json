@@ -1,0 +1,1627 @@
+{
+  "version": "1.1",
+  "updated": "2026-12-21",
+  "spec": "docs/14-错误码与错误处理方案.md",
+  "conventions": {
+    "codePattern": "^[a-z][a-zA-Z]*\\.[a-z][a-zA-Z]*$",
+    "messageKeyPattern": "^err[A-Z][A-Za-z]*$",
+    "legacySource": "p1/core/src 生产代码中的 &'static str 错误字面量（B 阶段迁移完成后冻结，不再新增）"
+  },
+  "domains": [
+    "session",
+    "input",
+    "record",
+    "operation",
+    "storage",
+    "internal",
+    "auth",
+    "member",
+    "profile",
+    "file",
+    "restore",
+    "app",
+    "alert",
+    "activity",
+    "sleep",
+    "medication",
+    "episode",
+    "import",
+    "report",
+    "export",
+    "private",
+    "reference"
+  ],
+  "fallbackCodes": [
+    "app.unexpected"
+  ],
+  "codes": [
+    {
+      "code": "session.locked",
+      "domain": "session",
+      "title": "会话未解锁或已过期",
+      "meaning": "当前没有已解锁的原生会话，或会话因超时、锁屏、退出而失效；旧入口也把它当作档案未打开。",
+      "userAction": "重新解锁当前成员后再操作；应用清空当前视图并回到锁屏。",
+      "ui": "lock",
+      "retryable": true,
+      "messageKey": "errSessionLocked"
+    },
+    {
+      "code": "input.invalid",
+      "domain": "input",
+      "title": "请求内容不合法",
+      "meaning": "字段缺失、格式、范围、状态或参数不符合要求；旧串 invalid 与 input 合并到此码，具体业务校验优先使用专用码。",
+      "userAction": "按提示修正输入；不自动重试。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errInputInvalid"
+    },
+    {
+      "code": "record.revisionConflict",
+      "domain": "record",
+      "title": "记录版本已变化",
+      "meaning": "提交所依据的记录版本、校验和或时间戳已过期（乐观并发冲突）。",
+      "userAction": "重新加载最新数据、核对后再次提交。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errRecordRevisionConflict"
+    },
+    {
+      "code": "record.stateConflict",
+      "domain": "record",
+      "title": "当前状态不允许此操作",
+      "meaning": "目标记录不存在、已作废或当前状态不允许该动作（旧 revisionConflict 的一部分）。",
+      "userAction": "重新加载并核对记录状态。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errRecordStateConflict"
+    },
+    {
+      "code": "operation.conflict",
+      "domain": "operation",
+      "title": "操作编号冲突",
+      "meaning": "同一操作编号已用于不同请求内容（幂等冲突）；旧 operationConflict 及部分 revisionConflict。",
+      "userAction": "不要复用操作编号；重新加载后发起新操作。",
+      "ui": "reload",
+      "retryable": false,
+      "messageKey": "errOperationConflict"
+    },
+    {
+      "code": "storage.failed",
+      "domain": "storage",
+      "title": "本地存储失败",
+      "meaning": "本地加密数据库、文件或目录读写失败（含磁盘或 IO 错误）。",
+      "userAction": "确认磁盘空间与文件权限后重试；不要重复提交写入。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errStorageFailed"
+    },
+    {
+      "code": "internal.unavailable",
+      "domain": "internal",
+      "title": "内部状态不可用",
+      "meaning": "互斥锁中毒、后台任务异常终止等不应发生的内部状态；旧 storage、locked、ocrFailed 的部分位置。",
+      "userAction": "重启应用；如反复出现，保留不含健康内容的错误码与追踪号。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errInternalUnavailable"
+    },
+    {
+      "code": "auth.invalidCredentials",
+      "domain": "auth",
+      "title": "账号或口令不正确",
+      "meaning": "登录或恢复会话时账号不存在或口令错误；出于安全不区分两者。",
+      "userAction": "重新输入账号与口令。",
+      "ui": "form",
+      "retryable": true,
+      "messageKey": "errAuthInvalidCredentials"
+    },
+    {
+      "code": "auth.passwordInvalid",
+      "domain": "auth",
+      "title": "口令不符合要求",
+      "meaning": "新口令未通过长度、字符等强度校验。",
+      "userAction": "按注册提示修改口令。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errAuthPasswordInvalid"
+    },
+    {
+      "code": "auth.usernameTaken",
+      "domain": "auth",
+      "title": "用户名已被注册",
+      "meaning": "注册时用户名已存在。",
+      "userAction": "更换用户名或直接登录。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errAuthUsernameTaken"
+    },
+    {
+      "code": "member.nameInvalid",
+      "domain": "member",
+      "title": "成员名称不合法",
+      "meaning": "成员名称或称呼为空，或包含不允许的内容。",
+      "userAction": "修改名称后重试。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errMemberNameInvalid"
+    },
+    {
+      "code": "member.roleInvalid",
+      "domain": "member",
+      "title": "成员角色或来源不合法",
+      "meaning": "成员角色与来源的组合不在允许范围内。",
+      "userAction": "从界面提供的角色和来源中重新选择。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errMemberRoleInvalid"
+    },
+    {
+      "code": "member.exists",
+      "domain": "member",
+      "title": "成员已存在",
+      "meaning": "成员数据库记录已存在（唯一约束冲突）。",
+      "userAction": "刷新家庭列表；不要重复创建。",
+      "ui": "form",
+      "retryable": true,
+      "messageKey": "errMemberExists"
+    },
+    {
+      "code": "profile.exists",
+      "domain": "profile",
+      "title": "成员档案已存在",
+      "meaning": "创建成员时目标档案路径已被占用。",
+      "userAction": "刷新家庭列表并核对已有成员；不要覆盖现有档案。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errProfileExists"
+    },
+    {
+      "code": "file.alreadyExists",
+      "domain": "file",
+      "title": "目标文件已存在",
+      "meaning": "暂存文件落盘或改名时目标已存在。",
+      "userAction": "重新加载列表后重试；不要覆盖已有文件。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errFileAlreadyExists"
+    },
+    {
+      "code": "restore.conflict",
+      "domain": "restore",
+      "title": "恢复内容与现有数据冲突",
+      "meaning": "恢复或导入的数据与现有同编号记录内容不同，不能覆盖。",
+      "userAction": "核对来源与现有档案；恢复到全新档案。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errRestoreConflict"
+    },
+    {
+      "code": "app.windowUnavailable",
+      "domain": "app",
+      "title": "主窗口不可用",
+      "meaning": "找不到主窗口或窗口句柄，无法显示提醒或界面。",
+      "userAction": "重启应用。",
+      "ui": "none",
+      "retryable": false,
+      "messageKey": "errAppWindowUnavailable"
+    },
+    {
+      "code": "app.iconMissing",
+      "domain": "app",
+      "title": "应用图标缺失",
+      "meaning": "初始化托盘或窗口时缺少默认图标资源。",
+      "userAction": "重新安装完整应用包；属打包缺陷。",
+      "ui": "none",
+      "retryable": false,
+      "messageKey": "errAppIconMissing"
+    },
+    {
+      "code": "alert.sessionListenerFailed",
+      "domain": "alert",
+      "title": "会话通知监听失败",
+      "meaning": "注册或重复注册 Windows 会话通知监听失败，提醒可能无法随锁屏和解锁更新。",
+      "userAction": "重启应用；仍失败时检查系统通知组件。",
+      "ui": "none",
+      "retryable": true,
+      "messageKey": "errAlertSessionListenerFailed"
+    },
+    {
+      "code": "alert.showFailed",
+      "domain": "alert",
+      "title": "提醒显示失败",
+      "meaning": "提醒窗口或系统横幅未能显示。",
+      "userAction": "保持应用内提醒可见；检查系统通知设置。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errAlertShowFailed"
+    },
+    {
+      "code": "alert.paused",
+      "domain": "alert",
+      "title": "提醒队列已暂停",
+      "meaning": "提醒队列未启用、正在重新配置或代次已变更，旧日程不再生效。",
+      "userAction": "重新保存提醒设置或稍后重试。",
+      "ui": "inline",
+      "retryable": true,
+      "messageKey": "errAlertPaused"
+    },
+    {
+      "code": "alert.snoozeOutsideWindow",
+      "domain": "alert",
+      "title": "不在可延后时段",
+      "meaning": "该提醒已过期或超出允许稍后提醒的窗口，不能延后。",
+      "userAction": "在提醒到期前后允许的窗口内操作。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAlertSnoozeOutsideWindow"
+    },
+    {
+      "code": "activity.overlap",
+      "domain": "activity",
+      "title": "活动时段重叠",
+      "meaning": "新活动时段与已有活动有效时段重叠。",
+      "userAction": "修改起止时间后重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errActivityOverlap"
+    },
+    {
+      "code": "sleep.overlap",
+      "domain": "sleep",
+      "title": "睡眠时段重叠",
+      "meaning": "新睡眠时段与已有睡眠有效时段重叠。",
+      "userAction": "修改起止时间后重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errSleepOverlap"
+    },
+    {
+      "code": "record.linkLost",
+      "domain": "record",
+      "title": "关联记录已失效",
+      "meaning": "就诊或用药引用的体检或就诊记录已不存在或不再有效。",
+      "userAction": "移除失效关联后重新选择。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errRecordLinkLost"
+    },
+    {
+      "code": "medication.rangeInvalid",
+      "domain": "medication",
+      "title": "用药记录不合法",
+      "meaning": "实际用药的服用情况、起止日期或停药原因字段组合非法。",
+      "userAction": "核对并修正用药字段与日期。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errMedicationRangeInvalid"
+    },
+    {
+      "code": "episode.rangeInvalid",
+      "domain": "episode",
+      "title": "病程或症状范围不合法",
+      "meaning": "病程起止日期、来源或症状日期超出父级病程范围。",
+      "userAction": "修正日期或来源，使症状位于所属病程内。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errEpisodeRangeInvalid"
+    },
+    {
+      "code": "import.tcxInvalid",
+      "domain": "import",
+      "title": "TCX 文件无效",
+      "meaning": "TCX 结构、运动类型、步数或数值精度不符合要求。",
+      "userAction": "确认是手表或运动应用导出的原始 TCX，不要手工改数值。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportTcxInvalid"
+    },
+    {
+      "code": "import.tcxTimeInvalid",
+      "domain": "import",
+      "title": "TCX 时间无效",
+      "meaning": "TCX 时间戳、时区、时长或顺序不符合要求（含超过 7 天等）。",
+      "userAction": "核对设备时间与时区设置后重新导出。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportTcxTimeInvalid"
+    },
+    {
+      "code": "import.tcxUndoConflict",
+      "domain": "import",
+      "title": "TCX 导入无法撤销",
+      "meaning": "该次导入已撤销，或之后已有手动修改或其他导入。",
+      "userAction": "保留当前数据；需要时手动修正记录。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errImportTcxUndoConflict"
+    },
+    {
+      "code": "import.tcxRangeMismatch",
+      "domain": "import",
+      "title": "TCX 与活动时段不匹配",
+      "meaning": "待关联的 TCX 活动与当前活动时段不重叠。",
+      "userAction": "选择时段重叠的活动或重新导入。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportTcxRangeMismatch"
+    },
+    {
+      "code": "import.tcxDuplicate",
+      "domain": "import",
+      "title": "TCX 已导入",
+      "meaning": "相同来源（哈希与序号，或设备、ID、运动、计圈完全一致）的 TCX 已导入且未撤销。",
+      "userAction": "在列表中查看已有记录，不要重复导入。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportTcxDuplicate"
+    },
+    {
+      "code": "import.sleepCsvInvalid",
+      "domain": "import",
+      "title": "睡眠 CSV 无效",
+      "meaning": "CSV 行字段或导入批次数量不符合要求。",
+      "userAction": "使用原始导出的 CSV，并只选择有效行。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportSleepCsvInvalid"
+    },
+    {
+      "code": "import.sleepCsvTimeInvalid",
+      "domain": "import",
+      "title": "睡眠 CSV 时间无效",
+      "meaning": "CSV 起止时间不是整分钟、格式或时区非法。",
+      "userAction": "核对导出设置后重新导出。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportSleepCsvTimeInvalid"
+    },
+    {
+      "code": "import.sleepCsvUndoConflict",
+      "domain": "import",
+      "title": "睡眠 CSV 导入无法撤销",
+      "meaning": "批次已移除，或之后已有手动修改或其他导入。",
+      "userAction": "保留当前数据；需要时手动修正。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errImportSleepCsvUndoConflict"
+    },
+    {
+      "code": "import.sleepCsvRangeMismatch",
+      "domain": "import",
+      "title": "睡眠 CSV 与时段不匹配",
+      "meaning": "待关联的睡眠记录与当前睡眠时段不重叠。",
+      "userAction": "选择重叠的睡眠记录或重新导入。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportSleepCsvRangeMismatch"
+    },
+    {
+      "code": "import.sleepCsvDuplicate",
+      "domain": "import",
+      "title": "睡眠 CSV 已导入",
+      "meaning": "相同设备、算法与来源 ID 的睡眠记录已存在且未移除。",
+      "userAction": "在列表中查看已有记录。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errImportSleepCsvDuplicate"
+    },
+    {
+      "code": "report.pdfInvalid",
+      "domain": "report",
+      "title": "PDF 文件无效",
+      "meaning": "文件超过大小限制、Base64 解码失败，或缺少 PDF 头尾标记。",
+      "userAction": "选择未损坏的 PDF 原件。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReportPdfInvalid"
+    },
+    {
+      "code": "report.pdfInputInvalid",
+      "domain": "report",
+      "title": "体检报告内容不合法",
+      "meaning": "报告字段、OCR 问题列表、校对动作或修改的页码与区域不符合约束。",
+      "userAction": "重新加载报告并核对校对内容。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReportPdfInputInvalid"
+    },
+    {
+      "code": "report.pdfDuplicate",
+      "domain": "report",
+      "title": "报告已导入",
+      "meaning": "相同摘要的 PDF 已存在。",
+      "userAction": "直接打开已有报告。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReportPdfDuplicate"
+    },
+    {
+      "code": "report.ocrInputInvalid",
+      "domain": "report",
+      "title": "OCR 输入图片无效",
+      "meaning": "图片超过大小或尺寸限制，或无法解码。",
+      "userAction": "使用清晰的原始扫描件或照片。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReportOcrInputInvalid"
+    },
+    {
+      "code": "report.ocrFailed",
+      "domain": "report",
+      "title": "OCR 识别失败",
+      "meaning": "OCR 引擎初始化或识别过程失败。",
+      "userAction": "重试；仍失败时可手工标记结果。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errReportOcrFailed"
+    },
+    {
+      "code": "export.tooLarge",
+      "domain": "export",
+      "title": "导出内容超限",
+      "meaning": "导出范围超过 4 MiB，或表头与行合计超过 16 MiB 字符。",
+      "userAction": "缩小日期范围或减少记录后重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errExportTooLarge"
+    },
+    {
+      "code": "export.confirmationExpired",
+      "domain": "export",
+      "title": "导出确认已失效",
+      "meaning": "导出确认超过 120 秒、数据已变化、确认凭证不匹配或已使用。",
+      "userAction": "重新加载并核对导出内容后再次确认。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errExportConfirmationExpired"
+    },
+    {
+      "code": "export.busy",
+      "domain": "export",
+      "title": "已有导出进行中",
+      "meaning": "当前已有未完成的导出批处理。",
+      "userAction": "等待当前导出结束后再发起。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errExportBusy"
+    },
+    {
+      "code": "export.alreadyUsed",
+      "domain": "export",
+      "title": "导出已完成",
+      "meaning": "该导出操作已完成或凭证已被使用，不能重复导出。",
+      "userAction": "重新发起新的导出。",
+      "ui": "toast",
+      "retryable": false,
+      "messageKey": "errExportAlreadyUsed"
+    },
+    {
+      "code": "private.credentialInvalid",
+      "domain": "private",
+      "title": "私密空间口令或恢复码不正确",
+      "meaning": "私密空间口令、恢复码校验失败，或密文无法解开（认证失败）。",
+      "userAction": "重新输入口令或恢复码；不要反复尝试。",
+      "ui": "form",
+      "retryable": true,
+      "messageKey": "errPrivateCredentialInvalid"
+    },
+    {
+      "code": "private.grantExpired",
+      "domain": "private",
+      "title": "私密授权已失效",
+      "meaning": "私密授权不存在、已过期、与当前对象或操作不匹配，或导出过程中授权失效。",
+      "userAction": "重新验证口令获取授权。",
+      "ui": "clear",
+      "retryable": true,
+      "messageKey": "errPrivateGrantExpired"
+    },
+    {
+      "code": "private.revoked",
+      "domain": "private",
+      "title": "私密授权已撤销",
+      "meaning": "授权已被撤销，或因切换档案或模块而失效。",
+      "userAction": "重新验证口令。",
+      "ui": "clear",
+      "retryable": true,
+      "messageKey": "errPrivateRevoked"
+    },
+    {
+      "code": "private.disabled",
+      "domain": "private",
+      "title": "私密模块已停用",
+      "meaning": "该私密模块处于停用状态，读写与导出被拒绝。",
+      "userAction": "重新启用模块后再验证。",
+      "ui": "clear",
+      "retryable": false,
+      "messageKey": "errPrivateDisabled"
+    },
+    {
+      "code": "private.exists",
+      "domain": "private",
+      "title": "私密空间已存在",
+      "meaning": "该模块的私密空间已初始化，不能重复创建。",
+      "userAction": "直接解锁已有空间。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errPrivateExists"
+    },
+    {
+      "code": "private.legacyUnsupported",
+      "domain": "private",
+      "title": "存在旧版私密空间",
+      "meaning": "检测到 v12–v14 旧版私密空间，当前入口不静默迁移。",
+      "userAction": "使用对应版本的迁移流程；不要删除旧数据。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errPrivateLegacyUnsupported"
+    },
+    {
+      "code": "private.missing",
+      "domain": "private",
+      "title": "私密模块空间不存在",
+      "meaning": "尚未初始化该私密模块空间，无法启用或停用。",
+      "userAction": "先创建私密空间。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errPrivateMissing"
+    },
+    {
+      "code": "private.operationInvalid",
+      "domain": "private",
+      "title": "私密写入凭证无效",
+      "meaning": "写入凭证不存在、已使用、已过期或不属于当前授权。",
+      "userAction": "重新发起操作。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errPrivateOperationInvalid"
+    },
+    {
+      "code": "private.previewUnavailable",
+      "domain": "private",
+      "title": "私密预览不可用",
+      "meaning": "当前不是调试构建或未启用私密预览能力。",
+      "userAction": "使用正式入口；这属于功能不可用而非会话锁定。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errPrivatePreviewUnavailable"
+    },
+    {
+      "code": "private.duplicate",
+      "domain": "private",
+      "title": "私密内容重复",
+      "meaning": "同一附件内容、同一关联目标或同一关联对重复出现。",
+      "userAction": "移除重复项后重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errPrivateDuplicate"
+    },
+    {
+      "code": "private.fileInvalid",
+      "domain": "private",
+      "title": "私密附件无效",
+      "meaning": "附件名称、格式、大小或 PNG 解码不符合要求（含 APNG 与超过 32 MiB）。",
+      "userAction": "更换为合规的受支持附件。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errPrivateFileInvalid"
+    },
+    {
+      "code": "private.full",
+      "domain": "private",
+      "title": "私密空间已满",
+      "meaning": "私密附件数量或容量、记录密文超过上限。",
+      "userAction": "删除不需要的附件或条目后重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errPrivateFull"
+    },
+    {
+      "code": "reference.invalidPack",
+      "domain": "reference",
+      "title": "离线医学参考库内容无效",
+      "meaning": "离线医学参考库文件不完整、已损坏，或未通过结构、内容与版本校验。",
+      "userAction": "重新安装应用或重新获取完整的参考库；不要继续使用已损坏的内容。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errReferenceInvalidPack"
+    },
+    {
+      "code": "reference.notFound",
+      "domain": "reference",
+      "title": "未找到参考条目",
+      "meaning": "请求查看的离线医学参考条目不存在，可能链接已过期或参考库已更新。",
+      "userAction": "重新搜索并选择当前参考库中的条目。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReferenceNotFound"
+    },
+    {
+      "code": "reference.updateRevoked",
+      "domain": "reference",
+      "title": "参考库版本已撤回",
+      "meaning": "当前参考库版本已被发布方撤回，不能继续用于查询或更新。",
+      "userAction": "查看更新状态并获取新的有效版本。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateRevoked"
+    },
+    {
+      "code": "reference.updateStale",
+      "domain": "reference",
+      "title": "参考库状态已变化",
+      "meaning": "本次操作依据的参考库版本或更新状态已变化，操作未继续。",
+      "userAction": "重新检查参考库状态后再试。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateStale"
+    },
+    {
+      "code": "reference.updateInvalidPackage",
+      "domain": "reference",
+      "title": "参考库更新包无效",
+      "meaning": "下载的参考库更新包不完整、已损坏或未通过内容校验。",
+      "userAction": "重新检查更新并下载；不要使用未通过校验的更新包。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateInvalidPackage"
+    },
+    {
+      "code": "reference.updateInvalidManifest",
+      "domain": "reference",
+      "title": "参考库更新说明无效",
+      "meaning": "参考库更新的签名说明缺失、已过期、签名不符或版本信息无效。",
+      "userAction": "重新检查更新；如仍失败，继续使用当前参考库。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateInvalidManifest"
+    },
+    {
+      "code": "reference.updateNetwork",
+      "domain": "reference",
+      "title": "参考库更新网络请求失败",
+      "meaning": "检查参考库更新时无法连接或读取更新服务，未更改当前参考库。",
+      "userAction": "确认网络后重试；离线查询不受影响。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errReferenceUpdateNetwork"
+    },
+    {
+      "code": "reference.updateNotConfigured",
+      "domain": "reference",
+      "title": "参考库更新未配置",
+      "meaning": "此应用包未配置可用的参考库更新渠道。",
+      "userAction": "继续使用内置参考库，无需重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReferenceUpdateNotConfigured"
+    },
+    {
+      "code": "reference.updateConsent",
+      "domain": "reference",
+      "title": "参考库更新未获同意",
+      "meaning": "未获得明确的联网同意，未发起参考库更新请求。",
+      "userAction": "如需检查更新，请先明确同意联网。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errReferenceUpdateConsent"
+    },
+    {
+      "code": "app.unexpected",
+      "domain": "app",
+      "title": "未预期或未登记的错误",
+      "meaning": "后端返回了未登记的码、无法识别的错误载荷，或前端未能归类的失败；仅作为兜底，不替代具体错误码。",
+      "userAction": "显示通用错误文案并记录错误码；不回显原始内容，可稍后重试或重启应用。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errAppUnexpected"
+    }
+  ],
+  "legacy": {
+    "input": {
+      "disposition": "merged",
+      "codes": [
+        "input.invalid"
+      ],
+      "meaning": "泛化输入或参数校验失败；旧串与 invalid 近义，合并到统一校验码，有专用码的站点在 B 阶段优先改用专用码。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 83
+    },
+    "invalid": {
+      "disposition": "merged",
+      "codes": [
+        "input.invalid"
+      ],
+      "meaning": "泛化校验失败，覆盖字段、格式、范围、状态与参数；私密认证上下文的 invalid 在 B 阶段评估是否改返 private.credentialInvalid。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 116
+    },
+    "revisionConflict": {
+      "disposition": "split",
+      "codes": [
+        "record.revisionConflict",
+        "record.stateConflict",
+        "operation.conflict"
+      ],
+      "meaning": "多义：记录版本或校验和过期、同操作号不同内容、动作与当前状态不符或目标缺失；B 阶段按调用点逐处映射。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 61
+    },
+    "storage": {
+      "disposition": "split",
+      "codes": [
+        "storage.failed",
+        "internal.unavailable"
+      ],
+      "meaning": "SQLite 与文件 IO 失败映射 storage.failed；desktop_alert.rs 的 QUEUE 锁中毒、main.rs 的 state 锁失败等内存状态映射 internal.unavailable。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 20
+    },
+    "locked": {
+      "disposition": "split",
+      "codes": [
+        "session.locked",
+        "private.previewUnavailable",
+        "internal.unavailable"
+      ],
+      "meaning": "会话守卫与故障注入 lock 分支映射 session.locked；private_preview.rs:41 require_preview 映射 private.previewUnavailable；private_preview.rs 中 barrier 互斥锁中毒映射 internal.unavailable。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 44
+    },
+    "conflict": {
+      "disposition": "split",
+      "codes": [
+        "profile.exists",
+        "file.alreadyExists",
+        "restore.conflict"
+      ],
+      "meaning": "accounts.rs:52 创建成员时档案已存在映射 profile.exists；staging.rs 落盘目标已存在映射 file.alreadyExists；lib.rs:287 恢复时同编号记录内容不同映射 restore.conflict。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 6
+    },
+    "password": {
+      "disposition": "renamed",
+      "codes": [
+        "auth.passwordInvalid"
+      ],
+      "meaning": "注册或口令校验不通过（valid_pass）。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "window": {
+      "disposition": "renamed",
+      "codes": [
+        "app.windowUnavailable"
+      ],
+      "meaning": "主窗口或窗口句柄不可用。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "icon": {
+      "disposition": "renamed",
+      "codes": [
+        "app.iconMissing"
+      ],
+      "meaning": "默认窗口或托盘图标资源缺失。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "alarmFailed": {
+      "disposition": "renamed",
+      "codes": [
+        "alert.showFailed"
+      ],
+      "meaning": "提醒窗口或系统横幅显示失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 4
+    },
+    "alarmPaused": {
+      "disposition": "renamed",
+      "codes": [
+        "alert.paused"
+      ],
+      "meaning": "提醒队列未启用、配置中或代次已变更。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "snoozeWindow": {
+      "disposition": "renamed",
+      "codes": [
+        "alert.snoozeOutsideWindow"
+      ],
+      "meaning": "提醒不在可稍后提醒的时间窗口内。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "badLogin": {
+      "disposition": "renamed",
+      "codes": [
+        "auth.invalidCredentials"
+      ],
+      "meaning": "账号不存在或口令错误；不区分两者以防账号枚举。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 5
+    },
+    "badName": {
+      "disposition": "split",
+      "codes": [
+        "member.nameInvalid",
+        "member.roleInvalid"
+      ],
+      "meaning": "accounts.rs:158 与 280 为名称不合法；accounts.rs:287 为角色与来源组合不合法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "userExists": {
+      "disposition": "renamed",
+      "codes": [
+        "auth.usernameTaken"
+      ],
+      "meaning": "注册时用户名已存在。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "memberExists": {
+      "disposition": "renamed",
+      "codes": [
+        "member.exists"
+      ],
+      "meaning": "成员记录唯一约束冲突。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "activityOverlap": {
+      "disposition": "renamed",
+      "codes": [
+        "activity.overlap"
+      ],
+      "meaning": "活动有效时段重叠。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "sleepOverlap": {
+      "disposition": "renamed",
+      "codes": [
+        "sleep.overlap"
+      ],
+      "meaning": "睡眠有效时段重叠。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "encLost": {
+      "disposition": "renamed",
+      "codes": [
+        "record.linkLost"
+      ],
+      "meaning": "就诊或用药关联的体检、就诊记录已失效。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "medRange": {
+      "disposition": "renamed",
+      "codes": [
+        "medication.rangeInvalid"
+      ],
+      "meaning": "实际用药字段或起止日期非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "episodeRange": {
+      "disposition": "renamed",
+      "codes": [
+        "episode.rangeInvalid"
+      ],
+      "meaning": "病程起止、来源或症状日期超出范围。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "tcxInvalid": {
+      "disposition": "renamed",
+      "codes": [
+        "import.tcxInvalid"
+      ],
+      "meaning": "TCX 结构、数值精度、运动类型或步数非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 6
+    },
+    "tcxTime": {
+      "disposition": "renamed",
+      "codes": [
+        "import.tcxTimeInvalid"
+      ],
+      "meaning": "TCX 时间戳、时区、时长或顺序非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 6
+    },
+    "tcxConflict": {
+      "disposition": "renamed",
+      "codes": [
+        "import.tcxUndoConflict"
+      ],
+      "meaning": "TCX 导入批次已撤销或之后有修改，无法撤销。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "tcxMismatch": {
+      "disposition": "renamed",
+      "codes": [
+        "import.tcxRangeMismatch"
+      ],
+      "meaning": "待关联 TCX 活动与当前活动时段不重叠。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "tcxDuplicate": {
+      "disposition": "renamed",
+      "codes": [
+        "import.tcxDuplicate"
+      ],
+      "meaning": "相同来源的 TCX 已导入且未撤销。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "sleepCsvInvalid": {
+      "disposition": "renamed",
+      "codes": [
+        "import.sleepCsvInvalid"
+      ],
+      "meaning": "睡眠 CSV 行或导入批次数量非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "sleepCsvTime": {
+      "disposition": "renamed",
+      "codes": [
+        "import.sleepCsvTimeInvalid"
+      ],
+      "meaning": "睡眠 CSV 时间格式、整分钟对齐或时区非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "sleepCsvConflict": {
+      "disposition": "renamed",
+      "codes": [
+        "import.sleepCsvUndoConflict"
+      ],
+      "meaning": "睡眠 CSV 批次已移除或之后有修改，无法撤销。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "sleepCsvMismatch": {
+      "disposition": "renamed",
+      "codes": [
+        "import.sleepCsvRangeMismatch"
+      ],
+      "meaning": "待关联睡眠记录与当前睡眠时段不重叠。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "sleepCsvDuplicate": {
+      "disposition": "renamed",
+      "codes": [
+        "import.sleepCsvDuplicate"
+      ],
+      "meaning": "相同设备、算法与来源 ID 的睡眠记录已存在且未移除。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "pdfInvalid": {
+      "disposition": "renamed",
+      "codes": [
+        "report.pdfInvalid"
+      ],
+      "meaning": "PDF 大小、Base64 解码、文件头或尾标记非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "pdfInput": {
+      "disposition": "renamed",
+      "codes": [
+        "report.pdfInputInvalid"
+      ],
+      "meaning": "体检报告字段、校对动作或修改区域非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 4
+    },
+    "pdfDuplicate": {
+      "disposition": "renamed",
+      "codes": [
+        "report.pdfDuplicate"
+      ],
+      "meaning": "相同摘要的 PDF 已导入。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "ocrInput": {
+      "disposition": "renamed",
+      "codes": [
+        "report.ocrInputInvalid"
+      ],
+      "meaning": "OCR 输入图片大小、尺寸或解码非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 4
+    },
+    "ocrFailed": {
+      "disposition": "split",
+      "codes": [
+        "report.ocrFailed",
+        "internal.unavailable"
+      ],
+      "meaning": "OCR 引擎初始化或识别失败映射 report.ocrFailed；service 互斥锁中毒或后台任务 join 失败映射 internal.unavailable。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 5
+    },
+    "exportLimit": {
+      "disposition": "renamed",
+      "codes": [
+        "export.tooLarge"
+      ],
+      "meaning": "导出内容超过范围或字符上限。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "exportChanged": {
+      "disposition": "renamed",
+      "codes": [
+        "export.confirmationExpired"
+      ],
+      "meaning": "导出确认超时、凭证不匹配或数据已变化。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "exportBusy": {
+      "disposition": "renamed",
+      "codes": [
+        "export.busy"
+      ],
+      "meaning": "已有私密导出批处理进行中。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "exportUsed": {
+      "disposition": "renamed",
+      "codes": [
+        "export.alreadyUsed"
+      ],
+      "meaning": "导出操作或凭证已使用，不能重复导出。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 4
+    },
+    "privateLocked": {
+      "disposition": "split",
+      "codes": [
+        "private.credentialInvalid",
+        "private.grantExpired"
+      ],
+      "meaning": "认证失败（口令、恢复码、密文解开）映射 private.credentialInvalid；授权缺失、过期、不匹配与对象不存在映射 private.grantExpired；常量 LOCKED 的 45 处引用按调用点分类。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "privateExists": {
+      "disposition": "renamed",
+      "codes": [
+        "private.exists"
+      ],
+      "meaning": "私密空间已存在，不能重复创建。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 4
+    },
+    "privateLegacy": {
+      "disposition": "renamed",
+      "codes": [
+        "private.legacyUnsupported"
+      ],
+      "meaning": "存在 v12–v14 旧版私密空间，当前入口不静默迁移。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "privateMissing": {
+      "disposition": "renamed",
+      "codes": [
+        "private.missing"
+      ],
+      "meaning": "私密模块空间不存在，无法启用或停用。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "privateOperation": {
+      "disposition": "renamed",
+      "codes": [
+        "private.operationInvalid"
+      ],
+      "meaning": "私密写入凭证不存在、已用或过期。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "operationConflict": {
+      "disposition": "renamed",
+      "codes": [
+        "operation.conflict"
+      ],
+      "meaning": "私密写入或导出时同一操作编号对应不同内容。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "privateExpired": {
+      "disposition": "renamed",
+      "codes": [
+        "private.grantExpired"
+      ],
+      "meaning": "私密授权或导出确认在流程中超时失效。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "revoked": {
+      "disposition": "renamed",
+      "codes": [
+        "private.revoked"
+      ],
+      "meaning": "授权被撤销或因切换档案、模块而失效；当前仅故障注入路径返回。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "privateDisabled": {
+      "disposition": "renamed",
+      "codes": [
+        "private.disabled"
+      ],
+      "meaning": "私密模块已停用，读写与导出被拒绝。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 24
+    },
+    "privateDuplicate": {
+      "disposition": "renamed",
+      "codes": [
+        "private.duplicate"
+      ],
+      "meaning": "私密附件内容、关联目标或关联对重复。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "privateFile": {
+      "disposition": "renamed",
+      "codes": [
+        "private.fileInvalid"
+      ],
+      "meaning": "私密附件名称、大小、格式或 PNG 解码非法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 7
+    },
+    "privateFull": {
+      "disposition": "renamed",
+      "codes": [
+        "private.full"
+      ],
+      "meaning": "私密附件或记录密文超过容量上限。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 3
+    },
+    "session notifications": {
+      "disposition": "renamed",
+      "codes": [
+        "alert.sessionListenerFailed"
+      ],
+      "meaning": "Windows 会话通知监听注册失败或重复注册；唯一含空格的旧错误字面量。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "invalidReferencePack": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.invalidPack"
+      ],
+      "meaning": "旧字面量 invalidReferencePack：离线医学参考库文件结构或内容校验失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUnavailable": {
+      "disposition": "renamed",
+      "codes": [
+        "internal.unavailable"
+      ],
+      "meaning": "旧字面量 referenceUnavailable：参考库读取时互斥锁中毒或后台任务异常，内部状态不可用。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceInvalidQuery": {
+      "disposition": "renamed",
+      "codes": [
+        "input.invalid"
+      ],
+      "meaning": "旧字面量 referenceInvalidQuery：参考库搜索或详情查询参数不合法。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceNotFound": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.notFound"
+      ],
+      "meaning": "旧字面量 referenceNotFound：请求的离线医学参考条目不存在。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateRevoked": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateRevoked"
+      ],
+      "meaning": "旧字面量 referenceUpdateRevoked：当前参考库版本已被发布方撤回。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceUpdateStale": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateStale"
+      ],
+      "meaning": "旧字面量 referenceUpdateStale：操作依据的参考库版本或更新状态已变化。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 2
+    },
+    "referenceUpdateStorage": {
+      "disposition": "renamed",
+      "codes": [
+        "storage.failed"
+      ],
+      "meaning": "旧字面量 referenceUpdateStorage：参考库更新状态文件的本地存储读写失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateInvalidPackage": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateInvalidPackage"
+      ],
+      "meaning": "旧字面量 referenceUpdateInvalidPackage：下载的参考库更新包不完整、损坏或未通过内容校验。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateInvalidManifest": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateInvalidManifest"
+      ],
+      "meaning": "旧字面量 referenceUpdateInvalidManifest：参考库更新的签名说明无效或已过期。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateNetwork": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateNetwork"
+      ],
+      "meaning": "旧字面量 referenceUpdateNetwork：参考库更新网络请求失败。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateNotConfigured": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateNotConfigured"
+      ],
+      "meaning": "旧字面量 referenceUpdateNotConfigured：此应用包未配置参考库更新渠道。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "referenceUpdateConsent": {
+      "disposition": "renamed",
+      "codes": [
+        "reference.updateConsent"
+      ],
+      "meaning": "旧字面量 referenceUpdateConsent：未获得明确的联网同意，未发起更新请求。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    }
+  },
+  "inventory": {
+    "scannedAt": "2026-12-21",
+    "baseCommit": "b17f73a",
+    "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
+    "filesScanned": 33,
+    "legacyLiterals": 65,
+    "legacyLiteralOccurrences": 0,
+    "nonErrorLiteralOccurrences": 385,
+    "nonErrorLiterals": [
+      "Biking",
+      "HealthDesk",
+      "Other",
+      "Running",
+      "Z",
+      "accounts",
+      "action",
+      "add",
+      "after",
+      "aliases",
+      "authenticate",
+      "backup",
+      "backups",
+      "bed",
+      "bodyEn",
+      "bodyZh",
+      "bp",
+      "camelCase",
+      "card",
+      "categories",
+      "category",
+      "child",
+      "code",
+      "command",
+      "comparable",
+      "copy",
+      "correct",
+      "create",
+      "csv",
+      "cycle",
+      "disable",
+      "dismiss",
+      "dismissed",
+      "dose",
+      "encounter",
+      "enter",
+      "episode",
+      "error",
+      "expire",
+      "exported",
+      "exports",
+      "failed",
+      "fasting",
+      "female",
+      "finish",
+      "finished",
+      "follow",
+      "glucose",
+      "gone",
+      "healthdesk",
+      "id",
+      "identity",
+      "inAppOnly",
+      "inclusive",
+      "indicatorCount",
+      "indicatorId",
+      "informational",
+      "interval",
+      "items",
+      "json",
+      "key",
+      "kind",
+      "labelEn",
+      "labelZh",
+      "leave",
+      "left",
+      "legacy",
+      "level",
+      "light",
+      "linktest",
+      "locator",
+      "lock",
+      "login",
+      "logout",
+      "lower",
+      "lowercase",
+      "main",
+      "male",
+      "medication",
+      "member",
+      "mild",
+      "moderate",
+      "nameEn",
+      "nameZh",
+      "nap",
+      "night",
+      "no",
+      "noCandidates",
+      "noteEn",
+      "noteZh",
+      "ok",
+      "oldBackup",
+      "open",
+      "other",
+      "otherRole",
+      "parent",
+      "partner",
+      "plan",
+      "postpone",
+      "print",
+      "profiles",
+      "publisher",
+      "pulse",
+      "reaction",
+      "records",
+      "register",
+      "reinstate",
+      "report",
+      "requiredContext",
+      "restore",
+      "review",
+      "revise",
+      "revoke",
+      "right",
+      "routineMode",
+      "rules",
+      "run",
+      "schema",
+      "schemaVersion",
+      "sections",
+      "self",
+      "selfRole",
+      "severe",
+      "sleep",
+      "sleepImport",
+      "sleepLink",
+      "sleepSelect",
+      "sleepUndo",
+      "sourceCount",
+      "sourceId",
+      "sourceIds",
+      "sources",
+      "status",
+      "strength",
+      "summaryEn",
+      "summaryZh",
+      "swim",
+      "switch",
+      "symptom",
+      "system",
+      "tcx",
+      "tcxAttach",
+      "tcxImport",
+      "tcxSelect",
+      "tcxUndo",
+      "temp",
+      "threshold",
+      "time",
+      "titleEn",
+      "titleZh",
+      "total",
+      "touch",
+      "traceId",
+      "unit",
+      "unknown",
+      "upper",
+      "url",
+      "value",
+      "version",
+      "vigorous",
+      "visit",
+      "voidResult",
+      "wake",
+      "walk",
+      "weight",
+      "windows",
+      "yes"
+    ],
+    "migratedLegacyLiterals": 65,
+    "migratedLegacyLiteralOccurrences": 481,
+    "legacyLiteralBaseline": 481
+  }
+}

@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 mod tcx;
 pub use tcx::TcxRequest;
 
@@ -37,7 +38,7 @@ impl Activity {
             || self.note.chars().count() > 500
             || self.note.contains('\0')
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let digits =
             |s: &str, max| !s.is_empty() && s.len() <= max && s.bytes().all(|v| v.is_ascii_digit());
@@ -47,20 +48,20 @@ impl Activity {
                 .split_once('.')
                 .unwrap_or((&self.distance, "0"));
             if !digits(whole, 6) || !digits(frac, 3) {
-                return Err("input");
+                return Err(ec::INPUT_INVALID);
             }
         }
         let first = start + i64::from(self.start.offset);
         let last = end + i64::from(self.end.offset);
         let days = last.div_euclid(1440) - first.div_euclid(1440);
         if days != self.midnights.len() as i64 {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let mut prior = start;
         for (index, offset) in self.midnights.iter().enumerate() {
             let cut = (first.div_euclid(1440) + index as i64 + 1) * 1440 - i64::from(*offset);
             if !(-840..=840).contains(offset) || cut <= prior || cut > end {
-                return Err("input");
+                return Err(ec::INPUT_INVALID);
             }
             prior = cut;
         }
@@ -99,30 +100,30 @@ fn validate(events: &[ActivityEvent]) -> Result<()> {
             || !operations.insert(&edit.operation)
             || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if edit.reason.chars().count() > 200
             || edit.reason.chars().any(char::is_control)
             || (edit.action != "create" && edit.reason.trim().is_empty())
             || (edit.action == "create" && !edit.reason.is_empty())
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
         if edit.expected != *version {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         let history = histories.entry(&edit.id).or_default();
         if edit.action.starts_with("tcx") {
             tcx::check(history, event, *row)?;
         } else if event.tcx.is_some() {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if history
             .iter()
             .any(|e| e.edit.action == "tcxUndo" && e.edit.row.is_none())
         {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_STATE_CONFLICT);
         }
         history.push(event);
         match (edit.action.as_str(), *version, *active, &edit.row) {
@@ -132,14 +133,14 @@ fn validate(events: &[ActivityEvent]) -> Result<()> {
             ("create" | "tcxImport", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
                 new.range()?;
                 if *row == Some(new) {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 *row = Some(new);
                 *active = true;
             }
             ("voidResult", 1.., true, None) => *active = false,
             ("reinstate", 1.., false, None) => *active = true,
-            _ => return Err("revisionConflict"),
+            _ => return Err(ec::RECORD_STATE_CONFLICT),
         }
         *version += 1;
     }
@@ -147,11 +148,11 @@ fn validate(events: &[ActivityEvent]) -> Result<()> {
     let mut intervals = rows
         .values()
         .filter(|(_, active, _)| *active)
-        .map(|(_, _, row)| row.ok_or("invalid")?.range())
+        .map(|(_, _, row)| row.ok_or(ec::INPUT_INVALID)?.range())
         .collect::<Result<Vec<_>>>()?;
     intervals.sort_unstable();
     if intervals.windows(2).any(|w| w[0].1 > w[1].0) {
-        return Err("activityOverlap");
+        return Err(ec::ACTIVITY_OVERLAP);
     }
     Ok(())
 }
@@ -178,7 +179,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<ActivityEv
     let mut events = Vec::new();
     while let Some(row) = rows.next().storage()? {
         let raw: String = row.get(0).storage()?;
-        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+        events.push(serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?);
     }
     validate(&events)?;
     if let Some(target) = copy {
@@ -196,7 +197,7 @@ impl Vault {
         change: ActivityChange,
     ) -> Result<Vec<ActivityEvent>> {
         if change.action.starts_with("tcx") {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let tx = self
             .db(token)?
@@ -207,7 +208,7 @@ impl Vault {
             return if prior.edit == change {
                 Ok(events)
             } else {
-                Err("revisionConflict")
+                Err(ec::OPERATION_CONFLICT)
             };
         }
         let at = tx
@@ -217,7 +218,7 @@ impl Vault {
             .storage()?;
         events.push(ActivityEvent { edit: change, at, tcx: None });
         validate(&events)?;
-        insert(&tx, events.last().ok_or("invalid")?)?;
+        insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
         tx.commit().storage()?;
         Ok(events)
     }
@@ -276,7 +277,7 @@ mod tests {
             let duplicate = change(&id()?, 0, "create", Some(activity));
             assert_eq!(
                 vault.save_activity(&session.token, duplicate).unwrap_err(),
-                "activityOverlap"
+                ec::ACTIVITY_OVERLAP
             );
             vault.save_activity(&session.token, change(&plan, 1, "voidResult", None))?;
             assert!(vault

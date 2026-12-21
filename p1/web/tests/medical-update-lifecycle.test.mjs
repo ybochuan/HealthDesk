@@ -44,6 +44,7 @@ for(const withdraw of [false,true])test('reopen during install: '+(withdraw?'wit
   if(name==='@tauri-apps/api/core')return {invoke}
   if(name==='./medical-reference-update')return update.exports
   if(name==='./medical-reference-copy')return {referenceMessages:{},extraCopy:{}}
+  if(name==='./errors.ts')return {errorMessageKey:e=>typeof e==='object'&&e&&'code' in e?String(e.code):'app.unexpected'}
   if(name==='./MedicalReferenceUpdates.vue')return bundle.exports
   if(['lucide-vue-next','./medical-reference-view','./medical-compare'].includes(name))return {}
   throw Error(name)

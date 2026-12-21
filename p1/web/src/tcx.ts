@@ -6,31 +6,31 @@ const day=86400000
 function instant(value:string){
  const match=/^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value)
  const ms=Date.parse(value)
- if(!match||!Number.isFinite(ms)||new Date(match[1]).toISOString().slice(0,10)!==match[1])throw Error('tcxTime')
+ if(!match||!Number.isFinite(ms)||new Date(match[1]).toISOString().slice(0,10)!==match[1])throw Error('import.tcxTimeInvalid')
  const zone=match[3]
  const offset=zone==='Z'?0:(zone[0]==='-'?-1:1)*(Number(zone.slice(1,3))*60+Number(zone.slice(4)))
- if(Math.abs(offset)>840||zone==='-00:00')throw Error('tcxTime')
+ if(Math.abs(offset)>840||zone==='-00:00')throw Error('import.tcxTimeInvalid')
  return {ms,zone,offset}
 }
 function nanos(raw:string){
- if(!/^\d{1,10}(?:\.\d{1,9})?$/.test(raw))throw Error('tcxInvalid')
+ if(!/^\d{1,10}(?:\.\d{1,9})?$/.test(raw))throw Error('import.tcxInvalid')
  const [whole,fraction='']=raw.split('.')
  return BigInt(whole+fraction.padEnd(9,'0'))
 }
 export function summarize(laps:Lap[]){
- if(!laps.length||laps.length>500)throw Error('tcxInvalid')
+ if(!laps.length||laps.length>500)throw Error('import.tcxInvalid')
  const {ms:start,zone,offset}=instant(laps[0].start)
  let end=start,active=0,metres=0n,steps=0
  for(const lap of laps){
   const time=instant(lap.start)
   const length=Number((nanos(lap.seconds)+500000n)/1000000n)
-  if(time.offset!==offset||time.ms<end||length<=0)throw Error('tcxTime')
+  if(time.offset!==offset||time.ms<end||length<=0)throw Error('import.tcxTimeInvalid')
   end=time.ms+length
-  if(end-start>7*day)throw Error('tcxTime')
+  if(end-start>7*day)throw Error('import.tcxTimeInvalid')
   active+=length
   if(lap.metres!=='')metres+=nanos(lap.metres)
   if(lap.steps!==''){
-   if(!/^\d{1,9}$/.test(lap.steps))throw Error('tcxInvalid')
+   if(!/^\d{1,9}$/.test(lap.steps))throw Error('import.tcxInvalid')
    steps+=Number(lap.steps)
   }
  }
@@ -53,19 +53,19 @@ function children(parent:Element,name:string){
 }
 function single(parent:Element,name:string){
  const nodes=children(parent,name)
- if(nodes.length>1)throw Error('tcxInvalid')
+ if(nodes.length>1)throw Error('import.tcxInvalid')
  return nodes[0] as Element|undefined
 }
 function field(parent:Element,name:string){
  const el=single(parent,name)
  if(!el)return ''
  const value=el.textContent?.trim()
- if(el.childElementCount||!value||value.length>200)throw Error('tcxInvalid')
+ if(el.childElementCount||!value||value.length>200)throw Error('import.tcxInvalid')
  return value
 }
 function extract(activity:Element){
  const sport=activity.getAttribute('Sport')
- if(!sport||!['Running','Biking','Other'].includes(sport))throw Error('tcxInvalid')
+ if(!sport||!['Running','Biking','Other'].includes(sport))throw Error('import.tcxInvalid')
  const creator=single(activity,'Creator')
  const device=creator?field(creator,'Name'):''
  const id=field(activity,'Id')
@@ -79,17 +79,17 @@ export type Candidate=ReturnType<typeof extract>
 export type Preview={index:number,row?:Candidate,error?:string}
 export function parseTcx(bytes:ArrayBuffer):Preview[]{
  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
- if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error('tcxInvalid')
+ if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error('import.tcxInvalid')
  const doc=new DOMParser().parseFromString(xml,'application/xml')
  const root=doc.documentElement
  if(doc.querySelector('parsererror')||root.localName!=='TrainingCenterDatabase'||
-    (root.namespaceURI&&root.namespaceURI!=='http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2'))throw Error('tcxInvalid')
+    (root.namespaceURI&&root.namespaceURI!=='http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2'))throw Error('import.tcxInvalid')
  const group=single(root,'Activities')
  const entries=group?children(group,'Activity'):[]
- if(!entries.length||entries.length>100)throw Error('tcxInvalid')
+ if(!entries.length||entries.length>100)throw Error('import.tcxInvalid')
  return entries.map((entry,i)=>{
   try{return {index:i+1,row:extract(entry)}}
-  catch(e){return {index:i+1,error:e instanceof Error&&e.message==='tcxTime'?'tcxTime':'tcxInvalid'}}
+  catch(e){return {index:i+1,error:e instanceof Error&&e.message==='import.tcxTimeInvalid'?'import.tcxTimeInvalid':'import.tcxInvalid'}}
  })
 }
 

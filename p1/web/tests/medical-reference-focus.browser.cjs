@@ -23,19 +23,19 @@ function mock(){
   }
   if(cmd==='medical_reference_detail'){
    if(window.__delayDetail)await new Promise(r=>setTimeout(r,180))
-   if(window.__failDetail)throw 'referenceNotFound'
+    if(window.__failDetail)throw {code:'reference.notFound',traceId:'0'.repeat(32)}
    const row=items.find(v=>v.id===args.id)
    return {...row,rules:[rule],sources:[source],sections:[]}
   }
   if(cmd==='medical_update_check'){
    if(window.__updateMode==='slow-install')return {version:3,available:true,summaryZh:'合成版本说明',summaryEn:'Synthetic signed summary'}
-   throw 'referenceUpdateNetwork'
+    throw {code:'reference.updateNetwork',traceId:'0'.repeat(32)}
   }
   if(cmd==='medical_update_install'){
    window.__revoked=true
    await new Promise(r=>setTimeout(r,1800))
    window.__installDone=true
-   throw 'referenceUpdateNetwork'
+    throw {code:'reference.updateNetwork',traceId:'0'.repeat(32)}
   }
   if(cmd==='medical_update_status')return {configured:true,activeVersion:2,rollbackVersion:1,revoked:!!window.__revoked}
   if(cmd==='medical_reference_info')return {schemaVersion:1,version:2,indicatorCount:23,sourceCount:1,categories:['glycemia']}
@@ -82,7 +82,7 @@ function mock(){
   assert(await focused(rollback),'Cancel did not restore the rollback trigger')
   const check=dlg.getByRole('button',{name:'Check online for updates'})
   await check.press('Enter')
-  await dlg.getByText(/operation did not complete/i).waitFor()
+  await dlg.getByText('The reference library update could not reach the network. Check your connection and try again.').waitFor()
   assert(await name.isVisible(),'Ordinary update failure erased the verified card')
   assert(await dlg.locator('.saved').isVisible(),'Ordinary update failure erased same-window favorites')
   await page.evaluate(()=>{window.__updateMode='slow-install'})

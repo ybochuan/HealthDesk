@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError} from './errors.ts'
 import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -112,7 +113,7 @@ function clockChanged(){
     // avoids clearing a schedule or snooze already restored by a manual action.
     if(attempt===0)await invoke('retime_alerts',{token})
     else await invoke('sync_alerts',{token,onlyPending:true})
-   }catch(e){retry=e!=='locked'}
+   }catch(e){retry=!isLockedError(e)}
    if(!active())return
    void loadPending()
    window.dispatchEvent(new Event('hd-agenda-refresh'))

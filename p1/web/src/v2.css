@@ -133,5 +133,7 @@
  .views button{white-space:normal;padding:4px!important}
  .map-grid .body-panel,.map-grid .map-side{width:100%}
 }
+@media screen and (max-width:480px){
+  .p2-form-dialog .pair{grid-template-columns:1fr}
+}
 @media(prefers-reduced-motion:reduce){:root{--fast:0ms;--slide:0ms}}
-

@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE daily_changes(seq INTEGER PRIMARY KEY,entry TEXT NOT NULL REFERENCES measurements(id),payload TEXT NOT NULL);PRAGMA user_version=3;COMMIT;";
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -23,9 +24,12 @@ fn validate(events: &[Event], entries: &[Entry]) -> Result<()> {
     let mut seen = std::collections::HashSet::new();
     for event in events {
         let e = &event.edit;
-        let (old, version, voided) = state.get_mut(e.row.id.as_str()).ok_or("invalid")?;
-        if e.expected != *version || !is_id(&e.operation) || !seen.insert(&e.operation) {
-            return Err("revisionConflict");
+        let (old, version, voided) = state.get_mut(e.row.id.as_str()).ok_or(ec::INPUT_INVALID)?;
+        if e.expected != *version {
+            return Err(ec::RECORD_REVISION_CONFLICT);
+        }
+        if !is_id(&e.operation) || !seen.insert(&e.operation) {
+            return Err(ec::INPUT_INVALID);
         }
         if !valid(&e.row)
             || old.kind != e.row.kind
@@ -35,13 +39,13 @@ fn validate(events: &[Event], entries: &[Entry]) -> Result<()> {
             || e.reason.chars().any(char::is_control)
             || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         match (e.action.as_str(), *voided, &e.row == *old) {
             ("correct", false, false) => *old = &e.row,
             ("voidResult", false, true) => *voided = true,
             ("reinstate", true, true) => *voided = false,
-            _ => return Err("revisionConflict"),
+            _ => return Err(ec::RECORD_STATE_CONFLICT),
         }
         *version += 1;
     }
@@ -70,9 +74,9 @@ pub fn list(db: &Connection, entries: &[Entry], copy: Option<&Connection>) -> Re
     let mut rows = stmt.query([]).storage()?;
     while let Some(row) = rows.next().storage()? {
         let raw: String = row.get(1).storage()?;
-        let event: Event = serde_json::from_str(&raw).map_err(|_| "invalid")?;
+        let event: Event = serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?;
         if row.get::<_, String>(0).storage()? != event.edit.row.id {
-            return Err("invalid");
+            return Err(ec::INPUT_INVALID);
         }
         if let Some(dest) = copy {
             insert(dest, &event)?
@@ -92,7 +96,7 @@ impl Vault {
         let mut events = list(&tx, &entries, None)?;
         if let Some(prev) = events.iter().find(|v| v.edit.operation == edit.operation) {
             if prev.edit != edit {
-                return Err("revisionConflict");
+                return Err(ec::OPERATION_CONFLICT);
             }
             return Ok(events);
         }

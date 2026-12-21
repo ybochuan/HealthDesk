@@ -89,9 +89,9 @@ module.exports=async function runWeek(page,pass,backupPass){
     const value=await window.__TAURI_INTERNALS__.invoke(command,args)
     return {value:command==='original_pdf'?Array.from(new Uint8Array(value)):value}
    }
-   catch(error){return {error:String(error)}}
+   catch(error){return {error:typeof error?.code==="string"?error.code:"unexpected"}}
   },{command,args})
-  if(response.error)throw Error(command+' '+response.error)
+  if(response.error)throw Object.assign(Error(command+' '+response.error),{code:response.error})
   return response.value
  }
  let family=await call('authenticate',{username:'Lin',pass,register:true})
@@ -145,11 +145,11 @@ module.exports=async function runWeek(page,pass,backupPass){
  const lost=await state()
  assert.equal(relations(lost.episodes,lost.reports,lost.follows).get('symptom:'+point).active,false)
  assert.equal(publicRows(lost).find(r=>r.category==='encounter').links.length,2)
- await assert.rejects(save('encounter',edit(uuid(),visitEdit.row)),/encLost/)
+ await assert.rejects(save('encounter',edit(uuid(),visitEdit.row)),{code:'record.linkLost'})
  await save('episode',edit(point,null,2,'reinstate'))
  const key=version=>report.id+':0@'+version
  assert(!publicRows(await state()).some(r=>r.category==='labs'))
- await assert.rejects(follow('finish',1,key(1)),/revisionConflict/)
+ await assert.rejects(follow('finish',1,key(1)),{code:'record.stateConflict'})
  await invoke('review',{id:report.id,decision:{index:0,row,skip:false}})
  await follow('finish',1,key(1))
  assert.equal(planState(await state()),'finish')
@@ -160,7 +160,7 @@ module.exports=async function runWeek(page,pass,backupPass){
   assert.equal(publicRows(current).filter(r=>r.category==='labs').length,expected===2?0:1)
  }
  await follow('restore',2)
- await assert.rejects(follow('finish',3,key(1)),/revisionConflict/)
+ await assert.rejects(follow('finish',3,key(1)),{code:'record.revisionConflict'})
  await follow('finish',3,key(4))
  const settings=(await invoke('save_alerts',{value:{...await invoke('read_alerts'),enabled:true,inAppOnly:true,follow:true,medication:true,routine:true,
   rules:[{id:uuid(),name:'Synthetic dose',start:mon,end:sun,time:'09:00',enabled:true}]}})).settings
@@ -174,10 +174,10 @@ module.exports=async function runWeek(page,pass,backupPass){
  family=await add('Second','child')
  const other=await enter(1)
  assert(Object.values(snapshot(other)).every(rows=>rows.length===0))
- await assert.rejects(state(),/locked/)
- await assert.rejects(invoke('add',{entry:daily(mon,140)}),/locked/)
- await assert.rejects(call('save_encounter',{token:other.token,change:edit(uuid(),visitEdit.row)}),/encLost/)
- await assert.rejects(call('original_pdf',{token:other.token,id:report.id}),/invalid/)
+ await assert.rejects(state(),{code:'session.locked'})
+ await assert.rejects(invoke('add',{entry:daily(mon,140)}),{code:'session.locked'})
+ await assert.rejects(call('save_encounter',{token:other.token,change:edit(uuid(),visitEdit.row)}),{code:'record.linkLost'})
+ await assert.rejects(call('original_pdf',{token:other.token,id:report.id}),{code:'input.invalid'})
  const secondRow={...row,value:'4.60'}
  const secondReport=await call('import_pdf',{token:other.token,name:report.name,pages:3,data,candidates:[secondRow]})
  assert.notEqual(secondReport.id,report.id)
@@ -195,7 +195,7 @@ module.exports=async function runWeek(page,pass,backupPass){
  assert.deepEqual(verify(restored,ids),counts)
  const restoredBytes=await call('original_pdf',{token:restored.token,id:report.id})
  assert(Buffer.from(restoredBytes).equals(Buffer.from(data,'base64')))
- await assert.rejects(call('original_pdf',{token:restored.token,id:secondReport.id}),/invalid/)
+ await assert.rejects(call('original_pdf',{token:restored.token,id:secondReport.id}),{code:'input.invalid'})
  assert.deepEqual(await call('read_alerts',{token:restored.token}),{...settings,enabled:false})
  assert.deepEqual(await call('reminder_agenda',{token:restored.token}),[])
  // These changes are confined to the restored profile.

@@ -1,5 +1,6 @@
 import {computed,ref} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
+import {errorMessageKey} from './errors.ts'
 
 type Status={configured:boolean;activeVersion:number;rollbackVersion:number|null;revoked:boolean}
 type Check={version:number;available:boolean;summaryZh:string;summaryEn:string}
@@ -21,7 +22,7 @@ async function read(){
  if(busy.value)return
  busy.value='status';note.value=''
  try{accept(await localStatus())}
- catch{unknown();note.value='errStatus'}
+ catch(e){unknown();note.value=errorMessageKey(e)}
  finally{busy.value=null}
 }
 function stopPoll(){++pollEpoch;clearTimeout(pollTimer)}
@@ -58,11 +59,11 @@ async function run(kind:UpdateAction){
     :await invoke<Status>('medical_update_rollback',{expectedVersion:last})
    stopPoll();accept(s);note.value='changed'
   }
- }catch{
+ }catch(e){
   stopPoll()
   try{accept(await localStatus())}
   catch{unknown()}
-  note.value='errUpdate'
+  note.value=errorMessageKey(e)
  }finally{busy.value=null}
 }
 

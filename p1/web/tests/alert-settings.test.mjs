@@ -4,6 +4,7 @@ import {stripTypeScriptTypes} from 'node:module'
 import test from 'node:test'
 import * as Vue from 'vue'
 import {compile} from '@vue/compiler-dom'
+import {presentError} from '../src/errors.ts'
 
 const src=readFileSync(new URL('../src/Desk.vue',import.meta.url),'utf8')
 const logic=stripTypeScriptTypes(src.slice(src.indexOf('const alertSettings='),src.indexOf('async function retryAlertSync'))+'\n'+src.slice(src.search(/(?:async )?function setAlert\(/),src.indexOf('async function previewAlert')))
@@ -23,17 +24,17 @@ function mount(testId,mode){
  async function invoke(name,{value}){
   if(name==='save_alerts'){
    requested=value
-   if(mode==='reject')throw 'storage'
+   if(mode==='reject')throw 'storage.failed'
    stored={...value,version:4}
-   if(mode==='lost-reply')throw 'storage'
+   if(mode==='lost-reply')throw 'storage.failed'
    return {settings:{...stored},remindersSynced:true}
   }
   if(name==='read_alerts')return {...stored}
   throw new Error(name)
  }
- const setup=new Function('ref','invoke','props','emit',logic+'\nalertSettings.value='+JSON.stringify(initial)+';return {alertSettings,alertSaving,alertError,saveAlerts,setAlert,setClock,mode:\"wake\", ...(typeof setRoutineMode===\"function\"?{setRoutineMode}:{})}')
+ const setup=new Function('ref','invoke','props','emit','presentError',logic+'\nalertSettings.value='+JSON.stringify(initial)+';return {alertSettings,alertSaving,alertError,saveAlerts,setAlert,setClock,mode:\"wake\", ...(typeof setRoutineMode===\"function\"?{setRoutineMode}:{})}')
  const root=element('root')
- const app=view.createApp({setup:()=>setup(Vue.ref,invoke,{session:{token:'synthetic'}},()=>{}),render})
+ const app=view.createApp({setup:()=>setup(Vue.ref,invoke,{session:{token:'synthetic'}},()=>{},presentError),render})
  const vm=app.mount(root)
  const input=root.children[0]
  return {vm,input,get requested(){return requested},close:()=>app.unmount()}

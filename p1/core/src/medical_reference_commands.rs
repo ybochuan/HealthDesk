@@ -1,13 +1,14 @@
 use crate::medical_reference::Catalog;
 use crate::medical_reference_update::Updater;
+use healthdesk::error_codes as ec;
 use serde_json::Value;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 
 type CmdResult<T> = Result<T, &'static str>;
-const UNAVAILABLE: &str = "referenceUnavailable";
-const REVOKED: &str = "referenceUpdateRevoked";
-const STALE: &str = "referenceUpdateStale";
+const UNAVAILABLE: &str = ec::INTERNAL_UNAVAILABLE;
+const REVOKED: &str = ec::REFERENCE_UPDATE_REVOKED;
+const STALE: &str = ec::REFERENCE_UPDATE_STALE;
 
 #[derive(Clone)]
 pub struct ReferenceState(Arc<ReferenceRuntime>);
@@ -79,8 +80,11 @@ fn catalog(updater: &Updater) -> CmdResult<Catalog> {
 }
 
 #[tauri::command]
-pub async fn medical_reference_info(state: State<'_, ReferenceState>) -> CmdResult<Value> {
-    blocking(state, |s| s.read(Catalog::metadata)).await
+pub async fn medical_reference_info(state: State<'_, ReferenceState>) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_reference_info", async move {
+        blocking(state, |s| s.read(Catalog::metadata)).await
+    })
+    .await
 }
 
 #[tauri::command]
@@ -90,16 +94,19 @@ pub async fn medical_reference_search(
     category: Option<String>,
     limit: Option<usize>,
     offset: Option<usize>,
-) -> CmdResult<Value> {
-    blocking(state, move |s| {
-        s.read(|cat| {
-            cat.search(
-                &query,
-                category.as_deref(),
-                limit.unwrap_or(24),
-                offset.unwrap_or(0),
-            )
+) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_reference_search", async move {
+        blocking(state, move |s| {
+            s.read(|cat| {
+                cat.search(
+                    &query,
+                    category.as_deref(),
+                    limit.unwrap_or(24),
+                    offset.unwrap_or(0),
+                )
+            })
         })
+        .await
     })
     .await
 }
@@ -108,14 +115,20 @@ pub async fn medical_reference_search(
 pub async fn medical_reference_detail(
     state: State<'_, ReferenceState>,
     id: String,
-) -> CmdResult<Value> {
-    blocking(state, move |s| s.read(|cat| cat.detail(&id))).await
+) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_reference_detail", async move {
+        blocking(state, move |s| s.read(|cat| cat.detail(&id))).await
+    })
+    .await
 }
 
 #[tauri::command]
-pub async fn medical_update_status(state: State<'_, ReferenceState>) -> CmdResult<Value> {
-    blocking(state, |s| {
-        serde_json::to_value(s.0.updater.status()?).map_err(|_| UNAVAILABLE)
+pub async fn medical_update_status(state: State<'_, ReferenceState>) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_update_status", async move {
+        blocking(state, |s| {
+            serde_json::to_value(s.0.updater.status()?).map_err(|_| UNAVAILABLE)
+        })
+        .await
     })
     .await
 }
@@ -124,9 +137,12 @@ pub async fn medical_update_status(state: State<'_, ReferenceState>) -> CmdResul
 pub async fn medical_update_check(
     state: State<'_, ReferenceState>,
     consent: bool,
-) -> CmdResult<Value> {
-    blocking(state, move |s| {
-        s.update(|updater| serde_json::to_value(updater.check(consent)?).map_err(|_| UNAVAILABLE))
+) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_update_check", async move {
+        blocking(state, move |s| {
+            s.update(|updater| serde_json::to_value(updater.check(consent)?).map_err(|_| UNAVAILABLE))
+        })
+        .await
     })
     .await
 }
@@ -136,12 +152,15 @@ pub async fn medical_update_install(
     state: State<'_, ReferenceState>,
     consent: bool,
     expected_version: u32,
-) -> CmdResult<Value> {
-    blocking(state, move |s| {
-        s.update(|updater| {
-            serde_json::to_value(updater.install(consent, expected_version)?)
-                .map_err(|_| UNAVAILABLE)
+) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_update_install", async move {
+        blocking(state, move |s| {
+            s.update(|updater| {
+                serde_json::to_value(updater.install(consent, expected_version)?)
+                    .map_err(|_| UNAVAILABLE)
+            })
         })
+        .await
     })
     .await
 }
@@ -150,11 +169,14 @@ pub async fn medical_update_install(
 pub async fn medical_update_rollback(
     state: State<'_, ReferenceState>,
     expected_version: u32,
-) -> CmdResult<Value> {
-    blocking(state, move |s| {
-        s.update(|updater| {
-            serde_json::to_value(updater.rollback(expected_version)?).map_err(|_| UNAVAILABLE)
+) -> healthdesk::CommandResult<Value> {
+    healthdesk::command_result_async("medical_update_rollback", async move {
+        blocking(state, move |s| {
+            s.update(|updater| {
+                serde_json::to_value(updater.rollback(expected_version)?).map_err(|_| UNAVAILABLE)
+            })
         })
+        .await
     })
     .await
 }

@@ -1,11 +1,14 @@
 //! P1 local, per-profile storage. Only opaque IDs cross the IPC boundary.
 use chrono::NaiveDate;
 mod accounts;
+pub mod error_codes;
+pub mod error;
+pub use error::{command_result, command_result_async, AppError, CommandResult};
 mod body_profile;
 pub use body_profile::BodyProfile;
 mod private_space;
 pub use private_space::{
-    PrivateBook, PrivateChange, PrivateCredential, PrivateModule, PrivateModuleStatus,
+    PrivateBook, PrivateChange, PrivateScope, PrivateCredential, PrivateModule, PrivateModuleStatus,
 };
 mod staging;
 mod alerts;
@@ -22,6 +25,9 @@ mod activity;
 mod encounter;
 mod episode;
 mod medication;
+mod cabinet;
+mod member_records;
+pub use member_records::{Collection, RecordChange, RecordBook, RecordSelection};
 mod reports;
 mod routine;
 mod sleep;
@@ -47,7 +53,7 @@ trait Storage<T> {
 }
 impl<T, E> Storage<T> for std::result::Result<T, E> {
     fn storage(self) -> Result<T> {
-        self.map_err(|_| "storage")
+        self.map_err(|_| error_codes::STORAGE_FAILED)
     }
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -153,7 +159,7 @@ fn open(path: &Path, pass: &str, create: bool, readonly: bool) -> Result<Connect
 }
 fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result<Connection> {
     if !valid_pass(pass) {
-        return Err("password");
+        return Err(error_codes::AUTH_PASSWORD_INVALID);
     }
     let flags = if readonly {
         OpenFlags::SQLITE_OPEN_READ_ONLY
@@ -169,7 +175,7 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
     } else if !fs::symlink_metadata(path).storage()?.is_file()
         || fs::metadata(path).storage()?.len() == 0
     {
-        return Err("invalid");
+        return Err(error_codes::INPUT_INVALID);
     }
     // A rollback journal appends "-journal" to the database filename. A regular
     // Win32 path can open the database but fail its first write at that boundary.
@@ -189,7 +195,7 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
         .query_row("PRAGMA cipher_version", [], |r| r.get(0))
         .storage()?;
     if cipher.is_empty() {
-        return Err("storage");
+        return Err(error_codes::STORAGE_FAILED);
     }
     db.execute_batch("PRAGMA temp_store=MEMORY;PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;").storage()?;
     Ok(db)
@@ -200,12 +206,13 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
     }
     let v: i64 = db
         .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .map_err(|_| "invalid")?;
+        .map_err(|_| error_codes::INPUT_INVALID)?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=15).contains(&v) {
-        return Err("invalid");
+    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) {
+        return Err(error_codes::INPUT_INVALID);
     }
+    member_records::check_schema(&db, v)?;
     if v < 3 && !readonly {
         db.execute_batch(daily::SQL).storage()?
     }
@@ -242,9 +249,9 @@ fn read(db: &Connection) -> Result<Vec<Entry>> {
     while let Some(row) = rows.next().storage()? {
         let key: String = row.get(0).storage()?;
         let raw: String = row.get(1).storage()?;
-        let entry: Entry = serde_json::from_str(&raw).map_err(|_| "invalid")?;
+        let entry: Entry = serde_json::from_str(&raw).map_err(|_| error_codes::INPUT_INVALID)?;
         if entry.id != key || !valid(&entry) {
-            return Err("invalid");
+            return Err(error_codes::INPUT_INVALID);
         }
         data.push(entry)
     }
@@ -256,14 +263,14 @@ fn verify(db: &Connection) -> Result<()> {
         .storage()?;
     if ok!="ok"||db.prepare("PRAGMA cipher_integrity_check").storage()?.exists([]).storage()?||
  db.prepare("PRAGMA foreign_key_check").storage()?.exists([]).storage()?||
- db.prepare("SELECT 1 FROM measurements m LEFT JOIN audit a ON a.entry_id=m.id WHERE a.entry_id IS NULL OR a.action<>'create'").storage()?.exists([]).storage()?{return Err("invalid")}
+ db.prepare("SELECT 1 FROM measurements m LEFT JOIN audit a ON a.entry_id=m.id WHERE a.entry_id IS NULL OR a.action<>'create'").storage()?.exists([]).storage()?{return Err(error_codes::INPUT_INVALID)}
     Ok(())
 }
 fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
     let tx = db.transaction().storage()?;
     for entry in entries {
         if !valid(entry) {
-            return Err("input");
+            return Err(error_codes::INPUT_INVALID);
         }
         let raw = serde_json::to_string(entry).storage()?;
         let inserted = tx
@@ -284,7 +291,7 @@ fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
             .exists(params![entry.id, raw])
             .storage()?
         {
-            return Err("conflict");
+            return Err(error_codes::RESTORE_CONFLICT);
         }
     }
     tx.commit().storage()
@@ -335,12 +342,14 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
         private_space::install_store(&tx, store)?;
         private_space::copy_store_files(source, &tx, store)?;
     }
+    let records = member_records::copy(source, Some(&tx))?;
     tx.commit().storage()?;
     drop(out);
     let check = open(tmp, pass, false, true)?;
     verify(&check)?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
+        || member_records::copy(&check, None)? != records
         || private_space::snapshot_any(&check)? != private
         || sleep::list(&check, None)? != sleeps
         || activity::list(&check, None)? != activities
@@ -353,7 +362,7 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
         || reports::list(&check, None)? != reports
         || daily::list(&check, &entries, None)? != changes
     {
-        return Err("invalid");
+        return Err(error_codes::INPUT_INVALID);
     }
     for report in reports {
         reports::check_copy(source, &check, &report.id)?;
@@ -379,7 +388,7 @@ impl Vault {
     }
     fn path(&self, name: &str, backup: bool) -> Result<PathBuf> {
         if !is_id(name) {
-            return Err("input");
+            return Err(error_codes::INPUT_INVALID);
         }
         Ok(if backup {
             self.backups().join(format!("{name}.hdb"))
@@ -469,7 +478,7 @@ impl Vault {
             .active
             .as_mut()
             .filter(|s| s.token == token)
-            .ok_or("locked")?;
+            .ok_or(error_codes::SESSION_LOCKED)?;
         active.last = Instant::now();
         let private_now = active.private_access.now();
         active.private_access.prune(private_now);
@@ -518,7 +527,7 @@ impl Vault {
             .as_ref()
             .filter(|s| s.token == token)
             .map(|s| s.profile.clone())
-            .ok_or("locked")?;
+            .ok_or(error_codes::SESSION_LOCKED)?;
         Ok(Session {
             profile,
             token: token.to_owned(),
@@ -536,14 +545,14 @@ impl Vault {
     }
     pub fn add(&mut self, token: &str, entry: Entry) -> Result<()> {
         if entry.source.is_some() {
-            return Err("input");
+            return Err(error_codes::INPUT_INVALID);
         }
         write(self.db(token)?, &[entry])
     }
     pub fn import_daily(&mut self, token: &str, rows: Vec<Entry>) -> Result<()> {
         let db = self.db(token)?;
         if rows.is_empty() || rows.len() > 2000 || rows.iter().any(|e| e.source.is_none()) {
-            return Err("input");
+            return Err(error_codes::INPUT_INVALID);
         }
         write(db, &rows)
     }
@@ -560,7 +569,7 @@ impl Vault {
     }
     pub fn restore(&mut self, name: &str, pass: &str, new_pass: &str) -> Result<String> {
         if self.active.is_some() {
-            return Err("locked");
+            return Err(error_codes::SESSION_LOCKED);
         }
         let source = open(&self.path(name, true)?, pass, false, true)?;
         let target = id()?;

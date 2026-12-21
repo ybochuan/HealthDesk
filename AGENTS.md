@@ -2,7 +2,7 @@
 
 ## 开始工作
 
-先查看 [当前进度](PROGRESS.md)，再按任务阅读 [产品与交互](docs/01-产品与交互设计.md)、[架构与数据](docs/02-技术架构与数据规则.md)、[验收矩阵](docs/03-实施与验收矩阵.md)、[UI 规范](docs/04-UI视觉与交互规范.md) 和 [P0 验证报告](docs/05-P0技术验证报告.md)。以用户最新明确要求为准。检查工作区现状，保留用户已有修改。
+先查看 [当前进度](PROGRESS.md)，再按任务阅读 [产品与交互](docs/01-产品与交互设计.md)、[架构与数据](docs/02-技术架构与数据规则.md)、[验收矩阵](docs/03-实施与验收矩阵.md)、[UI 规范](docs/04-UI视觉与交互规范.md) 和 [P0 验证报告](docs/05-P0技术验证报告.md)；涉及错误处理先读 [错误码与错误处理方案](docs/14-错误码与错误处理方案.md)。以用户最新明确要求为准。检查工作区现状，保留用户已有修改。
 
 ## 目录边界
 
@@ -35,9 +35,15 @@
 - 网页与 PWA 页头使用左侧透明无底色红心、右侧 Kaushan 字标的一体 SVG，跟随已有浅深主题；折叠侧栏只显示红心，但保留可访问名称。PWA 安装图标和 Android 自适应图标仍按方形画布或安全区出图，不能拿横排标识替代。Windows 发行默认用浅色多尺寸 ICO，深浅素材均保留；移动端资源不代表已有发布应用。
 - 修改品牌要同步母版、主题变体和平台资产，验证 ICO 帧、WebView 浅深色与窄窗、Android 安全区、PWA 图标尺寸及透明页头；不涉及健康数据、权限及业务文案的改写。
 
+## 错误码与错误处理
+
+- 桌面端错误码的唯一机器可读源是 [docs/error-codes.json](docs/error-codes.json)，规则、规范码表与旧串映射见 [错误码与错误处理方案](docs/14-错误码与错误处理方案.md)，面向用户的清单见 [错误码公开清单](docs/15-错误码公开清单.md)。错误码体系 v1.1 的 A–C 阶段已完成：可失败 Tauri 命令返回 `CommandResult<T>` 的 `{ code, traceId }` 对象；前端 `normalizeError(e)` 只接受已登记规范码字符串、`Error` 或该对象，按注册表的 `ui` 与 `messageKey` 决定行为和文案，未知码统一落到 `app.unexpected` 且不回显原始内容。旧串映射与旧文案键已移除，不要重新引入。
+- 新增或修改错误码：先在注册表登记规范码并给出语义唯一的目标，再在 `p1/web/src/messages.ts` 增加对应 `err*` 中英文案键（占位符一致）；旧串只减不增，不得复用或改义已发布码；`renamed`/`merged` 只能映射 1 个码，`split` 按调用点映射。运行 `node p1/web/scripts/error-codes.mjs --sync` 回填盘点与文档表格，再运行 `--check`（`npm test` 自动执行同一校验）；`p1/core/src` 出现未登记纯字母字面量时先分类为错误码或非错误白名单，不得为通过校验弱化扫描。
+- 错误码与随机追踪号可进运行日志（`error::log_error` 只在命令失败时向 `stderr` 写一行不含内容的 JSON）；错误文案、日志与 IPC 不得包含健康内容、备注、口令、恢复码、文件路径或原始输入。不因错误处理改动数据库、加密、授权时长或审计内容。[docs/11](docs/11-外部采集契约R0.md) 的 R0/R1 原始码只属于隔离采集候选，不并入桌面端注册表。
+
 ## 验证与交接
 
-- 前端在 p1/web 运行 npm ci、npm test、npm run build。需支持 Node 原生 TypeScript 的版本，当前验证使用 Node 24。
+- 前端在 p1/web 运行 npm ci、npm test（含错误码注册表、文案键与文档表格校验）、npm run build。需支持 Node 原生 TypeScript 的版本，当前验证使用 Node 24。
 - Windows x64 使用 MSVC、Windows SDK、Rust stable、Perl、WebView2。先构建前端，再在根目录运行 cargo test --locked --manifest-path p1/core/Cargo.toml 和 cargo build --locked --manifest-path p1/core/Cargo.toml。具体本机命令见 [进度](PROGRESS.md)。
 - 测试使用全新的临时目录和合成数据。UI 改动至少检查 1440×900、853×480 逻辑视口及浅深色中英文。模拟视口与 Windows 原生缩放分别记录。
 - 每轮有实质变更时同步更新 PROGRESS.md，列明日期、完成内容、验证命令和结果、剩余问题与下一步。跨阶段结论附证据路径。原型演示、单元测试、桌面实测和发布验收分开记录。

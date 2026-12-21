@@ -33,6 +33,6 @@ export function parseRow(line:string[],c:Columns,kind:Kind,context:string,unit:s
  if(c.unit>=0&&get(c.unit)!==unit)throw Error('badUnit')
  const values=kind==='bp'?[get(c.first),get(c.second)]:[get(c.first)]
  const note=line[c.note]??''
- if(values.some(v=>!/^\d{1,6}(\.\d{1,4})?$/.test(v))||note.includes('\0')||[...note].length>500)throw Error('input')
+ if(values.some(v=>!/^\d{1,6}(\.\d{1,4})?$/.test(v))||note.includes('\0')||[...note].length>500)throw Error('input.invalid')
  return {date,time,kind,values,note,context,offset:-local.getTimezoneOffset()}
 }

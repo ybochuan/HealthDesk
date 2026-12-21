@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use std::collections::{HashMap, HashSet};
 pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE episode_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=8; COMMIT;";
 
@@ -47,7 +48,7 @@ impl Episode {
                     || end.as_ref().is_some_and(|d| !valid(d) || d < start)
                     || !matches!(source.as_str(), "self" | "visit")
                 {
-                    return Err("episodeRange");
+                    return Err(ec::EPISODE_RANGE_INVALID);
                 }
                 (name, note)
             }
@@ -68,12 +69,12 @@ impl Episode {
                     offset: *offset,
                     zone: zone.clone(),
                 };
-                let instant = chrono::DateTime::parse_from_rfc3339(utc).map_err(|_| "input")?;
+                let instant = chrono::DateTime::parse_from_rfc3339(utc).map_err(|_| ec::INPUT_INVALID)?;
                 if instant.timestamp() != local.minute()? * 60
                     || instant.timestamp_subsec_nanos() != 0
                     || !utc.ends_with('Z')
                 {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 if !is_id(parent)
                     || !valid(date)
@@ -82,12 +83,12 @@ impl Episode {
                         "unknown" | "mild" | "moderate" | "severe" | "gone"
                     )
                     || chrono::NaiveTime::parse_from_str(time, "%H:%M")
-                        .map_err(|_| "input")?
+                        .map_err(|_| ec::INPUT_INVALID)?
                         .format("%H:%M")
                         .to_string()
                         != *time
                 {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 (name, note)
             }
@@ -98,7 +99,7 @@ impl Episode {
             || note.chars().count() > 500
             || note.contains('\0')
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         Ok(())
     }
@@ -131,20 +132,20 @@ fn validate(events: &[EpisodeEvent]) -> Result<()> {
             || !operations.insert(&edit.operation)
             || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if edit.reason.chars().count() > 200
             || edit.reason.chars().any(char::is_control)
             || (edit.action != "create" && edit.reason.trim().is_empty())
             || (edit.action == "create" && !edit.reason.is_empty())
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let prior = rows.get(&edit.id).and_then(|x| x.2);
-        let next = edit.row.as_ref().or(prior).ok_or("input")?;
+        let next = edit.row.as_ref().or(prior).ok_or(ec::INPUT_INVALID)?;
         if let Some(old) = prior {
             if old.parent() != next.parent() {
-                return Err("input");
+                return Err(ec::INPUT_INVALID);
             }
         }
         if let Episode::Symptom { parent, date, .. } = next {
@@ -153,28 +154,28 @@ fn validate(events: &[EpisodeEvent]) -> Result<()> {
                     if edit.action != "voidResult"
                         && (date < start || end.as_ref().is_some_and(|e| date > e))
                     {
-                        return Err("episodeRange");
+                        return Err(ec::EPISODE_RANGE_INVALID);
                     }
                 }
-                _ => return Err("revisionConflict"),
+                _ => return Err(ec::RECORD_STATE_CONFLICT),
             }
         }
         let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
         if edit.expected != *version {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         match (edit.action.as_str(), *version, *active, &edit.row) {
             ("create", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
                 new.check()?;
                 if *row == Some(new) {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 *row = Some(new);
                 *active = true;
             }
             ("voidResult", 1.., true, None) => *active = false,
             ("reinstate", 1.., false, None) => *active = true,
-            _ => return Err("revisionConflict"),
+            _ => return Err(ec::RECORD_STATE_CONFLICT),
         }
         *version += 1;
     }
@@ -182,7 +183,7 @@ fn validate(events: &[EpisodeEvent]) -> Result<()> {
         if let (true, Some(Episode::Symptom { parent, date, .. })) = (*active, *row) {
             if let Some((_, _, Some(Episode::Course { start, end, .. }))) = rows.get(parent) {
                 if date < start || end.as_ref().is_some_and(|e| date > e) {
-                    return Err("episodeRange");
+                    return Err(ec::EPISODE_RANGE_INVALID);
                 }
             }
         }
@@ -212,7 +213,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<EpisodeEve
     let mut events = Vec::new();
     while let Some(row) = rows.next().storage()? {
         let raw: String = row.get(0).storage()?;
-        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+        events.push(serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?);
     }
     validate(&events)?;
     if let Some(target) = copy {
@@ -238,7 +239,7 @@ impl Vault {
             return if prior.edit == change {
                 Ok(events)
             } else {
-                Err("revisionConflict")
+                Err(ec::OPERATION_CONFLICT)
             };
         }
         let at = tx
@@ -248,10 +249,24 @@ impl Vault {
             .storage()?;
         events.push(EpisodeEvent { edit: change, at });
         validate(&events)?;
-        insert(&tx, events.last().ok_or("invalid")?)?;
+        insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
         tx.commit().storage()?;
         Ok(events)
     }
+}
+
+pub(crate) fn symptom_labels(db: &Connection) -> Result<std::collections::BTreeMap<String,String>> {
+    let keys = encounter_keys(db)?;
+    let mut labels = std::collections::BTreeMap::new();
+    for event in list(db,None)? {
+        let edit = event.edit;
+        if let Some(Episode::Symptom { name,date,time,.. }) = edit.row {
+            if keys.get(&format!("symptom:{}",edit.id)) == Some(&true) {
+                labels.insert(edit.id, format!("{date} {time} · {name}"));
+            }
+        }
+    }
+    Ok(labels)
 }
 
 pub(super) fn encounter_keys(db: &Connection) -> Result<HashMap<String, bool>> {
@@ -339,7 +354,7 @@ mod tests {
                     make(&a, 1, "correct", Some(course(Some("2026-12-01"))))
                 )
                 .unwrap_err(),
-                "episodeRange"
+                ec::EPISODE_RANGE_INVALID
             );
             v.save_episode(
                 &s.token,

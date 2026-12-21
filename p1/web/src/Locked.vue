@@ -2,6 +2,7 @@
 import {ref,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
+import {errorMessageKey} from './errors.ts'
 import {LockKeyhole,ArrowRight,LogOut} from 'lucide-vue-next'
 import {Input as TInput} from 'tdesign-vue-next'
 import WelcomeArt from './WelcomeArt.vue'
@@ -21,14 +22,14 @@ async function resume(){
  busy.value=true;error.value=''
  const pass=password.value;password.value=''
  try{const session=await invoke<Session>('resume_locked',{pass});if(alive)emit('unlocked',session)}
- catch(e){if(alive)error.value=typeof e==='string'?e:'storage'}
+ catch(e){if(alive)error.value=errorMessageKey(e)}
  finally{busy.value=false;if(alive)focusPassword()}
 }
 async function logout(){
  if(busy.value)return
  busy.value=true;error.value=''
  try{await invoke('logout');if(alive)emit('exit')}
- catch(e){if(alive)error.value=typeof e==='string'?e:'storage'}
+ catch(e){if(alive)error.value=errorMessageKey(e)}
  finally{busy.value=false}
 }
 </script>

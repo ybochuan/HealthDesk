@@ -3,8 +3,10 @@ import {nextTick,ref,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {referenceMessages,extraCopy} from './medical-reference-copy'
 import {referenceUpdate,type UpdateAction} from './medical-reference-update'
+import {errorMessageKey} from './errors.ts'
 
 const {t,locale}=useI18n({useScope:'local',inheritLocale:true,messages:{zh:{...referenceMessages.zh,...extraCopy.zh},en:{...referenceMessages.en,...extraCopy.en}}})
+const {t:globalT}=useI18n({useScope:'global',inheritLocale:true})
 const summary=ref<HTMLElement>(),confirmButton=ref<HTMLButtonElement>(),rollbackButton=ref<HTMLButtonElement>()
 const {status,candidate,busy,note,releaseNote,read:readStatus,run}=referenceUpdate
 const confirming=ref(false)
@@ -57,7 +59,7 @@ onBeforeUnmount(()=>{mounted=false})
      </template>
     </div>
    </template>
-   <p v-if="busy||note" role="status">{{busy?t(doing[busy]):t(note,{v:candidate})}}</p>
+   <p v-if="busy||note" role="status">{{busy?t(doing[busy]):note.startsWith('err')?globalT(note,{v:candidate}):t(note,{v:candidate})}}</p>
    <button v-if="!status&&note" type="button" class="outline" :aria-disabled="!!busy" @click="read">{{t('retry')}}</button>
   </div>
  </details>

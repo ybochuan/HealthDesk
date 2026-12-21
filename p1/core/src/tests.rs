@@ -146,7 +146,7 @@ fn restart_isolation_and_replay() -> Result<()> {
     v.add(&s.token, e.clone())?;
     let mut changed = e.clone();
     changed.values[0] = "119".into();
-    assert_eq!(v.add(&s.token, changed), Err("conflict"));
+    assert_eq!(v.add(&s.token, changed), Err(crate::error_codes::RESTORE_CONFLICT));
     let mut another = e.clone();
     another.id = id()?;
     v.add(&s.token, another.clone())?;
@@ -159,11 +159,11 @@ fn restart_isolation_and_replay() -> Result<()> {
     assert!(v.unlock(Some(s.profile.clone()), BK).is_err());
     let other = v.unlock(None, PASS)?;
     assert!(other.entries.is_empty());
-    assert_eq!(v.add(&s.token, e.clone()), Err("locked"));
+    assert_eq!(v.add(&s.token, e.clone()), Err(crate::error_codes::SESSION_LOCKED));
     let old = v.unlock(Some(s.profile), PASS)?;
     assert_eq!(old.entries, vec![another, e.clone()]);
     v.lock();
-    assert_eq!(v.add(&old.token, e), Err("locked"));
+    assert_eq!(v.add(&old.token, e), Err(crate::error_codes::SESSION_LOCKED));
     Ok(())
 }
 #[test]
@@ -176,7 +176,7 @@ fn validate_and_rollback() -> Result<()> {
     let db = v.db(&s.token)?;
     let mut bad = sample();
     bad.date = "2026-02-29".into();
-    assert_eq!(write(db, &[sample(), bad]), Err("input"));
+    assert_eq!(write(db, &[sample(), bad]), Err(crate::error_codes::INPUT_INVALID));
     assert!(read(db)?.is_empty());
     for raw in ["-1", "1e5", "NaN", "", "1.22.3", "1,234"] {
         let mut e = sample();
@@ -396,7 +396,7 @@ fn revision_errors_separate_state_from_input() -> Result<()> {
     assert_eq!(
         v.revise(token, &r.id, change(1, 1, "correct", Some(row.clone())))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_STATE_CONFLICT)
     );
     v.review(
         token,
@@ -419,7 +419,7 @@ fn revision_errors_separate_state_from_input() -> Result<()> {
     assert_eq!(
         v.revise(token, &r.id, change(1, 1, "correct", Some(row.clone())))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_STATE_CONFLICT)
     );
     // Bad values, no-op corrections and moved source anchors remain input errors.
     let mut bad = row.clone();
@@ -427,19 +427,19 @@ fn revision_errors_separate_state_from_input() -> Result<()> {
     assert_eq!(
         v.revise(token, &r.id, change(0, 1, "correct", Some(bad)))
             .err(),
-        Some("pdfInput")
+        Some(crate::error_codes::REPORT_PDF_INPUT_INVALID)
     );
     assert_eq!(
         v.revise(token, &r.id, change(0, 1, "correct", Some(row.clone())))
             .err(),
-        Some("pdfInput")
+        Some(crate::error_codes::REPORT_PDF_INPUT_INVALID)
     );
     let mut moved = row.clone();
     moved.page = 2;
     assert_eq!(
         v.revise(token, &r.id, change(0, 1, "correct", Some(moved)))
             .err(),
-        Some("pdfInput")
+        Some(crate::error_codes::REPORT_PDF_INPUT_INVALID)
     );
     // A stale version or the wrong state is a conflict and never writes a revision.
     let mut edited = row.clone();
@@ -447,24 +447,24 @@ fn revision_errors_separate_state_from_input() -> Result<()> {
     assert_eq!(
         v.revise(token, &r.id, change(0, 2, "correct", Some(edited.clone())))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_REVISION_CONFLICT)
     );
     v.revise(token, &r.id, change(0, 1, "correct", Some(edited.clone())))?;
     assert_eq!(
         v.revise(token, &r.id, change(0, 1, "voidResult", None))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_REVISION_CONFLICT)
     );
     v.revise(token, &r.id, change(0, 2, "voidResult", None))?;
     assert_eq!(
         v.revise(token, &r.id, change(0, 3, "correct", Some(edited.clone())))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_STATE_CONFLICT)
     );
     assert_eq!(
         v.revise(token, &r.id, change(0, 3, "voidResult", None))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_STATE_CONFLICT)
     );
     let reinstated = v.revise(token, &r.id, change(0, 3, "reinstate", None))?;
     assert_eq!(reinstated.revisions.len(), 3);
@@ -475,7 +475,7 @@ fn revision_errors_separate_state_from_input() -> Result<()> {
     assert_eq!(
         v.revise(token, &r.id, change(0, 1, "reinstate", None))
             .err(),
-        Some("revisionConflict")
+        Some(crate::error_codes::RECORD_REVISION_CONFLICT)
     );
     // The failed attempts did not alter the stored history.
     let fresh = v.refresh(token)?;
@@ -510,9 +510,9 @@ fn refresh_replays_latest_state_for_the_active_session() -> Result<()> {
     assert_eq!(fresh.changes[0].edit.row.values[0], "119");
     assert!(fresh.reports.is_empty());
     v.lock();
-    assert_eq!(v.refresh(&s.token).err(), Some("locked"));
+    assert_eq!(v.refresh(&s.token).err(), Some(crate::error_codes::SESSION_LOCKED));
     let other = v.unlock(None, PASS)?;
-    assert_eq!(v.refresh(&s.token).err(), Some("locked"));
+    assert_eq!(v.refresh(&s.token).err(), Some(crate::error_codes::SESSION_LOCKED));
     assert_eq!(v.refresh(&other.token)?.entries.len(), 0);
     Ok(())
 }
@@ -535,7 +535,7 @@ fn ocr_reads_synthetic_scan_and_keeps_coordinates() -> Result<()> {
         .windows(2)
         .all(|w| (w[0].rect[1], w[0].rect[0]) <= (w[1].rect[1], w[1].rect[0])));
     assert_eq!(fs::read_dir(dir.0.join("ocr-models")).storage()?.count(), 4);
-    assert_eq!(ocr.recognize(b"not an image").err(), Some("ocrInput"));
+    assert_eq!(ocr.recognize(b"not an image").err(), Some(crate::error_codes::REPORT_OCR_INPUT_INVALID));
     Ok(())
 }
 #[test]

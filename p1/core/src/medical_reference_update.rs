@@ -10,16 +10,17 @@ use std::{
     path::{Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
+use healthdesk::error_codes as ec;
 
 type R<T> = Result<T, &'static str>;
-const STORE: &str = "referenceUpdateStorage";
-const PACK: &str = "referenceUpdateInvalidPackage";
-const META: &str = "referenceUpdateInvalidManifest";
-const NET: &str = "referenceUpdateNetwork";
-const REVOKED: &str = "referenceUpdateRevoked";
-const OLD: &str = "referenceUpdateStale";
-const CONFIG: &str = "referenceUpdateNotConfigured";
-const CONSENT: &str = "referenceUpdateConsent";
+const STORE: &str = ec::STORAGE_FAILED;
+const PACK: &str = ec::REFERENCE_UPDATE_INVALID_PACKAGE;
+const META: &str = ec::REFERENCE_UPDATE_INVALID_MANIFEST;
+const NET: &str = ec::REFERENCE_UPDATE_NETWORK;
+const REVOKED: &str = ec::REFERENCE_UPDATE_REVOKED;
+const OLD: &str = ec::REFERENCE_UPDATE_STALE;
+const CONFIG: &str = ec::REFERENCE_UPDATE_NOT_CONFIGURED;
+const CONSENT: &str = ec::REFERENCE_UPDATE_CONSENT;
 const MAX_PACK: usize = 16 * 1024 * 1024;
 const MAX_META: usize = 64 * 1024;
 #[derive(Clone)]

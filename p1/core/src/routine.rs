@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use std::collections::HashSet;
 
 pub const SQL: &str = "BEGIN IMMEDIATE; CREATE TABLE routine_events(seq INTEGER PRIMARY KEY,payload TEXT NOT NULL); PRAGMA user_version=7; COMMIT;";
@@ -79,37 +80,37 @@ fn validate(events: &[RoutineEvent]) -> Result<()> {
     for (version, e) in events.iter().enumerate() {
         let c = &e.edit;
         if c.expected != version {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         if !is_id(&c.operation)
             || !ids.insert(&c.operation)
             || chrono::DateTime::parse_from_rfc3339(&e.at).is_err()
             || chrono::NaiveDate::parse_from_str(&c.date, "%Y-%m-%d")
-                .map_err(|_| "input")?
+                .map_err(|_| ec::INPUT_INVALID)?
                 .to_string()
                 != c.date
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         match &c.rule {
             Rule::Select { record } => {
                 if !is_id(record) {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
             }
             Rule::Plan { weekday, weekend } => {
                 for target in [weekday, weekend].into_iter().flatten() {
                     if target.window > 720 || target.bed == target.wake {
-                        return Err("input");
+                        return Err(ec::INPUT_INVALID);
                     }
                     for s in [&target.bed, &target.wake] {
                         if chrono::NaiveTime::parse_from_str(s, "%H:%M")
-                            .map_err(|_| "input")?
+                            .map_err(|_| ec::INPUT_INVALID)?
                             .format("%H:%M")
                             .to_string()
                             != *s
                         {
-                            return Err("input");
+                            return Err(ec::INPUT_INVALID);
                         }
                     }
                 }
@@ -140,7 +141,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<RoutineEve
     let mut events = Vec::new();
     while let Some(row) = rows.next().storage()? {
         let raw: String = row.get(0).storage()?;
-        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+        events.push(serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?);
     }
     validate(&events)?;
     if let Some(target) = copy {
@@ -166,12 +167,12 @@ impl Vault {
             return if prior.edit == change {
                 Ok(events)
             } else {
-                Err("revisionConflict")
+                Err(ec::OPERATION_CONFLICT)
             };
         }
         if let Rule::Select { record } = &change.rule {
             if !sleep::has_night(&tx, record, &change.date)? {
-                return Err("revisionConflict");
+                return Err(ec::RECORD_STATE_CONFLICT);
             }
         }
         let at = tx
@@ -181,7 +182,7 @@ impl Vault {
             .storage()?;
         events.push(RoutineEvent { edit: change, at });
         validate(&events)?;
-        insert(&tx, events.last().ok_or("invalid")?)?;
+        insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
         tx.commit().storage()?;
         Ok(events)
     }

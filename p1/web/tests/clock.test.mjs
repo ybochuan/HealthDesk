@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {isLockedError} from '../src/errors.ts'
 
 test('passive time-zone watch ignores spring and fall offsets, but detects a zone change',()=>{
  const source=readFileSync(new URL('../src/App.vue',import.meta.url),'utf8')
@@ -16,15 +17,15 @@ test('passive time-zone watch ignores spring and fall offsets, but detects a zon
  assert.notEqual(key('America/New_York',300),key('America/Lima',300))
 })
 
-async function clockHarness(result='storage'){
+async function clockHarness(result='storage.failed'){
  const source=readFileSync(new URL('../src/App.vue',import.meta.url),'utf8')
  const scope=source.slice(source.indexOf("let zone=''"),source.indexOf('watch(locale,'))
  const calls=[],timers=new Map()
  let next=0,retryOnly
  const session={value:{token:'first'}}
  const locked={value:false}
- const context={
-  session,locked,loadPending(){},Event:class{},
+  const context={
+   session,locked,isLockedError,loadPending(){},Event:class{},
   Intl:{DateTimeFormat:()=>({resolvedOptions:()=>({timeZone:'Asia/Taipei'})})},
   clearTimeout(id){timers.delete(id)},
   window:{setTimeout(cb,ms){timers.set(++next,{cb,ms});return next},dispatchEvent(){}},
@@ -63,7 +64,7 @@ test('a queued retry never runs for an expired or replaced session',async()=>{
  h.session.value={token:'second'}
  await h.nextTimer(2000)
  assert.deepEqual(h.calls,[['retime_alerts','first']])
- const expired=await clockHarness('locked')
+  const expired=await clockHarness('session.locked')
  expired.clockChanged();await expired.settle()
  assert.equal(expired.timers.size,0)
 })

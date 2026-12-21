@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.ts'
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import NotificationCenter from './NotificationCenter.vue'
-import {BookOpen,Search,Bell,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
+import {BookOpen,Search,Bell,Package,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import type {ReferenceReading} from './medical-reference-view'
 import {pending,type LabPoint,type LabRow,type Report} from './reports'
@@ -48,7 +49,7 @@ async function loadAlerts(){
   alertSettings.value=settings
  }catch(e){
   if(request!==alertReadRequest)return
-  alertLoadFailed.value=true;alertError.value=typeof e==='string'?e:'storage'
+  alertLoadFailed.value=true;alertError.value=presentError(e).messageKey
  }
 }
 async function saveAlerts(patch:Partial<AlertSettings>){
@@ -76,7 +77,7 @@ async function retryAlertSync(){
   alertSyncFailed.value=false
   emit('refreshAlerts')
   void loadAgenda()
- }catch(e){if(e==='locked')emit('lock')}
+ }catch(e){if(isLockedError(e))emit('lock')}
  finally{alertSaving.value=false}
 }
 async function setAlert(field:'inAppOnly'|'enabled'|'follow'|'routine',e:Event){
@@ -100,7 +101,7 @@ async function previewAlert(){
  if(alertSaving.value)return
  alertSaving.value=true;alertError.value=''
  try{await invoke('preview_alert');toast.value=t('alertPreviewed');clearTimeout(timeout);timeout=window.setTimeout(()=>toast.value='',2200)}
- catch(e){alertError.value=typeof e==='string'?e:'storage'}
+ catch(e){alertError.value=presentError(e).messageKey}
  finally{alertSaving.value=false}
 }
 const centerOpen=ref(!!props.pending?.length),bannerOpen=ref(0)
@@ -150,7 +151,7 @@ async function snooze(key:string,minutes:number){
  try{
   await invoke('snooze_alert',{token:props.session.token,key,minutes})
   if(alive){snoozeKey.value='';emit('refreshAlerts')}
- }catch(e){snoozeError.value=e==='snoozeWindow'?'snoozeWindow':'snoozeFailed'}
+ }catch(e){snoozeError.value=isErrorCode(e,'alert.snoozeOutsideWindow')?errorMessageKey('alert.snoozeOutsideWindow'):'snoozeFailed'}
  finally{snoozeBusy.value=false}
 }
 function alertTime(at:number){return new Date(at).toLocaleString(locale.value==='zh'?'zh-CN':'en-US',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
@@ -177,8 +178,9 @@ async function editDaily(edit:DailyChange['edit']){
  }
  busy.value=false;close();notify()
  }catch(e){
-  if(e==='revisionConflict'||e==='conflict'){
-   if(await reload())error.value='revisionConflict'
+  const p=presentError(e)
+  if(p.ui==='reload'){
+   if(await reload())error.value=p.messageKey
   }else handleError(e)
  }finally{busy.value=false}
 }
@@ -186,8 +188,8 @@ const screen=matchMedia('(max-width:959px)'),rail=matchMedia('(width < 1200px)')
 const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<boolean|null>(null)
 const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
 const navQuery=ref('')
-const navPages=['overview','history','reports','calendar','sleep','routine','episode','encounter','medLog','activity','visit']
 const navMatch=(key:string)=>fold.value||t(key).toLowerCase().includes(navQuery.value.trim().toLowerCase())
+const navPages=['overview','history','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','activity','visit']
 const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch))
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
@@ -228,6 +230,7 @@ function openSleep(id?:string){
  go('sleep')
 }
 import {medications,medBacklinks,type MedLink} from './medication'
+const MemberRecordsPage=defineAsyncComponent(()=>import('./MemberRecordsPage.vue'))
 const MedicationPage=defineAsyncComponent(()=>import('./MedicationPage.vue'))
 const medEvents=ref(props.session.medications)
 const medRecords=computed(()=>medications(medEvents.value))
@@ -335,7 +338,7 @@ async function locateReminder(item:PendingAlert){
   }
  }catch(e){
   if(!alive)return
-  if(e==='locked'){emit('lock');return}
+  if(isLockedError(e)){emit('lock');return}
   emit('refreshAlerts')
   toast.value=t('reminderUnavailable')
   clearTimeout(timeout);timeout=window.setTimeout(()=>toast.value='',3500)
@@ -367,7 +370,7 @@ const labRestore=ref<{id:string,index:number}>()
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
-type Page='overview'|'history'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'
+type Page='overview'|'history'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'
 const page=ref<Page>('overview')
 watch(page,p=>{if(p!=='routine')routineTarget.value=undefined})
 const follows=ref(props.session.follows)
@@ -540,8 +543,8 @@ function close(){
 }
 function handleError(e:unknown){
  if(!alive)return
- if(e==='locked')emit('lock')
- else error.value=typeof e==='string'?e:'storage'
+ if(isLockedError(e))emit('lock')
+ else error.value=presentError(e).messageKey
 }
 // Reload the active member after a stale write so the dialog shows the latest version.
 async function reload(){
@@ -579,7 +582,7 @@ function customize(){
 async function save(){
  if(busy.value)return
  const values=draft.kind==='bp'?[draft.first.trim(),draft.second.trim()]:[draft.first.trim()]
- if(!values.every(validNumber)||!draft.date||!draft.time){error.value='input';return}
+ if(!values.every(validNumber)||!draft.date||!draft.time){error.value=presentError('input.invalid').messageKey;return}
  busy.value=true;error.value=''
  try{
  const r:Entry={id:crypto.randomUUID().replaceAll('-',''),kind:draft.kind,date:draft.date,time:draft.time,values,context:draft.context,note:draft.note,offset:offsetFor(draft.date,draft.time),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
@@ -587,7 +590,7 @@ async function save(){
  if(!alive)return
  originals.value.unshift(r);scenes[r.kind]=r.context;activityOrigin=undefined;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
  busy.value=false;close();notify()
- }catch(e){handleError(e instanceof Error?'input':e)}
+ }catch(e){handleError(e instanceof Error?'input.invalid':e)}
  finally{busy.value=false}
 }
 async function backup(){
@@ -689,7 +692,7 @@ async function loadAgenda(){
   agendaTimer=window.setTimeout(loadAgenda,Math.max(100,refresh-now+50))
  }catch(e){
    if(alive&&request===agendaRequest){
-    agenda.value=[];agendaPaused.value=e==='alarmPaused';agendaError.value=!agendaPaused.value
+    agenda.value=[];agendaPaused.value=isErrorCode(e,'alert.paused');agendaError.value=!agendaPaused.value
     if(!agendaPaused.value)agendaTimer=window.setTimeout(loadAgenda,Math.min(60000,5000*2**Math.min(agendaFailures++,4)))
    }
  }
@@ -727,6 +730,8 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-show="navMatch('episode')" data-test="episode" :class="{active:page==='episode'}" :title="t('episode')" :aria-label="t('episode')" :aria-current="page==='episode'?'page':undefined" @click="openEpisode()"><ListTree/><span class="wide">{{t('episode')}}</span></button>
  <button v-show="navMatch('encounter')" data-test="encounter" :class="{active:page==='encounter'}" :title="t('encounter')" :aria-label="t('encounter')" :aria-current="page==='encounter'?'page':undefined" @click="openEncounter()"><Stethoscope/><span class="wide">{{t('encounter')}}</span></button>
  <button v-show="navMatch('medLog')" data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
+ <button v-show="navMatch('familyCabinet')" data-test="familyCabinet" :class="{active:page==='familyCabinet'}" :title="t('familyCabinet')" :aria-label="t('familyCabinet')" :aria-current="page==='familyCabinet'?'page':undefined" @click="go('familyCabinet')"><Package/><span class="wide">{{t('familyCabinet')}}</span></button>
+ <button v-show="navMatch('womenHealth')" data-test="womenHealth" :class="{active:page==='womenHealth'}" :title="t('womenHealth')" :aria-label="t('womenHealth')" :aria-current="page==='womenHealth'?'page':undefined" @click="go('womenHealth')"><CalendarRange/><span class="wide">{{t('womenHealth')}}</span></button>
  <button v-show="navMatch('activity')" data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
  <button v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
  <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button type="button" class="link" @click="navQuery=''">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
@@ -748,7 +753,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
  <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+member.name" @click="emit('family')"><UsersRound/><span class="member-text">{{member.name}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
- <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
+ <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
  <FollowUps ref="sourcePlan" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
@@ -758,7 +763,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div v-if="!p.until&&!p.snoozeBlocked&&snoozeKey===p.key" class="snooze-options" @keydown.esc.stop.prevent="closeSnooze">
  <p class="small">{{t('snoozeHint')}}</p>
  <button v-for="n in snoozeOptions(p)" :key="n" class="link" :disabled="snoozeBusy" :data-test="'snooze-'+n" @click="snooze(p.key,n)">{{t('snoozeFor',{n})}}</button>
- <span v-if="snoozeError||!snoozeOptions(p).length" role="status">{{t(snoozeError||'snoozeWindow')}}</span>
+ <span v-if="snoozeError||!snoozeOptions(p).length" role="status">{{t(snoozeError||errorMessageKey('alert.snoozeOutsideWindow'))}}</span>
  </div>
  </NotificationCenter>
 
@@ -802,6 +807,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
+ <MemberRecordsPage v-else-if="page==='familyCabinet'||page==='womenHealth'" :key="page+session.token" :kind="page==='familyCabinet'?'cabinet':'cycle'" :member="member.name" :token="session.token" @lock="emit('lock')"/>
  <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
  <template v-else-if="page==='encounter'">
  <EncounterPage :key="encounterTarget" :events="encounterEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="encounterTarget" :episodes="episodes" :reports="reports" :follows="follows" :from-calendar="encounterFromCalendar" @calendar="go('calendar')" @advance="end=$event" @update="encounterEvents=$event;notify()" @inspect="inspectRelation" @lock="emit('lock')"/>
@@ -870,6 +876,8 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button data-test="episode-menu" :class="{active:page==='episode'}" :title="t('episode')" :aria-label="t('episode')" :aria-current="page==='episode'?'page':undefined" @click="navigateFromMenu(()=>openEpisode())"><ListTree/><span class="compact-label">{{t('episode')}}</span></button>
  <button data-test="encounter-menu" :class="{active:page==='encounter'}" :title="t('encounter')" :aria-label="t('encounter')" :aria-current="page==='encounter'?'page':undefined" @click="navigateFromMenu(()=>openEncounter())"><Stethoscope/><span class="compact-label">{{t('encounter')}}</span></button>
  <button data-test="medLog-menu" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="navigateFromMenu(()=>openMedication())"><Pill/><span class="compact-label">{{t('medLog')}}</span></button>
+ <button data-test="familyCabinet-menu" :class="{active:page==='familyCabinet'}" :title="t('familyCabinet')" :aria-label="t('familyCabinet')" :aria-current="page==='familyCabinet'?'page':undefined" @click="navigateFromMenu(()=>go('familyCabinet'))"><Package/><span class="compact-label">{{t('familyCabinet')}}</span></button>
+ <button data-test="womenHealth-menu" :class="{active:page==='womenHealth'}" :title="t('womenHealth')" :aria-label="t('womenHealth')" :aria-current="page==='womenHealth'?'page':undefined" @click="navigateFromMenu(()=>go('womenHealth'))"><CalendarRange/><span class="compact-label">{{t('womenHealth')}}</span></button>
  <button data-test="activity-menu" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="navigateFromMenu(()=>openActivity())"><Dumbbell/><span class="compact-label">{{t('activity')}}</span></button>
  <button data-test="visit-menu" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="navigateFromMenu(()=>go('visit'))"><ClipboardList/><span class="compact-label">{{t('visit')}}</span></button>
  </nav>

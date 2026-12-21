@@ -1,6 +1,7 @@
 // One writer per vault. A crashed process releases the OS lock without running Drop.
 // Only files in our private work directory with a generated name are candidates.
 use super::*;
+use crate::error_codes as ec;
 
 pub(super) struct Writer {
     dir: PathBuf,
@@ -20,7 +21,7 @@ impl Writer {
         let dir = vault.root.join(".staging");
         fs::create_dir_all(&dir).storage()?;
         if !fs::symlink_metadata(&dir).storage()?.is_dir() {
-            return Err("storage");
+            return Err(ec::STORAGE_FAILED);
         }
         let lock = fs::OpenOptions::new()
             .create(true)
@@ -87,14 +88,14 @@ impl Writer {
 
     pub fn stage(&self, name: &str, member: bool) -> Result<Stage<'_>> {
         if !is_id(name) {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let path = self
             .dir
             .join(name)
             .with_extension(if member { "member" } else { "copy" });
         if path.try_exists().storage()? {
-            return Err("conflict");
+            return Err(ec::FILE_ALREADY_EXISTS);
         }
         Ok(Stage {
             path,
@@ -148,11 +149,15 @@ fn publish(path: &Path, dest: &Path) -> Result<()> {
             .collect::<Vec<_>>()
     };
     let src = wide(&fs::canonicalize(path).storage()?);
-    let parent = fs::canonicalize(dest.parent().ok_or("storage")?).storage()?;
-    let dst = wide(&parent.join(dest.file_name().ok_or("storage")?));
+    let parent = fs::canonicalize(dest.parent().ok_or(ec::STORAGE_FAILED)?).storage()?;
+    let dst = wide(&parent.join(dest.file_name().ok_or(ec::STORAGE_FAILED)?));
     // Both nul-terminated buffers live across this synchronous call.
     if unsafe { MoveFileExW(src.as_ptr(), dst.as_ptr(), MOVEFILE_WRITE_THROUGH) } == 0 {
-        return Err(if dest.exists() { "conflict" } else { "storage" });
+        return Err(if dest.exists() {
+            ec::FILE_ALREADY_EXISTS
+        } else {
+            ec::STORAGE_FAILED
+        });
     }
     Ok(())
 }
@@ -160,9 +165,9 @@ fn publish(path: &Path, dest: &Path) -> Result<()> {
 fn publish(path: &Path, dest: &Path) -> Result<()> {
     fs::hard_link(path, dest).map_err(|e| {
         if e.kind() == std::io::ErrorKind::AlreadyExists {
-            "conflict"
+            ec::FILE_ALREADY_EXISTS
         } else {
-            "storage"
+            ec::STORAGE_FAILED
         }
     })?;
     let _ = fs::remove_file(path);

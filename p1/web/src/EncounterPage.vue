@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import RecordTimeline from "./RecordTimeline.vue"
 import MedicationLinks from './MedicationLinks.vue'
 import {computed,ref,nextTick,onBeforeUnmount} from 'vue'
@@ -25,7 +26,7 @@ const links=computed(()=>relations(props.episodes,props.reports,props.follows))
 const search=ref('')
 const label=(item:Relation)=>[item.date&&fmt(item.date),item.label].filter(Boolean).join(' · ')
 const options=computed(()=>[...links.value.values()].filter(r=>r.active&&label(r).toLowerCase().includes(search.value.trim().toLowerCase())))
-const lookup=(key:string)=>links.value.get(key)??{key,kind:key.split(':')[0] as Relation['kind'],active:false,label:t('encLost')}
+const lookup=(key:string)=>links.value.get(key)??{key,kind:key.split(':')[0] as Relation['kind'],active:false,label:t(errorMessageKey('record.linkLost'))}
 const mode=ref<EncounterChange['action']|''>(''),busy=ref(false),error=ref(''),reason=ref('')
 const draft=ref<Encounter>()
 const editing=ref<EncounterRecord>()
@@ -68,10 +69,10 @@ async function save(){
   busy.value=false;close()
  }catch(e){
   if(!live)return
-  if(e==='locked')emit('lock')
+  if(isLockedError(e))emit('lock')
   else{
-   if(e==='revisionConflict'||e==='encLost')await props.refresh()
-   error.value=typeof e==='string'?e:'storage'
+   if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict')||isErrorCode(e,'record.linkLost'))await props.refresh()
+   error.value=errorMessageKey(e)
   }
  }finally{busy.value=false}
 }
