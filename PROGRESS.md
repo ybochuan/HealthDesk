@@ -1,8 +1,101 @@
 # HealthDesk 项目进度
 
-更新于 2026-12-20 · Windows x64 · P0 本机验证已收尾，P1 已接通日常记录修订与恢复、冲突自动刷新、离线 OCR、CSV / XLSX 批量导入、复查提醒、就诊摘要与范围导出、体检参考区间展示与表头明确的报告参考区间提取，P2 已接通多来源睡眠 CSV 导入、运动及 TCX 确认导入、作息、病程、就诊、实际用药与不良反应、复查、用药和作息本地提醒、稍后提醒及通知中心
+更新于 2026-12-21 · Windows x64 · P0 本机验证已收尾，P1 已接通日常记录修订与恢复、冲突自动刷新、离线 OCR、CSV / XLSX 批量导入、复查提醒、就诊摘要与范围导出、体检参考区间展示与表头明确的报告参考区间提取，P2 已接通多来源睡眠 CSV 导入、运动及 TCX 确认导入、作息、病程、就诊、实际用药与不良反应、复查、用药和作息本地提醒、稍后提醒及通知中心；错误码体系 v1.1 已完成 A 阶段（规范、注册表与门禁）、B1（Rust 规范码常量、前端统一错误入口与首批旧串迁移）、B2（后端逐域替换与前端分散映射收口）及 C 阶段（对象化错误载荷、结构化日志与公开清单）
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
+
+## 2026-12-21 · Windows 最新工作区复验与剩余验收
+
+- **已复跑（合成数据）**：错误码注册表门禁（59 个码、53 个旧标识无残留）；前端 155/155、`vue-tsc --noEmit` 与 Vite 构建；Rust 63 + 21 项、Windows 调试构建均通过。R0 使用临时隔离依赖验证 IANA 2026f、共享向量与 30 次状态操作；R1 独立测试 27 项通过（另 1 个中断测试子进程由主用例调用），原生会话专项 10/10 通过。
+- **可操作的 Windows 回归**：WebView2 安装判定 13 组合成参数、V2 设计 853/1440、Edge 模拟 IPC 键盘 12 组合和界面 2 组合通过；Windows 调试桌面 V2、报告参考区间与原页焦点、P2 周回归通过。周回归脚本改按结构化 IPC 错误码断言，区分记录状态与版本冲突；未更改运行时行为。
+- **当前源码新增常规入口**：`MemberRecordsPage.vue` 已从成员导航打开家庭药箱和女性健康；这不是旧版隔离药箱页签。核对调试窗口加载本次前端资产后，用全新合成档案验证女性健康创建、修订、作废、恢复；家庭药箱批次创建、入库、流水及页面重开回读。源代码存在常规入口，不代表安装包已发布，也不等于这两个模块完成开放验收。旧 `private-v15` 冒烟运行未通过，旧导航／关联步骤与当前源码需重新对齐；保留此项，不以原生绿灯代替。
+- **P3 还差的**：新成员账本的跨成员隔离、带记录和原件的备份恢复、附件／实际用药反查／授权导出与完整库存组合；A1–A3 的精确重复样本、旧档迁移、`SQLITE_FULL`、错误口令和截断恢复、重锁后旧句柄、全目录扫描、满容量分项压测及 A3-11 三态基线。A8 的物理锁屏、休眠唤醒、真实超时、原生 DPI、跨机恢复和开放评审仍未整体通过。
+- **需单独环境**：新版无 WebView2 干净机断网安装、候选覆盖与回退，以及 Windows 更新分支的签名实机升级需隔离虚拟机；既有 P2 用户实测与本次参数检查不能替代。DSH 的医学参考库分支验收独立；R2、真实设备端到端不在本轮。未触碰真实档案，未安装或覆盖日用版。
+
+## 2026-12-21 · B3 / P3-4 家庭药箱首轮隔离开发
+
+- [药箱界面](p1/web/src/CabinetEditor.vue)与[批次明细](p1/web/src/CabinetLot.vue)已接入 `private-v15`。可新建空药箱，独立管理药品和保健品的归属、批次、购买、开封、存放、到期、单位及期初库存。入库、出库、盘点、更正和过期处理先核对再确认。普通用药不自动扣库存，授权药箱内可关联当前成员有效的实际用药并反查批次。
+- [原生库存规则](p1/core/src/private_space/cabinet.rs)采用定点数量，保留流水原文。资料修订不能改余额和单位，不能让历史流水与购买或到期日冲突。沿用加密修订历史、作废恢复、操作编号防重与按范围授权导出。药箱新增 JPEG 原件及预览，安全卡仍限 PNG。详见[架构与数据规则](docs/02-技术架构与数据规则.md#b3--家庭药箱v15-隔离开发)。
+- 开发验证使用 Node 24，本机 npm CLI 在 `p1/web` 运行 `test` 153/153、`run build` 通过（保留 Vite 大分块提示）。`node p1/web/scripts/error-codes.mjs --sync` 和 `--check` 通过（29 文件、59 码，非错误字面量出现次数由 314 增至 318，已同步两处固定数量断言）。根目录加载 `.p0/p1-env.ps1`，`cargo test --locked --manifest-path p1/core/Cargo.toml` 64 + 21 通过，`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。[原生合成测试](p1/core/src/v15_tests.rs)验证重复操作、版本冲突、库存变动、实际用药关联不扣库存、普通导出隔离、备份恢复后独立授权和 JPEG 原始字节。
+- 原型 `node design/v2/check.cjs` 通过。`HEALTHDESK_SMOKE_MODE=v2` 的登录、尺寸、总览与布局调试回归通过。`HEALTHDESK_SMOKE_MODE=private-v15` 运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过，覆盖同药两批、超量拦截、过期处理、JPEG 附件预览和排除原件的单批导出、重开、浅深色中英文逻辑视口、第二成员和 173 个非导出文件扫描。见[中文窄窗](p1/out/cabinet-zh-dark-853x480.png)、[英文宽窗](p1/out/cabinet-en-dark-1440x900.png)与本机 `.p0/b3-{tests,build,web-tests,web,desktop,design,v2}.log`。
+- 按本轮指示跳过阶段验收，未打包、部署或开放日用入口。实际用药反查及完整盘点更正组合尚未逐项桌面操作，物理锁屏、原生 DPI 和跨机恢复仍待验证。后续业务按路线为 B1 女性健康。
+
+## 2026-12-21 · B 线开工，B4 / P3-5 生活安全卡隔离样板
+
+- 依[已确认的业务顺序](docs/08-后续工程与交付路线.md)先做安全卡。新增[编辑](p1/web/src/SafetyCardEditor.vue)、[查看](p1/web/src/SafetyCardView.vue)及[原生结构与校验](p1/core/src/private_space/safety.rs)。支持紧急联系人、已确认过敏信息与原件引用、急救备注、修订、作废恢复、按 A7 预览和授权导出。原笔记不迁移，不读取或转换用药不良反应。新写入的 v15 操作回放快照增加模块加密。
+- 前端使用 Node 24 和本机 npm CLI 在 `p1/web` 执行 `test`（150/150）、`run build`（通过，保留大分块提示）。新增 Rust 文件后运行 `node p1/web/scripts/error-codes.mjs --sync` 和 `--check`（28 个文件，59 码）。加载 `.p0/p1-env.ps1`，运行 `cargo test --locked --manifest-path p1/core/Cargo.toml`（63 + 21 通过）、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。[合成恢复测试](p1/core/src/v15_tests.rs)覆盖错误模块、缺少确认或依据、重复保存、普通快照隔离、独立导出、新档案恢复后重新授权和原件字节比对。
+- `node design/v2/check.cjs` 通过。分别设置 `HEALTHDESK_SMOKE_MODE=private-v15`、`v2` 运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 均通过。隔离桌面验证手工确认、引用 PNG、修订、仅导出卡片、锁屏事件、第二成员隔离、171 个非导出文件扫描，以及 1440×900、853×480 逻辑视口和浅深中英文。见[中文窄窗](p1/out/safety-card-zh-dark-853x480.png)、[英文宽窗](p1/out/safety-card-en-dark-1440x900.png)和本机 `.p0/b4-{web-tests,web,tests,build,desktop,design,v2}.log`。
+- 本轮为隔离调试开发，跳过阶段验收。未开放日用入口，未打包或部署。图片限 PNG，未做物理锁屏、原生 DPI 或跨机恢复验收。下一步按路线推进 B3 家庭药箱的归属、批次、开封、存放和到期，药箱上线前补 JPEG。
+
+## 2026-12-21 · UI 视觉走查 · 按用户要求恢复原登录页
+
+- 用户发来原登录页截图，明确要求「按回原来这个登录页面」。已撤销本轮针对登录页的全部视觉修复：`Gate.vue` 错误提示回原样，`app.css` `.entry` 回 `min(850px,96vw)` 并删 `.gate .gate-alert` 占位，`base.css` 的 select 规则收回到 `.p2-form-dialog select`，`v2.css` 删除 `.gate .entry` 在 ≤480px 的 padding/gap/font-size 规则。登录页布局、字号、间距与文案恢复原值；不影响其余弹窗修复。
+- 复测：`login_matrix.restored.json` 与改动前 `login_matrix.before.json` SHA-256 完全一致（CF8C2A6D…C548，逐字节）；1440×900 scroll 1440×900，375×812 scroll 380×812（原值）；`vite build` exit 0。见 `.p0/ui-audit-vision/report-restore-login.md`。
+- 此前「高中级问题修复与复测」「剩余低级别问题修整」两节涉及登录页的改动均以上述撤回为准。
+
+## 2026-12-21 · UI 视觉走查 · 剩余低级别问题修整（已按用户要求撤回登录页改动）
+
+- 按用户指示处理 `report-retest.md:36-37` 仅剩的 1 条新观察（低）：375×812 登录 default 标题「欢迎使用 HealthDesk」折两行（207.6×72）。`p1/web/src/v2.css:139-140` 在既有 `@media screen and (max-width:480px)` 块内新增 `.gate .entry form>.spread{gap:0}` 与 `.gate .entry form>.spread h1{font-size:22px}`，只改 CSS。
+- 复测：375 全 8 状态 h1 均 33px 高（单行，default 200.9×33），scrollWidth=375、scrollHeight=812、overflow=0；1440×900 全 8 状态与 `login_matrix.after.json` 逐项相同（8/8）；375 en 同修（229.5×33 单行），1440 zh/en 不变。vision-lens default 无 computed findings；lens_compare 7.96%/10 区（「欢迎使用」+「HealthDesk」两行 → 一行）；8 张 375 回归扫描无新 high/medium。`vue-tsc --noEmit` exit0、`vite build` exit0（44.34s）、`node --experimental-strip-types --test tests/*.test.mjs` 148/148 pass。详见 `.p0/ui-audit-vision/report-polish.md`。
+- 剩余：无。
+
+## 2026-12-21 · UI 视觉走查 · 高中级问题修复与复测
+
+- 首轮 UI 视觉走查（`p1/web/dist`，Playwright + vision-lens，1440×900 / 375×812）交付 `report-login.md`、`report-dialog.md`、`report-components.md`（`.p0/ui-audit-vision/`，已忽略）。按用户指示只修去重后的 5 组高/中：375 登录全状态 5px 水平溢出；错误提示使卡片/submit 位移 26.5px；全局 select 字面只露 9px；375 睡眠弹窗日期省略号截断；弹窗关闭 span 20×20 且键盘不可达。
+- 改动（5 文件）：`p1/web/src/app.css:14` `.entry` width `min(850px,100%)`；`app.css:23-24` 新增 `.gate .gate-alert{min-height:37px}` 占位及 `aria-hidden` 隐藏；`app.css:59` 新增 `.p2-form-dialog .t-dialog__close` 44×44 点击区；`p1/web/src/base.css:101` 新增 `select{padding-block:0}`；`p1/web/src/v2.css:137-138` ≤480px `.p2-form-dialog .pair{grid-template-columns:1fr}` 与 `.gate .entry form{padding:16px}`；`Gate.vue:114` 错误提示改 `.gate-alert` + `:aria-hidden="!error"`；`P2Dialog.vue:4,9,28-39` 补 `t`、关闭控件 tabIndex/role/aria-label/Enter·Space。详见 `.p0/ui-audit-vision/report-retest.md`。
+- 复测：375 全 8 状态 scrollWidth 380→375、scrollHeight 812、overflowing 0；1440/375 default↔error 的 entry/submit 位移差 0；select computed padding-block 0、像素字高 9→12px；375 弹窗日期完整 240.5px 单列、dialog 11.3,76,352.5×660 无内滚；关闭按钮 44×44、Tab 首站、点击/Enter/Space/Escape 可关。vision-lens after 16 张无新 high/medium；新观察 1 个低：375 default 标题因变窄折两行（207.6×72），copies 原「份」孤字随变窄消失。无未处理高/中。
+- 验证：`vue-tsc --noEmit` exit0；`vite build` exit0（两次，20.18s / 20.33s）；`node --experimental-strip-types --test tests/*.test.mjs` exit0 148/148 pass、0 fail；`15_retest.out.txt`、`16_after_pixel_probe.py` 的几何/像素测量与 lens_compare 一致。未跑桌面冒烟/截图验收（本轮仅 Web 样式）。
+- 剩余与下一步：无新 high/medium；低级别新观察待下轮评估。工作区另有既有未提交改动（错误码 v1.1）未动。
+
+## 2026-12-21 · P3-1 私密空间 A4、A5、A7 隔离开发
+
+按本轮要求跳过阶段验收。仅在合成档案的 `private-v15` 调试入口接入，未开放常规入口、打包或替换日用版本。A1–A8 仍未整体验收。
+
+- **A4**　原有 PNG 附加、读取和预览已接通。新增文件归属核对、取消选择、移除、同事务换件、历史原件回看和加载中关闭。换件追加移除和附加两次历史，失败整体回滚。正文可修订、作废和恢复。模块独立按固定五分钟清理，切换关闭预览。
+- **A5**　原有同模块及日常引用扩展为双向查看。可从日常读数发起、从私密记录发起或跨安全卡和药品柜建立关联，支持跟随最新、固定历史版本、解除原因、作废隐藏与恢复。日常反查仅在已解锁的隔离面板内，普通快照不添加私密索引。跨模块事件保存在来源模块的加密历史中，单模块读写结果不返回这些事件。代码见 [history.rs](p1/core/src/private_space/history.rs)、[access.rs](p1/core/src/private_space/access.rs)。
+- **A7**　原先导出全部有效原件，改为默认空选、按记录选择正文、正文修订历史与当前有效 PNG，预览后再次确认明文 JSON。正文历史含原文和修订原因，不含关联与附件。整张图片是否在范围内由用户核对，未确认不得导出。原生许可绑定清单与模块版本，撤权及锁屏可在等待账户锁前通知导出工作线程，交付前复核。普通导出未改。界面见 [PrivateSpaceV15.vue](p1/web/src/PrivateSpaceV15.vue)。
+- **开发验证**　Node 24 在 `p1/web` 用本机 npm CLI 运行 `ci`、`test`（148/148）、`run build`（通过，保留 Vite 大分块提示）。`node p1/web/scripts/error-codes.mjs --check` 通过。根目录加载 `.p0/p1-env.ps1` 后运行 `cargo test --locked --manifest-path p1/core/Cargo.toml`（62 + 21 通过，含 [v15 新增两例](p1/core/src/v15_tests.rs)）及 `cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。原型 `node design/v2/check.cjs` 在 853、1440 宽度通过。日志位于本机 `.p0/a457-{ci,test,web,native,build,design}.log`。
+- **隔离桌面回归**　分别设置 `HEALTHDESK_SMOKE_MODE=v2`、`private-v15`，执行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 均通过。覆盖 V2 登录和总览、双模块固定版本反查与撤权隐藏、取消选图、同名换件和旧件字节、加载中关闭、按范围导出与中断、第二成员隔离。中英文浅深色逻辑视口 1440×900、853×480 覆盖导出核对页。证据见本机 `.p0/a457-v2.log`、`.p0/a457-pv2.log`、[窄窗截图](p1/out/private-v15-en-light-853x480.png)。日常双向引用和正文历史文件内容由原生用例验证，未逐项做桌面操作。
+- **范围与下一步**　保留 PNG 规格与历史存储上限。A6 恢复副本联测、A8 原生缩放、物理锁屏与开放评审等仍待安排。后续可用恢复副本复核固定版本、换件历史与导出范围。
+
+## 2026-12-21 · 错误码体系 v1.1：独立审查与验证收尾
+
+- 审查：两路只读独立审查（Rust 载荷/日志/命令覆盖率与前端映射/文档一致性）无阻断。复核并修复 1 个高优先级语义回归：[PrivateSpaceV15.vue](p1/web/src/PrivateSpaceV15.vue) 的 `fail()` 曾对 `context === 'auth'` 的 `private.grantExpired` 先清理模块并置 `pvExpired`，与基线 `privateLocked` 在认证上下文的 `pvDenied` 行为不一致；现 auth 上下文的 `private.credentialInvalid` / `private.grantExpired` / `input.invalid` 均走 `pvDenied`，仅非 auth 上下文清理模块，并新增回归测试锁定。4 个前端测试夹具的旧串改为规范码（`agenda-recovery`、`alert-settings-order`、`alert-settings`、`clock`），旧串扫描扩为全部 53 个 legacy 名。
+- 验证（修复后复跑）：`node p1/web/scripts/error-codes.mjs --check` 通过（59 codes / 21 domains / 53 legacy literals 全部 migrated / 0 occurrences / 465 of 465 / 123 non-error literals / 27 files）；`p1/web` `npm test` 148/148 通过（新增 1 条私密 auth 回归）、`npm run build` 通过（`✓ built in 20.11s`）；`cargo test --locked --manifest-path p1/core/Cargo.toml` 60 + 21 通过、0 失败；`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。未重跑桌面冒烟与截图验收。
+- 审查残余（未改）：`error.rs` 的 getrandom 失败回退 traceId 可由时间戳预测且无直测；`errors.ts` 的 traceId 仅判非空字符串；`error-codes.mjs` 的 `validate(reg,msg)` 可跳过 publicText 校验、规则文案硬编码 59。均为低风险，不影响本轮结论。
+
+## 2026-12-21 · 错误码体系 v1.1：C 阶段完成（对象化错误载荷、结构化日志与公开清单）
+
+- 方案同步：更新 [错误码与错误处理方案](docs/14-错误码与错误处理方案.md) 顶部状态、§1 C 段、§4.1、§10、§11（A–C 已完成）、§12 验收与 §13 检查单；[docs/02](docs/02-技术架构与数据规则.md) 改为 `{ code, traceId }` 命令载荷与结构化日志口径；[AGENTS.md](AGENTS.md) 错误码章节同步；新增注册表生成的 [错误码公开清单](docs/15-错误码公开清单.md)（59 码，含含义、建议操作与可重试），`--check`/`--sync` 增加该文件的 `renderPublicList` 校验与重写。
+- 运行时：新增 [p1/core/src/error.rs](p1/core/src/error.rs) 的 `AppError { code, trace_id, command }`（Serialize 仅 `{code, traceId}`，traceId 为 32 位小写十六进制随机值，command 不序列化）、`CommandResult<T>`、`command_result` / `command_result_async` 与 `log_error`（失败时向 stderr 写一行不含内容的 JSON：time/level/code/traceId/command）。`main.rs` 48 个与 `private_preview.rs` 22 个可失败 `#[tauri::command]`（共 70 个）改返回 `CommandResult<T>`；4 个不可失败命令保持原签名。
+- 前端清理：`errors.ts` 的 `normalizeError` 只接受已登记规范码字符串、`Error` 或 `{ code, traceId? }` 对象，未知码落 `app.unexpected` 且不回显原文；`error-catalog.ts` 删除 `legacyErrorCodes`（只剩 59 个规范码）；`messages.ts` 删除旧错误文案键；`SleepImport.vue`、`TcxPreview.vue`、`Desk.vue` 等改走 `presentError`；`errors.test.mjs` 与 `error-codes.test.mjs` 更新为对象载荷与 C 终态（新增公开清单校验）。
+- 验证：`node p1/web/scripts/error-codes.mjs --check` 通过（59 codes / 21 domains / 53 legacy literals 已迁移 / 0 occurrences / 465 of 465 / 123 non-error literals / 27 files）；`p1/web` `npm test` 147/147 通过、`npm run build` 通过（`✓ built in 16.79s`）；`cargo test --locked --manifest-path p1/core/Cargo.toml` 60 + 21 通过、0 失败；`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。
+- 剩余问题与下一步：未重跑桌面冒烟、视口/主题截图验收；错误码体系 v1.1 按方案 A–C 阶段收尾，无后续阶段。
+
+## 2026-12-21 · 错误码体系 v1.1：B2 全量旧串迁移与前端分散映射收口
+
+- 方案同步：更新 [错误码与错误处理方案](docs/14-错误码与错误处理方案.md) 顶部状态、§1 新增 B2 段、§4.1 前端说明、§10、§11 阶段表（B2 已完成、C 待开工）与 §12 测试说明；[docs/02](docs/02-技术架构与数据规则.md) 同步“后端 B1–B2 已全部返回规范码”。
+- 后端：B2 完成剩余 47 个旧串、407 处逐调用点替换（25 个生产源文件 + 4 个测试文件），返回值改引 `error_codes::*` 规范码常量。余下 split 旧串按 §8 分流：`revisionConflict` 61 → `record.revisionConflict` / `record.stateConflict` / `operation.conflict`；`storage` 19 → `storage.failed` / `internal.unavailable`；`conflict` 5 → `profile.exists` / `file.alreadyExists` / `restore.conflict`；`ocrFailed` 5 → `report.ocrFailed` / `internal.unavailable`；`privateLocked` 2 与 `LOCKED` 45 处 → `private.credentialInvalid` / `private.grantExpired`；`invalid` 116 + `input` 83 → `input.invalid`，其余 renamed 旧串整词迁移。`--sync` 后 53 个旧串全部 `migrated: true`、`count: 0`，`migratedLegacyLiterals: 53`、`migratedLegacyLiteralOccurrences: 465`、`legacyLiteralOccurrences: 0`、`legacyLiteralBaseline: 465`、`filesScanned: 26`。
+- 前端：25 个 `p1/web/src` 文件收口，各页改用 [errors.ts](p1/web/src/errors.ts) 的 `isLockedError` / `isErrorCode` / `presentError` / `errorMessageKey`，移除 `privateLocked`、`revisionConflict`、`storage`、`input` 等分散映射与直接比较；[PrivateSpaceV15.vue](p1/web/src/PrivateSpaceV15.vue) 的 `mapFailure` 改为 `normalizeError(e).code` 与规范码分支。
+- 测试：`error-codes.test.mjs` 的 B1 基线断言更新为 B2 终态并覆盖迁移负例；`node p1/web/scripts/error-codes.mjs --check` 通过（59 codes / 21 domains / 53 legacy literals，53 migrated / 0 remaining / 465 of 465，108 non-error / 26 files）；`p1/web` `npm test` 148/148 通过、`npm run build` 通过（`✓ built in 21.77s`）；`cargo test --locked --manifest-path p1/core/Cargo.toml` 57 + 21 通过、0 失败（首轮 56+1 暴露 follow.rs `current()` 把 `voided` 布尔取反，已修复）；`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过（7.60s）。
+- 剩余问题与下一步：未重跑桌面冒烟、视口/主题截图验收；C 阶段待开工——`{code, traceId}` 对象化载荷、结构化日志与追踪号、移除旧字符串兼容层与 legacy 映射、清理旧文案键。
+
+## 2026-12-21 · 错误码体系 v1.1：B1 契约落地、前端统一错误入口与首批旧串迁移
+
+- 方案同步：更新 [错误码与错误处理方案](docs/14-错误码与错误处理方案.md) 的状态、§4.1 目标模型与当前实现、§5 旧串只减不增、§6 注册表新字段与 `--sync` 四产物、§10 文案不变量、§11 阶段表（A 完成、B1 完成、B2 下一步、C 后续）、§12 门禁与 §13 检查单；[docs/02](docs/02-技术架构与数据规则.md) 写入规则同步前端归一化与 C 阶段日志口径；[AGENTS.md](AGENTS.md) 错误码章节已在 A 阶段加入，本轮沿用。
+- Rust 后端：新增生成物 [p1/core/src/error_codes.rs](p1/core/src/error_codes.rs)（59 个 `pub const` 规范码常量，`--sync` 生成、校验器逐字节核对）；命令签名仍为 `Result<T, &'static str>`，IPC 兼容。首批迁移 8 个旧串、58 处：`locked` 44 处 → `session.locked` 36 处会话守卫（另 `main.rs:436` 等值比较改引常量）、`private.previewUnavailable` 1 处（`private_preview.rs:41`）、`internal.unavailable` 6 处（`private_preview.rs` barrier 互斥锁中毒）；`password` 2 处 → `auth.passwordInvalid`；`badLogin` 5 处 → `auth.invalidCredentials`；`badName` 3 处 → `member.nameInvalid` 2 处 / `member.roleInvalid` 1 处；`userExists` 1 处 → `auth.usernameTaken`；`memberExists` 1 处 → `member.exists`；`conflict` 1 处（`accounts.rs:53`）→ `profile.exists`；`storage` 1 处（`accounts.rs:68`）→ `storage.failed`。`locked`/`password`/`badLogin`/`badName`/`userExists`/`memberExists` 6 个旧串全部迁移，`conflict` 余 5 处、`storage` 余 19 处；生产代码仍余 47 个旧串、407 处。
+- 前端接入：新增手写 [p1/web/src/errors.ts](p1/web/src/errors.ts)（`normalizeError` 兼容规范码、裸旧串与 `{code,traceId?}` 对象，未登记一律 `app.unexpected`；`presentError` 按目录返回 `ui`/`retryable`/`messageKey`；`isLockedError`、`isErrorCode`、`errorMessageKey`）与生成目录 [p1/web/src/error-catalog.ts](p1/web/src/error-catalog.ts)（59 码 + 53 旧串过渡映射）。[Gate.vue](p1/web/src/Gate.vue) 不再用 `t(error)` 直接猜键，未知码显示通用文案；全前端 24 处 `'locked'` 直接比较清零，16 个页面改用 `isLockedError`；[PrivateSpaceV15.vue](p1/web/src/PrivateSpaceV15.vue) 改为规范码优先、兼容旧串，保留认证失败（`private.credentialInvalid` → `pvDenied`）与授权失效（`private.grantExpired`/`private.revoked`/`private.disabled` 清理模块）的区分；`messages.ts` 的 `errMemberNameInvalid` 文案改为“请填写有效的名称。/ Enter a valid name.”。
+- 校验器与测试：扩展 [p1/web/scripts/error-codes.mjs](p1/web/scripts/error-codes.mjs) —— `legacy` 增加 `migrated`/`migratedCount`，`inventory` 增加 `legacyLiteralBaseline`（465）/`migratedLegacyLiterals`/`migratedLegacyLiteralOccurrences`；`--sync` 回填进度、重写 docs/14 生成表格，并生成 `error_codes.rs` 与 `error-catalog.ts`；已迁移旧串重现、未迁移旧串计数增加、迁移计数或基线不一致、生成物被手改均报错。同步更新 [error-codes.test.mjs](p1/web/tests/error-codes.test.mjs)、[clock.test.mjs](p1/web/tests/clock.test.mjs)（vm 夹具注入 `isLockedError`），新增 [errors.test.mjs](p1/web/tests/errors.test.mjs)（目录一致、归一化、53 旧串映射、对象载荷、呈现策略、文案键、无已迁移旧串直接比较）。
+- 验证（本机 Windows x64，Node 24.22.3，合成数据与临时目录，未触碰真实档案）：`node p1/web/scripts/error-codes.mjs --check` 通过（59 codes / 21 domains / 53 legacy literals，已迁移 6 个 / 58 处，仍余 47 个 / 407 处，基线 465；108 非错误字面量 / 26 文件）；`p1/web` 的 `npm test` **148/148 通过**（原 137 + 新增 errors.test 8 项 + error-codes.test 新增 3 项）；`npm run build`（`vue-tsc --noEmit && vite build`）通过（`✓ built in 15.91s`，仅既有 >500 kB 分块提示）；`cargo test --locked --manifest-path p1/core/Cargo.toml` **57 + 21 通过，0 失败**（lib 24.25s，main 21 项；SQLCipher hmac 报错属错口令负例的预期日志）；`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过（dev，6.02s）。
+- 剩余问题与下一步：B1 未跑桌面冒烟与视口/主题截图验收（本轮界面改动集中在错误提示与锁屏分支，建议冒烟覆盖 Gate 登录/注册错误、私密空间认证失败与授权失效、会话过期回锁屏及中英文/浅深色呈现）。B2 开工顺序：① Rust 逐域替换剩余 47 个旧串 / 407 处（通用 `input` 83、`invalid` 116、`revisionConflict` 61、`storage` 余 19、`conflict` 余 5 → 导入/报告/OCR → 导出/私密/提醒；`privateLocked` 与常量 `LOCKED` 45 处按认证失败/授权失效分流）；② 前端各页分散映射（`PrivateSpace.vue`、`Desk.vue`、`Reports.vue`、`BodyMap.vue` 等）改用 `errors.ts` 并移除旧串直接比较；③ C 阶段引入 `{code, traceId}` 对象、结构化日志、清理旧文案键与 legacy 映射。
+
+## 2026-12-21 · 错误码体系 v1.1：方案落盘、注册表与 A 阶段门禁开工
+
+- 方案与规范：[错误码与错误处理方案](docs/14-错误码与错误处理方案.md)（v1.1）定稿：59 个规范码（21 个域，`域.原因`，含唯一兜底码 `app.unexpected`）、53 个旧串处置（`renamed` 44、`merged` 2、`split` 7）与前端呈现策略 `ui` 枚举；机器可读唯一源为 [docs/error-codes.json](docs/error-codes.json)。A 阶段只落规范、盘点、文案键与门禁，不改任何运行时、IPC、数据库、授权时长或日志行为；B/C 阶段顺序见 docs/14 §11。
+- 全量盘点（基线 `b17f73a`）：`p1/core/src` 25 个生产文件共 53 个错误字面量 / 465 处（含唯一含空格旧串 `session notifications` 2 处），另有常量 `LOCKED = "privateLocked"` 45 处引用；108 个非错误标识字面量 / 297 处列入白名单。`locked`、`storage`、`conflict`、`revisionConflict`、`badName`、`ocrFailed`、`privateLocked` 一词多义按调用点拆分；`invalid`/`input` 合并到 `input.invalid`。
+- 交付：新增 [p1/web/scripts/error-codes.mjs](p1/web/scripts/error-codes.mjs)（`--check` 只读校验、`--sync` 重扫并重写 docs/14 生成表格；零新依赖）、[p1/web/tests/error-codes.test.mjs](p1/web/tests/error-codes.test.mjs)（13 项，含负例与扫描器夹具）、[p1/web/src/messages.ts](p1/web/src/messages.ts) 追加 59 组 `err*` 中英文案键（纯新增未接入界面，原有重复键解析行为不变）。同步 [AGENTS.md](AGENTS.md) 新增“错误码与错误处理”章节与验证说明、[docs/02](docs/02-技术架构与数据规则.md) 日志句、[docs/11](docs/11-外部采集契约R0.md) 边界说明（R0/R1 原始码不并入桌面端注册表）。
+- 验证（本机 Windows x64，Node 24.22.3，未触碰真实档案）：`node p1/web/scripts/error-codes.mjs --check` 通过（59 codes / 21 domains / 53 legacy literals / 465 occurrences / 108 non-error literals / 25 files）；`node --experimental-strip-types --test tests/*.test.mjs`（p1/web）137/137 通过（原 124 + 新增 13）；`vue-tsc --noEmit` 与 `vite build` 通过（仅既有大分块提示）。本轮无 Rust 代码变更，未重跑 cargo 测试与桌面冒烟；未做界面改动，未做视口/主题截图验收。
+- 剩余问题与下一步：B 阶段待开工——① Rust 引入 `AppError { code, trace_id }` 与 `error_codes.rs` 常量，保持 IPC 兼容；② 按 docs/14 §8 将 7 个 `split` 旧串逐调用点映射、常量 `LOCKED` 45 处按认证/授权分流，并逐域替换其余旧串；③ 前端新增 `normalizeError`/`presentError`，替换 `Gate.vue:113` 的 `t(error)` 与 `PrivateSpaceV15.vue`、`PrivateSpace.vue` 等分散映射，未知码落 `app.unexpected`；④ 每批 `--sync`、`--check`、`npm test`、`npm run build`、cargo 测试与冒烟，中英文与浅深色呈现另验。
 
 ## 2026-12-21 · R0／R1 最终候选与独立修复集成（合入 main）
 
