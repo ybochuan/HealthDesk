@@ -9,7 +9,6 @@ import {canLinkReading,formatBound,referenceField,sourceUrl,type ReferenceReadin
 import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
 import {referenceUpdate} from './medical-reference-update'
 import {errorMessageKey} from './errors.ts'
-import {NOT_PROVIDED} from './reports'
 
 const props=defineProps<{reading?:ReferenceReading|null;canOpenOriginal?:boolean}>()
 const emit=defineEmits<{'open-original':[]}>()
@@ -156,7 +155,7 @@ defineExpose({focusSearch})
    </dl>
    <div class="actions">
     <button v-if="canOpenOriginal||reading.canOpenOriginal" type="button" class="link" @click="emit('open-original')"><FileText aria-hidden="true"/>{{t('original')}}</button>
-    <button v-if="reading.range?.trim()&&reading.range.trim()!==NOT_PROVIDED" type="button" class="outline" @click="showReport">{{t('compareReport')}}</button>
+    <button v-if="reading.range?.trim()&&reading.range.trim()!=='原报告未提供'" type="button" class="outline" @click="showReport">{{t('compareReport')}}</button>
    </div>
    <p v-if="reportResult" role="status"><strong>{{outcome(reportResult)}}</strong> · {{t('rawNote')}}</p>
    <details class="goal">
