@@ -46,3 +46,12 @@ test('the local manifest uses the same endpoint origin and embeds the generated 
   assert.match(script, /'windows-x86_64' = @\{ url = \$installerUrl; signature = \$signatureText \}/)
   assert.match(script, /Join-Path \$output 'latest\.json'/)
 })
+
+test('NSIS receives only relative paths to the staged x64 runtime DLLs', () => {
+  const script = readFileSync(`${__dirname}/package-updater-candidate.ps1`, 'utf8')
+  assert.match(script, /\$runtimeDir = Join-Path \$core 'bundle-runtime'/)
+  assert.match(script, /Copy-Item -LiteralPath \$directML -Destination \$runtimeDir/)
+  assert.match(script, /Copy-Item -LiteralPath \(Join-Path \$crt\.FullName \$dll\) -Destination \$runtimeDir/)
+  assert.match(script, /\$resources\["bundle-runtime\/\$dll"\] = \$dll/)
+  assert.doesNotMatch(script, /\$resources\[\(Join-Path \$crt\.FullName/)
+})

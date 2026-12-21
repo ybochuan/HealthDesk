@@ -148,8 +148,18 @@ try {
         $release = Join-Path $env:CARGO_TARGET_DIR "$target/release"
         $directML = Join-Path $release 'DirectML.dll'
         if (!(Test-Path -LiteralPath $directML -PathType Leaf)) { throw 'The candidate release build did not supply DirectML.dll.' }
-        $resources = @{ $directML = 'DirectML.dll' }
-        foreach ($dll in $crtFiles) { $resources[(Join-Path $crt.FullName $dll)] = $dll }
+        # Tauri bundles from the candidate core directory. Stage resources there:
+        # its resource iterator must not interpret a drive-qualified DLL path.
+        $runtimeDir = Join-Path $core 'bundle-runtime'
+        New-Item -ItemType Directory -Path $runtimeDir | Out-Null
+        Copy-Item -LiteralPath $directML -Destination $runtimeDir
+        foreach ($dll in $crtFiles) {
+            Copy-Item -LiteralPath (Join-Path $crt.FullName $dll) -Destination $runtimeDir
+        }
+        $resources = @{}
+        foreach ($dll in (@('DirectML.dll') + $crtFiles)) {
+            $resources["bundle-runtime/$dll"] = $dll
+        }
         $bundleConfig = Join-Path $work 'bundle.json'
         Write-Config @{ bundle = @{ resources = $resources } } $bundleConfig
 
