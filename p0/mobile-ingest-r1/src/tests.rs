@@ -492,6 +492,17 @@ fn non_integer_minutes_keep_the_same_preview_and_persisted_value_after_reopen() 
     assert_eq!(original["staged_minutes"], json!(0.3));
     h.confirm(&a, t).unwrap();
     drop(h);
+    let db = rusqlite::Connection::open(dir.path().join("offline-r1.fixture.db")).unwrap();
+    db.pragma_update(None, "key", "synthetic R1 fixture only")
+        .unwrap();
+    let stored: String = db
+        .query_row("SELECT projection FROM facts", [], |r| r.get(0))
+        .unwrap();
+    let exact: Value = serde_json::from_str(&stored).unwrap();
+    assert_eq!(exact["elapsed_ms"], 64000);
+    assert_eq!(exact["staged_ms"], 18000);
+    assert_eq!(exact["iana_tzdb"], "2026f");
+    drop(db);
     let mut h = runtime(&dir);
     let a = h.enter(Member::A);
     let facts = h
@@ -522,4 +533,101 @@ fn a_kind_change_for_the_same_source_observation_needs_review_and_rolls_back() {
         .unwrap();
     assert_eq!(old.len(), 1);
     assert_eq!(old[0].0, original["events"][0]);
+}
+
+#[test]
+fn a_legacy_timezone_receipt_replays_without_reprojecting_or_accepting_new_invalid_data() {
+    let dir = scratch();
+    let mut h = runtime(&dir);
+    let a = h.enter(Member::A);
+    let mut old = batch();
+    old["events"][0]["payload"]["at"] = json!({
+        "utc":"2026-11-15T07:30:00.000Z","zone":"America/Vancouver","offset_min":-480
+    });
+    // Existing v2025b fixture data, in the originally shipped R1 shape. Seed it
+    // directly to exercise reopening without a new validator rewriting history.
+    drop(h);
+    let path = dir.path().join("offline-r1.fixture.db");
+    let connection = rusqlite::Connection::open(path).unwrap();
+    connection
+        .pragma_update(None, "key", "synthetic R1 fixture only")
+        .unwrap();
+    let saved_view = json!({"date":"2026-11-14","kilograms":"60.125"});
+    let saved_receipt = json!({"batch_id":old["batch_id"],"items":["inserted"]});
+    let source = &old["source"];
+    let event = &old["events"][0];
+    connection
+        .execute(
+            "INSERT INTO receipts(member,ns,instance,batch_id,body,result) VALUES(1,?,?,?,?,?)",
+            rusqlite::params![
+                source["namespace"].as_str(),
+                source["instance"].as_str(),
+                old["batch_id"].as_str(),
+                old.to_string(),
+                saved_receipt.to_string()
+            ],
+        )
+        .unwrap();
+    connection.execute("INSERT INTO facts(member,ns,instance,ident,version,event,projection,first_batch) VALUES(1,?,?,?,1,?,?,?)",
+        rusqlite::params![source["namespace"].as_str(),source["instance"].as_str(),event["identity"].to_string(),event.to_string(),saved_view.to_string(),old["batch_id"].as_str()]).unwrap();
+    drop(connection);
+    let mut h = runtime(&dir);
+    assert_eq!(h.counts(&a).unwrap_err(), "locked");
+    let b = h.enter(Member::B);
+    assert_eq!(submit(&mut h, &b, &old).unwrap_err(), "TIME");
+    assert_eq!(h.counts(&b).unwrap(), (0, 0, 0));
+    let a = h.enter(Member::A);
+    let t = preview(&mut h, &a, &old).unwrap();
+    assert_eq!(
+        h.review(&a, &t).unwrap().projections,
+        std::slice::from_ref(&saved_view)
+    );
+    let o = h.confirm(&a, t).unwrap();
+    assert!(o.replayed);
+    assert_eq!(o.receipt, saved_receipt);
+    let mut other = old.clone();
+    other["events"][0]["payload"]["value"] = json!("60126");
+    assert_eq!(submit(&mut h, &a, &other).unwrap_err(), "batch_conflict");
+    other["batch_id"] = json!("old-offset-new-id");
+    assert_eq!(submit(&mut h, &a, &other).unwrap_err(), "TIME");
+    assert_eq!(h.counts(&a).unwrap(), (1, 1, 1));
+    assert_eq!(
+        h.history(&a, source, &event["identity"]).unwrap(),
+        vec![(event.clone(), saved_view)]
+    );
+}
+
+#[test]
+#[ignore = "run after integrating the R0 raw vectors: cargo test ... shared_r0_vectors -- --ignored"]
+fn shared_r0_vectors_and_independent_observations() {
+    let inputs = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../fixtures/mobile-ingest-r0/raw-cases.json");
+    let raw: Vec<Value> =
+        serde_json::from_slice(&std::fs::read(inputs).expect("integrate the R0 fixtures first"))
+            .unwrap();
+    assert!(!raw.is_empty());
+    for case in raw {
+        let actual = match super::contract::decode(case["source"].as_str().unwrap().as_bytes()) {
+            Ok(_) => "accepted",
+            Err(code) => code,
+        };
+        assert_eq!(actual, case["expect"], "{}", case["id"]);
+    }
+    let dir = scratch();
+    let mut h = runtime(&dir);
+    let a = h.enter(Member::A);
+    let all = gold();
+    for row in all.values() {
+        let t = preview(&mut h, &a, &row["batch"]).expect(row["id"].as_str().unwrap());
+        assert_eq!(
+            h.review(&a, &t).unwrap().projections,
+            std::slice::from_ref(&row["projection"])
+        );
+        assert_eq!(
+            h.confirm(&a, t).expect(row["id"].as_str().unwrap()).receipt["items"],
+            json!(["inserted"])
+        );
+    }
+    let n = all.len() as i64;
+    assert_eq!(h.counts(&a).unwrap(), (n, n, n));
 }

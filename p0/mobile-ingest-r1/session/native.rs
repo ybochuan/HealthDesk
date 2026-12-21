@@ -102,7 +102,9 @@ impl NativeLedger {
         parsed: Parsed,
     ) -> Result<Ticket> {
         self.check_native(accounts, binding)?;
-        self.runtime.finish(parsed)
+        let result = self.runtime.finish(parsed);
+        self.check_native(accounts, binding)?;
+        result
     }
     fn review(
         &mut self,

@@ -1,17 +1,25 @@
 //! Independent Rust reader of the R0 synthetic, transport-neutral contract.
-use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, Offset, TimeZone, Utc};
-use chrono_tz::Tz;
+use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, Utc};
 use serde::de::{MapAccess, Visitor};
 use serde::Deserializer;
 use serde_json::{json, value::RawValue, Map, Value};
 use std::{collections::HashSet, fmt};
+use tz::TimeZone;
 
 type Result<T> = std::result::Result<T, &'static str>;
 const MAX_WIRE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_EXACT: i64 = 9_007_199_254_740_991;
 const SCHEMA: &str = "SCHEMA";
+const TZDB: &str = "2026f";
 
 pub(crate) fn decode(bytes: &[u8]) -> Result<(Value, Vec<Value>)> {
+    let batch = read_batch(bytes)?;
+    let views = project_batch(&batch)?.into_iter().map(|p| p.view).collect();
+    Ok((batch, views))
+}
+
+// Parse the unchanged wire contract before consulting a scoped historical receipt.
+pub(crate) fn read_batch(bytes: &[u8]) -> Result<Value> {
     require(bytes.len() <= MAX_WIRE_BYTES, "TOO_LARGE")?;
     let raw: &RawValue = serde_json::from_slice(bytes).map_err(|_| "JSON")?;
     let batch = parse_value(raw, 0)?;
@@ -39,15 +47,40 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<(Value, Vec<Value>)> {
         "SOURCE",
     )?;
     let mut ids = HashSet::new();
-    let mut views = Vec::with_capacity(events.len());
     for event in events {
         require(ids.insert(&event["identity"]), "DUPLICATE_ID")?;
         if let Some(modified) = event.get("source_modified_utc") {
             utc(modified)?;
         }
-        views.push(project(&event["payload"])?);
     }
-    Ok((batch, views))
+    Ok(batch)
+}
+
+pub(crate) fn project_batch(batch: &Value) -> Result<Vec<Projection>> {
+    batch["events"]
+        .as_array()
+        .ok_or(SCHEMA)?
+        .iter()
+        .map(|e| project(&e["payload"]))
+        .collect()
+}
+
+pub(crate) struct Projection {
+    pub(crate) view: Value,
+    elapsed_ms: Option<i64>,
+    staged_ms: Option<i64>,
+}
+
+impl Projection {
+    pub(crate) fn stored(&self) -> Value {
+        json!({
+            "projection_version":1,
+            "iana_tzdb":TZDB,
+            "elapsed_ms":self.elapsed_ms,
+            "staged_ms":self.staged_ms,
+            "view":self.view
+        })
+    }
 }
 
 fn require(condition: bool, code: &'static str) -> Result<()> {
@@ -307,15 +340,26 @@ struct Stamp {
     local: Option<NaiveDateTime>,
 }
 
+fn iana(name: &str) -> Result<TimeZone> {
+    require(jiff_tzdb::VERSION == TZDB, "TZDB")?;
+    require(
+        name != "localtime" && !name.starts_with("posix/") && !name.starts_with("right/"),
+        "TIME",
+    )?;
+    let (original, tzif) = jiff_tzdb::get(name).ok_or("TIME")?;
+    // The bundled lookup itself is case-insensitive; the wire contract is not.
+    require(original == name, "TIME")?;
+    TimeZone::from_tz_data(tzif).map_err(|_| "TIME")
+}
+
 fn stamp(s: &Value) -> Result<Stamp> {
     let utc = utc(&s["utc"])?;
     let seconds = s["offset_min"].as_i64().map(|m| m as i32 * 60);
     if let Some(zone) = s["zone"].as_str() {
-        let tz: Tz = zone.parse().map_err(|_| "TIME")?;
-        let expected = tz
-            .offset_from_utc_datetime(&utc.naive_utc())
-            .fix()
-            .local_minus_utc();
+        let expected = iana(zone)?
+            .find_local_time_type(utc.timestamp())
+            .map_err(|_| "TIME")?
+            .ut_offset();
         require(Some(expected) == seconds, "TIME")?;
     }
     let local = seconds
@@ -350,35 +394,57 @@ fn minutes(ms: i64) -> Value {
     }
 }
 
-fn project(p: &Value) -> Result<Value> {
+fn project(p: &Value) -> Result<Projection> {
     if p["kind"] == "weight" {
         let at = stamp(&p["at"])?;
-        return Ok(json!({
-            "date": at.local.map(|t| t.date().to_string()),
-            "kilograms": p["value"].as_str().map(|s| kilograms(s, p["unit"] == "g"))
-        }));
+        return Ok(Projection {
+            elapsed_ms: None,
+            staged_ms: None,
+            view: json!({
+                "date": at.local.map(|t| t.date().to_string()),
+                "kilograms": p["value"].as_str().map(|s| kilograms(s, p["unit"] == "g"))
+            }),
+        });
     }
     let a = stamp(&p["start"])?;
     let b = stamp(&p["end"])?;
     require(a.utc < b.utc, "INTERVAL")?;
-    let elapsed = minutes((b.utc - a.utc).num_milliseconds());
+    let elapsed = (b.utc - a.utc).num_milliseconds();
     if p["kind"] == "daily_steps" {
         let zone = p["start"]["zone"].as_str().ok_or("DAY")?;
         require(p["end"]["zone"] == zone, "DAY")?;
-        let zone: Tz = zone.parse().map_err(|_| "DAY")?;
+        let zone = iana(zone).map_err(|_| "DAY")?;
         let day = NaiveDate::parse_from_str(p["date"].as_str().ok_or(SCHEMA)?, "%Y-%m-%d")
             .map_err(|_| "DAY")?;
         require(day.year() >= 1, "DAY")?;
         let next = day.succ_opt().ok_or("DAY")?;
         for (stamp, date) in [(&a, day), (&b, next)] {
-            let midnight = date.and_hms_opt(0, 0, 0).ok_or("DAY")?;
-            let first = zone
-                .from_local_datetime(&midnight)
-                .earliest()
-                .ok_or("DAY")?;
-            require(stamp.utc == first.with_timezone(&Utc), "DAY")?;
+            // Check that the submitted endpoint maps to a real local midnight.
+            // This rejects gaps before selecting the earliest of repeating midnights.
+            require(stamp.local == date.and_hms_opt(0, 0, 0), "DAY")?;
+            let first = tz::DateTime::find(
+                date.year(),
+                date.month() as u8,
+                date.day() as u8,
+                0,
+                0,
+                0,
+                0,
+                zone.as_ref(),
+            )
+            .map_err(|_| "DAY")?
+            .earliest()
+            .ok_or("DAY")?;
+            require(
+                stamp.utc.timestamp_millis() == first.unix_time() * 1000,
+                "DAY",
+            )?;
         }
-        return Ok(json!({"date": p["date"], "elapsed_minutes": elapsed, "count": p["value"]}));
+        return Ok(Projection {
+            elapsed_ms: Some(elapsed),
+            staged_ms: None,
+            view: json!({"date":p["date"], "elapsed_minutes":minutes(elapsed), "count":p["value"]}),
+        });
     }
     let staged = if let Some(stages) = p["stages"].as_array() {
         let mut previous_end = a.utc;
@@ -390,13 +456,16 @@ fn project(p: &Value) -> Result<Value> {
             ms += (to - from).num_milliseconds();
             previous_end = to;
         }
-        minutes(ms)
+        Some(ms)
     } else {
-        Value::Null
+        None
     };
-    Ok(
-        json!({ "date": b.local.map(|t| t.date().to_string()), "elapsed_minutes": elapsed, "staged_minutes": staged }),
-    )
+    Ok(Projection {
+        elapsed_ms: Some(elapsed),
+        staged_ms: staged,
+        view: json!({ "date": b.local.map(|t| t.date().to_string()),
+            "elapsed_minutes": minutes(elapsed), "staged_minutes": staged.map(minutes) }),
+    })
 }
 
 #[cfg(test)]
@@ -492,8 +561,12 @@ mod tests {
     fn full_days_in_a_midnight_fold_use_the_first_local_midnight() {
         let mut b = base(&golden(), &json!("steps-fall"));
         let p = &mut b["events"][0]["payload"];
-        p["start"]["zone"] = json!("America/Havana");
-        p["end"]["zone"] = json!("America/Havana");
+        // Cuba no longer repeats this midnight in 2026f; use the 2025 fold.
+        p["date"] = json!("2025-11-02");
+        p["start"] =
+            json!({"utc":"2025-11-02T04:00:00.000Z","zone":"America/Havana","offset_min":-240});
+        p["end"] =
+            json!({"utc":"2025-11-03T05:00:00.000Z","zone":"America/Havana","offset_min":-300});
         p["value"] = json!(MAX_EXACT);
         let input = serde_json::to_vec(&b).unwrap();
         let (_, views) = decode(&input).unwrap();
@@ -505,7 +578,7 @@ mod tests {
         assert_eq!(decode(inexact.as_bytes()), Err("SCHEMA"));
         let p = &mut b["events"][0]["payload"];
         p["start"]["offset_min"] = json!(-300);
-        p["start"]["utc"] = json!("2026-11-01T05:00:00.000Z");
+        p["start"]["utc"] = json!("2025-11-02T05:00:00.000Z");
         assert_eq!(decode(&serde_json::to_vec(&b).unwrap()), Err("DAY"));
     }
 
@@ -532,5 +605,37 @@ mod raw_json_representation_tests {
         assert_eq!(decode(br#""\uD800""#).unwrap_err(), "JSON");
         assert_eq!(decode(br#"{"x":"\uD800"}"#).unwrap_err(), "JSON");
         assert_eq!(decode(br#"{"\uD800":0}"#).unwrap_err(), "JSON");
+    }
+}
+
+#[cfg(test)]
+mod pinned_zone_tests {
+    use super::*;
+
+    #[test]
+    fn vancouver_uses_2026f_offsets_and_explicit_zone_names() {
+        let rows: Vec<Value> =
+            serde_json::from_str(include_str!("../../fixtures/mobile-ingest-r0/golden.json"))
+                .unwrap();
+        let mut batch = rows[0]["batch"].clone();
+        batch["events"][0]["payload"]["at"] = json!({
+            "utc":"2026-11-15T07:30:00.000Z","zone":"America/Vancouver","offset_min":-420
+        });
+        let (original, views) = decode(&serde_json::to_vec(&batch).unwrap()).unwrap();
+        assert_eq!(original, batch);
+        assert_eq!(views[0]["date"], "2026-11-15");
+
+        batch["events"][0]["payload"]["at"]["offset_min"] = json!(-480);
+        assert_eq!(decode(&serde_json::to_vec(&batch).unwrap()), Err("TIME"));
+        for zone in ["localtime", "america/vancouver", "posix/UTC", "right/UTC"] {
+            batch["events"][0]["payload"]["at"]["zone"] = json!(zone);
+            assert_eq!(decode(&serde_json::to_vec(&batch).unwrap()), Err("TIME"));
+        }
+
+        batch["events"][0]["payload"]["at"] = json!({
+            "utc":"9999-12-31T23:30:00.000Z","zone":"UTC","offset_min":0
+        });
+        let (_, views) = decode(&serde_json::to_vec(&batch).unwrap()).unwrap();
+        assert_eq!(views[0]["date"], "9999-12-31");
     }
 }

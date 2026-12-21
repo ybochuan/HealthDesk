@@ -1,5 +1,5 @@
 //! Native test-only entry: no production database handle, transport, or Tauri registration.
-use super::contract::decode;
+use super::contract::{project_batch, read_batch, Projection};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
 use std::{
@@ -46,6 +46,7 @@ struct Prepared {
     id: Arc<()>,
     batch: Value,
     views: Vec<Value>,
+    to_write: Option<Vec<Projection>>,
 }
 pub(super) struct Gate {
     current: Option<Lease>,
@@ -145,7 +146,7 @@ pub(super) struct PreviewJob {
 pub(super) struct Parsed {
     job: PreviewJob,
     batch: Value,
-    views: Vec<Value>,
+    projections: R<Vec<Projection>>,
 }
 impl PreviewJob {
     // No runtime/account/DB lock held while reading or parsing.
@@ -165,14 +166,18 @@ impl PreviewJob {
             }
             raw.extend_from_slice(&buf[..n]);
         }
-        let (batch, views) = decode(&raw)?;
+        let batch = read_batch(&raw)?;
+        // Compute current-law projections without the runtime gate or DB handle.
+        // An exact saved receipt can use its frozen views even if this fails after
+        // a time-zone database change.
+        let projections = project_batch(&batch);
         if cancelled() {
             return Err("cancelled");
         }
         Ok(Parsed {
             job: self,
             batch,
-            views,
+            projections,
         })
     }
 }
@@ -259,7 +264,11 @@ impl Runtime {
         })
     }
     pub(super) fn finish(&mut self, ready: Parsed) -> R<Ticket> {
-        let Parsed { job, batch, views } = ready;
+        let Parsed {
+            job,
+            batch,
+            projections,
+        } = ready;
         self.gate.authorized(&job.lease, &batch["source"])?;
         if !self
             .gate
@@ -271,10 +280,22 @@ impl Runtime {
         }
         self.gate.request = None;
         let id = job.nonce;
+        let (views, to_write) = match scoped_receipt(&self.db, job.lease.member.id(), &batch)? {
+            Some(_) => (frozen_views(&self.db, job.lease.member.id(), &batch)?, None),
+            None => {
+                let current = projections?;
+                (
+                    current.iter().map(|p| p.view.clone()).collect(),
+                    Some(current),
+                )
+            }
+        };
+        self.gate.authorized(&job.lease, &batch["source"])?;
         self.gate.pending = Some(Prepared {
             id: id.clone(),
             batch,
             views,
+            to_write,
         });
         Ok(Ticket(id))
     }
@@ -320,24 +341,20 @@ impl Runtime {
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .stored()?;
-        let prior:Option<(String,String)>=tx.query_row(
-            "SELECT body,result FROM receipts WHERE member=? AND ns=? AND instance=? AND batch_id=?",
-            params![m,ns,instance,id],|r|Ok((r.get(0)?,r.get(1)?))).optional().stored()?;
-        let outcome = if let Some((body, result)) = prior {
-            if from_db(&body)? != p.batch {
-                return Err("batch_conflict");
-            }
+        let outcome = if let Some(receipt) = scoped_receipt(&tx, m, &p.batch)? {
             Outcome {
                 replayed: true,
-                receipt: from_db(&result)?,
+                receipt,
             }
         } else {
+            // A preview loaded from an archived receipt cannot be written as a new batch.
+            let to_write = p.to_write.as_ref().ok_or("invalid_store")?;
             let mut items = Vec::new();
             for (e, view) in p.batch["events"]
                 .as_array()
                 .ok_or("SCHEMA")?
                 .iter()
-                .zip(&p.views)
+                .zip(to_write)
             {
                 let ident = e["identity"].to_string();
                 let old:Option<(i64,String)>=tx.query_row(
@@ -368,7 +385,7 @@ impl Runtime {
                 };
                 if label != "unchanged" {
                     tx.execute("INSERT INTO facts(member,ns,instance,ident,version,event,projection,first_batch) VALUES(?,?,?,?,?,?,?,?)",
-                        params![m,ns,instance,ident,version,e.to_string(),view.to_string(),id]).stored()?;
+                        params![m,ns,instance,ident,version,e.to_string(),view.stored().to_string(),id]).stored()?;
                 }
                 items.push(label);
             }
@@ -461,9 +478,68 @@ impl Runtime {
         let mut history = Vec::new();
         for row in rows {
             let (event, view) = row.stored()?;
-            history.push((from_db(&event)?, from_db(&view)?));
+            history.push((from_db(&event)?, projection_view(&view)?));
         }
         self.gate.authorized(s, src)?;
         Ok(history)
     }
+}
+
+// New facts store the IANA rule version and exact milliseconds alongside their
+// visible projection. Older fixture files contain just the historical view.
+fn projection_view(stored: &str) -> R<Value> {
+    let value = from_db(stored)?;
+    let view = value.get("view").unwrap_or(&value);
+    if !view.is_object() || !view.as_object().is_some_and(|m| m.contains_key("date")) {
+        return Err("invalid_store");
+    }
+    Ok(view.clone())
+}
+
+fn scoped_receipt(db: &Connection, member: i64, batch: &Value) -> R<Option<Value>> {
+    let src = &batch["source"];
+    let prior: Option<(String, String)> = db.query_row(
+        "SELECT body,result FROM receipts WHERE member=? AND ns=? AND instance=? AND batch_id=?",
+        params![member,src["namespace"].as_str(),src["instance"].as_str(),batch["batch_id"].as_str()],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    ).optional().stored()?;
+    match prior {
+        Some((body, result)) if from_db(&body)? == *batch => Ok(Some(from_db(&result)?)),
+        Some(_) => Err("batch_conflict"),
+        None => Ok(None),
+    }
+}
+
+fn frozen_views(db: &Connection, member: i64, batch: &Value) -> R<Vec<Value>> {
+    let src = &batch["source"];
+    let mut read = db
+        .prepare_cached(
+            "SELECT projection FROM facts
+         WHERE member=? AND ns=? AND instance=? AND ident=? AND event=?
+         ORDER BY version ASC LIMIT 1",
+        )
+        .stored()?;
+    batch["events"]
+        .as_array()
+        .ok_or("SCHEMA")?
+        .iter()
+        .map(|event| {
+            // Compare the full persisted fact, not only its identity or latest revision.
+            let projection: String = read
+                .query_row(
+                    params![
+                        member,
+                        src["namespace"].as_str(),
+                        src["instance"].as_str(),
+                        event["identity"].to_string(),
+                        event.to_string()
+                    ],
+                    |r| r.get(0),
+                )
+                .optional()
+                .stored()?
+                .ok_or("invalid_store")?;
+            projection_view(&projection)
+        })
+        .collect()
 }
