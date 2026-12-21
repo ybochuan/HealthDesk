@@ -1,91 +1,41 @@
 <script setup lang="ts">
-import {nextTick,ref,onMounted,onBeforeUnmount} from 'vue'
+import {nextTick,ref,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {invoke} from '@tauri-apps/api/core'
 import {referenceMessages,extraCopy} from './medical-reference-copy'
+import {referenceUpdate,type UpdateAction} from './medical-reference-update'
 
-const emit=defineEmits<{'catalog-state':[state:'ready'|'changed'|'revoked'|'uncertain']}>()
 const {t,locale}=useI18n({useScope:'local',inheritLocale:true,messages:{zh:{...referenceMessages.zh,...extraCopy.zh},en:{...referenceMessages.en,...extraCopy.en}}})
-type Status={configured:boolean;activeVersion:number;rollbackVersion:number|null;revoked:boolean}
-type Action='check'|'install'|'rollback'
 const summary=ref<HTMLElement>(),confirmButton=ref<HTMLButtonElement>(),rollbackButton=ref<HTMLButtonElement>()
-const status=ref<Status|null>(null),candidate=ref<number|null>(null),busy=ref<Action|'status'|null>(null),confirming=ref(false),note=ref('')
-const releaseNote=ref<{zh:string,en:string}|null>(null)
+const {status,candidate,busy,note,releaseNote,read:readStatus,run}=referenceUpdate
+const confirming=ref(false)
 const doing={check:'checking',install:'installing',rollback:'rollingBack',status:'working'} as const
-let mounted=true,lastVersion:number|undefined,pollTimer=0,pollEpoch=0
-
-function accept(s:Status){
-  const changed=lastVersion!==undefined&&lastVersion!==s.activeVersion
-  status.value=s;lastVersion=s.activeVersion
-  emit('catalog-state',s.revoked?'revoked':changed?'changed':'ready')
-}
+let mounted=true
 async function afterReplacement(from:HTMLElement|undefined){
-  await nextTick()
-  if(mounted&&from&&!from.isConnected&&document.activeElement===document.body)summary.value?.focus()
+ await nextTick()
+ if(mounted&&from&&!from.isConnected&&document.activeElement===document.body)summary.value?.focus()
 }
-async function read(event?:MouseEvent){
-  if(busy.value)return
-  const from=event?.currentTarget as HTMLElement|undefined
-  busy.value='status';note.value=''
-  void afterReplacement(from)
-  try{const s=await invoke<Status>('medical_update_status');if(mounted)accept(s)}
-  catch{if(mounted){status.value=null;note.value='errStatus'}}
-  finally{if(mounted)busy.value=null}
+async function read(event:MouseEvent){
+ const from=event.currentTarget as HTMLElement
+ const pending=readStatus()
+ void afterReplacement(from)
+ await pending
+ void afterReplacement(from)
 }
 async function confirmRollback(on:boolean){
-  confirming.value=on
-  await nextTick()
-  if(mounted)(on?confirmButton.value:rollbackButton.value)?.focus()
+ confirming.value=on
+ await nextTick()
+ if(mounted)(on?confirmButton.value:rollbackButton.value)?.focus()
 }
-function stopPoll(){++pollEpoch;clearTimeout(pollTimer)}
-function watchWithdrawal(){
-  const epoch=++pollEpoch
-  const active=()=>mounted&&epoch===pollEpoch&&busy.value==='install'
-  const poll=async()=>{
-    if(!active())return
-    try{
-      const current=await invoke<Status>('medical_update_status')
-      if(active()&&current.revoked){emit('catalog-state','revoked');return}
-    }catch{/* The install's final status check handles an unavailable ledger. */}
-    if(active())pollTimer=window.setTimeout(poll,500)
-  }
-  pollTimer=window.setTimeout(poll,500)
+async function action(kind:UpdateAction,event:MouseEvent){
+ if(busy.value||!status.value||(kind==='rollback'&&!confirming.value))return
+ const from=event.currentTarget as HTMLElement
+ confirming.value=false
+ const pending=run(kind)
+ void afterReplacement(from)
+ await pending
+ void afterReplacement(from)
 }
-async function action(kind:Action,event:MouseEvent){
-  if(busy.value||!status.value)return
-  const next=candidate.value,last=status.value.rollbackVersion
-  if((kind==='install'&&next===null)||(kind==='rollback'&&(last===null||!confirming.value)))return
-  const from=event.currentTarget as HTMLElement
-  busy.value=kind;note.value='';confirming.value=false;candidate.value=null;releaseNote.value=null
-  void afterReplacement(from)
-  if(kind==='install')watchWithdrawal()
-  try{
-    if(kind==='check'){
-      const found=await invoke<{version:number;available:boolean;summaryZh:string;summaryEn:string}>('medical_update_check',{consent:true})
-      const current=await invoke<Status>('medical_update_status')
-      if(mounted){
-        accept(current);candidate.value=found.available?found.version:null
-        releaseNote.value=found.available?{zh:found.summaryZh,en:found.summaryEn}:null
-        note.value=found.available?'available':current.revoked?'':'current'
-      }
-    }else{
-      const s=kind==='install'?await invoke<Status>('medical_update_install',{consent:true,expectedVersion:next}):await invoke<Status>('medical_update_rollback',{expectedVersion:last})
-      stopPoll()
-      if(mounted){accept(s);note.value='changed'}
-    }
-  }catch{
-    stopPoll()
-    // Failed downloading may have accepted a signed revocation.
-    // Keep existing cards only if local status confirms the previously active version is valid.
-    if(!mounted)return
-    try{const current=await invoke<Status>('medical_update_status');if(mounted)accept(current)}
-    catch{if(mounted){status.value=null;emit('catalog-state','uncertain')}}
-    if(mounted){note.value='errUpdate';void afterReplacement(from)}
-  }
-  finally{if(mounted)busy.value=null}
-}
-onMounted(()=>{void read()})
-onBeforeUnmount(()=>{mounted=false;stopPoll()})
+onBeforeUnmount(()=>{mounted=false})
 </script>
 <template>
  <details class="med-update">
