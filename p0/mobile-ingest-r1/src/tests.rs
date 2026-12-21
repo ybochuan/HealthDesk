@@ -1,0 +1,470 @@
+use super::ledger::*;
+use serde_json::{json, Value};
+use std::{
+    collections::BTreeMap,
+    io::Cursor,
+    time::{Duration, Instant},
+};
+use tempfile::TempDir;
+
+fn gold() -> BTreeMap<String, Value> {
+    let rows: Vec<Value> =
+        serde_json::from_str(include_str!("../../fixtures/mobile-ingest-r0/golden.json")).unwrap();
+    rows.into_iter()
+        .map(|v| (v["id"].as_str().unwrap().into(), v))
+        .collect()
+}
+fn cases() -> Value {
+    serde_json::from_str(include_str!(
+        "../../fixtures/mobile-ingest-r0/scenarios.json"
+    ))
+    .unwrap()
+}
+fn edited(case: &Value) -> Value {
+    let mut batch = gold()[case["base"].as_str().unwrap()]["batch"].clone();
+    for (path, value) in case["set"].as_object().unwrap() {
+        let path = format!("/{}", path.replace('.', "/"));
+        if let Some(field) = batch.pointer_mut(&path) {
+            *field = value.clone();
+        } else {
+            let (base, field) = path.rsplit_once('/').unwrap();
+            batch.pointer_mut(base).unwrap()[field] = value.clone();
+        }
+    }
+    if let Some(remove) = case["remove"].as_array() {
+        for k in remove {
+            let path = k.as_str().unwrap().replace('.', "/");
+            let (base, field) = path.rsplit_once('/').unwrap();
+            batch
+                .pointer_mut(&format!("/{base}"))
+                .unwrap()
+                .as_object_mut()
+                .unwrap()
+                .remove(field);
+        }
+    }
+    batch
+}
+fn batch() -> Value {
+    gold()["weight"]["batch"].clone()
+}
+fn scratch() -> TempDir {
+    tempfile::Builder::new()
+        .prefix("hd-r1-fixture-")
+        .tempdir()
+        .unwrap()
+}
+fn runtime(d: &TempDir) -> Runtime {
+    Runtime::open_fixture(d.path()).unwrap()
+}
+fn preview(h: &mut Runtime, s: &Lease, b: &Value) -> Result<Ticket, &'static str> {
+    h.preview(s, Cursor::new(b.to_string()), || false)
+}
+fn submit(h: &mut Runtime, s: &Lease, b: &Value) -> Result<Outcome, &'static str> {
+    let t = preview(h, s, b)?;
+    h.confirm(s, t)
+}
+
+#[test]
+fn all_r0_state_sequences_via_confirmed_offline_entry() {
+    for seq in cases()["sequences"].as_array().unwrap() {
+        let dir = scratch();
+        let mut h = runtime(&dir);
+        let mut saved = BTreeMap::new();
+        for a in seq["attempts"].as_array().unwrap() {
+            let b = edited(a);
+            let member = if a["context"] == "A" {
+                Member::A
+            } else {
+                Member::B
+            };
+            let s = h.enter(member);
+            let key = (
+                member,
+                b["source"]["namespace"].to_string(),
+                b["source"]["instance"].to_string(),
+                b["batch_id"].to_string(),
+            );
+            let actual = match submit(&mut h, &s, &b) {
+                Ok(o) if o.replayed => {
+                    assert_eq!(Some(&o.receipt), saved.get(&key));
+                    "replayed".to_string()
+                }
+                Ok(o) => {
+                    let t = o.receipt["items"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap())
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    saved.insert(key, o.receipt);
+                    t
+                }
+                Err(e) => e.to_string(),
+            };
+            assert_eq!(actual, a["expect"].as_str().unwrap(), "{}", seq["id"]);
+        }
+        let (mut entities, mut versions, mut receipts) = (0, 0, 0);
+        for m in [Member::A, Member::B] {
+            let s = h.enter(m);
+            let c = h.counts(&s).unwrap();
+            entities += c.0;
+            versions += c.1;
+            receipts += c.2;
+        }
+        assert_eq!(
+            json!({"entities":entities,"versions":versions,"receipts":receipts}),
+            seq["expected_counts"],
+            "{}",
+            seq["id"]
+        );
+    }
+}
+
+#[test]
+fn preview_cancel_or_read_never_writes_or_leaks_across_a_switch() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let a = h.enter(Member::A);
+    let t = preview(&mut h, &a, &batch()).unwrap();
+    assert_eq!(
+        h.review(&a, &t).unwrap().projections[0],
+        gold()["weight"]["projection"]
+    );
+    assert_eq!(h.counts(&a).unwrap(), (0, 0, 0));
+    h.cancel(&a, t).unwrap();
+    let t = preview(&mut h, &a, &batch()).unwrap();
+    let b = h.enter(Member::B);
+    assert_eq!(h.review(&a, &t).unwrap_err(), "locked");
+    assert_eq!(h.confirm(&b, t).unwrap_err(), "invalid_preview");
+    assert_eq!(h.counts(&b).unwrap(), (0, 0, 0));
+}
+
+#[test]
+fn new_session_cannot_reuse_old_lease_or_preview_even_same_member() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    let t = preview(&mut h, &s, &batch()).unwrap();
+    h.revoke();
+    assert_eq!(h.review(&s, &t).unwrap_err(), "locked");
+    let again = h.enter(Member::A);
+    assert_eq!(h.counts(&s).unwrap_err(), "locked");
+    assert_eq!(h.confirm(&again, t).unwrap_err(), "invalid_preview");
+    assert_eq!(h.counts(&again).unwrap(), (0, 0, 0));
+}
+
+#[test]
+fn bounded_cancelled_and_malformed_input_has_no_side_effect() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let a = h.enter(Member::A);
+    assert!(h
+        .preview(&a, Cursor::new(vec![b' '; 2 * 1024 * 1024 + 1]), || false)
+        .is_err());
+    assert_eq!(
+        h.preview(&a, Cursor::new(batch().to_string()), || true)
+            .unwrap_err(),
+        "cancelled"
+    );
+    assert!(h
+        .preview(
+            &a,
+            Cursor::new(br#"{"batch_id":"x","batch_id":"x"}"#),
+            || false
+        )
+        .is_err());
+    for c in cases()["invalid"].as_array().unwrap() {
+        assert_eq!(
+            preview(&mut h, &a, &edited(c)).unwrap_err(),
+            c["expect"].as_str().unwrap(),
+            "{}",
+            c["id"]
+        );
+    }
+    assert_eq!(h.counts(&a).unwrap(), (0, 0, 0));
+}
+
+#[test]
+fn genuine_expiry_during_review_does_not_extend_foreground_activity() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    let t = preview(&mut h, &s, &batch()).unwrap();
+    let last = h.gate.last;
+    for _ in 0..6 {
+        assert!(h.review(&s, &t).is_ok());
+        assert!(h.counts(&s).is_ok());
+    }
+    assert_eq!(h.gate.last, last);
+    h.gate.last = Instant::now() - Duration::from_secs(901);
+    assert_eq!(h.confirm(&s, t).unwrap_err(), "locked");
+    let again = h.enter(Member::A);
+    assert_eq!(h.counts(&again).unwrap(), (0, 0, 0));
+}
+#[test]
+fn revoked_or_expired_at_commit_rolls_back_versions_and_receipt() {
+    for revoke in [true, false] {
+        let d = scratch();
+        let mut h = runtime(&d);
+        let s = h.enter(Member::A);
+        let t = preview(&mut h, &s, &batch()).unwrap();
+        let res = h.confirm_boundary(&s, t, |stage, g| {
+            if stage == Boundary::BeforeCommit {
+                if revoke {
+                    g.revoke()
+                } else {
+                    g.last = Instant::now() - Duration::from_secs(901)
+                }
+            }
+            Ok(())
+        });
+        assert_eq!(res.unwrap_err(), "locked");
+        let s = h.enter(Member::A);
+        assert_eq!(h.counts(&s).unwrap(), (0, 0, 0));
+    }
+}
+#[test]
+fn persisted_history_and_reads_are_member_scoped_and_exact() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let a = h.enter(Member::A);
+    let original = batch();
+    let mut changed = original.clone();
+    changed["events"][0]["revision"] = json!(2);
+    changed["events"][0]["payload"]["value"] = json!("60125.100");
+    changed["batch_id"] = json!("second");
+    let first = submit(&mut h, &a, &original).unwrap().receipt;
+    submit(&mut h, &a, &changed).unwrap();
+    drop(h);
+    let mut h = runtime(&d);
+    assert_eq!(h.counts(&a).unwrap_err(), "locked");
+    let b = h.enter(Member::B);
+    assert!(h
+        .history(&b, &original["source"], &original["events"][0]["identity"])
+        .unwrap()
+        .is_empty());
+    let a = h.enter(Member::A);
+    assert_eq!(
+        h.history(&a, &original["source"], &original["events"][0]["identity"])
+            .unwrap(),
+        vec![
+            (
+                original["events"][0].clone(),
+                gold()["weight"]["projection"].clone()
+            ),
+            (
+                changed["events"][0].clone(),
+                json!({"date":"2026-02-12","kilograms":"60.1251"})
+            )
+        ]
+    );
+    let replay = submit(&mut h, &a, &original).unwrap();
+    assert!(replay.replayed);
+    assert_eq!(replay.receipt, first);
+}
+
+#[test]
+fn stale_preview_handle_cannot_replace_new_preview() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let a = h.enter(Member::A);
+    let old = preview(&mut h, &a, &batch()).unwrap();
+    let new = preview(&mut h, &a, &gold()["sleep"]["batch"]).unwrap();
+    assert_eq!(h.confirm(&a, old).unwrap_err(), "invalid_preview");
+    assert!(h.confirm(&a, new).is_ok());
+}
+
+#[test]
+#[ignore = "child-only interruption point; driven by abrupt_exit_before_and_after_commit"]
+fn crash_child() {
+    let Ok(tag) = std::env::var("HD_R1_CRASH_POINT") else {
+        return;
+    };
+    let base = std::env::temp_dir().join(std::env::var("HD_R1_FIXTURE_NAME").unwrap());
+    assert!(base
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .starts_with("hd-r1-fixture-"));
+    assert_eq!(base.parent(), Some(std::env::temp_dir().as_path()));
+    let mut h = Runtime::open_fixture(&base).unwrap();
+    let s = h.enter(Member::A);
+    let t = preview(&mut h, &s, &batch()).unwrap();
+    let _ = h.confirm_boundary(&s, t, |stage, _| {
+        if (tag == "uncommitted" && stage == Boundary::BeforeCommit)
+            || (tag == "committed" && stage == Boundary::AfterCommit)
+        {
+            std::process::exit(76)
+        }
+        Ok(())
+    });
+    panic!("no interruption");
+}
+#[test]
+fn abrupt_exit_before_and_after_commit_reopens_atomically_and_replays() {
+    for (tag, expected) in [("uncommitted", (0, 0, 0)), ("committed", (1, 1, 1))] {
+        let d = scratch();
+        let mut h = runtime(&d);
+        let a = h.enter(Member::A);
+        assert!(!h.cipher_version().is_empty());
+        assert_eq!(h.counts(&a).unwrap(), (0, 0, 0));
+        drop(h);
+        let code = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "tests::crash_child", "--ignored"])
+            .env("HD_R1_CRASH_POINT", tag)
+            .env("HD_R1_FIXTURE_NAME", d.path().file_name().unwrap())
+            .status()
+            .unwrap()
+            .code();
+        assert_eq!(code, Some(76));
+        let mut h = runtime(&d);
+        let a = h.enter(Member::A);
+        assert_eq!(h.counts(&a).unwrap(), expected);
+        let outcome = submit(&mut h, &a, &batch()).unwrap();
+        assert_eq!(outcome.replayed, tag == "committed");
+        assert_eq!(h.counts(&a).unwrap(), (1, 1, 1));
+    }
+}
+#[test]
+fn local_source_registration_is_not_controlled_by_json() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    let mut b = batch();
+    b["source"]["instance"] = json!("not-registered");
+    assert_eq!(preview(&mut h, &s, &b).unwrap_err(), "unregistered_source");
+    let t = preview(&mut h, &s, &batch()).unwrap();
+    assert_eq!(
+        h.confirm_boundary(&s, t, |p, g| {
+            if p == Boundary::BeforeCommit {
+                g.remove_source(Member::A, "fixture.scale", "demo-01");
+            }
+            Ok(())
+        })
+        .unwrap_err(),
+        "unregistered_source"
+    );
+    assert_eq!(h.counts(&s).unwrap(), (0, 0, 0));
+}
+#[test]
+fn revoked_after_commit_does_not_deliver_old_sessions_result() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    let t = preview(&mut h, &s, &batch()).unwrap();
+    assert_eq!(
+        h.confirm_boundary(&s, t, |p, g| {
+            if p == Boundary::AfterCommit {
+                g.revoke()
+            }
+            Ok(())
+        })
+        .unwrap_err(),
+        "locked"
+    );
+    let b = h.enter(Member::B);
+    assert_eq!(h.counts(&b).unwrap(), (0, 0, 0));
+    let a = h.enter(Member::A);
+    assert!(submit(&mut h, &a, &batch()).unwrap().replayed);
+}
+
+#[test]
+fn staged_job_checks_session_and_latest_request_on_delivery() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let a = h.enter(Member::A);
+    let job = h.begin(&a).unwrap();
+    let worker = std::thread::spawn(move || job.read(Cursor::new(batch().to_string()), || false));
+    let _b = h.enter(Member::B);
+    assert_eq!(
+        h.finish(worker.join().unwrap().unwrap()).unwrap_err(),
+        "locked"
+    );
+    let a = h.enter(Member::A);
+    let late = h
+        .begin(&a)
+        .unwrap()
+        .read(Cursor::new(batch().to_string()), || false)
+        .unwrap();
+    let latest = preview(&mut h, &a, &gold()["sleep"]["batch"]).unwrap();
+    assert_eq!(h.finish(late).unwrap_err(), "superseded");
+    assert_eq!(
+        h.review(&a, &latest).unwrap().batch,
+        &gold()["sleep"]["batch"]
+    );
+    let ready = h
+        .begin(&a)
+        .unwrap()
+        .read(Cursor::new(batch().to_string()), || false)
+        .unwrap();
+    h.discard(&a).unwrap();
+    assert_eq!(h.finish(ready).unwrap_err(), "superseded");
+    assert_eq!(h.counts(&a).unwrap(), (0, 0, 0));
+}
+#[test]
+fn review_preserves_exact_values_origin_units_and_time_windows_for_all_kinds() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let a = h.enter(Member::A);
+    for row in gold().values() {
+        let t = preview(&mut h, &a, &row["batch"]).unwrap();
+        let r = h.review(&a, &t).unwrap();
+        assert_eq!(r.batch, &row["batch"]);
+        assert_eq!(r.projections, std::slice::from_ref(&row["projection"]));
+    }
+    assert_eq!(h.counts(&a).unwrap(), (0, 0, 0));
+}
+#[test]
+fn each_fact_revision_keeps_its_original_batch_and_transport() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    let b = batch();
+    submit(&mut h, &s, &b).unwrap();
+    let mut next = b.clone();
+    next["batch_id"] = json!("bridge-update");
+    next["source"]["channel"] = json!("device_bridge");
+    next["events"][0]["revision"] = json!(2);
+    submit(&mut h, &s, &next).unwrap();
+    let mut replay = next.clone();
+    replay["batch_id"] = json!("file-copy");
+    replay["source"]["channel"] = json!("file");
+    assert_eq!(
+        submit(&mut h, &s, &replay).unwrap().receipt["items"],
+        json!(["unchanged"])
+    );
+    drop(h);
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    assert_eq!(
+        h.provenance(&s, &b["source"], &b["events"][0]["identity"])
+            .unwrap(),
+        vec![
+            ("weight-01".into(), "fixture".into()),
+            ("bridge-update".into(), "device_bridge".into())
+        ]
+    );
+}
+#[test]
+fn temporary_encrypted_database_requires_the_fixture_key_on_reopen() {
+    let d = scratch();
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    submit(&mut h, &s, &batch()).unwrap();
+    drop(h);
+    let path = d.path().join("offline-r1.fixture.db");
+    let not_keyed =
+        rusqlite::Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .unwrap();
+    assert!(not_keyed
+        .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r
+            .get::<_, i64>(0))
+        .is_err());
+    drop(not_keyed);
+    let mut h = runtime(&d);
+    let s = h.enter(Member::A);
+    assert_eq!(h.counts(&s).unwrap(), (1, 1, 1));
+}
