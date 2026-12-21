@@ -26,7 +26,8 @@ import TInput from 'tdesign-vue-next/es/input'
 import ActivityOverview from './ActivityOverview.vue'
 import {activityDrilldownDate,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
 import BrandMark from './BrandMark.vue'
-import {sidebarFold} from './workspace-nav'
+import {sidebarFold,manualFoldForResize} from './workspace-nav'
+import {CARD_MIN,CARD_MAX,parseCardCache} from './cards'
 import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
@@ -195,7 +196,10 @@ const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
 function resized(){
  narrow.value=screen.matches
- compactWidth.value=rail.matches
+ if(compactWidth.value!==rail.matches){
+  manualFold.value=manualFoldForResize(compactWidth.value,rail.matches,manualFold.value)
+  compactWidth.value=rail.matches
+ }
  if(!narrow.value&&panel.value==='navigation')close()
 }
 screen.addEventListener('change',resized)
@@ -393,7 +397,8 @@ const mapped=ref<Kind[][]>([['temp'],['pulse'],['bp'],['glucose'],['weight']])
 try{
  const list=JSON.parse(pref('cards','[]')),links=JSON.parse(pref('links','[]'))
  const isList=(x:any)=>Array.isArray(x)&&x.length>0&&new Set(x).size===x.length&&x.every(k=>kinds.includes(k))
- if(isList(list)&&list.length>=4)cards.value=list
+ const cachedCards=parseCardCache(list,kinds)
+ if(cachedCards)cards.value=cachedCards as Kind[]
  if(Array.isArray(links)&&links.length===5&&links.every(isList))mapped.value=links
 }catch{}
 const readings=computed(()=>mapped.value.map((ks,i)=>current(i===region.value?active.value:ks[0])))
@@ -470,14 +475,15 @@ const editingDailyIds=reactive(new Set<string>())
 const dailyDraftOpen=computed(()=>editingDailyIds.size>0)
 function setDailyEditing(id:string,active:boolean){if(active)editingDailyIds.add(id);else editingDailyIds.delete(id)}
 function activeDaily(id:string){return state.value.active.some(e=>e.id===id)}
-const referenceSource=ref<{id:string,index:number}>()
+type ReferenceSourcePoint={id:string,index:number,open?:()=>void}
+const referenceSource=ref<ReferenceSourcePoint>()
 const referenceTitle=computed(()=>locale.value==='zh'?'医学参考':'Medical reference')
 const referenceAction=computed(()=>locale.value==='zh'?'说明与比对':'Explain and compare')
 function showReference(){
  if(sheetSaving.value||busy.value)return
  referenceReading.value=undefined;referenceSource.value=undefined;open('medicalReference')
 }
-function compareLab(row:LabRow,source?:{id:string,index:number}){
+function compareLab(row:LabRow,source?:ReferenceSourcePoint){
  if(sheetSaving.value||busy.value)return
  referenceReading.value={metric:row.metric,value:row.value,unit:row.unit,range:row.range,flag:row.flag,date:row.date,sourceLabel:[source&&reports.value.find(r=>r.id===source.id)?.name,'PDF · P'+row.page,row.context].filter(Boolean).join(' · '),context:{aggregation:'single'}}
  referenceSource.value=source;open('medicalReference')
@@ -491,6 +497,7 @@ function compareDaily(e:Entry){
 function openReferenceSource(){
  const point=referenceSource.value
  if(!point)return
+ if(point.open){close();point.open();return}
  referenceReading.value=undefined;referenceSource.value=undefined;openLabReport(point)
 }
 const quickMetric=ref<HTMLSelectElement>()
@@ -569,6 +576,7 @@ function notify(){
 function detail(rows:Entry[]){selected.value=rows;open('detail')}
 function customize(){
  if(panel.value==='custom'){
+ if(selection.value.length<CARD_MIN||selection.value.length>CARD_MAX)return
  cards.value=selection.value.slice()
  localStorage.setItem('ui.cards',JSON.stringify(cards.value))
  if(!cards.value.includes(active.value))active.value=cards.value[0]
@@ -924,7 +932,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <template v-else-if="panel==='edit'||panel==='custom'">
  <small v-if="panel==='custom'">{{t('choose')}}</small>
  <div><label v-for="k in kinds" :key="k" class="item row"><input type="checkbox" :value="k" v-model="selection"/>{{t(k)}}</label></div>
- <button class="primary" :disabled="selection.length<(panel==='edit'?1:4)" @click="customize">{{t('apply')}}</button>
+ <button class="primary" :disabled="selection.length<(panel==='edit'?1:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
  </template>
  <template v-else-if="panel==='backup'"><strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{member.name}}</strong>
  <p class="small">{{t('backupHint')}}</p>
