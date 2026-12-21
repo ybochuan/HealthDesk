@@ -10,6 +10,12 @@
 - 初版集成为提交 `1a45318`（37 文件，+4851/−22）并推送，PR 因主线前进暂报冲突后，将 `ad88184` 合入同一分支并重解 `App.vue`、`Desk.vue`、`PROGRESS.md` 三处冲突。按主线错误码体系 v1.1 收口医学参考：注册表新增 `reference` 域 9 个规范码、映射 12 个旧字面量，医学参考命令改返 `healthdesk::CommandResult<Value>`（`command_result_async`），前端改用 `errorMessageKey` 与全局 i18n 展示。`error-codes --check`：68 码、22 域、65 旧字面量（65 已迁移、0 残留、481/481）、167 非错误字面量、33 文件。
 - 复验（合入 `ad88184` 后）：`npm test` 169/169、`npm run build` 通过（23.66s）、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项、`HEALTHDESK_SMOKE_MODE=v2 node p1/smoke.cjs`、隔离 WebView2 交互均通过。初版集成复验（`b17f73a` 基线）：`npm test` 138/138、`cargo test` 90（57 + 33）、Python `build.py --check` 与 unittest 4/4、浏览器与隔离 WebView2 通过；Windows 下 `build.py`/`test_build.py`/`release.py` 的 SQLite 连接改用 `contextlib.closing`，未改断言。
 
+## 2026-12-21 · Windows 更新候选：断网保留、安装前复核与重启结果
+
+- 已校验的包在本次运行保留；重新检查失败不丢包，确认安装只复查同源清单，不重复下载。发布撤回或版本、地址、签名变更时不安装旧包。更新记录只存候选 AppData 的原版本和目标版本；下次启动按实际运行版本在登录页展示结果，不触碰健康档案。
+- 本次在临时联合候选验证（`b7a1cd0` + `f827566` + 本轮修复）：`npm test` 148/148，`npm run build` 及 4 项打包静态检查通过；Chromium 合成 IPC：更新专项 5 组、日历/活动交互 2 组和参考库焦点专项通过，不等同 Windows 原生验收。
+- Windows 原生编译、签名安装包、隔离 v1→v2、撤回/取消的真实安装器和重启验证待做；日用版迁移另验。不推送、不发布、不覆盖任一远端分支或日用安装。
+
 ## 2026-12-21 · Windows 程序更新候选（独立分支）
 
 - 前端默认不联网。设置说明如何退出账号；登录页手动检查、下载并再次确认安装，页内等待状态不因关闭对话框丢失。仅隔离候选有入口。
