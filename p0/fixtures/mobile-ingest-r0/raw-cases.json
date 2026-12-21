@@ -73,5 +73,20 @@
     "id": "offset-only-backward-overflow",
     "source": "{\"schema_version\":1,\"batch_id\":\"weight-01\",\"source\":{\"namespace\":\"fixture.scale\",\"instance\":\"demo-01\",\"channel\":\"fixture\"},\"events\":[{\"op\":\"upsert\",\"identity\":{\"external_id\":\"record-01\"},\"revision\":1,\"origin\":{\"app\":\"test.logger\",\"device\":null},\"payload\":{\"kind\":\"weight\",\"at\":{\"utc\":\"0001-01-01T00:00:00.000Z\",\"offset_min\":-840,\"zone\":null},\"value\":\"60125.00\",\"unit\":\"g\"}}]}",
     "expect": "TIME"
+  },
+  {
+    "id": "exact-zero-with-huge-positive-exponent",
+    "source": "{\"schema_version\":1,\"batch_id\":\"day-spring\",\"source\":{\"namespace\":\"fixture.pedometer\",\"instance\":\"demo-01\",\"channel\":\"fixture\"},\"events\":[{\"op\":\"upsert\",\"identity\":{\"external_id\":\"record-01\"},\"revision\":1,\"origin\":{\"app\":null,\"device\":null},\"payload\":{\"kind\":\"daily_steps\",\"date\":\"2026-03-08\",\"start\":{\"utc\":\"2026-03-08T05:00:00.000Z\",\"offset_min\":-300,\"zone\":\"America/New_York\"},\"end\":{\"utc\":\"2026-03-09T04:00:00.000Z\",\"offset_min\":-240,\"zone\":\"America/New_York\"},\"value\":0e1000000000000000000,\"unit\":\"count\"}}]}",
+    "expect": "accepted"
+  },
+  {
+    "id": "exact-negative-zero-with-huge-negative-exponent",
+    "source": "{\"schema_version\":1,\"batch_id\":\"day-spring\",\"source\":{\"namespace\":\"fixture.pedometer\",\"instance\":\"demo-01\",\"channel\":\"fixture\"},\"events\":[{\"op\":\"upsert\",\"identity\":{\"external_id\":\"record-01\"},\"revision\":1,\"origin\":{\"app\":null,\"device\":null},\"payload\":{\"kind\":\"daily_steps\",\"date\":\"2026-03-08\",\"start\":{\"utc\":\"2026-03-08T05:00:00.000Z\",\"offset_min\":-300,\"zone\":\"America/New_York\"},\"end\":{\"utc\":\"2026-03-09T04:00:00.000Z\",\"offset_min\":-240,\"zone\":\"America/New_York\"},\"value\":-0.000E-1000000000000000000,\"unit\":\"count\"}}]}",
+    "expect": "accepted"
+  },
+  {
+    "id": "nonzero-with-huge-negative-exponent-is-not-zero",
+    "source": "{\"schema_version\":1,\"batch_id\":\"day-spring\",\"source\":{\"namespace\":\"fixture.pedometer\",\"instance\":\"demo-01\",\"channel\":\"fixture\"},\"events\":[{\"op\":\"upsert\",\"identity\":{\"external_id\":\"record-01\"},\"revision\":1,\"origin\":{\"app\":null,\"device\":null},\"payload\":{\"kind\":\"daily_steps\",\"date\":\"2026-03-08\",\"start\":{\"utc\":\"2026-03-08T05:00:00.000Z\",\"offset_min\":-300,\"zone\":\"America/New_York\"},\"end\":{\"utc\":\"2026-03-09T04:00:00.000Z\",\"offset_min\":-240,\"zone\":\"America/New_York\"},\"value\":1e-1000000000000000000,\"unit\":\"count\"}}]}",
+    "expect": "SCHEMA"
   }
 ]

@@ -250,6 +250,57 @@
         "events.0.payload.end.offset_min": -240
       },
       "expect": "DAY"
+    },
+    {
+      "id": "duplicate-identity-precedes-measurement-offset",
+      "base": "weight",
+      "set": {
+        "events": [
+          {
+            "op": "upsert",
+            "identity": {
+              "external_id": "record-01"
+            },
+            "revision": 1,
+            "origin": {
+              "app": "test.logger",
+              "device": null
+            },
+            "payload": {
+              "kind": "weight",
+              "at": {
+                "utc": "2026-02-12T01:02:03.000Z",
+                "offset_min": 479,
+                "zone": "Asia/Shanghai"
+              },
+              "value": "60125.00",
+              "unit": "g"
+            }
+          },
+          {
+            "op": "upsert",
+            "identity": {
+              "external_id": "record-01"
+            },
+            "revision": 1,
+            "origin": {
+              "app": "test.logger",
+              "device": null
+            },
+            "payload": {
+              "kind": "weight",
+              "at": {
+                "utc": "2026-02-12T01:02:03.000Z",
+                "offset_min": 480,
+                "zone": "Asia/Shanghai"
+              },
+              "value": "60125.00",
+              "unit": "g"
+            }
+          }
+        ]
+      },
+      "expect": "DUPLICATE_ID"
     }
   ],
   "sequences": [

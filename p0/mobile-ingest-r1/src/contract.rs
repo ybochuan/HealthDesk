@@ -7,7 +7,8 @@ use std::{collections::HashSet, fmt};
 use tz::TimeZone;
 
 type Result<T> = std::result::Result<T, &'static str>;
-const MAX_WIRE_BYTES: usize = 2 * 1024 * 1024;
+pub(super) const MAX_WIRE_BYTES: usize = 2 * 1024 * 1024;
+pub(super) const TOO_LARGE: &str = "TOO_LARGE";
 const MAX_EXACT: i64 = 9_007_199_254_740_991;
 const SCHEMA: &str = "SCHEMA";
 const TZDB: &str = "2026f";
@@ -20,7 +21,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<(Value, Vec<Value>)> {
 
 // Parse the unchanged wire contract before consulting a scoped historical receipt.
 pub(crate) fn read_batch(bytes: &[u8]) -> Result<Value> {
-    require(bytes.len() <= MAX_WIRE_BYTES, "TOO_LARGE")?;
+    require(bytes.len() <= MAX_WIRE_BYTES, TOO_LARGE)?;
     let raw: &RawValue = serde_json::from_slice(bytes).map_err(|_| "JSON")?;
     let batch = parse_value(raw, 0)?;
     object(

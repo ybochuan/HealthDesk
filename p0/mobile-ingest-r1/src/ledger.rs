@@ -1,5 +1,5 @@
 //! Native test-only entry: no production database handle, transport, or Tauri registration.
-use super::contract::{project_batch, read_batch, Projection};
+use super::contract::{project_batch, read_batch, Projection, MAX_WIRE_BYTES, TOO_LARGE};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
 use std::{
@@ -163,8 +163,8 @@ impl PreviewJob {
             if n == 0 {
                 break;
             }
-            if n > 2 * 1024 * 1024 - raw.len() {
-                return Err("too_large");
+            if n > MAX_WIRE_BYTES - raw.len() {
+                return Err(TOO_LARGE);
             }
             raw.extend_from_slice(&buf[..n]);
         }

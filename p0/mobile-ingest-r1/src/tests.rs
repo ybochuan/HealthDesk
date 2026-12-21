@@ -160,9 +160,11 @@ fn bounded_cancelled_and_malformed_input_has_no_side_effect() {
     let d = scratch();
     let mut h = runtime(&d);
     let a = h.enter(Member::A);
-    assert!(h
-        .preview(&a, Cursor::new(vec![b' '; 2 * 1024 * 1024 + 1]), || false)
-        .is_err());
+    assert_eq!(
+        h.preview(&a, Cursor::new(vec![b' '; 2 * 1024 * 1024 + 1]), || false)
+            .unwrap_err(),
+        "TOO_LARGE"
+    );
     assert_eq!(
         h.preview(&a, Cursor::new(batch().to_string()), || true)
             .unwrap_err(),

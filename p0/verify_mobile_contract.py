@@ -46,6 +46,11 @@ def load(name):
 
 
 def exact_integer(token):
+    # JSON has already validated the number syntax. Exact zero stays zero
+    # even when the exponent does not fit Decimal's implementation limits.
+    coefficient, exponent_marker, _ = token.lower().partition("e")
+    if exponent_marker and not coefficient.strip("-0."):
+        return 0
     try:
         value = Decimal(token)
     except InvalidOperation:
@@ -155,18 +160,19 @@ def id_tuple(e):
 def validate_shape(b, schema):
     require(schema.is_valid(b), "SCHEMA")
     require(b["source"]["namespace"] in SOURCES, "SOURCE")
-
-
-def project_batch(b):
-    ids, views = set(), []
+    # Validate batch metadata before receipt lookup or measurement projection,
+    # in the same order as Rust read_batch. Historical replays skip projection.
+    ids = set()
     for e in b["events"]:
         ident = id_tuple(e)
         require(ident not in ids, "DUPLICATE_ID")
         ids.add(ident)
         if "source_modified_utc" in e:
             utc(e["source_modified_utc"])
-        views.append(project(e["payload"]))
-    return views
+
+
+def project_batch(b):
+    return [project(e["payload"]) for e in b["events"]]
 
 
 def validate(b, schema):
