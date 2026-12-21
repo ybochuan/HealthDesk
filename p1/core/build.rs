@@ -1,4 +1,6 @@
 fn main() {
+    println!("cargo:rerun-if-env-changed=HEALTHDESK_APP_UPDATE_ENDPOINT");
+    println!("cargo:rerun-if-env-changed=HEALTHDESK_APP_UPDATE_PUBLIC_KEY");
     let models = [
         "models/ch_PP-OCRv5_det_mobile.onnx",
         "models/ch_PP-OCRv5_rec_mobile.onnx",

@@ -1,0 +1,18 @@
+{
+  "productName": "HealthDesk Updater Candidate",
+  "mainBinaryName": "HealthDesk-Updater-Candidate",
+  "identifier": "dev.healthdesk.updatercandidate",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": { "type": "offlineInstaller" },
+      "nsis": { "installMode": "currentUser" }
+    }
+  },
+  "plugins": {
+    "updater": { "requireSignedVersion": true, "windows": { "installMode": "passive" } }
+  }
+}
