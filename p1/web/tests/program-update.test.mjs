@@ -82,3 +82,77 @@ test('a download failure does not arm install or expose native error content', a
  assert.ok(!calls.includes('app_update_install'))
  assert.ok(!JSON.stringify(updater.state).includes('secret'))
 })
+
+test('checking again preserves a verified download on network failure and unchanged offer', async () => {
+ let next=release
+ const updater=await make(async command=>{
+  if(command==='app_update_info')return info
+  if(command==='app_update_check'){
+   if(next instanceof Error)throw next
+   return next
+  }
+ },()=>true)
+ await updater.loadInfo()
+ await updater.check()
+ await updater.download()
+ next=new Error('offline')
+ await updater.check()
+ assert.equal(updater.state.phase,'downloaded')
+ assert.equal(updater.state.release.version,release.version)
+ assert.equal(updater.state.error,'appUpdateCheckRetained')
+ next={...release,downloaded:true}
+ await updater.check()
+ assert.equal(updater.state.phase,'downloaded')
+ assert.equal(updater.state.error,'')
+ next={...release,downloaded:false}
+ await updater.check()
+ assert.equal(updater.state.phase,'available')
+})
+
+test('installation recheck blocks a changed offer and distinguishes temporary network failure',async()=>{
+ let error='appUpdateNetwork'
+ const updater=await make(async command=>{
+  if(command==='app_update_info')return info
+  if(command==='app_update_check')return release
+  if(command==='app_update_install')throw error
+ },()=>true)
+ await updater.loadInfo()
+ await updater.check()
+ await updater.download()
+ await updater.install()
+ assert.equal(updater.state.phase,'downloaded')
+ assert.equal(updater.state.error,'appUpdateInstallRecheckError')
+ error='appUpdateChanged'
+ await updater.install()
+ assert.equal(updater.state.phase,'idle')
+ assert.equal(updater.state.release,null)
+ assert.equal(updater.state.error,'appUpdateInstallChanged')
+})
+
+test('startup receipt is local-only and exposes only the version result',async()=>{
+ const calls=[]
+ const updater=await make(async command=>{
+  calls.push(command)
+  return {...info,lastAttempt:{targetVersion:'0.2.0',applied:false}}
+ },()=>true)
+ await updater.loadInfo()
+ assert.equal(updater.lastResult(), 'appUpdatePreviousNotApplied')
+ assert.deepEqual(calls,['app_update_info'])
+ updater.state.info={...info,currentVersion:'0.2.0',lastAttempt:{targetVersion:'0.2.0',applied:true}}
+ assert.equal(updater.lastResult(), 'appUpdatePreviousApplied')
+})
+
+test('invalid package has its own safe error and cannot be installed',async()=>{
+ const updater=await make(async command=>{
+  if(command==='app_update_info')return info
+  if(command==='app_update_check')return release
+  if(command==='app_update_download')throw 'appUpdatePackage'
+  assert.fail('installer should not be called')
+ },()=>true)
+ await updater.loadInfo()
+ await updater.check()
+ await updater.download()
+ await updater.install()
+ assert.equal(updater.state.phase,'available')
+ assert.equal(updater.state.error,'appUpdateUnverifiedPackage')
+})

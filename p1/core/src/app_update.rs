@@ -7,22 +7,32 @@ use tauri::AppHandle;
 pub struct Info {
     enabled: bool,
     current_version: String,
+    last_attempt: Option<AttemptResult>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AttemptResult {
+    target_version: String,
+    applied: bool,
 }
 #[derive(Serialize)]
 pub struct Offer {
     version: String,
     notes: String,
+    downloaded: bool,
 }
 const DISABLED: &str = "appUpdateDisabled";
 
 #[cfg(all(windows, feature = "app-updater"))]
 mod candidate {
-    use super::{AppHandle, Info, Offer, DISABLED};
+    use super::{AppHandle, AttemptResult, Info, Offer, DISABLED};
     use healthdesk::{Accounts, Result};
+    use serde::{Deserialize, Serialize};
     use std::{
         fs::{File, OpenOptions},
         os::windows::fs::OpenOptionsExt,
-        path::Path,
+        io::{Read, Write},
+        path::{Path, PathBuf},
         sync::{atomic::{AtomicBool, Ordering}, Mutex},
         time::Duration,
     };
@@ -38,6 +48,7 @@ mod candidate {
     const BUSY: &str = "appUpdateBusy";
     const SIGN_OUT: &str = "appUpdateSignOut";
     const INSTALL: &str = "appUpdateInstall";
+    const CHANGED: &str = "appUpdateChanged";
 
     struct Channel {
         endpoint: Url,
@@ -52,7 +63,45 @@ mod candidate {
         channel: Option<Channel>,
         pending: Mutex<Option<Pending>>,
         busy: AtomicBool,
+        receipt: PathBuf,
+        startup_attempt: Option<Receipt>,
         _instance: File,
+    }
+    // Public program versions only; not a profile operation or an installer success claim.
+    #[derive(Serialize, Deserialize)]
+    struct Receipt {
+        previous: String,
+        target: String,
+    }
+    impl Receipt {
+        fn read(path: &Path) -> Option<Self> {
+            let mut bytes = Vec::new();
+            File::open(path).ok()?.take(1025).read_to_end(&mut bytes).ok()?;
+            if bytes.len() > 1024 { return None; }
+            let receipt: Self = serde_json::from_slice(&bytes).ok()?;
+            (receipt.previous != receipt.target).then_some(receipt)
+        }
+
+        fn write(&self, path: &Path) -> Result<()> {
+            let tmp = path.with_extension("tmp");
+            let mut file = File::create(&tmp).map_err(|_| INSTALL)?;
+            serde_json::to_writer(&mut file, self).map_err(|_| INSTALL)?;
+            file.flush().map_err(|_| INSTALL)?;
+            file.sync_all().map_err(|_| INSTALL)?;
+            drop(file);
+            std::fs::rename(tmp, path).map_err(|_| INSTALL)
+        }
+
+        fn outcome(&self, running: &str) -> Option<AttemptResult> {
+            let applied = self.target == running;
+            (applied || self.previous == running).then(|| AttemptResult {
+                target_version: self.target.clone(),
+                applied,
+            })
+        }
+    }
+    fn same_release(a: &Update, b: &Update) -> bool {
+        a.version == b.version && a.download_url == b.download_url && a.signature == b.signature
     }
     struct Operation<'a>(&'a AtomicBool);
     impl Drop for Operation<'_> {
@@ -82,7 +131,9 @@ mod candidate {
                 (safe_url(&endpoint) && !key.is_empty()).then_some(Channel { endpoint, key })
             })()
         };
-        Ok(Runtime { channel, pending: Mutex::new(None), busy: AtomicBool::new(false), _instance: instance })
+        let receipt = root.join("program-update-receipt.json");
+        let startup_attempt = channel.as_ref().and_then(|_| Receipt::read(&receipt));
+        Ok(Runtime { channel, pending: Mutex::new(None), busy: AtomicBool::new(false), receipt, startup_attempt, _instance: instance })
     }
     impl Runtime {
         fn begin(&self) -> Result<(&Channel, Operation<'_>)> {
@@ -100,34 +151,48 @@ mod candidate {
         only_signed_out(&guard)
     }
 
-    #[tauri::command]
-    pub fn app_update_info(app: AppHandle, runtime: State<'_, Runtime>) -> Info {
-        Info { enabled: runtime.channel.is_some(), current_version: app.package_info().version.to_string() }
-    }
-    #[tauri::command]
-    pub async fn app_update_check(
-        app: AppHandle, runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>,
-    ) -> Result<Option<Offer>> {
-        let (channel, _operation) = runtime.begin()?;
-        check_signed_out(&accounts)?;
-        *runtime.pending.lock().map_err(|_| BUSY)? = None;
+    async fn fetch_offer(app: &AppHandle, channel: &Channel) -> Result<Option<Update>> {
         let updater = app.updater_builder()
             .endpoints(vec![channel.endpoint.clone()]).map_err(|_| BAD_SOURCE)?
             .pubkey(channel.key)
             .timeout(Duration::from_secs(20))
             .configure_client(|client| client.redirect(reqwest::redirect::Policy::none()))
             .build().map_err(|_| BAD_SOURCE)?;
-        let Some(update) = updater.check().await.map_err(|_| NETWORK)? else { return Ok(None) };
-        check_signed_out(&accounts)?;
-        if !safe_url(&update.download_url) || update.download_url.origin() != channel.endpoint.origin() {
+        let update = updater.check().await.map_err(|_| NETWORK)?;
+        if update.as_ref().is_some_and(|offer| !safe_url(&offer.download_url)
+            || offer.download_url.origin() != channel.endpoint.origin()) {
             return Err(BAD_SOURCE);
         }
+        Ok(update)
+    }
+
+    #[tauri::command]
+    pub fn app_update_info(app: AppHandle, runtime: State<'_, Runtime>) -> Info {
+        let current_version = app.package_info().version.to_string();
+        let last_attempt = runtime.startup_attempt.as_ref().and_then(|receipt| receipt.outcome(&current_version));
+        Info { enabled: runtime.channel.is_some(), current_version, last_attempt }
+    }
+
+    #[tauri::command]
+    pub async fn app_update_check(
+        app: AppHandle, runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>,
+    ) -> Result<Option<Offer>> {
+        let (channel, _operation) = runtime.begin()?;
+        check_signed_out(&accounts)?;
+        // A failed request changes neither the offer nor the verified download.
+        let update = fetch_offer(&app, channel).await?;
+        check_signed_out(&accounts)?;
+        let mut pending = runtime.pending.lock().map_err(|_| BUSY)?;
+        let Some(update) = update else { *pending = None; return Ok(None) };
+        let package = pending.take().filter(|item| same_release(&item.update, &update))
+            .and_then(|item| item.package);
         let offer = Offer {
             version: update.version.clone(),
             // Display this as plain text, never HTML or a link.
             notes: update.body.as_deref().unwrap_or("").chars().filter(|c| !c.is_control() || *c == '\n').take(1600).collect(),
+            downloaded: package.is_some(),
         };
-        *runtime.pending.lock().map_err(|_| BUSY)? = Some(Pending { update, package: None });
+        *pending = Some(Pending { update, package });
         Ok(Some(offer))
     }
     fn get_package(update: &Update) -> Result<Vec<u8>> {
@@ -161,22 +226,58 @@ mod candidate {
     }
     #[tauri::command]
     pub async fn app_update_install(
-        runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>, expected_version: String,
+        app: AppHandle, runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>, expected_version: String,
     ) -> Result<()> {
-        let (_, _operation) = runtime.begin()?;
+        let (channel, _operation) = runtime.begin()?;
+        check_signed_out(&accounts)?;
+        {
+            let pending = runtime.pending.lock().map_err(|_| BUSY)?;
+            if !pending.as_ref().is_some_and(|item| item.update.version == expected_version && item.package.is_some()) {
+                return Err(STALE);
+            }
+        }
+        // Explicit install rechecks the manifest, but never re-downloads the executable.
+        // Network/source errors preserve the verified package without launching it.
+        let fresh = fetch_offer(&app, channel).await?;
         // Hold through installer launch, so another command cannot start an authenticated session
         // after the precondition has passed. The Windows updater exits on a successful handoff.
         let accounts = accounts.lock().map_err(|_| BUSY)?;
         only_signed_out(&accounts)?;
-        let guard = runtime.pending.lock().map_err(|_| BUSY)?;
-        let pending = guard.as_ref().filter(|item| item.update.version == expected_version).ok_or(STALE)?;
+        let mut guard = runtime.pending.lock().map_err(|_| BUSY)?;
+        let pending = guard.as_ref().ok_or(STALE)?;
+        let Some(fresh) = fresh.filter(|offer| same_release(&pending.update, offer)) else {
+            *guard = None;
+            return Err(CHANGED);
+        };
         let bytes = pending.package.as_deref().ok_or(STALE)?;
-        pending.update.install(bytes).map_err(|_| INSTALL)
+        Receipt { previous: app.package_info().version.to_string(), target: fresh.version.clone() }
+            .write(&runtime.receipt)?;
+        fresh.install(bytes).map_err(|_| INSTALL)
     }
 
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn receipt_compares_the_running_version_and_replaces_previous_attempt() {
+            let mut seed = [0u8; 8];
+            getrandom::fill(&mut seed).unwrap();
+            let root = std::env::temp_dir().join(format!("healthdesk-update-receipt-{:016x}", u64::from_le_bytes(seed)));
+            std::fs::create_dir(&root).unwrap();
+            let path = root.join("receipt.json");
+            assert!(Receipt::read(&path).is_none());
+            Receipt { previous: "0.1.0".into(), target: "0.2.0".into() }.write(&path).unwrap();
+            let attempt = Receipt::read(&path).unwrap();
+            assert!(attempt.outcome("0.2.0").unwrap().applied);
+            assert!(!attempt.outcome("0.1.0").unwrap().applied);
+            assert!(attempt.outcome("0.3.0").is_none());
+            Receipt { previous: "0.2.0".into(), target: "0.3.0".into() }.write(&path).unwrap();
+            assert_eq!(Receipt::read(&path).unwrap().outcome("0.2.0").unwrap().target_version, "0.3.0");
+            std::fs::write(&path, vec![b'x'; 1025]).unwrap();
+            assert!(Receipt::read(&path).is_none());
+            std::fs::remove_dir_all(root).unwrap();
+        }
 
         #[test]
         fn update_urls_are_plain_https() {
@@ -215,12 +316,12 @@ pub use candidate::*;
 
 #[cfg(not(all(windows, feature = "app-updater")))]
 mod disabled {
-    use super::{AppHandle, Info, Offer, DISABLED};
+    use super::{AppHandle, AttemptResult, Info, Offer, DISABLED};
     use healthdesk::Result;
 
     #[tauri::command]
     pub fn app_update_info(app: AppHandle) -> Info {
-        Info { enabled: false, current_version: app.package_info().version.to_string() }
+        Info { enabled: false, current_version: app.package_info().version.to_string(), last_attempt: None }
     }
     #[tauri::command]
     pub fn app_update_check() -> Result<Option<Offer>> { Err(DISABLED) }
