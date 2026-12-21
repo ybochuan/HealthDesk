@@ -21,6 +21,7 @@ import Drawer from 'tdesign-vue-next/es/drawer'
 import {keepModalTab} from './modal-focus'
 import TInput from 'tdesign-vue-next/es/input'
 import ActivityOverview from './ActivityOverview.vue'
+import {activityDrilldownDate,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
 import BrandMark from './BrandMark.vue'
 import {sidebarFold} from './workspace-nav'
 import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
@@ -184,6 +185,8 @@ const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<b
 const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
 const navQuery=ref('')
 const navMatch=(key:string)=>fold.value||t(key).toLowerCase().includes(navQuery.value.trim().toLowerCase())
+const navPages=['overview','history','reports','calendar','sleep','routine','episode','encounter','medLog','activity','visit']
+const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch))
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
 function resized(){
@@ -354,6 +357,8 @@ function openActivity(id?:string){
 const HealthCalendar=defineAsyncComponent(()=>import('./HealthCalendar.vue'))
 const todayPanel=ref<InstanceType<typeof TodayAgenda>>()
 let todayOrigin:{date:string,mode:Mode,category:Category,source:Source}|undefined
+let activityOrigin:{cutoff:string,navigation:ActivityNavigation}|undefined
+const activityResume=ref<ActivityNavigation>()
 const calendarFilters=reactive<{mode:Mode,category:Category,source:Source}>({mode:'month',category:'all',source:'all'})
 const labSelection=ref('')
 const labRestore=ref<{id:string,index:number}>()
@@ -431,6 +436,12 @@ function imported(rows:Entry[]){
 }
 function go(p:Page,point?:{id:string,index:number}){
  navQuery.value='';if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)
+ if(p==='overview'&&activityOrigin){
+  end.value=activityOrigin.cutoff
+  activityResume.value=activityOrigin.navigation
+  activityOrigin=undefined
+  void nextTick(()=>{activityResume.value=undefined})
+ }
  if(p==='overview'&&labRestore.value)restoreLabFocus()
  else if(p!=='reports')labRestore.value=undefined
 }
@@ -544,7 +555,7 @@ async function save(){
  const r:Entry={id:crypto.randomUUID().replaceAll('-',''),kind:draft.kind,date:draft.date,time:draft.time,values,context:draft.context,note:draft.note,offset:offsetFor(draft.date,draft.time),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
  await invoke('add',{token:props.session.token,entry:r})
  if(!alive)return
- originals.value.unshift(r);scenes[r.kind]=r.context;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
+ originals.value.unshift(r);scenes[r.kind]=r.context;activityOrigin=undefined;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
  busy.value=false;close();notify()
  }catch(e){handleError(e instanceof Error?'input':e)}
  finally{busy.value=false}
@@ -575,6 +586,21 @@ const agenda=ref<AgendaRow[]>([])
 const agendaError=ref(false),agendaPaused=ref(false),agendaLoaded=ref(false)
 const hasAlertCategory=computed(()=>!!alertSettings.value?.enabled&&!!(alertSettings.value.follow||alertSettings.value.medication||alertSettings.value.routine))
 const todayRows=computed(()=>todayAgenda(agenda.value,Date.now()))
+function openActivityDrilldown(destination:ActivityDrilldown,navigation:ActivityNavigation){
+ if(sheetSaving.value)return
+ const cutoff=end.value
+ activityOrigin={cutoff,navigation}
+ end.value=activityDrilldownDate(destination,navigation,cutoff)
+ if(destination==='activity')openActivity()
+ else if(destination==='sleep')openSleep()
+ else go('calendar')
+}
+function calendarOverview(){
+ // Unlike Back, this action makes the calendar day the overview cutoff.
+ if(sheetSaving.value)return
+ activityOrigin=undefined
+ go('overview')
+}
 const todayAgendaState=computed(()=>{
  if(agendaError.value||agendaPaused.value||alertSyncFailed.value||alertLoadFailed.value)return 'unavailable'
  if(!alertSettings.value)return 'loading'
@@ -673,6 +699,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-show="navMatch('medLog')" data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
  <button v-show="navMatch('activity')" data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
  <button v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
+ <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button type="button" class="link" @click="navQuery=''">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
  </nav>
  <div class="nav-space"/>
  <button class="setting" :title="t('backup')" @click="open('backup')"><DatabaseBackup/><span class="wide">{{t('backup')}}</span></button>
@@ -705,7 +732,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </NotificationCenter>
 
  <template v-if="page==='overview'">
- <ActivityOverview v-if="view==='activity'" :date="end" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @date="end=$event" @sport="openActivity()" @sleep="openSleep()" @calendar="end=$event;go('calendar')">
+ <ActivityOverview v-if="view==='activity'" :date="end" :resume="activityResume" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @drilldown="openActivityDrilldown">
   <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  </ActivityOverview>
  <section v-else :class="{'map-grid':view==='body','trend-grid':view==='trend'}">
@@ -717,17 +744,17 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button @click="pick('pulse')">{{t('bodyMean')}}<strong>{{pulseSummary.value}} bpm</strong><small>{{t('bodySample',{n:period,count:pulseSummary.count})}}</small></button>
  <button @click="pick('temp')">{{t('temp')}}<strong>{{current('temp')?.values[0]??'—'}} °C</strong><small>{{current('temp')?.date}}</small></button>
  </div>
- <div class="zones"><button v-for="(z,i) in regions" :key="z" :class="{on:region===i}" @click="chooseRegion(i)">{{t(z)}}</button></div>
+ <div class="zones"><button v-for="(z,i) in regions" :key="z" :class="{on:region===i}" :aria-pressed="region===i" @click="chooseRegion(i)">{{t(z)}}</button></div>
  <div class="spread region-title"><h2>{{t(regions[region])}}</h2><button class="link" @click="open('edit')"><SlidersHorizontal/>{{t('edit')}}</button></div>
- <div class="map-metrics row wrap" v-if="mapped[region].length>1"><button v-for="k in mapped[region]" :key="k" :class="{on:active===k}" @click="pick(k)">{{t(k)}}</button></div>
+ <div class="map-metrics row wrap" v-if="mapped[region].length>1"><button v-for="k in mapped[region]" :key="k" :class="{on:active===k}" :aria-pressed="active===k" @click="pick(k)">{{t(k)}}</button></div>
  </template>
  <Trend :rows="rangeRows[active]" :kind="active" :period="period" :scene="scenes[active]" :dark="dark" @quick="open('quick')" @detail="detail" @scene="scenes[active]=$event" @period="period=$event"/>
  <div class="map-actions spread" v-if="view==='body'"><button class="outline" :disabled="!current(active)" @click="detail([current(active)!])">{{t('original')}}</button><button class="link" @click="setView('trend')">{{t('openTrend')}}<ChevronRight/></button></div>
  </div>
  <div v-if="view==='trend'" class="card today-card"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
- <button class="pending-review" @click="openSleep()"><Moon/>{{t('sleepWeek')}}<span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
- <button class="pending-review" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count">{{sportWeek.count}}</span><ChevronRight/></button>
- <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count">{{pendingRows}}</span><ChevronRight/></button>
+ <button class="pending-review" @click="openSleep()"><Moon/>{{t('sleepWeek')}}<span class="count neutral-count">{{sleepDays}} / 7</span><ChevronRight/></button>
+ <button class="pending-review" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count neutral-count">{{sportWeek.count}}</span><ChevronRight/></button>
+ <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count" :class="{'neutral-count':!pendingRows}">{{pendingRows}}</span><ChevronRight/></button>
  </div></section>
  <div v-if="view==='trend'" class="card metric-panel">
  <div class="section-line spread"><h2>{{t('metrics')}}</h2><button @click="open('custom')"><SlidersHorizontal/>{{t('custom')}}</button></div>
@@ -741,7 +768,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
- <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="go('overview')" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
  <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>

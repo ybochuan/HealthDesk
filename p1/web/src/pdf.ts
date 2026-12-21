@@ -1,5 +1,5 @@
-import {GlobalWorkerOptions,getDocument, type PDFDocumentProxy} from 'pdfjs-dist'
-import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import {GlobalWorkerOptions,getDocument,OPS,type PDFDocumentProxy} from 'pdfjs-dist/legacy/build/pdf.mjs'
+import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import {extract,type LabRow} from './reports'
 import {textLayerUsable} from './ocr'
 GlobalWorkerOptions.workerSrc=worker
@@ -9,26 +9,39 @@ export function openPdf(data:ArrayBuffer){
   standardFontDataUrl:base+'standard_fonts/',useWorkerFetch:true,
   maxImageSize:24000000,enableXfa:false,useWasm:false,stopAtErrors:true})
 }
-/** Text-layer candidates plus pages whose text layer is missing or unusable and need OCR. */
+const rasterPaint=new Set<number>([
+ OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintInlineImageXObjectGroup,OPS.paintImageXObjectRepeat,
+ OPS.paintImageMaskXObject,OPS.paintImageMaskXObjectGroup,OPS.paintImageMaskXObjectRepeat,
+])
+/** Extract text-layer rows first; OCR scanned pages and raster pages with no supported text rows. */
 export async function candidates(doc:PDFDocumentProxy){
  const rows:LabRow[]=[],ocrPages:number[]=[]
  if(doc.numPages>40)throw Error()
  for(let n=1;n<=doc.numPages;n++){
   const p=await doc.getPage(n)
-  const view=p.getViewport({scale:1})
-  const items=await p.getTextContent().then(result=>result.items,()=>[])
-  if(!textLayerUsable(items.flatMap(i=>'str' in i?[{text:i.str}]:[])))ocrPages.push(n)
-  else if(p.rotate===0){
-  const cells=items.flatMap(i=>{
-   if(!('str' in i)||!i.str.trim()||i.transform[1]||i.transform[2])return []
-   const [left,base]=view.convertToViewportPoint(i.transform[4],i.transform[5])
-   const x=Math.round(1000*left/view.width),y=Math.round(1000*(base-i.height*.88)/view.height)
-   const w=Math.round(1000*i.width/view.width),h=Math.round(1000*i.height/view.height)
-   return x>=0&&y>=0&&w>0&&h>0&&x+w<=1000&&y+h<=1000?[{text:i.str.trim(),x,y,w,h}]:[]
-  })
-  rows.push(...extract(cells,n))
-  }
-  p.cleanup()
+  try{
+   const items=await p.getTextContent().then(result=>result.items,()=>[])
+   if(!textLayerUsable(items.flatMap(i=>'str' in i?[{text:i.str}]:[]))){
+    ocrPages.push(n)
+    continue
+   }
+   if(p.rotate===0){
+    const view=p.getViewport({scale:1})
+    const cells=items.flatMap(i=>{
+     if(!('str' in i)||!i.str.trim()||i.transform[1]||i.transform[2])return []
+     const [left,base]=view.convertToViewportPoint(i.transform[4],i.transform[5])
+     const x=Math.round(1000*left/view.width),y=Math.round(1000*(base-i.height*.88)/view.height)
+     const w=Math.round(1000*i.width/view.width),h=Math.round(1000*i.height/view.height)
+     return x>=0&&y>=0&&w>0&&h>0&&x+w<=1000&&y+h<=1000?[{text:i.str.trim(),x,y,w,h}]:[]
+    })
+    const extracted=extract(cells,n)
+    if(extracted.length){rows.push(...extracted);continue}
+   }
+   // A selectable title or date is not proof that the table itself is selectable.
+   // If inspection fails, let the existing OCR path report the page if rendering also fails.
+   const imageBacked=await p.getOperatorList().then(ops=>ops.fnArray.some(op=>rasterPaint.has(op)),()=>true)
+   if(imageBacked)ocrPages.push(n)
+  }finally{p.cleanup()}
  }
  return {rows:rows.slice(0,500),ocrPages}
 }

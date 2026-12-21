@@ -4,6 +4,15 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-21 · R0／R1 最终候选与独立修复集成（合入 main）
+
+- 从最新 `origin/main`（`6782468`）建临时集成分支 `integrate/r01-audit-fixes-20261221`。R0/R1 仅纳入最终分支 `fix/mobile-ingest-r01-final-audit`（`6772306`，基于 `6782468` 的 10 个提交）；旧候选 `feat/mobile-ingest-contract-r0`、`feat/mobile-ingest-offline-r1`、`feat/mobile-ingest-session-r1` 只是最终分支的早期提交，未重复合并，未开启 R2。
+- 从 `fix/healthdesk-audit-findings`（`b7a1cd0`，共享历史 `3f6d87c`、`cded63f`）仅按文件提取通用修复：活动概览键盘与日期钻取／返回焦点（`activity-overview.ts`、`ActivityOverview.vue`、`Desk.vue` 对应接入）；`aria-pressed` 与选中态对比度（`#1766DA` 渐变，`BodyMap.vue`、`v2.css`、`AGENTS.md`、`docs/10`）；窄窗侧栏滚动与搜索空态；`modal-focus.ts` 对 `<details>` 的处理；报告导入文本层判定与 OCR／PDF 导入安全（`ocr.ts`、`pdf.ts`、`reports.ts` 及相应测试）。未取其 `PROGRESS.md` 记录、参考库组件／数据／原生模块、`DailyEditor.vue` 及 `Reports.vue` 的参考库接线。
+- 暂留未纳入：`feat/offline-medical-reference`（`977490a`，及共享 `3f6d87c`、`cded63f`）、`feat/windows-app-update-candidate`（`16adcbc`，含 `f827566`、`72d8d6d`、`530306e` 及共享历史）、`ci/windows-updater-acceptance-0dc8410`（`cb6e525`）。错误码体系仍是方案，未开工；未安装、未覆盖日用版、未触碰真实健康档案。
+- 验证（本机 Windows x64，合成数据与临时目录）：`p0/verify_mobile_contract.py` 默认及 `TZ=Pacific/Auckland`、`TZ=America/Los_Angeles` 均通过（IANA 2026f；schema；10 个共存投影；26 个反例；18 个原始 JSON 向量 + 5 个字节边界；7 组／30 次状态尝试；临时 Python 3.14.11 环境安装 jsonschema 4.26.0、tzdata 2026.6）。`cargo test --locked --offline --manifest-path p0/mobile-ingest-r1/Cargo.toml` 27 项通过、0 失败、1 项子进程辅助用例由主用例驱动。`session/check.py` 新增原生会话用例 10/10；`--existing` 74 项通过、0 失败、1 项真实 OCR 引擎用例按工具设计过滤（SQLCipher 错口令日志属预期）。`cargo test --locked --offline --manifest-path p1/core/Cargo.toml` 57 + 21 项通过；`cargo build --locked --offline --manifest-path p1/core/Cargo.toml` 通过。
+- 前端（`p1/web`，Node 24.22.3）：`node --experimental-strip-types --test tests/*.test.mjs` 124/124；`npm run build`（`vue-tsc --noEmit && vite build`）通过，仅大分块提示。`node p1/web/tests/v2-interaction-polish.browser.cjs`（合成 mock-IPC，Edge headless）在 1280×720 中文浅色及 853×480 英文深色减少动态下通过。`node design/v2/check.cjs` 853／1440 通过；`HEALTHDESK_SMOKE_MODE=v2 node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过（调试构建、临时目录，未安装）。Windows 原生缩放未单独实测。
+- 相对 `origin/main` 共 41 个文件，无二进制、安装包、临时产物或真实健康档案。下一步：经 PR 合入 main 后仅快进同步本地源码；医学参考库、Windows 更新候选、CI 演练与 R2 另行评审。
+
 ## 2026-12-21 · R0／R1 解析错误语义对齐
 
 - 合法 JSON 的全零系数先归一为 0，超大指数也不改变其值，非零下溢仍拒绝。Python 先完成批次身份与源修订时间校验，再处理回执或测量投影，与 Rust 对齐；同时出现重复身份和测量偏移错误时先报 `DUPLICATE_ID`。Rust 分块读取和原始解析超限统一为 `TOO_LARGE`。

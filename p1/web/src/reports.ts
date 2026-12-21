@@ -50,11 +50,13 @@ export function extract(cells:Cell[],page:number):LabRow[]{
  const [[label],[metric],[now],[prev],[unit]]=headers
  const aligned=(a:Cell,b:Cell)=>Math.abs(a.y+a.h/2-b.y-b.h/2)<=Math.max(5,Math.min(a.h,b.h)*.6)
  if(!(label.y<metric.y&&[now,prev,unit].every(c=>aligned(c,metric))))return []
- const optional=(names:string[])=>{const found=cells.filter(c=>names.includes(compactHeader(c.text))&&aligned(c,metric));return found.length===1?found[0]:undefined}
- const rangeHeader=optional(RANGE_HEADERS),flagHeader=optional(FLAG_HEADERS)
  type Key='metric'|'current'|'previous'|'unit'|'range'|'flag'
- const columns:{key:Key,c:Cell}[]=[{key:'metric',c:metric},{key:'current',c:now},{key:'previous',c:prev},{key:'unit',c:unit}]
- if(rangeHeader)columns.push({key:'range',c:rangeHeader});if(flagHeader)columns.push({key:'flag',c:flagHeader})
+ const columns:{key?:Key,c:Cell}[]=[{key:'metric',c:metric},{key:'current',c:now},{key:'previous',c:prev},{key:'unit',c:unit}]
+ for(const [key,names] of [['range',RANGE_HEADERS],['flag',FLAG_HEADERS]] as const){
+  const matches=cells.filter(c=>names.includes(compactHeader(c.text))&&aligned(c,metric))
+  // Ambiguous headers still own their lanes. Do not reassign their cells to neighbors.
+  columns.push(...matches.map(c=>({key:matches.length===1?key:undefined,c})))
+ }
  const center=(c:Cell)=>c.x+c.w/2
  columns.sort((a,b)=>center(a.c)-center(b.c))
  const columnOf=(c:Cell):Key|undefined=>{let i=0,best=Infinity;for(let k=0;k<columns.length;k++){const d=Math.abs(center(c)-center(columns[k].c));if(d<best){best=d;i=k}}return best<=Math.max(50,columns[i].c.w*.8)?columns[i].key:undefined}
