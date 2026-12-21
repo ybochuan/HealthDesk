@@ -15,6 +15,7 @@
 - 在独立 worktree `D:\HealthDesk-worktrees\windows-app-update-20261222` 的集成分支 `integrate/windows-app-update-20261222`，从 PR #2 合入后的 `origin/main` `a6f998a` 重开；仅逐提交 cherry-pick `origin/feat/windows-app-update-candidate`（`16adcbc`）的 4 个自有提交（`f827566`、`72d8d6d`、`530306e`、`16adcbc`），不整支盲合，不带共享历史。冲突只在 `App.vue`、`main.rs`、`PROGRESS.md`，按主线结构合并。初版以旧错误字面量返回；按主线错误码体系 v1.1 收口：注册表新增 `appUpdate` 域 9 个规范码及 9 条旧字面量映射，`app_update.rs` 三个命令改返 `healthdesk::CommandResult<Value>`，`program-update.ts` 与测试改用 `errorMessageKey`。
 - 复验（合入错误码体系后）：`npm test` 177/177、`npm run build` 通过、`error-codes --check` 77 码/23 域/74 旧字面量/490 迁移/169 非错误字面量/34 文件、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。`program-update.browser.cjs` 5 组、`package-updater-candidate.test.cjs` 4 项通过。
 - **Windows 隔离 Win11 实机验收未执行**（本机无可用 VM、无管理员权限）：签名候选包 v1→v2 实机升级、重启后的版本与合成档案保留、取消及无更新路径待验；PR 留待验证，不合入、不发布、不部署、不安装宿主机、不覆盖日用版、不接触真实健康档案。
+- 合入推进后的 `origin/main` `3e96c65`（含 `53223c1` 与审计遗留修复）到本分支（merge 提交 `d774698`；仅 `PROGRESS.md` 冲突，两边章节均保留）后复验：`npm test` 182/182、`npm run build`（23.13s）、`error-codes --check` 77 码/23 域/74 旧字面量/490 迁移/169 非错误字面量/34 文件、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`program-update.browser.cjs` 5 组、`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项、`package-updater-candidate.test.cjs` 4 项通过。Windows 隔离 Win11 实机验收仍未执行，PR 仍待验不合入。
 
 ## 2026-12-21 · Windows 更新候选：断网保留、安装前复核与重启结果
 
@@ -27,12 +28,14 @@
 - 前端默认不联网。设置说明如何退出账号；登录页手动检查、下载并再次确认安装，页内等待状态不因关闭对话框丢失。仅隔离候选有入口。
 - Windows 候选仅允许固定 HTTPS 源和同源包，无重定向；程序版本、下载内容与签名一致才交给 Tauri/NSIS。重新检查或关闭应用不会保留下载包供以后自动执行。无需读取健康数据或变更数据库。
 - [候选打包与 Windows 验收](docs/14-windows-app-updater-candidate.md)：日用首装不变。待 Windows x64 原生编译、签名打包和隔离 v1→v2 实机检查，未发布、未部署。
+
 ## 2026-12-22 · 审计遗留修复复核（报告参考回链补齐）
 
 - 复核 `origin/fix/healthdesk-audit-findings`（`b7a1cd0`）相对已入主线的 `81e777b`：只提取仍未在主线的独立缺口，不整支合入。报告草稿的「说明与比对」重新带回报告 id、原行 index 与返回原草稿原文的 `open` 回调，从参考库「查看原报告」可直接回到原报告原文，且不重复读取；Desk 的 `ReferenceSourcePoint` 保存该回调；医学参考搜索占位示例改为库内可查的「糖化血红蛋白、LDL-C」／「HbA1c, LDL-C」；补报告参考单测与浏览器回链回归，并删掉旧重复断言。
 - 复验：`npm test` 171/171、`npm run build`（19.40s）、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml`（12.28s）；`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组通过（Edge headless、仅合成数据）。本项为通用界面修复，无数据库、权限或真实健康数据变更。
 
 - 将随后前进的 `origin/main` `53223c1`（失败时清理暂存注册与档案文件、侧栏折叠重置、总览卡片缓存上限）合入本分支（merge 提交 `3016869`）后复验：`npm test` 174/174、`npm run build`（23.51s）、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项通过。合并后首次 `medical-reference-focus.browser.cjs` 曾一次退出码 1，随后连续 3 次及同序列重跑均通过。
+
 ## 2026-12-22 · 坏备份、私密撤权与药箱边界补验
 
 - **备份失败保护**：Windows 调试版在有药箱、周期和附件的合成账本上验证，备份文件缺失、截断或损坏时都不能新增成员或发布新档案；原成员和完好的备份不受影响。随后仍能从完好备份恢复，账本和 PNG／JPEG 原件逐字节一致。另复跑原生恢复的三个进程中断点，全部通过。没有填盘，恢复目标实际空间不足仍待隔离磁盘验证。
