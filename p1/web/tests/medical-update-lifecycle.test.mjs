@@ -45,6 +45,7 @@ for(const withdraw of [false,true])test('reopen during install: '+(withdraw?'wit
   if(name==='./medical-reference-update')return update.exports
   if(name==='./medical-reference-copy')return {referenceMessages:{},extraCopy:{}}
   if(name==='./errors.ts')return {errorMessageKey:e=>typeof e==='object'&&e&&'code' in e?String(e.code):'app.unexpected'}
+  if(name==='./reports')return {NOT_PROVIDED:'原报告未提供'}
   if(name==='./MedicalReferenceUpdates.vue')return bundle.exports
   if(['lucide-vue-next','./medical-reference-view','./medical-compare'].includes(name))return {}
   throw Error(name)

@@ -12,9 +12,9 @@ import type {Session,Family,Member,PendingAlert} from './model'
 const family=ref<Family|null>(null),member=ref<Member|null>(null)
 const switching=ref(false)
 import Gate from './Gate.vue'
-import Desk from './Desk.vue'
 import Locked from './Locked.vue'
 import P2Dialog from './P2Dialog.vue'
+const Desk=defineAsyncComponent(()=>import('./Desk.vue'))
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const publicReference=ref(false)
 let publicReferenceOpener:HTMLElement|null=null
