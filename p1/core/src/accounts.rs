@@ -174,14 +174,21 @@ impl Accounts {
             // Publish only after both the directory and the first member are ready.
             let stage = parent.join(format!("{}.tmp", id()?));
             fs::create_dir(&stage).storage()?;
-            {
+            let prepared: Result<()> = (|| {
                 let vault = Vault::new(stage.clone())?;
                 let db = encrypted_db(&stage.join("account.db"), pass, true, false)?;
                 db.execute_batch("CREATE TABLE members(id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,role TEXT NOT NULL,secret TEXT NOT NULL);
  CREATE TABLE events(action TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP);").storage()?;
                 create_member(&db, &vault, username.trim(), "selfRole", None)?;
+                drop(db);
+                fs::rename(&stage, &root).storage()?;
+                Ok(())
+            })();
+            if let Err(e) = prepared {
+                // A failed registration must not leave its staged account behind.
+                let _ = fs::remove_dir_all(&stage);
+                return Err(e);
             }
-            fs::rename(&stage, &root).storage()?;
         }
         let db =
             encrypted_db(&root.join("account.db"), pass, false, false)

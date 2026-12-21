@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
-import {sidebarFold} from '../src/workspace-nav.ts'
+import {manualFoldForResize,sidebarFold} from '../src/workspace-nav.ts'
 const src=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8')
 test('sidebar follows width until the user explicitly chooses a mode',()=>{
  for(const small of [false,true,false]){
@@ -10,6 +10,19 @@ test('sidebar follows width until the user explicitly chooses a mode',()=>{
   assert.equal(sidebarFold(small,false),false)
  }
 })
+test('crossing the 1200 px breakpoint drops the manual fold choice from the old width',()=>{
+ // 从宽变窄或从窄变宽都回到新宽度的默认状态；同一宽度内手动选择保持不变。
+ for(const manual of [null,true,false]){
+  assert.equal(manualFoldForResize(true,false,manual),null)
+  assert.equal(manualFoldForResize(false,true,manual),null)
+  assert.equal(manualFoldForResize(true,true,manual),manual)
+  assert.equal(manualFoldForResize(false,false,manual),manual)
+ }
+ const view=src('Desk.vue')
+ assert.ok(view.includes('manualFoldForResize(compactWidth.value,rail.matches,manualFold.value)'))
+ assert.ok(view.includes('if(compactWidth.value!==rail.matches){'))
+})
+
 test('narrow navigation is separate and preserves current page and a compact brand',()=>{
  const view=src('Desk.vue')
  assert.match(view,/matchMedia\('\(width < 1200px\)'\)/)
