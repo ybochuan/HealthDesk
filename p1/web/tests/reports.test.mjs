@@ -119,3 +119,12 @@ test('reference columns are optional and only explicit, unambiguous headers atta
   const rows=extract(dup,1)
   assert.equal(rows.length,1);assert.equal(rows[0].range,'');assert.equal(rows[0].flag,'↑');assert.equal(rows[0].unit,'mmol/L')
 })
+test('keeps Chinese-only units in text-layer rows, including mixed-unit pages',()=>{
+ const rows=extract([...labHeader(),
+  ...labRow('心率','72','60–100','',350,'70','次/分'),
+  ...labRow('呼吸频率','18','12–20','',410,'16','次/分'),
+  ...labRow('血糖','5.24','3.9–6.1','↑',470,'5.0','mmol/L'),
+ ],4)
+ assert.deepEqual(rows.map(r=>[r.metric,r.unit]),[['心率','次/分'],['呼吸频率','次/分'],['血糖','mmol/L']])
+ assert.equal(extract([...labHeader(),...labRow('血氧','98','95–100','',350,'97','%')],1)[0]?.unit,'%')
+})

@@ -1,5 +1,6 @@
 export type LabRow={page:number,rect:number[],metric:string,date:string,value:string,unit:string,context:string,range:string,flag:string,confidence?:number}
 export const NOT_PROVIDED='原报告未提供'
+export const MAX_CANDIDATES=500
 export type FieldState='recorded'|'notRecorded'|'notProvided'
 export function fieldState(value:string|undefined):FieldState{
  const text=(value??'').trim()
@@ -75,7 +76,7 @@ export function extract(cells:Cell[],page:number):LabRow[]{
   const numbers=by.current.filter(c=>/^\d{1,6}(\.\d{1,4})?$/.test(c.text))
   if(by.metric.length!==1||by.current.length!==1||by.previous.length!==1||by.unit.length!==1)continue
   if(Math.abs(by.current[0].x-now.x)>35||Math.abs(by.previous[0].x-prev.x)>35||Math.abs(by.unit[0].x-unit.x)>35)continue
-  if(!metricText||!unitText||numbers.length!==1||!/[a-zA-Z%°μ]/.test(unitText)||metricText.length>96||unitText.length>96)continue
+  if(!metricText||!unitText||numbers.length!==1||metricText.length>96||unitText.length>96)continue
   const rangeText=word(by.range),flagText=word(by.flag)
   if(rangeText.length>96||flagText.length>96)continue
   const v=numbers[0]

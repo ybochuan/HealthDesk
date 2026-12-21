@@ -340,6 +340,10 @@ async function initModule() {
   }
 }
 
+function releaseNonce(module: ModuleCode, nonce: string) {
+  if (nonce) void invoke('private15_revoke', { token: props.token, module, nonce }).catch(() => {})
+}
+
 async function confirmInit() {
   const pending = pendingInit.value
   if (!pending || busy.value) return
@@ -362,7 +366,7 @@ async function confirmInit() {
       recovery: true,
     })
     const result = await invoke<Book>('private15_view', { token: props.token, module, nonce })
-    if (!alive) return
+    if (!alive) { releaseNonce(module, nonce); return }
     grants[module] = { nonce, book: result, issued }
     await refreshPeers()
     pendingInit.value = null
@@ -370,7 +374,7 @@ async function confirmInit() {
     ensureAttachTarget(module, result)
     await loadStatus()
   } catch (e) {
-    if (nonce) void invoke('private15_revoke', { token: props.token, module, nonce }).catch(() => {})
+    releaseNonce(module, nonce)
     if (alive) fail(module, e, 'auth')
   } finally {
     busy.value = false
@@ -406,7 +410,7 @@ async function unlockModule() {
       recovery: auth.recovery,
     })
     const result = await invoke<Book>('private15_view', { token: props.token, module, nonce })
-    if (!alive) return
+    if (!alive) { releaseNonce(module, nonce); return }
     grants[module] = { nonce, book: result, issued }
     await refreshPeers()
     auth.secret = ''
@@ -415,7 +419,7 @@ async function unlockModule() {
     ensureAttachTarget(module, result)
     await loadStatus()
   } catch (e) {
-    if (nonce) void invoke('private15_revoke', { token: props.token, module, nonce }).catch(() => {})
+    releaseNonce(module, nonce)
     if (alive) fail(module, e, 'auth')
   } finally {
     busy.value = false

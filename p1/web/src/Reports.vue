@@ -8,7 +8,7 @@ import {ArrowLeft,ChevronLeft,ChevronRight,FileText,Scan,Check,Upload,Clock3,Ale
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
 import {candidates,encoded,openPdf,pageImage,rotateScan} from './pdf'
-import {pending,currentResults,fieldState,NOT_PROVIDED,type Action,type Report,type LabRow,type OcrPageIssue} from './reports'
+import {pending,currentResults,fieldState,NOT_PROVIDED,MAX_CANDIDATES,type Action,type Report,type LabRow,type OcrPageIssue} from './reports'
 import {ocrRows,lowConfidence,ocrUnitIssue,deskewAngle,recoverDeskewRows,type OcrLine} from './ocr'
 import {validNumber} from './model'
 const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
@@ -81,6 +81,7 @@ async function commitChange(){
  }finally{busy.value=false}
 }
 let task:ReturnType<typeof openPdf>|undefined,alive=true,renderId=0,start:number[]=[]
+function discardTask(){void task?.destroy().catch(()=>{});task=undefined}
 function reset(){
  action.value=undefined;reason.value='';notice.value=false;reviewFeedback.value=''
  edits.clear();start=[]
@@ -109,17 +110,28 @@ function choose(e:Event){
 }
 async function store(){
  if(!file.value||!owner.value||busy.value)return
+ const f=file.value
+ if(!f.size){error.value=errorMessageKey('report.pdfInvalid');return}
+ if(f.size>8388608){error.value='pdfFileTooLarge';return}
  busy.value=true;error.value=''
  try{
-  const f=file.value
-  if(f.size>8388608||!f.size)throw Error()
   const data=await f.arrayBuffer()
   if(!alive)return
   task=openPdf(data.slice(0))
-  const doc=await task.promise,{rows:baseRows,ocrPages}=await candidates(doc)
+  const doc=await task.promise.catch(()=>null)
+  if(!doc){
+   if(alive)error.value=errorMessageKey('report.pdfInvalid')
+   discardTask()
+   return
+  }
   if(!alive)return
+  if(doc.numPages>40){error.value='pdfTooManyPages';discardTask();return}
+  const {rows:baseRows,ocrPages,unrecognizedPages}=await candidates(doc)
+  if(!alive)return
+  if(baseRows.length>MAX_CANDIDATES){error.value='pdfTooManyRows';discardTask();return}
   const items=[...baseRows]
   const ocrIssues:Record<number,OcrPageIssue>={}
+  for(const p of unrecognizedPages)ocrIssues[p]='noCandidates'
   // OCR only runs for pages whose text layer is missing or unusable; every result stays pending.
   for(let i=0;i<ocrPages.length;i++){
    stage.value=t('ocrRunning')+' '+(i+1)+'/'+ocrPages.length
@@ -148,7 +160,8 @@ async function store(){
   }
   stage.value=''
   if(!alive)return
-  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items.slice(0,500),ocrIssues})
+  if(items.length>MAX_CANDIDATES){error.value='pdfTooManyRows';discardTask();return}
+  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items,ocrIssues})
   if(!alive)return
   emit('update',r);file.value=undefined;owner.value=false
   await nextTick();id.value=r.id

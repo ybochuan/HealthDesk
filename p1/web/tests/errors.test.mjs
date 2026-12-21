@@ -150,3 +150,32 @@ test('private space auth still treats grant expiry as a denied credential, not a
   assert.equal(cleared, 1)
   assert.equal(errors.card, 'pvExpired')
 })
+
+test('report import maps invalid PDF and limits to dedicated localized messages', () => {
+  assert.equal(errorMessageKey(new Error('report.pdfInvalid')), 'errReportPdfInvalid')
+  for (const key of ['pdfFileTooLarge', 'pdfTooManyPages', 'pdfTooManyRows']) {
+    const msg = base.messages.get(key)
+    assert.ok(msg && msg.zh.trim() && msg.en.trim(), key)
+  }
+  const source = fs.readFileSync(new URL('../src/Reports.vue', import.meta.url), 'utf8')
+  assert.match(source, /errorMessageKey\('report\.pdfInvalid'\)/)
+  assert.match(source, /pdfFileTooLarge/)
+  assert.match(source, /pdfTooManyPages/)
+  assert.match(source, /pdfTooManyRows/)
+  assert.match(source, /doc\.numPages>40/)
+})
+
+test('private space releases newly issued nonces when unmounted before view returns', () => {
+  const source = fs.readFileSync(new URL('../src/PrivateSpaceV15.vue', import.meta.url), 'utf8')
+  assert.match(source, /function releaseNonce\([\s\S]*private15_revoke/)
+  assert.equal((source.match(/if \(!alive\) \{ releaseNonce\(module, nonce\); return \}/g) ?? []).length, 2)
+})
+
+test('locked screen imports Input on demand and reference view reuses NOT_PROVIDED', () => {
+  const locked = fs.readFileSync(new URL('../src/Locked.vue', import.meta.url), 'utf8')
+  assert.match(locked, /from 'tdesign-vue-next\/es\/input'/)
+  assert.doesNotMatch(locked, /from 'tdesign-vue-next'/)
+  const reference = fs.readFileSync(new URL('../src/MedicalReference.vue', import.meta.url), 'utf8')
+  assert.match(reference, /import \{NOT_PROVIDED\} from '\.\/reports\.ts'/)
+  assert.doesNotMatch(reference, /'原报告未提供'/)
+})

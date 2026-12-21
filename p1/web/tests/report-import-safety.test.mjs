@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { extract } from '../src/reports.ts'
 import { ocrRows } from '../src/ocr.ts'
@@ -46,7 +47,7 @@ const pdfAdapter=registerHooks({
   return nextResolve(specifier,context)
  },
 })
-const {candidates}=await import('../src/pdf.ts')
+const {candidates,pageImage}=await import('../src/pdf.ts')
 pdfAdapter.deregister()
 const pdfItem=({text,x,y,w,h})=>({str:text,transform:[1,0,0,1,x,y+Math.round(h*.88)],width:w,height:h})
 const page=(cells,fnArray,rotate=0)=>({
@@ -56,9 +57,54 @@ const page=(cells,fnArray,rotate=0)=>({
 })
 const title=[cell('模拟医院健康体检报告',60,20,120),...date,cell('第1页',50,900)]
 
-test('PDF routes a mixed text-title and raster-table page to OCR but not a text-only cover',async()=>{
+test('PDF routes a mixed text-title and raster-table page to OCR but reports a text-only page as unrecognized',async()=>{
  const pages=[page(title,[85]),page(title,[])]
- assert.deepEqual(await candidates({numPages:2,getPage:async n=>pages[n-1]}),{rows:[],ocrPages:[1]})
+ assert.deepEqual(await candidates({numPages:2,getPage:async n=>pages[n-1]}),{rows:[],ocrPages:[1],unrecognizedPages:[2]})
+})
+
+test('text layers with unsupported tables are never silently skipped',async()=>{
+ const cells=[cell('模拟医院检验报告',40,20,160),...date,cell('检查项目',40,120),cell('结果',300,120),cell('单位',600,120),cell('白细胞',40,170),cell('6.2',300,170),cell('10^9/L',600,170)]
+ for(const rotate of [0,90]){
+  const result=await candidates({numPages:1,getPage:async()=>page(cells,[],rotate)})
+  assert.deepEqual(result,{rows:[],ocrPages:[],unrecognizedPages:[1]})
+ }
+})
+
+test('all extracted rows are returned so the importer can refuse instead of silently truncating at 500',async()=>{
+ const manyPage=(offset)=>{
+  const cells=[cell('采样日期',0,10,60,6),cell('2026-12-01',120,10,70,6),cell('项目',0,30,30,6),cell('本次',100,30,30,6),cell('上次',160,30,30,6),cell('单位',220,30,30,6)]
+  for(let i=0;i<130;i++){
+   const y=200+i*6
+   cells.push(cell('指标'+(offset+i),0,y,40,1),cell('72',100,y,20,1),cell('70',160,y,20,1),cell('bpm',220,y,30,1))
+  }
+  return page(cells,[])
+ }
+ const pages=[manyPage(0),manyPage(130),manyPage(260),manyPage(390)]
+ const result=await candidates({numPages:4,getPage:async n=>pages[n-1]})
+ assert.equal(result.rows.length,520)
+ assert.equal(result.rows.at(-1)?.metric,'指标519')
+ const source=readFileSync(new URL('../src/Reports.vue',import.meta.url),'utf8')
+ assert.doesNotMatch(source,/slice\(0,\s*500\)/)
+ assert.match(source,/baseRows\.length>MAX_CANDIDATES/)
+ assert.match(source,/items\.length>MAX_CANDIDATES/)
+})
+
+test('pageImage always cleans up page resources when rendering rejects',async()=>{
+ const previous=globalThis.document
+ let cleaned=0
+ globalThis.document={createElement:()=>({width:0,height:0})}
+ try{
+  const broken={
+   getViewport:()=>({width:100,height:100}),
+   render:()=>({promise:Promise.reject(new Error('render failed'))}),
+   cleanup:()=>{cleaned++},
+  }
+  await assert.rejects(pageImage({getPage:async()=>broken},1),/render failed/)
+  assert.equal(cleaned,1)
+ }finally{
+  if(previous===undefined)delete globalThis.document
+  else globalThis.document=previous
+ }
 })
 
 test('usable extracted rows skip the image scan, even on mixed pages',async()=>{

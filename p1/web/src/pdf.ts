@@ -15,7 +15,7 @@ const rasterPaint=new Set<number>([
 ])
 /** Extract text-layer rows first; OCR scanned pages and raster pages with no supported text rows. */
 export async function candidates(doc:PDFDocumentProxy){
- const rows:LabRow[]=[],ocrPages:number[]=[]
+ const rows:LabRow[]=[],ocrPages:number[]=[],unrecognizedPages:number[]=[]
  if(doc.numPages>40)throw Error()
  for(let n=1;n<=doc.numPages;n++){
   const p=await doc.getPage(n)
@@ -41,21 +41,23 @@ export async function candidates(doc:PDFDocumentProxy){
    // If inspection fails, let the existing OCR path report the page if rendering also fails.
    const imageBacked=await p.getOperatorList().then(ops=>ops.fnArray.some(op=>rasterPaint.has(op)),()=>true)
    if(imageBacked)ocrPages.push(n)
+   else unrecognizedPages.push(n)
   }finally{p.cleanup()}
  }
- return {rows:rows.slice(0,500),ocrPages}
+ return {rows,ocrPages,unrecognizedPages}
 }
 /** Render one page to PNG bytes (base64) for the native OCR command; long side capped at 2000 px. */
 export async function pageImage(doc:PDFDocumentProxy,n:number){
  const p=await doc.getPage(n)
- const base=p.getViewport({scale:1})
- const scale=Math.min(2,2000/Math.max(base.width,base.height))
- const viewport=p.getViewport({scale})
- const canvas=document.createElement('canvas')
- canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
- await p.render({canvas,viewport}).promise
- p.cleanup()
- return {canvas,png:await pngData(canvas)}
+ try{
+  const base=p.getViewport({scale:1})
+  const scale=Math.min(2,2000/Math.max(base.width,base.height))
+  const viewport=p.getViewport({scale})
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
+  await p.render({canvas,viewport}).promise
+  return {canvas,png:await pngData(canvas)}
+ }finally{p.cleanup()}
 }
 export async function rotateScan(original:HTMLCanvasElement,angle:number){
  const canvas=document.createElement('canvas')
