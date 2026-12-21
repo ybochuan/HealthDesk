@@ -190,7 +190,7 @@ fn publication_never_replaces_and_live_jobs_survive_reopen() -> Result<()> {
     fs::write(&dest, b"existing").storage()?;
     let _second = Vault::new(dir.0.clone())?;
     assert!(stage.path.exists());
-    assert_eq!(stage.finish(&dest), Err("conflict"));
+    assert_eq!(stage.finish(&dest), Err(crate::error_codes::FILE_ALREADY_EXISTS));
     assert_eq!(fs::read(&dest).storage()?, b"existing");
     let other = dir.0.join(".staging").join("unrelated.copy");
     fs::write(&other, b"unrelated").storage()?;
@@ -312,11 +312,11 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
     let vault = account.current()?;
     assert_eq!(
         vault.commit_export(&copy.token, &permit, &data),
-        Err("locked")
+        Err(crate::error_codes::SESSION_LOCKED)
     );
     assert_eq!(
         vault.commit_export(&self_session.token, &permit, &data),
-        Err("exportChanged")
+        Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED)
     );
     assert!(!vault.root.join("exports").exists());
     assert!(!contains_marker(&destination.0, &entry.note));

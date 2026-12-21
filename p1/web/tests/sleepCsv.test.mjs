@@ -22,11 +22,11 @@ test('sleep devices and algorithm versions stay distinct and a separate nap does
 test('sleep CSV rejects gaps, unqualified times, invalid dates and invalid structure',()=>{
  const start='2026-03-07T23:00:00-05:00'
  for(const end of ['2026-03-08T02:30:00-05:00','2026-03-08T02:30:00-04:00','2026-03-08T07:00:00','2026-03-08T07:00:03-04:00','2026-02-30T07:00:00-05:00']){
-  assert.equal(parse(start,end,'America/New_York,America/New_York').error,'sleepCsvTime')
+  assert.equal(parse(start,end,'America/New_York,America/New_York').error,'import.sleepCsvTimeInvalid')
  }
- assert.throws(()=>parseSleepCsv('bad,header\na,b','sleep.csv'))
- assert.throws(()=>parseSleepCsv(sleepHeader+'\n'+'a,b,c,nap,x,y\n'.repeat(101),'sleep.csv'))
- assert.equal(parseSleepCsv(sleepHeader+'\nA,,s-1,night,x,y','x.csv')[0].error,'sleepCsvInvalid')
+ assert.throws(()=>parseSleepCsv('bad,header\na,b','sleep.csv'),/import\.sleepCsvInvalid/)
+ assert.throws(()=>parseSleepCsv(sleepHeader+'\n'+'a,b,c,nap,x,y\n'.repeat(101),'sleep.csv'),/import\.sleepCsvInvalid/)
+ assert.equal(parseSleepCsv(sleepHeader+'\nA,,s-1,night,x,y','x.csv')[0].error,'import.sleepCsvInvalid')
 })
 test('fold and travel use actual endpoint instants and the local wake date',()=>{
  const fold=parse('2026-11-01T01:30:00-04:00','2026-11-01T01:30:00-05:00','America/New_York,America/New_York')

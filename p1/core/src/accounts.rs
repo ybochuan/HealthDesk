@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use sha2::{Digest, Sha256};
 
 #[derive(Serialize)]
@@ -49,7 +50,7 @@ fn create_member(
     let writer = staging::Writer::acquire(vault)?;
     let mut stage = writer.stage(&member, true)?;
     if path.try_exists().storage()? {
-        return Err("conflict");
+        return Err(ec::PROFILE_EXISTS);
     }
     if let Some(src) = source {
         copy_verified(src, &stage.path, &key, true)?;
@@ -63,8 +64,8 @@ fn create_member(
         "INSERT INTO members(id,name,role,secret) VALUES(?,?,?,?)",
         params![member, name, role, key],
     ).map_err(|e| match e {
-        rusqlite::Error::SqliteFailure(code, _) if code.code == rusqlite::ErrorCode::ConstraintViolation => "memberExists",
-        _ => "storage",
+        rusqlite::Error::SqliteFailure(code, _) if code.code == rusqlite::ErrorCode::ConstraintViolation => ec::MEMBER_EXISTS,
+        _ => ec::STORAGE_FAILED,
     })?;
     stage.registered();
     #[cfg(test)]
@@ -99,12 +100,12 @@ impl Accounts {
         self.locked.is_some()
     }
     pub fn resume_locked(&mut self, pass: &str) -> Result<Session> {
-        let locked = self.locked.as_ref().ok_or("locked")?;
+        let locked = self.locked.as_ref().ok_or(ec::SESSION_LOCKED)?;
         let db = encrypted_db(&locked.root.join("account.db"), pass, false, false)
-            .map_err(|_| "badLogin")?;
+            .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
         let key: String = db
             .query_row("SELECT secret FROM members WHERE id=?", [&locked.member], |r| r.get(0))
-            .map_err(|_| "badLogin")?;
+            .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
         let mut vault = Vault::new(locked.root.clone())?;
         let data = vault.unlock(Some(locked.member.clone()), &key)?;
         self.signed = Some(SignedIn {
@@ -126,7 +127,7 @@ impl Accounts {
         {
             self.lock_current()
         }
-        self.signed.as_mut().ok_or("locked")
+        self.signed.as_mut().ok_or(ec::SESSION_LOCKED)
     }
     pub fn current(&mut self) -> Result<&mut Vault> {
         Ok(&mut self.signed()?.vault)
@@ -134,7 +135,7 @@ impl Accounts {
     fn menu(&mut self, token: &str) -> Result<&mut SignedIn> {
         let s = self.signed()?;
         if s.menu.as_deref() != Some(token) {
-            return Err("locked");
+            return Err(ec::SESSION_LOCKED);
         }
         s.last = Instant::now();
         Ok(s)
@@ -155,10 +156,10 @@ impl Accounts {
         self.logout();
         let name = username.trim().to_lowercase();
         if !valid_name(&name) {
-            return Err("badName");
+            return Err(ec::MEMBER_NAME_INVALID);
         }
         if !valid_pass(pass) {
-            return Err("password");
+            return Err(ec::AUTH_PASSWORD_INVALID);
         }
         let key: String = Sha256::digest(name.as_bytes())
             .iter()
@@ -168,7 +169,7 @@ impl Accounts {
         let root = parent.join(key);
         if register {
             if root.exists() {
-                return Err("userExists");
+                return Err(ec::AUTH_USERNAME_TAKEN);
             }
             // Publish only after both the directory and the first member are ready.
             let stage = parent.join(format!("{}.tmp", id()?));
@@ -183,14 +184,15 @@ impl Accounts {
             fs::rename(&stage, &root).storage()?;
         }
         let db =
-            encrypted_db(&root.join("account.db"), pass, false, false).map_err(|_| "badLogin")?;
+            encrypted_db(&root.join("account.db"), pass, false, false)
+                .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
         let display: String = db
             .query_row("SELECT name FROM members WHERE role='selfRole'", [], |r| {
                 r.get(0)
             })
-            .map_err(|_| "badLogin")?;
+            .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
         if display.to_lowercase() != name {
-            return Err("badLogin");
+            return Err(ec::AUTH_INVALID_CREDENTIALS);
         }
         db.execute(
             "INSERT INTO events(action) VALUES(?)",
@@ -252,7 +254,7 @@ impl Accounts {
             s.db.query_row("SELECT secret FROM members WHERE id=?", [member], |r| {
                 r.get(0)
             })
-            .map_err(|_| "locked")?;
+            .map_err(|_| ec::SESSION_LOCKED)?;
         let data = s.vault.unlock(Some(member.into()), &key)?;
         s.menu = None;
         s.member = Some(member.into());
@@ -277,14 +279,14 @@ impl Accounts {
         self.menu(token)?;
         let name = name.trim();
         if !valid_name(name) {
-            return Err("badName");
+            return Err(ec::MEMBER_NAME_INVALID);
         }
         let original = match role {
             "legacy" => Some(self.legacy.path(source, false)?),
             "oldBackup" => Some(self.legacy.path(source, true)?),
             "restore" => Some(self.current()?.path(source, true)?),
             "partner" | "child" | "parent" | "otherRole" if source.is_empty() => None,
-            _ => return Err("badName"),
+            _ => return Err(ec::MEMBER_ROLE_INVALID),
         };
         let src = original.map(|p| open(&p, pass, false, true)).transpose()?;
         let s = self.menu(token)?;
@@ -308,9 +310,9 @@ mod tests {
             accounts.lock_current();
             assert!(accounts.signed.is_none());
             assert!(accounts.is_locked_profile());
-            assert!(matches!(accounts.resume_locked(""), Err("badLogin")));
-            assert!(matches!(accounts.resume_locked("Wrong-synthetic-pass!"), Err("badLogin")));
-            assert!(matches!(accounts.touch(&profile.token), Err("locked")));
+            assert!(matches!(accounts.resume_locked(""), Err(crate::error_codes::AUTH_INVALID_CREDENTIALS)));
+            assert!(matches!(accounts.resume_locked("Wrong-synthetic-pass!"), Err(crate::error_codes::AUTH_INVALID_CREDENTIALS)));
+            assert!(matches!(accounts.touch(&profile.token), Err(crate::error_codes::SESSION_LOCKED)));
             let resumed = accounts.resume_locked(pass)?;
             assert!(!accounts.is_locked_profile());
             assert_ne!(resumed.token, profile.token);
@@ -318,7 +320,7 @@ mod tests {
             assert!(accounts.touch(&profile.token).is_err());
             accounts.lock_current();
             accounts.logout();
-            assert!(matches!(accounts.resume_locked(pass), Err("locked")));
+            assert!(matches!(accounts.resume_locked(pass), Err(crate::error_codes::SESSION_LOCKED)));
             Ok(())
         })();
         let _ = fs::remove_dir_all(root);

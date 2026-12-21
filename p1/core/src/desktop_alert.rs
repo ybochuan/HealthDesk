@@ -22,23 +22,23 @@ const CALLBACK:u32=WM_APP+0x3b4;
 const ID:usize=0x4844;
 fn now()->i64{SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64}
 pub fn snooze(key:&str,minutes:u32)->Result<i64>{
- QUEUE.lock().map_err(|_|"storage")?.snooze(key,minutes,now())
+ QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.snooze(key,minutes,now())
 }
 pub fn acknowledge_batch(keys:&[String])->Result<()>{
- QUEUE.lock().map_err(|_|"storage")?.acknowledge_batch(keys)
+ QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.acknowledge_batch(keys)
 }
 pub fn scheduled()->Result<Vec<PendingReminder>>{
- Ok(QUEUE.lock().map_err(|_|"storage")?.scheduled(now()))
+ Ok(QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.scheduled(now()))
 }
 pub fn agenda_items()->Result<Vec<PendingReminder>>{
- let q=QUEUE.lock().map_err(|_|"storage")?;
- if !q.armed||q.configuring{return Err("alarmPaused")}
+ let q=QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
+ if !q.armed||q.configuring{return Err(healthdesk::error_codes::ALERT_PAUSED)}
  Ok(q.scheduled(now()))
 }
-pub fn needs_rebuild()->Result<bool>{Ok(QUEUE.lock().map_err(|_|"storage")?.rebuild_pending)}
-pub fn generation()->Result<u64>{Ok(QUEUE.lock().map_err(|_|"storage")?.generation)}
+pub fn needs_rebuild()->Result<bool>{Ok(QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.rebuild_pending)}
+pub fn generation()->Result<u64>{Ok(QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.generation)}
 fn check_generation(q:&Queue,expected:u64)->Result<()>{
- if q.generation==expected{Ok(())}else{Err("alarmPaused")}
+ if q.generation==expected{Ok(())}else{Err(healthdesk::error_codes::ALERT_PAUSED)}
 }
 impl Queue{
  // An unavailable source is not a deleted source. Only an explicit
@@ -78,11 +78,11 @@ impl Queue{
   rows
  }
  fn acknowledge_batch(&mut self,keys:&[String])->Result<()>{
-  if keys.is_empty()||keys.len()>20000{return Err("input")}
+  if keys.is_empty()||keys.len()>20000{return Err(healthdesk::error_codes::INPUT_INVALID)}
   let selected:std::collections::HashSet<_>=keys.iter().collect();
-  if selected.len()!=keys.len(){return Err("input")}
+  if selected.len()!=keys.len(){return Err(healthdesk::error_codes::INPUT_INVALID)}
   let eligible=self.pending.iter().filter(|p|p.until.is_none()&&selected.contains(&p.key)).count();
-  if eligible!=keys.len(){return Err("revisionConflict")}
+  if eligible!=keys.len(){return Err(healthdesk::error_codes::RECORD_STATE_CONFLICT)}
   self.pending.retain(|p|!selected.contains(&p.key));
   Ok(())
  }
@@ -95,10 +95,10 @@ impl Queue{
   }
  }
  fn snooze(&mut self,key:&str,minutes:u32,time:i64)->Result<i64>{
-  if !self.armed||!matches!(minutes,1|5|10|30|60){return Err("input")}
-  let p=self.pending.iter_mut().find(|p|p.key==key&&p.until.is_none()&&!p.snooze_blocked).ok_or("input")?;
-  let until=time.checked_add(i64::from(minutes)*60_000).ok_or("input")?;
-  if time<p.at||!in_delivery_window(p.at,until,&p.kind){return Err("snoozeWindow")}
+  if !self.armed||!matches!(minutes,1|5|10|30|60){return Err(healthdesk::error_codes::INPUT_INVALID)}
+  let p=self.pending.iter_mut().find(|p|p.key==key&&p.until.is_none()&&!p.snooze_blocked).ok_or(healthdesk::error_codes::INPUT_INVALID)?;
+  let until=time.checked_add(i64::from(minutes)*60_000).ok_or(healthdesk::error_codes::INPUT_INVALID)?;
+  if time<p.at||!in_delivery_window(p.at,until,&p.kind){return Err(healthdesk::error_codes::ALERT_SNOOZE_OUTSIDE_WINDOW)}
   p.until=Some(until);
   Ok(until)
  }
@@ -144,7 +144,7 @@ impl Queue{
 pub struct SettingsUpdate;
 impl SettingsUpdate{
  pub fn begin()->Result<Self>{
-  let mut q=QUEUE.lock().map_err(|_|"storage")?;
+  let mut q=QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
   q.configuring=true;
   Ok(Self)
  }
@@ -168,7 +168,7 @@ pub fn invalidate(){
 }
 /// Replace the candidate set after an ordinary unlocked change. Already attempted keys never return.
 pub fn arm(settings:&Alerts,occurrences:&[ReminderOccurrence],verified:&std::collections::HashSet<String>,generation:u64)->Result<()>{
- let mut q=QUEUE.lock().map_err(|_|"storage")?;
+ let mut q=QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
  check_generation(&q,generation)?;
  let was_armed=q.armed;
  q.generation=q.generation.wrapping_add(1);
@@ -177,8 +177,8 @@ pub fn arm(settings:&Alerts,occurrences:&[ReminderOccurrence],verified:&std::col
  q.armed=settings.enabled&&(settings.follow||settings.medication||settings.routine);
  q.retain_enabled_inbox(settings);
  if !q.armed{q.items.clear();q.pending.clear();q.rebuild_pending=false;return Ok(());}
- if WINDOW.get().is_none(){return Err("alarmFailed");}
- if occurrences.len()>20000{q.items.clear();return Err("input");}
+ if WINDOW.get().is_none(){return Err(healthdesk::error_codes::ALERT_SHOW_FAILED);}
+ if occurrences.len()>20000{q.items.clear();return Err(healthdesk::error_codes::INPUT_INVALID);}
  q.retain_delivered(verified);
  let t=now();
  let previous:Vec<String>=q.items.iter().map(|o|o.key.clone()).collect();
@@ -241,24 +241,25 @@ pub fn locked_has_reminders()->bool{
  QUEUE.lock().map(|q|!q.in_app_only&&q.pending.iter().any(|p|p.until.is_none())).unwrap_or(false)
 }
 pub fn preview()->Result<()>{
- if QUEUE.lock().map(|q|q.configuring||q.in_app_only).unwrap_or(true){return Err("input")}
+ if QUEUE.lock().map(|q|q.configuring||q.in_app_only).unwrap_or(true){return Err(healthdesk::error_codes::INPUT_INVALID)}
  if DRY.get()==Some(&true){return Ok(())}
- let window=WINDOW.get().ok_or("alarmFailed")?;
- let handle=window.hwnd().map_err(|_|"alarmFailed")?;
+ let window=WINDOW.get().ok_or(healthdesk::error_codes::ALERT_SHOW_FAILED)?;
+ let handle=window.hwnd().map_err(|_|healthdesk::error_codes::ALERT_SHOW_FAILED)?;
  let english=QUEUE.lock().map(|q|q.english).unwrap_or(false);
- if show(handle.0 as HWND,english){Ok(())}else{Err("alarmFailed")}
+ if show(handle.0 as HWND,english){Ok(())}else{Err(healthdesk::error_codes::ALERT_SHOW_FAILED)}
 }
 use windows_sys::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification,WTSUnRegisterSessionNotification,NOTIFY_FOR_THIS_SESSION};
 static WATCH_LOCK:OnceLock<()>=OnceLock::new();
 pub fn watch_lock(window:&tauri::WebviewWindow)->Result<()> {
- let hwnd=window.hwnd().map_err(|_|"window")?.0 as HWND;
- if WINDOW.get().is_none() || unsafe{WTSRegisterSessionNotification(hwnd,NOTIFY_FOR_THIS_SESSION)}==0{return Err("session notifications")}
- WATCH_LOCK.set(()).map_err(|_|"session notifications")
+ let hwnd=window.hwnd().map_err(|_|healthdesk::error_codes::APP_WINDOW_UNAVAILABLE)?.0 as HWND;
+ if WINDOW.get().is_none() || unsafe{WTSRegisterSessionNotification(hwnd,NOTIFY_FOR_THIS_SESSION)}==0{return Err(healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)}
+ WATCH_LOCK.set(()).map_err(|_|healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)
 }
 unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:usize,l:isize,_:usize,_:usize)->isize{
  if WATCH_LOCK.get().is_some() && msg==WM_WTSSESSION_CHANGE && w==WTS_SESSION_LOCK as usize {
   use tauri::Manager;
   if let Some(window)=WINDOW.get(){
+   crate::private_preview::interrupt_all();
    if let Some(accounts)=window.try_state::<Mutex<healthdesk::Accounts>>() {
     if let Ok(mut accounts)=accounts.lock(){accounts.lock_current();}
    }
@@ -330,7 +331,7 @@ mod tests{
   q.cancel_follow_snoozes();
   let follow=q.pending.iter().find(|p|p.key=="follow").unwrap();
   assert_eq!((follow.at,follow.until),(at,None));
-  assert_eq!(q.snooze("follow",1,at),Err("input"));
+  assert_eq!(q.snooze("follow",1,at),Err(healthdesk::error_codes::INPUT_INVALID));
   assert!(!q.dispatch(at+60000));
   assert!(q.dispatch(at+300000));
   assert_eq!(q.pending.len(),2);
@@ -422,7 +423,7 @@ mod tests{
    let mut q=Queue{armed:true,items:vec![event],..Default::default()};
    assert!(q.dispatch(at));
    let time=at+elapsed*60000;
-   assert_eq!(q.snooze("x",5,time),Err("snoozeWindow"));
+   assert_eq!(q.snooze("x",5,time),Err(healthdesk::error_codes::ALERT_SNOOZE_OUTSIDE_WINDOW));
    assert!(q.snooze("x",0,time).is_err());
    assert!(q.snooze("other",1,time).is_err());
    assert!(q.snooze("x",1,time).is_ok());
@@ -568,7 +569,7 @@ mod tests{
   let old=q.generation;
   assert!(check_generation(&q,old).is_ok());
   q.pause_for_clock_change();
-  assert_eq!(check_generation(&q,old),Err("alarmPaused"));
+  assert_eq!(check_generation(&q,old),Err(healthdesk::error_codes::ALERT_PAUSED));
   assert!(check_generation(&q,q.generation).is_ok());
   assert!(q.items.is_empty());
  }

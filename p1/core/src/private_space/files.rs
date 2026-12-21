@@ -22,16 +22,16 @@ pub(super) fn index(db: &Connection) -> Result<Index> {
     let mut rows = q.query([]).storage()?;
     while let Some(row) = rows.next().storage()? {
         let id: String = row.get(0).storage()?;
-        let data = row.get_ref(1).storage()?.as_blob().map_err(|_| "invalid")?;
+        let data = row.get_ref(1).storage()?.as_blob().map_err(|_| crate::error_codes::INPUT_INVALID)?;
         if !is_id(&id) || !(OVERHEAD + 1..=MAX + OVERHEAD).contains(&data.len()) {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         total += data.len();
         if total > TOTAL
             || result.len() >= 128
             || result.insert(id, Sha256::digest(data).into()).is_some()
         {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
     }
     Ok(result)
@@ -66,16 +66,16 @@ pub(super) fn index_v15(db: &Connection, module: PrivateModule) -> Result<Index>
     let mut rows = q.query([module.code()]).storage()?;
     while let Some(row) = rows.next().storage()? {
         let id: String = row.get(0).storage()?;
-        let data = row.get_ref(1).storage()?.as_blob().map_err(|_| "invalid")?;
+        let data = row.get_ref(1).storage()?.as_blob().map_err(|_| crate::error_codes::INPUT_INVALID)?;
         if !is_id(&id) || !(OVERHEAD + 1..=MAX + OVERHEAD).contains(&data.len()) {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         total += data.len();
         if total > TOTAL
             || result.len() >= COUNT
             || result.insert(id, Sha256::digest(data).into()).is_some()
         {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
     }
     Ok(result)
@@ -89,10 +89,10 @@ pub(super) fn refs_v15(db: &Connection, module: PrivateModule) -> Result<Index> 
     let mut result = Index::new();
     while let Some(row) = rows.next().storage()? {
         let id: String = row.get(0).storage()?;
-        let digest = row.get_ref(1).storage()?.as_blob().map_err(|_| "invalid")?;
-        let digest: [u8; 32] = digest.try_into().map_err(|_| "invalid")?;
+        let digest = row.get_ref(1).storage()?.as_blob().map_err(|_| crate::error_codes::INPUT_INVALID)?;
+        let digest: [u8; 32] = digest.try_into().map_err(|_| crate::error_codes::INPUT_INVALID)?;
         if !is_id(&id) || result.len() >= COUNT || result.insert(id, digest).is_some() {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
     }
     Ok(result)
@@ -141,17 +141,60 @@ fn context(module: PrivateModule, salt: &[u8; 16], owner: &str, id: &str) -> Vec
     ]
     .concat()
 }
+fn jpeg(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.ends_with(".jpg") || lower.ends_with(".jpeg") && lower.len() > 5
+}
 fn valid_name(name: &str) -> bool {
     name.len() <= 255
         && name.len() > 4
-        && name.to_ascii_lowercase().ends_with(".png")
+        && (name.to_ascii_lowercase().ends_with(".png") || jpeg(name))
         && !name.contains(['/', '\\', ':'])
         && !name.chars().any(char::is_control)
 }
+pub(crate) fn decode_image(name: &str, data: &str, allow_jpeg: bool) -> Result<Zeroizing<Vec<u8>>> {
+        if !valid_name(name) || data.len() > MAX.div_ceil(3) * 4 {
+            return Err(crate::error_codes::PRIVATE_FILE_INVALID);
+        }
+        let bytes = Zeroizing::new(STANDARD.decode(data).map_err(|_| crate::error_codes::PRIVATE_FILE_INVALID)?);
+        if bytes.is_empty() || bytes.len() > MAX {
+            return Err(crate::error_codes::PRIVATE_FILE_INVALID);
+        }
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(2048);
+        limits.max_image_height = Some(2048);
+        limits.max_alloc = Some(32 * 1024 * 1024);
+        if jpeg(name) {
+            if !allow_jpeg || !bytes.starts_with(&[0xff, 0xd8])
+                || !bytes.ends_with(&[0xff, 0xd9]) {
+                return Err(crate::error_codes::PRIVATE_FILE_INVALID);
+            }
+            let mut reader = image::ImageReader::with_format(Cursor::new(bytes.as_slice()), image::ImageFormat::Jpeg);
+            reader.limits(limits);
+            let decoder = reader.into_decoder().map_err(|_| crate::error_codes::PRIVATE_FILE_INVALID)?;
+            let (w, h) = decoder.dimensions();
+            if w == 0 || h == 0 || w > 2048 || h > 2048 || decoder.total_bytes() > 32 * 1024 * 1024 {
+                return Err(crate::error_codes::PRIVATE_FILE_INVALID);
+            }
+            let mut pixels = Zeroizing::new(vec![0; decoder.total_bytes() as usize]);
+            decoder.read_image(&mut pixels).map_err(|_| crate::error_codes::PRIVATE_FILE_INVALID)?;
+        } else {
+        let png = PngDecoder::with_limits(Cursor::new(bytes.as_slice()), limits)
+            .map_err(|_| crate::error_codes::PRIVATE_FILE_INVALID)?;
+        if png.is_apng().map_err(|_| crate::error_codes::PRIVATE_FILE_INVALID)? || png.total_bytes() > 32 * 1024 * 1024 {
+            return Err(crate::error_codes::PRIVATE_FILE_INVALID);
+        }
+        let mut pixels = Zeroizing::new(vec![0; png.total_bytes() as usize]);
+        png.read_image(&mut pixels).map_err(|_| crate::error_codes::PRIVATE_FILE_INVALID)?;
+        }
+        Ok(bytes)
+}
+
 impl Asset {
-    pub(super) fn validate(&self) -> bool {
+    pub(super) fn validate(&self, module: Option<PrivateModule>) -> bool {
         is_id(&self.id)
             && valid_name(&self.name)
+            && (!jpeg(&self.name) || module == Some(PrivateModule::LinkTest))
             && (1..=MAX).contains(&self.size)
             && self.digest.len() == 64
     }
@@ -163,24 +206,7 @@ impl Asset {
         name: &str,
         data: &str,
     ) -> Result<(Self, Vec<u8>)> {
-        if !valid_name(name) || data.len() > MAX.div_ceil(3) * 4 {
-            return Err("privateFile");
-        }
-        let bytes = Zeroizing::new(STANDARD.decode(data).map_err(|_| "privateFile")?);
-        if bytes.is_empty() || bytes.len() > MAX {
-            return Err("privateFile");
-        }
-        let mut limits = image::Limits::default();
-        limits.max_image_width = Some(2048);
-        limits.max_image_height = Some(2048);
-        limits.max_alloc = Some(32 * 1024 * 1024);
-        let png = PngDecoder::with_limits(Cursor::new(bytes.as_slice()), limits)
-            .map_err(|_| "privateFile")?;
-        if png.is_apng().map_err(|_| "privateFile")? || png.total_bytes() > 32 * 1024 * 1024 {
-            return Err("privateFile");
-        }
-        let mut pixels = Zeroizing::new(vec![0; png.total_bytes() as usize]);
-        png.read_image(&mut pixels).map_err(|_| "privateFile")?;
+        let bytes = decode_image(name, data, module == PrivateModule::LinkTest)?;
         let id = id()?;
         let payload = seal(key, &context(module, salt, owner, &id), &bytes)?;
         Ok((
@@ -202,7 +228,7 @@ impl Asset {
             )
             .storage()?;
         if count >= COUNT || used.saturating_add(data.len()) > TOTAL {
-            return Err("privateFull");
+            return Err(crate::error_codes::PRIVATE_FULL);
         }
         tx.execute(
             "INSERT INTO private_files VALUES(?,?)",
@@ -228,7 +254,7 @@ impl Asset {
             .storage()?;
         let bytes = unseal(key, &context(module, salt, owner, &self.id), &data)?;
         if self.size != bytes.len() || self.digest != digest(&bytes) {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         Ok(bytes)
     }
@@ -247,7 +273,7 @@ impl Asset {
             )
             .storage()?;
         if count >= COUNT || used.saturating_add(data.len()) > TOTAL {
-            return Err("privateFull");
+            return Err(crate::error_codes::PRIVATE_FULL);
         }
         tx.execute(
             "INSERT INTO private_objects VALUES(?,?,?)",
@@ -274,7 +300,7 @@ impl Asset {
             .storage()?;
         let bytes = unseal(key, &context(module, salt, owner, &self.id), &data)?;
         if self.size != bytes.len() || self.digest != digest(&bytes) {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         Ok(bytes)
     }

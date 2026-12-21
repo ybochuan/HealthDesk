@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import RecordTimeline from "./RecordTimeline.vue"
 import MedicationLinks from './MedicationLinks.vue'
 import EncounterLinks from './EncounterLinks.vue'
@@ -101,9 +102,9 @@ async function save(){
   busy.value=false;close()
  }catch(e){
   if(!live)return
-  if(e==='locked')emit('lock')
-  else if(e==='revisionConflict'){await props.refresh();error.value='revisionConflict'}
-  else error.value=typeof e==='string'?e:'storage'
+  if(isLockedError(e))emit('lock')
+  else if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict')){await props.refresh();error.value=errorMessageKey(e)}
+  else error.value=errorMessageKey(e)
  }finally{busy.value=false}
 }
 </script>

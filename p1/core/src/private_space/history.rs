@@ -1,6 +1,7 @@
 //! A v13/v14 envelope holds the complete revision history, including tombstones.
 //! The outer SQLCipher schema has no per-record index or plaintext metadata.
 use super::*;
+use super::safety::SafetyCard;
 use std::collections::HashSet;
 use zeroize::Zeroize;
 
@@ -23,6 +24,8 @@ pub(super) enum Action {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Revision {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    card: Option<SafetyCard>,
     action: Action,
     at: Option<String>,
     text: String,
@@ -31,6 +34,151 @@ struct Revision {
     file: Option<files::Asset>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     target: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PeerEvent {
+    target: String,
+    linked: bool,
+    reason: String,
+    at: String,
+}
+
+fn endpoint(target: &str) -> (&str, Option<usize>) {
+    match target.split_once('@') {
+        Some((base, n)) => (base, Some(n.parse().unwrap_or(0))),
+        None => (target, None),
+    }
+}
+
+impl Record {
+    fn validate_peers(&self, format: i64) -> Result<()> {
+        let mut live = std::collections::BTreeMap::new();
+        for event in &self.peers {
+            let (base, version) = endpoint(&event.target);
+            if format != 15 || !base.strip_prefix("peer:").is_some_and(is_id)
+                || version == Some(0) || !valid_text(&event.reason)
+                || chrono::DateTime::parse_from_rfc3339(&event.at).is_err() {
+                return Err(crate::error_codes::INPUT_INVALID);
+            }
+            if event.linked {
+                if live.insert(base, &event.target).is_some() {
+                    return Err(crate::error_codes::PRIVATE_DUPLICATE);
+                }
+            } else if live.remove(base) != Some(&event.target) {
+                return Err(crate::error_codes::INPUT_INVALID);
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrivateScope {
+    pub stamp: String,
+    pub bodies: Vec<String>,
+    pub history: Vec<String>,
+    pub files: Vec<String>,
+    pub reviewed: bool,
+}
+
+#[derive(Serialize)]
+struct TextRevision<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    card: Option<SafetyCard>,
+    version: usize,
+    at: Option<&'a str>,
+    action: Action,
+    text: &'a str,
+    reason: &'a str,
+}
+
+#[derive(Serialize)]
+struct SelectedNote<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    card: Option<SafetyCard>,
+    owner: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    body: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    history: Option<Vec<TextRevision<'a>>>,
+}
+
+impl PrivateBook {
+    // Project text only. Never serialize the internal record, links or file metadata.
+    pub(super) fn selected_text(&self, scope: &PrivateScope) -> Result<String> {
+        if self.stamp != scope.stamp {
+            return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
+        }
+        if scope.bodies.is_empty() && scope.history.is_empty() && scope.files.is_empty()
+            || !scope.files.is_empty() && !scope.reviewed {
+            return Err(crate::error_codes::INPUT_INVALID);
+        }
+        for list in [&scope.bodies, &scope.history, &scope.files] {
+            if list.iter().collect::<HashSet<_>>().len() != list.len() {
+                return Err(crate::error_codes::INPUT_INVALID);
+            }
+        }
+        if scope.bodies.iter().chain(&scope.history).any(|id| !self.active(id))
+            || scope.files.iter().any(|id| !self.attached.contains(id)) {
+            return Err(crate::error_codes::INPUT_INVALID);
+        }
+        let mut notes = Vec::new();
+        for record in &self.records {
+            let body = scope.bodies.contains(&record.id);
+            let history = scope.history.contains(&record.id);
+            if !body && !history { continue; }
+            let revisions = record.revisions.iter().enumerate()
+                .filter(|(_, r)| matches!(r.action, Action::Create | Action::Edit | Action::Void | Action::Restore))
+                .map(|(i,r)| TextRevision {
+                    card: r.card.as_ref().map(SafetyCard::for_export),
+                    version: i + 1, at: r.at.as_deref(), action: r.action, text: &r.text, reason: &r.reason,
+                });
+            notes.push(SelectedNote {
+                owner: &record.id,
+                card: record.revisions.last().filter(|_| body).and_then(|r| r.card.as_ref()).map(SafetyCard::for_export),
+                body: record.revisions.last().filter(|r| body && r.card.is_none()).map(|r| r.text.as_str()),
+                history: history.then(|| revisions.collect()),
+            });
+        }
+        serde_json::to_string(&notes).storage()
+    }
+
+    pub(super) fn hide_peers(&mut self) {
+        for record in &mut self.records {
+            record.peers.clear();
+        }
+    }
+
+    fn valid_endpoint(&self, id: &str, version: Option<usize>) -> bool {
+        self.active(id) && self.records.iter().any(|r| r.id == id &&
+            version.is_none_or(|n| n > 0 && r.revisions.get(n - 1).is_some_and(|v| v.action != Action::Void)))
+    }
+
+    pub(super) fn apply_peer(&mut self, change: &PrivateChange, peer: &Self) -> Result<()> {
+        let (base, version) = endpoint(&change.target);
+        let id = base.strip_prefix("peer:").ok_or(crate::error_codes::INPUT_INVALID)?;
+        if change.peer_stamp != peer.stamp {
+            return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
+        }
+        if !matches!(change.action, Action::Link | Action::Unlink) || !change.text.is_empty()
+            || !change.replace.is_empty() || !self.active(&change.id) || !peer.valid_endpoint(id, version) {
+            return Err(crate::error_codes::INPUT_INVALID);
+        }
+        let other = peer.records.iter().find(|r| r.id == id).ok_or(crate::error_codes::INPUT_INVALID)?;
+        let reverse = format!("peer:{}", change.id);
+        if other.peers.iter().rev().find(|e| endpoint(&e.target).0 == reverse).is_some_and(|e| e.linked) {
+            return Err(crate::error_codes::PRIVATE_DUPLICATE);
+        }
+        let record = self.records.iter_mut().find(|r| r.id == change.id).ok_or(crate::error_codes::INPUT_INVALID)?;
+        record.peers.push(PeerEvent {
+            target: change.target.clone(), linked: change.action == Action::Link,
+            reason: change.reason.clone(), at: now(),
+        });
+        record.validate_peers(self.format)
+    }
 }
 
 impl Drop for Revision {
@@ -45,6 +193,8 @@ impl Drop for Revision {
 pub(super) struct Record {
     id: String,
     revisions: Vec<Revision>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    peers: Vec<PeerEvent>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -65,11 +215,15 @@ struct Measurement {
     date: String,
     time: String,
     values: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    versions: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PrivateChange {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) card: Option<SafetyCard>,
     pub(super) stamp: String,
     pub(super) action: Action,
     pub(super) id: String,
@@ -81,10 +235,17 @@ pub struct PrivateChange {
     pub(super) name: String,
     #[serde(default)]
     pub(super) data: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(super) replace: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(super) peer_stamp: String,
+    #[serde(default, skip_serializing)]
+    pub(super) peer_nonce: String,
 }
 
 impl Drop for PrivateChange {
     fn drop(&mut self) {
+        self.peer_nonce.zeroize();
         self.data.zeroize();
         self.name.zeroize();
         self.text.zeroize();
@@ -104,7 +265,9 @@ impl Record {
     fn first(id: String, text: &str, at: Option<String>) -> Self {
         Self {
             id,
+            peers: Vec::new(),
             revisions: vec![Revision {
+                card: None,
                 action: Action::Create,
                 at,
                 text: text.to_owned(),
@@ -116,31 +279,37 @@ impl Record {
     }
     fn validate(&self, first: bool) -> Result<()> {
         if !is_id(&self.id) || self.revisions.is_empty() {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let mut previous: Option<&Revision> = None;
         for r in &self.revisions {
-            if !valid_text(&r.text)
+            let valid_body = match &r.card {
+                Some(card) => r.text.is_empty() && card.valid(),
+                None => valid_text(&r.text),
+            };
+            if !valid_body
                 || match &r.at {
                     Some(s) => chrono::DateTime::parse_from_rfc3339(s).is_err(),
                     None => !first || previous.is_some(),
                 }
             {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
             if r.file.is_some() != (r.action == Action::Attach)
                 || r.target.is_empty()
                     == matches!(r.action, Action::Link | Action::Unlink | Action::Detach)
             {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
             let ok = match previous {
                 None => r.action == Action::Create && r.reason.is_empty(),
                 Some(p) => {
                     valid_text(&r.reason)
+                        && p.card.is_some() == r.card.is_some()
+                        && (r.action == Action::Edit || p.card == r.card)
                         && match r.action {
                             Action::Create => false,
-                            Action::Edit => p.action != Action::Void && p.text != r.text,
+                            Action::Edit => p.action != Action::Void && (p.text != r.text || p.card != r.card),
                             Action::Attach
                             | Action::Detach
                             | Action::Link
@@ -151,7 +320,7 @@ impl Record {
                 }
             };
             if !ok {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
             previous = Some(r);
         }
@@ -169,7 +338,7 @@ pub(super) fn encode(
     let mut bytes = Zeroizing::new(serde_json::to_vec(records).storage()?);
     let len = bytes.len().next_multiple_of(BLOCK);
     if len > CAP {
-        return Err("privateFull");
+        return Err(crate::error_codes::PRIVATE_FULL);
     }
     bytes.resize(len, 0);
     seal(
@@ -215,27 +384,42 @@ impl Envelope {
             13 => b"/history-v13".as_slice(),
             14 => b"/history-v14".as_slice(),
             15 => b"/history-v15".as_slice(),
-            _ => return Err("invalid"),
+            _ => return Err(crate::error_codes::INPUT_INVALID),
         };
         let raw = unseal(key, &module.context(purpose, &self.salt), &self.record)?;
-        let end = raw.iter().rposition(|b| *b != 0).ok_or("invalid")? + 1;
+        let end = raw.iter().rposition(|b| *b != 0).ok_or(crate::error_codes::INPUT_INVALID)? + 1;
         let records: Vec<Record> = if legacy {
-            let text = std::str::from_utf8(&raw[..end]).map_err(|_| "invalid")?;
+            let text = std::str::from_utf8(&raw[..end]).map_err(|_| crate::error_codes::INPUT_INVALID)?;
             // The original format has a unique random salt but no creation date.
             let stable_id = self.salt.iter().map(|b| format!("{b:02x}")).collect();
             vec![Record::first(stable_id, text, None)]
         } else {
-            serde_json::from_slice(&raw[..end]).map_err(|_| "invalid")?
+            serde_json::from_slice(&raw[..end]).map_err(|_| crate::error_codes::INPUT_INVALID)?
         };
-        if records.is_empty() {
-            return Err("invalid");
+        let safety = self.format == 15 && module == PrivateModule::SafetyCard;
+        let linktest = self.format == 15 && module == PrivateModule::LinkTest;
+        if records.is_empty() && !safety && !linktest {
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let mut ids = HashSet::new();
+        let mut has_card = false;
         for (index, r) in records.iter().enumerate() {
             if !ids.insert(&r.id) {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
             r.validate(index == 0)?;
+            r.validate_peers(self.format)?;
+            if r.revisions[0].card.is_some() {
+                if !safety || has_card {
+                    return Err(crate::error_codes::PRIVATE_DUPLICATE);
+                }
+                has_card = true;
+                for card in r.revisions.iter().filter_map(|v| v.card.as_ref()) {
+                    if card.evidence().any(|id| !self.files.as_ref().is_some_and(|index| index.contains_key(id))) {
+                        return Err(crate::error_codes::INPUT_INVALID);
+                    }
+                }
+            }
         }
         let mut book = PrivateBook {
             legacy,
@@ -256,9 +440,9 @@ impl PrivateBook {
         &self.stamp
     }
     pub(super) fn first_text(&self) -> Result<Zeroizing<String>> {
-        let latest = self.records[0].revisions.last().ok_or("invalid")?;
+        let latest = self.records.first().and_then(|r| r.revisions.last()).ok_or(crate::error_codes::INPUT_INVALID)?;
         if latest.action == Action::Void {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         Ok(Zeroizing::new(latest.text.clone()))
     }
@@ -267,30 +451,67 @@ impl PrivateBook {
         change: &PrivateChange,
         file: Option<files::Asset>,
     ) -> Result<()> {
-        if change.action == Action::Link && !self.available(&change.target) {
-            return Err("invalid");
+        if let Some(card) = &change.card {
+            if self.format != 15 || !matches!(change.action, Action::Create | Action::Edit)
+                || !change.text.is_empty() || !card.valid() {
+                return Err(crate::error_codes::INPUT_INVALID);
+            }
+            let previous = self.records.iter().find(|r| r.id == change.id)
+                .and_then(|r| r.revisions.last()).and_then(|r| r.card.as_ref());
+            for id in card.evidence() {
+                if !self.attached.iter().any(|file| file == id)
+                    && !previous.is_some_and(|card| card.evidence().any(|old| old == id)) {
+                    return Err(crate::error_codes::INPUT_INVALID);
+                }
+            }
+        }
+        if !change.replace.is_empty() {
+            if self.format != 15 || change.action != Action::Attach || !self.attached.contains(&change.replace) {
+                return Err(crate::error_codes::INPUT_INVALID);
+            }
+            let old = self.find_asset(&change.id, &change.replace).ok_or(crate::error_codes::INPUT_INVALID)?;
+            if file.as_ref().is_some_and(|f| f.digest == old.digest) {
+                return Err(crate::error_codes::PRIVATE_DUPLICATE);
+            }
+            let record = self.records.iter_mut().find(|r| r.id == change.id).ok_or(crate::error_codes::INPUT_INVALID)?;
+            record.revisions.push(Revision {
+                card: record.revisions.last().unwrap().card.clone(),
+                action: Action::Detach, at: Some(now()),
+                text: record.revisions.last().unwrap().text.clone(),
+                reason: change.reason.clone(), file: None, target: old.id,
+            });
+        }
+        if change.action == Action::Link && !self.available(&change.id, &change.target) {
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         if change.action == Action::Create {
-            if !change.id.is_empty() || !change.reason.is_empty() || !valid_text(&change.text) {
-                return Err("invalid");
+            if !change.id.is_empty() || !change.reason.is_empty() || (change.card.is_none() && !valid_text(&change.text)) {
+                return Err(crate::error_codes::INPUT_INVALID);
             }
-            self.records
-                .push(Record::first(id()?, &change.text, Some(now())));
+            let mut record = Record::first(id()?, &change.text, Some(now()));
+            record.revisions[0].card = change.card.clone();
+            self.records.push(record);
         } else {
             let r = self
                 .records
                 .iter_mut()
                 .find(|r| r.id == change.id)
-                .ok_or("invalid")?;
+                .ok_or(crate::error_codes::INPUT_INVALID)?;
             let text = if change.action == Action::Edit {
                 change.text.clone()
             } else {
                 if !change.text.is_empty() {
-                    return Err("invalid");
+                    return Err(crate::error_codes::INPUT_INVALID);
                 }
-                r.revisions.last().ok_or("invalid")?.text.clone()
+                r.revisions.last().ok_or(crate::error_codes::INPUT_INVALID)?.text.clone()
+            };
+            let card = if change.action == Action::Edit {
+                change.card.clone()
+            } else {
+                r.revisions.last().and_then(|v| v.card.clone())
             };
             r.revisions.push(Revision {
+                card,
                 action: change.action,
                 at: Some(now()),
                 text,
@@ -304,11 +525,15 @@ impl PrivateBook {
 }
 
 impl PrivateBook {
-    fn available(&self, target: &str) -> bool {
-        if let Some(id) = target.strip_prefix("daily:") {
-            self.daily.iter().any(|d| d.id == id)
-        } else if let Some(id) = target.strip_prefix("private:") {
-            self.active(id)
+    fn available(&self, owner: &str, target: &str) -> bool {
+        let (base, version) = endpoint(target);
+        if let Some(id) = base.strip_prefix("daily:") {
+            self.daily.iter().any(|d| d.id == id && version.is_none_or(|n|
+                n > 0 && d.versions.get(n - 1).is_some_and(|value| !value.is_empty())))
+        } else if let Some(id) = base.strip_prefix("from-daily:") {
+            self.format == 15 && self.daily.iter().any(|d| d.id == id) && self.valid_endpoint(owner, version)
+        } else if let Some(id) = base.strip_prefix("private:") {
+            self.valid_endpoint(id, version)
         } else {
             false
         }
@@ -367,42 +592,50 @@ impl PrivateBook {
                     Action::Attach | Action::Detach | Action::Link | Action::Unlink
                 ) && e.files.is_none()
                 {
-                    return Err("invalid");
+                    return Err(crate::error_codes::INPUT_INVALID);
                 }
                 match v.action {
                     Action::Attach => {
-                        let f = v.file.as_ref().ok_or("invalid")?;
-                        if !f.validate()
+                        let f = v.file.as_ref().ok_or(crate::error_codes::INPUT_INVALID)?;
+                        if !f.validate(e.module)
                             || !all.insert(&f.id)
                             || !e.files.as_ref().is_some_and(|i| i.contains_key(&f.id))
                         {
-                            return Err("invalid");
+                            return Err(crate::error_codes::INPUT_INVALID);
                         }
                         if live.values().any(|digest| *digest == &f.digest) {
-                            return Err("privateDuplicate");
+                            return Err(crate::error_codes::PRIVATE_DUPLICATE);
                         }
                         live.insert(&f.id, &f.digest);
                     }
                     Action::Detach => {
                         if live.remove(&v.target).is_none() {
-                            return Err("invalid");
+                            return Err(crate::error_codes::INPUT_INVALID);
                         }
                     }
                     Action::Link => {
-                        if let Some(other) = v.target.strip_prefix("private:") {
-                            if other == r.id || !self.records.iter().any(|item| item.id == other) {
-                                return Err("invalid");
+                        let (base, version) = endpoint(&v.target);
+                        if version == Some(0) || (version.is_some() && self.format != 15) {
+                            return Err(crate::error_codes::INPUT_INVALID);
+                        }
+                        if let Some(other) = base.strip_prefix("private:") {
+                            if other == r.id || !self.records.iter().any(|item| item.id == other && version.is_none_or(|n| n <= item.revisions.len())) {
+                                return Err(crate::error_codes::INPUT_INVALID);
                             }
-                        } else if !v.target.strip_prefix("daily:").is_some_and(is_id) {
-                            return Err("invalid");
+                        } else if let Some(id) = base.strip_prefix("from-daily:") {
+                            if self.format != 15 || !is_id(id) || version.is_some_and(|n| n > r.revisions.len()) {
+                                return Err(crate::error_codes::INPUT_INVALID);
+                            }
+                        } else if !base.strip_prefix("daily:").is_some_and(is_id) {
+                            return Err(crate::error_codes::INPUT_INVALID);
                         }
                         if !targets.insert(&v.target) {
-                            return Err("privateDuplicate");
+                            return Err(crate::error_codes::PRIVATE_DUPLICATE);
                         }
                     }
                     Action::Unlink => {
                         if !targets.remove(&v.target) {
-                            return Err("invalid");
+                            return Err(crate::error_codes::INPUT_INVALID);
                         }
                     }
                     _ => (),
@@ -411,11 +644,11 @@ impl PrivateBook {
             if self.active(&r.id) {
                 self.attached.extend(live.into_keys().cloned());
                 for target in targets {
-                    if let Some(other) = target.strip_prefix("private:") {
+                    if let Some(other) = endpoint(target).0.strip_prefix("private:") {
                         let mut pair = [r.id.as_str(), other];
                         pair.sort();
                         if !pairs.insert(pair) {
-                            return Err("privateDuplicate");
+                            return Err(crate::error_codes::PRIVATE_DUPLICATE);
                         }
                     }
                     self.links.push((r.id.clone(), target.clone()));
@@ -423,7 +656,7 @@ impl PrivateBook {
             }
         }
         if all.len() != e.files.as_ref().map_or(0, |i| i.len()) {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         Ok(())
     }
@@ -432,12 +665,20 @@ impl PrivateBook {
         let entries = read(db)?;
         let edits = daily::list(db, &entries, None)?;
         let mut latest = std::collections::HashMap::new();
+        const VOID: &str = "voidResult";
+        let mut versions = std::collections::HashMap::<_, Vec<String>>::new();
+        let display = |r: &Entry| format!("{} {} · {}", r.date, r.time, r.values.join(" / "));
         for ev in &edits {
             latest.insert(&ev.edit.row.id, &ev.edit);
+            if self.format == 15 {
+                versions.entry(&ev.edit.row.id).or_default().push(
+                    if ev.edit.action == VOID { String::new() } else { display(&ev.edit.row) }
+                );
+            }
         }
         for original in &entries {
             let row = match latest.get(&original.id) {
-                Some(edit) if edit.action == "voidResult" => continue,
+                Some(edit) if edit.action == VOID => continue,
                 Some(edit) => &edit.row,
                 None => original,
             };
@@ -447,11 +688,15 @@ impl PrivateBook {
                 date: row.date.clone(),
                 time: row.time.clone(),
                 values: row.values.clone(),
+                versions: if self.format == 15 {
+                    std::iter::once(display(original))
+                        .chain(versions.remove(&original.id).unwrap_or_default()).collect()
+                } else { vec![] },
             });
         }
         self.links = std::mem::take(&mut self.links)
             .into_iter()
-            .filter(|(_, target)| self.available(target))
+            .filter(|(owner, target)| self.available(owner, target))
             .collect();
         Ok(())
     }
@@ -466,7 +711,7 @@ impl Vault {
         change: Option<PrivateChange>,
     ) -> Result<PrivateBook> {
         self.lock_private(token)?;
-        let mut e = snapshot(self.db(token)?)?.ok_or(LOCKED)?;
+        let mut e = snapshot(self.db(token)?)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let key = e.unwrap_key(module, credential)?;
         let mut book = e.book(&key, module)?;
         let Some(change) = change else {
@@ -475,7 +720,7 @@ impl Vault {
         };
         let previous = e.checksum();
         if change.stamp != book.stamp {
-            return Err("revisionConflict");
+            return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
         }
         if change.target.is_empty()
             == matches!(
@@ -483,11 +728,11 @@ impl Vault {
                 Action::Link | Action::Unlink | Action::Detach
             )
         {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let upload = if change.action == Action::Attach {
             if !book.active(&change.id) {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
             Some(files::Asset::prepare(
                 module,
@@ -499,7 +744,7 @@ impl Vault {
             )?)
         } else {
             if !change.data.is_empty() || !change.name.is_empty() {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
             None
         };
@@ -539,10 +784,9 @@ impl Vault {
             .storage()?
             != 1
         {
-            return Err("revisionConflict");
+            return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
         }
-        tx.pragma_update(None, "user_version", e.version())
-            .storage()?;
+        member_records::set_base(&tx, e.version())?;
         tx.commit().storage()?;
         Ok(checked)
     }
@@ -558,25 +802,25 @@ impl Vault {
     ) -> Result<Zeroizing<Vec<u8>>> {
         self.lock_private(token)?;
         let db = self.db(token)?;
-        let e = snapshot(db)?.ok_or(LOCKED)?;
+        let e = snapshot(db)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let key = e.unwrap_key(module, credential)?;
         let book = e.book(&key, module)?;
         if book.stamp != stamp {
-            return Err("revisionConflict");
+            return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
         }
         if !book.active(owner) {
-            return Err(LOCKED);
+            return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);
         }
         let asset = book
             .records
             .iter()
             .find(|r| r.id == owner)
-            .ok_or(LOCKED)?
+            .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?
             .revisions
             .iter()
             .filter_map(|r| r.file.as_ref())
             .find(|f| f.id == file)
-            .ok_or(LOCKED)?;
+            .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         asset.load(db, module, &key, &e.salt, owner)
     }
 }

@@ -2,6 +2,7 @@
 //! Models are embedded in the binary and materialized into the app data directory
 //! on first use, so recognition never needs the network or a vault connection.
 use super::*;
+use crate::error_codes as ec;
 use rapidocr_core::{
     config::{ClsConfig, InferenceOptions},
     model::PPOCRV5_CH_MOBILE,
@@ -72,7 +73,7 @@ impl OcrService {
             0.9,
             vec!["0".into(), "180".into()],
         ));
-        self.engine = Some(RapidOcr::new(cfg).map_err(|_| "ocrFailed")?);
+        self.engine = Some(RapidOcr::new(cfg).map_err(|_| ec::REPORT_OCR_FAILED)?);
         Ok(())
     }
 
@@ -80,20 +81,20 @@ impl OcrService {
     /// The caller is responsible for session checks; this service never reads the vault.
     pub fn recognize(&mut self, bytes: &[u8]) -> Result<Vec<OcrLine>> {
         let image = image::load_from_memory(bytes)
-            .map_err(|_| "ocrInput")?
+            .map_err(|_| ec::REPORT_OCR_INPUT_INVALID)?
             .to_rgb8();
         let (w, h) = image.dimensions();
         if w < 16 || h < 16 || w > MAX_SIDE || h > MAX_SIDE || (w as u64) * (h as u64) > MAX_PIXELS
         {
-            return Err("ocrInput");
+            return Err(ec::REPORT_OCR_INPUT_INVALID);
         }
         self.load()?;
         let output = self
             .engine
             .as_mut()
-            .ok_or("ocrFailed")?
+            .ok_or(ec::REPORT_OCR_FAILED)?
             .run_image(&image)
-            .map_err(|_| "ocrFailed")?;
+            .map_err(|_| ec::REPORT_OCR_FAILED)?;
         let sx = 1000.0 / w as f32;
         let sy = 1000.0 / h as f32;
         let mut lines = Vec::new();

@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,7 +32,8 @@ pub enum SleepRequest {
 }
 
 fn endpoint(raw: &str, zone: &str) -> Result<Moment> {
-    let dt = chrono::DateTime::parse_from_rfc3339(raw).map_err(|_| "sleepCsvTime")?;
+    let dt =
+        chrono::DateTime::parse_from_rfc3339(raw).map_err(|_| ec::IMPORT_SLEEP_CSV_TIME_INVALID)?;
     let suffix = if raw.ends_with('Z') {
         "Z".to_owned()
     } else {
@@ -45,7 +47,7 @@ fn endpoint(raw: &str, zone: &str) -> Result<Moment> {
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || b"/_+-".contains(&c))
     {
-        return Err("sleepCsvTime");
+        return Err(ec::IMPORT_SLEEP_CSV_TIME_INVALID);
     }
     Ok(Moment {
         date: dt.format("%Y-%m-%d").to_string(),
@@ -72,7 +74,7 @@ impl Source {
                         || s.chars().any(char::is_control)
                 })
         {
-            return Err("sleepCsvInvalid");
+            return Err(ec::IMPORT_SLEEP_CSV_INVALID);
         }
         let row = Sleep {
             kind: self.kind.clone(),
@@ -94,10 +96,10 @@ fn selected(history: &[&SleepEvent], operation: &str) -> Result<Sleep> {
     let chosen = history
         .iter()
         .find(|e| e.edit.operation == operation)
-        .ok_or("revisionConflict")?;
+        .ok_or(ec::RECORD_STATE_CONFLICT)?;
     if chosen.source.is_some() {
         if removed(history, &chosen.edit.reason) {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_STATE_CONFLICT);
         }
     } else if history
         .iter()
@@ -106,15 +108,15 @@ fn selected(history: &[&SleepEvent], operation: &str) -> Result<Sleep> {
         .map(|e| e.edit.operation.as_str())
         != Some(operation)
     {
-        return Err("revisionConflict");
+        return Err(ec::RECORD_STATE_CONFLICT);
     }
-    chosen.edit.row.clone().ok_or("input")
+    chosen.edit.row.clone().ok_or(ec::INPUT_INVALID)
 }
 fn rollback(history: &[&SleepEvent], batch: &str) -> Result<Option<Sleep>> {
     let first = history
         .iter()
         .position(|e| e.source.is_some() && e.edit.reason == batch)
-        .ok_or("revisionConflict")?;
+        .ok_or(ec::RECORD_STATE_CONFLICT)?;
     if removed(history, batch)
         || history[first..]
             .iter()
@@ -126,7 +128,7 @@ fn rollback(history: &[&SleepEvent], batch: &str) -> Result<Option<Sleep>> {
                 _ => true,
             })
     {
-        return Err("sleepCsvConflict");
+        return Err(ec::IMPORT_SLEEP_CSV_UNDO_CONFLICT);
     }
     Ok(history[..first]
         .iter()
@@ -144,20 +146,20 @@ pub(super) fn check(
         ("sleepImport" | "sleepLink", Some(source)) => {
             let row = source.row()?;
             if edit.action == "sleepLink" {
-                let (a, b) = current.ok_or("revisionConflict")?.range()?;
+                let (a, b) = current.ok_or(ec::RECORD_STATE_CONFLICT)?.range()?;
                 let (x, y) = row.range()?;
                 if a >= y || x >= b {
-                    return Err("sleepCsvMismatch");
+                    return Err(ec::IMPORT_SLEEP_CSV_RANGE_MISMATCH);
                 }
             }
             Some(row)
         }
         ("sleepSelect", None) => Some(selected(history, &edit.reason)?),
         ("sleepUndo", None) => rollback(history, &edit.reason)?,
-        _ => return Err("input"),
+        _ => return Err(ec::INPUT_INVALID),
     };
     if !is_id(&edit.reason) || edit.row != expected {
-        return Err("input");
+        return Err(ec::INPUT_INVALID);
     }
     Ok(())
 }
@@ -173,7 +175,7 @@ pub(super) fn unique(events: &[SleepEvent]) -> Result<()> {
             if !removed.contains(&(&e.edit.id, &e.edit.reason))
                 && !keys.insert((&s.device, &s.algorithm, &s.id))
             {
-                return Err("sleepCsvDuplicate");
+                return Err(ec::IMPORT_SLEEP_CSV_DUPLICATE);
             }
         }
     }
@@ -193,7 +195,7 @@ impl Vault {
             .storage()?;
         let mut events = list(&tx, None)?;
         if events.len() != expected {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         let at = chrono::Utc::now().to_rfc3339();
         let add = |events: &mut Vec<SleepEvent>,
@@ -226,7 +228,7 @@ impl Vault {
         match request {
             SleepRequest::Import { mut choices } => {
                 if !(1..=100).contains(&choices.len()) {
-                    return Err("sleepCsvInvalid");
+                    return Err(ec::IMPORT_SLEEP_CSV_INVALID);
                 }
                 let batch = id()?;
                 choices.sort_by_key(|c| c.attach);
@@ -250,7 +252,7 @@ impl Vault {
                     .map(|e| e.edit.id.clone())
                     .collect();
                 if ids.is_empty() {
-                    return Err("revisionConflict");
+                    return Err(ec::RECORD_STATE_CONFLICT);
                 }
                 for target in ids {
                     add(&mut events, target, "sleepUndo", batch.clone(), None)?
@@ -338,12 +340,12 @@ mod tests {
             };
             assert_eq!(
                 v.change_sleep_sources(&token, 1, select()).unwrap_err(),
-                "revisionConflict"
+                ec::RECORD_REVISION_CONFLICT
             );
             assert_eq!(
                 v.change_sleep_sources(&token, 2, import(vec![choice(first.clone(), true)]))
                     .unwrap_err(),
-                "sleepCsvDuplicate"
+                ec::IMPORT_SLEEP_CSV_DUPLICATE
             );
             let duplicate = Choice {
                 target: id()?,
@@ -353,7 +355,7 @@ mod tests {
             assert_eq!(
                 v.change_sleep_sources(&token, 2, import(vec![duplicate]))
                     .unwrap_err(),
-                "sleepOverlap"
+                ec::SLEEP_OVERLAP
             );
             let selected = v.change_sleep_sources(&token, 2, select())?;
             assert!(!night(&mut v, &token)?);
@@ -403,7 +405,7 @@ mod tests {
                     }
                 )
                 .unwrap_err(),
-                "sleepCsvConflict"
+                ec::IMPORT_SLEEP_CSV_UNDO_CONFLICT
             );
             Ok(())
         })();

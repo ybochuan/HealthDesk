@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {errorMessageKey,isLockedError,presentError} from './errors.ts'
 import {computed,ref,nextTick,onBeforeUnmount,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -48,16 +49,19 @@ async function read(event:Event){
  saved.value=false
  reading.value=true
  try{
-  if(!/\.csv$/i.test(file.name)||file.size>1024*1024)throw Error()
+  if(!/\.csv$/i.test(file.name)||file.size>1024*1024)throw Error('import.sleepCsvInvalid')
   const bytes=await file.arrayBuffer()
   if(ticket!==generation)return
-  const rows=parseSleepCsv(new TextDecoder('utf-8',{fatal:true}).decode(bytes),file.name)
-  if(entries.value.length+invalid.value.length+rows.length>100)throw Error()
+  let text:string
+  try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+  catch{throw Error('import.sleepCsvInvalid')}
+  const rows=parseSleepCsv(text,file.name)
+  if(entries.value.length+invalid.value.length+rows.length>100)throw Error('import.sleepCsvInvalid')
   for(const item of rows){
    if('error' in item)invalid.value.push({file:file.name,...item})
    else entries.value.push({...item,key:crypto.randomUUID().replaceAll('-',''),decision:''})
   }
- }catch{if(ticket===generation)error.value='sleepCsvInvalid'}
+ }catch(err){if(ticket===generation)error.value=errorMessageKey(err instanceof Error?err.message:err)}
  finally{if(ticket===generation)reading.value=false}
 }
 const review=computed(()=>entries.value.map(item=>{
@@ -70,8 +74,8 @@ const review=computed(()=>entries.value.map(item=>{
   if(e.decision==='keep')links.push({key:e.key,label:describe(e.source)+' · '+e.source.file+' #'+e.source.index})
  }
  const action=item.decision
- const issue=!action||action==='skip'||duplicate?'':repeated?'sleepCsvDuplicate':
-  (action==='keep'?links.length>0:!links.some(l=>l.key===action))?'sleepCsvMismatch':''
+  const issue=!action||action==='skip'||duplicate?'':repeated?errorMessageKey('import.sleepCsvDuplicate'):
+   (action==='keep'?links.length>0:!links.some(l=>l.key===action))?errorMessageKey('import.sleepCsvRangeMismatch'):''
  return {item,duplicate,existing,related,links,issue}
 }))
 const pending=computed(()=>review.value.filter(r=>!r.duplicate&&!r.item.decision).length)
@@ -91,15 +95,16 @@ async function change(request:object){
   saved.value=true
  }catch(e){
   if(ticket!==generation)return
-  if(e==='locked')emit('lock')
+  if(isLockedError(e))emit('lock')
   else{
-   if(e==='revisionConflict'){
+   const presented=presentError(e)
+   if(presented.ui==='reload'){
     await props.refresh()
     if(ticket!==generation)return
     for(const item of entries.value)item.decision=''
     undo.value=''
    }
-   error.value=typeof e==='string'?e:'storage'
+   error.value=presented.messageKey
   }
  }finally{if(ticket===generation)saving.value=false}
 }
@@ -129,12 +134,12 @@ function confirm(){
    </div>
    <p v-if="saved" role="status">{{t('sleepCsvSaved')}}</p>
    <p v-if="error" role="alert">{{t(error)}}</p>
-   <p v-for="(bad,i) in invalid" :key="i" role="alert">{{bad.file}} #{{bad.index}} · {{t(bad.error)}}</p>
+   <p v-for="(bad,i) in invalid" :key="i" role="alert">{{bad.file}} #{{bad.index}} · {{t(errorMessageKey(bad.error))}}</p>
    <article v-for="{item,duplicate,existing,related,links,issue} in review" :key="item.key" class="stack" data-test="sleep-candidate">
     <strong>{{describe(item.source)}}</strong>
     <small>{{item.source.file}} #{{item.source.index}}</small>
     <p>{{range(item.row)}}</p>
-    <b v-if="duplicate" data-test="sleep-duplicate">{{t('sleepCsvDuplicate')}}</b>
+    <b v-if="duplicate" data-test="sleep-duplicate">{{t(errorMessageKey('import.sleepCsvDuplicate'))}}</b>
     <template v-else>
      <div v-if="existing.length||related.length" class="matches">
       <b>{{t('sleepCsvCompare')}}</b>
@@ -171,7 +176,7 @@ function confirm(){
       <p>{{range(e.edit.row!)}}</p>
      </details>
      <template v-if="undo===batch">
-      <div v-if="conflicts.length" role="alert">{{t('sleepCsvConflict')}}
+      <div v-if="conflicts.length" role="alert">{{t(errorMessageKey('import.sleepCsvUndoConflict'))}}
        <p v-for="e in conflicts" :key="e.edit.operation">{{describe(items.find(source=>source.edit.id===e.edit.id)?.source)}} · {{t(e.edit.action)}} · {{new Date(e.at).toLocaleString(locale)}}</p>
       </div>
       <template v-else>

@@ -4,6 +4,7 @@ import {useI18n} from 'vue-i18n'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
 import {units,contexts,validNumber,offsetFor,type Entry,type DailyChange} from './model'
+import {errorMessageKey} from './errors.ts'
 const props=defineProps<{entry:Entry,original:Entry,history:DailyChange[],busy:boolean}>()
 const emit=defineEmits<{save:[edit:DailyChange['edit']]}>()
 const {t,locale}=useI18n()
@@ -21,11 +22,11 @@ function describe(e:Entry){
 function save(){
  if(!action.value||props.busy||!reason.value.trim())return
  const row=draft.value
- if(!row.values.every(validNumber)||!row.date||!row.time){error.value='input';return}
+ if(!row.values.every(validNumber)||!row.date||!row.time){error.value=errorMessageKey('input.invalid');return}
  if(action.value==='correct'&&describe(row)===describe(props.entry)){error.value='noChange';return}
  if(row.date!==props.entry.date||row.time!==props.entry.time){
   try{row.offset=offsetFor(row.date,row.time);row.zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
-  catch{error.value='input';return}
+  catch(err){error.value=errorMessageKey(err instanceof Error?err.message:err);return}
  }
  emit('save',{operation:crypto.randomUUID().replaceAll('-',''),expected:props.history.length+1,action:action.value,reason:reason.value.trim(),row})
 }

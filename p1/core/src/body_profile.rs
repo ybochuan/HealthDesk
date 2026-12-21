@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 
 // Optional per-vault extension, independent of private-space schema versions.
 const CREATE: &str = "CREATE TABLE IF NOT EXISTS body_profiles(
@@ -25,7 +26,7 @@ impl BodyProfile {
                         && (!decimal(v) || !v.parse::<f64>().is_ok_and(|n| n > 0. && n <= 500.))
                 })
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         Ok(())
     }
@@ -50,13 +51,13 @@ pub(super) fn history(
         let rev: i64 = row.get(0).storage()?;
         let stamp: String = row.get(1).storage()?;
         let raw: String = row.get(2).storage()?;
-        let data: BodyProfile = serde_json::from_str(&raw).map_err(|_| "invalid")?;
+        let data: BodyProfile = serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?;
         if data.revision != rev
             || rev != rows.len() as i64 + 1
             || data.validate().is_err()
             || chrono::DateTime::parse_from_rfc3339(&stamp).is_err()
         {
-            return Err("invalid");
+            return Err(ec::INPUT_INVALID);
         }
         if let Some(to) = target {
             to.execute(
@@ -86,7 +87,7 @@ impl Vault {
         };
         value.validate()?;
         if current.revision != value.revision {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         if value == current {
             return Ok(current);
@@ -97,7 +98,7 @@ impl Vault {
             "INSERT INTO body_profiles VALUES(?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),?)",
             params![
                 value.revision,
-                serde_json::to_string(&value).map_err(|_| "invalid")?
+                serde_json::to_string(&value).map_err(|_| ec::INPUT_INVALID)?
             ],
         )
         .storage()?;

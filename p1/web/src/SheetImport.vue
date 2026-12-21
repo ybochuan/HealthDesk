@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,presentError} from './errors.ts'
 import {computed,onBeforeUnmount,reactive,ref,shallowRef,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -97,7 +98,7 @@ async function save(){
  try{
   await invoke('import_daily',{token:props.token,rows})
   if(live)emit('done',rows)
- }catch(e){if(live){if(e==='locked')emit('lock');else error.value='storage'}}
+ }catch(e){if(live){if(isLockedError(e))emit('lock');else error.value=presentError(e).messageKey}}
  finally{busy.value=false;emit('saving',false)}
 }
 </script>

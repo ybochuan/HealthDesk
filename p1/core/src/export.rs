@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use sha2::{Digest, Sha256};
 use std::io::Write;
 
@@ -56,7 +57,7 @@ impl ExportData {
                 .sum::<usize>()
                 > 16 * 1024 * 1024
         {
-            return Err("exportLimit");
+            return Err(ec::EXPORT_TOO_LARGE);
         }
         Ok(())
     }
@@ -105,11 +106,11 @@ impl Vault {
         data: &ExportData,
     ) -> Result<String> {
         if self.export_snapshot(token)?.stamp != stamp {
-            return Err("exportChanged");
+            return Err(ec::EXPORT_CONFIRMATION_EXPIRED);
         }
         data.verify()?;
         let nonce = id()?;
-        self.active.as_mut().ok_or("locked")?.permit = Some(Permit {
+        self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.permit = Some(Permit {
             nonce: nonce.clone(),
             stamp: stamp.into(),
             digest: hash(data)?,
@@ -122,7 +123,7 @@ impl Vault {
         let folder = self
             .root
             .join("exports")
-            .join(&self.active.as_ref().ok_or("locked")?.profile);
+            .join(&self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?.profile);
         fs::create_dir_all(&folder).storage()?;
         Ok(folder)
     }
@@ -131,16 +132,16 @@ impl Vault {
         let permit = self
             .active
             .as_mut()
-            .ok_or("locked")?
+            .ok_or(crate::error_codes::SESSION_LOCKED)?
             .permit
             .take()
-            .ok_or("exportChanged")?;
+            .ok_or(ec::EXPORT_CONFIRMATION_EXPIRED)?;
         if permit.nonce != nonce
             || permit.created.elapsed() > Duration::from_secs(120)
             || permit.digest != hash(data)?
             || permit.stamp != self.export_snapshot(token)?.stamp
         {
-            return Err("exportChanged");
+            return Err(ec::EXPORT_CONFIRMATION_EXPIRED);
         }
         if data.format == "print" {
             return Ok(String::new());
@@ -160,7 +161,7 @@ impl Vault {
         {
             drop(file);
             let _ = fs::remove_file(path);
-            return Err("storage");
+            return Err(ec::STORAGE_FAILED);
         }
         Ok(name)
     }

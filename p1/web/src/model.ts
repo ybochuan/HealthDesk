@@ -34,6 +34,6 @@ export function daily(entries:Entry[],kind:Kind,context:string,end:string,days:n
 export function latest(rows:Point[]){return rows.filter(p=>p.records.length).at(-1)?.records[0]}
 export const offsetFor=(date:string,time:string)=>{
  const d=new Date(date+'T'+time+':00')
- if(isNaN(+d)||localDate(d)!==date||d.toTimeString().slice(0,5)!==time)throw Error('input')
+ if(isNaN(+d)||localDate(d)!==date||d.toTimeString().slice(0,5)!==time)throw Error('input.invalid')
  return -d.getTimezoneOffset()
 }

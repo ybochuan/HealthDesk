@@ -1,25 +1,25 @@
 //! Private data remains opaque to ordinary sessions, exports and locked backups.
 pub(crate) mod access;
-mod files;
+pub(crate) mod files;
 mod history;
+mod safety;
 use super::*;
 use argon2::{Algorithm, Argon2, Params, Version};
 pub(super) use files::copy_files;
-pub use history::{PrivateBook, PrivateChange};
+pub use history::{PrivateBook, PrivateChange, PrivateScope};
 pub use access::PrivateModuleStatus;
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroizing;
 
 type Key = Zeroizing<[u8; 32]>;
-const LOCKED: &str = "privateLocked";
 const LIMIT: usize = 1024;
 const OVERHEAD: usize = 12 + 16;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PrivateModule {
     SafetyCard,
-    MedicineCabinet,
+    LinkTest,
 }
 
 pub enum PrivateCredential<'a> {
@@ -104,7 +104,7 @@ impl Envelope {
 
 const V15_TABLES: &str = "
 CREATE TABLE IF NOT EXISTS private_spaces(
-    module TEXT PRIMARY KEY NOT NULL CHECK(module IN ('card','cabinet')),
+    module TEXT PRIMARY KEY NOT NULL CHECK(module IN ('card','linktest')),
     salt BLOB NOT NULL, password BLOB NOT NULL, recovery BLOB NOT NULL,
     record BLOB NOT NULL, checksum BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS private_objects(
@@ -148,9 +148,7 @@ pub(super) fn create_v15(tx: &rusqlite::Transaction<'_>) -> Result<()> {
 }
 
 pub(super) fn ensure_v15(tx: &rusqlite::Transaction<'_>) -> Result<()> {
-    let version: i64 = tx
-        .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .storage()?;
+    let version = member_records::base_version(tx)?;
     if version == 15 {
         create_v15(tx)?;
         return Ok(());
@@ -162,11 +160,11 @@ pub(super) fn ensure_v15(tx: &rusqlite::Transaction<'_>) -> Result<()> {
             .exists([table])
             .storage()?
         {
-            return Err("privateLegacy");
+            return Err(crate::error_codes::PRIVATE_LEGACY_UNSUPPORTED);
         }
     }
     create_v15(tx)?;
-    tx.pragma_update(None, "user_version", 15).storage()?;
+    member_records::set_base(tx, 15)?;
     Ok(())
 }
 
@@ -187,7 +185,7 @@ pub(super) fn insert_v15_space(
         ],
     )
     .storage()?;
-    for (id, digest) in e.refs.as_ref().ok_or("invalid")? {
+    for (id, digest) in e.refs.as_ref().ok_or(crate::error_codes::INPUT_INVALID)? {
         tx.execute(
             "INSERT INTO private_refs VALUES(?,?,?)",
             params![module.code(), id, digest.as_slice()],
@@ -202,9 +200,7 @@ fn module_row(value: &str) -> Result<PrivateModule> {
 }
 
 pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
-    let version: i64 = db
-        .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .storage()?;
+    let version = member_records::base_version(db)?;
     if version != 15 {
         return Ok(None);
     }
@@ -215,7 +211,7 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
             .exists([table])
             .storage()?
         {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
     }
     let mut spaces = BTreeMap::new();
@@ -230,27 +226,27 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
                 .get_ref(index)
                 .storage()?
                 .as_blob()
-                .map_err(|_| "invalid")?
+                .map_err(|_| crate::error_codes::INPUT_INVALID)?
                 .to_vec())
         };
-        let salt: [u8; 16] = blob(1)?.try_into().map_err(|_| "invalid")?;
+        let salt: [u8; 16] = blob(1)?.try_into().map_err(|_| crate::error_codes::INPUT_INVALID)?;
         let password = blob(2)?;
         let recovery = blob(3)?;
         let record = blob(4)?;
         let checksum = blob(5)?;
-        let payload = record.len().checked_sub(OVERHEAD).ok_or("invalid")?;
+        let payload = record.len().checked_sub(OVERHEAD).ok_or(crate::error_codes::INPUT_INVALID)?;
         if password.len() != 32 + OVERHEAD
             || recovery.len() != 32 + OVERHEAD
             || checksum.len() != 32
             || !(history::BLOCK..=history::CAP).contains(&payload)
             || !payload.is_multiple_of(history::BLOCK)
         {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let files = files::index_v15(db, module)?;
         let refs = files::refs_v15(db, module)?;
         if files != refs {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let e = Envelope {
             salt,
@@ -264,11 +260,11 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
         };
         let expected = e.checksum_v15();
         if checksum != expected || spaces.insert(module, e).is_some() {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
     }
     if spaces.is_empty() {
-        return Err("invalid");
+        return Err(crate::error_codes::INPUT_INVALID);
     }
     for table in [
         "private_objects",
@@ -282,7 +278,7 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
         let mut rows = q.query([]).storage()?;
         while let Some(row) = rows.next().storage()? {
             if !spaces.contains_key(&module_row(&row.get::<_, String>(0).storage()?)?) {
-                return Err("invalid");
+                return Err(crate::error_codes::INPUT_INVALID);
             }
         }
     }
@@ -294,7 +290,7 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
     while let Some(row) = rows.next().storage()? {
         let module = module_row(&row.get::<_, String>(0).storage()?)?;
         if row.get::<_, i64>(1).storage()? != 0 || !disabled.insert(module) {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
     }
     let mut operations = Vec::new();
@@ -306,19 +302,19 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
         let module = module_row(&row.get::<_, String>(0).storage()?)?;
         let operation: String = row.get(1).storage()?;
         if operation.is_empty() || operation.len() > 128 {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let request = row
             .get_ref(2)
             .storage()?
             .as_blob()
-            .map_err(|_| "invalid")?
+            .map_err(|_| crate::error_codes::INPUT_INVALID)?
             .to_vec();
         let result = row
             .get_ref(3)
             .storage()?
             .as_blob()
-            .map_err(|_| "invalid")?
+            .map_err(|_| crate::error_codes::INPUT_INVALID)?
             .to_vec();
         operations.push(OperationRow {
             module,
@@ -335,9 +331,7 @@ pub(super) fn snapshot_multi(db: &Connection) -> Result<Option<MultiStore>> {
 }
 
 pub(super) fn snapshot_any(db: &Connection) -> Result<Option<Store>> {
-    let version: i64 = db
-        .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .storage()?;
+    let version = member_records::base_version(db)?;
     if version == 15 {
         Ok(snapshot_multi(db)?.map(Store::Multi))
     } else {
@@ -356,8 +350,7 @@ pub(super) fn install(tx: &rusqlite::Transaction<'_>, e: &Envelope) -> Result<()
     if e.files.is_some() {
         tx.execute_batch(files::SQL).storage()?;
     }
-    tx.pragma_update(None, "user_version", e.version())
-        .storage()?;
+    member_records::set_base(tx, e.version())?;
     tx.execute(
         "INSERT INTO private_space VALUES(1,?,?,?,?,?)",
         params![e.salt, e.password, e.recovery, e.record, e.checksum()],
@@ -388,7 +381,7 @@ pub(super) fn install_store(tx: &rusqlite::Transaction<'_>, store: &Store) -> Re
                 )
                 .storage()?;
             }
-            tx.pragma_update(None, "user_version", 15).storage()?;
+            member_records::set_base(tx, 15)?;
             Ok(())
         }
     }
@@ -403,7 +396,7 @@ pub(super) fn copy_store_files(
         Store::Legacy(e) => copy_files(src, tx, e),
         Store::Multi(m) => {
             for (module, e) in &m.spaces {
-                files::copy_objects_v15(src, tx, *module, e.files.as_ref().ok_or("invalid")?)?;
+                files::copy_objects_v15(src, tx, *module, e.files.as_ref().ok_or(crate::error_codes::INPUT_INVALID)?)?;
             }
             Ok(())
         }
@@ -411,9 +404,7 @@ pub(super) fn copy_store_files(
 }
 
 pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
-    let version: i64 = db
-        .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .storage()?;
+    let version = member_records::base_version(db)?;
     if version < 14
         && db
             .prepare("SELECT 1 FROM sqlite_schema WHERE name='private_files' COLLATE NOCASE")
@@ -421,10 +412,10 @@ pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
             .exists([])
             .storage()?
     {
-        return Err("invalid");
+        return Err(crate::error_codes::INPUT_INVALID);
     }
     if version == 15 {
-        return Err("invalid");
+        return Err(crate::error_codes::INPUT_INVALID);
     }
     if version < 12 {
         if db
@@ -433,7 +424,7 @@ pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
             .exists([])
             .storage()?
         {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         return Ok(None);
     }
@@ -441,18 +432,18 @@ pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
         .prepare("SELECT id, salt, password, recovery, record, checksum FROM private_space LIMIT 2")
         .storage()?;
     let mut rows = stmt.query([]).storage()?;
-    let row = rows.next().storage()?.ok_or("invalid")?;
+    let row = rows.next().storage()?.ok_or(crate::error_codes::INPUT_INVALID)?;
     if row.get::<_, i64>(0).storage()? != 1 {
-        return Err("invalid");
+        return Err(crate::error_codes::INPUT_INVALID);
     }
     let bytes = |index: usize, len: usize| -> Result<Vec<u8>> {
         let value = row
             .get_ref(index)
             .storage()?
             .as_blob()
-            .map_err(|_| "invalid")?;
+            .map_err(|_| crate::error_codes::INPUT_INVALID)?;
         if value.len() != len {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         Ok(value.to_vec())
     };
@@ -460,9 +451,9 @@ pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
         .get_ref(4)
         .storage()?
         .as_blob()
-        .map_err(|_| "invalid")?
+        .map_err(|_| crate::error_codes::INPUT_INVALID)?
         .len();
-    let payload = size.checked_sub(OVERHEAD).ok_or("invalid")?;
+    let payload = size.checked_sub(OVERHEAD).ok_or(crate::error_codes::INPUT_INVALID)?;
     match version {
         12 if payload == LIMIT => (),
         13 | 14
@@ -471,10 +462,10 @@ pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
         {
             ()
         }
-        _ => return Err("invalid"),
+        _ => return Err(crate::error_codes::INPUT_INVALID),
     }
     let e = Envelope {
-        salt: bytes(1, 16)?.try_into().map_err(|_| "invalid")?,
+        salt: bytes(1, 16)?.try_into().map_err(|_| crate::error_codes::INPUT_INVALID)?,
         password: bytes(2, 32 + OVERHEAD)?,
         recovery: bytes(3, 32 + OVERHEAD)?,
         record: bytes(4, size)?,
@@ -488,7 +479,7 @@ pub(super) fn snapshot(db: &Connection) -> Result<Option<Envelope>> {
         module: None,
     };
     if bytes(5, 32)? != e.checksum() || rows.next().storage()?.is_some() {
-        return Err("invalid");
+        return Err(crate::error_codes::INPUT_INVALID);
     }
     Ok(Some(e))
 }
@@ -502,7 +493,7 @@ fn random<const N: usize>() -> Result<Zeroizing<[u8; N]>> {
 // v12 fixes the KDF parameters. Never take resource limits from an imported file.
 fn derive(pass: &str, salt: &[u8; 16]) -> Result<Key> {
     if !valid_pass(pass) {
-        return Err(LOCKED);
+        return Err(crate::error_codes::PRIVATE_CREDENTIAL_INVALID);
     }
     let params = Params::new(19456, 2, 1, Some(32)).storage()?;
     let mut key = Key::default();
@@ -532,7 +523,7 @@ fn seal(key: &[u8; 32], aad: &[u8], data: &[u8]) -> Result<Vec<u8>> {
 }
 
 fn unseal(key: &[u8; 32], aad: &[u8], data: &[u8]) -> Result<Zeroizing<Vec<u8>>> {
-    let (nonce, body) = data.split_at_checked(12).ok_or(LOCKED)?;
+    let (nonce, body) = data.split_at_checked(12).ok_or(crate::error_codes::PRIVATE_CREDENTIAL_INVALID)?;
     let mut out = Zeroizing::new(body.to_vec());
     let len = cipher(key)?
         .open_in_place(
@@ -540,7 +531,7 @@ fn unseal(key: &[u8; 32], aad: &[u8], data: &[u8]) -> Result<Zeroizing<Vec<u8>>>
             Aad::from(aad),
             &mut out,
         )
-        .map_err(|_| LOCKED)?
+        .map_err(|_| crate::error_codes::PRIVATE_CREDENTIAL_INVALID)?
         .len();
     out.truncate(len);
     Ok(out)
@@ -550,15 +541,15 @@ impl PrivateModule {
     pub(crate) fn code(self) -> &'static str {
         match self {
             Self::SafetyCard => "card",
-            Self::MedicineCabinet => "cabinet",
+            Self::LinkTest => "linktest",
         }
     }
 
     pub(crate) fn parse(value: &str) -> Result<Self> {
         match value {
             "card" => Ok(Self::SafetyCard),
-            "cabinet" => Ok(Self::MedicineCabinet),
-            _ => Err("invalid"),
+            "linktest" => Ok(Self::LinkTest),
+            _ => Err(crate::error_codes::INPUT_INVALID),
         }
     }
 
@@ -595,10 +586,10 @@ impl Vault {
     ) -> Result<Key> {
         self.lock_private(token)?;
         if self.has_private(token)? {
-            return Err("privateExists");
+            return Err(crate::error_codes::PRIVATE_EXISTS);
         }
         if text.trim().is_empty() || text.len() > LIMIT || text.contains('\0') {
-            return Err("invalid");
+            return Err(crate::error_codes::INPUT_INVALID);
         }
         let salt = *random::<16>()?;
         let data_key = random::<32>()?;
@@ -621,7 +612,7 @@ impl Vault {
             module: Some(module),
             record: history::initial(&data_key, module, &salt, text, 13)?,
         };
-        self.active.as_mut().ok_or("locked")?.pending_private = Some(Pending {
+        self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.pending_private = Some(Pending {
             module,
             envelope,
             issued: Instant::now(),
@@ -634,12 +625,12 @@ impl Vault {
         let pending = self
             .active
             .as_mut()
-            .ok_or("locked")?
+            .ok_or(crate::error_codes::SESSION_LOCKED)?
             .pending_private
             .take()
-            .ok_or(LOCKED)?;
+            .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         if pending.issued.elapsed() >= Duration::from_secs(300) {
-            return Err(LOCKED);
+            return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);
         }
         let envelope = pending.envelope;
         unseal(
@@ -652,7 +643,7 @@ impl Vault {
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
             .storage()?;
         if snapshot_any(&tx)?.is_some() {
-            return Err("privateExists");
+            return Err(crate::error_codes::PRIVATE_EXISTS);
         }
         install(&tx, &envelope)?;
         tx.commit().storage()?;
@@ -661,7 +652,7 @@ impl Vault {
 
     pub fn lock_private(&mut self, token: &str) -> Result<()> {
         self.touch(token)?;
-        let active = self.active.as_mut().ok_or("locked")?;
+        let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         active.private = None;
         active.pending_private = None;
         active.permit = None;
@@ -676,12 +667,12 @@ impl Vault {
         credential: PrivateCredential<'_>,
     ) -> Result<String> {
         self.lock_private(token)?;
-        let e = snapshot(self.db(token)?)?.ok_or(LOCKED)?;
+        let e = snapshot(self.db(token)?)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let key = e.unwrap_key(module, credential)?;
         e.book(&key, module)?;
         let nonce = id()?;
         self.touch(token)?;
-        self.active.as_mut().ok_or("locked")?.private = Some(Grant {
+        self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.private = Some(Grant {
             nonce: nonce.clone(),
             module,
             issued: Instant::now(),
@@ -697,13 +688,13 @@ impl Vault {
         nonce: &str,
     ) -> Result<Zeroizing<String>> {
         self.touch(token)?;
-        let active = self.active.as_ref().ok_or("locked")?;
+        let active = self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let grant = active
             .private
             .as_ref()
             .filter(|g| g.module == module && g.nonce == nonce)
-            .ok_or(LOCKED)?;
-        let e = snapshot(&active.db)?.ok_or(LOCKED)?;
+            .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
+        let e = snapshot(&active.db)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         e.book(&grant.key, module)?.first_text()
     }
 }

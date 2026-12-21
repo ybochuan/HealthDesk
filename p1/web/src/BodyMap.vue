@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import {computed,ref,onMounted,onBeforeUnmount,watchEffect} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
@@ -25,8 +26,8 @@ async function sync(change:BodyProfile|null=null){
   profile.value=data;loaded.value=true;editor.value?.close()
  }catch(e){
   if(!live)return
-  if(e==='locked')emit('lock')
-  else {error.value=typeof e==='string'?e:'storage';if(e==='revisionConflict')loaded.value=false}
+  if(isLockedError(e))emit('lock')
+  else {error.value=errorMessageKey(e);if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict'))loaded.value=false}
  }finally{busy.value=false}
 }
 async function edit(){

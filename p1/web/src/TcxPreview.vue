@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {errorMessageKey,isLockedError,presentError} from './errors.ts'
 import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileUp} from 'lucide-vue-next'
@@ -57,8 +58,8 @@ async function read(event:Event){
   const source=(files.size+1)+' · '+file.name
   files.set(key,source)
   entries.value.push(...incoming.map(item=>({...item,file:source,name:file.name,hash:key,key:crypto.randomUUID().replaceAll('-',''),decision:''})))
- }catch{
-  if(request===generation)notice.value=t('tcxInvalid')
+ }catch(err){
+  if(request===generation)notice.value=t(errorMessageKey(err instanceof Error?err.message:err))
  }finally{if(request===generation)busy.value=false}
 }
 const matches=computed(()=>entries.value.map(({row})=>{
@@ -129,14 +130,15 @@ async function change(request:object){
   notice.value=t('tcxSaved')
  }catch(error){
   if(ticket!==generation)return
-  if(error==='locked')emit('lock')
+  if(isLockedError(error))emit('lock')
   else{
-   if(error==='revisionConflict'){
+   const presented=presentError(error)
+   if(presented.ui==='reload'){
     await props.refresh()
     if(ticket!==generation)return
     for(const item of entries.value)item.decision=''
    }
-   notice.value=t(typeof error==='string'?error:'storage')
+   notice.value=t(presented.messageKey)
   }
  }finally{if(ticket===generation)saving.value=false}
 }
@@ -164,7 +166,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
    <p v-if="notice" :role="success?'status':'alert'">{{notice}}</p>
    <article v-for="(item,i) in entries" :key="i" class="stack" data-test="tcx-row">
     <strong>{{item.file}} #{{item.index}}</strong>
-    <p v-if="!item.row" role="alert">{{t(item.error!)}}</p>
+    <p v-if="!item.row" role="alert">{{t(errorMessageKey(item.error!))}}</p>
     <template v-else>
      <div>{{item.row.sport}} · {{item.row.device||'—'}} · ID {{item.row.id||'—'}}</div>
      <div>{{item.row.laps[0].start}} → {{item.row.finish}}</div>
@@ -179,7 +181,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
      </div>
      <small v-else>{{t('tcxNew')}}</small>
      <small>{{t('tcxRounded')}} · {{reviewed[i].span?.from}} → {{reviewed[i].span?.to}} · {{reviewed[i].span?.minutes}} {{t('sleepMinutes')}} · {{item.row.metres===null?'—':item.row.roundedMetres}} m</small>
-     <strong v-if="reviewed[i].duplicate" data-test="tcx-duplicate">{{t('tcxDuplicate')}}</strong>
+     <strong v-if="reviewed[i].duplicate" data-test="tcx-duplicate">{{t(errorMessageKey('import.tcxDuplicate'))}}</strong>
      <label v-else class="row wrap">{{t('tcxReview')}}
       <select :disabled="saving" v-model="item.decision" data-test="tcx-decision">
        <option value="">{{t('tcxPending')}}</option>
@@ -189,7 +191,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
       </select>
      </label>
      <small v-if="batchConflicts.has(item.key)" data-test="tcx-batch-duplicate-row">{{t('tcxBatchDuplicateRow')}}</small>
-     <small v-if="reviewed[i].blocked&&!reviewed[i].duplicate" role="alert">{{t('tcxMismatch')}}</small>
+     <small v-if="reviewed[i].blocked&&!reviewed[i].duplicate" role="alert">{{t(errorMessageKey('import.tcxRangeMismatch'))}}</small>
     </template>
    </article>
    <p v-if="batchConflicts.size" role="alert" data-test="tcx-batch-duplicate">{{t('tcxBatchDuplicate')}}</p>
@@ -213,7 +215,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
       <p v-for="lap in source.tcx?.laps" :key="lap.start">{{lap.start}} · {{lap.seconds}} s · {{lap.metres||'—'}} m · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
      </details>
      <template v-if="undo===batch">
-      <div v-if="conflicts.length" role="alert">{{t('tcxConflict')}}
+      <div v-if="conflicts.length" role="alert">{{t(errorMessageKey('import.tcxUndoConflict'))}}
        <p v-for="e in conflicts" :key="e.edit.operation">{{items.find(r=>r.edit.id===e.edit.id)?.tcx?.file}} #{{items.find(r=>r.edit.id===e.edit.id)?.tcx?.index}} · {{t(e.edit.action)}} · {{new Date(e.at).toLocaleString(locale)}}</p>
       </div>
       <template v-else>

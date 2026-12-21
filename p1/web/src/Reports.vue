@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import EncounterLinks from './EncounterLinks.vue'
 import {computed,ref,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -67,7 +68,7 @@ function startChange(next?:Action){
 async function commitChange(){
  const d=draft.value,c=current.value
  if(!c||!action.value||!d||busy.value||!ready.value||!reason.value.trim()||page.value!==d.page)return
- if(action.value==='correct'&&(!differences.value.length||!d.date||!d.metric.trim()||!d.unit.trim()||!validNumber(d.value))){error.value='pdfInput';return}
+ if(action.value==='correct'&&(!differences.value.length||!d.date||!d.metric.trim()||!d.unit.trim()||!validNumber(d.value))){error.value=errorMessageKey('report.pdfInputInvalid');return}
  const change={operation:crypto.randomUUID().replaceAll('-',''),index:c.index,expected:c.version,action:action.value,reason:reason.value.trim(),row:action.value==='correct'?d:null}
  busy.value=true;error.value=''
  try{
@@ -75,7 +76,7 @@ async function commitChange(){
   if(!alive)return
   emit('update',result);action.value=undefined;reason.value='';notice.value=true
  }catch(e){
-  if(e==='revisionConflict')await reload(e)
+   if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict')||isErrorCode(e,'operation.conflict'))await reload(e)
   else failure(e)
  }finally{busy.value=false}
 }
@@ -89,11 +90,11 @@ function reset(){
 onBeforeUnmount(()=>{alive=false;reset()})
 function failure(e:unknown){
  if(!alive)return
- if(e==='locked')emit('lock')
- else error.value=typeof e==='string'?e:'pdfInvalid'
+ if(isLockedError(e))emit('lock')
+  else error.value=errorMessageKey(e)
 }
 // A stale decision or revision reloads the member and returns the form to the latest version.
-async function reload(code:string){
+async function reload(code:unknown){
  const ok=await props.refresh()
  if(!alive)return
  await nextTick()
@@ -101,7 +102,7 @@ async function reload(code:string){
   action.value=undefined;reason.value='';notice.value=false;edits.clear()
   if(current.value)draft.value={...current.value.row,rect:[...current.value.row.rect]}
  }
- error.value=code
+  error.value=errorMessageKey(code)
 }
 function choose(e:Event){
  file.value=(e.target as HTMLInputElement).files?.[0];owner.value=false;error.value=''
@@ -141,7 +142,7 @@ async function store(){
     if(rows.length)items.push(...rows)
     else ocrIssues[ocrPages[i]]='noCandidates'
    }catch(e){
-    if(e==='locked')throw e
+    if(isLockedError(e))throw e
     ocrIssues[ocrPages[i]]='failed'
    }
   }
@@ -310,7 +311,7 @@ function advanceReview(result:Report,finished:number,skip:boolean){
 async function decide(skip:boolean){
  const r=report.value,d=draft.value
  if(!r||!d||busy.value||decided.value||!ready.value||page.value!==d.page)return
- if(!skip&&(!d.date||!d.metric.trim()||!d.unit.trim()||!validNumber(d.value))){error.value='pdfInput';return}
+ if(!skip&&(!d.date||!d.metric.trim()||!d.unit.trim()||!validNumber(d.value))){error.value=errorMessageKey('report.pdfInputInvalid');return}
  busy.value=true;error.value=''
  try{
   const finished=index.value
@@ -321,7 +322,7 @@ async function decide(skip:boolean){
    advanceReview(result,finished,skip)
   }
  }catch(e){
-  if(e==='conflict'||e==='revisionConflict')await reload('revisionConflict')
+   if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict')||isErrorCode(e,'operation.conflict')||isErrorCode(e,'profile.exists')||isErrorCode(e,'file.alreadyExists')||isErrorCode(e,'restore.conflict'))await reload(e)
   else failure(e)
  }finally{busy.value=false}
 }

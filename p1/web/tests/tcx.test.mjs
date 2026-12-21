@@ -26,13 +26,14 @@ test('TCX preserves raw values and splits at the source midnight, excluding the 
 })
 test('TCX rejects ambiguous times, invalid values and inconsistent lap sequences',()=>{
  for(const start of ['','2026-02-30T00:00:00Z','2026-12-20T23:50:00','2026-12-20T23:50:00+14:30']){
-  assert.throws(()=>candidate(start),/tcxTime/)
+  assert.throws(()=>candidate(start),/import\.tcxTimeInvalid/)
  }
- for(const field of [{seconds:'0'},{seconds:'Infinity'},{steps:'1.2'},{metres:'-1'},{seconds:'1e100'}]){
-  assert.throws(()=>summarize([{...lap,...field}]))
+ assert.throws(()=>summarize([{...lap,seconds:'0'}]),/import\.tcxTimeInvalid/)
+ for(const field of [{seconds:'Infinity'},{steps:'1.2'},{metres:'-1'},{seconds:'1e100'}]){
+  assert.throws(()=>summarize([{...lap,...field}]),/import\.tcxInvalid/)
  }
- assert.throws(()=>summarize([lap,lap]),/tcxTime/)
- assert.throws(()=>summarize([lap,{...lap,start:'2026-12-21T00:00:00Z'}]),/tcxTime/)
+ assert.throws(()=>summarize([lap,lap]),/import\.tcxTimeInvalid/)
+ assert.throws(()=>summarize([lap,{...lap,start:'2026-12-21T00:00:00Z'}]),/import\.tcxTimeInvalid/)
 })
 test('TCX separates repeat, revised, overlapping device and independent equal distance',()=>{
  const row=candidate()

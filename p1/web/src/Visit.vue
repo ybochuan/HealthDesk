@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey} from './errors.ts'
 import {computed,ref,shallowRef,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -69,8 +70,8 @@ watch(data,()=>{permit.value='';saved.value='';void nextTick(measure)},{flush:'p
 onBeforeUnmount(()=>{live=false;resize.disconnect()})
 function fail(e:unknown){
  if(!live)return
- if(e==='locked')emit('lock')
- else error.value=typeof e==='string'?e:'storage'
+ if(isLockedError(e))emit('lock')
+  else error.value=errorMessageKey(e)
 }
 async function load(){
  if(busy.value)return

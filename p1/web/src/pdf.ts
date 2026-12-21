@@ -61,14 +61,14 @@ export async function rotateScan(original:HTMLCanvasElement,angle:number){
  const canvas=document.createElement('canvas')
  canvas.width=original.width;canvas.height=original.height
  const ctx=canvas.getContext('2d')
- if(!ctx)throw Error('ocrInput')
+ if(!ctx)throw Error('report.ocrInputInvalid')
  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
  ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(-angle)
  ctx.drawImage(original,-canvas.width/2,-canvas.height/2)
  return pngData(canvas)
 }
 async function pngData(canvas:HTMLCanvasElement){
- const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('ocrInput')),'image/png'))
+ const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('report.ocrInputInvalid')),'image/png'))
  return encoded(await blob.arrayBuffer())
 }
 export function encoded(data:ArrayBuffer){

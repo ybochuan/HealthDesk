@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,presentError} from './errors.ts'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -98,9 +99,12 @@ async function save(){
   if(live){emit('update',events);busy.value=false;close()}
  }catch(e){
   if(!live)return
-  if(e==='locked')emit('lock')
-  else if(e==='revisionConflict'){await props.refresh();mode.value='detail';error.value='revisionConflict'}
-  else error.value=typeof e==='string'?e:'storage'
+  if(isLockedError(e))emit('lock')
+  else{
+   const presented=presentError(e)
+   if(presented.ui==='reload'){await props.refresh();mode.value='detail'}
+   error.value=presented.messageKey
+  }
  }finally{busy.value=false}
 }
 </script>

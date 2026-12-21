@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 use chrono::DateTime;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -45,9 +46,9 @@ fn nanos(s: &str) -> Result<i64> {
         || b.len() > 9
         || !a.bytes().chain(b.bytes()).all(|x| x.is_ascii_digit())
     {
-        return Err("tcxInvalid");
+        return Err(ec::IMPORT_TCX_INVALID);
     }
-    format!("{a}{b:0<9}").parse().map_err(|_| "tcxInvalid")
+    format!("{a}{b:0<9}").parse().map_err(|_| ec::IMPORT_TCX_INVALID)
 }
 impl Source {
     fn normalized(&self) -> Result<Activity> {
@@ -64,34 +65,39 @@ impl Source {
                 .iter()
                 .any(|s| s.chars().count() > 255 || s.chars().any(char::is_control))
         {
-            return Err("tcxInvalid");
+            return Err(ec::IMPORT_TCX_INVALID);
         }
         let kind = match self.sport.as_str() {
             "Running" => "run",
             "Biking" => "cycle",
             "Other" => "other",
-            _ => return Err("tcxInvalid"),
+            _ => return Err(ec::IMPORT_TCX_INVALID),
         };
-        let first = DateTime::parse_from_rfc3339(&self.laps[0].start).map_err(|_| "tcxTime")?;
+        let first =
+            DateTime::parse_from_rfc3339(&self.laps[0].start).map_err(|_| ec::IMPORT_TCX_TIME_INVALID)?;
         let offset = first.offset().local_minus_utc() / 60;
         let start = first.timestamp_millis();
         let mut end = start;
         let mut distance = Some(0i128);
         let mut steps = Some(0u64);
         for lap in &self.laps {
-            let t = DateTime::parse_from_rfc3339(&lap.start).map_err(|_| "tcxTime")?;
-            let ms = nanos(&lap.seconds)?.checked_add(500_000).ok_or("tcxTime")? / 1_000_000;
+            let t = DateTime::parse_from_rfc3339(&lap.start)
+                .map_err(|_| ec::IMPORT_TCX_TIME_INVALID)?;
+            let ms = nanos(&lap.seconds)?
+                .checked_add(500_000)
+                .ok_or(ec::IMPORT_TCX_TIME_INVALID)?
+                / 1_000_000;
             if lap.start.len() > 35
                 || lap.start.ends_with("-00:00")
                 || t.offset() != first.offset()
                 || t.timestamp_millis() < end
                 || ms == 0
             {
-                return Err("tcxTime");
+                return Err(ec::IMPORT_TCX_TIME_INVALID);
             }
             end = t.timestamp_millis() + ms;
             if end - start > 604800000 {
-                return Err("tcxTime");
+                return Err(ec::IMPORT_TCX_TIME_INVALID);
             }
             if lap.metres.is_empty() {
                 distance = None
@@ -103,15 +109,15 @@ impl Source {
                 steps = None
             } else {
                 if lap.steps.len() > 9 || !lap.steps.bytes().all(|b| b.is_ascii_digit()) {
-                    return Err("tcxInvalid");
+                    return Err(ec::IMPORT_TCX_INVALID);
                 }
-                let value = lap.steps.parse::<u64>().map_err(|_| "tcxInvalid")?;
+                let value = lap.steps.parse::<u64>().map_err(|_| ec::IMPORT_TCX_INVALID)?;
                 steps = steps.map(|s| s + value);
             }
         }
         let moment = |minute: i64| -> Result<Moment> {
             let dt = DateTime::from_timestamp(minute * 60, 0)
-                .ok_or("tcxTime")?
+                .ok_or(ec::IMPORT_TCX_TIME_INVALID)?
                 .with_timezone(first.offset());
             Ok(Moment {
                 date: dt.format("%Y-%m-%d").to_string(),
@@ -153,7 +159,7 @@ fn selectable(history: &[&ActivityEvent], operation: &str) -> Result<Activity> {
     let e = history
         .iter()
         .find(|e| e.edit.operation == operation)
-        .ok_or("revisionConflict")?;
+        .ok_or(ec::RECORD_STATE_CONFLICT)?;
     match e.edit.action.as_str() {
         "tcxImport" | "tcxAttach" if !undone(history, &e.edit.reason) => {}
         "create" | "correct"
@@ -163,9 +169,9 @@ fn selectable(history: &[&ActivityEvent], operation: &str) -> Result<Activity> {
                 .find(|x| matches!(x.edit.action.as_str(), "create" | "correct"))
                 .map(|x| x.edit.operation.as_str())
                 == Some(operation) => {}
-        _ => return Err("revisionConflict"),
+        _ => return Err(ec::RECORD_STATE_CONFLICT),
     }
-    e.edit.row.clone().ok_or("input")
+    e.edit.row.clone().ok_or(ec::INPUT_INVALID)
 }
 
 // Replay the state just before this batch. Later manual edits must never be overwritten.
@@ -173,7 +179,7 @@ fn rollback(history: &[&ActivityEvent], batch: &str) -> Result<Option<Activity>>
     let first = history
         .iter()
         .position(|e| e.tcx.is_some() && e.edit.reason == batch)
-        .ok_or("revisionConflict")?;
+        .ok_or(ec::RECORD_STATE_CONFLICT)?;
     if undone(history, batch)
         || history[first..]
             .iter()
@@ -185,7 +191,7 @@ fn rollback(history: &[&ActivityEvent], batch: &str) -> Result<Option<Activity>>
                 _ => true,
             })
     {
-        return Err("tcxConflict");
+        return Err(ec::IMPORT_TCX_UNDO_CONFLICT);
     }
     Ok(history[..first]
         .iter()
@@ -204,20 +210,20 @@ pub(super) fn check(
         ("tcxImport" | "tcxAttach", Some(source)) => {
             let new = source.normalized()?;
             if edit.action == "tcxAttach" {
-                let (a, b) = current.ok_or("revisionConflict")?.range()?;
+                let (a, b) = current.ok_or(ec::RECORD_STATE_CONFLICT)?.range()?;
                 let (x, y) = new.range()?;
                 if a >= y || x >= b {
-                    return Err("tcxMismatch");
+                    return Err(ec::IMPORT_TCX_RANGE_MISMATCH);
                 }
             }
             Some(new)
         }
         ("tcxSelect", None) => Some(selectable(history, &edit.reason)?),
         ("tcxUndo", None) => rollback(history, &edit.reason)?,
-        _ => return Err("input"),
+        _ => return Err(ec::INPUT_INVALID),
     };
     if !is_id(&edit.reason) || expected != edit.row {
-        return Err("input");
+        return Err(ec::INPUT_INVALID);
     }
     Ok(())
 }
@@ -238,7 +244,7 @@ pub(super) fn unique(events: &[ActivityEvent]) -> Result<()> {
             if !keys.insert((&s.hash, s.index))
                 || !sources.insert((&s.device, &s.id, &s.sport, &s.laps))
             {
-                return Err("tcxDuplicate");
+                return Err(ec::IMPORT_TCX_DUPLICATE);
             }
         }
     }
@@ -258,7 +264,7 @@ impl Vault {
             .storage()?;
         let mut events = list(&tx, None)?;
         if events.len() != expected {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         let at = chrono::Utc::now().to_rfc3339();
         let add = |events: &mut Vec<ActivityEvent>,
@@ -291,7 +297,7 @@ impl Vault {
         match request {
             TcxRequest::Import { mut choices } => {
                 if !(1..=100).contains(&choices.len()) {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 let batch = id()?;
                 choices.sort_by_key(|c| c.attach);
@@ -315,7 +321,7 @@ impl Vault {
                     .map(|e| e.edit.id.clone())
                     .collect();
                 if ids.is_empty() {
-                    return Err("revisionConflict");
+                    return Err(ec::RECORD_STATE_CONFLICT);
                 }
                 for target in ids {
                     add(&mut events, target, "tcxUndo", batch.clone(), None)?
@@ -389,7 +395,7 @@ mod tests {
             };
             assert_eq!(
                 v.change_tcx(&token, 0, batch()).unwrap_err(),
-                "revisionConflict"
+                ec::RECORD_REVISION_CONFLICT
             );
             let other = source("C", "c", "2026-12-21T12:00:00Z");
             let duplicate = TcxRequest::Import {
@@ -404,7 +410,7 @@ mod tests {
             };
             assert_eq!(
                 v.change_tcx(&token, 2, duplicate).unwrap_err(),
-                "tcxDuplicate"
+                ec::IMPORT_TCX_DUPLICATE
             );
             let select = TcxRequest::Select {
                 target: key.clone(),
@@ -453,7 +459,7 @@ mod tests {
                     }
                 )
                 .unwrap_err(),
-                "tcxConflict"
+                ec::IMPORT_TCX_UNDO_CONFLICT
             );
             assert_eq!(list(v.db(&token)?, None)?.len(), 6);
             // A later batch may be removed without overwriting the prior manual revision.

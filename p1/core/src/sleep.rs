@@ -1,4 +1,5 @@
 use super::*;
+use crate::error_codes as ec;
 mod sources;
 use chrono::NaiveDateTime;
 pub use sources::SleepRequest;
@@ -21,12 +22,13 @@ impl Moment {
             || self.zone.chars().any(char::is_control)
             || !(-840..=840).contains(&self.offset)
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let local = format!("{} {}", self.date, self.time);
-        let value = NaiveDateTime::parse_from_str(&local, "%Y-%m-%d %H:%M").map_err(|_| "input")?;
+        let value = NaiveDateTime::parse_from_str(&local, "%Y-%m-%d %H:%M")
+            .map_err(|_| ec::INPUT_INVALID)?;
         if value.format("%Y-%m-%d %H:%M").to_string() != local {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         Ok(value.and_utc().timestamp() / 60 - i64::from(self.offset))
     }
@@ -50,7 +52,7 @@ impl Sleep {
             || self.note.chars().count() > 500
             || self.note.contains('\0')
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         Ok((start, end))
     }
@@ -87,30 +89,30 @@ fn validate(events: &[SleepEvent]) -> Result<()> {
             || !operations.insert(&edit.operation)
             || chrono::DateTime::parse_from_rfc3339(&event.at).is_err()
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if edit.reason.chars().count() > 200
             || edit.reason.chars().any(char::is_control)
             || (edit.action != "create" && edit.reason.trim().is_empty())
             || (edit.action == "create" && !edit.reason.is_empty())
         {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let (version, active, row) = rows.entry(&edit.id).or_insert((0usize, false, None));
         if edit.expected != *version {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_REVISION_CONFLICT);
         }
         let history = histories.entry(&edit.id).or_default();
         if edit.action.starts_with("sleep") {
             sources::check(history, event, *row)?;
         } else if event.source.is_some() {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         if history
             .last()
             .is_some_and(|e| e.edit.action == "sleepUndo" && e.edit.row.is_none())
         {
-            return Err("revisionConflict");
+            return Err(ec::RECORD_STATE_CONFLICT);
         }
         history.push(event);
         match (edit.action.as_str(), *version, *active, &edit.row) {
@@ -120,14 +122,14 @@ fn validate(events: &[SleepEvent]) -> Result<()> {
             ("create" | "sleepImport", 0, false, Some(new)) | ("correct", 1.., true, Some(new)) => {
                 new.range()?;
                 if *row == Some(new) {
-                    return Err("input");
+                    return Err(ec::INPUT_INVALID);
                 }
                 *row = Some(new);
                 *active = true;
             }
             ("voidResult", 1.., true, None) => *active = false,
             ("reinstate", 1.., false, None) => *active = true,
-            _ => return Err("revisionConflict"),
+            _ => return Err(ec::RECORD_STATE_CONFLICT),
         }
         *version += 1;
     }
@@ -135,11 +137,11 @@ fn validate(events: &[SleepEvent]) -> Result<()> {
     let mut intervals = rows
         .values()
         .filter(|(_, active, _)| *active)
-        .map(|(_, _, row)| row.ok_or("invalid")?.range())
+        .map(|(_, _, row)| row.ok_or(ec::INPUT_INVALID)?.range())
         .collect::<Result<Vec<_>>>()?;
     intervals.sort_unstable();
     if intervals.windows(2).any(|w| w[0].1 > w[1].0) {
-        return Err("sleepOverlap");
+        return Err(ec::SLEEP_OVERLAP);
     }
     Ok(())
 }
@@ -166,7 +168,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<SleepEvent
     let mut events = Vec::new();
     while let Some(row) = rows.next().storage()? {
         let raw: String = row.get(0).storage()?;
-        events.push(serde_json::from_str(&raw).map_err(|_| "invalid")?);
+        events.push(serde_json::from_str(&raw).map_err(|_| ec::INPUT_INVALID)?);
     }
     validate(&events)?;
     if let Some(target) = copy {
@@ -180,7 +182,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<SleepEvent
 impl Vault {
     pub fn save_sleep(&mut self, token: &str, change: SleepChange) -> Result<Vec<SleepEvent>> {
         if change.action.starts_with("sleep") {
-            return Err("input");
+            return Err(ec::INPUT_INVALID);
         }
         let tx = self
             .db(token)?
@@ -191,7 +193,7 @@ impl Vault {
             return if prior.edit == change {
                 Ok(events)
             } else {
-                Err("revisionConflict")
+                Err(ec::OPERATION_CONFLICT)
             };
         }
         let at = tx
@@ -205,7 +207,7 @@ impl Vault {
             source: None,
         });
         validate(&events)?;
-        insert(&tx, events.last().ok_or("invalid")?)?;
+        insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
         tx.commit().storage()?;
         Ok(events)
     }
@@ -269,7 +271,7 @@ mod tests {
             let duplicate = change(&id()?, 0, "create", Some(sleep));
             assert_eq!(
                 vault.save_sleep(&session.token, duplicate).unwrap_err(),
-                "sleepOverlap"
+                ec::SLEEP_OVERLAP
             );
             vault.save_sleep(&session.token, change(&plan, 1, "voidResult", None))?;
             assert!(vault

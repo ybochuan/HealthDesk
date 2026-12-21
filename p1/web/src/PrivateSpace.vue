@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,normalizeError} from './errors.ts'
 import {computed,nextTick,onBeforeUnmount,onMounted,ref} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
@@ -46,7 +47,7 @@ function picked(event:Event){
  const file=input.files?.[0]
  input.value=''
  if(!file||!file.size||file.size>1048576||!file.name.toLowerCase().endsWith('.png')){
-  upload.value=undefined;error.value='privateFile';return
+  upload.value=undefined;error.value=errorMessageKey('private.fileInvalid');return
  }
  upload.value=file;error.value=''
 }
@@ -142,7 +143,7 @@ async function submit(){
    }
    case 'change':
    case 'unlock':{
-    if(phase.value==='change'&&action.value==='attach'&&!upload.value){error.value='privateFile';return}
+    if(phase.value==='change'&&action.value==='attach'&&!upload.value){error.value=errorMessageKey('private.fileInvalid');return}
     const change=phase.value==='change'?{action:action.value,stamp:destination!.stamp,id:action.value==='create'?'':destination!.id,text:note.value,reason:reason.value,target:target.value,
      name:upload.value?.name??'',data:upload.value?await asBase64(upload.value):''}:null
     if(!valid())return
@@ -164,16 +165,21 @@ async function submit(){
   focus()
  }catch(e){
   if(!valid())return
-  if(e==='locked'){dismiss();emit('lock');return}
+  if(isLockedError(e)){dismiss();emit('lock');return}
+  const code=normalizeError(e).code
   if(phase.value==='change'||phase.value==='preview'){
    secret.value=''
-   if(e==='revisionConflict'){clear();phase.value='unlock';error.value='psConflict'}
-   else error.value=e==='privateLocked'?'psDenied':e==='privateFull'?'psFull':e==='invalid'?'psInvalid':e==='privateFile'||e==='privateDuplicate'?e:'storage'
+   if(code==='record.revisionConflict'||code==='record.stateConflict'||code==='operation.conflict'){clear();phase.value='unlock';error.value='psConflict'}
+   else if(code==='private.credentialInvalid'||code==='private.grantExpired')error.value='psDenied'
+   else if(code==='private.full')error.value='psFull'
+   else if(code==='input.invalid')error.value='psInvalid'
+   else if(code==='private.fileInvalid'||code==='private.duplicate')error.value=errorMessageKey(e)
+   else error.value=errorMessageKey(e)
    focus();return
   }
   clear()
   if(phase.value==='confirm'){phase.value='create';error.value='psMismatch'}
-  else error.value=phase.value==='unlock'?'psDenied':'storage'
+  else error.value=phase.value==='unlock'?'psDenied':errorMessageKey(e)
   focus()
  }finally{busy.value=false}
 }

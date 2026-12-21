@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import RecordTimeline from "./RecordTimeline.vue"
 import {computed,ref,watch,nextTick,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -24,7 +25,7 @@ const items=computed(()=>all.value.filter(c=>c.voided===archived.value&&c.row.da
 const current=computed(()=>items.value.find(c=>c.id===chosen.value)??items.value[0])
 const groups={medication:'medication',encounter:'medAdvice',episode:'episode',symptom:'epSymptom'}
 const label=(r:MedLink)=>[r.date&&fmt(r.date),r.label].filter(Boolean).join(' · ')
-const lookup=(key:string)=>links.value.get(key)??{key,kind:key.split(':')[0] as MedLink['kind'],active:false,label:t('encLost')}
+const lookup=(key:string)=>links.value.get(key)??{key,kind:key.split(':')[0] as MedLink['kind'],active:false,label:t(errorMessageKey('record.linkLost'))}
 const mode=ref<MedicationChange['action']|''>('')
 const editing=ref<MedicationRecord>(),draft=ref<Medication>()
 const busy=ref(false),error=ref(''),reason=ref(''),query=ref('')
@@ -68,7 +69,7 @@ async function save(){
    row.utc=new Date(Date.parse(row.date+'T'+row.time+':00Z')-offset*60000).toISOString()
   }
   if(Date.parse(row.utc)>Date.now()||row.end>localDate(new Date())){error.value='medFuture';return}
-  if(row.start>row.date||(row.end&&row.end<row.date)){error.value='medRange';return}
+   if(row.start>row.date||(row.end&&row.end<row.date)){error.value=errorMessageKey('medication.rangeInvalid');return}
   if(!row.end)row.stop=''
   if(old&&JSON.stringify(row)===JSON.stringify(old.row)){error.value='epNoChange';return}
  }
@@ -86,10 +87,10 @@ async function save(){
   busy.value=false;close()
  }catch(e){
   if(!live)return
-  if(e==='locked')emit('lock')
+  if(isLockedError(e))emit('lock')
   else{
-   if(e==='revisionConflict'||e==='encLost')await props.refresh()
-   error.value=typeof e==='string'?e:'storage'
+   if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict')||isErrorCode(e,'record.linkLost'))await props.refresh()
+   error.value=errorMessageKey(e)
   }
  }finally{busy.value=false}
 }

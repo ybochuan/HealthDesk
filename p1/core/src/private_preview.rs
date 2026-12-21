@@ -5,6 +5,23 @@ use healthdesk::{
 };
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+// Revocation must signal the export worker before it waits for the accounts mutex.
+static CARD_EPOCH: AtomicU64 = AtomicU64::new(0);
+static LINK_TEST_EPOCH: AtomicU64 = AtomicU64::new(0);
+
+fn epoch(module: PrivateModule) -> &'static AtomicU64 {
+    match module {
+        PrivateModule::SafetyCard => &CARD_EPOCH,
+        PrivateModule::LinkTest => &LINK_TEST_EPOCH,
+    }
+}
+pub(crate) fn interrupt_all() {
+    CARD_EPOCH.fetch_add(1, Ordering::SeqCst);
+    LINK_TEST_EPOCH.fetch_add(1, Ordering::SeqCst);
+}
+
 use zeroize::Zeroizing;
 
 #[derive(Default)]
@@ -38,15 +55,15 @@ fn require_preview(mode: &Mode<'_>) -> Result<()> {
     if cfg!(debug_assertions) && mode.enabled {
         Ok(())
     } else {
-        Err("locked")
+        Err(healthdesk::error_codes::PRIVATE_PREVIEW_UNAVAILABLE)
     }
 }
 
 fn parse_module(code: &str) -> Result<PrivateModule> {
     match code {
         "card" => Ok(PrivateModule::SafetyCard),
-        "cabinet" => Ok(PrivateModule::MedicineCabinet),
-        _ => Err("invalid"),
+        "linktest" => Ok(PrivateModule::LinkTest),
+        _ => Err(healthdesk::error_codes::INPUT_INVALID),
     }
 }
 
@@ -54,7 +71,7 @@ fn decode(input: &str) -> Result<Zeroizing<[u8; 32]>> {
     // base64 0.21 reserves a full final quartet even for unpadded input.
     let mut decoded = Zeroizing::new([0; 33]);
     if input.len() != 43 || B64.decode_slice(input, decoded.as_mut()) != Ok(32) {
-        return Err("privateLocked");
+        return Err(healthdesk::error_codes::PRIVATE_CREDENTIAL_INVALID);
     }
     let mut key = Zeroizing::new([0; 32]);
     key.copy_from_slice(&decoded[..32]);
@@ -82,9 +99,12 @@ pub fn preview_v15_enabled(mode: Mode<'_>) -> bool {
 
 // Legacy single-module preview commands remain for the existing smoke mode.
 #[tauri::command]
-pub fn private_exists(mode: Mode<'_>, state: State<'_>, token: String) -> Result<bool> {
+pub fn private_exists(mode: Mode<'_>, state: State<'_>, token: String) -> healthdesk::CommandResult<bool>{
+    healthdesk::command_result("private_exists", (|| -> Result<bool> {
     require_preview(&mode)?;
     vault(&state)?.current()?.has_private(&token)
+
+    })())
 }
 
 #[tauri::command]
@@ -94,7 +114,8 @@ pub async fn private_prepare(
     token: String,
     pass: String,
     text: String,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result_async("private_prepare", async move {
     let pass = Zeroizing::new(pass);
     let text = Zeroizing::new(text);
     require_preview(&mode)?;
@@ -102,6 +123,8 @@ pub async fn private_prepare(
         .current()?
         .prepare_private(&token, CARD, &pass, &text)?;
     Ok(B64.encode(key.as_slice()))
+
+    }).await
 }
 
 #[tauri::command]
@@ -110,11 +133,14 @@ pub fn private_confirm(
     state: State<'_>,
     token: String,
     code: String,
-) -> Result<()> {
+) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private_confirm", (|| -> Result<()> {
     let code = Zeroizing::new(code);
     require_preview(&mode)?;
     let key = decode(&code)?;
     vault(&state)?.current()?.confirm_private(&token, &key)
+
+    })())
 }
 
 #[tauri::command]
@@ -125,7 +151,8 @@ pub async fn private_view(
     secret: String,
     recovery: bool,
     change: Option<healthdesk::PrivateChange>,
-) -> Result<healthdesk::PrivateBook> {
+) -> healthdesk::CommandResult<healthdesk::PrivateBook>{
+    healthdesk::command_result_async("private_view", async move {
     let secret = Zeroizing::new(secret);
     require_preview(&mode)?;
     let key;
@@ -138,6 +165,8 @@ pub async fn private_view(
     let mut accounts = vault(&state)?;
     let v = accounts.current()?;
     v.private_book(&token, CARD, credential, change)
+
+    }).await
 }
 
 #[tauri::command]
@@ -150,7 +179,8 @@ pub async fn private_original(
     stamp: String,
     owner: String,
     file: String,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result_async("private_original", async move {
     let secret = Zeroizing::new(secret);
     require_preview(&mode)?;
     let key;
@@ -164,12 +194,17 @@ pub async fn private_original(
         .current()?
         .private_original(&token, CARD, credential, &stamp, &owner, &file)?;
     Ok(base64::engine::general_purpose::STANDARD.encode(bytes.as_slice()))
+
+    }).await
 }
 
 #[tauri::command]
-pub fn private_close(mode: Mode<'_>, state: State<'_>, token: String) -> Result<()> {
+pub fn private_close(mode: Mode<'_>, state: State<'_>, token: String) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private_close", (|| -> Result<()> {
     require_preview(&mode)?;
     vault(&state)?.current()?.lock_private(&token)
+
+    })())
 }
 
 // v15 two-module preview: native grants, separate write/export confirmations,
@@ -179,9 +214,12 @@ pub fn private15_status(
     mode: Mode<'_>,
     state: State<'_>,
     token: String,
-) -> Result<Vec<PrivateModuleStatus>> {
+) -> healthdesk::CommandResult<Vec<PrivateModuleStatus>>{
+    healthdesk::command_result("private15_status", (|| -> Result<Vec<PrivateModuleStatus>> {
     require_preview(&mode)?;
     vault(&state)?.current()?.private_status(&token)
+
+    })())
 }
 
 #[tauri::command]
@@ -192,7 +230,8 @@ pub fn private15_init(
     module: String,
     pass: String,
     text: String,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result("private15_init", (|| -> Result<String> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     let pass = Zeroizing::new(pass);
@@ -201,6 +240,8 @@ pub fn private15_init(
         .current()?
         .private_init(&token, module, &pass, &text)?;
     Ok(B64.encode(key.as_slice()))
+
+    })())
 }
 
 #[tauri::command]
@@ -211,7 +252,8 @@ pub fn private15_authorize(
     module: String,
     secret: String,
     recovery: bool,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result("private15_authorize", (|| -> Result<String> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     let secret = Zeroizing::new(secret);
@@ -225,6 +267,8 @@ pub fn private15_authorize(
     vault(&state)?
         .current()?
         .private_authorize(&token, module, credential)
+
+    })())
 }
 
 #[tauri::command]
@@ -234,12 +278,16 @@ pub fn private15_view(
     token: String,
     module: String,
     nonce: String,
-) -> Result<PrivateBook> {
+    peer_nonce: Option<String>,
+) -> healthdesk::CommandResult<PrivateBook>{
+    healthdesk::command_result("private15_view", (|| -> Result<PrivateBook> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
-        .private_view(&token, module, &nonce)
+        .private_view_with_peer(&token, module, &nonce, peer_nonce.as_deref())
+
+    })())
 }
 
 #[tauri::command]
@@ -251,19 +299,21 @@ pub async fn private15_original(
     nonce: String,
     owner: String,
     file: String,
-) -> Result<tauri::ipc::Response> {
+) -> healthdesk::CommandResult<tauri::ipc::Response>{
+    healthdesk::command_result_async("private15_original", async move {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
+    let generation = epoch(module).load(Ordering::SeqCst);
     let bytes = vault(&state)?
         .current()?
         .private_original_grant(&token, module, &nonce, &owner, &file)?;
     let delay = {
-        let mut barrier = mode.barrier.lock().map_err(|_| "locked")?;
+        let mut barrier = mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
         barrier.phase = 0;
         barrier.delay_ms
     };
     if let Some(ms) = delay {
-        mode.barrier.lock().map_err(|_| "locked")?.phase = 1;
+        mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.phase = 1;
         let shared = mode.barrier.clone();
         let _ = tauri::async_runtime::spawn_blocking(move || {
             std::thread::sleep(Duration::from_millis(ms));
@@ -285,7 +335,12 @@ pub async fn private15_original(
         }
         let _still = checked?;
     }
+    if epoch(module).load(Ordering::SeqCst) != generation {
+        return Err(healthdesk::error_codes::PRIVATE_GRANT_EXPIRED);
+    }
     Ok(tauri::ipc::Response::new(bytes.to_vec()))
+
+    }).await
 }
 
 #[tauri::command]
@@ -296,12 +351,15 @@ pub fn private15_prepare_write(
     module: String,
     nonce: String,
     operation: String,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result("private15_prepare_write", (|| -> Result<String> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
         .private_prepare_write(&token, module, &nonce, &operation)
+
+    })())
 }
 
 #[tauri::command]
@@ -312,12 +370,15 @@ pub fn private15_confirm_write(
     module: String,
     ticket: String,
     change: PrivateChange,
-) -> Result<PrivateBook> {
+) -> healthdesk::CommandResult<PrivateBook>{
+    healthdesk::command_result("private15_confirm_write", (|| -> Result<PrivateBook> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
         .private_confirm_write(&token, module, &ticket, change)
+
+    })())
 }
 
 #[tauri::command]
@@ -328,12 +389,16 @@ pub fn private15_prepare_export(
     module: String,
     nonce: String,
     operation: String,
-) -> Result<String> {
+    scope: healthdesk::PrivateScope,
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result("private15_prepare_export", (|| -> Result<String> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
-        .private_prepare_export(&token, module, &nonce, &operation)
+        .private_prepare_selected(&token, module, &nonce, &operation, scope)
+
+    })())
 }
 
 #[tauri::command]
@@ -343,16 +408,18 @@ pub async fn private15_confirm_export(
     token: String,
     module: String,
     permit: String,
-) -> Result<String> {
+) -> healthdesk::CommandResult<String>{
+    healthdesk::command_result_async("private15_confirm_export", async move {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
+    let generation = epoch(module).load(Ordering::SeqCst);
     let delay = {
-        let mut barrier = mode.barrier.lock().map_err(|_| "locked")?;
+        let mut barrier = mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
         barrier.phase = 0;
         barrier.delay_ms
     };
     if let Some(ms) = delay {
-        mode.barrier.lock().map_err(|_| "locked")?.phase = 1;
+        mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.phase = 1;
         let shared = mode.barrier.clone();
         let _ = tauri::async_runtime::spawn_blocking(move || {
             std::thread::sleep(Duration::from_millis(ms));
@@ -365,7 +432,9 @@ pub async fn private15_confirm_export(
     let result = vault(&state).and_then(|mut accounts| {
         accounts
             .current()?
-            .private_confirm_export(&token, module, &permit)
+            .private_confirm_guarded(&token, module, &permit, || {
+                epoch(module).load(Ordering::SeqCst) != generation
+            })
     });
     if delay.is_some() {
         if let Ok(mut barrier) = mode.barrier.lock() {
@@ -373,6 +442,8 @@ pub async fn private15_confirm_export(
         }
     }
     result
+
+    }).await
 }
 
 #[tauri::command]
@@ -382,10 +453,14 @@ pub fn private15_revoke(
     token: String,
     module: String,
     nonce: String,
-) -> Result<()> {
+) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private15_revoke", (|| -> Result<()> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
+    epoch(module).fetch_add(1, Ordering::SeqCst);
     vault(&state)?.current()?.private_revoke(&token, module, &nonce)
+
+    })())
 }
 
 #[tauri::command]
@@ -394,10 +469,14 @@ pub fn private15_disable(
     state: State<'_>,
     token: String,
     module: String,
-) -> Result<()> {
+) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private15_disable", (|| -> Result<()> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
+    epoch(module).fetch_add(1, Ordering::SeqCst);
     vault(&state)?.current()?.private_disable(&token, module)
+
+    })())
 }
 
 #[tauri::command]
@@ -406,25 +485,34 @@ pub fn private15_enable(
     state: State<'_>,
     token: String,
     module: String,
-) -> Result<()> {
+) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private15_enable", (|| -> Result<()> {
     require_preview(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?.current()?.private_enable(&token, module)
+
+    })())
 }
 
 #[tauri::command]
-pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> Result<Option<u64>> {
+pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> healthdesk::CommandResult<Option<u64>>{
+    healthdesk::command_result("private15_test_barrier", (|| -> Result<Option<u64>> {
     require_preview(&mode)?;
-    let mut barrier = mode.barrier.lock().map_err(|_| "locked")?;
+    let mut barrier = mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
     barrier.delay_ms = delay_ms.map(|ms| ms.min(30_000));
     barrier.phase = 0;
     Ok(barrier.delay_ms)
+
+    })())
 }
 
 #[tauri::command]
-pub fn private15_test_status(mode: Mode<'_>) -> Result<u8> {
+pub fn private15_test_status(mode: Mode<'_>) -> healthdesk::CommandResult<u8>{
+    healthdesk::command_result("private15_test_status", (|| -> Result<u8> {
     require_preview(&mode)?;
-    Ok(mode.barrier.lock().map_err(|_| "locked")?.phase)
+    Ok(mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.phase)
+
+    })())
 }
 
 #[tauri::command]
@@ -433,9 +521,12 @@ pub fn private15_test_advance(
     state: State<'_>,
     token: String,
     seconds: u64,
-) -> Result<()> {
+) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private15_test_advance", (|| -> Result<()> {
     require_preview(&mode)?;
     vault(&state)?.current()?.private_test_advance(&token, seconds)
+
+    })())
 }
 
 #[tauri::command]
@@ -447,9 +538,12 @@ pub fn private15_test_hook(
     point: String,
     fault: String,
     after: u32,
-) -> Result<()> {
+) -> healthdesk::CommandResult<()>{
+    healthdesk::command_result("private15_test_hook", (|| -> Result<()> {
     require_preview(&mode)?;
     vault(&state)?
         .current()?
         .private_hook(&token, &operation, &point, &fault, after)
+
+    })())
 }
