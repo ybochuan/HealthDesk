@@ -52,3 +52,7 @@
 - 测回退使用 VM 快照或单独签名的更高版本修复包，不给客户端放宽版本限制。发布和覆盖日用版不属于本次候选验收。
 
 配置/API 参考：[Tauri updater](https://v2.tauri.app/plugin/updater/) · [Tauri Windows installer](https://v2.tauri.app/distribute/windows-installer/) · [Tauri CLI](https://v2.tauri.app/reference/cli/)。
+
+## 临时云端签名打包
+
+`ci/windows-updater-acceptance-0dc8410` 仅在 Windows GitHub runner 构建隔离候选，测试签名密钥按运行生成、结束后销毁。产物保留三天，只供测试，不是 Release。两版使用同一测试密钥及候选依赖锁，更新源是专供测试 VM 本地映射的 `https://healthdesk-updater.test:18443/latest.json`，不会发布到互联网。定位启动、首装无 WebView2、真实点击升级、取消以及数据保持仍用独立 Windows VM 验证，不能从成功打包推定。
