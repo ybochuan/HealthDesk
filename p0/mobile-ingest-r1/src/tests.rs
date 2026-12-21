@@ -468,3 +468,58 @@ fn temporary_encrypted_database_requires_the_fixture_key_on_reopen() {
     let s = h.enter(Member::A);
     assert_eq!(h.counts(&s).unwrap(), (1, 1, 1));
 }
+
+#[test]
+fn non_integer_minutes_keep_the_same_preview_and_persisted_value_after_reopen() {
+    let dir = scratch();
+    let mut h = runtime(&dir);
+    let a = h.enter(Member::A);
+    let mut b = gold()["sleep"]["batch"].clone();
+    let p = &mut b["events"][0]["payload"];
+    p["start"]["utc"] = json!("2026-11-01T04:00:00.000Z");
+    p["end"]["utc"] = json!("2026-11-01T04:01:04.000Z");
+    p["start"]["zone"] = Value::Null;
+    p["end"]["zone"] = Value::Null;
+    p["start"]["offset_min"] = json!(-240);
+    p["end"]["offset_min"] = json!(-240);
+    p["stages"] = json!([
+        {"kind":"light","start":"2026-11-01T04:00:00.000Z","end":"2026-11-01T04:00:06.000Z"},
+        {"kind":"rem","start":"2026-11-01T04:00:12.000Z","end":"2026-11-01T04:00:24.000Z"}
+    ]);
+    let t = preview(&mut h, &a, &b).unwrap();
+    let original = h.review(&a, &t).unwrap().projections[0].clone();
+    assert_eq!(original["elapsed_minutes"], json!(64000f64 / 60000f64));
+    assert_eq!(original["staged_minutes"], json!(0.3));
+    h.confirm(&a, t).unwrap();
+    drop(h);
+    let mut h = runtime(&dir);
+    let a = h.enter(Member::A);
+    let facts = h
+        .history(&a, &b["source"], &b["events"][0]["identity"])
+        .unwrap();
+    assert_eq!(facts, vec![(b["events"][0].clone(), original)]);
+}
+
+#[test]
+fn a_kind_change_for_the_same_source_observation_needs_review_and_rolls_back() {
+    let dir = scratch();
+    let mut h = runtime(&dir);
+    let a = h.enter(Member::A);
+    let original = batch();
+    submit(&mut h, &a, &original).unwrap();
+    let mut update = original.clone();
+    update["batch_id"] = json!("cross-kind");
+    let mut incompatible = original["events"][0].clone();
+    incompatible["revision"] = json!(23);
+    incompatible["payload"] = gold()["sleep"]["batch"]["events"][0]["payload"].clone();
+    let mut other = original["events"][0].clone();
+    other["identity"]["external_id"] = json!("new-independent-weight");
+    update["events"] = json!([other, incompatible]);
+    assert_eq!(submit(&mut h, &a, &update).unwrap_err(), "needs_review");
+    assert_eq!(h.counts(&a).unwrap(), (1, 1, 1));
+    let old = h
+        .history(&a, &original["source"], &original["events"][0]["identity"])
+        .unwrap();
+    assert_eq!(old.len(), 1);
+    assert_eq!(old[0].0, original["events"][0]);
+}

@@ -345,6 +345,11 @@ impl Runtime {
                   params![m,ns,instance,ident],|r|Ok((r.get(0)?,r.get(1)?))).optional().stored()?;
                 let (version, label) = if let Some((n, old)) = old {
                     let old = from_db(&old)?;
+                    // A source may report several metric types, but one source
+                    // observation keeps its type across ordinary revisions.
+                    if old["payload"]["kind"] != e["payload"]["kind"] {
+                        return Err("needs_review");
+                    }
                     if old == *e {
                         (n, "unchanged")
                     } else {

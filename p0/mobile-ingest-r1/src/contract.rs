@@ -13,7 +13,7 @@ const SCHEMA: &str = "SCHEMA";
 
 pub(crate) fn decode(bytes: &[u8]) -> Result<(Value, Vec<Value>)> {
     require(bytes.len() <= MAX_WIRE_BYTES, "TOO_LARGE")?;
-    let raw: &RawValue = serde_json::from_slice(bytes).map_err(|_| SCHEMA)?;
+    let raw: &RawValue = serde_json::from_slice(bytes).map_err(|_| "JSON")?;
     let batch = parse_value(raw, 0)?;
     object(
         &batch,
@@ -113,7 +113,7 @@ fn parse_value(raw: &RawValue, depth: usize) -> Result<Value> {
         Some(b'{') => {
             let pairs = serde_json::Deserializer::from_str(s)
                 .deserialize_map(ObjectMembers)
-                .map_err(|_| SCHEMA)?;
+                .map_err(|_| "JSON")?;
             let mut out = Map::new();
             for (k, v) in pairs {
                 require(!out.contains_key(&k), "DUPLICATE_KEY")?;
@@ -122,7 +122,7 @@ fn parse_value(raw: &RawValue, depth: usize) -> Result<Value> {
             Ok(Value::Object(out))
         }
         Some(b'[') => {
-            let members: Vec<&RawValue> = serde_json::from_str(s).map_err(|_| SCHEMA)?;
+            let members: Vec<&RawValue> = serde_json::from_str(s).map_err(|_| "JSON")?;
             Ok(Value::Array(
                 members
                     .into_iter()
@@ -131,7 +131,7 @@ fn parse_value(raw: &RawValue, depth: usize) -> Result<Value> {
             ))
         }
         Some(b'-' | b'0'..=b'9') => Ok(json!(exact_int(s)?)),
-        _ => serde_json::from_str(s).map_err(|_| SCHEMA),
+        _ => serde_json::from_str(s).map_err(|_| "JSON"),
     }
 }
 
@@ -484,7 +484,7 @@ mod tests {
         );
         let mut input = serde_json::to_vec(&base(&golden(), &json!("weight"))).unwrap();
         input.extend(b" {}");
-        assert_eq!(decode(&input), Err("SCHEMA"));
+        assert_eq!(decode(&input), Err("JSON"));
         assert!(decode(&vec![b' '; 2 * 1024 * 1024 + 1]).is_err());
     }
 
@@ -521,5 +521,16 @@ mod tests {
             r#""schema_version":1.00000000000000001"#,
         );
         assert_eq!(decode(invalid.as_bytes()), Err("SCHEMA"));
+    }
+}
+
+#[cfg(test)]
+mod raw_json_representation_tests {
+    use super::*;
+    #[test]
+    fn raw_lone_surrogate_is_not_mislabelled_as_a_valid_json_schema_instance() {
+        assert_eq!(decode(br#""\uD800""#).unwrap_err(), "JSON");
+        assert_eq!(decode(br#"{"x":"\uD800"}"#).unwrap_err(), "JSON");
+        assert_eq!(decode(br#"{"\uD800":0}"#).unwrap_err(), "JSON");
     }
 }
