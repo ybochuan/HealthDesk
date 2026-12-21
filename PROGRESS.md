@@ -1,8 +1,14 @@
 # HealthDesk 项目进度
 
-更新于 2026-12-20 · Windows x64 · P0 本机验证已收尾，P1 已接通日常记录修订与恢复、冲突自动刷新、离线 OCR、CSV / XLSX 批量导入、复查提醒、就诊摘要与范围导出、体检参考区间展示与表头明确的报告参考区间提取，P2 已接通多来源睡眠 CSV 导入、运动及 TCX 确认导入、作息、病程、就诊、实际用药与不良反应、复查、用药和作息本地提醒、稍后提醒及通知中心
+更新于 2026-12-21 · Windows x64 · P0 本机验证已收尾，P1 已接通日常记录修订与恢复、冲突自动刷新、离线 OCR、CSV / XLSX 批量导入、复查提醒、就诊摘要与范围导出、体检参考区间展示与表头明确的报告参考区间提取，P2 已接通多来源睡眠 CSV 导入、运动及 TCX 确认导入、作息、病程、就诊、实际用药与不良反应、复查、用药和作息本地提醒、稍后提醒及通知中心
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
+
+## 2026-12-21 · 离线医学参考库集成（第一批准入）
+
+- 从最新 `origin/main`（`b17f73a`）建独立 worktree `D:\HealthDesk-worktrees\offline-medical-reference-20261221` 和集成分支 `integrate/offline-medical-reference-20261221`，以 `origin/feat/offline-medical-reference`（`977490a`）为来源整合。冲突按主线语义解决：保留已进主线的活动概览日期钻取与返回焦点、V2 交互整改及 R0／R1 记录，不重复带入旧实现或审计修复；医学参考库的组件、数据、原生命令及文档完整接入，文档重编号为 16–18。原工作区全程未动。
+- 验证（Windows x64、临时目录、合成数据）：`npm ci`、`npm test` 138/138、`npm run build` 通过；`python p1/core/medical-reference/build.py --check` 与 `python -m unittest p1/core/medical-reference/test_build.py` 4/4 通过；`cargo test --locked --manifest-path p1/core/Cargo.toml` 57 + 33 项全过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项、`HEALTHDESK_SMOKE_MODE=v2 node p1/smoke.cjs ...` 通过。另对 debug 构建做隔离 WebView2 交互：Gate 打开医学参考 → 初始 33 项 → 搜索「糖化血红蛋白」看详情 → 无结果提示 → Esc 关闭并回到入口焦点，未发出非 Tauri 请求。`medical-compare.test.mjs` 覆盖开闭端点、精确小数与未明确端点边界；更新回归覆盖内容更新失败时保留旧库。日志 `D:\HealthDesk-worktrees\_pr1_*.log`。
+- 修复 Windows 上 Python SQLite 连接未关闭引起的 `[WinError 32]`（`build.py`、`test_build.py`、`release.py` 改用 `contextlib.closing`，不改断言）。正式签名更新源与真实安装未验收（仅合成 IPC／服务测试）；下一步提交并合入 PR。
 
 ## 2026-12-21 · R0／R1 最终候选与独立修复集成（合入 main）
 
@@ -48,6 +54,24 @@
 - 基于主线 `6782468`，新增[契约、验收证据与 R1 清单](docs/11-外部采集契约R0.md)。本轮仅冻结外部来源身份、批次与源修订、点值/睡眠区间/自然日步数的时间及单位语义，未接通设备、应用导入、网络、回写或档案持久化。
 - 云端复跑 `python3 p0/verify_mobile_contract.py`：schema、7 个投影、21 个反例、6 组状态序列（24 次尝试）及重复 JSON 字段检查通过。仅用合成样本与内存预期，未运行 Rust/Windows 桌面或真实设备验收；p1、数据库、日用版未变。
 - 云端工作区重置后，从原开发步骤恢复本改动；原本地提交 `623e34b` 不在此工作区，恢复提交不冒充旧提交。下一步为 R1 隔离离线入口验证。现有 A1–A8 验收结果及 F/P5 排期不变。
+## 2026-12-21 · 医学参考库更新状态回归修复（候选分支）
+
+- 更新状态移到应用窗口共享层。关闭并重新打开参考库不再中断状态同步或允许重复安装；活动版本变更后重新加载，原版本被撤回时清空旧详情、结果及会话收藏，即使下载仍在进行。只共享公开资料版本信息，不涉及健康档案。
+- 以合成数据复现并通过两项 Vue 生命周期回归：重开后安装成功切换版本；重开后下载未结束便收起已撤回内容。Windows WebView2 原生验收仍待补。
+
+## 2026-12-21 · V2 和医学参考库交互复查整改（候选分支）
+
+- 修订表单打开时禁用日常读数比对，取消或保存后再开放；已作废测量不进入数值比对。医学参考库显示读数来源、日期和报告页，分页、清空、窄窗查看详情及更新动作保留可见焦点。指南仅供查阅的条目不提供数值规则选择。
+- 活动选日、周/月浏览与全局截止日分开。侧栏保留锁定入口、导航可滚动且搜索有空态；趋势与活动列数按内容宽度切换。调整蓝底白字对比、人体所选部位状态、普通计数颜色。
+- 离线查询与联网更新分开调度，不等待下载；本地查询前后复核活动版本，普通检查失败保持有效内容，获知撤回立即清除当前内容。无正式更新源时仍只离线查阅，未触碰日用版和真实档案。
+
+- 验证：前端 130 项、最终 Vite/类型检查、合成 Chromium 专项（宽窄窗、深浅中英、草稿保护、日期隔离、焦点与处理中撤回）均通过；隔离 SQLCipher 原生模块 12 项通过。Windows WebView2 实机仍待验。
+
+## 2026-12-21 · 独立分支：离线医学参考库
+
+- 新增内置只读 SQLite（33 项双语指标、34 个来源、10 条仅供查阅的数值规则）及生成素材；登录前和锁定后可查公开资料。已确认体检行、趋势及日常读数可打开说明。报告原文区间可主动比对；指南资料与会话内的个人目标并列展示，不做自动判读、不修改会员档案。
+- 手动更新包含签名包、版本说明、兼容检查、撤回、防降级、原子激活和本地回退。未配置正式发布源及发布公钥时保留内置库、不开联网。见 [工程说明](docs/18-medical-reference-implementation.md) 与 [发布操作](docs/17-medical-reference-update.md)。
+- 云端当前回归：前端 125 项，TypeScript 与 Vite 构建通过；合成 IPC Chromium 4 组通过，覆盖登录前离线速查、同报告区间比对和键盘回焦；Python 公共数据库构建检查与 4 项测试通过；隔离 Linux Rust SQLCipher 模块 10 项测试通过（不是完整 Tauri 构建）。Windows WebView2 实机和正式更新源仍待验收；数值条目未经独立医学审核，不用于判读。
 
 ## 2026-12-20 · 体检参考区间与原文标记展示
 

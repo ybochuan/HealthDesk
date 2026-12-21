@@ -11,7 +11,7 @@ import {pending,series,groupIndex,labGroupKey,fieldState,type Report,type LabPoi
 use([ScatterChart,GridComponent,TooltipComponent,SVGRenderer])
 const props=defineProps<{reports:Report[],end:string}>()
 const selection=defineModel<string>('selection',{required:true})
-const emit=defineEmits<{open:[point?:{id:string,index:number}]}>()
+const emit=defineEmits<{open:[point?:{id:string,index:number}],reference:[point:LabPoint]}>()
 const {t,locale}=useI18n()
 const groups=computed(()=>series(props.reports).map(points=>points.filter(p=>p.date<=props.end)).filter(points=>points.length))
 const count=computed(()=>props.reports.reduce((sum,r)=>sum+pending(r),0))
@@ -72,6 +72,7 @@ onBeforeUnmount(()=>{theme.disconnect();observer.disconnect();chart?.dispose()})
   <span class="lab-detail-head"><strong>{{activePoint.metric}} · {{activePoint.value}} {{activePoint.unit}}</strong><small>{{activePoint.date}} · P{{activePoint.page}}<template v-if="activePoint.context"> · {{activePoint.context}}</template></small></span>
   <span class="lab-detail-field"><small>{{t('labRange')}}</small><b data-test="lab-range" :class="{missing:fieldState(activePoint.range)!=='recorded'}">{{displayField(activePoint.range)}}</b></span>
   <span class="lab-detail-field"><small>{{t('labFlag')}}</small><b data-test="lab-flag" :class="{missing:fieldState(activePoint.flag)!=='recorded'}">{{displayField(activePoint.flag)}}</b></span>
+  <button type="button" class="outline" data-test="lab-reference" @click="emit('reference',activePoint)">{{locale==='zh'?'说明与比对':'Explain and compare'}}</button>
   <button type="button" class="link" data-test="lab-report-link" @click="openPoint(activePoint)">{{t('labViewReport')}}<ChevronRight/></button>
  </div>
  <div class="point-list"><button v-for="(p,i) in points" :key="p.id+p.index" class="lab-point" :class="{chosen:i===activeIndex}" :aria-pressed="i===activeIndex" :data-lab-id="p.id" :data-lab-index="p.index" @focus="pick(i)" @click="pick(i);emit('open',p)">
