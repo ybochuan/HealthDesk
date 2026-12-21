@@ -8,7 +8,7 @@ import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import {isLockedError,presentError} from './errors.ts'
 import type {Session,Family,Member} from './model'
-const props=defineProps<{family:Family|null,programUpdates?:boolean,installingUpdate?:boolean}>()
+const props=defineProps<{family:Family|null,programUpdates?:boolean,installingUpdate?:boolean,updateNotice?:string}>()
 const emit=defineEmits<{'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'>(props.family?'family':'login')
@@ -116,6 +116,7 @@ async function signOut(){
    <button v-if="mode!=='family'" class="primary" type="submit" :disabled="busy||installingUpdate||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode)}}<ArrowRight :size="17"/></button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
    <button v-if="programUpdates&&!family" type="button" class="link" aria-haspopup="dialog" data-test="program-update-open" :disabled="busy||installingUpdate" @click="emit('program-update',$event)"><RefreshCw :size="16" aria-hidden="true"/>{{t('appUpdateTitle')}}</button>
+   <small v-if="programUpdates&&updateNotice" class="update-notice" role="status" data-test="program-update-startup-notice">{{updateNotice}}</small>
   </form>
  </section>
 </main>
@@ -134,6 +135,7 @@ async function signOut(){
 .gate select{min-width:0;width:100%}
 .gate .field{min-width:0}
 .gate small{line-height:1.5}
+.update-notice{color:var(--muted);overflow-wrap:anywhere}
 @media(max-height:600px){.gate{padding:8px}.entry form{gap:9px;padding:16px 24px}.entry form h1{font-size:21px}.tagline{margin-top:22px}.welcome .hills{min-height:110px}}
 @media(max-width:719px){.tagline{display:none}}
 </style>
