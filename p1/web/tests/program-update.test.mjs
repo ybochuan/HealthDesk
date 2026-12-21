@@ -110,7 +110,7 @@ test('checking again preserves a verified download on network failure and unchan
 })
 
 test('installation recheck blocks a changed offer and distinguishes temporary network failure',async()=>{
- let error='appUpdateNetwork'
+ let error='appUpdate.network'
  const updater=await make(async command=>{
   if(command==='app_update_info')return info
   if(command==='app_update_check')return release
@@ -122,7 +122,7 @@ test('installation recheck blocks a changed offer and distinguishes temporary ne
  await updater.install()
  assert.equal(updater.state.phase,'downloaded')
  assert.equal(updater.state.error,'appUpdateInstallRecheckError')
- error='appUpdateChanged'
+ error='appUpdate.changed'
  await updater.install()
  assert.equal(updater.state.phase,'idle')
  assert.equal(updater.state.release,null)
@@ -146,7 +146,7 @@ test('invalid package has its own safe error and cannot be installed',async()=>{
  const updater=await make(async command=>{
   if(command==='app_update_info')return info
   if(command==='app_update_check')return release
-  if(command==='app_update_download')throw 'appUpdatePackage'
+  if(command==='app_update_download')throw {code:'appUpdate.package',traceId:'a'.repeat(32)}
   assert.fail('installer should not be called')
  },()=>true)
  await updater.loadInfo()

@@ -118,6 +118,17 @@ pub const REFERENCE_UPDATE_NETWORK: &str = "reference.updateNetwork";
 pub const REFERENCE_UPDATE_NOT_CONFIGURED: &str = "reference.updateNotConfigured";
 pub const REFERENCE_UPDATE_CONSENT: &str = "reference.updateConsent";
 
+// appUpdate
+pub const APP_UPDATE_DISABLED: &str = "appUpdate.disabled";
+pub const APP_UPDATE_SOURCE: &str = "appUpdate.source";
+pub const APP_UPDATE_NETWORK: &str = "appUpdate.network";
+pub const APP_UPDATE_PACKAGE: &str = "appUpdate.package";
+pub const APP_UPDATE_STALE: &str = "appUpdate.stale";
+pub const APP_UPDATE_BUSY: &str = "appUpdate.busy";
+pub const APP_UPDATE_SIGN_OUT: &str = "appUpdate.signOut";
+pub const APP_UPDATE_INSTALL: &str = "appUpdate.install";
+pub const APP_UPDATE_CHANGED: &str = "appUpdate.changed";
+
 // app
 pub const APP_UNEXPECTED: &str = "app.unexpected";
 
@@ -190,5 +201,14 @@ pub const ALL: &[&str] = &[
     REFERENCE_UPDATE_NETWORK,
     REFERENCE_UPDATE_NOT_CONFIGURED,
     REFERENCE_UPDATE_CONSENT,
+    APP_UPDATE_DISABLED,
+    APP_UPDATE_SOURCE,
+    APP_UPDATE_NETWORK,
+    APP_UPDATE_PACKAGE,
+    APP_UPDATE_STALE,
+    APP_UPDATE_BUSY,
+    APP_UPDATE_SIGN_OUT,
+    APP_UPDATE_INSTALL,
+    APP_UPDATE_CHANGED,
     APP_UNEXPECTED,
 ];

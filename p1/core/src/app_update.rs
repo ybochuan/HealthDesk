@@ -21,11 +21,11 @@ pub struct Offer {
     notes: String,
     downloaded: bool,
 }
-const DISABLED: &str = "appUpdateDisabled";
+const DISABLED: &str = healthdesk::error_codes::APP_UPDATE_DISABLED;
 
 #[cfg(all(windows, feature = "app-updater"))]
 mod candidate {
-    use super::{AppHandle, AttemptResult, Info, Offer, DISABLED};
+    use super::{AppHandle, Info, Offer, DISABLED};
     use healthdesk::{Accounts, Result};
     use serde::{Deserialize, Serialize};
     use std::{
@@ -41,14 +41,14 @@ mod candidate {
 
     const ID: &str = "dev.healthdesk.updatercandidate";
     const MAX_PACKAGE: u64 = 512 * 1024 * 1024;
-    const BAD_SOURCE: &str = "appUpdateSource";
-    const NETWORK: &str = "appUpdateNetwork";
-    const BAD_PACKAGE: &str = "appUpdatePackage";
-    const STALE: &str = "appUpdateStale";
-    const BUSY: &str = "appUpdateBusy";
-    const SIGN_OUT: &str = "appUpdateSignOut";
-    const INSTALL: &str = "appUpdateInstall";
-    const CHANGED: &str = "appUpdateChanged";
+    const BAD_SOURCE: &str = healthdesk::error_codes::APP_UPDATE_SOURCE;
+    const NETWORK: &str = healthdesk::error_codes::APP_UPDATE_NETWORK;
+    const BAD_PACKAGE: &str = healthdesk::error_codes::APP_UPDATE_PACKAGE;
+    const STALE: &str = healthdesk::error_codes::APP_UPDATE_STALE;
+    const BUSY: &str = healthdesk::error_codes::APP_UPDATE_BUSY;
+    const SIGN_OUT: &str = healthdesk::error_codes::APP_UPDATE_SIGN_OUT;
+    const INSTALL: &str = healthdesk::error_codes::APP_UPDATE_INSTALL;
+    const CHANGED: &str = healthdesk::error_codes::APP_UPDATE_CHANGED;
 
     struct Channel {
         endpoint: Url,
@@ -176,7 +176,8 @@ mod candidate {
     #[tauri::command]
     pub async fn app_update_check(
         app: AppHandle, runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>,
-    ) -> Result<Option<Offer>> {
+    ) -> healthdesk::CommandResult<Option<Offer>> {
+        healthdesk::command_result_async("app_update_check", async move {
         let (channel, _operation) = runtime.begin()?;
         check_signed_out(&accounts)?;
         // A failed request changes neither the offer nor the verified download.
@@ -194,6 +195,7 @@ mod candidate {
         };
         *pending = Some(Pending { update, package });
         Ok(Some(offer))
+        }).await
     }
     fn get_package(update: &Update) -> Result<Vec<u8>> {
         let http: ureq::Agent = ureq::Agent::config_builder().https_only(true)
@@ -208,7 +210,8 @@ mod candidate {
     #[tauri::command]
     pub async fn app_update_download(
         runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>, expected_version: String,
-    ) -> Result<()> {
+    ) -> healthdesk::CommandResult<()> {
+        healthdesk::command_result_async("app_update_download", async move {
         let (_, _operation) = runtime.begin()?;
         check_signed_out(&accounts)?;
         let update = {
@@ -223,11 +226,13 @@ mod candidate {
         let pending = guard.as_mut().filter(|item| item.update.version == expected_version).ok_or(STALE)?;
         pending.package = Some(bytes);
         Ok(())
+        }).await
     }
     #[tauri::command]
     pub async fn app_update_install(
         app: AppHandle, runtime: State<'_, Runtime>, accounts: State<'_, Mutex<Accounts>>, expected_version: String,
-    ) -> Result<()> {
+    ) -> healthdesk::CommandResult<()> {
+        healthdesk::command_result_async("app_update_install", async move {
         let (channel, _operation) = runtime.begin()?;
         check_signed_out(&accounts)?;
         {
@@ -253,6 +258,7 @@ mod candidate {
         Receipt { previous: app.package_info().version.to_string(), target: fresh.version.clone() }
             .write(&runtime.receipt)?;
         fresh.install(bytes).map_err(|_| INSTALL)
+        }).await
     }
 
     #[cfg(test)]
@@ -316,19 +322,24 @@ pub use candidate::*;
 
 #[cfg(not(all(windows, feature = "app-updater")))]
 mod disabled {
-    use super::{AppHandle, AttemptResult, Info, Offer, DISABLED};
-    use healthdesk::Result;
+    use super::{AppHandle, Info, Offer, DISABLED};
 
     #[tauri::command]
     pub fn app_update_info(app: AppHandle) -> Info {
         Info { enabled: false, current_version: app.package_info().version.to_string(), last_attempt: None }
     }
     #[tauri::command]
-    pub fn app_update_check() -> Result<Option<Offer>> { Err(DISABLED) }
+    pub fn app_update_check() -> healthdesk::CommandResult<Option<Offer>> {
+        healthdesk::command_result("app_update_check", Err(DISABLED))
+    }
     #[tauri::command]
-    pub fn app_update_download() -> Result<()> { Err(DISABLED) }
+    pub fn app_update_download() -> healthdesk::CommandResult<()> {
+        healthdesk::command_result("app_update_download", Err(DISABLED))
+    }
     #[tauri::command]
-    pub fn app_update_install() -> Result<()> { Err(DISABLED) }
+    pub fn app_update_install() -> healthdesk::CommandResult<()> {
+        healthdesk::command_result("app_update_install", Err(DISABLED))
+    }
 }
 #[cfg(not(all(windows, feature = "app-updater")))]
 pub use disabled::*;

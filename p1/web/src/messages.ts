@@ -349,6 +349,15 @@ const pairs:Record<string,[string,string]>={
  errReferenceUpdateNetwork:['参考库更新网络请求失败，请检查网络后重试。','The reference library update could not reach the network. Check your connection and try again.'],
  errReferenceUpdateNotConfigured:['未配置参考库更新渠道，继续使用内置参考库。','No reference library update channel is configured. Continue using the built-in library.'],
  errReferenceUpdateConsent:['未同意联网，未检查参考库更新。','Network access was not allowed. Reference updates were not checked.'],
+ errAppUpdateDisabled:['程序更新不可用，当前版本没有可用的更新渠道。','Program updates are unavailable in this build.'],
+ errAppUpdateSource:['程序更新来源无效，请使用官方发布的安装包。','The update source is not valid. Use the official release.'],
+ errAppUpdateNetwork:['程序更新网络请求失败，请检查网络后重试。','The update request could not reach the network. Check your connection and try again.'],
+ errAppUpdatePackage:['程序更新包无效，未安装。请重新检查并下载。','The update package is not valid and was not installed. Check for updates and download again.'],
+ errAppUpdateStale:['程序更新状态已变化，请重新检查更新。','The update state has changed. Check for updates again.'],
+ errAppUpdateBusy:['已有程序更新操作正在进行，请稍后再试。','Another update operation is in progress. Try again later.'],
+ errAppUpdateSignOut:['请先退出登录，再在登录页打开程序更新。','Sign out first, then open Program updates on the sign-in screen.'],
+ errAppUpdateInstall:['程序更新安装无法启动，请重试或重新检查更新。','The update installer could not start. Try again or check for updates again.'],
+ errAppUpdateChanged:['该下载与当前发布不一致或已撤回，请重新检查更新。','This download no longer matches the current release or was withdrawn. Check for updates again.'],
  errAppUnexpected:['操作未完成，请稍后重试。','The action did not complete. Try again.'],
 // error-codes:end
 

@@ -1,3 +1,5 @@
+import {isErrorCode} from './errors.ts'
+
 type UpdateInfo={enabled:boolean,currentVersion:string,lastAttempt?:{targetVersion:string,applied:boolean}|null}
 type Release={version:string,notes:string,downloaded?:boolean}
 type Phase='idle'|'checking'|'current'|'available'|'downloading'|'downloaded'|'installing'
@@ -49,7 +51,7 @@ export function programUpdate(
     state.phase='downloaded'
    }catch(error){
     state.phase='available'
-    state.error=error==='appUpdatePackage'?'appUpdateUnverifiedPackage':'appUpdateDownloadError'
+    state.error=isErrorCode(error,'appUpdate.package')?'appUpdateUnverifiedPackage':'appUpdateDownloadError'
    }
   },
   async install(){
@@ -60,13 +62,13 @@ export function programUpdate(
     // A successful native invocation hands off to the installer and exits.
     await invoke('app_update_install',{expectedVersion})
    }catch(error){
-    if(error==='appUpdateChanged'||error==='appUpdateStale'){
+    if(isErrorCode(error,'appUpdate.changed')||isErrorCode(error,'appUpdate.stale')){
      state.release=null
      state.phase='idle'
      state.error='appUpdateInstallChanged'
     }else{
      state.phase='downloaded'
-     state.error=error==='appUpdateNetwork'||error==='appUpdateSource'?'appUpdateInstallRecheckError':'appUpdateInstallError'
+     state.error=isErrorCode(error,'appUpdate.network')||isErrorCode(error,'appUpdate.source')?'appUpdateInstallRecheckError':'appUpdateInstallError'
     }
    }
   },

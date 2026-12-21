@@ -33,17 +33,17 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   const r = base.registry
   assert.equal(base.publicText, renderPublicList(r))
   expectError(run({ publicText: 'outdated' }), 'docs/15-错误码公开清单.md')
-  // C 阶段基线（2026-12-21，旧字符串兼容层已移除）；后续批次变动时同步更新这些断言与 docs/14。
-  assert.equal(r.codes.length, 68)
-  assert.equal(Object.keys(r.legacy).length, 65)
+  // 本轮 Windows 更新与参考库接入后的基线（2026-12-22）；后续批次变动时同步更新这些断言与 docs/14。
+  assert.equal(r.codes.length, 77)
+  assert.equal(Object.keys(r.legacy).length, 74)
   assert.equal(r.inventory.filesScanned, base.scan.filesScanned)
   assert.equal(r.inventory.legacyLiteralOccurrences, 0)
-  assert.equal(r.inventory.migratedLegacyLiterals, 65)
-  assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
-  assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 167)
+  assert.equal(r.inventory.migratedLegacyLiterals, 74)
+  assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 490)
+  assert.equal(r.inventory.legacyLiteralBaseline, 490)
+  assert.equal(r.inventory.nonErrorLiterals.length, 169)
   // Cabinet adds two camelCase serde attributes and the medication / voidResult projection.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 385)
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 389)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -84,7 +84,7 @@ test('legacy entries cover every production error literal, including the spaced 
   assert.equal(r.legacy['session notifications'].disposition, 'renamed')
   assert.deepEqual(r.legacy['session notifications'].codes, ['alert.sessionListenerFailed'])
   assert.equal(base.scan.spaced.has('session notifications'), false)
-  assert.equal(Object.values(r.legacy).reduce((n, e) => n + e.migratedCount, 0), 481)
+  assert.equal(Object.values(r.legacy).reduce((n, e) => n + e.migratedCount, 0), 490)
   // 多词 SQL 与日志句子不进入错误码盘点
   assert.ok(!base.scan.byValue.has('SELECT'))
   assert.ok(!r.inventory.nonErrorLiterals.includes('SELECT id FROM reports'))
@@ -306,10 +306,10 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.deepEqual(next.inventory, base.registry.inventory)
   assert.deepEqual(next.inventory.nonErrorLiterals, base.registry.inventory.nonErrorLiterals)
   assert.equal(next.inventory.legacyLiteralOccurrences, 0)
-  assert.equal(next.inventory.migratedLegacyLiterals, 65)
-  assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
-  assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 385)
+  assert.equal(next.inventory.migratedLegacyLiterals, 74)
+  assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 490)
+  assert.equal(next.inventory.legacyLiteralBaseline, 490)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 389)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {
@@ -343,9 +343,9 @@ test('applyScan records migration progress and enforces monotonic legacy literal
   assert.equal(next.legacy.storage.count, seed.storage - 1)
   assert.equal(next.legacy.storage.migratedCount, 1)
   assert.equal(next.inventory.legacyLiteralOccurrences, seed.input + seed.invalid + seed.storage - migratedTotal)
-  assert.equal(next.inventory.migratedLegacyLiterals, 65 - 1)
-  assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481 - (seed.input + seed.invalid + seed.storage) + migratedTotal)
-  assert.equal(next.inventory.legacyLiteralBaseline, 481)
+  assert.equal(next.inventory.migratedLegacyLiterals, 74 - 1)
+  assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 490 - (seed.input + seed.invalid + seed.storage) + migratedTotal)
+  assert.equal(next.inventory.legacyLiteralBaseline, 490)
   // 重放同一扫描结果幂等
   const again = applyScan(next, migrated)
   assert.deepEqual(again.legacy, next.legacy)

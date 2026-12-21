@@ -20,6 +20,7 @@
     "file",
     "restore",
     "app",
+    "appUpdate",
     "alert",
     "activity",
     "sleep",
@@ -704,6 +705,96 @@
       "ui": "inline",
       "retryable": false,
       "messageKey": "errReferenceUpdateConsent"
+    },
+    {
+      "code": "appUpdate.disabled",
+      "domain": "appUpdate",
+      "title": "程序更新不可用",
+      "meaning": "当前安装包未启用程序更新渠道，无法检查或安装更新。",
+      "userAction": "继续使用当前版本，无需重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAppUpdateDisabled"
+    },
+    {
+      "code": "appUpdate.source",
+      "domain": "appUpdate",
+      "title": "程序更新来源无效",
+      "meaning": "程序更新源地址、签名公钥或下载地址不符合仅限 HTTPS 同源的要求。",
+      "userAction": "使用官方发布的安装包，请勿继续重试。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errAppUpdateSource"
+    },
+    {
+      "code": "appUpdate.network",
+      "domain": "appUpdate",
+      "title": "程序更新网络请求失败",
+      "meaning": "检查程序更新、下载更新包或确认版本时网络不可用或服务响应异常。",
+      "userAction": "确认网络连接后由用户重新发起检查。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errAppUpdateNetwork"
+    },
+    {
+      "code": "appUpdate.package",
+      "domain": "appUpdate",
+      "title": "程序更新包无效",
+      "meaning": "下载的程序更新包不完整、损坏，或未通过签名与内容校验。",
+      "userAction": "重新检查并下载更新；不要安装未通过校验的更新包。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errAppUpdatePackage"
+    },
+    {
+      "code": "appUpdate.stale",
+      "domain": "appUpdate",
+      "title": "程序更新状态已变化",
+      "meaning": "本次操作所依据的已下载版本或更新状态已变化，安装未继续。",
+      "userAction": "重新检查更新后再决定是否安装。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errAppUpdateStale"
+    },
+    {
+      "code": "appUpdate.busy",
+      "domain": "appUpdate",
+      "title": "程序更新操作正在进行",
+      "meaning": "另一项程序更新操作尚未结束，或更新状态暂时不可用。",
+      "userAction": "稍后由用户重新发起。",
+      "ui": "inline",
+      "retryable": true,
+      "messageKey": "errAppUpdateBusy"
+    },
+    {
+      "code": "appUpdate.signOut",
+      "domain": "appUpdate",
+      "title": "程序更新需要先退出登录",
+      "meaning": "仅可在登录页的未登录状态检查、下载或安装程序更新。",
+      "userAction": "先退出登录，再到登录页打开程序更新。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAppUpdateSignOut"
+    },
+    {
+      "code": "appUpdate.install",
+      "domain": "appUpdate",
+      "title": "程序更新安装无法启动",
+      "meaning": "写更新回执或启动系统安装程序时失败。",
+      "userAction": "重试，或重新检查更新后再试。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errAppUpdateInstall"
+    },
+    {
+      "code": "appUpdate.changed",
+      "domain": "appUpdate",
+      "title": "程序更新目标已更改",
+      "meaning": "确认安装时原已下载的更新与最新发布不一致或已被撤回，已丢弃该下载。",
+      "userAction": "重新检查更新。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errAppUpdateChanged"
     },
     {
       "code": "app.unexpected",
@@ -1441,16 +1532,115 @@
       "files": [],
       "migrated": true,
       "migratedCount": 1
+    },
+    "appUpdateDisabled": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.disabled"
+      ],
+      "meaning": "旧字面量 appUpdateDisabled：程序更新模块的旧错误串，按语义映射到 appUpdate.disabled。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateSource": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.source"
+      ],
+      "meaning": "旧字面量 appUpdateSource：程序更新模块的旧错误串，按语义映射到 appUpdate.source。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateNetwork": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.network"
+      ],
+      "meaning": "旧字面量 appUpdateNetwork：程序更新模块的旧错误串，按语义映射到 appUpdate.network。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdatePackage": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.package"
+      ],
+      "meaning": "旧字面量 appUpdatePackage：程序更新模块的旧错误串，按语义映射到 appUpdate.package。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateStale": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.stale"
+      ],
+      "meaning": "旧字面量 appUpdateStale：程序更新模块的旧错误串，按语义映射到 appUpdate.stale。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateBusy": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.busy"
+      ],
+      "meaning": "旧字面量 appUpdateBusy：程序更新模块的旧错误串，按语义映射到 appUpdate.busy。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateSignOut": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.signOut"
+      ],
+      "meaning": "旧字面量 appUpdateSignOut：程序更新模块的旧错误串，按语义映射到 appUpdate.signOut。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateInstall": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.install"
+      ],
+      "meaning": "旧字面量 appUpdateInstall：程序更新模块的旧错误串，按语义映射到 appUpdate.install。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
+    },
+    "appUpdateChanged": {
+      "disposition": "renamed",
+      "codes": [
+        "appUpdate.changed"
+      ],
+      "meaning": "旧字面量 appUpdateChanged：程序更新模块的旧错误串，按语义映射到 appUpdate.changed。",
+      "count": 0,
+      "files": [],
+      "migrated": true,
+      "migratedCount": 1
     }
   },
   "inventory": {
     "scannedAt": "2026-12-21",
     "baseCommit": "b17f73a",
     "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
-    "filesScanned": 33,
-    "legacyLiterals": 65,
+    "filesScanned": 34,
+    "legacyLiterals": 74,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 385,
+    "nonErrorLiteralOccurrences": 389,
     "nonErrorLiterals": [
       "Biking",
       "HealthDesk",
@@ -1502,6 +1692,7 @@
       "glucose",
       "gone",
       "healthdesk",
+      "https",
       "id",
       "identity",
       "inAppOnly",
@@ -1602,6 +1793,7 @@
       "time",
       "titleEn",
       "titleZh",
+      "tmp",
       "total",
       "touch",
       "traceId",
@@ -1620,8 +1812,8 @@
       "windows",
       "yes"
     ],
-    "migratedLegacyLiterals": 65,
-    "migratedLegacyLiteralOccurrences": 481,
-    "legacyLiteralBaseline": 481
+    "migratedLegacyLiterals": 74,
+    "migratedLegacyLiteralOccurrences": 490,
+    "legacyLiteralBaseline": 490
   }
 }
