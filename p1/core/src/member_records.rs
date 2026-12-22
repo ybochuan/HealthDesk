@@ -1,4 +1,4 @@
-//! Member-owned women's health records. Household stock is an independent account domain.
+//! Member-owned cycle and lifestyle records. Household stock is an independent account domain.
 use super::*;
 use crate::error_codes::{INPUT_INVALID as INVALID, RECORD_STATE_CONFLICT as CONFLICT};
 use sha2::{Digest, Sha256};
@@ -21,7 +21,7 @@ pub(crate) fn set_base(db: &Connection, v: i64) -> Result<()> {
     let raw:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
     db.pragma_update(None,"user_version",v + (if present {100} else {0}) + (if cabinet_links::marked(raw){200}else{0}) + (if ingest_ledger::marked(raw){400}else{0}) + (if ingest_ledger::device_marked(raw){800}else{0})).storage()
 }
-fn ensure(db: &Connection) -> Result<()> {
+pub(super) fn ensure(db: &Connection) -> Result<()> {
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0)).storage()?;
     if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) { let base=base_version(db)?;db.execute_batch(SQL).storage()?; set_base(db, base)?; }
     Ok(())
@@ -153,10 +153,16 @@ fn insert(db:&Connection,event:&Event)->Result<()> {
         params![event.edit.operation,serde_json::to_string(event).storage()?]).storage()?;
     Ok(())
 }
-fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32])> {
+pub(super) fn insert_life(db:&Connection,event:&lifestyle::LifeEvent)->Result<()> {
+    db.execute("INSERT INTO member_records(operation,payload,original) VALUES(?,?,NULL)",
+        params![event.life.operation,serde_json::to_string(event).storage()?]).storage()?;
+    Ok(())
+}
+pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook)> {
+    let mut life=LifeBook::default();
     let mut book=RecordBook::default();
     let version:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
-    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32]));}
+    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life));}
     if let Some(out)=dest {ensure(out)?;}
     let mut seen=HashSet::new();
     let mut hash=Sha256::new();
@@ -164,16 +170,22 @@ fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;
     let mut rows=q.query([]).storage()?;
     while let Some(row)=rows.next().storage()? {
         let raw:String=row.get(1).storage()?;
-        let event:Event=serde_json::from_str(&raw).map_err(|_|INVALID)?;
-        if row.get::<_,String>(0).storage()?!=event.edit.operation
-            ||!seen.insert(event.edit.operation.clone())
-            ||row.get::<_,Option<Vec<u8>>>(2).storage()?.is_some()
-            ||event.digest.is_some() {return Err(INVALID);}
+        let operation:String=row.get(0).storage()?;
+        if !seen.insert(operation.clone()) || row.get::<_,Option<Vec<u8>>>(2).storage()?.is_some() {return Err(INVALID);}
+        let Ok(event)=serde_json::from_str::<Event>(&raw) else {
+            let entry:lifestyle::LifeEvent=serde_json::from_str(&raw).map_err(|_|INVALID)?;
+            if operation!=entry.life.operation {return Err(INVALID);}
+            hash.update(serde_json::to_vec(&entry).storage()?);
+            life.push(entry.clone(),None)?;
+            if let Some(out)=dest {insert_life(out,&entry)?;}
+            continue;
+        };
+        if operation!=event.edit.operation || event.digest.is_some() {return Err(INVALID);}
         hash.update(serde_json::to_vec(&event).storage()?);
         book.push(event.clone())?;
         if let Some(out)=dest {insert(out,&event)?;}
     }
-    Ok((book,hash.finalize().into()))
+    Ok((book,hash.finalize().into(),life))
 }
 pub(crate) fn copy(db:&Connection,dest:Option<&Connection>)->Result<[u8;32]> {
     Ok(read_ledger(db,dest)?.1)

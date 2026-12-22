@@ -505,6 +505,26 @@ async fn save_encounter(
     }).await
 }
 #[tauri::command]
+async fn lifestyle(state: State<'_>, token: String) -> healthdesk::CommandResult<healthdesk::LifeBook> {
+    guarded_async("read_lifestyle", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let book = accounts.current()?.lifestyle(&token)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(book)
+    }).await
+}
+#[tauri::command]
+async fn save_lifestyle(state: State<'_>, token: String, change: healthdesk::LifeChange) -> healthdesk::CommandResult<healthdesk::LifeBook> {
+    guarded_async("save_lifestyle", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let book = accounts.current()?.save_lifestyle(&token, change)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(book)
+    }).await
+}
+#[tauri::command]
 async fn member_book(
     state: State<'_>, token: String, kind: healthdesk::Collection,
 ) -> healthdesk::CommandResult<healthdesk::RecordBook> {
@@ -1026,6 +1046,8 @@ fn main() {
             save_routine,
             save_episode,
             save_encounter,
+            lifestyle,
+            save_lifestyle,
             member_book,
             save_member_record,
             read_household_cabinet,

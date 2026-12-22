@@ -1,3 +1,4 @@
+import type {LifeDay} from './lifestyle.ts'
 import {medications,type MedicationRecord,type MedicationEvent} from './medication.ts'
 import {encounters,type EncounterRecord,type EncounterEvent} from './encounter.ts'
 import {cases,type Case,type EpisodeEvent} from './episode.ts'
@@ -10,9 +11,9 @@ import {plans,type Plan,type FollowEvent} from './follow.ts'
 import {deadline,type AgendaRow} from './agenda.ts'
 
 export type Mode='month'|'week'|'day'
-export type Category='all'|Kind|'labs'|'plans'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medication'|'reaction'
+export type Category='lifestyle'|'all'|Kind|'labs'|'plans'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medication'|'reaction'
 export type Source='all'|'manual'|'CSV'|'XLSX'|'TCX'|'PDF'|'plan'|'reminder'
-export type CalendarData={scheduled?:AgendaRow[],entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
+export type CalendarData={life?:LifeDay[],scheduled?:AgendaRow[],entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
 export type Item={key:string,source:Source,date:string}&(
  {type:'daily',entry:Entry}|
  {type:'lab',row:LabRow,id:string,index:number,name:string}|
@@ -22,6 +23,7 @@ export type Item={key:string,source:Source,date:string}&(
  {type:'medication'|'reaction',record:MedicationRecord}|
  {type:'encounter',record:EncounterRecord}|
  {type:'episode',course:Case}|
+ {type:'lifestyle',life:LifeDay}|
  {type:'routine',day:RoutineDay}|
  {type:'activity',record:ActivityRecord,minutes:number}
 )
@@ -58,6 +60,7 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
   if(!index.has(item.date))index.set(item.date,[])
   index.get(item.date)!.push(item)
  }
+ for(const life of data.life??[])add({type:'lifestyle',life,key:'life-'+life.id+'-'+life.date,date:life.date,source:life.source},'lifestyle')
  const versions=new Map(data.changes.map(({edit})=>[edit.row.id,edit.expected+1]))
  for(const entry of dailyState(data.entries,data.changes).active){
   const key=entry.id+'@'+(versions.get(entry.id)||1)

@@ -4,6 +4,15 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-23 · C1 生活指标管理
+
+- 按用户要求直接在 main 上开发。桌面主导航与紧凑菜单接入普通成员档案。数量、时长、状态、事件共 26 个预设，也可自定义。默认空白，启用后可改名、停用、重新启用，类型和单位固定，历史变更可查。停用后日历不再显示，管理页保留历史。
+- 支持按本地日期与时间手填、注明未知、修订、作废和恢复。7/30/90 日趋势按自然日汇总，数量按十进制定点求和，时长为 0–1440 整分钟并在午夜拆分，状态与事件显示已知条数，未知和缺测单列。点击趋势筛选当日记录。日历按手动或 CSV 来源筛选，可回跳到原条目。
+- 单个指标导入 UTF-8 CSV，最多 1 MiB、500 行数据。首行 date,time,value,note，日期 YYYY-MM-DD，时间 HH:mm，未知填 ?。相同读数在预览中提示，确认后分别保存。整批原子提交，操作 ID 防重，已被修订的批次拒绝整批撤销。按成员在 SQLCipher 的 member_records 中分别校验和重放经期及生活记录，读写检查原生会话，备份恢复保留精度、来源与历史。
+- 隔离合成验证通过。p1/web 的 npm ci、npm test 206 项、npm run build，node p1/web/scripts/error-codes.mjs --sync 和 --check。cargo test --locked --manifest-path p1/core/Cargo.toml 149+37 项，含混合经期与 C1 备份恢复、失效令牌、批次原子性、冲突及撤销。cargo build --locked --manifest-path p1/core/Cargo.toml 成功。证据 .p0/c1-{ci,test,web,rust,build}.log。
+- node design/v2/check.cjs 853/1440 通过。调试版 p1/smoke.cjs 的 b-line 加 HEALTHDESK_C1=1 通过四模板、自定义、未知、跨年分摊、日历回跳、修订恢复、CSV 导入撤销和停用，中英文浅深色及 1440×900、853×480 模拟视口。原 b-line 与 v2 回归通过。证据 .p0/c1-{design,ui,bline,v2}.log。
+- 未覆盖日用安装。真实 Windows 多 DPI、夏令时与旅行时区、大量历史记录性能、跨机家庭恢复待后续专项验证。按路线下一项为 C2 口腔健康。
+
 ## 2026-12-23 · B2 性健康九分区改造
 
 - 按用户要求在 main 开发。保留 sexual-health-candidate 显式构建开关、成员独立凭据、固定期限和逐次写入授权。旧事件归入性生活记录。身体感受、性功能健康、检测与筛查、避孕与生育、用药与预防和生殖健康档案分别记录，统计与趋势、隐私与授权单独展示。Vue 与 Rust 共用 p1/web/src/b2-schema.json，已写入的字段编码、选项和指标序号应保持稳定。

@@ -38,6 +38,8 @@ mod shared_cabinet;
 mod shared_cabinet_io;
 pub use shared_cabinet::{SharedCabinetBook, SharedCabinetChange, SharedCabinetSelection};
 mod member_records;
+mod lifestyle;
+pub use lifestyle::{LifeBook, LifeChange};
 pub use member_records::{Collection, RecordChange, RecordBook};
 mod reports;
 mod routine;

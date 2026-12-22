@@ -1,3 +1,4 @@
+import lifeMessages from './life-messages.ts'
 import b2Messages from './b2-messages.ts'
 import familyBackupMessages from './family-backup-messages.ts'
 import safetyCandidateMessages from './safety-candidate-messages.ts'
@@ -7,7 +8,7 @@ import importRecordMessages from './import-record-messages.ts'
 import r3FamilyMessages from './r3-family-messages.ts'
 import r3InboxMessages from './r3-inbox-messages.ts'
 const pairs:Record<string,[string,string]>={
- ...b2Messages,...r3FamilyMessages,...r3InboxMessages,...familyBackupMessages,...safetyCandidateMessages,...offlineImportMessages,...externalHistoryMessages,...importRecordMessages,
+ ...lifeMessages,...b2Messages,...r3FamilyMessages,...r3InboxMessages,...familyBackupMessages,...safetyCandidateMessages,...offlineImportMessages,...externalHistoryMessages,...importRecordMessages,
  cabLinkTitle:['关联家庭药箱','Linked household lots'],cabLinkBoundary:['仅显示当前档案的关联。建立或解除关联都不会改变库存。','Links belong to this profile. Linking or unlinking never changes stock.'],
  cabLinkSaved:['已保存关联变更，库存未改变。','Link change saved. Stock was not changed.'],cabLinkManage:['管理批次关联','Manage lot links'],cabLinkTarget:['共享批次','Household lot'],cabLinkChoose:['选择批次','Choose a lot'],
  cabLinkAdd:['建立关联','Link this lot'],cabLinkRemove:['解除关联','Unlink this lot'],cabLinkConfirm:['确认此次关联变更','Confirm this link change'],cabLinkRetry:['重试同一次变更','Retry the same change'],
