@@ -1,0 +1,62 @@
+name: HealthDesk IA-5 Windows candidate verification
+on:
+  push:
+    branches: [ci/ia5-windows-verification-20261222]
+permissions:
+  contents: read
+concurrency:
+  group: ia5-windows-verification-20261222
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/ci/ia5-windows-verification-20261222'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Web regression
+        working-directory: p1/web
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          node --check ../smoke.cjs
+      - name: Prepare pinned OCR models and MSVC
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          rustc --version
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Native R2 tests and default compilation
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'No Visual Studio x64 toolchain found.' }
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+      - name: Explicit safety card candidate build and tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features safety-card-candidate --lib
+          cargo build --locked --manifest-path p1/core/Cargo.toml --features safety-card-candidate
