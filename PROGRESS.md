@@ -4,6 +4,11 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-22 · IA 主线合并
+
+- main 通过 006944f 合入 IA1–IA6 及审计修复，通过 134abc7 合入七项分支专用 Windows 工作流。PR #4 已在主线，Windows 更新 PR #3 继续保留待验。
+- 本地 p1/web 执行 npm ci、npm test（198/198）、npm run build 通过，有分块体积提示。git diff --name-only 71b0e42 134abc7 仅六个工作流有差异。[Windows 集成验证](https://github.com/ybochuan/HealthDesk/actions/runs/51024710641) 通过。本轮未在本机重跑原生测试或安装，后续仍需完成 Windows 更新隔离验收。
+
 ## 2026-12-22 · IA1–IA6 集成审查缺陷修复候选
 
 - 基线 IA-6 `8dbde58cdb5ed3013c89f828dc8e2fee80d32e4a`，独立候选 `fix/ia1-ia6-integration-audit`。按已批准报告处理 1 P1、9 P2；未接触真实档案、日用安装或 main，不开真实 LAN。
