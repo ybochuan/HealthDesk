@@ -29,7 +29,14 @@ fn call(a: &mut Accounts, peer: &VerifiedPeer, req: Request, rates: &mut Rate) -
             }),
         Request::Renew(x) => a
             .device_renew(peer, &x.binding_id, x.generation)
-            .map(|s| Outcome::json(200, &s)),
+            .map(|s| match s {
+                crate::accounts::accounts_device::PhoneRenewal::Issued(credential) => {
+                    Outcome::json(200, &credential)
+                }
+                crate::accounts::accounts_device::PhoneRenewal::CurrentGeneration(n) => {
+                    Outcome::GenerationConflict(n)
+                }
+            }),
         Request::Upload(b, raw) => a
             .r3_upload_checked(peer, &b.bearer, &b.id, b.generation, &raw, || {
                 if rates.batch(&format!("{}:{}", peer.fingerprint(), b.id), Instant::now()) {

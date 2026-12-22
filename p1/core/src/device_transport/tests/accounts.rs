@@ -53,6 +53,18 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
     assert_eq!(start, 202);
     assert!(waiting.get("memberId").is_none());
     let pairing = waiting["pairingId"].as_str().unwrap();
+    // A locator is not a grant: even the enrolled mTLS peer cannot use it before commit.
+    assert_eq!(waiting["generation"], json!(1));
+    let hint = waiting["bindingId"].as_str().unwrap();
+    assert_eq!(
+        post(
+            "/api/v1/device/renew",
+            &json!({"binding_id":hint,"generation":1}),
+            ""
+        )
+        .0,
+        401
+    );
     // Correct peer polling before approval is a non-failure, even across 5 polls.
     for _ in 0..6 {
         assert_eq!(
@@ -65,11 +77,87 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
         .unwrap()
         .device_pair_approve(&fam.token, pairing, &hash(phone.cert.der()))
         .unwrap();
+    // Simulate the first successful commit with a TLS client that never reads its reply.
+    let abandoned = request_stream(
+        addr,
+        config.clone(),
+        &pin,
+        pack(
+            addr,
+            "/api/v1/pair/complete",
+            &serde_json::to_vec(&json!({"pairing_id":pairing})).unwrap(),
+            "",
+        ),
+    )
+    .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(4);
+    loop {
+        if accounts
+            .lock()
+            .unwrap()
+            .device_registry(&fam.token)
+            .unwrap()
+            .bindings
+            .len()
+            == 1
+        {
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    drop(abandoned);
     let (done, credential) = post("/api/v1/pair/complete", &json!({"pairing_id":pairing}), "");
     assert_eq!(done, 200);
     let binding = credential["bindingId"].as_str().unwrap();
     let generation = credential["generation"].as_u64().unwrap();
+    assert_eq!(binding, hint);
+    // Only a single short-window recovery is issued; no second enrollment or permanent replay.
     assert!(post("/api/v1/pair/complete", &json!({"pairing_id":pairing}), "").0 >= 400);
+    {
+        let mut a = accounts.lock().unwrap();
+        a.device_binding_change(&fam.token, binding, generation as u32, "pause")
+            .unwrap();
+    }
+    assert!(post(
+        "/api/v1/device/renew",
+        &json!({"binding_id":binding,"generation":generation}),
+        ""
+    )
+    .1
+    .get("generation")
+    .is_none());
+    {
+        let mut a = accounts.lock().unwrap();
+        a.device_binding_change(&fam.token, binding, generation as u32 + 1, "resume")
+            .unwrap();
+    }
+    let wrong = super::config(&ca, Some(&ca.leaf(false)));
+    let (status, body) = send(
+        addr,
+        wrong,
+        &pin,
+        pack(
+            addr,
+            "/api/v1/device/renew",
+            &serde_json::to_vec(&json!({"binding_id":binding,"generation":generation})).unwrap(),
+            "",
+        ),
+    )
+    .unwrap();
+    assert!(status >= 400 && body.get("generation").is_none() && body.get("credential").is_none());
+    let (status, hint) = post(
+        "/api/v1/device/renew",
+        &json!({"binding_id":binding,"generation":generation}),
+        "",
+    );
+    assert_eq!(status, 409);
+    assert_eq!(hint.as_object().unwrap().len(), 4);
+    assert_eq!(hint["version"], 1);
+    assert_eq!(hint["error"], "r3.conflict");
+    assert!(hint["traceId"].is_string());
+    let generation = hint["generation"].as_u64().unwrap();
+    assert_eq!(generation, credential["generation"].as_u64().unwrap() + 2);
     let (renewed, new) = post(
         "/api/v1/device/renew",
         &json!({"binding_id":binding,"generation":generation}),

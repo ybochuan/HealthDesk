@@ -172,3 +172,103 @@ fn family_snapshot_excludes_active_selected_member_without_partial_output()->Res
     let pack=source.backup_family(&m.token,vec![m.self_member_id.clone()],BK)?;
     assert_eq!(source.list_family_backups(&m.token)?,vec![pack]);Ok(())
 }
+
+#[test]
+fn ia4_member_restore_rejects_unknown_layout_without_publishing() -> Result<()> {
+    let (_temp, mut a, m) = setup()?;
+    let s = a.enter(&m.token, &m.self_member_id)?;
+    let backup = a.current()?.backup(&s.token, BK)?;
+    let m = a.leave(&s.token)?;
+    let path = a.current()?.path(&backup,true)?;
+    let src = encrypted_db(&path,BK,false,false)?;
+    src.execute_batch("CREATE TABLE synthetic_future_notes(note TEXT); INSERT INTO synthetic_future_notes VALUES('fixture');").storage()?;
+    let n: i64=src.query_row("SELECT count(*) FROM synthetic_future_notes",[],|r|r.get(0)).storage()?;
+    assert_eq!(n,1); drop(src);
+    let before=fs::read(&path).storage()?;
+    assert!(matches!(a.add_member(&m.token,"Restored fixture","restore",&backup,BK),Err(ec::RESTORE_SCHEMA_UNSUPPORTED)), "unknown business table must not silently disappear");
+    assert_eq!(a.refresh(&m.token)?.members.len(),1);
+    assert_eq!(fs::read(&path).storage()?,before);
+    Ok(())
+}
+#[test]
+fn ia4_missing_member_remains_visible_and_requires_partial_backup_consent() -> Result<()> {
+    let (_temp, mut a, m)=setup()?;
+    let m=a.add_member(&m.token,"Fixture child","child","","")?;
+    let id=m.members.iter().find(|m|m.name=="Fixture child").unwrap().id.clone();
+    let source=a.current()?.path(&id,false)?;
+    fs::rename(&source,source.with_extension("moved-synthetic")).storage()?;
+    let m=a.refresh(&m.token)?;
+    let row=m.members.iter().find(|m|m.id==id).expect("unavailable member must remain in roster");
+    assert_eq!(serde_json::to_value(row).storage()?["profileAvailable"],false);
+    assert!(a.enter(&m.token,&id).is_err());
+    assert!(a.backup_family(&m.token,vec![m.self_member_id.clone()],BK).is_err());
+    assert!(a.list_family_backups(&m.token)?.is_empty());
+    assert!(a.backup_family_confirmed(&m.token,vec![m.self_member_id.clone()],&[m.self_member_id.clone()],BK).is_err());
+    let pack=a.backup_family_confirmed(&m.token,vec![m.self_member_id.clone()],&[id],BK)?;
+    assert_eq!(a.preview_family_backup(&m.token,&pack,BK)?.members.len(),1);
+    Ok(())
+}
+
+#[test]
+fn ia4_restore_cleanup_keeps_unrecognized_files_and_reports_conflict() -> Result<()> {
+    let (_temp,mut a,_m)=setup()?;
+    let v=a.current()?;
+    let dir=v.root.join(".family-restore-work"); fs::create_dir_all(&dir).storage()?;
+    let id=crate::id()?; let own=dir.join(&id);fs::create_dir(&own).storage()?;
+    fs::write(own.join("restore-owner"),format!("HealthDesk-family-restore-parent/1:{id}")).storage()?;
+    let file=own.join("unrecognized-canary.txt");fs::write(&file,b"synthetic unknown").storage()?;
+    assert!(family_backup::recover_stages(v).is_err());
+    assert_eq!(fs::read(file).storage()?,b"synthetic unknown");
+    Ok(())
+}
+
+
+#[test]
+fn ia4_new_manifest_does_not_claim_a_strangers_profile_shaped_file() -> Result<()> {
+    let (_tmp,mut a,_m)=setup()?;
+    let v=a.current()?;
+    let stage_id=id()?;let known=id()?;let stranger=id()?;
+    let stage=v.root.join(".family-restore-work").join(&stage_id);
+    let profiles=stage.join("account/profiles");fs::create_dir_all(&profiles).storage()?;
+    fs::write(stage.join("restore-owner"),format!("HealthDesk-family-restore-parent/2:{stage_id}\n{known}\n")).storage()?;
+    let owned=profiles.join(format!("{known}.db"));let extra=profiles.join(format!("{stranger}.db"));
+    fs::write(&owned,b"owned").storage()?;fs::write(&extra,b"foreign").storage()?;
+    assert!(family_backup::recover_stages(v).is_err());
+    assert_eq!(fs::read(&extra).storage()?,b"foreign");assert!(owned.exists());
+    fs::remove_file(extra).storage()?;
+    family_backup::recover_stages(v)?;assert!(!stage.exists());
+    Ok(())
+}
+#[test]
+fn ia4_backup_preserves_empty_known_extension_but_refuses_unknown_table() -> Result<()> {
+    let (_tmp,mut a,m)=setup()?;
+    let s=a.enter(&m.token,&m.self_member_id)?;
+    let v=a.current()?;
+    v.db(&s.token)?.execute_batch(body_profile::CREATE).storage()?;
+    let backup=v.backup(&s.token,BK)?;
+    let archived=encrypted_db(&v.path(&backup,true)?,BK,false,true)?;
+    assert_eq!(archived.query_row("SELECT COUNT(*) FROM body_profiles",[],|r|r.get::<_,i64>(0)).storage()?,0);
+    drop(archived);
+    v.db(&s.token)?.execute_batch("CREATE TABLE synthetic_future_data(note TEXT); INSERT INTO synthetic_future_data VALUES('fixture');").storage()?;
+    let before=v.backup_ids()?;
+    assert!(matches!(v.backup(&s.token,BK),Err(ec::RESTORE_SCHEMA_UNSUPPORTED)));
+    assert_eq!(v.backup_ids()?,before);
+    assert_eq!(v.db(&s.token)?.query_row("SELECT COUNT(*) FROM synthetic_future_data",[],|r|r.get::<_,i64>(0)).storage()?,1);
+    let m=a.leave(&s.token)?;
+    let m=a.add_member(&m.token,"Empty optional","restore",&backup,BK)?;
+    let resumed=a.enter(&m.token,&m.members.iter().find(|m|m.name=="Empty optional").unwrap().id)?;
+    assert_eq!(a.current()?.db(&resumed.token)?.query_row("SELECT COUNT(*) FROM body_profiles",[],|r|r.get::<_,i64>(0)).storage()?,0);
+    Ok(())
+}
+#[test]
+fn ia4_staging_root_reports_unowned_entries_and_preserves_them() -> Result<()> {
+    let (_tmp,mut a,m)=setup()?;
+    let v=a.current()?;
+    let stage=v.root.join(".family-restore-work");
+    fs::create_dir_all(&stage).storage()?;
+    let file=stage.join("unrelated-file");fs::write(&file,b"unknown").storage()?;
+    assert!(family_backup::recover_stages(v).is_err());
+    assert_eq!(fs::read(&file).storage()?,b"unknown");
+    assert!(a.refresh(&m.token)?.restore_cleanup_pending);
+    Ok(())
+}

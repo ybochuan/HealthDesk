@@ -198,6 +198,16 @@
       "messageKey": "errRestoreConflict"
     },
     {
+      "code": "restore.schemaUnsupported",
+      "domain": "restore",
+      "title": "不支持的档案或备份结构",
+      "meaning": "档案、备份或恢复源的版本、表、索引等数据库对象与当前明确支持的布局不一致，无法安全读取或完整复制。",
+      "userAction": "保留原始文件；使用支持该格式的版本查看或生成可识别备份，不覆盖原件。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errRestoreSchemaUnsupported"
+    },
+    {
       "code": "app.windowUnavailable",
       "domain": "app",
       "title": "主窗口不可用",
@@ -1549,10 +1559,10 @@
     "scannedAt": "2026-12-21",
     "baseCommit": "b17f73a",
     "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
-    "filesScanned": 53,
+    "filesScanned": 54,
     "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 784,
+    "nonErrorLiteralOccurrences": 798,
     "nonErrorLiterals": [
       "Accepted",
       "Biking",
@@ -1674,7 +1684,6 @@
       "labelZh",
       "leave",
       "left",
-      "legacy",
       "level",
       "light",
       "linktest",
@@ -1705,7 +1714,6 @@
       "noteEn",
       "noteZh",
       "ok",
-      "oldBackup",
       "op",
       "open",
       "origin",

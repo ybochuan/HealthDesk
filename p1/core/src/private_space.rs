@@ -6,7 +6,7 @@ mod safety;
 use super::*;
 use argon2::{Algorithm, Argon2, Params, Version};
 pub(super) use files::copy_files;
-pub use history::{PrivateBook, PrivateChange, PrivateScope};
+pub use history::{SafetyBookView, PrivateBook, PrivateChange, PrivateScope};
 pub use access::PrivateModuleStatus;
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
 use std::collections::{BTreeMap, BTreeSet};

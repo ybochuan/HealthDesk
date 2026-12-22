@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
+import {computed,watch,nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
 import {errorMessageKey,isLockedError,normalizeError} from './errors'
@@ -14,16 +14,20 @@ const current=()=>alive&&props.readGeneration()===epoch&&props.family.token===to
 const mode=ref<''|'create'|'restore'>(''),busy=ref(false),error=ref(''),saved=ref(''),restored=ref('')
 const files=ref<string[]>([]),id=ref(''),scope=shallowRef<Scope>()
 const memberIds=ref<string[]>([]),pass=ref(''),repeat=ref(''),username=ref(''),newPass=ref(''),confirmed=ref(false)
+const unavailable=computed(()=>props.family.members.filter(m=>!m.profileAvailable))
+const missingSelf=computed(()=>unavailable.value.some(m=>m.id===props.family.selfMemberId))
+const partial=ref(false)
+watch(()=>unavailable.value.map(m=>m.id).sort().join(','),()=>{partial.value=false},{flush:'sync'})
 const heading=ref<HTMLElement>(), opener=shallowRef<HTMLElement>()
 const validId=(value:string)=>/^[0-9a-f]{32}$/.test(value)
 function resetConfirmation(){scope.value=undefined;username.value=newPass.value=repeat.value='';confirmed.value=false}
-function clear(){resetConfirmation();memberIds.value=[];pass.value='';id.value='';files.value=[]}
+function clear(){partial.value=false;resetConfirmation();memberIds.value=[];pass.value='';id.value='';files.value=[]}
 onBeforeUnmount(()=>{alive=false;clear();saved.value=restored.value='';opener.value=undefined})
 function focusHeading(){void nextTick(()=>heading.value?.focus())}
 async function run(fn:()=>Promise<void>){
  if(!current()||busy.value)return
  busy.value=true;error.value=''
- try{await fn()}catch(e){if(current()){if(isLockedError(e))emit('lock');else error.value=errorMessageKey(e)}}finally{if(current())busy.value=false}
+ try{await fn()}catch(e){if(current()){if(isLockedError(e))emit('lock');else error.value=mode.value==='create'&&normalizeError(e).code==='restore.conflict'?'fbUnavailableReview':errorMessageKey(e)}}finally{if(current())busy.value=false}
 }
 // A confirmed native publication may finish even if its Vue view is dismissed.
 // Keep its receipt visible; this never prevents system/session lock.
@@ -47,12 +51,13 @@ function close(){
 }
 const validPass=(v:string)=>[...v.trim()].length>=10&&new TextEncoder().encode(v).length<=512&&!v.includes('\0')
 function create(){
+ if(missingSelf.value||unavailable.value.length&&!partial.value){error.value='fbUnavailableReview';return}
  if(!validPass(pass.value)||pass.value!==repeat.value){error.value='fbInvalidPass';return}
  void publish(async()=>{
   const ids=[props.family.selfMemberId,...memberIds.value.filter(x=>x!==props.family.selfMemberId)]
   const secret=pass.value
   pass.value=repeat.value=''
-  const result=await invoke<string>('backup_family',{token,memberIds:ids,pass:secret})
+  const result=await invoke<string>('backup_family',{token,memberIds:ids,omittedUnavailable:partial.value?unavailable.value.map(m=>m.id):[],pass:secret})
   if(current()){close();if(validId(result))saved.value=result;else error.value='errAppUnexpected'}
  })
 }
@@ -103,14 +108,17 @@ function verifyAgain(){resetConfirmation();pass.value='';error.value='';focusHea
    <fieldset :disabled="busy" class="stack"><legend>{{t('fbMembers')}}</legend>
     <label v-for="m in family.members" :key="m.id" class="member">
      <input v-if="m.id===family.selfMemberId" type="checkbox" :data-test="'fb-member-'+m.id" checked disabled />
-     <input v-else type="checkbox" :data-test="'fb-member-'+m.id" v-model="memberIds" :value="m.id"/>
-     <span>{{m.name}}{{m.label?' · '+m.label:''}} · {{t(m.role)}}<small v-if="m.state==='archived'"> · {{t('memberArchived')}}</small><small v-if="m.id===family.selfMemberId"> · {{t('fbSelf')}}</small></span>
+     <input v-else type="checkbox" :data-test="'fb-member-'+m.id" :disabled="!m.profileAvailable" v-model="memberIds" :value="m.id"/>
+     <span>{{m.name}}{{m.label?' · '+m.label:''}} · {{t(m.role)}}<small v-if="!m.profileAvailable"> · {{t('memberFileUnavailable')}}</small><small v-if="m.state==='archived'"> · {{t('memberArchived')}}</small><small v-if="m.id===family.selfMemberId"> · {{t('fbSelf')}}</small></span>
     </label>
    </fieldset>
+   <p v-if="missingSelf" role="alert">{{t('fbMissingSelf')}}</p>
+   <label v-else-if="unavailable.length"><input type="checkbox" v-model="partial" data-test="fb-confirm-partial"/>
+    {{t('fbPartialConsent')}}: {{unavailable.map(m=>[m.name,m.label].filter(Boolean).join(' · ')).join(', ')}}</label>
    <p>{{t('fbCabinet')}}</p><small>{{t('fbPassHint')}}</small>
    <label class="field">{{t('passBackup')}}<input v-model="pass" type="password" required maxlength="512" autocomplete="new-password" data-test="fb-pass" :disabled="busy"/></label>
    <label class="field">{{t('confirmPass')}}<input v-model="repeat" type="password" required maxlength="512" autocomplete="new-password" data-test="fb-pass-again" :disabled="busy"/></label>
-   <div class="row wrap"><button class="primary" :disabled="busy" data-test="fb-create-submit">{{t('fbCreate')}}</button><button type="button" :disabled="busy" @click="close">{{t('cancel')}}</button></div>
+   <div class="row wrap"><button class="primary" :disabled="busy||missingSelf||!!unavailable.length&&!partial" data-test="fb-create-submit">{{t('fbCreate')}}</button><button type="button" :disabled="busy" @click="close">{{t('cancel')}}</button></div>
   </form>
   <form v-else-if="!scope" class="stack card" @submit.prevent="preview" autocomplete="off">
    <p>{{t('fbTransfer')}}</p>

@@ -91,6 +91,15 @@ fn send(
     pin: &str,
     req: Vec<u8>,
 ) -> io::Result<(u16, Value)> {
+    let ch = request_stream(addr, cfg, pin, req)?;
+    read_reply(ch)
+}
+fn request_stream(
+    addr: SocketAddr,
+    cfg: Arc<ClientConfig>,
+    pin: &str,
+    req: Vec<u8>,
+) -> io::Result<StreamOwned<ClientConnection, TcpStream>> {
     let host = ServerName::IpAddress(Ipv4Addr::LOCALHOST.into());
     let mut conn = ClientConnection::new(cfg, host).map_err(|_| invalid())?;
     let mut sock = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
@@ -112,6 +121,9 @@ fn send(
     let mut ch = StreamOwned::new(conn, sock);
     ch.write_all(&req)?;
     ch.flush()?;
+    Ok(ch)
+}
+fn read_reply(ch: StreamOwned<ClientConnection, TcpStream>) -> io::Result<(u16, Value)> {
     let mut r = Vec::new();
     ch.take(8192).read_to_end(&mut r)?;
     let i = r

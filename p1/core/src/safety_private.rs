@@ -104,9 +104,9 @@ pub fn safety_view(
     state: State<'_>,
     token: String,
     nonce: String,
-) -> healthdesk::CommandResult<PrivateBook> {
+) -> healthdesk::CommandResult<healthdesk::SafetyBookView> {
     crate::guarded("safety_view", || {
-        with_safety(&state, &token, |v, _| v.private_view(&token, CARD, &nonce))
+        with_safety(&state, &token, |v, _| v.safety_view(&token, &nonce))
     })
 }
 #[tauri::command]
@@ -119,7 +119,7 @@ pub fn safety_original(
 ) -> healthdesk::CommandResult<tauri::ipc::Response> {
     crate::guarded("safety_original", || {
         with_safety(&state, &token, |v, _| {
-            let b = v.private_original_grant(&token, CARD, &nonce, &owner, &file)?;
+            let b = v.safety_original(&token, &nonce, &owner, &file)?;
             let response = tauri::ipc::Response::new(b.to_vec());
             v.validate_private_grant(&token, CARD, &nonce)?;
             Ok(response)
@@ -150,7 +150,7 @@ pub fn safety_confirm_write(
     token: String,
     ticket: String,
     change: PrivateChange,
-) -> healthdesk::CommandResult<PrivateBook> {
+) -> healthdesk::CommandResult<healthdesk::SafetyBookView> {
     crate::guarded("safety_confirm_write", || {
         with_safety(&state, &token, |v, interrupted| {
             v.safety_confirm_write_guarded(&token, &ticket, change, interrupted)

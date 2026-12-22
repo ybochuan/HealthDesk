@@ -89,7 +89,7 @@ fn native_revocation_during_work_rejects_old_results_and_private_tickets() -> Re
     assert!(a.capture_member(&f.token).is_err());
     let s=a.enter(&f.token,&f.self_member_id)?;
     let old=a.capture_member(&s.token)?;
-    let barrier=a.legacy.barrier.clone();
+    let barrier=a.barrier.clone();
     let v=a.current()?;
     let t=&s.token;
     let module=PrivateModule::SafetyCard;
@@ -183,5 +183,43 @@ fn private_write_after_durable_commit_suppresses_result_and_replays_once() -> Re
     let retry=v.private_prepare_write(t,m,&grant,&op)?;
     v.private_confirm_write(t,m,&retry,serde_json::from_value(input).unwrap())?;
     assert_eq!(serde_json::to_value(v.private_view(t,m,&grant)?).unwrap(),after);
+    Ok(())
+}
+
+#[test]
+fn member_transition_side_effects_only_run_for_the_current_ticket() -> Result<()> {
+    use std::cell::Cell;
+    let (_tmp, mut a, initial) = fixture()?;
+    let count = Cell::new(0);
+    let changed = || count.set(count.get()+1);
+    let active = a.enter_on_transition(&initial.token,&initial.self_member_id,changed)?;
+    assert_eq!(count.get(),1);
+    let menu = a.leave_on_transition(&active.token,changed)?;
+    let next = a.enter_on_transition(&menu.token,&menu.self_member_id,changed)?;
+    assert!(a.leave_on_transition(&active.token,changed).is_err());
+    assert!(a.enter_on_transition(&initial.token,&initial.self_member_id,changed).is_err());
+    assert_eq!(count.get(),3);
+    a.validate_member(&next.token)?;
+    // A failed family catalogue read is *after* a valid exit; old state must stay revoked.
+    a.signed.as_mut().unwrap().db.execute_batch("ALTER TABLE members RENAME TO unavailable_catalog").storage()?;
+    assert!(a.leave_on_transition(&next.token,changed).is_err());
+    assert_eq!(count.get(),4);
+    assert!(a.validate_member(&next.token).is_err());
+    Ok(())
+}
+
+#[test]
+fn delayed_input_renews_only_until_its_own_deadline_and_never_revives_expired_state() -> Result<()> {
+    let (_tmp,mut a,f)=fixture()?;
+    let t=a.enter(&f.token,&f.self_member_id)?.token;
+    rewind(&mut a,890,890);
+    let observed=Instant::now()-Duration::from_secs(30);
+    a.touch_at(&t,observed)?;
+    assert_eq!(clocks(&a),(observed,observed));
+    a.touch_at(&t,observed-Duration::from_secs(5))?;
+    assert_eq!(clocks(&a),(observed,observed));
+    rewind(&mut a,901,899);
+    assert!(a.touch_at(&t,observed).is_err());
+    assert!(a.is_locked_profile());
     Ok(())
 }

@@ -10,13 +10,13 @@ const server=http.createServer(async(req,res)=>{
 // Mocked capabilities rotate by login/enter/leave. No application DB, real profile, or filesystem export.
 function synthetic({lang,theme}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const me={id:'me',name:'Nori',label:'First',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
- const kid={...me,id:'kid',label:'Second',role:'child',creationOrigin:'manual'}
+ const me={id:'me',name:'Nori',label:'First',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
+ const kid={...me,id:'kid',label:'Second',role:'child',profileAvailable:true,creationOrigin:'manual'}
  const members=[me,kid],books={},copies={},passFor={},ledger=new Map()
  let serial=0,account='',token='',who=null
  window.__writes=[];window.__commands=[]
  const clone=structuredClone
- const menu=()=>({accountId:account,selfMemberId:'me',username:account,members,token:token='menu-'+(++serial),legacy:{profiles:[],backups:[]},backups:[]})
+ const menu=()=>({accountId:account,selfMemberId:'me',username:account,members,token:token='menu-'+(++serial),restoreCleanupPending:false,backups:[]})
  const e=(code)=>{throw {code}}
  window.__invalidate=()=>{token=''}
  window.__placeCopy=(from,to)=>{const id=Object.keys(copies[from])[0];copies[to][id]=clone(copies[from][id]);passFor[to]=passFor[from]} // Models explicit file placement, never app discovery.

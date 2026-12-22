@@ -11,12 +11,12 @@ const server=http.createServer(async(req,res)=>{
 // Simulated Rust endpoint/guard activity and synthetic health records only.
 function synthetic({lang,theme,candidate}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const a={id:'a',name:'Sensor synthetic',label:'First',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
- const b={...a,id:'b',role:'child',label:'Second',creationOrigin:'manual'}
+ const a={id:'a',name:'Sensor synthetic',label:'First',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
+ const b={...a,id:'b',role:'child',label:'Second',profileAvailable:true,creationOrigin:'manual'}
  let serial=0,token='',profile='',ticket=null
  const pending=['accept','decline','revoke','uncertain','lock'].map((pendingId,i)=>({pendingId,batchId:'synthetic-'+pendingId,digest:String(i).repeat(64),bindingId:'paired-a',eventCount:1}))
  window.__remove=id=>{const index=pending.findIndex(x=>x.pendingId===id);if(index>=0)pending.splice(index,1)}
- const menu=()=>({accountId:'synthetic-family',selfMemberId:'a',username:'family-fixture',members:[a,b],token:token='menu-'+(++serial),legacy:{profiles:[],backups:[]},backups:[]})
+ const menu=()=>({accountId:'synthetic-family',selfMemberId:'a',username:'family-fixture',members:[a,b],token:token='menu-'+(++serial),restoreCleanupPending:false,backups:[]})
  const start=m=>{profile=m.id;return {...Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(k=>[k,[]])),
    token:token='member-'+(++serial),profile,member:m}}
  window.__inboxCalls=[]

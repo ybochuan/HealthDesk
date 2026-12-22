@@ -3,7 +3,7 @@ import {isLockedError} from './errors.ts'
 import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
-import {activityTime,elapsedSince,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
+import {activityTime,inputPublisher,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
 import type {GlobalConfigProvider} from 'tdesign-vue-next/es/config-provider/type'
 import ConfigProvider from 'tdesign-vue-next/es/config-provider'
 import en from 'tdesign-vue-next/es/locale/en_US'
@@ -62,11 +62,13 @@ function apply(){
  localStorage.setItem('lang',locale.value);localStorage.setItem('theme',theme.value)
 }
 watch([locale,theme],apply,{immediate:true})
-let last=activityTime(),sync=last,timer=0
+let last=activityTime(),timer=0
 const generation=ref(0),locking=ref(false),lockFailed=ref(false)
+let publisher:{stamp:number;token:string;input:(at:number)=>void}|undefined
 let pendingRequest=0,lockInFlight=false
 const readGeneration=()=>generation.value
 function invalidate(){
+ publisher=undefined
  familyPublishing.value=false;familyPanel.value=null;++generation.value;++pendingRequest;cancelClockRetry()
  pendingAlerts.value=[];lockedAlerting.value=false
  publicReference.value=false;publicReferenceOpener=null
@@ -96,12 +98,12 @@ function onSessionLock(event:Event){
 }
 function authenticated(f:Family){
  if(locking.value)return
- if(!family.value||family.value.accountId!==f.accountId){invalidate();last=sync=activityTime()}
+ if(!family.value||family.value.accountId!==f.accountId){invalidate();last=activityTime()}
  locked.value=false;lockedMemberId.value=null;family.value=f
 }
 function opened(s:Session,m:Member){
  if(locking.value)return
- invalidate();last=sync=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;lockedMemberId.value=null;void loadPending()
+ invalidate();last=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;lockedMemberId.value=null;void loadPending()
 }
 function unlocked(s:Session,m:Member){if(locked.value&&lockedMemberId.value===m.id)opened(s,m)}
 function exitedLocked(){invalidate();locked.value=false;lockedMemberId.value=null;family.value=null;member.value=null}
@@ -191,11 +193,12 @@ function activity(event:Event){
  if(lockIfIdle(sample)){event.preventDefault();event.stopImmediatePropagation();return}
  if(!canRenewFromInput(event,document.visibilityState==='visible',document.hasFocus()))return
  last=sample
- if(elapsedSince(sync,sample)>30_000){
- sync=last
  const stamp=generation.value
- invoke('touch',{token}).catch(()=>{if(generation.value===stamp&&(session.value?.token??family.value?.token)===token)void lock()})
+ if(publisher?.stamp!==stamp||publisher.token!==token){
+  const current=()=>generation.value===stamp&&(session.value?.token??family.value?.token)===token
+  publisher={stamp,token,input:inputPublisher(()=>performance.now(),ageMs=>invoke('touch',{token,ageMs}),current,()=>void lock())}
  }
+ publisher.input(sample.monotonic)
 }
 let pendingTimer=0,clockTimer=0
 onMounted(()=>{

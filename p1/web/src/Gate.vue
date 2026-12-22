@@ -46,9 +46,7 @@ function stateConfirm(){
  void nextTick(()=>heading.value?.focus())
 }
 
-const sources=computed(()=>({restore:props.family?.backups??[],legacy:props.family?.legacy.profiles??[],oldBackup:props.family?.legacy.backups??[]}))
-const kind=ref<keyof typeof sources.value>(sources.value.restore.length?'restore':sources.value.legacy.length?'legacy':sources.value.oldBackup.length?'oldBackup':'restore')
-const files=computed(()=>sources.value[kind.value])
+const files=computed(()=>props.family?.backups??[])
 watch(files,f=>{source.value=f[0]??'';if(mode.value==='manageCopies'){password.value='';error.value=''}},{immediate:true})
 let alive=true
 function clear(){password.value='';again.value='';error.value='';name.value='';label.value='';role.value='parent';original.value=null;latest.value=null;needsReview.value=false}
@@ -116,13 +114,13 @@ async function submit(){
   const issue=nameIssue(f.members,name.value,label.value)
   if(issue){error.value=issue;return}
   await run(async current=>{
-   const updated=await invoke<Family>('add_member',{token:f.token,name:name.value.trim(),role:copy?kind.value:role.value,label:label.value.trim(),source:copy?source.value:'',pass:copy?password.value:''})
+   const updated=await invoke<Family>('add_member',{token:f.token,name:name.value.trim(),role:copy?'restore':role.value,label:label.value.trim(),source:copy?source.value:'',pass:copy?password.value:''})
    if(current())accept(updated,'family')
   })
  }else if(mode.value==='editMember'||mode.value==='memberArchive'||mode.value==='memberRestore'){await revise()}
 }
 function enter(member:Member){
- if(member.state!=='active')return
+ if(member.state!=='active'||!member.profileAvailable)return
  void run(async current=>{
   const s=await invoke<Session>('enter',{token:props.family!.token,member:member.id})
   if(!current())return
@@ -163,9 +161,10 @@ async function signOut(){
    <template v-else-if="mode==='family'">
     <div class="spread"><strong>{{family.username}}</strong><button type="button" class="link" data-test="signout" @click="signOut"><LogOut :size="16"/>{{t('signOut')}}</button></div>
     <small>{{t('memberHint')}}</small>
+    <small v-if="family.restoreCleanupPending" role="status">{{t('fbCleanupPending')}}</small>
     <div class="people">
-     <button type="button" class="person" v-for="m in active" :key="m.id" @click="enter(m)" :disabled="busy">
-      <UserRound/><b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}</small><ChevronRight/>
+     <button type="button" class="person" v-for="m in active" :key="m.id" @click="enter(m)" :disabled="busy||!m.profileAvailable">
+      <UserRound/><b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}<template v-if="!m.profileAvailable"> · {{t('memberFileUnavailable')}}</template></small><ChevronRight/>
      </button>
     </div>
     <button type="button" class="outline" data-test="family-backup-menu" :disabled="busy" @click="emit('family-backup',$event)">{{t('fbTitle')}}</button>
@@ -180,7 +179,7 @@ async function signOut(){
     <button type="button" class="link return" @click="familyBack"><ArrowLeft :size="16"/>{{t('familyBack')}}</button>
     <div class="segment" role="group" :aria-label="t('manageMembers')"><button type="button" v-for="state in (['active','archived'] as const)" :key="state" :aria-pressed="tab===state" :class="{on:tab===state}" @click="tab=state">{{t(state==='active'?'memberActive':'memberArchived')}} ({{state==='active'?active.length:archived.length}})</button></div>
     <div class="people"><button type="button" class="person" v-for="m in (tab==='active'?active:archived)" :key="m.id" :id="'hd-member-'+m.id" :data-member-id="m.id" @click="manage(m,$event)">
-     <b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}</small><ChevronRight/>
+     <b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}<template v-if="!m.profileAvailable"> · {{t('memberFileUnavailable')}}</template></small><ChevronRight/>
     </button></div>
     <small v-if="tab==='archived'&&!archived.length">{{t('memberNoArchived')}}</small>
    </template>
@@ -205,11 +204,11 @@ async function signOut(){
      </div>
     </template>
     <template v-else>
-     <label class="field">{{t('copyType')}}<select v-model="kind" :disabled="busy"><option v-for="(_,k) in sources" :key="k" :value="k">{{t(k==='restore'?'restoreCopy':k)}}</option></select></label>
-     <label class="field">{{t(kind==='legacy'?'profile':'archive')}}<select v-model="source" :disabled="busy"><option v-for="id in files" :key="id" :value="id">{{id}}{{kind==='legacy'?'':'.hdb'}}</option></select></label>
-     <div v-if="kind==='restore'" class="row wrap"><button type="button" class="link" @click="run(()=>invoke('backup_folder',{token:family!.token}))"><FolderOpen :size="16"/>{{t('folder')}}</button><button type="button" :disabled="busy" @click="refresh"><RefreshCw :size="16"/>{{t('reload')}}</button></div>
-     <label class="field">{{t(kind==='legacy'?'pass':'passBackup')}}<TInput type="password" v-model="password" placeholder="" autocomplete="off"/></label>
-     <small>{{t('copyHint')}}</small>
+     <small>{{t('fbMemberCopyScope')}}</small>
+     <label class="field">{{t('archive')}}<select v-model="source" :disabled="busy"><option v-for="id in files" :key="id" :value="id">{{id}}.hdb</option></select></label>
+     <div class="row wrap"><button type="button" class="link" @click="run(()=>invoke('backup_folder',{token:family!.token}))"><FolderOpen :size="16"/>{{t('folder')}}</button><button type="button" :disabled="busy" @click="refresh"><RefreshCw :size="16"/>{{t('reload')}}</button></div>
+     <label class="field">{{t('passBackup')}}<TInput type="password" v-model="password" placeholder="" autocomplete="off"/></label>
+     <small>{{t('fbMemberCopyHint')}}</small>
     </template>
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>

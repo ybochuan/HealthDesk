@@ -42,6 +42,7 @@ pub const FILE_ALREADY_EXISTS: &str = "file.alreadyExists";
 
 // restore
 pub const RESTORE_CONFLICT: &str = "restore.conflict";
+pub const RESTORE_SCHEMA_UNSUPPORTED: &str = "restore.schemaUnsupported";
 
 // app
 pub const APP_WINDOW_UNAVAILABLE: &str = "app.windowUnavailable";
@@ -157,6 +158,7 @@ pub const ALL: &[&str] = &[
     PROFILE_EXISTS,
     FILE_ALREADY_EXISTS,
     RESTORE_CONFLICT,
+    RESTORE_SCHEMA_UNSUPPORTED,
     APP_WINDOW_UNAVAILABLE,
     APP_ICON_MISSING,
     ALERT_SESSION_LISTENER_FAILED,

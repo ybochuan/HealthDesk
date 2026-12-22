@@ -39,15 +39,10 @@ fn hex(bytes:&[u8])->String{bytes.iter().map(|b|format!("{b:02x}")).collect()}
 fn hash(raw:&[u8])->String{hex(&Sha256::digest(raw))}
 fn is_hex(s:&str,n:usize)->bool{s.len()==n&&s.bytes().all(|c|c.is_ascii_digit()||(b'a'..=b'f').contains(&c))}
 fn fingerprint(raw:&[u8])->String{let mut h=Sha256::new();h.update(FMT.as_bytes());h.update([0]);h.update(raw);hex(&h.finalize())}
-fn regular(m:&fs::Metadata,dir:bool)->bool{
-    #[cfg(windows)]
-    {use std::os::windows::fs::MetadataExt;if m.file_attributes() & 0x400!=0{return false;}}
-    if dir{m.is_dir()}else{m.is_file()}
-}
 fn folder(v:&Vault)->Result<PathBuf>{
     let dir=v.root.join("family-backups");
     fs::create_dir_all(&dir).storage()?;
-    if !regular(&fs::symlink_metadata(&dir).storage()?,true){return Err(ec::STORAGE_FAILED);}
+    if !regular_path(&fs::symlink_metadata(&dir).storage()?,true){return Err(ec::STORAGE_FAILED);}
     Ok(dir)
 }
 fn valid_container_size(n:u64)->bool{n>0 && n<=FILE_LIMIT}
@@ -55,14 +50,14 @@ fn input(v:&Vault,id:&str,pass:&str)->Result<Connection>{
     if !is_hex(id,32){return Err(BAD);}
     let path=folder(v)?.join(format!("{id}.hdfamily"));
     let meta=fs::symlink_metadata(&path).storage()?;
-    if !regular(&meta,false)||!valid_container_size(meta.len()){return Err(BAD);}
+    if !regular_path(&meta,false)||!valid_container_size(meta.len()){return Err(BAD);}
     encrypted_db(&path,pass,false,true)
 }
 fn list(v:&Vault,g:&OperationGuard)->Result<Vec<String>>{
     let mut items=vec![];
     for item in fs::read_dir(folder(v)?).storage()? {
         let e=item.storage()?;
-        if !regular(&fs::symlink_metadata(e.path()).storage()?,false){continue;}
+        if !regular_path(&fs::symlink_metadata(e.path()).storage()?,false){continue;}
         let path=e.path();
         if path.extension().and_then(|x|x.to_str())==Some("hdfamily") {
             if let Some(id)=path.file_stem().and_then(|x|x.to_str()).filter(|id|is_hex(id,32)){
@@ -137,9 +132,9 @@ fn inspect(db:&Connection,g:&OperationGuard)->Result<(Manifest,String)>{
     if hex(&shared_cabinet::copy(db,None,g)?)!=m.ledger_digest{return Err(BAD);}
     g.check()?;Ok((m,digest))
 }
-fn current_format(db:&Connection)->Result<()>{
+pub(super) fn current_format(db:&Connection)->Result<()>{
     let version=member_records::base_version(db)?;
-    if !(11..=15).contains(&version){return Err(BAD);}Ok(())
+    if !(11..=15).contains(&version){return Err(ec::RESTORE_SCHEMA_UNSUPPORTED);}Ok(())
 }
 fn preview(m:Manifest,digest:String)->FamilyBackupPreview{
     FamilyBackupPreview{members:m.members.iter().map(|x|x.member.clone()).collect(),digest,
@@ -159,7 +154,7 @@ fn chunks_from_file(path:&Path,member:&str,db:&Connection,g:&OperationGuard,rema
     if f.read(&mut buf[..1]).storage()?!=0{return Err(BAD);}
     Ok((size,hex(&h.finalize())))
 }
-fn backup(s:&SignedIn,ids:Vec<String>,pass:&str,g:&OperationGuard)->Result<String>{
+fn backup(s:&SignedIn,ids:Vec<String>,omissions:&[String],pass:&str,g:&OperationGuard)->Result<String>{
     if !valid_pass(pass){return Err(ec::AUTH_PASSWORD_INVALID);}
     let n=ids.len();let selected:BTreeSet<_>=ids.into_iter().collect();
     if selected.len()!=n||n>MEMBER_COUNT||!selected.contains(&s.identity.self_member_id)
@@ -169,6 +164,17 @@ fn backup(s:&SignedIn,ids:Vec<String>,pass:&str,g:&OperationGuard)->Result<Strin
     // Freeze account metadata, cabinet changes AND selected member writes over the same interval.
     // Nonblocking exclusive leases exclude open member sessions across instances.
     let source=immediate(&s.db)?;let mut leases=vec![];
+    // Scope is explicit: an unavailable OTHER member can be omitted only after the
+    // user confirmed that exact list. Only test filesystem metadata, never open omitted profiles.
+    let mut q=source.prepare("SELECT id FROM members").storage()?;
+    let roster=q.query_map([],|r|r.get::<_,String>(0)).storage()?.collect::<rusqlite::Result<Vec<_>>>().storage()?;
+    drop(q);
+    let mut unavailable=BTreeSet::new();
+    for id in roster {if !s.vault.profile_available(&id)? {unavailable.insert(id);}}
+    if !selected.is_disjoint(&unavailable) || omissions.len()!=unavailable.len()
+        || omissions.iter().collect::<BTreeSet<_>>()!=unavailable.iter().collect::<BTreeSet<_>>() {
+        return Err(ec::RESTORE_CONFLICT);
+    }
     for member in &selected{
         if !source.query_row("SELECT EXISTS(SELECT 1 FROM members WHERE id=?)",[member],|r|r.get::<_,bool>(0)).storage()?{return Err(BAD);}
         leases.push(member_lease(&s.vault,member,true)?);
@@ -189,7 +195,7 @@ fn backup(s:&SignedIn,ids:Vec<String>,pass:&str,g:&OperationGuard)->Result<Strin
         let part=writer.stage(&crate::id()?,false)?;
         let key=format!("{}{}",crate::id()?,crate::id()?);
         copy_verified_guarded(&from,&part.path,&key,false,||g.check())?;
-        let rebuilt=open(&part.path,&key,false,true)?;same_layout(&from,&rebuilt)?;drop(rebuilt);
+        // The common verified copy has already proved exact layout equivalence.
         let (size,sha256)=chunks_from_file(&part.path,&member,&tx,g,remaining)?;
         remaining-=size;members.push(Packed{member:d,archive_key:key,size,sha256});
     }
@@ -205,34 +211,83 @@ fn backup(s:&SignedIn,ids:Vec<String>,pass:&str,g:&OperationGuard)->Result<Strin
     if let Err(e)=g.check(){fs::remove_file(dest).storage()?;return Err(e);}
     Ok(id)
 }
-const OWNED:&str="HealthDesk-family-restore-parent/1:";
-struct DirStage(PathBuf);
-impl Drop for DirStage{fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+// A parent-directory marker does not prove ownership of every child. Persist the
+// exact randomly chosen output IDs before creating any DB, then refuse the entire
+// cleanup if an entry is absent from that manifest. Never recursively unlink.
+const OWNED:&str="HealthDesk-family-restore-parent/2:";
+const OLD_OWNED:&str="HealthDesk-family-restore-parent/1:";
+struct DirStage(PathBuf, Vec<String>);
+impl Drop for DirStage{fn drop(&mut self){let _=check_or_clean_stage(&self.0,true);}}
 fn staging_dir(v:&Vault)->Result<PathBuf>{
     let dir=v.root.join(".family-restore-work");
     fs::create_dir_all(&dir).storage()?;
-    if !regular(&fs::symlink_metadata(&dir).storage()?,true){return Err(ec::STORAGE_FAILED);}Ok(dir)
+    if !regular_path(&fs::symlink_metadata(&dir).storage()?,true){return Err(ec::STORAGE_FAILED);}Ok(dir)
 }
-// Called only under the account's OS writer lease. Never touch user files or unmarked directories.
+fn check_or_clean_stage(path:&Path,cleanup:bool)->Result<()> {
+    let id=path.file_name().and_then(|s|s.to_str()).filter(|s|is_hex(s,32)).ok_or(BAD)?;
+    let marker=path.join("restore-owner");
+    let meta=fs::symlink_metadata(&marker).storage()?;
+    if !regular_path(&meta,false)||meta.len()>(128+33*MEMBER_COUNT) as u64{return Err(ec::STORAGE_FAILED);}
+    let data=fs::read_to_string(&marker).storage()?;
+    let mut lines=data.lines();
+    let header=lines.next().ok_or(BAD)?;
+    // v1 did not inventory its member files. Preserve any nonempty old stage.
+    let old=header==format!("{OLD_OWNED}{id}");
+    if !old && header!=format!("{OWNED}{id}"){return Err(ec::STORAGE_FAILED);}
+    let ids:Vec<_>=lines.collect();
+    if ids.len()>MEMBER_COUNT||(!old&&ids.is_empty())||ids.iter().any(|id|!is_hex(id,32))||
+       ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||old&&!ids.is_empty(){return Err(ec::STORAGE_FAILED);}
+    let mut dirs=BTreeSet::new();
+    let mut files=BTreeSet::new();
+    if !old{
+        for d in ["account","account/profiles","account/backups"] {dirs.insert(path.join(d));}
+        for base in std::iter::once(String::from("account/account.db")).chain(ids.iter().map(|id|format!("account/profiles/{id}.db"))){
+            for suffix in ["","-journal","-wal","-shm"]{files.insert(path.join(format!("{base}{suffix}")));}
+        }
+    }
+    let mut walk=vec![path.to_path_buf()];let mut found_dirs=vec![];let mut found_files=vec![];
+    while let Some(parent)=walk.pop(){
+        for entry in fs::read_dir(parent).storage()?{
+            let child=entry.storage()?.path();if child==marker{continue;}
+            let kind=fs::symlink_metadata(&child).storage()?;
+            if regular_path(&kind,true)&&dirs.contains(&child){walk.push(child.clone());found_dirs.push(child);}
+            else if regular_path(&kind,false)&&files.contains(&child){found_files.push(child);}
+            else{return Err(ec::STORAGE_FAILED);}
+        }
+    }
+    if !cleanup{return Ok(());}
+    for file in found_files{fs::remove_file(file).storage()?;}
+    found_dirs.sort_by_key(|d|std::cmp::Reverse(d.components().count()));
+    for dir in found_dirs{fs::remove_dir(dir).storage()?;}
+    fs::remove_file(marker).storage()?;fs::remove_dir(path).storage()
+}
 pub(super) fn recover_stages(v:&Vault)->Result<()>{
     let base=v.root.join(".family-restore-work");
-    if !base.try_exists().storage()?{return Ok(());}
-    if !regular(&fs::symlink_metadata(&base).storage()?,true){return Err(ec::STORAGE_FAILED);}
+    let meta=match fs::symlink_metadata(&base) {
+        Ok(m)=>m,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(()),Err(_)=>return Err(ec::STORAGE_FAILED),
+    };
+    if !regular_path(&meta,true){return Err(ec::STORAGE_FAILED);}
+    let mut stages=vec![];
     for result in fs::read_dir(base).storage()?{
-        let e=result.storage()?;if !regular(&fs::symlink_metadata(e.path()).storage()?,true){continue;}
-        let path=e.path();let Some(id)=path.file_name().and_then(|s|s.to_str()).filter(|s|is_hex(s,32)) else{continue};
-        let marker=path.join("restore-owner");
-        if fs::symlink_metadata(&marker).is_ok_and(|m|regular(&m,false)&&m.len()<128)&&
-            fs::read_to_string(&marker).ok()==Some(format!("{OWNED}{id}")){fs::remove_dir_all(&path).storage()?;}
+        let path=result.storage()?.path();
+        if !regular_path(&fs::symlink_metadata(&path).storage()?,true)||
+            !path.file_name().and_then(|s|s.to_str()).is_some_and(|s|is_hex(s,32)) {
+            return Err(ec::STORAGE_FAILED);
+        }
+        stages.push(path);
     }
+    for path in stages {check_or_clean_stage(&path,true)?;}
     Ok(())
 }
-fn stage(v:&Vault)->Result<DirStage>{
+fn stage(v:&Vault,count:usize)->Result<DirStage>{
     recover_stages(v)?;
     let id=crate::id()?;let p=staging_dir(v)?.join(&id);
-    fs::create_dir(&p).storage()?;let owned=DirStage(p);
+    let ids=(0..count).map(|_|crate::id()).collect::<Result<Vec<_>>>()?;
+    let content=format!("{OWNED}{id}\n{}\n",ids.join("\n"));
+    fs::create_dir(&p).storage()?;
+    let owned=DirStage(p,ids);
     let mut f=fs::OpenOptions::new().create_new(true).write(true).open(owned.0.join("restore-owner")).storage()?;
-    f.write_all(format!("{OWNED}{id}").as_bytes()).storage()?;f.sync_all().storage()?;
+    f.write_all(content.as_bytes()).storage()?;f.sync_all().storage()?;sync_dir(&owned.0)?;
     Ok(owned)
 }
 fn sync_file(path:&Path)->Result<()>{fs::OpenOptions::new().write(true).open(path).storage()?.sync_all().storage()}
@@ -261,20 +316,6 @@ fn staged_file<'a>(p:&Packed,db:&Connection,writer:&'a staging::Writer,g:&Operat
     stream_chunks(db,p,g,|bytes|out.write_all(bytes).storage())?;
     out.sync_all().storage()?;drop(out);Ok(part)
 }
-fn schema_objects(db:&Connection)->Result<Vec<(String,String,String,Option<String>)>>{
-    let mut q=db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name,tbl_name").storage()?;
-    let rows=q.query_map([],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).storage()?;
-    let rows:Vec<(String,String,String,Option<String>)>=rows.collect::<rusqlite::Result<_>>().storage()?;
-    Ok(rows.into_iter().map(|(t,n,b,ddl)|(t,n,b,ddl.map(|s|s.replace("\r\n","\n")))).collect())
-}
-fn same_layout(source:&Connection,rebuilt:&Connection)->Result<()>{
-    // Detect extra/missing/renamed objects, including triggers/views, against
-    // the layout rebuilt by known native domain copiers. Never import arbitrary schema.
-    if schema_objects(source)?!=schema_objects(rebuilt)? ||
-       source.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).storage()?!=
-       rebuilt.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).storage()?{return Err(BAD);}
-    Ok(())
-}
 fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&str,g:&OperationGuard)->Result<FamilyRestoreReceipt>{
     let user=user.trim();let login=user.to_lowercase();
     if !valid_name(&login)||!valid_name(user){return Err(ec::MEMBER_NAME_INVALID);}
@@ -288,7 +329,7 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
     let snapshot=source.unchecked_transaction().storage()?;
     let (m,digest)=inspect(&snapshot,g)?;
     if digest!=expected{return Err(ec::RESTORE_CONFLICT);}
-    let dir=stage(&s.vault)?;
+    let dir=stage(&s.vault,m.members.len())?;
     let new_root=dir.0.join("account");let vault=Vault::new(new_root.clone())?;
     let acct=crate::id()?;let principal=crate::id()?;
     let mut out=encrypted_db(&new_root.join("account.db"),user_pass,true,false)?;
@@ -304,15 +345,15 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
     shared_cabinet::init_schema(&tx)?;
     shared_cabinet::restore_family_copy(&snapshot,&tx,g)?;
     let mut mapping=vec![];let mut self_id=None;
-    for p in &m.members {
+    for (p,new_id) in m.members.iter().zip(&dir.1) {
         g.check()?;let d=&p.member;
         let part=staged_file(p,&snapshot,&writer,g)?;
         let inner=open(&part.path,&p.archive_key,false,true)?;
         current_format(&inner)?;
-        let member=crate::id()?;let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
+        let member=new_id.clone();let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
         let dest=vault.path(&member,false)?;
         copy_verified_guarded(&inner,&dest,&secret,true,||g.check())?;
-        let rebuilt=open(&dest,&secret,false,true)?;same_layout(&inner,&rebuilt)?;
+        let rebuilt=open(&dest,&secret,false,true)?;
         if alerts::load(&rebuilt,None)?.enabled{return Err(BAD);}drop(rebuilt);sync_file(&dest)?;
         if member==d.source_member_id || acct==m.source_account{return Err(ec::STORAGE_FAILED);}
         let origin=if d.source_member_id==m.self_source{self_id=Some(member.clone());"registration"}else{"restore"};
@@ -337,7 +378,7 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
        || validated.prepare("PRAGMA cipher_integrity_check").storage()?.exists([]).storage()?{return Err(BAD);}
     shared_cabinet::copy(&validated,None,g)?;drop(validated);
     sync_file(&new_root.join("account.db"))?;sync_dir(&new_root.join("profiles"))?;sync_dir(&new_root)?;
-    checkpoint("ready");g.check()?;publish_dir(&new_root,&target)?;
+    checkpoint("ready");check_or_clean_stage(&dir.0,false)?;g.check()?;publish_dir(&new_root,&target)?;
     // Commit point passed: a fully restored account is preserved even on power loss
     // or revocation immediately afterwards. Never auto-login or return a stale receipt.
     sync_dir(parent)?;checkpoint("published");g.check()?;
@@ -358,7 +399,10 @@ impl Accounts{
         let s=self.menu(t)?;let g=s.account_guard();let dir=folder(&s.vault)?;g.check()?;Ok(dir)
     }
     pub fn backup_family(&mut self,t:&str,member_ids:Vec<String>,pass:&str)->Result<String>{
-        let s=self.menu(t)?;let g=s.account_guard();backup(s,member_ids,pass,&g)
+        self.backup_family_confirmed(t,member_ids,&[],pass)
+    }
+    pub fn backup_family_confirmed(&mut self,t:&str,member_ids:Vec<String>,omissions:&[String],pass:&str)->Result<String>{
+        let s=self.menu(t)?;let g=s.account_guard();backup(s,member_ids,omissions,pass,&g)
     }
     pub fn preview_family_backup(&mut self,t:&str,id:&str,pass:&str)->Result<FamilyBackupPreview>{
         let s=self.menu(t)?;let g=s.account_guard();let db=input(&s.vault,id,pass)?;

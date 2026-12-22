@@ -189,9 +189,11 @@ fn check_batch(g: &DeviceGrant, b: &Value) -> Result<()> {
         return Err(DENIED);
     }
     let (min, max) = (utc(&g.from_utc)?, utc(&g.to_utc)?);
-    let within = |v: &Value| -> Result<()> {
+    // Wire/storage are millisecond-precise and include toUtc. R0 intervals are [start,end).
+    let end_exclusive = max.checked_add(1).ok_or(DENIED)?;
+    let within = |v: &Value, interval_end: bool| -> Result<()> {
         let stamp = utc(v["utc"].as_str().ok_or(DENIED)?)?;
-        if (min..=max).contains(&stamp) {
+        if stamp >= min && (stamp < end_exclusive || (interval_end && stamp == end_exclusive)) {
             Ok(())
         } else {
             Err(DENIED)
@@ -201,17 +203,17 @@ fn check_batch(g: &DeviceGrant, b: &Value) -> Result<()> {
         let p = &event["payload"];
         let metric = match p["kind"].as_str() {
             Some("weight") => {
-                within(&p["at"])?;
+                within(&p["at"], false)?;
                 "weight"
             }
             Some("sleep_session") => {
-                within(&p["start"])?;
-                within(&p["end"])?;
+                within(&p["start"], false)?;
+                within(&p["end"], true)?;
                 "sleep"
             }
             Some("daily_steps") => {
-                within(&p["start"])?;
-                within(&p["end"])?;
+                within(&p["start"], false)?;
+                within(&p["end"], true)?;
                 "steps"
             }
             _ => return Err(DENIED),
@@ -408,8 +410,6 @@ impl R3Inbox {
             &digest,
         )? {
             reply("committed", &bid, &digest)
-        } else if g.once && ingest_ledger::device_consumed(db, &o)? {
-            return Err(DENIED);
         } else if let Some(p) = self
             .pending
             .iter()
@@ -418,8 +418,14 @@ impl R3Inbox {
             if p.digest != digest {
                 return Err(ec::OPERATION_CONFLICT);
             }
+            if p.group.is_some() && g.once && ingest_ledger::device_consumed(db, &o)? {
+                return Err(DENIED);
+            }
             p.response()
         } else {
+            if g.once && ingest_ledger::device_consumed(db, &o)? {
+                return Err(DENIED);
+            }
             if self.pending.len() >= MAX_SLOTS
                 || self
                     .pending
@@ -512,6 +518,19 @@ impl R3Inbox {
         tx.commit().storage()?;
         let result = reply("committed", &p.bid, &p.digest);
         self.pending.retain(|p| p.id != id);
+        if g.once {
+            // The SQL commit consumed the one-shot for this partition. Keep just a
+            // terminal status for other accepted batches, never their payload or ticket.
+            for sibling in self
+                .pending
+                .iter_mut()
+                .filter(|p| p.binding == g.binding_id && p.scope.generation == g.generation)
+            {
+                sibling.group = None;
+                sibling.bytes = 0;
+                sibling.ticket = None;
+            }
+        }
         is_live()?;
         Ok(result)
     }

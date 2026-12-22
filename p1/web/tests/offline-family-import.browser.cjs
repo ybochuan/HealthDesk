@@ -10,7 +10,7 @@ const server=http.createServer(async(req,res)=>{
 const menu='offline-family-import-menu'
 const fixture=({lang,theme})=>{
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const member={id:'a'.repeat(32),name:'Sample Alex',label:'A',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
+ const member={id:'a'.repeat(32),name:'Sample Alex',label:'A',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
  const token='test-menu'
  const groups=[
   {groupId:'group-a-1',slotId:'slot-a',slotLabel:'Same source slot',claimedMode:'self',eventCount:1},
@@ -21,7 +21,7 @@ const fixture=({lang,theme})=>{
  window.__ofi=[]
  const writes=new Set();let menuToken,serial=0,activeTicket,review
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args={},options={})=>{
-  if(cmd==='authenticate'){menuToken=token+'-'+(++serial);return {token:menuToken,accountId:'testing',selfMemberId:member.id,username:'Synthetic',members,backups:[],legacy:{profiles:[],backups:[]}}}
+  if(cmd==='authenticate'){menuToken=token+'-'+(++serial);return {token:menuToken,accountId:'testing',selfMemberId:member.id,username:'Synthetic',members,backups:[],restoreCleanupPending:false}}
   if(cmd==='lock'){menuToken=null;activeTicket=null;review=null;return}
   if(!cmd.includes('ingest_'))return true
   window.__ofi.push([cmd,args.ticket,args.groupId,args.memberId,args.expectedRevision])

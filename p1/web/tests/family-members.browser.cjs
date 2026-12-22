@@ -9,10 +9,10 @@ const server=http.createServer(async(req,res)=>{
 })
 function synthetic({lang,theme}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const me={id:'me',name:'Same',label:'First',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
- const kid={...me,id:'kid',label:'Second',role:'child',creationOrigin:'manual'}
+ const me={id:'me',name:'Same',label:'First',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
+ const kid={...me,id:'kid',label:'Second',role:'child',profileAvailable:true,creationOrigin:'manual'}
  const list=[me,kid];let serial=0,current='',conflict=true
- const menu=()=>({accountId:'house',selfMemberId:'me',username:'login-ID',members:structuredClone(list),token:current='menu-'+(++serial),legacy:{profiles:[],backups:[]},backups:[]})
+ const menu=()=>({accountId:'house',selfMemberId:'me',username:'login-ID',members:structuredClone(list),token:current='menu-'+(++serial),restoreCleanupPending:false,backups:[]})
  window.__stateCalls=[];window.__editCalls=[]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args)=>{
   if(cmd==='authenticate')return menu()

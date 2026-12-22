@@ -379,12 +379,17 @@ fn damaged_pending_member_cannot_block_original_or_publish() -> Result<()> {
     assert!(private_space::snapshot(&staged).is_err());
     drop(staged);
     let menu = account.authenticate("Synthetic", PASS, false)?;
-    assert_eq!(menu.members.len(), 1, "damaged private envelope published");
+    assert_eq!(menu.members.len(),2,"registered names remain visible");
+    assert_eq!(account.current()?.catalog()?.profiles.len(),1,"damaged private envelope published");
+    let pending=menu.members.iter().find(|m|m.id!=original.profile).unwrap();
+    assert_eq!(serde_json::to_value(pending).storage()?["profileAvailable"],false);
+    assert!(account.enter(&menu.token,&pending.id).is_err());
     assert!(path.exists());
     account.logout();
     fs::write(&path, &bytes[..bytes.len() / 2]).storage()?;
     let menu = account.authenticate("Synthetic", PASS, false)?;
-    assert_eq!(menu.members.len(), 1);
+    assert_eq!(menu.members.len(),2);
+    assert_eq!(account.current()?.catalog()?.profiles.len(),1);
     assert_eq!(
         account.enter(&menu.token, &original.profile)?.entries,
         vec![row]

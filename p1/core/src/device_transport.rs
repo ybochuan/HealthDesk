@@ -121,6 +121,7 @@ enum Request {
     Lookup(Binding, Lookup),
 }
 enum Outcome {
+    GenerationConflict(u32),
     Ok(u16, Vec<u8>),
     Error(u16),
 }
@@ -335,30 +336,34 @@ impl Rate {
         true
     }
 }
+fn error_body(c: u16, current: Option<u32>) -> io::Result<Zeroizing<Vec<u8>>> {
+    let msg = match c {
+        400 => "r3.badRequest",
+        401 => "r3.unauthorized",
+        403 => "r3.forbidden",
+        404 => "r3.notFound",
+        409 => "r3.conflict",
+        413 => "r3.tooLarge",
+        429 => "r3.rateLimited",
+        _ => "r3.unavailable",
+    };
+    let trace = crate::id().map_err(|_| invalid())?;
+    let mut body = serde_json::json!({"version":1,"error":msg,"traceId":trace});
+    if let Some(n) = current {
+        body["generation"] = n.into();
+    }
+    if c == 429 {
+        body["retryAfter"] = 60.into();
+    }
+    Ok(Zeroizing::new(
+        serde_json::to_vec(&body).map_err(|_| invalid())?,
+    ))
+}
 fn response<W: Write>(mut w: W, out: Outcome) -> io::Result<()> {
     let (code, b) = match out {
         Outcome::Ok(c, b) => (c, Zeroizing::new(b)),
-        Outcome::Error(c) => {
-            let msg = match c {
-                400 => "r3.badRequest",
-                401 => "r3.unauthorized",
-                403 => "r3.forbidden",
-                404 => "r3.notFound",
-                409 => "r3.conflict",
-                413 => "r3.tooLarge",
-                429 => "r3.rateLimited",
-                _ => "r3.unavailable",
-            };
-            let trace = crate::id().map_err(|_| invalid())?;
-            let mut body = serde_json::json!({"version":1,"error":msg,"traceId":trace});
-            if c == 429 {
-                body["retryAfter"] = 60.into();
-            }
-            (
-                c,
-                Zeroizing::new(serde_json::to_vec(&body).map_err(|_| invalid())?),
-            )
-        }
+        Outcome::Error(c) => (c, error_body(c, None)?),
+        Outcome::GenerationConflict(n) => (409, error_body(409, Some(n))?),
     };
     let retry = if code == 429 {
         "Retry-After: 60\r\n"

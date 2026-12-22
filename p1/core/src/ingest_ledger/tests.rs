@@ -274,3 +274,52 @@ fn frozen_daily_steps_reject_non_midnight_or_cross_zone_even_with_consistent_dur
     assert!(check_projection(&e, v).is_err());
     Ok(())
 }
+
+#[test]
+fn ia4_combined_1515_device_private_cycle_link_roundtrip() -> Result<()> {
+    let tmp = Temp::new();
+    let (mut v, t, m, check) = setup(&tmp);
+    commit(v.db(&t)?, &check, &g(0), &"c".repeat(32), &m)?;
+    assert_eq!(raw(v.db(&t)?)?, 411);
+    let cycle=serde_json::from_value(json!({"collection":"cycle","operation":crate::id()?,"id":crate::id()?,"expected":0,
+        "action":"create","reason":"","period":{"start":"2001-01-01","end":"2001-01-04","confirmed":true,"gap":"complete","notes":"synthetic","summary":""}})).unwrap();
+    v.save_member_record(&t, cycle, None)?;
+    assert_eq!(raw(v.db(&t)?)?, 511);
+    v.private_init(
+        &t,
+        crate::PrivateModule::SafetyCard,
+        "Synthetic independent private password",
+        "",
+    )?;
+    assert_eq!(raw(v.db(&t)?)?, 515);
+    // Existing v211 fixture represents an initialized optional link index. Its normal
+    // backup-copy hook initializes the real destination using ensure(), preserving all flags.
+    let old = Connection::open_in_memory().storage()?;
+    old.execute_batch("CREATE TABLE member_cabinet_link_events(seq INTEGER PRIMARY KEY,operation TEXT NOT NULL UNIQUE,payload TEXT NOT NULL); PRAGMA user_version=211").storage()?;
+    let tx = v.db(&t)?.transaction().storage()?;
+    crate::cabinet_links::copy(&old, Some(&tx))?;
+    tx.commit().storage()?;
+    assert_eq!(raw(v.db(&t)?)?, 715);
+    let tx = v.db(&t)?.transaction().storage()?;
+    let mut b = g(1).batch; b["source"]["channel"] = json!("device_bridge");
+    let bridge = group(&serde_json::to_vec(&b).unwrap());
+    commit_tx(&tx,&check,&bridge,&"c".repeat(32),&m,Some(DeviceOrigin{partition:"e".repeat(64),generation:1}))?;
+    tx.commit().storage()?;
+    assert_eq!(raw(v.db(&t)?)?,1515);
+    let digest = copy(v.db(&t)?, None)?;
+    let archived = v.backup(&t, "Synthetic archive password")?;
+    v.lock();
+    let member = v.restore(
+        &archived,
+        "Synthetic archive password",
+        "Synthetic new archive secret",
+    )?;
+    let session = v.unlock(Some(member), "Synthetic new archive secret")?;
+    let db = v.db(&session.token)?;
+    assert_eq!(raw(db)?, 1515);
+    assert_eq!(copy(db, None)?, digest);
+    // Layout marker without complete physical tables refuses to open.
+    db.execute("DROP TABLE r2_head", []).storage()?;
+    assert!(check_schema(db, 1515).is_err());
+    Ok(())
+}

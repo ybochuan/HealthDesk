@@ -3160,7 +3160,7 @@ async function familyBackupFlow(){
  member=await invoke('enter',{token:f.token,member:child.id})
  assert.equal((await invoke('cabinet_links',{token:member.token})).links.length,0)
  f=await invoke('leave',{token:member.token})
- const backupId=await invoke('backup_family',{token:f.token,memberIds:selected,pass:backupPass})
+ const backupId=await invoke('backup_family',{token:f.token,memberIds:selected,omittedUnavailable:[],pass:backupPass})
  assert.match(backupId,/^[0-9a-f]{32}$/)
  assert((await invoke('list_family_backups',{token:f.token})).includes(backupId))
  await refuse('preview_family_backup',{token:f.token,id:backupId,pass:'Wrong-synthetic-123!'})

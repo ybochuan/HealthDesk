@@ -55,6 +55,14 @@ impl SafetyCard {
         self.allergies.iter().map(|a| a.evidence.as_str()).filter(|id| !id.is_empty())
     }
 
+    pub(super) fn for_candidate(&self, owns: impl Fn(&str)->bool) -> Self {
+        let mut card = self.clone();
+        for a in &mut card.allergies {
+            if !owns(&a.evidence) { a.evidence.clear(); }
+        }
+        card
+    }
+
     // A7 exports text and original files independently. Do not leak unselected IDs.
     pub(super) fn for_export(&self) -> Self {
         let mut card = self.clone();

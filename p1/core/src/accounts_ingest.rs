@@ -257,6 +257,7 @@ impl Accounts {
         let group = &p.rows[ix].1;
         let ctx = immediate(&s.db)?;
         let (m, key, epoch) = target(&ctx, member_id, expected_revision)?;
+        if !s.vault.profile_available(&m.id)? {return Err(ec::STORAGE_FAILED);}
         let _lease = member_lease(&s.vault, &m.id, true)?;
         check_route(&ctx, &route_keys(group)?, &m.id)?;
         // Only the explicitly selected active target is opened (in read-only mode).
@@ -327,6 +328,7 @@ impl Accounts {
         if epoch != r.epoch {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
+        if !s.vault.profile_available(&m.id)? {return Err(ec::STORAGE_FAILED);}
         let _lease = member_lease(&s.vault, &m.id, true)?;
         let keys = route_keys(group)?;
         let actor = &s.identity.owner_principal_id;

@@ -1,4 +1,11 @@
 const copy:Record<string,[string,string]>={
+ memberFileUnavailable:['档案文件不可用','Profile file unavailable'],
+ fbPartialConsent:['我确认这份备份不完整，将不包含以下缺失档案','I understand this backup is incomplete and excludes these unavailable profiles'],
+ fbMissingSelf:['本人档案不可用，无法创建家庭备份。请先找回原档案文件。','Your own profile is unavailable. Recover the original profile file before creating a family backup.'],
+ fbUnavailableReview:['成员档案不可用，请重新核对所选范围。','A member profile is unavailable. Review the backup scope again.'],
+ fbCleanupPending:['恢复暂存检查尚未完成。未确认归属的文件会保留；不要手动删除原始档案。','Restore staging has not been cleared. Unrecognized files are preserved; do not delete original profiles.'],
+ fbMemberCopyScope:['仅列出当前账号备份文件夹内的成员备份。不扫描旧档案或其他账号。','Only member backups in this account’s backup folder are listed. Legacy profiles and other accounts are not scanned.'],
+ fbMemberCopyHint:['选择支持格式的成员备份并输入独立备份口令，将其恢复为新成员；不会覆盖原文件。','Choose a supported member backup and enter its backup password to restore it as a new member. The original is not overwritten.'],
  fbTitle:['家庭加密备份','Encrypted family backup'],
  fbIntro:['选择要备份的家庭档案，或从备份恢复为全新的本机账号。不会覆盖原账号。','Choose profiles to back up or restore a backup as a new local account. The original account is not overwritten.'],
  fbCreate:['创建家庭备份','Create family backup'],

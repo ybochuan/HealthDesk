@@ -9,13 +9,13 @@ const server=http.createServer(async(req,res)=>{
 })
 function fixture(theme){
  localStorage.setItem('lang',theme==='light'?'zh':'en');localStorage.setItem('theme',theme)
- const member={id:'a'.repeat(32),name:'Twin',label:'A',role:'selfRole',state:'active',revision:1,creationOrigin:'registration'}
+ const member={id:'a'.repeat(32),name:'Twin',label:'A',role:'selfRole',state:'active',revision:1,profileAvailable:true,creationOrigin:'registration'}
  let epoch=1,status='active', pending=null
  const binding={bindingId:'binding',deviceId:'device',slotId:'slot',memberId:member.id,mode:'self',capture:'system',sourceNamespace:'fixture.scale',sourceInstance:'scale-1',metrics:['weight'],fromUtc:'2026-01-01T00:00:00.000Z',toUtc:'2026-02-01T00:00:00.000Z',validUntil:'2026-12-31T00:00:00.000Z',oneTime:false,peerFingerprint:'a'.repeat(64)}
  const registry=()=>({accountId:'family',desktopId:'desk',windowOpen:!window.__windowClosed,bindings:[{...binding,status,generation:epoch}],pending})
  window.__grantFactory=s=>{status=s;epoch++};window.r3calls=[];window.__windowClosed=true
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,a={})=>{
-  if(cmd==='authenticate')return {token:'menu',accountId:'family',selfMemberId:member.id,username:'fixture',members:[member,{...member,id:'b'.repeat(32),label:'B',role:'child'},{...member,id:'c'.repeat(32),label:'C',state:'archived'}],legacy:{profiles:[],backups:[]},backups:[]}
+  if(cmd==='authenticate')return {token:'menu',accountId:'family',selfMemberId:member.id,username:'fixture',members:[member,{...member,id:'b'.repeat(32),label:'B',role:'child'},{...member,id:'c'.repeat(32),label:'C',state:'archived'}],restoreCleanupPending:false,backups:[]}
   if(!cmd.startsWith('device_'))return true
   if(cmd==='device_candidate_enabled')return true
   if(cmd==='device_registry'){if(window.__syntheticPeer){const scope=window.r3calls.find(x=>x.cmd==='device_pair_begin')?.a.scope;pending=scope?{pairingId:'request-1',scope,memberId:scope.memberId,peerFingerprint:'b'.repeat(64),deviceId:'device-new',slotId:'slot-new'}:null};return registry()}
@@ -61,7 +61,7 @@ function fixture(theme){
    await by('r3-cancel').click();await by('r3-challenge').waitFor({state:'detached'})
    assert.equal(await p.evaluate(()=>window.r3calls.find(x=>x.cmd==='device_pair_cancel').a.expectedId),'request-1')
    const scope=await p.evaluate(()=>window.r3calls.find(x=>x.cmd==='device_pair_begin').a.scope)
-   assert.equal(scope.memberId,'b'.repeat(32));assert.equal(scope.mode,'delegate');assert.equal(scope.fromUtc,'2026-01-01T00:00:00.000Z')
+   assert.equal(scope.memberId,'b'.repeat(32));assert.equal(scope.mode,'delegate');assert.equal(scope.fromUtc,'2026-01-01T00:00:00.000Z');assert.equal(scope.toUtc,'2026-01-31T23:59:59.999Z')
    await p.evaluate(()=>window.__syntheticPeer=true);await by('r3-reload').click()
    await by('r3-pending-scope').waitFor();assert.match(await by('r3-pending-scope').textContent(),/fixture.scale/);assert(await by('r3-peer-approve').isDisabled())
    await shot('scope');await by('r3-peer-consent').check();await by('r3-peer-approve').click();await by('r3-pending-scope').waitFor({state:'detached'})

@@ -12,7 +12,7 @@ const server=http.createServer(async(req,res)=>{
 })
 function mock({lang,theme,pdf}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const member={id:'demo',name:'Synthetic member',role:'selfRole',label:'',creationOrigin:'registration',state:'active',revision:1}
+ const member={id:'demo',name:'Synthetic member',role:'selfRole',label:'',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
  const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
  session.profile='demo';session.token='demo';session.member=member
  const row={metric:'HbA1c',value:'5.1',unit:'%',date:'2025-01-01',page:1,rect:[1,1,2,2],range:'4.0–6.0',flag:'',context:'',confidence:1}
@@ -23,7 +23,7 @@ function mock({lang,theme,pdf}){
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async (cmd,args)=>{
   window.__referenceCalls.push({cmd,args})
   return ({
-   authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],legacy:{profiles:[],backups:[]}},
+   authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},
    enter:session,original_pdf:Uint8Array.from(atob(pdf),c=>c.charCodeAt(0)).buffer,preview_enabled:false,read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
    dose_labels:{},pending_alerts:[],reminder_agenda:[],
    medical_reference_info:{schemaVersion:1,version:1,indicatorCount:1,sourceCount:1,categories:['glycemia']},

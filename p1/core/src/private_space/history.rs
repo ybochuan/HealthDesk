@@ -1,6 +1,8 @@
 //! A v13/v14 envelope holds the complete revision history, including tombstones.
 //! The outer SQLCipher schema has no per-record index or plaintext metadata.
 use super::*;
+#[path="safety_projection.rs"] mod safety_projection;
+pub use safety_projection::SafetyBookView;
 use super::safety::SafetyCard;
 use std::collections::HashSet;
 use zeroize::Zeroize;

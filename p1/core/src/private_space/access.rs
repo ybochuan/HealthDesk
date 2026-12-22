@@ -469,6 +469,17 @@ impl Vault {
         module: PrivateModule,
         nonce: &str,
     ) -> Result<PrivateBook> {
+        let mut book=self.read_book_native(token,module,nonce)?;
+        book.resolve(self.db(token)?)?;
+        Ok(book)
+    }
+
+    fn read_book_native(
+        &mut self,
+        token: &str,
+        module: PrivateModule,
+        nonce: &str,
+    ) -> Result<PrivateBook> {
         self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
@@ -481,9 +492,7 @@ impl Vault {
             return Err(crate::error_codes::PRIVATE_DISABLED);
         }
         let envelope = store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
-        let mut book = envelope.book(&key, module)?;
-        book.resolve(&active.db)?;
-        Ok(book)
+        envelope.book(&key, module)
     }
 
     pub fn private_revoke(

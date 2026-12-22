@@ -10,20 +10,20 @@ const server=http.createServer(async(req,res)=>{
 function fixture({lang,theme}) {
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
  const token='menu', members=[
-  {id:'self',name:'Alex',label:'A',role:'selfRole',creationOrigin:'registration',state:'active',revision:1},
-  {id:'child',name:'Alex',label:'B',role:'child',creationOrigin:'manual',state:'active',revision:1},
-  {id:'archived',name:'Archived fixture',label:'',role:'child',creationOrigin:'manual',state:'archived',revision:2}
+  {id:'self',name:'Alex',label:'A',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1},
+  {id:'child',name:'Alex',label:'B',role:'child',profileAvailable:false,creationOrigin:'manual',state:'active',revision:1},
+  {id:'archived',name:'Archived fixture',label:'',role:'child',profileAvailable:true,creationOrigin:'manual',state:'archived',revision:2}
  ];let valid=true
  const id='a'.repeat(32),digest='b'.repeat(64)
  window.calls=[]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,a={})=>{
-  if(cmd==='authenticate'){valid=true;return {token,accountId:'original',selfMemberId:'self',username:'Source',members,backups:[],legacy:{profiles:[],backups:[]}}}
+  if(cmd==='authenticate'){valid=true;return {token,accountId:'original',selfMemberId:'self',username:'Source',members,backups:[],restoreCleanupPending:false}}
   if(cmd==='lock'||cmd==='logout'){valid=false;return}
   if(!/(family_backups?|family_backup_folder|restore_family|backup_family)/.test(cmd))return true
   if(a.token!==token||!valid)throw {code:'session.locked'}
   window.calls.push([cmd,cmd==='backup_family'?a.memberIds:cmd==='restore_family'?[a.newUsername,a.expectedDigest]:null])
   if(cmd==='list_family_backups')return [id]
-  if(cmd==='backup_family'){await new Promise(r=>window.finishBackup=r);return id}
+  if(cmd==='backup_family'){window.confirmedOmissions=a.omittedUnavailable;await new Promise(r=>window.finishBackup=r);return id}
   if(cmd==='preview_family_backup'){
    if(a.pass!=='synthetic backup pass')throw {code:'auth.invalidCredentials'}
    if(window.delay)await new Promise(r=>window.release=r)
@@ -49,10 +49,11 @@ function fixture({lang,theme}) {
     await by('username').locator('input').fill('Source');await page.locator('.gate input[type=password]').fill('synthetic login pass');await page.locator('.gate button[type=submit]').click()
     await by('family-backup-menu').press('Enter')
     await by('fb-create').click();assert(await by('fb-member-self').isDisabled());assert(await by('fb-member-self').isChecked())
-    assert(!await by('fb-member-child').isChecked());await by('fb-member-archived').check()
+    assert(await by('fb-member-child').isDisabled());assert(!await by('fb-member-child').isChecked());assert(await by('fb-create-submit').isDisabled());await by('fb-confirm-partial').check();await by('fb-member-archived').check()
     await by('fb-pass').fill('synthetic backup pass');await by('fb-pass-again').fill('synthetic backup pass');await by('fb-create-submit').click()
     await page.waitForFunction(()=>!!window.finishBackup);assert(await by('family-backup-back').isDisabled());await page.evaluate(()=>window.finishBackup());await page.getByRole('status').filter({hasText:'.hdfamily'}).waitFor()
     assert.deepEqual(await page.evaluate(()=>window.calls.find(x=>x[0]==='backup_family')[1]),['self','archived'])
+    assert.deepEqual(await page.evaluate(()=>window.confirmedOmissions),['child'])
     await by('fb-restore').click();await by('fb-pass').fill('wrong pass');await by('fb-preview').click()
     await page.getByRole('alert').waitFor();assert.equal(await by('fb-scope').count(),0)
     await by('fb-pass').fill('synthetic backup pass');await by('fb-preview').click();await by('fb-scope').waitFor()

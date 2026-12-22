@@ -9,9 +9,10 @@ const server=http.createServer(async(req,res)=>{
 })
 function synthetic({lang,theme}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const me={id:'m1',name:'Alpha',label:'One',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
- let counter=0;const meta=()=>({accountId:'a1',selfMemberId:'m1',username:'Synthetic',token:'menu-'+ ++counter,members:[me],backups:[],legacy:{profiles:[],backups:[]}})
+ const me={id:'m1',name:'Alpha',label:'One',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
+ let counter=0;const meta=()=>({accountId:'a1',selfMemberId:'m1',username:'Synthetic',token:'menu-'+ ++counter,members:[me],backups:[],restoreCleanupPending:false})
  const session=()=>({...Object.fromEntries(['entries','changes','reports','activities','sleeps','medications','episodes','encounters','routines','follows'].map(k=>[k,[]])),token:'session-'+ ++counter,profile:me.id,member:me})
+ const mono=performance.now.bind(performance);window.__mono=0;Object.defineProperty(performance,"now",{value:()=>mono()+window.__mono});
  const now=Date.now.bind(Date);window.__offset=0;Date.now=()=>now()+window.__offset
  let wait='',release=null
  window.__hold=cmd=>wait=cmd
@@ -66,11 +67,13 @@ function synthetic({lang,theme}){
    await login();await chooser.click();await desk.waitFor();await release()
    assert.equal(await desk.count(),1);assert.equal(await page.locator('.people').count(),0)
    // No background or scripted activity should renew; real focused keyboard input may.
-   await page.evaluate(()=>{window.__offset+=35000;window.dispatchEvent(new KeyboardEvent('keydown',{key:'Space',bubbles:true}));window.dispatchEvent(new WheelEvent('wheel'))})
-   assert.equal(await count('touch'),0,'synthetic activity cannot renew')
+   const initialTouches=await count('touch')
+   await page.evaluate(()=>{window.__offset+=3600000;window.dispatchEvent(new KeyboardEvent('keydown',{key:'Space',bubbles:true}));window.dispatchEvent(new WheelEvent('wheel'))})
+   assert.equal(await count('touch'),initialTouches,'synthetic activity cannot renew')
    await page.evaluate(()=>Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>false}));await page.keyboard.press('Shift')
-   assert.equal(await count('touch'),0,'unfocused activity cannot renew');await page.evaluate(()=>delete document.hasFocus)
-   await page.keyboard.press('Shift');assert.equal(await count('touch'),1,'trusted active keyboard counts once')
+   assert.equal(await count('touch'),initialTouches,'unfocused activity cannot renew');await page.evaluate(()=>delete document.hasFocus)
+   await page.keyboard.press('Shift');assert.equal(await count('touch'),initialTouches+1,'trusted active keyboard counts once')
+   await page.keyboard.press('Shift');assert.equal(await count('touch'),initialTouches+2,'last deliberate input within 30s is not lost')
    // Notification results obtained before lock cannot re-open the desk.
    await hold('pending_alerts');await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')));await ready();await osLock();await pw.waitFor();await release()
    assert.equal(await desk.count(),0);await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')))
@@ -89,7 +92,7 @@ function synthetic({lang,theme}){
    await retry.click();await pw.waitFor();await resume();await desk.waitFor()
    // At the exact idle deadline the click is consumed rather than switching profiles.
    const before=await count('leave')
-   await page.evaluate(()=>window.__offset+=900000)
+   await page.evaluate(()=>window.__mono+=900000)
    await page.keyboard.press('Tab');await pw.waitFor();assert.equal(await count('leave'),before)
    console.log('PASS access boundaries: login/enter/leave/resume/notifications/idle/focus',lang,theme)
   }finally{await page.close()}

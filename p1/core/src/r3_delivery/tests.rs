@@ -106,7 +106,9 @@ fn scope_interval_metric_member_and_retry_limits_are_native() -> Result<()> {
     sleep.metrics = vec!["sleep".into()];
     assert!(check_batch(&sleep, &s).is_ok());
     sleep.to_utc = "2026-04-02T21:59:59.999Z".into();
-    assert!(check_batch(&sleep, &s).is_err()); // entire interval, not just start
+    assert!(check_batch(&sleep, &s).is_ok()); // end is exclusive, not a sampled instant
+    sleep.to_utc = "2026-04-02T21:59:59.998Z".into();
+    assert!(check_batch(&sleep, &s).is_err()); // a single out-of-range millisecond rejects the whole interval
     sleep.metrics = vec!["weight".into()];
     sleep.to_utc = g.to_utc.clone();
     assert!(check_batch(&sleep, &s).is_err());
@@ -198,5 +200,137 @@ fn rollback_and_downgrade_gate_source_separation_and_clean_restore() -> Result<(
         crate::ingest_ledger::history(db, &guard, None, 10)?.len(),
         2
     );
+    Ok(())
+}
+
+struct MobileTmp(std::path::PathBuf);
+impl MobileTmp {
+    fn new() -> Result<Self> {
+        Ok(Self(
+            std::env::temp_dir().join(format!("hd-r3-fixture-{}", crate::id()?)),
+        ))
+    }
+}
+impl Drop for MobileTmp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+#[test]
+fn one_commit_rejects_other_pending_once_batches() -> Result<()> {
+    let temp = MobileTmp::new()?;
+    let mut v = crate::Vault::new(temp.0.join("synth"))?;
+    let s = v.unlock(None, "Synthetic test password!")?;
+    let g = v.operation_guard(&s.token)?;
+    let gr = grant(&s.profile);
+    let mut inbox = R3Inbox::default();
+    inbox.bind(R3Window::new(Duration::from_secs(60))?);
+    let db = v.db(&s.token)?;
+    let a = data();
+    let mut b = a.clone();
+    b["batch_id"] = json!("batch-two");
+    b["events"][0]["identity"]["external_id"] = json!("weigh-02");
+    let ra = inbox.upload(db, &g, &gr, &serde_json::to_vec(&a).unwrap(), || Ok(()))?;
+    let rb = inbox.upload(db, &g, &gr, &serde_json::to_vec(&b).unwrap(), || Ok(()))?;
+    let rows = inbox.rows(&gr)?;
+    assert_eq!(rows.len(), 2);
+    let tb = inbox.review(&rows[1].pending_id, &gr)?.ticket;
+    let ta = inbox.review(&rows[0].pending_id, &gr)?.ticket;
+    assert_eq!(
+        inbox
+            .confirm(
+                db,
+                &g,
+                &gr,
+                &"e".repeat(32),
+                &rows[0].pending_id,
+                &ta,
+                || Ok(())
+            )?
+            .status,
+        "committed"
+    );
+    assert!(inbox.rows(&gr)?.is_empty());
+    let id = &rows[1].pending_id;
+    assert!(inbox.review(id, &gr).is_err());
+    assert!(inbox
+        .confirm(db, &g, &gr, &"e".repeat(32), id, &tb, || Ok(()))
+        .is_err());
+    assert_eq!(
+        inbox.receipt(db, &gr, &rb.batch_id, &rb.digest)?.status,
+        "rejected"
+    );
+    assert_eq!(
+        inbox
+            .upload(db, &g, &gr, &serde_json::to_vec(&b).unwrap(), || Ok(()))?
+            .status,
+        "rejected"
+    );
+    assert_eq!(
+        inbox.receipt(db, &gr, &ra.batch_id, &ra.digest)?.status,
+        "committed"
+    );
+    assert_eq!(crate::ingest_ledger::history(db, &g, None, 10)?.len(), 1);
+    Ok(())
+}
+#[test]
+fn utc_daily_steps_covers_complete_last_date_but_nothing_beyond() -> Result<()> {
+    let mut g = grant(&"1".repeat(32));
+    g.source_namespace = "fixture.pedometer".into();
+    g.metrics = vec!["steps".into()];
+    g.from_utc = "2026-01-18T00:00:00.000Z".into();
+    g.to_utc = "2026-01-18T23:59:59.999Z".into();
+    let mut b = data();
+    b["source"]["namespace"] = json!("fixture.pedometer");
+    b["events"][0]["payload"] = json!({"kind":"daily_steps","date":"2026-01-18",
+   "start":{"utc":"2026-01-18T00:00:00.000Z","offset_min":0,"zone":"Etc/UTC"},
+   "end":{"utc":"2026-01-19T00:00:00.000Z","offset_min":0,"zone":"Etc/UTC"},"value":650,"unit":"count"});
+    let (_, p, _) =
+        crate::ingest_contract::validate_batch(&serde_json::to_vec(&b).unwrap()).unwrap();
+    assert_eq!(p[0]["view"]["count"], json!(650));
+    assert!(check_batch(&g, &b).is_ok());
+    let tmp = MobileTmp::new()?;
+    let mut v = crate::Vault::new(tmp.0.join("scope")).unwrap();
+    let session = v.unlock(None, "Synthetic regression passphrase!").unwrap();
+    let guard = v.operation_guard(&session.token).unwrap();
+    g.member_id = session.profile;
+    let db = v.db(&session.token).unwrap();
+    let mut inbox = R3Inbox::default();
+    inbox.bind(R3Window::new(Duration::from_secs(60)).unwrap());
+    assert_eq!(
+        inbox
+            .upload(db, &guard, &g, &serde_json::to_vec(&b).unwrap(), || Ok(()))?
+            .status,
+        "pending"
+    );
+    assert_eq!(inbox.rows(&g)?.len(), 1);
+    assert!(crate::ingest_ledger::history(db, &guard, None, 10)
+        .unwrap()
+        .is_empty());
+    let mut dst = b.clone();
+    let payload = &mut dst["events"][0]["payload"];
+    payload["date"] = json!("2026-03-29");
+    payload["start"] =
+        json!({"utc":"2026-03-29T00:00:00.000Z","offset_min":0,"zone":"Europe/London"});
+    payload["end"] =
+        json!({"utc":"2026-03-29T23:00:00.000Z","offset_min":60,"zone":"Europe/London"});
+    let (_, proj, _) =
+        crate::ingest_contract::validate_batch(&serde_json::to_vec(&dst).unwrap()).unwrap();
+    assert_eq!(proj[0]["elapsed_ms"], json!(23 * 3600 * 1000));
+    let mut dstg = g.clone();
+    dstg.from_utc = "2026-03-29T00:00:00.000Z".into();
+    dstg.to_utc = "2026-03-29T23:59:59.999Z".into();
+    assert!(check_batch(&dstg, &dst).is_ok());
+    let mut over = b.clone();
+    over["events"][0]["payload"]["end"]["utc"] = json!("2026-01-19T00:00:00.001Z");
+    assert!(check_batch(&g, &over).is_err());
+    let mut point = data();
+    let mut scale = grant(&g.member_id);
+    scale.from_utc = g.from_utc.clone();
+    scale.to_utc = g.to_utc.clone();
+    point["events"][0]["payload"]["at"]["utc"] = json!("2026-01-18T23:59:59.999Z");
+    assert!(check_batch(&scale, &point).is_ok());
+    point["events"][0]["payload"]["at"]["utc"] = json!("2026-01-19T00:00:00.000Z");
+    assert!(check_batch(&scale, &point).is_err());
     Ok(())
 }

@@ -13,14 +13,14 @@ function synthetic({lang,theme,image}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
  let now=Date.now();Date.now=()=>now
  window.__advance=ms=>{now+=ms}
- const me={id:'me',name:'Synthetic A',label:'',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
+ const me={id:'me',name:'Synthetic A',label:'',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
  const person={...me,id:'two',name:'Synthetic B'}
  const pass='separate-safety-pass', key='independent-recovery-mock'
  let s=null,data={},grants=new Map(),tickets=new Map(),counter=0
  let candidate=false
  window.__setSafety=v=>{candidate=v}
  window.__trace=[];window.__badAck=false;window.__released=[]
- const menu=()=>({accountId:'a',selfMemberId:'me',username:'synthetic',members:[me,person],token:'menu',legacy:{profiles:[],backups:[]},backups:[]})
+ const menu=()=>({accountId:'a',selfMemberId:'me',username:'synthetic',members:[me,person],token:'menu',restoreCleanupPending:false,backups:[]})
  const start=m=>(s={...Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(k=>[k,[]])),token:'profile-'+(++counter),profile:m.id,member:m})
  const reject=code=>{throw {code}}
  const valid=token=>{if(!s||token!==s.token)reject('session.locked')}

@@ -18,7 +18,7 @@ const {t}=useI18n()
 const token=props.family.token,accountId=props.family.accountId,epoch=props.readGeneration()
 let alive=true,timer:ReturnType<typeof setTimeout>|undefined,expired=false
 const current=()=>alive&&props.readGeneration()===epoch&&props.family.accountId===accountId&&props.family.token===token
-const active=computed(()=>props.family.members.filter(m=>m.state==='active'))
+const active=computed(()=>props.family.members.filter(m=>m.state==='active'&&m.profileAvailable===true))
 const file=shallowRef<File>(),preview=shallowRef<Preview>(),review=shallowRef<Review>(),receipts=shallowRef<Receipt[]>([])
 const heading=ref<HTMLElement>(),fileInput=ref<HTMLInputElement>(),confirmed=ref(false),busy=ref(false),saving=ref(false),error=ref(''),note=ref('')
 const selected=ref<Record<string,string>>(Object.create(null))

@@ -25,6 +25,6 @@ export function transitionArgs(f:Family,m:Member,archived:boolean){
 // Only the profile open/resume response is authoritative. An ordinary refresh may omit member.
 export function sessionMember(s:Pick<Session,'profile'|'member'>,expectedId:string):Member|null{
  const m=s?.member
- return !!m&&!!expectedId&&m.id===expectedId&&s.profile===m.id&&m.state==='active'
+ return !!m&&!!expectedId&&m.id===expectedId&&s.profile===m.id&&m.state==='active'&&m.profileAvailable===true
   &&Number.isSafeInteger(m.revision)&&m.revision>=1&&typeof m.name==='string'&&typeof m.label==='string'?m:null
 }

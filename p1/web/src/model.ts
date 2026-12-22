@@ -16,8 +16,8 @@ export function dailyState(originals:Entry[],changes:DailyChange[]){
 }
 export type MemberRole='selfRole'|'parent'|'partner'|'child'|'otherRole'|'relative'|'unspecified'
 export type CreationOrigin='registration'|'manual'|'legacy'|'oldBackup'|'restore'
-export type Member={id:string,name:string,role:MemberRole,label:string,creationOrigin:CreationOrigin,state:'active'|'archived',revision:number}
-export type Family={token:string,accountId:string,selfMemberId:string,username:string,members:Member[],backups:string[],legacy:{profiles:string[],backups:string[]}}
+export type Member={id:string,name:string,role:MemberRole,label:string,creationOrigin:CreationOrigin,profileAvailable:boolean,state:'active'|'archived',revision:number}
+export type Family={token:string,accountId:string,selfMemberId:string,username:string,members:Member[],backups:string[],restoreCleanupPending:boolean}
 export type DoseRule={id:string,name:string,time:string,start:string,end:string,enabled:boolean}
 export type AlertSettings={inAppOnly:boolean,version:number,enabled:boolean,desktop:boolean,locked:boolean,follow:boolean,medication:boolean,routine:boolean,routineMode:'both'|'bed'|'wake',preview:boolean,clock:string,rules:DoseRule[],marks:Record<string,unknown>}
 export type PendingAlert={until?:number|null,key:string,at:number,kind:string,bannerFailed?:boolean,snoozeBlocked?:boolean}

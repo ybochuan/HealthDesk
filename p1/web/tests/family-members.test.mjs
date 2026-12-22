@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {nameIssue, memberDisplayName, transitionArgs, editArgs, sameMenu, originKey} from '../src/family-members.ts'
-const me={id:'one',name:'Lin',label:'Home',role:'selfRole',revision:1,state:'active',creationOrigin:'registration'}
-const second={...me,id:'two',name:'LIN',label:'Away',role:'child',revision:7,creationOrigin:'manual'}
+const me={id:'one',name:'Lin',label:'Home',role:'selfRole',revision:1,state:'active',profileAvailable:true,creationOrigin:'registration'}
+const second={...me,id:'two',name:'LIN',label:'Away',role:'child',revision:7,profileAvailable:true,creationOrigin:'manual'}
 const retired={...second,id:'three',label:'Old',state:'archived'}
 const family={accountId:'house',selfMemberId:'one',token:'menu',members:[me,second,retired]}
 test('names are display-only; same-name tags are explicit, including archived members',()=>{

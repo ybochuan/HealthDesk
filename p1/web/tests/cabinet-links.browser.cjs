@@ -4,11 +4,11 @@ const root=path.resolve(process.env.HEALTHDESK_WEB_DIST||'p1/web/dist'),{chromiu
 const server=http.createServer(async(req,res)=>{const file=path.resolve(root,'.'+(req.url==='/'?'/index.html':new URL(req.url,'http://localhost').pathname));if(!file.startsWith(root+path.sep))return res.writeHead(404).end();try{const b=await fs.readFile(file);res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'}).end(b)}catch{res.writeHead(404).end()}})
 function setup({lang,theme}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const members=['A','B'].map((id,i)=>({id,name:'Nori',label:id,role:i?'child':'selfRole',creationOrigin:'manual',state:'active',revision:1}))
+ const members=['A','B'].map((id,i)=>({id,name:'Nori',label:id,role:i?'child':'selfRole',profileAvailable:true,creationOrigin:'manual',state:'active',revision:1}))
  let token='',serial=0,who=null
  const rows={A:[],B:[]},ledger=new Map(),lot={name:'Shared box fixture',category:'medicine',owner:'Family',batch:'S01',unit:'mL',balance:'10',location:'Shelf',purchased:'2023-01-01',opened:'',expires:'2030-01-01'}
  const id='shared-lot',label=lot.name+' · '+lot.batch
- const menu=()=>({accountId:'acct',selfMemberId:'A',username:'local',members,token:token='menu'+(++serial),legacy:{profiles:[],backups:[]},backups:[]})
+ const menu=()=>({accountId:'acct',selfMemberId:'A',username:'local',members,token:token='menu'+(++serial),restoreCleanupPending:false,backups:[]})
  window.__calls=[];window.__writes=[];window.__menuReads=0
  const fail=code=>{throw {code}}
  const book=m=>({choices:[{id,label}],doses:[{id:'dose-'+m,label:'Dose fixture '+m}],links:structuredClone(rows[m])})

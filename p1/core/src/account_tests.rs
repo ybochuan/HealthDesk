@@ -32,25 +32,24 @@ fn account_and_member_boundaries()->Result<()>{
  Ok(())
 }
 #[test]
-fn old_profile_import_is_a_copy()->Result<()>{
+fn ia4_family_catalog_does_not_list_or_adopt_global_legacy_ids()->Result<()>{
  let dir=folder();
  let mut old=Vault::new(dir.0.clone())?;
  let s=old.unlock(None,PASS)?;
- let e=sample();
- old.add(&s.token,e.clone())?;
+ old.add(&s.token,sample())?;
+ let backup=old.backup(&s.token,BK)?;
  old.lock();
  let path=old.path(&s.profile,false)?;
- let before=fs::read(&path).unwrap();
+ let before=fs::read(&path).storage()?;
  let mut a=Accounts::new(dir.0.clone())?;
- let f=a.authenticate("Tester",BK,true)?;
- assert!(a.add_member(&f.token,"A","legacy",&s.profile,BK).is_err());
- let f=a.add_member(&f.token,"A","legacy",&s.profile,PASS)?;
- let metadata=serde_json::to_value(&f.members[1]).unwrap();
- assert_eq!(metadata["role"],"unspecified");
- assert_eq!(metadata["creationOrigin"],"legacy");
- assert_ne!(metadata["id"],s.profile);
- assert_eq!(a.enter(&f.token,&f.members[1].id)?.entries,vec![e]);
- assert_eq!(fs::read(path).unwrap(),before);
+ for username in ["Tester","Other family"] {
+    let f=a.authenticate(username,BK,true)?;
+    let payload=serde_json::to_value(&f).storage()?;
+    assert!(payload.get("legacy").is_none(),"old root is not a family source");
+    assert!(a.add_member(&f.token,"A","legacy",&s.profile,PASS).is_err());
+    assert!(a.add_member(&f.token,"B","oldBackup",&backup,BK).is_err());
+ }
+ assert_eq!(fs::read(path).storage()?,before);
  Ok(())
 }
 

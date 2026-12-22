@@ -30,6 +30,29 @@ impl Vault {
         e.book(&k, module)?;
         guard.check()
     }
+    pub fn safety_view(&mut self, token: &str, nonce: &str) -> Result<SafetyBookView> {
+        let view = self
+            .read_book_native(token, PrivateModule::SafetyCard, nonce)?
+            .safety_projection();
+        self.validate_private_grant(token, PrivateModule::SafetyCard, nonce)?;
+        Ok(view)
+    }
+    pub fn safety_original(
+        &mut self,
+        token: &str,
+        nonce: &str,
+        owner: &str,
+        file: &str,
+    ) -> Result<Zeroizing<Vec<u8>>> {
+        let module = PrivateModule::SafetyCard;
+        if !self
+            .read_book_native(token, module, nonce)?
+            .candidate_owns_file(owner, file)
+        {
+            return Err(crate::error_codes::INPUT_INVALID);
+        }
+        self.private_original_grant(token, module, nonce, owner, file)
+    }
     pub fn safety_prepare_write(
         &mut self,
         token: &str,
@@ -48,10 +71,8 @@ impl Vault {
         }
         self.validate_private_grant(token, module, nonce)?;
         self.safety_proof(token, credential)?;
-        let live = self.private_view(token, module, nonce)?;
-        if change.stamp != live.stamp() {
-            return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
-        }
+        let live = self.read_book_native(token, module, nonce)?;
+        live.check_safety_change(change)?;
         let payload = Zeroizing::new(serde_json::to_vec(change).storage()?);
         let tag: [u8; 32] = Sha256::digest(payload.as_slice()).into();
         let ticket = self.private_prepare_write(token, module, nonce, operation)?;
@@ -77,27 +98,41 @@ impl Vault {
         ticket: &str,
         change: PrivateChange,
         interrupted: impl Fn() -> bool,
-    ) -> Result<PrivateBook> {
+    ) -> Result<SafetyBookView> {
         self.validate_session(token)?;
         let a = self
             .active
             .as_ref()
             .ok_or(crate::error_codes::SESSION_LOCKED)?;
-        if !a
+        let (nonce, expires) = a
             .private_access
             .writes
             .get(ticket)
-            .is_some_and(|t| t.module == PrivateModule::SafetyCard && t.bound_change.is_some())
+            .filter(|t| t.module == PrivateModule::SafetyCard && t.bound_change.is_some())
+            .map(|t| (Zeroizing::new(t.grant.clone()), t.expires))
+            .ok_or(crate::error_codes::PRIVATE_OPERATION_INVALID)?;
+        let result = self
+            .private_confirm_write_guarded(
+                token,
+                PrivateModule::SafetyCard,
+                ticket,
+                change,
+                &interrupted,
+            )?
+            .safety_projection();
+        self.validate_private_grant(token, PrivateModule::SafetyCard, &nonce)?;
+        if interrupted()
+            || self
+                .active
+                .as_ref()
+                .ok_or(crate::error_codes::SESSION_LOCKED)?
+                .private_access
+                .now()
+                >= expires
         {
-            return Err(crate::error_codes::PRIVATE_OPERATION_INVALID);
+            return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);
         }
-        self.private_confirm_write_guarded(
-            token,
-            PrivateModule::SafetyCard,
-            ticket,
-            change,
-            interrupted,
-        )
+        Ok(result)
     }
     pub fn safety_prepare_export(
         &mut self,
@@ -110,6 +145,8 @@ impl Vault {
         let module = PrivateModule::SafetyCard;
         self.validate_private_grant(token, module, nonce)?;
         self.safety_proof(token, credential)?;
+        self.read_book_native(token, module, nonce)?
+            .check_safety_scope(&scope)?;
         let id = self.private_prepare_selected(token, module, nonce, operation, scope)?;
         let a = self
             .active

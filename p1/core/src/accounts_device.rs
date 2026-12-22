@@ -10,6 +10,7 @@ const BAD: &str = ec::ACCOUNT_SCHEMA_UNSUPPORTED;
 const WINDOW: Duration = Duration::from_secs(900);
 const CHALLENGE: Duration = Duration::from_secs(300);
 const MAX_BINDINGS: i64 = 512;
+const COMPLETE_RETRY: Duration = Duration::from_secs(60);
 // Explicit opt-in changes the version so an older v2 application will not write to this trust-enabled account.
 const META:&str="CREATE TABLE r3_receiver(singleton INTEGER PRIMARY KEY CHECK(singleton=1),account TEXT NOT NULL,domain TEXT NOT NULL)";
 const BIND:&str="CREATE TABLE r3_bindings(id TEXT PRIMARY KEY NOT NULL,device TEXT NOT NULL,verifier TEXT NOT NULL,slot TEXT NOT NULL,member TEXT NOT NULL,member_epoch INTEGER NOT NULL,scope_json TEXT NOT NULL,valid_from INTEGER NOT NULL,valid_until INTEGER NOT NULL,generation INTEGER NOT NULL CHECK(generation>0),status TEXT NOT NULL CHECK(status IN ('active','paused','withdrawn')),principal TEXT NOT NULL)";
@@ -199,6 +200,8 @@ pub struct PairOffer {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PhonePairPending {
     pub pairing_id: String,
+    pub binding_id: String,
+    pub generation: u32,
     pub expires_in_seconds: u32,
 }
 #[derive(Serialize)]
@@ -208,6 +211,10 @@ pub(crate) struct PhoneCredential {
     pub generation: u32,
     pub credential: String,
     pub expires_in_seconds: u32,
+}
+pub(crate) enum PhoneRenewal {
+    Issued(PhoneCredential),
+    CurrentGeneration(u32),
 }
 #[derive(Clone)]
 pub(crate) struct DeviceGrant {
@@ -227,7 +234,15 @@ pub(crate) struct DeviceGrant {
     pub once: bool,
     pub valid_until: i64,
 }
+// Contains only a locator, never a credential. Its original approval and member epoch
+// must still validate; losing it leaves exact-generation renew as a recovery path.
+struct PairReceipt {
+    pairing_id: String,
+    binding_id: String,
+    expires: Instant,
+}
 struct Challenge {
+    binding_id: String,
     key: [u8; 32],
     id: String,
     expires: Instant,
@@ -256,14 +271,18 @@ struct Token {
 pub(super) struct DeviceRuntime {
     window: Option<Window>,
     challenge: Option<Challenge>,
+    completed: Option<PairReceipt>,
     tokens: HashMap<String, Token>,
 }
 impl DeviceRuntime {
     pub(super) fn clear_pair(&mut self) {
         self.challenge = None;
+        self.completed = None;
     }
     pub(super) fn purge(&mut self) -> bool {
-        let n = Instant::now();
+        self.purge_at(Instant::now())
+    }
+    pub(super) fn purge_at(&mut self, n: Instant) -> bool {
         if self
             .window
             .as_ref()
@@ -274,6 +293,9 @@ impl DeviceRuntime {
         }
         if self.challenge.as_ref().is_some_and(|c| c.expires <= n) {
             self.challenge = None;
+        }
+        if self.completed.as_ref().is_some_and(|r| r.expires <= n) {
+            self.completed = None;
         }
         self.tokens.retain(|_, t| t.expires > n);
         false
@@ -330,7 +352,15 @@ fn rguard(s: &SignedIn) -> Result<crate::r3_delivery::R3Window> {
 fn verify(expected: &[u8; 32], secret: &[u8]) -> bool {
     ring::constant_time::verify_slices_are_equal(expected, &Sha256::digest(secret)).is_ok()
 }
-fn target(db: &Connection, scope: &DeviceScopeInput) -> Result<u32> {
+fn require_profile(vault: &Vault, member: &str) -> Result<()> {
+    if vault.profile_available(member)? {
+        Ok(())
+    } else {
+        Err(DENIED)
+    }
+}
+fn target(db: &Connection, vault: &Vault, scope: &DeviceScopeInput) -> Result<u32> {
+    require_profile(vault, &scope.member_id)?;
     let (rev, epoch): (u32, u32) = db
         .query_row(
             "SELECT revision,access_epoch FROM members WHERE id=? AND state='active'",
@@ -658,7 +688,7 @@ impl Accounts {
         let s = self.menu(token)?;
         let g = rguard(s)?;
         scope.validate()?;
-        let epoch = target(&s.db, &scope)?;
+        let epoch = target(&s.db, &s.vault, &scope)?;
         let request_id = id()?;
         let challenge = id()?;
         let desktop_id = domain(&s.db)?;
@@ -668,7 +698,9 @@ impl Accounts {
             .saturating_duration_since(Instant::now())
             .as_secs()
             .max(1) as u32;
+        s.device.clear_pair();
         s.device.challenge = Some(Challenge {
+            binding_id: id()?,
             key: Sha256::digest(challenge.as_bytes()).into(),
             id: request_id.clone(),
             expires,
@@ -717,7 +749,7 @@ impl Accounts {
         {
             return attempt(c).and(Err(DENIED));
         }
-        if target(&s.db, &c.scope)? != c.epoch {
+        if target(&s.db, &s.vault, &c.scope)? != c.epoch {
             return Err(DENIED);
         }
         no_misroute(&s.db, &c.scope, fingerprint, slot_id)?;
@@ -732,6 +764,8 @@ impl Accounts {
         });
         g.check()?;
         Ok(PhonePairPending {
+            binding_id: c.binding_id.clone(),
+            generation: 1,
             pairing_id: c.id.clone(),
             expires_in_seconds: c
                 .expires
@@ -753,7 +787,7 @@ impl Accounts {
             .as_ref()
             .filter(|p| p.pairing_id == pairing_id && p.peer_fingerprint == peer_fingerprint)
             .ok_or(DENIED)?;
-        if target(&s.db, &c.scope)? != c.epoch {
+        if target(&s.db, &s.vault, &c.scope)? != c.epoch {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
         no_misroute(&s.db, &c.scope, &p.peer_fingerprint, &p.slot_id)?;
@@ -772,6 +806,26 @@ impl Accounts {
             return Err(DENIED);
         }
         let cert = fp(peer)?;
+        if let Some(r) = s
+            .device
+            .completed
+            .as_ref()
+            .filter(|r| r.pairing_id == pairing_id && Instant::now() < r.expires)
+        {
+            let tx = immediate(&s.db)?;
+            prove(&tx, &r.binding_id, peer)?;
+            let grant = live_grant(&tx, &s.identity.account_id, &r.binding_id, 1)?;
+            require_profile(&s.vault, &grant.member_id)?;
+            if Instant::now() >= r.expires {
+                return Err(EXPIRED);
+            }
+            g.check()?;
+            s.device.completed = None; // at most one retry, bound to the original authenticated peer
+            let result = s.device.issue(&grant)?;
+            tx.commit().storage()?;
+            g.check()?;
+            return Ok(Some(result));
+        }
         let c = pending(&mut s.device)?;
         if c.pending
             .as_ref()
@@ -786,7 +840,7 @@ impl Accounts {
         let c = s.device.challenge.take().ok_or(EXPIRED)?;
         let p = c.pending.ok_or(DENIED)?;
         let tx = immediate(&s.db)?;
-        if target(&tx, &c.scope)? != c.epoch {
+        if target(&tx, &s.vault, &c.scope)? != c.epoch {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
         no_misroute(&tx, &c.scope, cert, &p.slot_id)?;
@@ -808,7 +862,7 @@ impl Accounts {
         if stored.is_some_and(|actual| actual != p.device_id) {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
-        let id = id()?;
+        let id = c.binding_id;
         let start = now();
         let end = start + i64::from(c.scope.valid_days) * 86400;
         let json = serde_json::to_string(&c.scope).storage()?;
@@ -841,6 +895,11 @@ impl Accounts {
         }
         g.check()?;
         tx.commit().storage()?;
+        s.device.completed = Some(PairReceipt {
+            pairing_id: c.id,
+            binding_id: id,
+            expires: c.expires.min(Instant::now() + COMPLETE_RETRY),
+        });
         g.check()?;
         let out = s.device.issue(&granted)?;
         g.check()?;
@@ -882,6 +941,9 @@ impl Accounts {
             ("revoke", s) if s != "withdrawn" => "withdrawn",
             _ => return Err(DENIED),
         };
+        if action == "resume" {
+            require_profile(&s.vault, &v.member_id)?;
+        }
         tx.execute(
             "UPDATE r3_bindings SET generation=?,status=? WHERE id=? AND generation=?",
             params![next, desired, id, expected_generation],
@@ -900,6 +962,13 @@ impl Accounts {
         )?;
         guard.check()?;
         tx.commit().storage()?;
+        if s.device
+            .completed
+            .as_ref()
+            .is_some_and(|r| r.binding_id == id)
+        {
+            s.device.completed = None;
+        }
         s.device.tokens.remove(id);
         s.r3_inbox.discard(id, expected_generation);
         guard.check()?;
@@ -910,16 +979,36 @@ impl Accounts {
         peer: &VerifiedPeer,
         id: &str,
         generation: u32,
-    ) -> Result<PhoneCredential> {
+    ) -> Result<PhoneRenewal> {
         let s = self.signed()?;
         let g = rguard(s)?;
+        if !hex_id(id, 32) || generation == 0 {
+            return Err(DENIED);
+        }
         let tx = immediate(&s.db)?;
-        let grant = live_grant(&tx, &s.identity.account_id, id, generation)?;
         prove(&tx, id, peer)?;
-        g.check()?;
-        let c = s.device.issue(&grant)?;
+        let current: u32 = tx
+            .query_row("SELECT generation FROM r3_bindings WHERE id=?", [id], |r| {
+                r.get(0)
+            })
+            .storage()?;
+        let grant = live_grant(&tx, &s.identity.account_id, id, current)?;
+        require_profile(&s.vault, &grant.member_id)?;
+        if s.member.as_ref().is_some_and(|m| m.id != grant.member_id) {
+            return Err(DENIED);
+        }
+        let value = if generation == current {
+            g.check()?;
+            PhoneRenewal::Issued(s.device.issue(&grant)?)
+        } else if generation < current && generation % 2 == 1 && current % 2 == 1 {
+            // Active -> pause -> resume is the only reversible lifecycle transition.
+            // Never grant on a stale generation. The peer must renew separately using the hint.
+            PhoneRenewal::CurrentGeneration(current)
+        } else {
+            return Err(DENIED);
+        };
         tx.commit().storage()?;
         g.check()?;
-        Ok(c)
+        Ok(value)
     }
 }

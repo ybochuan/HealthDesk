@@ -30,6 +30,7 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'profile.exists': { code: 'profile.exists', domain: 'profile', ui: 'form', retryable: false, messageKey: 'errProfileExists' },
   'file.alreadyExists': { code: 'file.alreadyExists', domain: 'file', ui: 'toast', retryable: true, messageKey: 'errFileAlreadyExists' },
   'restore.conflict': { code: 'restore.conflict', domain: 'restore', ui: 'dialog', retryable: false, messageKey: 'errRestoreConflict' },
+  'restore.schemaUnsupported': { code: 'restore.schemaUnsupported', domain: 'restore', ui: 'dialog', retryable: false, messageKey: 'errRestoreSchemaUnsupported' },
   'app.windowUnavailable': { code: 'app.windowUnavailable', domain: 'app', ui: 'none', retryable: false, messageKey: 'errAppWindowUnavailable' },
   'app.iconMissing': { code: 'app.iconMissing', domain: 'app', ui: 'none', retryable: false, messageKey: 'errAppIconMissing' },
   'alert.sessionListenerFailed': { code: 'alert.sessionListenerFailed', domain: 'alert', ui: 'none', retryable: true, messageKey: 'errAlertSessionListenerFailed' },

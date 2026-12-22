@@ -17,7 +17,7 @@ let alive=true,timer:ReturnType<typeof setTimeout>|undefined
 const current=()=>alive&&props.readGeneration()===epoch&&props.family.token===token&&props.family.accountId===account
 const registry=shallowRef<Registry>(),challenge=ref(''),requestId=ref(''),error=ref(''),busy=ref(false),editing=ref(false)
 const change=shallowRef<{binding:Binding;action:Action}>()
-const active=computed(()=>props.family.members.filter(m=>m.state==='active'))
+const active=computed(()=>props.family.members.filter(m=>m.state==='active'&&m.profileAvailable===true))
 const memberId=ref(''),mode=ref<'self'|'delegate'|''>(''),capture=ref<'manual'|'file'|'system'|''>('')
 const namespace=ref(''),instance=ref(''),metric=ref(''),from=ref(''),to=ref(''),once=ref(false),days=ref(90),consent=ref(false),approved=ref(false)
 const sources={'fixture.scale':'weight','fixture.pedometer':'steps','fixture.sleep':'sleep'} as const

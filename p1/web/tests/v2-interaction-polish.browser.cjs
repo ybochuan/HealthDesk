@@ -11,7 +11,7 @@ const server = http.createServer(async(req,res)=>{
 })
 function mock({lang,theme}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const member={id:'demo',name:'Synthetic UI account',role:'selfRole',label:'',creationOrigin:'registration',state:'active',revision:1}
+ const member={id:'demo',name:'Synthetic UI account',role:'selfRole',label:'',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
  const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
  session.profile='demo';session.token='demo';session.member=member
  function row(id,day,value){return {id,kind:'weight',date:day,time:'07:30',values:[value],offset:0,zone:'UTC',context:'',note:''}}
@@ -22,7 +22,7 @@ function mock({lang,theme}){
  session.sleeps=[{at:'2026-12-14T12:00:00Z',edit:{id:'night-14',action:'create',row:{kind:'night',start:moment('2026-12-13','23:00'),end:moment('2026-12-14','06:00'),note:''}}}]
  session.changes=[{at:'2026-12-20T09:00:00Z',edit:{operation:'removed-change',expected:1,action:'voidResult',reason:'synthetic',row:removed}}]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async cmd=>({
-   authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],legacy:{profiles:[],backups:[]}},
+   authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},
    enter:session,preview_enabled:false,pending_alerts:[],reminder_agenda:[],
    medical_reference_info:{schemaVersion:1,version:1,indicatorCount:1,sourceCount:1,categories:['vitals']},
    read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},

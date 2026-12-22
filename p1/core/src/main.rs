@@ -239,13 +239,15 @@ async fn authenticate(
 
     }).await
 }
+fn invalidate_member_runtime(){
+    private_preview::interrupt_all();
+    desktop_alert::invalidate();
+}
 #[tauri::command]
 async fn enter(state: State<'_>, token: String, member: String) -> healthdesk::CommandResult<Session>{
     guarded_async("enter", async move {
-    private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
-    desktop_alert::invalidate();
-    let session=accounts.enter(&token,&member)?;
+    let session=accounts.enter_on_transition(&token,&member,invalidate_member_runtime)?;
     let _=sync_reminders(&mut accounts,&session.token);
     Ok(session)
 
@@ -254,8 +256,7 @@ async fn enter(state: State<'_>, token: String, member: String) -> healthdesk::C
 #[tauri::command]
 fn leave(state: State<'_>, token: String) -> healthdesk::CommandResult<Family>{
     guarded("leave", || -> Result<Family> {
-    private_preview::interrupt_all();
-    let mut accounts=vault(&state)?;desktop_alert::invalidate();let family=accounts.leave(&token)?;Ok(family)
+    vault(&state)?.leave_on_transition(&token,invalidate_member_runtime)
 
     })
 }
@@ -331,9 +332,12 @@ fn logout(state: State<'_>) -> healthdesk::CommandResult<()>{
     })())
 }
 #[tauri::command]
-fn touch(state: State<'_>, token: String) -> healthdesk::CommandResult<()>{
+fn touch(state: State<'_>, token: String, age_ms: Option<u64>) -> healthdesk::CommandResult<()>{
     guarded("touch", || -> Result<()> {
-    vault(&state)?.touch(&token)
+    let received=std::time::Instant::now();
+    let age=std::time::Duration::from_millis(age_ms.unwrap_or(0));
+    let observed=received.checked_sub(age).ok_or(ec::INPUT_INVALID)?;
+    vault(&state)?.touch_at(&token,observed)
 
     })
 }
@@ -573,8 +577,8 @@ fn list_family_backups(state:State<'_>,token:String)->healthdesk::CommandResult<
     guarded("list_family_backups",||vault(&state)?.list_family_backups(&token))
 }
 #[tauri::command]
-async fn backup_family(state:State<'_>,token:String,member_ids:Vec<String>,pass:String)->healthdesk::CommandResult<String>{
-    guarded_async("backup_family",async move{vault(&state)?.backup_family(&token,member_ids,&pass)}).await
+async fn backup_family(state:State<'_>,token:String,member_ids:Vec<String>,omitted_unavailable:Option<Vec<String>>,pass:String)->healthdesk::CommandResult<String>{
+    guarded_async("backup_family",async move{vault(&state)?.backup_family_confirmed(&token,member_ids,&omitted_unavailable.unwrap_or_default(),&pass)}).await
 }
 #[tauri::command]
 async fn preview_family_backup(state:State<'_>,token:String,id:String,pass:String)->healthdesk::CommandResult<healthdesk::FamilyBackupPreview>{

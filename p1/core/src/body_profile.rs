@@ -2,7 +2,7 @@ use super::*;
 use crate::error_codes as ec;
 
 // Optional per-vault extension, independent of private-space schema versions.
-const CREATE: &str = "CREATE TABLE IF NOT EXISTS body_profiles(
+pub(super) const CREATE: &str = "CREATE TABLE IF NOT EXISTS body_profiles(
     revision INTEGER PRIMARY KEY, recorded TEXT NOT NULL, payload TEXT NOT NULL)";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]

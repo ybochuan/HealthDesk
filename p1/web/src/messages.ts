@@ -342,6 +342,7 @@ const pairs:Record<string,[string,string]>={
  errProfileExists:['该成员的档案已存在，未覆盖原有数据。','A profile for this member already exists. Existing data was not overwritten.'],
  errFileAlreadyExists:['目标文件已存在，未覆盖原有文件。','A file already exists at the destination and was not overwritten.'],
  errRestoreConflict:['恢复内容与现有数据冲突，未写入任何更改。','The restored content conflicts with existing data. Nothing was changed.'],
+ errRestoreSchemaUnsupported:['不支持此档案或备份的数据库结构，已停止操作。请保留原文件，使用支持该格式的版本查看或重新备份。','This profile or backup database layout is not supported. The operation was stopped. Keep the original file and use a compatible version to view or back it up.'],
  errAppWindowUnavailable:['应用主窗口不可用，请重启应用。','The main window is unavailable. Restart the app.'],
  errAppIconMissing:['应用图标资源缺失，请重新安装完整应用。','The app icon is missing. Reinstall the complete app.'],
  errAlertSessionListenerFailed:['无法监听系统会话状态，提醒可能不会更新。','Could not listen for Windows session changes; reminders may not update.'],

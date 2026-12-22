@@ -10,10 +10,10 @@ const server=http.createServer(async(req,res)=>{
 // Chromium with synthetic IPC only; this must never open a live member database.
 function synthetic({lang,theme}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- const a={id:'a',name:'Twin synthetic',label:'First',role:'selfRole',creationOrigin:'registration',state:'active',revision:1}
- const b={...a,id:'b',role:'child',label:'Second',creationOrigin:'manual'}
+ const a={id:'a',name:'Twin synthetic',label:'First',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
+ const b={...a,id:'b',role:'child',label:'Second',profileAvailable:true,creationOrigin:'manual'}
  let serial=0,token='',profile=''
- const menu=()=>({accountId:'synthetic-family',selfMemberId:'a',username:'family-fixture',members:[a,b],token:token='menu-'+(++serial),legacy:{profiles:[],backups:[]},backups:[]})
+ const menu=()=>({accountId:'synthetic-family',selfMemberId:'a',username:'family-fixture',members:[a,b],token:token='menu-'+(++serial),restoreCleanupPending:false,backups:[]})
  const start=m=>{profile=m.id;return {...Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(k=>[k,[]])),
    token:token='member-'+(++serial),profile,member:m}}
  window.__historyCalls=[]
