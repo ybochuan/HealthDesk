@@ -33,7 +33,7 @@ const {locale}=useI18n()
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
 watch(session,()=>{publicReference.value=false;publicReferenceOpener=null})
-const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
+const locked=ref(false),lockedMemberId=ref<string|null>(null),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
  dark.value=theme.value==='dark'||theme.value==='system'&&media.matches
@@ -50,14 +50,15 @@ async function lock(){
  if(!session.value&&!family.value&&!switching.value)return
  pendingAlerts.value=[];lockedAlerting.value=false
  const same=!!session.value
- session.value=null;family.value=null;if(!same)member.value=null;switching.value=false;locked.value=same
+ lockedMemberId.value=same?member.value?.id??null:null
+ session.value=null;family.value=null;member.value=null;switching.value=false;locked.value=same
  try{await invoke('lock')}catch{location.reload()}
  void loadPending()
 }
-function authenticated(f:Family){last=sync=activityTime();locked.value=false;family.value=f}
-function opened(s:Session,m:Member){last=sync=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;void loadPending()}
-function unlocked(s:Session){last=sync=activityTime();session.value=s;locked.value=false;void loadPending()}
-function exitedLocked(){locked.value=false;family.value=null;member.value=null;pendingAlerts.value=[];lockedAlerting.value=false}
+function authenticated(f:Family){last=sync=activityTime();locked.value=false;lockedMemberId.value=null;family.value=f}
+function opened(s:Session,m:Member){last=sync=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;lockedMemberId.value=null;void loadPending()}
+function unlocked(s:Session,m:Member){last=sync=activityTime();member.value=m;session.value=s;locked.value=false;lockedMemberId.value=null;void loadPending()}
+function exitedLocked(){locked.value=false;lockedMemberId.value=null;family.value=null;member.value=null;pendingAlerts.value=[];lockedAlerting.value=false}
 async function switchMember(){
  if(!session.value)return
  const token=session.value.token
@@ -167,8 +168,8 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
  <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
- <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
- <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Locked v-else-if="locked&&lockedMemberId" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :key="family?.accountId" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(920px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>

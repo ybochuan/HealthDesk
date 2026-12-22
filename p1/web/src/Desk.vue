@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {memberDisplayName} from './family-members'
 import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.ts'
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import NotificationCenter from './NotificationCenter.vue'
@@ -726,7 +727,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 <div id="app" :class="{fold}">
  <aside>
  <div class="brand"><BrandMark collapsible/></div>
- <button class="side-name wide" :title="t('switchMember')" @click="emit('family')"><span class="member-text">{{member.name}}</span><ChevronRight/></button>
+ <button class="side-name wide" :title="t('switchMember')" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
  <label class="wide nav-search"><Search/><input v-model="navQuery" type="search" :aria-label="t('v2Search')" :placeholder="t('v2Search')" @keydown.esc="navQuery=''"></label>
  <nav class="nav" :aria-label="t('navigation')">
  <button v-show="navMatch('overview')" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
@@ -748,7 +749,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button class="setting" data-test="medical-reference-open" :title="referenceTitle" :aria-label="referenceTitle" @click="showReference"><BookOpen/><span class="wide">{{referenceTitle}}</span></button>
  <button class="setting" :title="t('backup')" @click="open('backup')"><DatabaseBackup/><span class="wide">{{t('backup')}}</span></button>
  <button class="setting" :title="t('settings')" @click="open('settings')"><Settings2/><span class="wide">{{t('settings')}}</span></button>
- <div class="who"><div class="wide"><b>{{t('recordFor')}}</b><small class="member-text" :title="member.name">{{member.name}}</small></div><button class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button></div>
+ <div class="who"><div class="wide"><b>{{t('recordFor')}}</b><small class="member-text" :title="memberDisplayName(member)">{{memberDisplayName(member)}}</small></div><button class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button></div>
  </aside>
  <main>
  <header class="spread wrap">
@@ -759,11 +760,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="segment views" v-if="page==='overview'"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button v-if="showMap" data-test="body-view" :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button><button data-test="activity-view" :class="{on:view==='activity'}" :aria-pressed="view==='activity'" @click="setView('activity')"><Activity/>{{t('activityOverview')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
- <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+member.name" @click="emit('family')"><UsersRound/><span class="member-text">{{member.name}}</span></button>
+ <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
  <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
- <FollowUps ref="sourcePlan" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <FollowUps ref="sourcePlan" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
  <button :id="'item-'+p.key" class="pending-review" data-test="alert-source" :data-kind="p.kind" :aria-busy="locating" @click="locateReminder(p)"><span class="event-icon"><Pill v-if="p.kind==='medication'"/><AlarmClock v-else/></span><span class="event-name">{{t(reminderTitles[p.kind])}}<template v-if="doseLabels[p.key]"> · {{doseLabels[p.key]}}</template></span><span class="count">{{p.until?t('snoozeUntil',{time:alertTime(p.until)}):alertTime(p.at)}}</span><span class="ack">{{t('openReminder')}}</span><ChevronRight/></button>
  <button class="link" :data-test="p.until?'snoozed-alert':'pending-alert'" :data-kind="p.kind" @click="emit('ack',p.key)">{{t(p.until?'dismissSnooze':'pendingAck')}}</button>
@@ -776,7 +777,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </NotificationCenter>
 
 <template v-if="page==='overview'">
- <ActivityOverview v-if="view==='activity'" :date="end" :resume="activityResume" :events="activityEvents" :sleeps="sleeps" :name="member.name" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @drilldown="openActivityDrilldown">
+ <ActivityOverview v-if="view==='activity'" :date="end" :resume="activityResume" :events="activityEvents" :sleeps="sleeps" :name="memberDisplayName(member)" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @drilldown="openActivityDrilldown">
   <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  </ActivityOverview>
  <section v-else :class="{'map-grid':view==='body','trend-grid':view==='trend'}">
@@ -810,23 +811,23 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </button></section></div>
  <div class="card today-card" v-if="view==='body'"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/></div>
  </template>
- <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="member.name" :refresh="refreshSession" @update="updateReport" @reference="compareLab" @lock="emit('lock')"/>
+ <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="memberDisplayName(member)" :refresh="refreshSession" @update="updateReport" @reference="compareLab" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
  <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
- <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
- <MemberRecordsPage v-else-if="page==='familyCabinet'||page==='womenHealth'" :key="page+session.token" :kind="page==='familyCabinet'?'cabinet':'cycle'" :member="member.name" :token="session.token" @lock="emit('lock')"/>
- <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
+ <MemberRecordsPage v-else-if="page==='familyCabinet'||page==='womenHealth'" :key="page+session.token" :kind="page==='familyCabinet'?'cabinet':'cycle'" :member="memberDisplayName(member)" :token="session.token" @lock="emit('lock')"/>
+ <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
  <template v-else-if="page==='encounter'">
- <EncounterPage :key="encounterTarget" :events="encounterEvents" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="encounterTarget" :episodes="episodes" :reports="reports" :follows="follows" :from-calendar="encounterFromCalendar" @calendar="go('calendar')" @advance="end=$event" @update="encounterEvents=$event;notify()" @inspect="inspectRelation" @lock="emit('lock')"/>
- <FollowUps ref="encounterPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <EncounterPage :key="encounterTarget" :events="encounterEvents" :date="end" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :target="encounterTarget" :episodes="episodes" :reports="reports" :follows="follows" :from-calendar="encounterFromCalendar" @calendar="go('calendar')" @advance="end=$event" @update="encounterEvents=$event;notify()" @inspect="inspectRelation" @lock="emit('lock')"/>
+ <FollowUps ref="encounterPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
- <EpisodePage :point="symptomTarget" v-else-if="page==='episode'" :events="episodes" :date="end" :member="member.name" :token="session.token" :refresh="refreshSession" :target="episodeTarget" @calendar="go('calendar')" @advance="end=$event" @update="episodes=$event;notify()" @lock="emit('lock')"/>
- <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="member.name" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="returnFromRoutine" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
- <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="member.name" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
- <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="member.name" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
+ <EpisodePage :point="symptomTarget" v-else-if="page==='episode'" :events="episodes" :date="end" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :target="episodeTarget" @calendar="go('calendar')" @advance="end=$event" @update="episodes=$event;notify()" @lock="emit('lock')"/>
+ <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="returnFromRoutine" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
+ <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
+ <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
  <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
- <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="member.name" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
+ <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="memberDisplayName(member)" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
  <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
  <div class="segment" v-if="page==='history'"><button :class="{on:!removed}" @click="removed=false">{{t('activeRecords')}}</button><button data-test="removed" :class="{on:removed}" @click="removed=true">{{t('voided')}} · {{state.removed.length}}</button></div>
  <div class="spread"><h3>{{t(page==='overview'?'recent':'history')}}</h3>
@@ -839,7 +840,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-if="page==='overview'&&episodeStats.total" data-test="episode-overview" class="pending-review" @click="openEpisode()"><span class="event-icon"><ListTree/></span><span class="event-name">{{t('episode')}}</span><span class="count">{{t('epCounts',episodeStats)}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&encountersShown.length" data-test="enc-overview" class="pending-review" @click="openEncounter(encountersShown[0].id)"><span class="event-icon"><Stethoscope/></span><span class="event-name">{{t('encounter')}} · {{encountersShown[0].row.hospital}}</span><span class="count">{{encountersShown[0].row.date}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&sportWeek.total" data-test="activity-overview" class="pending-review" @click="openActivity()"><span class="event-icon"><Dumbbell/></span><span class="event-name">{{t('activityWeek')}}</span><span class="count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
- <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="member.name" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
+ <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
  <div v-if="!displayEntries.length&&(page!=='overview'||(!encountersShown.length&&!episodeStats.total&&routineWeek.unplanned===7&&!sportWeek.total&&!sleepDays&&!pendingRows))" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
@@ -850,7 +851,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 <Drawer v-if="panel==='quick'" :visible="true" role="dialog" aria-modal="true" aria-labelledby="quick-entry-title" :tabindex="-1" size="min(430px, 100vw)" :footer="false" :close-on-overlay-click="false" destroy-on-close @keydown.tab="keepQuickFocus" @close="close">
  <template #header><span id="quick-entry-title">{{t('quick')}}</span></template>
  <form class="stack" @submit.prevent="save">
- <strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{member.name}}</strong>
+ <strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{memberDisplayName(member)}}</strong>
  <label class="field">{{t('metric')}}<select ref="quickMetric" v-model="draft.kind" @change="draft.context=scenes[draft.kind];draft.first='';draft.second=''"><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></label>
  <div :class="{pair:draft.kind==='bp'}">
  <label class="field">{{t(draft.kind==='bp'?'sys':draft.kind)}} ({{units[draft.kind]}})<TInput size="large" v-model="draft.first" inputmode="decimal" placeholder="" autocomplete="off"/></label>
@@ -865,8 +866,8 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </form>
 </Drawer>
 <P2Dialog :visible="panel==='privateSpace'" :header="t('privateSpace')" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
- <PrivateSpaceV15 v-if="panel==='privateSpace'&&privatePreview&&privateV15" :token="session.token" :member="member.name" @close="close" @lock="emit('lock')"/>
- <PrivateSpace v-else-if="panel==='privateSpace'&&privatePreview" :token="session.token" :member="member.name" @close="close" @lock="emit('lock')"/>
+ <PrivateSpaceV15 v-if="panel==='privateSpace'&&privatePreview&&privateV15" :token="session.token" :member="memberDisplayName(member)" @close="close" @lock="emit('lock')"/>
+ <PrivateSpace v-else-if="panel==='privateSpace'&&privatePreview" :token="session.token" :member="memberDisplayName(member)" @close="close" @lock="emit('lock')"/>
 </P2Dialog>
 <P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(920px,94vw)" destroy-on-close @close="close">
  <MedicalReference :reading="referenceReading" :can-open-original="!!referenceSource" @open-original="openReferenceSource"/>
@@ -930,7 +931,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div><label v-for="k in kinds" :key="k" class="item row"><input type="checkbox" :value="k" v-model="selection"/>{{t(k)}}</label></div>
  <button class="primary" :disabled="selection.length<(panel==='edit'?1:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
  </template>
- <template v-else-if="panel==='backup'"><strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{member.name}}</strong>
+ <template v-else-if="panel==='backup'"><strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{memberDisplayName(member)}}</strong>
  <p class="small">{{t('backupHint')}}</p>
  <template v-if="!file">
  <label class="field" data-dialog-initial-field>{{t('passBackup')}}<TInput type="password" autocomplete="off" placeholder="" v-model="secret"/></label>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,onBeforeUnmount,watch} from 'vue'
+import {computed,ref,onBeforeUnmount,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {FolderOpen,RefreshCw,LockKeyhole,ArrowRight,UserPlus,LogOut,ChevronRight,ArrowLeft,UserRound} from 'lucide-vue-next'
@@ -7,63 +7,138 @@ import TInput from 'tdesign-vue-next/es/input'
 import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import {isLockedError,presentError} from './errors.ts'
-import type {Session,Family,Member} from './model'
+import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
+import type {Session,Family,Member,MemberRole} from './model'
 const props=defineProps<{family:Family|null}>()
 const emit=defineEmits<{'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
-const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'>(props.family?'family':'login')
+const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'>(props.family?'family':'login')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
-const role=ref('parent'),name=ref(''),source=ref('')
+const role=ref<MemberRole>('parent'),name=ref(''),label=ref(''),source=ref('')
+const original=ref<Member|null>(null),latest=ref<Member|null>(null),needsReview=ref(false)
+const tab=ref<'active'|'archived'>('active'),heading=ref<HTMLElement>(),manageButton=ref<HTMLElement>()
+const active=computed(()=>props.family?.members.filter(m=>m.state==='active')??[])
+const archived=computed(()=>props.family?.members.filter(m=>m.state==='archived')??[])
+const isSelf=computed(()=>!!original.value&&original.value.id===props.family?.selfMemberId)
+let listOpener:HTMLElement|null=null
+function loadDraft(m:Member){original.value={...m};name.value=m.name;label.value=m.label;role.value=m.role}
+function manage(m:Member,event:MouseEvent){
+ if(busy.value)return
+ listOpener=event.currentTarget as HTMLElement
+ change(m.state==='active'?'editMember':'memberRestore');loadDraft(m)
+}
+function backToList(){
+ if(busy.value)return
+ change('manageMembers')
+ void nextTick(()=>{
+  const el=listOpener
+  if(el?.isConnected)el.focus()
+  else {const target=document.getElementById('hd-member-'+(el?.dataset.memberId??''));if(target)target.focus()}
+ })
+}
+function familyBack(){
+ const from=mode.value;change('family')
+ void nextTick(()=>{if(from==='manageMembers')manageButton.value?.focus()})
+}
+function stateConfirm(){
+ if(!original.value||isSelf.value||busy.value||needsReview.value)return
+ mode.value='memberArchive';error.value=''
+ void nextTick(()=>heading.value?.focus())
+}
+
 const sources=computed(()=>({restore:props.family?.backups??[],legacy:props.family?.legacy.profiles??[],oldBackup:props.family?.legacy.backups??[]}))
 const kind=ref<keyof typeof sources.value>(sources.value.restore.length?'restore':sources.value.legacy.length?'legacy':sources.value.oldBackup.length?'oldBackup':'restore')
 const files=computed(()=>sources.value[kind.value])
-watch(files,f=>{source.value=f[0]??'';password.value='';error.value=''},{immediate:true})
+watch(files,f=>{source.value=f[0]??'';if(mode.value==='manageCopies'){password.value='';error.value=''}},{immediate:true})
 let alive=true
-function clear(){password.value='';again.value='';error.value='';name.value=''}
-onBeforeUnmount(()=>{alive=false;clear()})
-function change(next:typeof mode.value){if(!busy.value){clear();mode.value=next}}
-async function run(action:()=>Promise<void>){
+function clear(){password.value='';again.value='';error.value='';name.value='';label.value='';role.value='parent';original.value=null;latest.value=null;needsReview.value=false}
+onBeforeUnmount(()=>{alive=false;clear();listOpener=null})
+function change(next:typeof mode.value){if(!busy.value){clear();mode.value=next;void nextTick(()=>heading.value?.focus())}}
+async function run(action:(current:()=>boolean)=>Promise<void>){
  if(busy.value)return
+ const before=props.family
+ const current=()=>alive&&(before?sameMenu(before,props.family):!props.family)
  busy.value=true;error.value=''
- try{await action()}catch(e){
-  if(!alive)return
+ try{await action(current)}catch(e){
+  if(!current())return
+  const shown=presentError(e)
   if(isLockedError(e))emit('lock')
-  else error.value=presentError(e).messageKey
- }finally{busy.value=false}
+  else if(original.value&&['record.revisionConflict','record.stateConflict'].includes(shown.code)){
+    needsReview.value=true;latest.value=null;error.value=mode.value==='editMember'?'memberReview':'memberConflictState'
+  }else error.value=shown.messageKey
+ }finally{if(alive)busy.value=false}
 }
+function accept(f:Family,next:'family'|'manageMembers'){
+ emit('authenticated',f);clear();mode.value=next
+ void nextTick(()=>heading.value?.focus())
+}
+async function revise(){
+ const f=props.family,m=original.value
+ if(!f||!m||needsReview.value)return
+ const edit=mode.value==='editMember'
+ if(edit){
+  const issue=nameIssue(f.members,name.value,label.value,m.id)
+  if(issue){error.value=issue;return}
+ }
+ const args=edit?editArgs(f,m,{name:name.value,role:role.value,label:label.value}):transitionArgs(f,m,mode.value==='memberArchive')
+ if(!args)return
+ await run(async current=>{
+  const result=await invoke<Family>(edit?'edit_member':'change_member_state',args)
+  if(current())accept(result,'manageMembers')
+ })
+}
+async function reviewLatest(){
+ const f=props.family,m=original.value
+ if(!f||!m)return
+ await run(async current=>{
+  const fresh=await invoke<Family>('refresh_family',{token:f.token})
+  if(!current())return
+  emit('authenticated',fresh)
+  if(mode.value!=='editMember'){clear();mode.value='manageMembers';void nextTick(()=>heading.value?.focus());return}
+  const row=fresh.members.find(v=>v.id===m.id)
+  if(!row||row.state!=='active'){latest.value=null;error.value='memberNoLongerActive';return}
+  latest.value={...row};error.value='memberReview'
+ })
+}
+function keepDraft(){if(!latest.value)return;original.value=latest.value;latest.value=null;needsReview.value=false;error.value=''}
 async function submit(){
  const f=props.family
  if(!f){
   if(!username.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
   if(Array.from(password.value.trim()).length<10){error.value=presentError('auth.passwordInvalid').messageKey;return}
   if(mode.value==='register'&&password.value!==again.value){error.value='passDiff';return}
-  await run(async()=>{
+  await run(async current=>{
    const data=await invoke<Family>('authenticate',{username:username.value.trim(),pass:password.value,register:mode.value==='register'})
-   if(alive)emit('authenticated',data)
+   if(current())emit('authenticated',data)
   })
  }else if(mode.value==='addMember'||mode.value==='manageCopies'){
   const copy=mode.value==='manageCopies'
-  if(!name.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
-  await run(async()=>{
-   const updated=await invoke<Family>('add_member',{token:f.token,name:name.value.trim(),role:copy?kind.value:role.value,source:copy?source.value:'',pass:copy?password.value:''})
-   if(alive){clear();mode.value='family';emit('authenticated',updated)}
+  const issue=nameIssue(f.members,name.value,label.value)
+  if(issue){error.value=issue;return}
+  await run(async current=>{
+   const updated=await invoke<Family>('add_member',{token:f.token,name:name.value.trim(),role:copy?kind.value:role.value,label:label.value.trim(),source:copy?source.value:'',pass:copy?password.value:''})
+   if(current())accept(updated,'family')
   })
- }
+ }else if(mode.value==='editMember'||mode.value==='memberArchive'||mode.value==='memberRestore'){await revise()}
 }
 function enter(member:Member){
- void run(async()=>{
+ if(member.state!=='active')return
+ void run(async current=>{
   const s=await invoke<Session>('enter',{token:props.family!.token,member:member.id})
-  if(alive)emit('opened',s,member)
+  if(!current())return
+  const authoritative=sessionMember(s,member.id)
+  if(!authoritative){emit('lock');return}
+  emit('opened',s,authoritative)
  })
 }
 function refresh(){
- void run(async()=>{
+ void run(async current=>{
   const f=await invoke<Family>('refresh_family',{token:props.family!.token})
-  if(alive){emit('authenticated',f)}
+  if(current())emit('authenticated',f)
  })
 }
 async function signOut(){
- await run(async()=>{await invoke('logout');if(alive)emit('signedout')})
+ await run(async current=>{await invoke('logout');if(current())emit('signedout')})
 }
 </script>
 <template>
@@ -76,7 +151,7 @@ async function signOut(){
    <WelcomeArt/>
   </div>
   <form class="stack" @submit.prevent="submit" autocomplete="off">
-   <div class="spread"><h1>{{t(mode==='login'?'welcomeBack':mode==='register'?'signUp':mode)}}</h1>
+   <div class="spread"><h1 ref="heading" tabindex="-1">{{t(mode==='login'?'welcomeBack':mode==='register'?'signUp':mode)}}</h1>
    <button type="button" class="link" @click="locale=locale==='en'?'zh':'en'">{{locale==='zh'?'English':'中文'}}</button></div>
    <template v-if="!family">
     <div class="segment"><button v-for="m in (['login','register'] as const)" :key="m" type="button" :class="{on:m===mode}" :aria-pressed="m===mode" :disabled="busy" @click="change(m)">{{t(m)}}</button></div>
@@ -89,30 +164,52 @@ async function signOut(){
     <div class="spread"><strong>{{family.username}}</strong><button type="button" class="link" data-test="signout" @click="signOut"><LogOut :size="16"/>{{t('signOut')}}</button></div>
     <small>{{t('memberHint')}}</small>
     <div class="people">
-     <button type="button" class="person" v-for="m in family.members" :key="m.id" @click="enter(m)" :disabled="busy">
-      <UserRound/><b>{{m.name}}</b><small>{{t(m.role==='restore'?'restoreCopy':m.role)}}</small><ChevronRight/>
+     <button type="button" class="person" v-for="m in active" :key="m.id" @click="enter(m)" :disabled="busy">
+      <UserRound/><b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}</small><ChevronRight/>
      </button>
     </div>
     <button type="button" class="primary" data-test="add-member" :disabled="busy" @click="change('addMember')"><UserPlus/>{{t('addMember')}}</button>
+    <button type="button" class="link" ref="manageButton" data-test="manage-members" :disabled="busy" @click="tab='active';change('manageMembers')">{{t('manageMembers')}}</button>
     <button type="button" class="link" data-test="copies" :disabled="busy" @click="change('manageCopies')">{{t('manageCopies')}}</button>
    </template>
+   <template v-else-if="mode==='manageMembers'">
+    <button type="button" class="link return" @click="familyBack"><ArrowLeft :size="16"/>{{t('familyBack')}}</button>
+    <div class="segment" role="group" :aria-label="t('manageMembers')"><button type="button" v-for="state in (['active','archived'] as const)" :key="state" :aria-pressed="tab===state" :class="{on:tab===state}" @click="tab=state">{{t(state==='active'?'memberActive':'memberArchived')}} ({{state==='active'?active.length:archived.length}})</button></div>
+    <div class="people"><button type="button" class="person" v-for="m in (tab==='active'?active:archived)" :key="m.id" :id="'hd-member-'+m.id" :data-member-id="m.id" @click="manage(m,$event)">
+     <b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}</small><ChevronRight/>
+    </button></div>
+    <small v-if="tab==='archived'&&!archived.length">{{t('memberNoArchived')}}</small>
+   </template>
+   <template v-else-if="(mode==='memberArchive'||mode==='memberRestore')&&original">
+    <button type="button" class="link return" :disabled="busy" @click="backToList"><ArrowLeft :size="16"/>{{t('manageMembers')}}</button>
+    <strong>{{memberDisplayName(original)}}</strong><small>{{t(mode==='memberArchive'?'memberArchiveHint':'memberRestoreHint')}}</small>
+    <button v-if="needsReview" type="button" @click="reviewLatest" :disabled="busy">{{t('memberReload')}}</button>
+   </template>
    <template v-else>
-    <button type="button" class="link return" @click="change('family')"><ArrowLeft :size="16"/>{{t('familyBack')}}</button>
-    <label class="field" data-test="member-name">{{t(mode==='addMember'?'memberName':'copyName')}}<TInput v-model="name" :maxlength="32" placeholder="" size="large"/></label>
-    <template v-if="mode==='addMember'">
-     <label class="field">{{t('relation')}}<select v-model="role"><option v-for="r in ['parent','partner','child','otherRole']" :key="r" :value="r">{{t(r)}}</option></select></label>
-     <small>{{t('familyHelp')}}</small>
+    <button type="button" class="link return" :disabled="busy" @click="mode==='editMember'?backToList():familyBack()"><ArrowLeft :size="16"/>{{t('familyBack')}}</button>
+    <label class="field" data-test="member-name">{{t(mode==='manageCopies'?'copyName':'memberName')}}<TInput v-model="name" :disabled="busy" :maxlength="64" placeholder="" size="large"/></label>
+    <label class="field" data-test="member-label">{{t('memberLabel')}}<TInput v-model="label" :disabled="busy" :maxlength="64" placeholder="" size="large"/></label>
+    <small>{{t('memberLabelHint')}}</small>
+    <template v-if="mode==='addMember'||mode==='editMember'">
+     <label class="field">{{t('relation')}}<select v-model="role" :disabled="isSelf||busy"><option v-for="r in (isSelf?['selfRole']:editableRoles)" :key="r" :value="r">{{t(r)}}</option></select></label>
+     <small v-if="original">{{t('memberOrigin')}}: {{t(originKey(original.creationOrigin))}}</small>
+     <small>{{t(isSelf?'memberSelfHint':'familyHelp')}}</small>
+     <button v-if="mode==='editMember'&&!isSelf" type="button" data-test="archive-member" :disabled="busy||needsReview" @click="stateConfirm">{{t('memberArchive')}}</button>
+     <div v-if="needsReview" class="review-block">
+      <button type="button" @click="reviewLatest" :disabled="busy">{{t('memberReload')}}</button>
+      <template v-if="latest"><p>{{t('memberLatest')}}: <b>{{memberDisplayName(latest)}}</b> · {{t(latest.role)}}</p><button type="button" @click="keepDraft">{{t('memberApplyDraft')}}</button></template>
+     </div>
     </template>
     <template v-else>
-     <label class="field">{{t('copyType')}}<select v-model="kind"><option v-for="(_,k) in sources" :key="k" :value="k">{{t(k==='restore'?'restoreCopy':k)}}</option></select></label>
-     <label class="field">{{t(kind==='legacy'?'profile':'archive')}}<select v-model="source"><option v-for="id in files" :key="id" :value="id">{{id}}{{kind==='legacy'?'':'.hdb'}}</option></select></label>
+     <label class="field">{{t('copyType')}}<select v-model="kind" :disabled="busy"><option v-for="(_,k) in sources" :key="k" :value="k">{{t(k==='restore'?'restoreCopy':k)}}</option></select></label>
+     <label class="field">{{t(kind==='legacy'?'profile':'archive')}}<select v-model="source" :disabled="busy"><option v-for="id in files" :key="id" :value="id">{{id}}{{kind==='legacy'?'':'.hdb'}}</option></select></label>
      <div v-if="kind==='restore'" class="row wrap"><button type="button" class="link" @click="run(()=>invoke('backup_folder',{token:family!.token}))"><FolderOpen :size="16"/>{{t('folder')}}</button><button type="button" :disabled="busy" @click="refresh"><RefreshCw :size="16"/>{{t('reload')}}</button></div>
      <label class="field">{{t(kind==='legacy'?'pass':'passBackup')}}<TInput type="password" v-model="password" placeholder="" autocomplete="off"/></label>
      <small>{{t('copyHint')}}</small>
     </template>
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
-   <button v-if="mode!=='family'" class="primary" type="submit" :disabled="busy||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode)}}<ArrowRight :size="17"/></button>
+   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
   </form>
  </section>
@@ -128,7 +225,7 @@ async function signOut(){
 .person:hover,.person:focus-visible{background:var(--tint);border-color:var(--main)}
 .person b,.spread strong{overflow-wrap:anywhere;margin-right:auto}
 .person svg{color:var(--main);flex:none}
-.return{justify-self:start;padding:0}
+.review-block{display:grid;gap:8px;padding:12px;border:1px solid var(--edge);border-radius:12px}.review-block p{overflow-wrap:anywhere}.gate h1:focus{outline:none}.return{justify-self:start;padding:0}
 .gate select{min-width:0;width:100%}
 .gate .field{min-width:0}
 .gate small{line-height:1.5}

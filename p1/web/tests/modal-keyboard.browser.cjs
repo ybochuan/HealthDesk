@@ -17,11 +17,11 @@ const server=http.createServer(async (req,res)=>{
   const page=await browser.newPage({viewport:{width,height},reducedMotion:theme==='dark'?'reduce':'no-preference'})
   await page.addInitScript(({lang,theme})=>{
    localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
-   const member={id:'demo',name:'Test member',role:'self'}
+   const member={id:'demo',name:'Test member',role:'selfRole',label:'',creationOrigin:'registration',state:'active',revision:1}
    const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
-   session.profile='demo';session.token='demo'
+   session.profile='demo';session.token='demo';session.member=member
    window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async cmd=>({
-    authenticate:{token:'demo',username:'Demo',members:[member],backups:[],legacy:{profiles:[],backups:[]}},enter:session,preview_enabled:false,read_alerts:{version:1,enabled:true,desktop:true,locked:true,inAppOnly:false,follow:true,medication:true,routine:true,routineMode:'both',clock:'09:00',rules:[],marks:{}},dose_labels:{},pending_alerts:[],reminder_agenda:[]
+    authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],legacy:{profiles:[],backups:[]}},enter:session,preview_enabled:false,read_alerts:{version:1,enabled:true,desktop:true,locked:true,inAppOnly:false,follow:true,medication:true,routine:true,routineMode:'both',clock:'09:00',rules:[],marks:{}},dose_labels:{},pending_alerts:[],reminder_agenda:[]
    })[cmd]}
   },{lang,theme})
   const base='http://127.0.0.1:'+server.address().port

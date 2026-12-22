@@ -68,7 +68,7 @@ function moveMonth(step:-1|1){
  <div class="activity-grid">
   <section class="card person-card">
    <button class="spread" @click="emit('family')"><h2>{{name}}</h2><ChevronsUpDown/></button>
-   <div class="strip"><span>{{t('relation')}}</span>{{t(role==='restore'?'restoreCopy':role)}}</div>
+   <div class="strip"><span>{{t('relation')}}</span>{{t(role)}}</div>
    <div class="strip"><span>{{t('weight')}}</span>{{weight?weight+' kg':'—'}}</div>
    <small class="period-label">{{t('weekTotal')}} · {{weekRange}}</small>
    <div class="strip"><span>{{t('v2Records')}}</span>{{week.count}}</div>

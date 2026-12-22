@@ -82,4 +82,7 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'reference.updateNotConfigured': { code: 'reference.updateNotConfigured', domain: 'reference', ui: 'inline', retryable: false, messageKey: 'errReferenceUpdateNotConfigured' },
   'reference.updateConsent': { code: 'reference.updateConsent', domain: 'reference', ui: 'inline', retryable: false, messageKey: 'errReferenceUpdateConsent' },
   'app.unexpected': { code: 'app.unexpected', domain: 'app', ui: 'dialog', retryable: true, messageKey: 'errAppUnexpected' },
+  'account.schemaUnsupported': { code: 'account.schemaUnsupported', domain: 'account', ui: 'form', retryable: false, messageKey: 'errAccountSchemaUnsupported' },
+  'member.alertsEnabled': { code: 'member.alertsEnabled', domain: 'member', ui: 'form', retryable: true, messageKey: 'errMemberAlertsEnabled' },
+  'member.inUse': { code: 'member.inUse', domain: 'member', ui: 'form', retryable: true, messageKey: 'errMemberInUse' },
 }

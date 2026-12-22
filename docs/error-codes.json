@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "spec": "docs/14-错误码与错误处理方案.md",
   "conventions": {
     "codePattern": "^[a-z][a-zA-Z]*\\.[a-z][a-zA-Z]*$",
@@ -29,7 +29,8 @@
     "report",
     "export",
     "private",
-    "reference"
+    "reference",
+    "account"
   ],
   "fallbackCodes": [
     "app.unexpected"
@@ -714,6 +715,36 @@
       "ui": "dialog",
       "retryable": true,
       "messageKey": "errAppUnexpected"
+    },
+    {
+      "code": "account.schemaUnsupported",
+      "domain": "account",
+      "title": "不支持的账号格式",
+      "meaning": "口令验证后发现账号数据库结构或版本不属于当前开发版支持格式。",
+      "userAction": "保留原文件；在新版本创建新账号，或使用匹配原版本读取旧账号。不会自动删除或迁移。",
+      "ui": "form",
+      "retryable": false,
+      "messageKey": "errAccountSchemaUnsupported"
+    },
+    {
+      "code": "member.alertsEnabled",
+      "domain": "member",
+      "title": "成员提醒仍已启用",
+      "meaning": "成员存在启用的提醒设置，当前不能直接归档，以免日后恢复时自动重新启用。",
+      "userAction": "进入该成员档案关闭提醒总开关，再返回家庭列表归档。",
+      "ui": "form",
+      "retryable": true,
+      "messageKey": "errMemberAlertsEnabled"
+    },
+    {
+      "code": "member.inUse",
+      "domain": "member",
+      "title": "成员档案正在使用",
+      "meaning": "其他活动或保留锁屏提醒的成员会话持有该档案的访问租约，暂不能编辑或归档。",
+      "userAction": "在其他窗口退出该成员档案或停止相应提醒后重新操作。",
+      "ui": "form",
+      "retryable": true,
+      "messageKey": "errMemberInUse"
     }
   ],
   "legacy": {
@@ -1450,7 +1481,7 @@
     "filesScanned": 33,
     "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 385,
+    "nonErrorLiteralOccurrences": 401,
     "nonErrorLiterals": [
       "Biking",
       "HealthDesk",
@@ -1459,9 +1490,11 @@
       "Z",
       "accounts",
       "action",
+      "active",
       "add",
       "after",
       "aliases",
+      "archived",
       "authenticate",
       "backup",
       "backups",
@@ -1530,6 +1563,7 @@
       "lowercase",
       "main",
       "male",
+      "manual",
       "medication",
       "member",
       "mild",
@@ -1558,7 +1592,9 @@
       "reaction",
       "records",
       "register",
+      "registration",
       "reinstate",
+      "relative",
       "report",
       "requiredContext",
       "restore",
@@ -1607,6 +1643,7 @@
       "traceId",
       "unit",
       "unknown",
+      "unspecified",
       "upper",
       "url",
       "value",

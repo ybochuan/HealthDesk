@@ -227,10 +227,25 @@ async fn add_member(
     role: String,
     source: String,
     pass: String,
+    label: Option<String>,
 ) -> healthdesk::CommandResult<Family>{
     healthdesk::command_result_async("add_member", async move {
-    vault(&state)?.add_member(&token, &name, &role, &source, &pass)
+    vault(&state)?.add_member_labeled(&token, &name, &role, &source, &pass,label.as_deref().unwrap_or(""))
 
+    }).await
+}
+#[tauri::command]
+async fn edit_member(state: State<'_>, token: String, id: String, expected_revision:u32,
+    name:String, role:String, label:String) -> healthdesk::CommandResult<Family> {
+    healthdesk::command_result_async("edit_member", async move {
+        vault(&state)?.edit_member(&token,&id,expected_revision,&name,&role,&label)
+    }).await
+}
+#[tauri::command]
+async fn change_member_state(state: State<'_>, token: String, id: String,
+    expected_revision:u32, archived:bool) -> healthdesk::CommandResult<Family> {
+    healthdesk::command_result_async("change_member_state", async move {
+        vault(&state)?.change_member_state(&token,&id,expected_revision,archived)
     }).await
 }
 #[tauri::command]
@@ -728,6 +743,8 @@ fn main() {
             leave,
             refresh_family,
             add_member,
+            edit_member,
+            change_member_state,
             import_pdf,
             original_pdf,
             review,

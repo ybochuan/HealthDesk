@@ -31,7 +31,7 @@ pub use member_records::{Collection, RecordChange, RecordBook, RecordSelection};
 mod reports;
 mod routine;
 mod sleep;
-pub use accounts::{Accounts, Family};
+pub use accounts::{Accounts, Family, Member};
 pub use activity::{ActivityChange, ActivityEvent, TcxRequest};
 pub use encounter::{EncounterChange, EncounterEvent};
 pub use episode::{EpisodeChange, EpisodeEvent};
@@ -78,6 +78,9 @@ pub struct Catalog {
 }
 #[derive(Serialize)]
 pub struct Session {
+    /// Account entry supplies the current identity; a raw Vault refresh has no family context.
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub member: Option<Member>,
     pub profile: String,
     pub token: String,
     pub entries: Vec<Entry>,
@@ -475,6 +478,7 @@ impl Vault {
             private_access: Default::default(),
         });
         Ok(Session {
+            member: None,
             profile: name,
             token,
             entries,
@@ -552,6 +556,7 @@ impl Vault {
             .map(|s| s.profile.clone())
             .ok_or(error_codes::SESSION_LOCKED)?;
         Ok(Session {
+            member: None,
             profile,
             token: token.to_owned(),
             entries,

@@ -34,16 +34,16 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(base.publicText, renderPublicList(r))
   expectError(run({ publicText: 'outdated' }), 'docs/15-错误码公开清单.md')
   // C 阶段基线（2026-12-21，旧字符串兼容层已移除）；后续批次变动时同步更新这些断言与 docs/14。
-  assert.equal(r.codes.length, 68)
+  assert.equal(r.codes.length, 71)
   assert.equal(Object.keys(r.legacy).length, 65)
   assert.equal(r.inventory.filesScanned, base.scan.filesScanned)
   assert.equal(r.inventory.legacyLiteralOccurrences, 0)
   assert.equal(r.inventory.migratedLegacyLiterals, 65)
   assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 167)
-  // Cabinet adds two camelCase serde attributes and the medication / voidResult projection.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 385)
+  assert.equal(r.inventory.nonErrorLiterals.length, 173)
+  // IA-1 adds native member identity and archive state literals.
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 401)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -309,7 +309,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 385)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 401)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {
@@ -364,4 +364,31 @@ test('message parser keeps last definition like the JS object literal does', () 
   const parsed = parseMessages("const pairs={a:['一','One'],b:['二','Two'],a:['三','Three']}")
   assert.equal(parsed.get('a').zh, '三')
   assert.equal(parsed.get('a').occurrences, 2)
+})
+
+test('new native error code admission uses real qualified production references', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-ec-native-'))
+  try {
+    const core = path.join(dir, 'p1/core/src')
+    fs.mkdirSync(core, { recursive: true })
+    fs.writeFileSync(path.join(core, 'accounts.rs'), [
+      'fn real() { return Err(ec::SESSION_NEW); }',
+      '// Err(ec::SESSION_COMMENT)',
+      'const S: &str = "Err(ec::SESSION_STRING)";',
+      '#[cfg(test)] fn test_only() { Err(ec::SESSION_TEST); }',
+      'use crate::error_codes::SESSION_IMPORT_ONLY;',
+    ].join('\n'))
+    fs.writeFileSync(path.join(core, 'error_codes.rs'), 'const C: &str = ec::SESSION_GENERATED;')
+    const scan = scanCore(dir)
+    assert.deepEqual([...(scan.nativeCodeRefs ?? [])], ['SESSION_NEW'])
+    const registry = clone(base.registry)
+    registry.codes.push({ ...registry.codes[0], code: 'session.new', messageKey: 'errSessionNew' })
+    const messages = new Map(base.messages)
+    messages.set('errSessionNew', { zh: '新错误', en: 'New error', occurrences: 1 })
+    const result = run({ registry, messages, scan: { ...base.scan, nativeCodeRefs: scan.nativeCodeRefs } })
+    assert.ok(!result.some(e => e.includes('session.new') && e.includes('死码')), result.join('\n'))
+    expectError(run({ registry, messages, scan: { ...base.scan, nativeCodeRefs: new Set() } }), 'session.new')
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })

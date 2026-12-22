@@ -16,7 +16,7 @@ import { loadInputs } from '../scripts/error-codes.mjs'
 const base = loadInputs()
 
 test('generated catalog mirrors the registry and its copy keys', () => {
-  assert.equal(Object.keys(errorCatalog).length, 68)
+  assert.equal(Object.keys(errorCatalog).length, 71)
   assert.deepEqual(Object.keys(errorCatalog), base.registry.codes.map((c) => c.code))
   for (const c of base.registry.codes) {
     assert.deepEqual(errorCatalog[c.code], {
