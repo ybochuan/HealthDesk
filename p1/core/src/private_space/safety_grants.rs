@@ -73,6 +73,9 @@ impl Vault {
         self.safety_proof(token, credential)?;
         let live = self.read_book_native(token, module, nonce)?;
         live.check_safety_change(change)?;
+        self.bind_private_write(token,module,nonce,operation,change)
+    }
+    fn bind_private_write(&mut self,token:&str,module:PrivateModule,nonce:&str,operation:&str,change:&PrivateChange)->Result<String>{
         let payload = Zeroizing::new(serde_json::to_vec(change).storage()?);
         let tag: [u8; 32] = Sha256::digest(payload.as_slice()).into();
         let ticket = self.private_prepare_write(token, module, nonce, operation)?;
@@ -91,6 +94,38 @@ impl Vault {
             .retain(|id, t| t.module != module || id == &ticket);
         self.validate_private_grant(token, module, nonce)?;
         Ok(ticket)
+    }
+    #[cfg(feature = "sexual-health-candidate")]
+    pub fn b2_view(&mut self, token:&str, nonce:&str) -> Result<PrivateBook> {
+        let module = PrivateModule::SexualHealth;
+        let book = self.read_book_native(token, module, nonce)?;
+        self.validate_private_grant(token,module,nonce)?;
+        Ok(book)
+    }
+
+    #[cfg(feature = "sexual-health-candidate")]
+    pub fn b2_prepare_write(&mut self,token:&str,nonce:&str,operation:&str,change:&PrivateChange,credential:PrivateCredential<'_>)->Result<String>{
+        let module=PrivateModule::SexualHealth;
+        self.validate_private_grant(token,module,nonce)?;
+        let guard=self.operation_guard(token)?;
+        let store=snapshot_multi(self.db(token)?)?.ok_or(crate::error_codes::PRIVATE_MISSING)?;
+        let envelope=store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_MISSING)?;
+        let key=envelope.unwrap_key(module,credential)?;
+        let book=envelope.book(&key,module)?;
+        guard.check()?;
+        if change.stamp!=book.stamp() || change.card.is_some() || !change.target.is_empty()
+            || !change.peer_nonce.is_empty() || !change.peer_stamp.is_empty() || !change.replace.is_empty()
+            || !change.name.is_empty() || !change.data.is_empty() {
+            return Err(crate::error_codes::INPUT_INVALID);
+        }
+        match change.action {
+            history::Action::Create|history::Action::Edit => {
+                super::sexual_health::Event::decode(change.text.as_bytes(),chrono::Local::now().date_naive())?;
+            }
+            history::Action::Void|history::Action::Restore if change.text.is_empty()=>(),
+            _=>return Err(crate::error_codes::INPUT_INVALID),
+        }
+        self.bind_private_write(token,module,nonce,operation,change)
     }
     pub fn safety_confirm_write_guarded(
         &mut self,

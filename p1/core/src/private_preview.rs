@@ -11,13 +11,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static CARD_EPOCH: AtomicU64 = AtomicU64::new(0);
 static LINK_TEST_EPOCH: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(feature = "sexual-health-candidate")]
+static B2_EPOCH: AtomicU64 = AtomicU64::new(0);
 fn epoch(module: PrivateModule) -> &'static AtomicU64 {
     match module {
         PrivateModule::SafetyCard => &CARD_EPOCH,
         PrivateModule::LinkTest => &LINK_TEST_EPOCH,
+        #[cfg(feature = "sexual-health-candidate")]
+        PrivateModule::SexualHealth => &B2_EPOCH,
     }
 }
 pub(crate) fn interrupt_all() {
+    #[cfg(feature = "sexual-health-candidate")]
+    B2_EPOCH.fetch_add(1, Ordering::SeqCst);
     CARD_EPOCH.fetch_add(1, Ordering::SeqCst);
     LINK_TEST_EPOCH.fetch_add(1, Ordering::SeqCst);
 }
@@ -567,3 +573,10 @@ fn require_v15_smoke(mode:&Mode<'_>)->Result<()> {
     if mode.v15 {Ok(())}else{Err(healthdesk::error_codes::PRIVATE_PREVIEW_UNAVAILABLE)}
 }
 include!("safety_private.rs");
+
+#[tauri::command]
+pub fn b2_candidate_enabled() -> bool {
+    cfg!(feature = "sexual-health-candidate")
+}
+#[cfg(feature = "sexual-health-candidate")]
+include!("b2_private.rs");

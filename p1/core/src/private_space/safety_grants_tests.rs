@@ -472,3 +472,58 @@ fn candidate_structured_card_edit_attach_detach_void_restore_without_generic_pay
     );
     Ok(())
 }
+
+#[cfg(feature = "sexual-health-candidate")]
+#[test]
+fn b2_independent_revision_and_locked_restore() -> Result<()> {
+    let tmp = Fixture::new()?;
+    let mut v = Vault::new(tmp.0.clone())?;
+    let t = v.unlock(None, ACCOUNT)?.token;
+    let m = PrivateModule::SexualHealth;
+    v.private_init(&t, CARD, CARDPASS, "")?;
+    let recovery = v.private_init(&t, m, PEERPASS, "")?;
+    let proof = || PrivateCredential::Password(PEERPASS);
+    assert!(v.private_authorize(&t, m, PrivateCredential::Password(CARDPASS)).is_err());
+    let n = v.private_authorize(&t, m, proof())?;
+    assert!(v.safety_view(&t, &n).is_err());
+    let mut b = v.b2_view(&t, &n)?;
+    let mut record = String::new();
+    for (action,state) in [("create","pending"),("edit","negative")] {
+        let text=json!({"date":"2024-02-29","count":1,"consent":"unknown","discomfort":"no","protection":"notRecorded","testState":state}).to_string();
+        let make=||serde_json::from_value::<PrivateChange>(json!({
+            "action":action,"stamp":b.stamp(),"text":text,"id":record,
+            "reason":if record.is_empty(){""}else{"Synthetic revision"}
+        })).unwrap();
+        assert!(v.b2_prepare_write(&t,&n,action,&make(),PrivateCredential::Password(ACCOUNT)).is_err());
+        let bad=v.b2_prepare_write(&t,&n,action,&make(),proof())?;
+        let mut altered=make();
+        altered.text.push(' ');
+        assert!(v.private_confirm_write(&t,m,&bad,altered).is_err());
+        assert!(v.private_confirm_write(&t,m,&bad,make()).is_err());
+        let w=v.b2_prepare_write(&t,&n,action,&make(),proof())?;
+        b=v.private_confirm_write(&t,m,&w,make())?;
+        record=serde_json::to_value(&b).unwrap()["records"][0]["id"].as_str().unwrap().to_owned();
+    }
+    let expected=serde_json::to_value(&b).unwrap()["records"].clone();
+    assert_eq!(expected[0]["revisions"].as_array().unwrap().len(),2);
+    let archive=v.backup(&t,"Synthetic backup 123!")?;
+    v.lock();
+    let restored=v.restore(&archive,"Synthetic backup 123!",ACCOUNT)?;
+    let t=v.unlock(Some(restored),ACCOUNT)?.token;
+    assert!(v.b2_view(&t,&n).is_err());
+    assert!(v.private_authorize(&t,m,PrivateCredential::Password(ACCOUNT)).is_err());
+    let n=v.private_authorize(&t,m,PrivateCredential::Recovery(&recovery))?;
+    assert_eq!(serde_json::to_value(v.b2_view(&t,&n)?).unwrap()["records"],expected);
+    let void:PrivateChange=serde_json::from_value(json!({
+        "action":"void","stamp":v.b2_view(&t,&n)?.stamp(),"id":record,"text":"","reason":"Synthetic revoke"
+    })).unwrap();
+    let ticket=v.b2_prepare_write(&t,&n,"void",&void,proof())?;
+    v.private_revoke(&t,m,&n)?;
+    assert!(v.private_confirm_write(&t,m,&ticket,void).is_err());
+    let n=v.private_authorize(&t,m,proof())?;
+    assert_eq!(serde_json::to_value(v.b2_view(&t,&n)?).unwrap()["records"],expected);
+    v.private_disable(&t,m)?;
+    assert!(v.b2_view(&t,&n).is_err());
+    assert!(v.private_authorize(&t,m,proof()).is_err());
+    Ok(())
+}

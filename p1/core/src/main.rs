@@ -948,6 +948,23 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
+            private_preview::b2_candidate_enabled,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_status,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_init,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_authorize,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_view,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_prepare_write,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_confirm_write,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_revoke,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_set_enabled,
             private_preview::safety_candidate_enabled,
             private_preview::safety_status,
             private_preview::safety_init,

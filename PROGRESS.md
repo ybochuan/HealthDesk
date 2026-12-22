@@ -4,6 +4,72 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-22 · B2 单条容量与长文本恢复
+
+- 仅 v15 B2 结构化事件的新增、修订与历史读取使用 16 KiB JSON 上限，与原生解码一致。修订理由、其他模块及旧格式维持原限制，历史账本仍为 4 MiB。B2Candidate.vue 按 Unicode 码点显示字段用量，超限保留输入并禁止保存。旧候选程序对超过 1024 字节的新版正文不兼容。
+- npm test 198/198，npm run build 通过（分块体积提示）。首次盘点将测试样本 x 计入生产代码，已将边界测试归入独立 cfg(test) 模块，未更改扫描规则。cargo test --locked --manifest-path p1/core/Cargo.toml --features sexual-health-candidate,safety-card-candidate 153+37，默认 146+37。B2 单候选及默认 cargo build 通过。日志 .p0/b2-cap-webtest.log、b2-web.log、b2-cap-rust.log、b2-cap-default.log。
+- node design/v2/check.cjs 853/1440；HEALTHDESK_SMOKE_MODE=b2 和 v2 运行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe 通过。合成 1000 字符摘要及 500 字症状在家庭恢复后四版均可读，1001 字符无法提交。默认构建 HEALTHDESK_B2_DEFAULT=1 无入口。证据 .p0/b2-ui.log、b2-cap-v2.log、b2-cap-hidden.log。后续用药关联需核对私密与普通记录的授权边界，跨机恢复与物理锁屏休眠仍待验。
+
+## 2026-12-22 · B2 原生窗口 DPI 与锁定消息回归
+
+- 新增 p1/b2-native.cjs、p1/b2-window.ps1，由 p1/smoke.cjs 启动。cargo build --locked --manifest-path p1/core/Cargo.toml --features sexual-health-candidate，设置 HEALTHDESK_SMOKE_MODE=b2、HEALTHDESK_NATIVE_B2=1，执行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe。仅随机命名空间的合成档案，核对 Node 父进程、调试路径、PID 与窗口标题。初跑 MainWindowHandle 未命中应用窗口，改按 PID 枚举标题后通过。
+- 本机 GetDpiForWindow=144，WebView2 DPR=1.5，无视口模拟。1280×810、原生调整后 854×480（目标 853×480，容差 1）待确认表单无水平溢出。分别向隔离窗口投递 WM_WTSSESSION_CHANGE 和 WM_POWERBROADCAST 消息对，确认清除表单、恢复仍需账号及 B2 独立授权、未出现待确认记录。证据 .p0/b2-native.log。
+- cargo test --locked --manifest-path p1/core/Cargo.toml desktop_alert:: 20/20，默认 cargo build 成功，取消 HEALTHDESK_NATIVE_B2，HEALTHDESK_B2_DEFAULT=1 复测无入口。见 .p0/b2-native-alert.log、b2-native-default.log、b2-hidden.log。node --check 两个相关 CJS 和 git diff --check 通过。
+- 未实际锁定或挂起主机，消息模拟不覆盖 OS 广播投递和真实唤醒。系统通知弹出及交互、其他缩放比例和跨机恢复仍待验。未安装或推送。
+
+## 2026-12-22 · B2 桌面隐私与家庭恢复专项
+
+- 扩展 p1/b2.cjs、p1/smoke.cjs，抽取 p1/restore-family-smoke.cjs 供 B1/B3 与 B2 共用。首轮按列表位置选择恢复成员后等待解锁超时，改按两人合成家庭的身份区分，复跑通过。仅测试改动。
+- cargo build --locked --manifest-path p1/core/Cargo.toml --features sexual-health-candidate，HEALTHDESK_SMOKE_MODE=b2 运行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe。停用后以普通血压记录为对照，导航搜索无匹配、通知中心分类无日程、日周月各仅普通事件，周月当天计数 1，实际普通 CSV / JSON 各一条且无私密样例。家庭恢复预览未含样例，目标账号密码无法解锁，原独立口令读回四版摘要、标签与用药备注，另一个成员恢复前后均未初始化 B2。日志 .p0/b2-ui.log。
+- 默认 cargo build 后重跑 b-line 及 b2（HEALTHDESK_B2_DEFAULT=1）通过，见 .p0/b-line.log、.p0/b2-hidden.log。限 WebView2 合成档案及本机恢复。导航搜索非全文检索，通知中心非系统通知。物理锁屏、休眠、系统通知、原生 DPI 和跨机恢复待验。未发布或安装。
+
+## 2026-12-22 · B2 桌面候选首轮
+
+- codex/b2-private-events 新增 b2_private.rs、b2_grants.rs、B2Candidate.vue、双语资源和 p1/b2.cjs。仅 sexual-health-candidate 注册业务命令，设置页按构建能力显示入口。支持独立初始化、恢复密钥确认、授权、记录和修订历史、作废恢复、撤权、停用及重启用。1024 字节按 JSON UTF-8 显示余额，复查不生成通知，用药仅备注。停用后候选设置保留重新启用入口。
+- node p1/web/scripts/error-codes.mjs --sync / --check，更新 B2 三处 serde camelCase 带来的非错误计数断言 798→801；npm test 198/198，npm run build 通过（分块体积提示）。cargo test / build --locked --manifest-path p1/core/Cargo.toml --features sexual-health-candidate 151+37 通过，默认 cargo build 通过。证据 .p0/b2-npm.log、b2-web.log、b2-ui-rust.log、b2-ui-build.log、b2-ui-default.log。
+- node design/v2/check.cjs 853/1440 通过。HEALTHDESK_SMOKE_MODE=v2 和 b2 运行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe 通过。随机隔离 WebView2 中文浅色 1440×900、英文深色 853×480，含错误账号口令、历史、撤权、停用重启用需重新授权、超容量阻止提交。默认版 HEALTHDESK_B2_DEFAULT=1 验证无入口。日志 .p0/b2-v2.log、b2-ui.log、b2-hidden.log。
+- 待验 B2 家庭恢复、锁屏休眠、跨成员与普通搜索/通知/导出泄露检查。候选档案勿在默认版使用。未安装、未发布。
+
+## 2026-12-22 · B2 独立私密账本与成员备份恢复
+
+- codex/b2-private-events 的 sexual-health-candidate 在新建 v15 私密表允许独立 b2-event 空间，复用模块级密钥、限时授权、一次性写票和加密历史。写入前校验结构化正文和独立凭据，拒绝无绑定写票及跨模块引用。旧 v15 表缺少该模块约束时拒绝初始化，不改旧表。默认构建不识别含 B2 数据的候选档案，限隔离合成资料。
+- 文件型 SQLCipher 测试 b2_independent_revision_and_locked_restore 覆盖安全卡和账号口令隔离、篡改拒绝与票据消费、两版记录、成员备份恢复后旧授权失效、独立恢复码重读、撤权阻止在途作废以及停用。cargo test / cargo build 均使用 --locked --manifest-path p1/core/Cargo.toml，附 --features sexual-health-candidate,safety-card-candidate 151+37 通过，默认 146+37 通过，两版编译成功，证据 .p0/b2-{candidate,default}-{test,build}.log。node p1/web/scripts/error-codes.mjs --check 及 git diff --check 通过。
+- 当前仅 Rust 层，单条 JSON 正文受既有 1024 字节限制。下一步明确长文本容量、接专用 IPC 和候选页面，补家庭恢复、停用后搜索与通知无泄露、实机锁屏和休眠验证。未发布、未安装。
+
+## 2026-12-22 · B2 性健康候选数据模型
+
+- codex/b2-private-events 新增 sexual-health-candidate 编译开关及 private_space/sexual_health.rs。结构化事件含匿名标签、保护、同意、不适、检测状态、复查和用药备注。沿用私密空间加密函数，以记录编号和修订号绑定密文。仅内存合成测试，未写入 v15、未开放 IPC 或页面。
+- cargo test --locked --manifest-path p1/core/Cargo.toml --features sexual-health-candidate --lib 150/150（含 B2 四项，.p0/b2-final.log）。首次重链遇旧测试进程占用，结束后复跑通过。node p1/web/scripts/error-codes.mjs --sync 和 --check 通过，仅更新盘点。
+- 下一步实现独立模块存储与凭据、原生读写授权、版本审计和恢复验证，再接候选界面并验证关闭后无泄露。当前用药备注尚无跨记录关联。
+
+## 2026-12-22 · B1 / B3 日历与家庭恢复联验
+
+- 扩展 p1/b-line.cjs。HEALTHDESK_SMOKE_MODE=b-line 执行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe 通过，证据见本机 .p0/b-line.log。默认调试版 WebView2 隔离合成家庭，仅有经期记录时，日、周、月无经期事件或合成备注，周、月当天格无计数及标记。
+- 从家庭菜单备份两名成员并显式恢复到新账号，预览无样例备注、用药名或批次。登录新账号后本人周期统计、用药关联和双批次余额保留，原账号的药箱与用药跨域引用双向均未自动启用。未验跨机恢复。B2 性健康仍处于规划阶段，后续单独验证授权、停用无泄露和恢复。
+
+## 2026-12-22 · B1 / B3 合并版 WebView2 联合回归
+
+- 新增 p1/b-line.cjs，由 p1/smoke.cjs 在随机隔离账号注册后运行。HEALTHDESK_SMOKE_MODE=b-line 执行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe，默认调试版 1440×900 中文，完整流程两次通过。本机末次日志 .p0/b-line.log。两个脚本 node --check 通过。
+- B1 跨年区间结束日计入、次日排除，单日记录修订后均值 28→29 天，漏记不计，作废后 0/1、恢复后 1/2，加入当天持续中且间隔不确定的记录后 1/3。关联实际用药后切换成员，另一成员无记录或用药选项，切回可读回关联。日历仅验证当前页面无合成经期备注，未验证全部视图或标记。
+- B3 同药不同批各 10 mL，甲盘点 8.5、更正 9.25，乙保持 10。用药跳转批次及批次反查用药通过，未自动扣库存。切换成员后余额共享、个人用药反查入口隔离。下一步补跨视图标记及备份恢复后关联核对，物理锁屏、休眠、原生 DPI 和发布验收独立记录。
+
+## 2026-12-22 · B 线检查与安全卡导出
+
+- 扩展 p1/smoke.cjs 的 safety-card 流程。cargo build --locked --manifest-path p1/core/Cargo.toml --features safety-card-candidate 后，HEALTHDESK_SMOKE_MODE=safety-card 下运行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe 通过（本机 .p0/ia4-ui.log）。WebView2 隔离合成 PNG 上传、预览解码、确认前无新增导出 JSON、正文与原件分别导出、原件逐字节一致、撤权后无预览。已重新编译默认调试版。仍待物理锁屏、休眠和原生 DPI。
+- B1 的 node --test p1/web/tests/cycle.test.mjs 2/2，成员账本恢复见 .p0/ia4-r3-lib.log 的 cycle_crud_replay_and_member_backup_stay_separate。B3 的 node p1/web/tests/household-cabinet.browser.cjs 两组模拟 IPC 通过。后续补合并版 WebView2 的周期修订、成员切换与日历检查，以及同药两批盘点更正与用药反查组合，不据此判定整体验收通过。
+
+## 2026-12-22 · IA-4 安全卡候选桌面回归
+
+- 仅改 p1/smoke.cjs 测试。旧 family-backup 候选用例用纯文本写入失败，改为结构化卡片，验证修改 notes 后一次性票据被拒且不可重用，独立恢复码授权后逐版本比对卡片。新增 safety-card 模式，失败时不抓取页面正文和截图。
+- cargo build --locked --manifest-path p1/core/Cargo.toml --features safety-card-candidate 后，以 HEALTHDESK_SMOKE_MODE=safety-card 和 family-backup 分别执行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe（后者 HEALTHDESK_EXPECT_SAFETY_CANDIDATE=1）。隔离 WebView2 实测创建、恢复码确认、拒绝账号口令、独立口令批准写入、撤销、853×480 重新授权读回通过。家庭备份与恢复经原生 IPC 通过。恢复默认 cargo build --locked --manifest-path p1/core/Cargo.toml 后以期望值 0 重跑 family-backup 通过。证据见本机 .p0/ia4-ui.log、ia4-native.log、ia4-default-smoke.log。
+- cargo test --locked --manifest-path p1/core/Cargo.toml --features mobile-r3-candidate,safety-card-candidate --lib 146/146（.p0/ia4-r3-lib.log）。node p1/web/tests/safety-candidate.browser.cjs 中文浅色、英文深色通过，附件、导出、超时、系统锁定及成员切换为 Chromium 模拟 IPC。后续仍需真实 WebView2 附件与导出、物理锁屏和休眠验收。未安装或开放 LAN。
+
+## 2026-12-22 · 合并后 Windows 本机回归
+
+- 以 5ae394b 为基线，仅调整测试。p1/smoke.cjs 核对随机隔离根下的 accounts 目录。R3 回环配对测试初跑及单跑均在绑定轮询处超时，改为先等 TLS 应用数据，避免轮询与服务端 try_lock 争锁，保留 4 秒期限、未消费首次回包和绑定数量校验。
+- cargo test --locked --manifest-path p1/core/Cargo.toml 复测 146+37 通过，配对另跑 5 次通过。cargo build --locked --manifest-path p1/core/Cargo.toml 成功，有未使用代码警告。node design/v2/check.cjs 通过 853/1440。HEALTHDESK_SMOKE_MODE 分别取 v2、household-cabinet、family-backup、r2-family-import 运行 node p1/smoke.cjs .p0/target/debug/healthdesk.exe，四组 WebView2 合成档案通过。证据在本机 .p0/main-5ae-*.log。
+- 独立更新分支 e6ac051 复跑 node p1/package-updater-candidate.test.cjs 4 项、node p1/web/tests/program-update.browser.cjs 5 组模拟 IPC 通过。当前账号无 Hyper-V 管理权限，下一步在隔离 Windows 11 VM 验证签名升级、重启保留、取消和无更新。未安装，未验原生 DPI、物理锁屏休眠、真实手机或安全卡候选桌面流程。
+
 ## 2026-12-22 · IA 主线合并
 
 - main 通过 006944f 合入 IA1–IA6 及审计修复，通过 134abc7 合入七项分支专用 Windows 工作流。PR #4 已在主线，Windows 更新 PR #3 继续保留待验。

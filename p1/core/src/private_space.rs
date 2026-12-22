@@ -3,6 +3,8 @@ pub(crate) mod access;
 pub(crate) mod files;
 mod history;
 mod safety;
+#[cfg(feature = "sexual-health-candidate")]
+mod sexual_health;
 use super::*;
 use argon2::{Algorithm, Argon2, Params, Version};
 pub(super) use files::copy_files;
@@ -20,6 +22,8 @@ const OVERHEAD: usize = 12 + 16;
 pub enum PrivateModule {
     SafetyCard,
     LinkTest,
+    #[cfg(feature = "sexual-health-candidate")]
+    SexualHealth,
 }
 
 pub enum PrivateCredential<'a> {
@@ -143,7 +147,11 @@ pub(super) enum Store {
 }
 
 pub(super) fn create_v15(tx: &rusqlite::Transaction<'_>) -> Result<()> {
-    tx.execute_batch(V15_TABLES).storage()?;
+    #[cfg(feature = "sexual-health-candidate")]
+    let schema = V15_TABLES.replace("'card','linktest'", "'card','linktest','b2-event'");
+    #[cfg(not(feature = "sexual-health-candidate"))]
+    let schema = V15_TABLES;
+    tx.execute_batch(&schema).storage()?;
     Ok(())
 }
 
@@ -542,6 +550,8 @@ impl PrivateModule {
         match self {
             Self::SafetyCard => "card",
             Self::LinkTest => "linktest",
+            #[cfg(feature = "sexual-health-candidate")]
+            Self::SexualHealth => "b2-event",
         }
     }
 
@@ -549,6 +559,8 @@ impl PrivateModule {
         match value {
             "card" => Ok(Self::SafetyCard),
             "linktest" => Ok(Self::LinkTest),
+            #[cfg(feature = "sexual-health-candidate")]
+            "b2-event" => Ok(Self::SexualHealth),
             _ => Err(crate::error_codes::INPUT_INVALID),
         }
     }
