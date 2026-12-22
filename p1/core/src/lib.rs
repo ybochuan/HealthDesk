@@ -31,7 +31,10 @@ pub use member_records::{Collection, RecordChange, RecordBook, RecordSelection};
 mod reports;
 mod routine;
 mod sleep;
-pub use accounts::{Accounts, Family, Member};
+pub use accounts::{Accounts, Family, Member, MemberAuthority};
+mod access_context;
+pub use access_context::{AccessBarrier, OperationGuard};
+use access_context::{live_session, SessionLease, IDLE_LIMIT};
 pub use activity::{ActivityChange, ActivityEvent, TcxRequest};
 pub use encounter::{EncounterChange, EncounterEvent};
 pub use episode::{EpisodeChange, EpisodeEvent};
@@ -95,6 +98,8 @@ pub struct Session {
     pub medications: Vec<MedicationEvent>,
 }
 struct Opened {
+    lease: SessionLease,
+    generation: u64,
     db: Connection,
     profile: String,
     token: String,
@@ -104,7 +109,20 @@ struct Opened {
     pending_private: Option<private_space::Pending>,
     private_access: private_space::access::Access,
 }
+impl Opened {
+    fn prune_private(&mut self) {
+        self.private_access.prune(self.private_access.now());
+        if self.private.as_ref().is_some_and(private_space::Grant::expired) {
+            self.private=None;
+            self.permit=None;
+        }
+        if self.pending_private.as_ref().is_some_and(private_space::Pending::expired) {
+            self.pending_private=None;
+        }
+    }
+}
 pub struct Vault {
+    barrier: AccessBarrier,
     root: PathBuf,
     active: Option<Opened>,
 }
@@ -292,7 +310,11 @@ fn verify(db: &Connection) -> Result<()> {
  db.prepare("SELECT 1 FROM measurements m LEFT JOIN audit a ON a.entry_id=m.id WHERE a.entry_id IS NULL OR a.action<>'create'").storage()?.exists([]).storage()?{return Err(error_codes::INPUT_INVALID)}
     Ok(())
 }
-fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
+#[cfg(test)]
+fn write(db:&mut Connection, entries:&[Entry]) -> Result<()> {
+    write_with_guard(db,entries,||Ok(()))
+}
+fn write_with_guard(db: &mut Connection, entries: &[Entry], check:impl Fn()->Result<()>) -> Result<()> {
     let tx = db.transaction().storage()?;
     for entry in entries {
         if !valid(entry) {
@@ -320,7 +342,9 @@ fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
             return Err(error_codes::RESTORE_CONFLICT);
         }
     }
-    tx.commit().storage()
+    check()?;
+    tx.commit().storage()?;
+    check()
 }
 fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> Result<()> {
     let snapshot = source.unchecked_transaction().storage()?;
@@ -399,9 +423,12 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
 }
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
+        Self::with_barrier(root, AccessBarrier::default())
+    }
+    fn with_barrier(root: PathBuf, barrier: AccessBarrier) -> Result<Self> {
         fs::create_dir_all(root.join("profiles")).storage()?;
         fs::create_dir_all(root.join("backups")).storage()?;
-        let vault = Self { root, active: None };
+        let vault = Self { root, active: None, barrier };
         if vault.root.join(".staging").is_dir() {
             if let Ok(writer) = staging::Writer::acquire(&vault) {
                 writer.recover(&vault, None)?;
@@ -449,6 +476,7 @@ impl Vault {
     }
     pub fn unlock(&mut self, profile: Option<String>, pass: &str) -> Result<Session> {
         self.lock();
+        let generation=self.barrier.generation();
         let create = profile.is_none();
         let name = match profile {
             Some(p) => p,
@@ -467,7 +495,9 @@ impl Vault {
         let encounters = encounter::list(&db, None)?;
         let medications = medication::list(&db, None)?;
         let token = id()?;
+        if self.barrier.generation()!=generation {return Err(error_codes::SESSION_LOCKED);}
         self.active = Some(Opened {
+            generation,lease:live_session(),
             db,
             profile: name.clone(),
             token: token.clone(),
@@ -493,33 +523,44 @@ impl Vault {
             medications,
         })
     }
-    fn db(&mut self, token: &str) -> Result<&mut Connection> {
-        if self
-            .active
-            .as_ref()
-            .is_some_and(|s| s.last.elapsed() > Duration::from_secs(900))
-        {
-            self.lock()
-        }
-        let active = self
-            .active
-            .as_mut()
-            .filter(|s| s.token == token)
-            .ok_or(error_codes::SESSION_LOCKED)?;
-        active.last = Instant::now();
-        let private_now = active.private_access.now();
-        active.private_access.prune(private_now);
-        if active.private.as_ref().is_some_and(private_space::Grant::expired) {
-            active.private = None;
-            active.permit = None;
-        }
-        Ok(&mut active.db)
+    fn invalid_at(&self, now:Instant) -> bool {
+        self.active.as_ref().is_none_or(|a| now.saturating_duration_since(a.last)>=IDLE_LIMIT
+            || a.generation!=self.barrier.generation())
     }
+    fn checked(&mut self,token:&str) -> Result<&mut Opened> {
+        if self.invalid_at(Instant::now()) {
+            self.lock();
+            return Err(error_codes::SESSION_LOCKED);
+        }
+        let active=self.active.as_mut().filter(|a| a.token==token).ok_or(error_codes::SESSION_LOCKED)?;
+        active.prune_private();
+        Ok(active)
+    }
+    /// Non-renewing checks for business reads/writes, timers and result delivery.
+    pub fn validate_session(&mut self,token:&str) -> Result<()> {
+        self.checked(token).map(|_| ())
+    }
+    pub fn operation_guard_ref(&self,token:&str)->Result<OperationGuard> {
+        let active=self.active.as_ref().filter(|a|a.token==token).ok_or(error_codes::SESSION_LOCKED)?;
+        let op=active.lease.guard(self.barrier.clone(),active.generation,active.last+IDLE_LIMIT);
+        op.check()?;
+        Ok(op)
+    }
+    pub fn operation_guard(&mut self,token:&str) -> Result<OperationGuard> {
+        self.validate_session(token)?;
+        self.operation_guard_ref(token)
+    }
+    fn db(&mut self, token: &str) -> Result<&mut Connection> {
+        Ok(&mut self.checked(token)?.db)
+    }
+    /// Sole explicit activity route for a standalone vault.
     pub fn touch(&mut self, token: &str) -> Result<()> {
-        self.db(token).map(|_| ())
+        self.checked(token)?.last=Instant::now();
+        Ok(())
     }
     /// Re-read the active profile for a still-valid session, e.g. after a revision conflict.
     pub fn refresh(&mut self, token: &str) -> Result<Session> {
+        let guard=self.operation_guard(token)?;
         let (
             entries,
             changes,
@@ -555,6 +596,7 @@ impl Vault {
             .filter(|s| s.token == token)
             .map(|s| s.profile.clone())
             .ok_or(error_codes::SESSION_LOCKED)?;
+        guard.check()?;
         Ok(Session {
             member: None,
             profile,
@@ -575,24 +617,28 @@ impl Vault {
         if entry.source.is_some() {
             return Err(error_codes::INPUT_INVALID);
         }
-        write(self.db(token)?, &[entry])
+        let guard=self.operation_guard(token)?;
+        write_with_guard(self.db(token)?, &[entry],||guard.check())
     }
     pub fn import_daily(&mut self, token: &str, rows: Vec<Entry>) -> Result<()> {
+        let guard=self.operation_guard(token)?;
         let db = self.db(token)?;
         if rows.is_empty() || rows.len() > 2000 || rows.iter().any(|e| e.source.is_none()) {
             return Err(error_codes::INPUT_INVALID);
         }
-        write(db, &rows)
+        write_with_guard(db,&rows,||guard.check())
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
         let name = id()?;
         let path = self.path(&name, true)?;
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
         copy_verified(self.db(token)?, &stage.path, pass, false)?;
         stage.sync()?;
+        guard.check()?;
         stage.finish(&path)?;
+        guard.check()?;
         Ok(name)
     }
     pub fn restore(&mut self, name: &str, pass: &str, new_pass: &str) -> Result<String> {

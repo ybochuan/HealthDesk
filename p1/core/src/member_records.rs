@@ -5,7 +5,6 @@ use crate::error_codes::{INPUT_INVALID as INVALID, RECORD_STATE_CONFLICT as CONF
 use base64::{engine::general_purpose::STANDARD, Engine};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
-use std::io::Write;
 
 const SQL: &str = "CREATE TABLE member_records(seq INTEGER PRIMARY KEY, operation TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, original BLOB)";
 const LIMIT: usize = 16 * 1024 * 1024;
@@ -432,8 +431,11 @@ fn original(db: &Connection, id: &str) -> Result<Vec<u8>> {
 
 impl Vault {
     pub fn member_book(&mut self, token: &str, kind: Collection) -> Result<RecordBook> {
+        let guard = self.operation_guard(token)?;
         let db = self.db(token)?;
-        read_ledger(db, None)?.output(db, kind)
+        let output = read_ledger(db, None)?.output(db, kind)?;
+        guard.check()?;
+        Ok(output)
     }
     pub fn save_member_record(
         &mut self,
@@ -441,6 +443,7 @@ impl Vault {
         change: RecordChange,
         data: Option<String>,
     ) -> Result<RecordBook> {
+        let guard = self.operation_guard(token)?;
         let db = self.db(token)?;
         let tx = db
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -469,7 +472,9 @@ impl Vault {
             {
                 return Err(error_codes::OPERATION_CONFLICT);
             }
-            return ledger.output(&tx, kind);
+            let output = ledger.output(&tx, kind)?;
+            guard.check()?;
+            return Ok(output);
         }
         let today = chrono::Local::now().date_naive().to_string();
         if change.lot.as_ref().is_some_and(|l| !l.recorded_by(&today))
@@ -498,10 +503,13 @@ impl Vault {
         ensure(&tx)?;
         insert(&tx, &event, bytes.as_ref().map(|v| v.as_slice()))?;
         let output = ledger.output(&tx, kind)?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(output)
     }
     pub fn cabinet_original(&mut self, token: &str, owner: &str, file: &str) -> Result<Vec<u8>> {
+        let guard = self.operation_guard(token)?;
         let db = self.db(token)?;
         let ledger = read_ledger(db, None)?;
         if !ledger.cabinet.items.iter().any(|i| {
@@ -513,10 +521,18 @@ impl Vault {
         }) {
             return Err(INVALID);
         }
-        original(db, file)
+        let bytes = original(db, file)?;
+        guard.check()?;
+        Ok(bytes)
     }
     pub fn export_cabinet(&mut self, token: &str, scope: RecordSelection) -> Result<String> {
-        let dir = self.export_folder(token)?;
+        self.export_cabinet_guarded(token, scope, || false)
+    }
+
+    pub fn export_cabinet_guarded(
+        &mut self, token: &str, scope: RecordSelection, interrupted: impl Fn() -> bool,
+    ) -> Result<String> {
+        let guard = self.operation_guard(token)?;
         let db = self.db(token)?;
         let ledger = read_ledger(db, None)?;
         let item = ledger
@@ -564,20 +580,7 @@ impl Vault {
             entries,
         })
         .storage()?;
-        let name = format!("HealthDesk-{}.json", id()?);
-        let file = dir.join(&name);
-        let tmp = dir.join(format!("{name}.part"));
-        let mut stream = fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&tmp)
-            .storage()?;
-        let saved = stream.write_all(&bytes).and_then(|_| stream.sync_all());
-        drop(stream);
-        if saved.and_then(|_| fs::rename(&tmp, &file)).is_err() {
-            let _ = fs::remove_file(&tmp);
-            return Err(error_codes::STORAGE_FAILED);
-        }
-        Ok(name)
+        let bytes = zeroize::Zeroizing::new(bytes);
+        self.write_guarded_export(token, &guard, "json", &bytes, interrupted)
     }
 }

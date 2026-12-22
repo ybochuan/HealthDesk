@@ -77,12 +77,14 @@ impl Vault {
         token: &str,
         change: Option<BodyProfile>,
     ) -> Result<BodyProfile> {
+        let guard = self.operation_guard(token)?;
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
             .storage()?;
         let current = history(&tx, None)?.pop().map(|r| r.1).unwrap_or_default();
         let Some(mut value) = change else {
+            guard.check()?;
             return Ok(current);
         };
         value.validate()?;
@@ -90,6 +92,7 @@ impl Vault {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
         if value == current {
+            guard.check()?;
             return Ok(current);
         }
         value.revision += 1;
@@ -102,7 +105,9 @@ impl Vault {
             ],
         )
         .storage()?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(value)
     }
 }

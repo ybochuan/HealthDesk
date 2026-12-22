@@ -232,6 +232,7 @@ impl Vault {
         token: &str,
         change: MedicationChange,
     ) -> Result<Vec<MedicationEvent>> {
+        let guard = self.operation_guard(token)?;
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -239,6 +240,7 @@ impl Vault {
         let mut events = list(&tx, None)?;
         if let Some(prior) = events.iter().find(|e| e.edit.operation == change.operation) {
             return if prior.edit == change {
+                guard.check()?;
                 Ok(events)
             } else {
                 Err(ec::OPERATION_CONFLICT)
@@ -268,7 +270,9 @@ impl Vault {
         events.push(MedicationEvent { edit: change, at });
         validate(&events)?;
         insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(events)
     }
 }

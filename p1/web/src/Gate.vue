@@ -9,7 +9,7 @@ import BrandMark from './BrandMark.vue'
 import {isLockedError,presentError} from './errors.ts'
 import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
 import type {Session,Family,Member,MemberRole} from './model'
-const props=defineProps<{family:Family|null}>()
+const props=defineProps<{family:Family|null,readGeneration:()=>number}>()
 const emit=defineEmits<{'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'>(props.family?'family':'login')
@@ -56,8 +56,8 @@ onBeforeUnmount(()=>{alive=false;clear();listOpener=null})
 function change(next:typeof mode.value){if(!busy.value){clear();mode.value=next;void nextTick(()=>heading.value?.focus())}}
 async function run(action:(current:()=>boolean)=>Promise<void>){
  if(busy.value)return
- const before=props.family
- const current=()=>alive&&(before?sameMenu(before,props.family):!props.family)
+ const before=props.family,stamp=props.readGeneration()
+ const current=()=>alive&&props.readGeneration()===stamp&&(before?sameMenu(before,props.family):!props.family)
  busy.value=true;error.value=''
  try{await action(current)}catch(e){
   if(!current())return

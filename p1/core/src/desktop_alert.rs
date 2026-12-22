@@ -20,6 +20,7 @@ static WINDOW:OnceLock<tauri::WebviewWindow>=OnceLock::new();
 static DRY:OnceLock<bool>=OnceLock::new();
 const CALLBACK:u32=WM_APP+0x3b4;
 const ID:usize=0x4844;
+const BRAND_TITLE:&str="HealthDesk";
 fn now()->i64{SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64}
 pub fn snooze(key:&str,minutes:u32)->Result<i64>{
  QUEUE.lock().map_err(|_|healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.snooze(key,minutes,now())
@@ -232,7 +233,7 @@ fn show(hwnd:HWND,english:bool)->bool{
  Shell_NotifyIconW(NIM_ADD,&data);
  data.uFlags=NIF_INFO;
  set_balloon_icon(&mut data,brand);
- text(&mut data.szInfoTitle,"HealthDesk");
+ text(&mut data.szInfoTitle,BRAND_TITLE);
  text(&mut data.szInfo,if english{"HealthDesk has an item to review."}else{"HealthDesk 有一项待查看"});
  Shell_NotifyIconW(NIM_MODIFY,&data)!=0
  }
@@ -248,25 +249,92 @@ pub fn preview()->Result<()>{
  let english=QUEUE.lock().map(|q|q.english).unwrap_or(false);
  if show(handle.0 as HWND,english){Ok(())}else{Err(healthdesk::error_codes::ALERT_SHOW_FAILED)}
 }
-use windows_sys::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification,WTSUnRegisterSessionNotification,NOTIFY_FOR_THIS_SESSION};
+use windows_sys::Win32::System::RemoteDesktop::{
+ WTSRegisterSessionNotification,WTSUnRegisterSessionNotification,NOTIFY_FOR_THIS_SESSION,
+ WTSQuerySessionInformationW,WTSFreeMemory,WTSINFOEXW,WTS_CURRENT_SERVER_HANDLE,
+ WTS_CURRENT_SESSION,WTSSessionInfoEx,WTS_SESSIONSTATE_LOCK,WTS_SESSIONSTATE_UNLOCK,
+};
+use tauri::Manager;
+
 static WATCH_LOCK:OnceLock<()>=OnceLock::new();
+fn session_is_locked()->Result<bool>{
+ unsafe {
+  let mut buffer=std::ptr::null_mut();
+  let mut size=0;
+  if WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE,WTS_CURRENT_SESSION,WTSSessionInfoEx,&mut buffer,&mut size)==0 {
+   return Err(healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED);
+  }
+  let result=(||{
+   if buffer.is_null() || (size as usize)<std::mem::size_of::<WTSINFOEXW>(){return None;}
+   let info=&*buffer.cast::<WTSINFOEXW>();
+   if info.Level!=1{return None;}
+   match info.Data.WTSInfoExLevel1.SessionFlags as u32 {
+    WTS_SESSIONSTATE_LOCK=>Some(true), WTS_SESSIONSTATE_UNLOCK=>Some(false), _=>None
+   }
+  })();
+  WTSFreeMemory(buffer.cast());
+  result.ok_or(healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)
+ }
+}
 pub fn watch_lock(window:&tauri::WebviewWindow)->Result<()> {
  let hwnd=window.hwnd().map_err(|_|healthdesk::error_codes::APP_WINDOW_UNAVAILABLE)?.0 as HWND;
  if WINDOW.get().is_none() || unsafe{WTSRegisterSessionNotification(hwnd,NOTIFY_FOR_THIS_SESSION)}==0{return Err(healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)}
- WATCH_LOCK.set(()).map_err(|_|healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)
+ WATCH_LOCK.set(()).map_err(|_|healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)?;
+ // Registration alone misses the case where the app was started in an already-locked session.
+ if session_is_locked()? {request_lock(window,crate::session_runtime::WTS);}
+ Ok(())
+}
+pub(crate) fn notify_locked(){
+ if let Some(w)=WINDOW.get(){
+  let _=w.eval("window.dispatchEvent(new CustomEvent('hd-session-lock',{detail:{nativeLocked:true}}))");
+ }
+}
+pub(crate) fn request_lock(window:&tauri::WebviewWindow,reason:u8){
+ let first=crate::OS.inhibit(reason);
+ crate::BARRIER.invalidate();
+ crate::private_preview::interrupt_all();
+ if !first {return;}
+ notify_locked();
+ let Some(state)=window.try_state::<Mutex<healthdesk::Accounts>>() else{return;};
+ if let Ok(mut accounts)=state.try_lock(){crate::cleanup_pending(&mut accounts);return;}
+ // The window proc cannot wait behind an export or OCR task. The barrier already
+ // denies delivery. Coalesce outstanding cleanup; normal IPC and the timer also drain it.
+ let w=window.clone();
+ tauri::async_runtime::spawn_blocking(move||{
+  if let Some(state)=w.try_state::<Mutex<healthdesk::Accounts>>(){
+   if let Ok(mut accounts)=state.lock(){crate::cleanup_pending(&mut accounts);}
+  }
+ });
+}
+fn idle_tick(){
+ let Some(w)=WINDOW.get() else{return;};
+ let Some(s)=w.try_state::<Mutex<healthdesk::Accounts>>() else{return;};
+ let expired=if let Ok(mut accounts)=s.try_lock(){
+  crate::cleanup_pending(&mut accounts);
+  crate::native_expired(&mut accounts)
+ }else{false};
+ if expired{notify_locked();}
 }
 unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:usize,l:isize,_:usize,_:usize)->isize{
- if WATCH_LOCK.get().is_some() && msg==WM_WTSSESSION_CHANGE && w==WTS_SESSION_LOCK as usize {
-  use tauri::Manager;
+ if WATCH_LOCK.get().is_some(){
   if let Some(window)=WINDOW.get(){
-   crate::private_preview::interrupt_all();
-   if let Some(accounts)=window.try_state::<Mutex<healthdesk::Accounts>>() {
-    if let Ok(mut accounts)=accounts.lock(){accounts.lock_current();}
+   match (msg,w as u32) {
+    (WM_WTSSESSION_CHANGE,WTS_SESSION_LOCK)=>request_lock(window,crate::session_runtime::WTS),
+    (WM_WTSSESSION_CHANGE,WTS_SESSION_UNLOCK)=>crate::OS.release(crate::session_runtime::WTS),
+    (WM_POWERBROADCAST,PBT_APMSUSPEND)=>request_lock(window,crate::session_runtime::ASLEEP),
+    (WM_POWERBROADCAST,PBT_APMRESUMEAUTOMATIC|PBT_APMRESUMESUSPEND|PBT_APMRESUMECRITICAL|PBT_APMRESUMESTANDBY)=>{
+     // A power resume can arrive without a suspend message. Invalidate in either
+     // case. A wake is not a WTS unlock; the latter clears only on its own event.
+     request_lock(window,crate::session_runtime::ASLEEP);
+     if session_is_locked().unwrap_or(true){ request_lock(window,crate::session_runtime::WTS); }
+     crate::OS.release(crate::session_runtime::ASLEEP);
+    },
+    _=>{}
    }
-   let _=window.eval("window.dispatchEvent(new Event('hd-session-lock'))");
   }
  }
  if msg==WM_TIMER&&w==ID{
+  idle_tick();
   let alert=QUEUE.lock().ok().and_then(|mut q|{
    let batch=q.dispatch_batch(now());
    (!batch.is_empty()).then_some((q.english,batch))
@@ -306,15 +374,25 @@ unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:usize,l:isize,_:usize,_:usize
  }
  DefSubclassProc(hwnd,msg,w,l)
 }
-pub fn install(window:tauri::WebviewWindow,dry:bool){
- let Ok(handle)=window.hwnd() else{return};
+pub(crate) fn report_instance_unavailable(){
+ // The release binary has no console. This pre-login message contains no path or account metadata.
+ let message:Vec<u16>="无法独占打开 HealthDesk 数据目录。请关闭已运行的 HealthDesk，或检查文件夹权限。\nHealthDesk could not open the data folder exclusively. Close the other instance or check folder permissions."
+     .encode_utf16().chain(std::iter::once(0)).collect();
+ let title:Vec<u16>=BRAND_TITLE.encode_utf16().chain(std::iter::once(0)).collect();
+ unsafe{MessageBoxW(std::ptr::null_mut(),message.as_ptr(),title.as_ptr(),MB_OK|MB_ICONINFORMATION);}
+}
+pub fn install(window:tauri::WebviewWindow,dry:bool)->Result<()>{
+ let handle=window.hwnd().map_err(|_|healthdesk::error_codes::APP_WINDOW_UNAVAILABLE)?;
  let hwnd=handle.0 as HWND;
- // Called from Tauri setup on the owning UI thread. No raw pointers to Rust data are retained.
  unsafe{
- if SetWindowSubclass(hwnd,Some(proc),ID,0)==0||SetTimer(hwnd,ID,2000,None)==0{return;}
+  if SetWindowSubclass(hwnd,Some(proc),ID,0)==0{return Err(healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED);}
+  if SetTimer(hwnd,ID,2000,None)==0{
+   RemoveWindowSubclass(hwnd,Some(proc),ID);
+   return Err(healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED);
+  }
  }
- let _=DRY.set(dry);
- let _=WINDOW.set(window);
+ DRY.set(dry).map_err(|_|healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)?;
+ WINDOW.set(window).map_err(|_|healthdesk::error_codes::ALERT_SESSION_LISTENER_FAILED)
 }
 #[cfg(test)]
 mod tests{

@@ -710,12 +710,14 @@ impl Vault {
         credential: PrivateCredential<'_>,
         change: Option<PrivateChange>,
     ) -> Result<PrivateBook> {
+        let guard=self.operation_guard(token)?;
         self.lock_private(token)?;
         let mut e = snapshot(self.db(token)?)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let key = e.unwrap_key(module, credential)?;
         let mut book = e.book(&key, module)?;
         let Some(change) = change else {
             book.resolve(self.db(token)?)?;
+            guard.check()?;
             return Ok(book);
         };
         let previous = e.checksum();
@@ -787,7 +789,9 @@ impl Vault {
             return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
         }
         member_records::set_base(&tx, e.version())?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(checked)
     }
 
@@ -800,6 +804,7 @@ impl Vault {
         owner: &str,
         file: &str,
     ) -> Result<Zeroizing<Vec<u8>>> {
+        let guard=self.operation_guard(token)?;
         self.lock_private(token)?;
         let db = self.db(token)?;
         let e = snapshot(db)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
@@ -821,6 +826,8 @@ impl Vault {
             .filter_map(|r| r.file.as_ref())
             .find(|f| f.id == file)
             .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
-        asset.load(db, module, &key, &e.salt, owner)
+        let result=asset.load(db, module, &key, &e.salt, owner)?;
+        guard.check()?;
+        Ok(result)
     }
 }

@@ -41,9 +41,9 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(r.inventory.migratedLegacyLiterals, 65)
   assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 173)
-  // IA-1 adds native member identity and archive state literals.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 401)
+  assert.equal(r.inventory.nonErrorLiterals.length, 174)
+  // IA-2 extends native lifecycle literals; legacy migration baseline stays fixed.
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 404)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -309,7 +309,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 401)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 404)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {
@@ -391,4 +391,29 @@ test('new native error code admission uses real qualified production references'
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('generated registry verification tolerates Windows CRLF checkout only', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-ec-crlf-'))
+  try {
+    const root = path.resolve(import.meta.dirname,'../../..')
+    const texts = [
+      'docs/error-codes.json', 'docs/14-错误码与错误处理方案.md',
+      'docs/15-错误码公开清单.md', 'p1/web/src/messages.ts',
+      'p1/web/src/error-catalog.ts', 'p1/core/src/error_codes.rs',
+    ]
+    for (const rel of texts) {
+      const f = path.join(dir,rel)
+      fs.mkdirSync(path.dirname(f), {recursive:true})
+      fs.writeFileSync(f,fs.readFileSync(path.join(root,rel),'utf8').replace(/\r?\n/g,'\r\n'))
+    }
+    const windows = loadInputs(dir)
+    assert.equal(windows.spec, base.spec)
+    assert.equal(windows.catalogText, renderCatalog(base.registry))
+    assert.equal(windows.rustCodesText, renderRustCodes(base.registry))
+    assert.equal(windows.publicText, renderPublicList(base.registry))
+    // Normalizing EOL must not bless altered generated definitions.
+    fs.appendFileSync(path.join(dir,'p1/core/src/error_codes.rs'),'// drift\r\n')
+    assert.notEqual(loadInputs(dir).rustCodesText,renderRustCodes(base.registry))
+  } finally { fs.rmSync(dir,{recursive:true,force:true}) }
 })

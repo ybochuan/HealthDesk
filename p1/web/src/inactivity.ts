@@ -9,3 +9,9 @@ export function elapsedSince(previous:ActivityTime,current:ActivityTime){
 }
 
 export const idleExpired=(previous:ActivityTime,current:ActivityTime)=>elapsedSince(previous,current)>=IDLE_MS
+
+// UI visibility/focus is an extra filter, not a substitute for the native idle deadline.
+export const activityEvents=['pointerdown','keydown','wheel'] as const
+export function canRenewFromInput(event:{type:string,isTrusted:boolean,repeat?:boolean},visible:boolean,focused:boolean){
+ return visible&&focused&&event.isTrusted&&event.repeat!==true&&activityEvents.some(type=>type===event.type)
+}

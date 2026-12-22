@@ -30,7 +30,8 @@ export const CODE_END = '<!-- error-codes:codes:end -->'
 export const LEGACY_START = '<!-- error-codes:legacy:start -->'
 export const LEGACY_END = '<!-- error-codes:legacy:end -->'
 
-const readText = (rel, root = REPO_ROOT) => fs.readFileSync(path.join(root, rel), 'utf8')
+// Windows checkout may use CRLF; generated content remains exact modulo EOL.
+const readText = (rel, root = REPO_ROOT) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
 
 export function loadInputs(root = REPO_ROOT) {
   const registry = JSON.parse(readText(REGISTRY_PATH, root))
@@ -38,7 +39,7 @@ export function loadInputs(root = REPO_ROOT) {
   const messagesText = readText(MESSAGES_PATH, root)
   const readMaybe = (rel) => {
     const p = path.join(root, rel)
-    return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null
+    return fs.existsSync(p) ? readText(rel, root) : null
   }
   const catalogText = readMaybe(CATALOG_PATH)
   const rustCodesText = readMaybe(RUST_CODES_PATH)

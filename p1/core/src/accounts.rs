@@ -102,13 +102,27 @@ pub struct Family {
     backups: Vec<String>,
     legacy: Catalog,
 }
+/// Captured by native code for a single member operation; never IPC input.
+pub struct MemberAuthority {
+    account:String,actor:String,member:String,epoch:u32,token:String,guard:OperationGuard,
+}
+impl MemberAuthority {
+    pub fn check(&self)->Result<()> {self.guard.check()}
+}
 struct SignedIn {
+    lease:SessionLease,
+    generation:u64,
     identity: Identity,
     db: Connection,
     vault: Vault,
     menu: Option<String>,
     last: Instant,
     member: Option<ActiveMember>,
+}
+impl SignedIn {
+    fn account_guard(&self)->OperationGuard {
+        self.lease.guard(self.vault.barrier.clone(),self.generation,self.last+IDLE_LIMIT)
+    }
 }
 struct ActiveMember {
     id: String,
@@ -140,6 +154,7 @@ struct LockedAccount {
     member: ActiveMember,
 }
 pub struct Accounts {
+    idle_notice: bool,
     legacy: Vault,
     signed: Option<SignedIn>,
     locked: Option<LockedAccount>,
@@ -156,6 +171,7 @@ fn create_member(
     origin: &str,
     principal: &str,
     source: Option<&Connection>,
+    gate: impl Fn()->Result<()>,
 ) -> Result<String> {
     let member = id()?;
     let key = format!("{}{}", id()?, id()?);
@@ -181,23 +197,33 @@ fn create_member(
         params![member,name,name.to_lowercase(),role,label,label.to_lowercase(),key,origin],
     ).storage()?;
     audit(&tx,"member.created",principal,Some(&member),Some(1))?;
+    gate()?;
     tx.commit().storage()?;
     stage.registered();
+    // A committed member must not be erased on revocation; staging recovery
+    // can complete its publication. Do not deliver its identity to a stale caller.
+    gate()?;
     #[cfg(test)]
     if source.is_some() { crate::tests::interrupt_copy("registered"); }
     stage.finish(&path)?;
+    gate()?;
     Ok(member)
 }
 impl Accounts {
     pub fn new(root: PathBuf) -> Result<Self> {
+        Self::new_with_barrier(root,AccessBarrier::new())
+    }
+    pub fn new_with_barrier(root:PathBuf,barrier:AccessBarrier) -> Result<Self> {
         fs::create_dir_all(root.join("accounts")).storage()?;
         Ok(Self {
-            legacy: Vault::new(root)?,
+            idle_notice:false,
+            legacy: Vault::with_barrier(root,barrier)?,
             signed: None,
             locked: None,
         })
     }
     pub fn logout(&mut self) {
+        self.idle_notice=false;
         self.signed = None;
         self.locked = None;
     }
@@ -216,12 +242,13 @@ impl Accounts {
         self.locked.is_some()
     }
     pub fn resume_locked(&mut self, pass: &str) -> Result<Session> {
+        let generation=self.legacy.barrier.generation();
         let locked = self.locked.as_ref().ok_or(ec::SESSION_LOCKED)?;
         let db = encrypted_db(&locked.root.join("account.db"), pass, false, false)
             .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
         let info = identity(&db,&locked.username.to_lowercase())?;
         if info.account_id!=locked.account_id { return Err(ec::SESSION_LOCKED); }
-        let vault=Vault::new(locked.root.clone())?;
+        let vault=Vault::with_barrier(locked.root.clone(),self.legacy.barrier.clone())?;
         let (metadata,key,epoch)=active_member(&db,&locked.member.id)?;
         if epoch!=locked.member.epoch { return Err(ec::SESSION_LOCKED); }
         let mut vault=vault;
@@ -229,48 +256,102 @@ impl Accounts {
         data.member=Some(metadata);
         // Only now transfer the existing lease. Wrong credentials/failed opens
         // leave the locked state and its original OS lock intact.
+        if self.legacy.barrier.generation()!=generation {return Err(ec::SESSION_LOCKED);}
+        let last=vault.checked(&data.token)?.last;
         let member=self.locked.take().ok_or(ec::SESSION_LOCKED)?.member;
+        self.idle_notice=false;
         self.signed=Some(SignedIn{
-            identity:info,db,vault,menu:None,last:Instant::now(),
+            identity:info,lease:live_session(),generation,db,vault,menu:None,last,
             member:Some(member),
         });
         Ok(data)
     }
-    fn signed(&mut self) -> Result<&mut SignedIn> {
-        if self
-            .signed
-            .as_ref()
-            .is_some_and(|s| s.last.elapsed() > Duration::from_secs(900))
-        {
-            self.lock_current()
+    /// A menu times out to sign-in. Either clock (or an OS invalidation) locks
+    /// an open member, dropping both connections and all permits together.
+    fn expire_now(&mut self)->bool {
+        let now=Instant::now();
+        let expire=self.signed.as_ref().is_some_and(|s| {
+            now.saturating_duration_since(s.last)>=IDLE_LIMIT
+            || s.generation!=s.vault.barrier.generation()
+            || (s.member.is_some() && s.vault.invalid_at(now))
+        });
+        if expire { self.lock_current(); }
+        else if let Some(opened)=self.signed.as_mut().and_then(|s| s.vault.active.as_mut()) {
+            // The watchdog cleans private keys/tickets even while otherwise idle.
+            opened.prune_private();
         }
+        expire
+    }
+    pub fn expire_if_idle(&mut self)->bool {
+        // Whichever path first locked the archive, notify the shell exactly once.
+        let now=self.expire_now();
+        std::mem::take(&mut self.idle_notice) || now
+    }
+    fn signed(&mut self) -> Result<&mut SignedIn> {
+        if self.expire_now(){self.idle_notice=true;}
         self.signed.as_mut().ok_or(ec::SESSION_LOCKED)
     }
     pub fn current(&mut self) -> Result<&mut Vault> {
-        Ok(&mut self.signed()?.vault)
+        let s=self.signed()?;
+        // All guarded work from the account uses the earliest of the two idle
+        // deadlines; a stale (or independent test) clock can only shorten it.
+        if let Some(active)=&mut s.vault.active {active.last=active.last.min(s.last);}
+        Ok(&mut s.vault)
+    }
+    pub fn validate_member(&mut self,token:&str)->Result<()> {
+        let s=self.signed()?;
+        let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        let active=s.vault.checked(token)?;
+        if m.id!=active.profile {return Err(ec::SESSION_LOCKED);}
+        Ok(())
+    }
+    pub fn capture_member(&mut self,token:&str)->Result<MemberAuthority>{
+        self.validate_member(token)?;
+        let guard=self.current()?.operation_guard(token)?;
+        let s=self.signed()?;
+        let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        Ok(MemberAuthority{account:s.identity.account_id.clone(),actor:s.identity.owner_principal_id.clone(),
+            member:m.id.clone(),epoch:m.epoch,token:token.to_owned(),guard})
+    }
+    pub fn revalidate_member(&mut self,authority:&MemberAuthority)->Result<()> {
+        // Check the current native account first so an elapsed deadline also locks it.
+        self.validate_member(&authority.token)?;
+        authority.check()?;
+        let s=self.signed()?;
+        let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        if authority.account!=s.identity.account_id || authority.actor!=s.identity.owner_principal_id
+            || authority.member!=m.id || authority.epoch!=m.epoch {return Err(ec::SESSION_LOCKED);}
+        Ok(())
     }
     fn menu(&mut self, token: &str) -> Result<&mut SignedIn> {
         let s = self.signed()?;
         if s.menu.as_deref() != Some(token) {
             return Err(ec::SESSION_LOCKED);
         }
-        s.last = Instant::now();
         Ok(s)
     }
     pub fn touch(&mut self, token: &str) -> Result<()> {
         let s = self.signed()?;
-        if s.menu.as_deref() != Some(token) {
-            s.vault.touch(token)?
+        if s.menu.as_deref()==Some(token) {
+            s.last=Instant::now();
+        } else {
+            let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+            let active=s.vault.checked(token)?;
+            if active.profile!=m.id {return Err(ec::SESSION_LOCKED);}
+            let now=Instant::now();
+            active.last=now;
+            s.last=now;
         }
-        s.last = Instant::now();
         Ok(())
     }
     pub fn folder(&mut self, token: &str) -> Result<PathBuf> {
-        self.touch(token)?;
-        Ok(self.current()?.backups())
+        let s=self.signed()?;
+        if s.menu.as_deref()!=Some(token) {s.vault.validate_session(token)?;}
+        Ok(s.vault.backups())
     }
     pub fn authenticate(&mut self, username: &str, pass: &str, register: bool) -> Result<Family> {
         self.logout();
+        let generation=self.legacy.barrier.generation();
         let name = username.trim().to_lowercase();
         if !valid_name(&name) {
             return Err(ec::MEMBER_NAME_INVALID);
@@ -296,10 +377,12 @@ impl Accounts {
                 let db = encrypted_db(&stage.join("account.db"), pass, true, false)?;
                 db.execute_batch(ACCOUNT_SCHEMA).storage()?;
                 let principal = id()?;
-                let member = create_member(&db,&vault,username.trim(),"selfRole","","registration",&principal,None)?;
+                let check=|| if self.legacy.barrier.generation()==generation {Ok(())} else {Err(ec::SESSION_LOCKED)};
+                let member = create_member(&db,&vault,username.trim(),"selfRole","","registration",&principal,None,check)?;
                 db.execute("INSERT INTO account_meta(singleton,account_id,owner_principal_id,login_name,login_canonical,self_member_id) VALUES(1,?,?,?,?,?)",
                     params![id()?,principal,username.trim(),name,member]).storage()?;
                 drop(db);
+                check()?;
                 fs::rename(&stage, &root).storage()?;
                 Ok(())
             })();
@@ -314,9 +397,12 @@ impl Accounts {
                 .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
         let info=identity(&db,&name)?;
         audit(&db,if register {"register"} else {"login"},&info.owner_principal_id,None,None)?;
-        let vault = Vault::new(root)?;
+        let vault = Vault::with_barrier(root,self.legacy.barrier.clone())?;
+        if self.legacy.barrier.generation()!=generation {return Err(ec::SESSION_LOCKED);}
         self.signed = Some(SignedIn {
             identity: info,
+            lease:live_session(),
+            generation,
             db,
             vault,
             menu: None,
@@ -332,6 +418,7 @@ impl Accounts {
         if let Ok(writer) = staging::Writer::acquire(&s.vault) {
             writer.recover(&s.vault, Some(&s.db))?;
         }
+        let gate=s.account_guard();
         let token = id()?;
         let mut q =
             s.db.prepare("SELECT id,display_name,relationship_code,label,creation_origin,state,revision FROM members ORDER BY rowid")
@@ -344,6 +431,7 @@ impl Accounts {
         let catalog = s.vault.catalog()?;
         members.retain(|member| catalog.profiles.contains(&member.id));
         let backups = catalog.backups;
+        gate.check()?;
         s.menu = Some(token.clone());
         Ok(Family {
             token,
@@ -361,6 +449,7 @@ impl Accounts {
     }
     pub fn enter(&mut self, token: &str, member: &str) -> Result<Session> {
         let s = self.menu(token)?;
+        let gate=s.account_guard();
         // Validate membership before creating any on-disk lease for this ID.
         let active:bool=s.db.query_row("SELECT EXISTS(SELECT 1 FROM members WHERE id=? AND state='active')",
             [member],|r|r.get(0)).storage()?;
@@ -369,16 +458,17 @@ impl Accounts {
         let (metadata,key,epoch)=active_member(&s.db,member)?;
         let mut data=s.vault.unlock(Some(member.into()),&key)?;
         data.member=Some(metadata);
+        if let Err(e)=gate.check(){s.vault.lock();return Err(e);}
+        s.last=s.vault.checked(&data.token)?.last;
         s.menu=None;
         s.member=Some(ActiveMember{id:member.into(),epoch,_lease:lease});
         Ok(data)
     }
     pub fn leave(&mut self, token: &str) -> Result<Family> {
         let s = self.signed()?;
-        s.vault.touch(token)?;
+        s.vault.validate_session(token)?;
         s.vault.lock();
         s.member = None;
-        s.last = Instant::now();
         self.family()
     }
     pub fn add_member(
@@ -404,7 +494,8 @@ impl Accounts {
         };
         let src=original.map(|p|open(&p,pass,false,true)).transpose()?;
         let s=self.menu(token)?;
-        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref())?;
+        let guard=s.account_guard();
+        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref(),||guard.check())?;
         self.family()
     }
     pub fn edit_member(&mut self,token:&str,member:&str,expected_revision:u32,name:&str,role:&str,label:&str) -> Result<Family> {
@@ -413,6 +504,7 @@ impl Accounts {
         names(name,label)?;
         let is_self=member==s.identity.self_member_id;
         if (is_self && role!="selfRole") || (!is_self && !relation(role)) { return Err(ec::MEMBER_ROLE_INVALID); }
+        let guard=s.account_guard();
         let tx=immediate(&s.db)?;
         let (_,state)=member_revision(&tx,member,expected_revision)?;
         if state!="active" {return Err(ec::RECORD_STATE_CONFLICT);}
@@ -422,12 +514,15 @@ impl Accounts {
         tx.execute("UPDATE members SET display_name=?,name_key=?,relationship_code=?,label=?,label_key=?,revision=? WHERE id=?",
                   params![name,name.to_lowercase(),role,label,label.to_lowercase(),next,member]).storage()?;
         audit(&tx,"member.edited",&s.identity.owner_principal_id,Some(member),Some(next))?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         self.family()
     }
     pub fn change_member_state(&mut self,token:&str,member:&str,expected_revision:u32,archived:bool) -> Result<Family> {
         let s=self.menu(token)?;
         if member==s.identity.self_member_id {return Err(ec::RECORD_STATE_CONFLICT);}
+        let guard=s.account_guard();
         let tx=immediate(&s.db)?;
         let (key,state)=member_revision(&tx,member,expected_revision)?;
         let target=if archived{"archived"}else{"active"};
@@ -441,7 +536,9 @@ impl Accounts {
         tx.execute("UPDATE members SET state=?,revision=?,access_epoch=access_epoch+1 WHERE id=?",
                    params![target,next,member]).storage()?;
         audit(&tx,if archived{"member.archived"}else{"member.restored"},&s.identity.owner_principal_id,Some(member),Some(next))?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         self.family()
     }
 }
@@ -494,3 +591,7 @@ mod tests {
         result
     }
 }
+
+#[cfg(test)]
+#[path="account_lifecycle_tests.rs"]
+mod lifecycle_tests;

@@ -139,7 +139,7 @@ impl Drop for Stage<'_> {
 
 // Same-volume publication, without the replace-existing flag.
 #[cfg(windows)]
-fn publish(path: &Path, dest: &Path) -> Result<()> {
+pub(super) fn publish(path: &Path, dest: &Path) -> Result<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_WRITE_THROUGH};
     let wide = |p: &Path| {
@@ -162,7 +162,7 @@ fn publish(path: &Path, dest: &Path) -> Result<()> {
     Ok(())
 }
 #[cfg(not(windows))]
-fn publish(path: &Path, dest: &Path) -> Result<()> {
+pub(super) fn publish(path: &Path, dest: &Path) -> Result<()> {
     fs::hard_link(path, dest).map_err(|e| {
         if e.kind() == std::io::ErrorKind::AlreadyExists {
             ec::FILE_ALREADY_EXISTS

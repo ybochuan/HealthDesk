@@ -9,7 +9,7 @@ import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
 import {sessionMember} from './family-members'
 import type {Member,Session} from './model'
-const props=defineProps<{alerting?:boolean,memberId:string}>()
+const props=defineProps<{alerting?:boolean,memberId:string,readGeneration:()=>number}>()
 const emit=defineEmits<{'medical-reference':[event:MouseEvent],unlocked:[session:Session,member:Member],exit:[]}>()
 const {t,locale}=useI18n()
 const busy=ref(false),invalidContext=ref(false),error=ref(''),password=ref(''),passwordField=ref<HTMLElement|null>(null)
@@ -21,28 +21,30 @@ onBeforeUnmount(()=>{alive=false;password.value='';window.removeEventListener('h
 async function resume(){
  if(busy.value||invalidContext.value||!password.value)return
  busy.value=true;error.value=''
+ const stamp=props.readGeneration(),current=()=>alive&&props.readGeneration()===stamp
  const pass=password.value;password.value=''
  try{
   const expected=props.memberId
   const session=await invoke<Session>('resume_locked',{pass})
-  if(!alive||props.memberId!==expected)return
+  if(!current()||props.memberId!==expected)return
   const member=sessionMember(session,expected)
   if(!member){
    invalidContext.value=true
    await invoke('logout')
-   if(alive)emit('exit')
+   if(current())emit('exit')
    return
   }
   emit('unlocked',session,member)
  }
- catch(e){if(alive)error.value=errorMessageKey(e)}
- finally{busy.value=false;if(alive)focusPassword()}
+ catch(e){if(current())error.value=errorMessageKey(e)}
+ finally{busy.value=false;if(current())focusPassword()}
 }
 async function logout(){
  if(busy.value)return
+ const stamp=props.readGeneration(),current=()=>alive&&props.readGeneration()===stamp
  busy.value=true;error.value=''
- try{await invoke('logout');if(alive)emit('exit')}
- catch(e){if(alive)error.value=errorMessageKey(e)}
+ try{await invoke('logout');if(current())emit('exit')}
+ catch(e){if(current())error.value=errorMessageKey(e)}
  finally{busy.value=false}
 }
 </script>
