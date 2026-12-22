@@ -511,6 +511,26 @@ async fn oral_lots(state: State<'_>, token: String) -> healthdesk::CommandResult
     }).await
 }
 #[tauri::command]
+async fn meal_calendar(state: State<'_>, token: String) -> healthdesk::CommandResult<Vec<healthdesk::MealDay>> {
+    guarded_async("meal_calendar", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let rows = accounts.current()?.meal_calendar(&token)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(rows)
+    }).await
+}
+#[tauri::command]
+async fn meal_records(state: State<'_>, token: String, change: Option<healthdesk::MealChange>) -> healthdesk::CommandResult<healthdesk::MealBook> {
+    guarded_async("meal_records", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let book = accounts.current()?.meal_records(&token, change)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(book)
+    }).await
+}
+#[tauri::command]
 async fn oral_calendar(state: State<'_>, token: String) -> healthdesk::CommandResult<Vec<healthdesk::OralDay>> {
     guarded_async("oral_calendar", async move {
         let mut accounts = vault(&state)?;
@@ -1069,6 +1089,8 @@ fn main() {
             save_episode,
             save_encounter,
             oral_lots,
+            meal_calendar,
+            meal_records,
             oral_calendar,
             oral_records,
             lifestyle,

@@ -40,6 +40,8 @@ pub use shared_cabinet::{SharedCabinetBook, SharedCabinetChange, SharedCabinetSe
 mod member_records;
 mod lifestyle;
 mod oral;
+mod meals;
+pub use meals::{MealBook, MealChange, MealDay};
 pub use oral::{OralBook, OralChange, OralDay};
 pub use lifestyle::{LifeBook, LifeChange};
 pub use member_records::{Collection, RecordChange, RecordBook};

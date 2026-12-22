@@ -1,4 +1,4 @@
-//! Member-owned cycle, lifestyle and oral records. Household stock is an independent account domain.
+//! Member-owned cycle, lifestyle, oral and meal records. Household stock is an independent account domain.
 use super::*;
 use crate::error_codes::{INPUT_INVALID as INVALID, RECORD_STATE_CONFLICT as CONFLICT};
 use sha2::{Digest, Sha256};
@@ -158,12 +158,22 @@ pub(super) fn insert_life(db:&Connection,event:&lifestyle::LifeEvent)->Result<()
         params![event.life.operation,serde_json::to_string(event).storage()?]).storage()?;
     Ok(())
 }
-pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook,oral::Ledger)> {
+// Each payload has its own required field and rejects unknown fields.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredRecord {
+    Cycle(Event),
+    Lifestyle(lifestyle::LifeEvent),
+    Oral(oral::OralEvent),
+    Meal(meals::Event),
+}
+pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook,oral::Ledger,MealBook)> {
+    let mut meals=MealBook::default();
     let mut oral=oral::Ledger::default();
     let mut life=LifeBook::default();
     let mut book=RecordBook::default();
     let version:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
-    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life,oral));}
+    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life,oral,meals));}
     if let Some(out)=dest {ensure(out)?;}
     let mut seen=HashSet::new();
     let mut hash=Sha256::new();
@@ -173,27 +183,34 @@ pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(Reco
         let raw:String=row.get(1).storage()?;
         let operation:String=row.get(0).storage()?;
         if !seen.insert(operation.clone()) || row.get::<_,Option<Vec<u8>>>(2).storage()?.is_some() {return Err(INVALID);}
-        let Ok(event)=serde_json::from_str::<Event>(&raw) else {
-            let Ok(entry)=serde_json::from_str::<lifestyle::LifeEvent>(&raw) else {
-                let event:oral::OralEvent=serde_json::from_str(&raw).map_err(|_|INVALID)?;
+        match serde_json::from_str::<StoredRecord>(&raw).map_err(|_|INVALID)? {
+            StoredRecord::Cycle(event) => {
+                if operation!=event.edit.operation || event.digest.is_some() {return Err(INVALID);}
+                hash.update(serde_json::to_vec(&event).storage()?);
+                book.push(event.clone())?;
+                if let Some(out)=dest {insert(out,&event)?;}
+            }
+            StoredRecord::Lifestyle(entry) => {
+                if operation!=entry.life.operation {return Err(INVALID);}
+                hash.update(serde_json::to_vec(&entry).storage()?);
+                life.push(entry.clone(),None)?;
+                if let Some(out)=dest {insert_life(out,&entry)?;}
+            }
+            StoredRecord::Oral(event) => {
                 if operation!=event.oral.operation {return Err(INVALID);}
                 hash.update(serde_json::to_vec(&event).storage()?);
                 oral.push(event.clone(),None)?;
                 if let Some(out)=dest {oral::insert(out,&event)?;}
-                continue;
-            };
-            if operation!=entry.life.operation {return Err(INVALID);}
-            hash.update(serde_json::to_vec(&entry).storage()?);
-            life.push(entry.clone(),None)?;
-            if let Some(out)=dest {insert_life(out,&entry)?;}
-            continue;
-        };
-        if operation!=event.edit.operation || event.digest.is_some() {return Err(INVALID);}
-        hash.update(serde_json::to_vec(&event).storage()?);
-        book.push(event.clone())?;
-        if let Some(out)=dest {insert(out,&event)?;}
+            }
+            StoredRecord::Meal(event) => {
+                if operation!=event.food.operation {return Err(INVALID);}
+                hash.update(serde_json::to_vec(&event).storage()?);
+                meals.push(event.clone(),None)?;
+                if let Some(out)=dest {meals::insert(out,&event)?;}
+            }
+        }
     }
-    Ok((book,hash.finalize().into(),life,oral))
+    Ok((book,hash.finalize().into(),life,oral,meals))
 }
 pub(crate) fn copy(db:&Connection,dest:Option<&Connection>)->Result<[u8;32]> {
     Ok(read_ledger(db,dest)?.1)

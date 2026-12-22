@@ -3,7 +3,7 @@ import {memberDisplayName} from './family-members'
 import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.ts'
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import NotificationCenter from './NotificationCenter.vue'
-import {Smartphone,FileDown,BookOpen,Search,Bell,Package,Smile,Droplets,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
+import {Smartphone,FileDown,BookOpen,Search,Bell,Package,Utensils,Smile,Droplets,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import type {ReferenceReading} from './medical-reference-view'
 import {pending,type LabPoint,type LabRow,type Report} from './reports'
@@ -204,7 +204,7 @@ const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<b
 const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
 const navQuery=ref('')
 const navMatch=(key:string)=>fold.value||t(key).toLowerCase().includes(navQuery.value.trim().toLowerCase())
-const navPages=['overview','history','externalHistory','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','lifestyle','oralHealth','activity','visit']
+const navPages=['overview','history','externalHistory','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','lifestyle','oralHealth','meals','activity','visit']
 const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch)&&!(props.r3Candidate&&navMatch('r3Inbox')))
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
@@ -251,6 +251,16 @@ import {medications,medBacklinks,type MedLink} from './medication'
 const R3MemberInbox=defineAsyncComponent(()=>import('./R3MemberInbox.vue'))
 const MemberExternalHistory=defineAsyncComponent(()=>import('./MemberExternalHistory.vue'))
 const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
+const MealPage=defineAsyncComponent(()=>import('./MealPage.vue'))
+function openMealLink(key:string){
+ const [kind,id]=key.split(':')
+ if(kind==='oral')go('oralHealth',{id,index:0})
+ if(kind==='dose')openCabinetDose(id)
+ if(kind==='symptom'){
+  const parent=cases(episodes.value).find(c=>!c.voided&&c.points.some(p=>p.id===id&&!p.voided))
+  if(parent)openEpisode(parent.id,id)
+ }
+}
 const OralPage=defineAsyncComponent(()=>import('./OralPage.vue'))
 const oralPage=ref<InstanceType<typeof OralPage>>()
 const LifePage=defineAsyncComponent(()=>import('./LifePage.vue'))
@@ -398,7 +408,7 @@ const labRestore=ref<{id:string,index:number}>()
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
-type Page='overview'|'history'|'externalHistory'|'r3Inbox'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'|'lifestyle'|'oralHealth'
+type Page='overview'|'history'|'externalHistory'|'r3Inbox'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'|'lifestyle'|'oralHealth'|'meals'
 const page=ref<Page>('overview')
 watch(page,p=>{if(p!=='routine')routineTarget.value=undefined})
 const follows=ref(props.session.follows)
@@ -769,6 +779,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-show="navMatch('womenHealth')" data-test="womenHealth" :class="{active:page==='womenHealth'}" :title="t('womenHealth')" :aria-label="t('womenHealth')" :aria-current="page==='womenHealth'?'page':undefined" @click="go('womenHealth')"><CalendarRange/><span class="wide">{{t('womenHealth')}}</span></button>
  <button v-show="navMatch('lifestyle')" data-test="lifestyle" :class="{active:page==='lifestyle'}" :title="t('lifestyle')" :aria-label="t('lifestyle')" :aria-current="page==='lifestyle'?'page':undefined" @click="go('lifestyle')"><Droplets/><span class="wide">{{t('lifestyle')}}</span></button>
  <button v-show="navMatch('oralHealth')" data-test="oralHealth" :class="{active:page==='oralHealth'}" :title="t('oralHealth')" :aria-label="t('oralHealth')" :aria-current="page==='oralHealth'?'page':undefined" @click="go('oralHealth')"><Smile/><span class="wide">{{t('oralHealth')}}</span></button>
+ <button v-show="navMatch('meals')" data-test="meals" :class="{active:page==='meals'}" :title="t('meals')" :aria-label="t('meals')" :aria-current="page==='meals'?'page':undefined" @click="go('meals')"><Utensils/><span class="wide">{{t('meals')}}</span></button>
  <button v-show="navMatch('activity')" data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
  <button v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
  <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button type="button" class="link" @click="navQuery=''">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
@@ -790,7 +801,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
  <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
- <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
+ <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
  <FollowUps ref="sourcePlan" @created="oralPage?.attachPlan($event)" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
@@ -841,12 +852,13 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </template>
  <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="memberDisplayName(member)" :refresh="refreshSession" @update="updateReport" @reference="compareLab" @lock="emit('lock')"/>
  <template v-if="page==='calendar'">
- <HealthCalendar @oral="go('oralHealth',{id:$event,index:0})" :token="session.token" @life="go('lifestyle',{id:$event,index:0})" @lock="emit('lock')" :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
+ <HealthCalendar @meal="go('meals',{id:$event,index:0})" @oral="go('oralHealth',{id:$event,index:0})" :token="session.token" @life="go('lifestyle',{id:$event,index:0})" @lock="emit('lock')" :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
  <MemberExternalHistory v-else-if="page==='externalHistory'" :key="session.token" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <R3MemberInbox v-else-if="page==='r3Inbox'&&r3Candidate" :key="session.token" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <HouseholdCabinet v-else-if="page==='familyCabinet'" :member-scope="true" :target-lot="cabinetTarget" @open-dose="openCabinetDose" :key="session.token" :token="session.token" :read-generation="props.readGeneration" @lock="emit('lock')"/>
+ <MealPage v-else-if="page==='meals'" :key="session.token" :member="memberDisplayName(member)" :token="session.token" :target="target?.id" @lock="emit('lock')" @inspect="openMealLink"/>
  <OralPage v-else-if="page==='oralHealth'" ref="oralPage" :key="session.token" :member="memberDisplayName(member)" :token="session.token" :target="target?.id" :follows="follows" @lock="emit('lock')" @visit="openEncounter" @plan="id=>sourcePlan?.show(id,id?'':'create')"/>
  <LifePage v-else-if="page==='lifestyle'" :key="session.token" :member="memberDisplayName(member)" :token="session.token" :target="target?.id" @lock="emit('lock')"/>
  <MemberRecordsPage v-else-if="page==='womenHealth'" :key="session.token" :member="memberDisplayName(member)" :token="session.token" @lock="emit('lock')"/>
@@ -930,6 +942,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button data-test="womenHealth-menu" :class="{active:page==='womenHealth'}" :title="t('womenHealth')" :aria-label="t('womenHealth')" :aria-current="page==='womenHealth'?'page':undefined" @click="navigateFromMenu(()=>go('womenHealth'))"><CalendarRange/><span class="compact-label">{{t('womenHealth')}}</span></button>
  <button data-test="lifestyle-menu" :class="{active:page==='lifestyle'}" :title="t('lifestyle')" :aria-label="t('lifestyle')" :aria-current="page==='lifestyle'?'page':undefined" @click="navigateFromMenu(()=>go('lifestyle'))"><Droplets/><span class="compact-label">{{t('lifestyle')}}</span></button>
  <button data-test="oralHealth-menu" :class="{active:page==='oralHealth'}" :title="t('oralHealth')" :aria-label="t('oralHealth')" :aria-current="page==='oralHealth'?'page':undefined" @click="navigateFromMenu(()=>go('oralHealth'))"><Smile/><span class="compact-label">{{t('oralHealth')}}</span></button>
+ <button data-test="meals-menu" :class="{active:page==='meals'}" :title="t('meals')" :aria-label="t('meals')" :aria-current="page==='meals'?'page':undefined" @click="navigateFromMenu(()=>go('meals'))"><Utensils/><span class="compact-label">{{t('meals')}}</span></button>
  <button data-test="activity-menu" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="navigateFromMenu(()=>openActivity())"><Dumbbell/><span class="compact-label">{{t('activity')}}</span></button>
  <button data-test="visit-menu" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="navigateFromMenu(()=>go('visit'))"><ClipboardList/><span class="compact-label">{{t('visit')}}</span></button>
  </nav>

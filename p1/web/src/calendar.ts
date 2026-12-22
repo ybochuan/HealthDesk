@@ -1,3 +1,4 @@
+import type {MealDay} from './meals.ts'
 import type {OralDay} from './oral.ts'
 import type {LifeDay} from './lifestyle.ts'
 import {medications,type MedicationRecord,type MedicationEvent} from './medication.ts'
@@ -12,9 +13,9 @@ import {plans,type Plan,type FollowEvent} from './follow.ts'
 import {deadline,type AgendaRow} from './agenda.ts'
 
 export type Mode='month'|'week'|'day'
-export type Category='oralHealth'|'lifestyle'|'all'|Kind|'labs'|'plans'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medication'|'reaction'
+export type Category='meals'|'oralHealth'|'lifestyle'|'all'|Kind|'labs'|'plans'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medication'|'reaction'
 export type Source='all'|'manual'|'CSV'|'XLSX'|'TCX'|'PDF'|'plan'|'reminder'
-export type CalendarData={oral?:OralDay[],life?:LifeDay[],scheduled?:AgendaRow[],entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
+export type CalendarData={meals?:MealDay[],oral?:OralDay[],life?:LifeDay[],scheduled?:AgendaRow[],entries:Entry[],changes:DailyChange[],reports:Report[],events:FollowEvent[],medications?:MedicationEvent[],encounters?:EncounterEvent[],episodes?:EpisodeEvent[],routines?:RoutineEvent[],activities?:ActivityEvent[],sleeps?:SleepEvent[]}
 export type Item={key:string,source:Source,date:string}&(
  {type:'daily',entry:Entry}|
  {type:'lab',row:LabRow,id:string,index:number,name:string}|
@@ -24,6 +25,7 @@ export type Item={key:string,source:Source,date:string}&(
  {type:'medication'|'reaction',record:MedicationRecord}|
  {type:'encounter',record:EncounterRecord}|
  {type:'episode',course:Case}|
+ {type:'meals',meal:MealDay}|
  {type:'oralHealth',oral:OralDay}|
  {type:'lifestyle',life:LifeDay}|
  {type:'routine',day:RoutineDay}|
@@ -62,6 +64,7 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
   if(!index.has(item.date))index.set(item.date,[])
   index.get(item.date)!.push(item)
  }
+ for(const meal of data.meals??[])add({type:'meals',meal,key:'meal-'+meal.id,date:meal.date,source:'manual'},'meals')
  for(const oral of data.oral??[])add({type:'oralHealth',oral,key:'oral-'+oral.id,date:oral.date,source:'manual'},'oralHealth')
  for(const life of data.life??[])add({type:'lifestyle',life,key:'life-'+life.id+'-'+life.date,date:life.date,source:life.source},'lifestyle')
  const versions=new Map(data.changes.map(({edit})=>[edit.row.id,edit.expected+1]))

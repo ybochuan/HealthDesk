@@ -341,3 +341,66 @@ fn oral_member_scope_and_restored_lot_isolation()->Result<()>{
     assert!(!view.to_string().contains(&lot));
     Ok(())
 }
+
+#[test]
+fn meal_snapshot_midnight_scope_and_restore()->Result<()>{
+    use serde_json::json;
+    let (_temp,mut a,m)=setup()?;
+    let m=a.add_member(&m.token,"Other","child","","")?;
+    let active=a.enter(&m.token,&m.self_member_id)?;
+    let t=&active.token;
+    let template=id()?;
+    let meal=id()?;
+    let oral=id()?;
+    a.oral_records(t,Some(serde_json::from_value(json!({
+        "id":oral,"operation":id()?,"expected":0,"action":"create","reason":"",
+        "row":{"kind":"brush","teeth":[],"date":"2025-01-01","time":"10:00","seconds":90,
+        "product":"Brush","detail":"","note":""}
+    })).storage()?))?;
+    let save=|a:&mut Accounts,payload:&serde_json::Value|->Result<serde_json::Value>{
+        let c=serde_json::from_value(payload.clone()).storage()?;
+        serde_json::to_value(a.current()?.meal_records(t,Some(c))?).storage()
+    };
+    let mut draft=json!({"id":template,"operation":id()?,"expected":0,"action":"create","reason":"",
+        "row":{"kind":"dinner","name":"Synthetic dinner","meal":null,"tags":["home"],"source":"Synthetic source","note":"Synthetic note",
+        "foods":[{"name":"Soup","drink":false,"amount":null,"unit":""},{"name":"Water","drink":true,"amount":"100.00","unit":"mL"}]}});
+    save(&mut a,&draft)?;
+    let mut entry=draft.clone();
+    entry["id"]=json!(meal);entry["operation"]=json!(id()?);
+    entry["row"]["name"]=json!(null);
+    entry["row"]["meal"]=json!({"origin":{"id":template,"revision":1},"start":"2025-12-31T23:50","end":"2026-01-01T00:15","day":"2026-01-01","links":[format!("oral:{oral}")]});
+    for (key,bad) in [("end",json!("2025-12-31T22:00")),("day",json!("2026-02-29")),("links",json!([format!("dose:{}",id()?)])),("links",json!([format!("symptom:{}",id()?)]))]{
+        let mut invalid=entry.clone();invalid["row"]["meal"][key]=bad;
+        assert!(save(&mut a,&invalid).is_err());
+    }
+    for amount in [json!("1e3"),json!("-1"),json!("0.1234567"),json!(null)]{
+        let mut invalid=entry.clone();invalid["row"]["foods"][1]["amount"]=amount;
+        assert!(save(&mut a,&invalid).is_err());
+    }
+    let first=save(&mut a,&entry)?;
+    assert_eq!(first,save(&mut a,&entry)?);
+    let day=serde_json::to_value(a.current()?.meal_calendar(t)?).storage()?;
+    assert_eq!(day,json!([{"date":"2026-01-01","time":"23:50","kind":"dinner","id":meal}]));
+    draft["operation"]=json!(id()?);draft["action"]=json!("edit");draft["reason"]=json!("Correction");
+    draft["row"]["foods"][0]["name"]=json!("Revised soup");
+    assert!(save(&mut a,&draft).is_err());
+    draft["expected"]=json!(1);
+    let edited=save(&mut a,&draft)?;
+    entry["id"]=json!(id()?);entry["operation"]=json!(id()?);
+    assert!(save(&mut a,&entry).is_err());
+    let m=a.leave(t)?;
+    let other=a.enter(&m.token,&m.members[1].id)?;
+    assert!(a.current()?.meal_calendar(&other.token)?.is_empty());
+    assert!(a.current()?.meal_records(t,None).is_err());
+    let m=a.leave(&other.token)?;
+    let pack=a.backup_family(&m.token,vec![m.self_member_id.clone()],BK)?;
+    let preview=a.preview_family_backup(&m.token,&pack,BK)?;
+    a.restore_family(&m.token,&pack,BK,"Meals restored",TARGET,&preview.digest)?;
+    let family=a.authenticate("Meals restored",TARGET,false)?;
+    let new=a.enter(&family.token,&family.self_member_id)?;
+    let view=serde_json::to_value(a.current()?.meal_records(&new.token,None)?).storage()?;
+    assert_eq!(view,edited);
+    assert_eq!(view["events"][1]["food"]["row"]["foods"][0]["name"],"Soup");
+    assert_eq!(view["events"][1]["food"]["row"]["foods"][1]["amount"],"100.00");
+    Ok(())
+}

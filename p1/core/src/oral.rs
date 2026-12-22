@@ -108,7 +108,7 @@ pub(super) struct Ledger {
 }
 #[derive(Serialize)]
 pub struct OralDay {
-    id: String,
+    pub(super) id: String,
     date: String,
     time: String,
     kind: Kind,
@@ -117,8 +117,15 @@ impl Vault {
     pub fn oral_calendar(&mut self, token: &str) -> Result<Vec<OralDay>> {
         let guard = self.operation_guard(token)?;
         let ledger = member_records::read_ledger(self.db(token)?, None)?.3;
+        let result = ledger.days()?;
+        guard.check()?;
+        Ok(result)
+    }
+}
+impl Ledger {
+    pub(super) fn days(self) -> Result<Vec<OralDay>> {
         let mut days = BTreeMap::new();
-        for event in ledger.events {
+        for event in self.events {
             let c = event.oral;
             if let Some(r) = c.row {
                 days.insert(
@@ -141,7 +148,6 @@ impl Vault {
             .into_values()
             .filter_map(|(day, voided)| (!voided).then_some(day))
             .collect();
-        guard.check()?;
         Ok(result)
     }
 }
