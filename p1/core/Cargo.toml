@@ -16,7 +16,9 @@ sha2="0.11"
 base64="0.21"
 rusqlite={version="0.37",features=["bundled-sqlcipher-vendored-openssl","serialize"]}
 chrono={version="0.4",default-features=false,features=["std","clock"]}
-serde_json="1"
+serde_json={version="1",features=["raw_value","float_roundtrip"]}
+jiff-tzdb="=1.0.0"
+tz-rs={version="=0.7.3",default-features=false,features=["alloc"]}
 tauri={version="2",features=["custom-protocol","tray-icon"]}
 serde={version="1",features=["derive"]}
 getrandom="0.3"

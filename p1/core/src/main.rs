@@ -595,6 +595,40 @@ fn open_family_backup_folder(state:State<'_>,token:String)->healthdesk::CommandR
         Ok(())
     })
 }
+// R2 file-only IPC. No URL, filesystem path, caller-provided actor or device credential.
+#[tauri::command]
+async fn ingest_package_preview(state:State<'_>,request:tauri::ipc::Request<'_>)->healthdesk::CommandResult<healthdesk::IngestPackagePreview>{
+    guarded_async("ingest_package_preview",async move{
+        let tauri::ipc::InvokeBody::Raw(bytes)=request.body() else{return Err(ec::INPUT_INVALID)};
+        if bytes.is_empty()||bytes.len()>8*1024*1024{return Err(ec::INPUT_INVALID)}
+        let token=request.headers().get("x-healthdesk-token").and_then(|v|v.to_str().ok()).ok_or(ec::SESSION_LOCKED)?;
+        vault(&state)?.ingest_package_preview(token,bytes.to_vec())
+    }).await
+}
+#[tauri::command]
+async fn ingest_group_prepare(state:State<'_>,token:String,ticket:String,group_id:String,member_id:String,expected_revision:u32)->healthdesk::CommandResult<healthdesk::IngestGroupReview>{
+    guarded_async("ingest_group_prepare",async move{vault(&state)?.ingest_group_prepare(&token,&ticket,&group_id,&member_id,expected_revision)}).await
+}
+#[tauri::command]
+async fn ingest_group_commit(state:State<'_>,token:String,ticket:String,review_ticket:String)->healthdesk::CommandResult<healthdesk::IngestGroupOutcome>{
+    guarded_async("ingest_group_commit",async move{vault(&state)?.ingest_group_commit(&token,&ticket,&review_ticket)}).await
+}
+#[tauri::command]
+fn cancel_ingest_review(state:State<'_>,token:String,ticket:String,review_ticket:String)->healthdesk::CommandResult<()>{
+    guarded("cancel_ingest_review",||vault(&state)?.cancel_ingest_review(&token,&ticket,&review_ticket))
+}
+#[tauri::command]
+fn cancel_ingest_package(state:State<'_>,token:String,ticket:String)->healthdesk::CommandResult<()>{
+    guarded("cancel_ingest_package",||vault(&state)?.cancel_ingest_package(&token,&ticket))
+}
+#[tauri::command]
+async fn ingest_history(state:State<'_>,token:String,before:Option<i64>,limit:u32)->healthdesk::CommandResult<Vec<healthdesk::IngestHistoryRow>>{
+    guarded_async("ingest_history",async move{vault(&state)?.ingest_history(&token,before,limit)}).await
+}
+#[tauri::command]
+async fn ingest_receipts(state:State<'_>,token:String,before:Option<i64>,limit:u32)->healthdesk::CommandResult<Vec<healthdesk::IngestReceiptRow>>{
+    guarded_async("ingest_receipts",async move{vault(&state)?.ingest_receipts(&token,before,limit)}).await
+}
 #[tauri::command]
 fn cabinet_links(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::CabinetLinks>{
     guarded("cabinet_links",||vault(&state)?.cabinet_links(&token))
@@ -928,6 +962,13 @@ fn main() {
             preview_family_backup,
             restore_family,
             open_family_backup_folder,
+            ingest_package_preview,
+            ingest_group_prepare,
+            ingest_group_commit,
+            cancel_ingest_review,
+            cancel_ingest_package,
+            ingest_history,
+            ingest_receipts,
             cabinet_links,
             save_cabinet_link,
             save_medication,

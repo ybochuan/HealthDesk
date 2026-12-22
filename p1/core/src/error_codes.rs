@@ -128,6 +128,10 @@ pub const ACCOUNT_SCHEMA_UNSUPPORTED: &str = "account.schemaUnsupported";
 pub const MEMBER_ALERTS_ENABLED: &str = "member.alertsEnabled";
 pub const MEMBER_IN_USE: &str = "member.inUse";
 
+// import
+pub const IMPORT_REVIEW_EXPIRED: &str = "import.reviewExpired";
+pub const IMPORT_TARGET_CONFLICT: &str = "import.targetConflict";
+
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
     SESSION_LOCKED,
@@ -201,4 +205,6 @@ pub const ALL: &[&str] = &[
     ACCOUNT_SCHEMA_UNSUPPORTED,
     MEMBER_ALERTS_ENABLED,
     MEMBER_IN_USE,
+    IMPORT_REVIEW_EXPIRED,
+    IMPORT_TARGET_CONFLICT,
 ];

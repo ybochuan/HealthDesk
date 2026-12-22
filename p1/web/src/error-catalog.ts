@@ -85,4 +85,6 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'account.schemaUnsupported': { code: 'account.schemaUnsupported', domain: 'account', ui: 'form', retryable: false, messageKey: 'errAccountSchemaUnsupported' },
   'member.alertsEnabled': { code: 'member.alertsEnabled', domain: 'member', ui: 'form', retryable: true, messageKey: 'errMemberAlertsEnabled' },
   'member.inUse': { code: 'member.inUse', domain: 'member', ui: 'form', retryable: true, messageKey: 'errMemberInUse' },
+  'import.reviewExpired': { code: 'import.reviewExpired', domain: 'import', ui: 'inline', retryable: false, messageKey: 'errImportReviewExpired' },
+  'import.targetConflict': { code: 'import.targetConflict', domain: 'import', ui: 'inline', retryable: false, messageKey: 'errImportTargetConflict' },
 }

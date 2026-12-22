@@ -3059,6 +3059,59 @@ async function householdCabinetFlow(){
  console.log('PASS IA-3a: real native shared inventory/menu/member tokens, revision and replay, precise movement, actor context, lock, cross-account isolation and explicit portable empty-cabinet restore')
 }
 
+// IA-5: real Windows IPC using only an isolated synthetic test namespace.
+// File bytes mirror the standalone R2 generator; no external device or vendor claim.
+async function r2FamilyImportFlow(){
+ await launch()
+ const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+ const refuse=(cmd,args)=>assert.rejects(()=>invoke(cmd,args))
+ const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'..','p0','fixtures','mobile-ingest-r0','golden.json'),'utf8')).find(x=>x.id==='weight').batch
+ const groups=['Synthetic delegate A','Synthetic delegate B','Synthetic own A'].map((alias,i)=>{
+  const batch=structuredClone(fixture);batch.batch_id=`r2-family-${i}`;batch.source.instance=`r2-distinct-source-${i}`;batch.source.channel='file'
+  batch.events[0].identity.external_id=`synthetic-observation-${i}`
+  const raw=Buffer.from(JSON.stringify(batch),'utf8')
+  return {local_slot_id:(i+1).toString(16).padStart(32,'0'),alias_hint:alias,claimed_mode:i===2?'self':'delegate',batches:[{sha256:createHash('sha256').update(raw).digest('hex'),r0_base64:raw.toString('base64')}]}
+ })
+ const envelope={envelope_version:1,package_id:randomUUID().replaceAll('-',''),groups}
+ const bytes=Array.from(Buffer.from(JSON.stringify(envelope),'utf8'))
+ let f=await invoke('authenticate',{username:'SyntheticR2Family',pass,register:true})
+ for(const label of ['A','B'])f=await invoke('add_member',{token:f.token,name:'Same Name',role:'child',source:'',pass:'',label})
+ const childA=f.members.find(m=>m.label==='A'),childB=f.members.find(m=>m.label==='B')
+ assert(childA&&childB&&childA.id!==childB.id)
+ const preview=()=>page.evaluate(({token,bytes})=>window.__TAURI_INTERNALS__.invoke('ingest_package_preview',new Uint8Array(bytes),{headers:{'x-healthdesk-token':token}}),{token:f.token,bytes})
+ await refuse('ingest_package_preview',{token:f.token,bytes}) // JSON arrays are not accepted by the binary IPC.
+ let p=await preview();assert.equal(p.groups.length,3)
+ const prepare=(row,m)=>invoke('ingest_group_prepare',{token:f.token,ticket:p.ticket,groupId:row.groupId,memberId:m.id,expectedRevision:m.revision})
+ const commit=r=>invoke('ingest_group_commit',{token:f.token,ticket:p.ticket,reviewTicket:r.reviewTicket})
+ const cancelled=await prepare(p.groups[0],childA)
+ await invoke('cancel_ingest_package',{token:f.token,ticket:p.ticket})
+ await refuse('ingest_group_commit',{token:f.token,ticket:p.ticket,reviewTicket:cancelled.reviewTicket})
+ p=await preview()
+ const first=await prepare(p.groups[0],childA)
+ assert.equal(first.memberId,childA.id);assert.equal(first.submitterVerified,false)
+ await refuse('ingest_history',{token:f.token,limit:20})
+ await refuse('ingest_receipts',{token:f.token,limit:20})
+ await commit(first)
+ await commit(await prepare(p.groups[1],childB))
+ await commit(await prepare(p.groups[2],childA))
+ p=await preview();await refuse('ingest_group_prepare',{token:f.token,ticket:p.ticket,groupId:p.groups[0].groupId,memberId:childB.id,expectedRevision:childB.revision})
+ await commit(await prepare(p.groups[0],childA))
+ for(const [target,count] of [[f.selfMemberId,0],[childA.id,2],[childB.id,1]]){
+  const member=await invoke('enter',{token:f.token,member:target})
+  const rows=await invoke('ingest_history',{token:member.token,limit:20});assert.equal(rows.length,count)
+  assert.equal((await invoke('ingest_receipts',{token:member.token,limit:20})).length,count)
+  await assert.rejects(()=>page.evaluate(({token,bytes})=>window.__TAURI_INTERNALS__.invoke('ingest_package_preview',new Uint8Array(bytes),{headers:{'x-healthdesk-token':token}}),{token:member.token,bytes}))
+  f=await invoke('leave',{token:member.token})
+  await refuse('ingest_history',{token:member.token,limit:20})
+ }
+ await invoke('logout');f=await invoke('authenticate',{username:'SyntheticR2Other',pass,register:true})
+ const other=await invoke('enter',{token:f.token,member:f.selfMemberId})
+ assert.deepEqual(await invoke('ingest_history',{token:other.token,limit:20}),[])
+ await invoke('logout')
+ assert.deepEqual(errors,[])
+ console.log('PASS IA-5 native R2 three-slot receipt/replay, same-name explicit target, cancel, cross-account history isolation')
+}
+
 // IA-4 actual native smoke, isolated from real archives. Build the explicit
 // safety-card-candidate feature to additionally exercise the safety-card L/U path.
 async function familyBackupFlow(){
@@ -3302,14 +3355,14 @@ async function v2Flow(){
 }
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
-const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'
   console.log(await page.evaluate(prefix=>[...document.querySelectorAll('[data-test^="'+prefix+'"],[data-test=private-panel] [role=alert]')].map(el=>el.dataset.test||el.textContent),prefix))
  }
  console.error(mode==='p2-week'?e.stack:e.message,errors)
- if(mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
+ if(mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='r2-family-import'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
  console.log((await page.locator('body').innerText().catch(()=>'' )).slice(0,450))
  await shot('failed').catch(()=>{})
  }

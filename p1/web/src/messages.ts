@@ -1,7 +1,10 @@
 import familyBackupMessages from './family-backup-messages.ts'
 import safetyCandidateMessages from './safety-candidate-messages.ts'
+import offlineImportMessages from './offline-import-messages.ts'
+import externalHistoryMessages from './external-history-messages.ts'
+import importRecordMessages from './import-record-messages.ts'
 const pairs:Record<string,[string,string]>={
- ...familyBackupMessages,...safetyCandidateMessages,
+ ...familyBackupMessages,...safetyCandidateMessages,...offlineImportMessages,...externalHistoryMessages,...importRecordMessages,
  cabLinkTitle:['关联家庭药箱','Linked household lots'],cabLinkBoundary:['仅显示当前档案的关联。建立或解除关联都不会改变库存。','Links belong to this profile. Linking or unlinking never changes stock.'],
  cabLinkSaved:['已保存关联变更，库存未改变。','Link change saved. Stock was not changed.'],cabLinkManage:['管理批次关联','Manage lot links'],cabLinkTarget:['共享批次','Household lot'],cabLinkChoose:['选择批次','Choose a lot'],
  cabLinkAdd:['建立关联','Link this lot'],cabLinkRemove:['解除关联','Unlink this lot'],cabLinkConfirm:['确认此次关联变更','Confirm this link change'],cabLinkRetry:['重试同一次变更','Retry the same change'],
@@ -348,6 +351,8 @@ const pairs:Record<string,[string,string]>={
  errRecordLinkLost:['部分关联记录已失效，请重新选择。','Some linked records are no longer available. Choose again.'],
  errMedicationRangeInvalid:['用药情况或起止日期无效，请检查后修改。','The medication status or dates are invalid. Check and correct them.'],
  errEpisodeRangeInvalid:['病程或症状的日期、来源无效，请检查后修改。','The episode or symptom dates or source are invalid. Check and correct them.'],
+ errImportReviewExpired:['本次导入预览已过期或内容已变更。请重新选择文件，逐批核对并确认；不会自动重试。','This import review expired or changed. Select the file again and review each batch before confirming. It will not retry automatically.'],
+ errImportTargetConflict:['此槽位或来源已确认投递到另一位成员，本文件不能将它改投到当前成员。请核对来源与成员。','This slot or source was already assigned to another member for this file. This package cannot reassign it. Check the source and intended member.'],
  errImportTcxInvalid:['TCX 文件内容不符合要求，请使用原始导出文件。','The TCX file is not valid. Use the original exported file.'],
  errImportTcxTimeInvalid:['TCX 时间信息无效，请检查设备时间与时区后重新导出。','The TCX timestamps are invalid. Check the device time and time zone and export again.'],
  errImportTcxUndoConflict:['该次导入已撤销或之后已有修改，无法撤销。','This import was already undone or later changes exist. It cannot be undone.'],

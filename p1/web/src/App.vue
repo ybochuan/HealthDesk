@@ -18,10 +18,19 @@ import P2Dialog from './P2Dialog.vue'
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
 const FamilyBackup=defineAsyncComponent(()=>import('./FamilyBackup.vue'))
-const familyBackupOpen=ref(false),familyPublishing=ref(false)
-function closeFamilyBackup(){if(familyPublishing.value)return;familyBackupOpen.value=false;void nextTick(()=>document.querySelector<HTMLElement>('[data-test=family-backup-menu]')?.focus())}
-const householdOpen=ref(false)
-function closeCabinet(){householdOpen.value=false;void nextTick(()=>document.querySelector<HTMLElement>('[data-test=household-menu]')?.focus())}
+const OfflineFamilyImport=defineAsyncComponent(()=>import('./OfflineFamilyImport.vue'))
+type FamilyPanel='cabinet'|'backup'|'offlineImport'
+const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false)
+const familyPanelSelectors={
+ cabinet:['household-menu','household-back'], backup:['family-backup-menu','family-backup-back'],
+ offlineImport:['offline-family-import-menu','offline-family-import-back'],
+} as const
+function closeFamilyPanel(){
+ const panel=familyPanel.value
+ if(!panel||familyPublishing.value)return
+ familyPanel.value=null
+ void nextTick(()=>document.querySelector<HTMLElement>('[data-test="'+familyPanelSelectors[panel][0]+'"]')?.focus())
+}
 const publicReference=ref(false)
 let publicReferenceOpener:HTMLElement|null=null
 function openPublicReference(event:MouseEvent){
@@ -55,7 +64,7 @@ const generation=ref(0),locking=ref(false),lockFailed=ref(false)
 let pendingRequest=0,lockInFlight=false
 const readGeneration=()=>generation.value
 function invalidate(){
- familyPublishing.value=false;familyBackupOpen.value=false;householdOpen.value=false;++generation.value;++pendingRequest;cancelClockRetry()
+ familyPublishing.value=false;familyPanel.value=null;++generation.value;++pendingRequest;cancelClockRetry()
  pendingAlerts.value=[];lockedAlerting.value=false
  publicReference.value=false;publicReferenceOpener=null
  return generation.value
@@ -207,9 +216,13 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
  <Desk v-else-if="session&&member" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
- <main v-else-if="family&&familyBackupOpen" class="household-shell"><div class="household-main"><button type="button" class="link" data-test="family-backup-back" :disabled="familyPublishing" @click="closeFamilyBackup">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button><FamilyBackup @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/></div></main>
- <main v-else-if="family&&householdOpen" class="household-shell"><div class="household-main"><button type="button" class="link" data-test="household-back" @click="closeCabinet">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button><HouseholdCabinet :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/></div></main>
- <Gate v-else-if="!switching" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="familyBackupOpen=true" @household-cabinet="householdOpen=true" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
+  <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
+  <FamilyBackup v-if="familyPanel==='backup'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <OfflineFamilyImport v-else-if="familyPanel==='offlineImport'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <HouseholdCabinet v-else :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
+ </div></main>
+ <Gate v-else-if="!switching" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="familyPanel='backup'" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(920px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>

@@ -3,7 +3,7 @@ import {memberDisplayName} from './family-members'
 import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.ts'
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import NotificationCenter from './NotificationCenter.vue'
-import {BookOpen,Search,Bell,Package,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
+import {FileDown,BookOpen,Search,Bell,Package,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import type {ReferenceReading} from './medical-reference-view'
 import {pending,type LabPoint,type LabRow,type Report} from './reports'
@@ -197,7 +197,7 @@ const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<b
 const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
 const navQuery=ref('')
 const navMatch=(key:string)=>fold.value||t(key).toLowerCase().includes(navQuery.value.trim().toLowerCase())
-const navPages=['overview','history','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','activity','visit']
+const navPages=['overview','history','externalHistory','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','activity','visit']
 const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch))
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
@@ -241,6 +241,7 @@ function openSleep(id?:string){
  go('sleep')
 }
 import {medications,medBacklinks,type MedLink} from './medication'
+const MemberExternalHistory=defineAsyncComponent(()=>import('./MemberExternalHistory.vue'))
 const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
 const MemberRecordsPage=defineAsyncComponent(()=>import('./MemberRecordsPage.vue'))
 const MedicationPage=defineAsyncComponent(()=>import('./MedicationPage.vue'))
@@ -386,7 +387,7 @@ const labRestore=ref<{id:string,index:number}>()
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
-type Page='overview'|'history'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'
+type Page='overview'|'history'|'externalHistory'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'
 const page=ref<Page>('overview')
 watch(page,p=>{if(p!=='routine')routineTarget.value=undefined})
 const follows=ref(props.session.follows)
@@ -743,6 +744,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <nav class="nav" :aria-label="t('navigation')">
  <button v-show="navMatch('overview')" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
  <button v-show="navMatch('history')" :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
+ <button data-test="externalHistory" v-show="navMatch('externalHistory')" :class="{active:page==='externalHistory'}" :title="t('externalHistory')" :aria-label="t('externalHistory')" :aria-current="page==='externalHistory'?'page':undefined" @click="go('externalHistory')"><FileDown/><span class="wide">{{t('externalHistory')}}</span></button>
  <button v-show="navMatch('reports')" data-test="reports" :class="{active:page==='reports'}" :title="t('reports')" :aria-label="t('reports')" :aria-current="page==='reports'?'page':undefined" @click="go('reports')"><FileText/><span class="wide">{{t('reports')}}</span></button>
  <button v-show="navMatch('calendar')" data-test="calendar" :class="{active:page==='calendar'}" :title="t('calendar')" :aria-label="t('calendar')" :aria-current="page==='calendar'?'page':undefined" @click="go('calendar')"><CalendarDays/><span class="wide">{{t('calendar')}}</span></button>
  <button v-show="navMatch('sleep')" data-test="sleep" :class="{active:page==='sleep'}" :title="t('sleep')" :aria-label="t('sleep')" :aria-current="page==='sleep'?'page':undefined" @click="openSleep()"><Moon/><span class="wide">{{t('sleep')}}</span></button>
@@ -767,13 +769,13 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="heading"><button ref="navToggle" class="ico" data-test="workspace-nav-toggle" :title="t('switchNav')" :aria-label="t('switchNav')" :aria-haspopup="narrow?'dialog':undefined" :aria-expanded="narrow?panel==='navigation':!fold" @click="narrow?open('navigation'):toggleSidebar()"><Menu v-if="narrow"/><PanelLeft v-else/></button>
  <BrandMark v-if="narrow" icon-only/>
  <h1 ref="pageTitle" tabindex="-1">{{t(page)}}</h1>
- <div v-if="page!=='reports'&&page!=='visit'&&page!=='familyCabinet'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
+ <div v-if="page!=='reports'&&page!=='externalHistory'&&page!=='visit'&&page!=='familyCabinet'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button v-if="showMap" data-test="body-view" :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button><button data-test="activity-view" :class="{on:view==='activity'}" :aria-pressed="view==='activity'" @click="setView('activity')"><Activity/>{{t('activityOverview')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
  <button class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
- <button v-if="page!=='reports'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
+ <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
  <FollowUps ref="sourcePlan" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
@@ -827,6 +829,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
+ <MemberExternalHistory v-else-if="page==='externalHistory'" :key="session.token" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <HouseholdCabinet v-else-if="page==='familyCabinet'" :member-scope="true" :target-lot="cabinetTarget" @open-dose="openCabinetDose" :key="session.token" :token="session.token" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <MemberRecordsPage v-else-if="page==='womenHealth'" :key="session.token" :member="memberDisplayName(member)" :token="session.token" @lock="emit('lock')"/>
  <MedicationPage v-else-if="page==='medLog'" :read-generation="props.readGeneration" @cabinet="openCabinet" :key="medNavigation" :events="medEvents" :date="end" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
@@ -893,6 +896,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <nav class="nav compact-nav" :aria-label="t('navigation')">
  <button data-test="overview-menu" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="navigateFromMenu(()=>go('overview'))"><LayoutGrid/><span class="compact-label">{{t('overview')}}</span></button>
  <button data-test="history-menu" :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="navigateFromMenu(()=>go('history'))"><NotebookText/><span class="compact-label">{{t('history')}}</span></button>
+ <button data-test="externalHistory-menu" :class="{active:page==='externalHistory'}" :title="t('externalHistory')" :aria-label="t('externalHistory')" :aria-current="page==='externalHistory'?'page':undefined" @click="navigateFromMenu(()=>go('externalHistory'))"><FileDown/><span class="compact-label">{{t('externalHistory')}}</span></button>
  <button data-test="reports-menu" :class="{active:page==='reports'}" :title="t('reports')" :aria-label="t('reports')" :aria-current="page==='reports'?'page':undefined" @click="navigateFromMenu(()=>go('reports'))"><FileText/><span class="compact-label">{{t('reports')}}</span></button>
  <button data-test="calendar-menu" :class="{active:page==='calendar'}" :title="t('calendar')" :aria-label="t('calendar')" :aria-current="page==='calendar'?'page':undefined" @click="navigateFromMenu(()=>go('calendar'))"><CalendarDays/><span class="compact-label">{{t('calendar')}}</span></button>
  <button data-test="sleep-menu" :class="{active:page==='sleep'}" :title="t('sleep')" :aria-label="t('sleep')" :aria-current="page==='sleep'?'page':undefined" @click="navigateFromMenu(()=>openSleep())"><Moon/><span class="compact-label">{{t('sleep')}}</span></button>

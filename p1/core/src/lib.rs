@@ -27,6 +27,9 @@ mod episode;
 mod medication;
 mod cabinet;
 mod cabinet_links;
+mod ingest_contract;
+mod ingest_ledger;
+pub use ingest_ledger::{IngestHistoryRow,IngestReceipt,IngestReceiptRow};
 pub use cabinet_links::{CabinetLinkChange,CabinetLinks};
 mod shared_cabinet;
 mod shared_cabinet_io;
@@ -36,7 +39,7 @@ pub use member_records::{Collection, RecordChange, RecordBook};
 mod reports;
 mod routine;
 mod sleep;
-pub use accounts::{Accounts, Family, Member, MemberAuthority, FamilyBackupPreview, FamilyRestoreReceipt};
+pub use accounts::{Accounts, Family, Member, MemberAuthority, FamilyBackupPreview, FamilyRestoreReceipt, IngestPackagePreview, IngestGroupReview, IngestGroupOutcome};
 mod access_context;
 pub use access_context::{AccessBarrier, OperationGuard};
 use access_context::{live_session, SessionLease, IDLE_LIMIT};
@@ -258,11 +261,12 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
         .map_err(|_| error_codes::INPUT_INVALID)?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) && !(211..=215).contains(&v) && !(311..=315).contains(&v) {
+    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) && !(211..=215).contains(&v) && !(311..=315).contains(&v) && !ingest_ledger::marked(v) {
         return Err(error_codes::INPUT_INVALID);
     }
     member_records::check_schema(&db, v)?;
     cabinet_links::check_schema(&db, v)?;
+    ingest_ledger::check_schema(&db, v)?;
     if v < 3 && !readonly {
         db.execute_batch(daily::SQL).storage()?
     }
@@ -419,6 +423,7 @@ fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gat
     gate()?;
     let records = member_records::copy(source, Some(&tx))?;
     let links = cabinet_links::copy(source, Some(&tx))?;
+    let ingest = ingest_ledger::copy_guarded(source, Some(&tx), &gate)?;
     gate()?;
     tx.commit().storage()?;
     drop(out);
@@ -430,6 +435,7 @@ fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gat
         || body_profile::history(&check, None)? != sizes
         || member_records::copy(&check, None)? != records
         || cabinet_links::copy(&check, None)? != links
+        || ingest_ledger::copy_guarded(&check,None,&gate)? != ingest
         || private_space::snapshot_any(&check)? != private
         || sleep::list(&check, None)? != sleeps
         || activity::list(&check, None)? != activities

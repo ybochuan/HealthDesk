@@ -9,21 +9,21 @@ const SQL: &str = "CREATE TABLE member_records(seq INTEGER PRIMARY KEY, operatio
 // Preserve the member record format marker to avoid silently dropping cycle history.
 pub(crate) fn base_version(db: &Connection) -> Result<i64> {
     let v: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0)).storage()?;
-    Ok(if matches!(v,11..=15|111..=115|211..=215|311..=315){v % 100}else{v})
+    Ok(if matches!(v,11..=15|111..=115|211..=215|311..=315|411..=415|511..=515|611..=615|711..=715){v % 100}else{v})
 }
 pub(crate) fn check_schema(db: &Connection, v: i64) -> Result<()> {
     let present:bool = db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='member_records' AND type='table')",[],|r|r.get(0)).storage()?;
-    if present != matches!(v,111..=115|311..=315) { return Err(INVALID); }
+    if present != matches!(v,111..=115|311..=315|511..=515|711..=715) { return Err(INVALID); }
     Ok(())
 }
 pub(crate) fn set_base(db: &Connection, v: i64) -> Result<()> {
     let present:bool = db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='member_records' AND type='table')",[],|r|r.get(0)).storage()?;
     let raw:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
-    db.pragma_update(None,"user_version",v + (if present {100} else {0}) + (if cabinet_links::marked(raw){200}else{0})).storage()
+    db.pragma_update(None,"user_version",v + (if present {100} else {0}) + (if cabinet_links::marked(raw){200}else{0}) + (if ingest_ledger::marked(raw){400}else{0})).storage()
 }
 fn ensure(db: &Connection) -> Result<()> {
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0)).storage()?;
-    if !matches!(version,111..=115|311..=315) { let base=base_version(db)?;db.execute_batch(SQL).storage()?; set_base(db, base)?; }
+    if !matches!(version,111..=115|311..=315|511..=515|711..=715) { let base=base_version(db)?;db.execute_batch(SQL).storage()?; set_base(db, base)?; }
     Ok(())
 }
 
@@ -156,7 +156,7 @@ fn insert(db:&Connection,event:&Event)->Result<()> {
 fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32])> {
     let mut book=RecordBook::default();
     let version:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
-    if !matches!(version,111..=115|311..=315) {return Ok((book,[0;32]));}
+    if !matches!(version,111..=115|311..=315|511..=515|711..=715) {return Ok((book,[0;32]));}
     if let Some(out)=dest {ensure(out)?;}
     let mut seen=HashSet::new();
     let mut hash=Sha256::new();
