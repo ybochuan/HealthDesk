@@ -42,7 +42,7 @@ pub use member_records::{Collection, RecordChange, RecordBook};
 mod reports;
 mod routine;
 mod sleep;
-pub use accounts::{DeviceRegistry,DeviceScopeInput,PairOffer,Accounts, Family, Member, MemberAuthority, FamilyBackupPreview, FamilyRestoreReceipt, IngestPackagePreview, IngestGroupReview, IngestGroupOutcome};
+pub use accounts::{DoseSharing,DeviceRegistry,DeviceScopeInput,PairOffer,Accounts, Family, Member, MemberAuthority, FamilyBackupPreview, FamilyRestoreReceipt, IngestPackagePreview, IngestGroupReview, IngestGroupOutcome};
 mod access_context;
 pub use access_context::{AccessBarrier, OperationGuard};
 use access_context::{live_session, SessionLease, IDLE_LIMIT};

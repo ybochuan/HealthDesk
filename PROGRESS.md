@@ -4,6 +4,19 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-22 · 按成员选择共享全部普通用药
+
+- 本地分支 codex/member-dose-sharing，保留此前未提交工作。家庭药箱增加「家庭用药共享」。默认关闭，仅能在当前档案确认开启或停止，家庭菜单仅查看。按档案设置，由本机已认证账号操作，并无成员独立身份验证。范围含已有及今后的有效普通用药，不要求关联批次。按成员只读显示日期、时间、药名、剂量，排除备注、不良反应、私密账本和关联详情，不改库存。
+- 账号 events 记录开关与 access_epoch，版本过期拒绝。归档恢复和新账号恢复不延续共享。展开列表按需只读访问已共享成员，失焦清空，显示时每两秒复查范围变化。跨进程并发未实测，列表中药品内容变化需收起重开。
+- node p1/web/scripts/error-codes.mjs --sync 与 --check，npm test 198/198，npm run build 成功。cargo test --locked --manifest-path p1/core/Cargo.toml 147+37，cargo build 同参数通过。node design/v2/check.cjs 853/1440，通过 HEALTHDESK_SMOKE_MODE=v2、b-line 的 node p1/smoke.cjs .p0/target/debug/healthdesk.exe 回归。双成员合成验证已关联与未关联记录、备注排除、停止与恢复后关闭、英文深色窄窗键盘取消。证据 .p0/share-{test,webtest,build,web,v2,b-line}.log。未安装或推送。后续补多进程撤回及大档案性能。
+
+## 2026-12-22 · 最新工作区构建并覆盖日用版
+
+- 以当前工作区（codex/member-dose-sharing @5ae394b，含未入档的 B2 与家庭用药共享改动）的默认构建为准：node --experimental-strip-types --test tests/*.test.mjs 198/198，vue-tsc --noEmit、vite build 通过（17.94s），cargo build --locked --manifest-path p1/core/Cargo.toml 通过（20.52s）。产出 p1/out/HealthDesk-P1.exe 90,532,352 字节 SHA256 D312325A1014340F246D705C38C24D2E577CB80EC0EA0BC5179B757FE152DBFE，离线包 348,043,774 字节 SHA256 5670991940DBDE36E051F4C424AE825FB825DC48D0C9292225857B6296CB7D76。证据 .p0/daily-upgrade-{web-test,web-build,cargo-build,package}.log。
+- 安装前基线见 .p0/daily-upgrade-baseline.json：原日用 HealthDesk-P1.exe 78,692,352 字节 SHA256 F3E8968F7523825312D549A6D1F5C26F453CD4A42B5B43A3C4F308AA38DDF51C，6 个文件已另备份至 .p0/daily-backup-20261222-231915。因 offline.nsi 拒绝非空目录（exit 11），先将原安装目录移到 .p0/daily-upgrade-prev-install，再运行 p1/out/HealthDesk-P1-offline-x64.exe /S，exit 0；新目录 6 个文件的 HealthDesk-P1.exe 哈希与构建产物一致，其余 5 个 DLL 同基线，桌面与开始菜单 HealthDesk V2.lnk 均仍指向 %LOCALAPPDATA%\Programs\HealthDesk-P1\HealthDesk-P1.exe。结果 .p0/daily-upgrade-install-result.json。
+- 安装后 HEALTHDESK_SMOKE_MODE=v2 执行 node p1/smoke.cjs %LOCALAPPDATA%\Programs\HealthDesk-P1\HealthDesk-P1.exe 通过（V2 gate、registration、encrypted dimensions、active step tracks、modules and layouts）；node design/v2/check.cjs 853/1440 通过。证据 .p0/daily-upgrade-installed-v2-smoke.log、daily-upgrade-design-check.log。未跑 Windows 原生锁屏/休眠或发布签名验收。
+- p1/package.ps1 -Verify 的静态检查（13 项 WebView2 版本、clean destination、重复安装 exit 11、哈希一致）通过，但自带默认全量 p1/smoke.cjs 失败：第 887、2869 行 click('aside .setting') 取第一项，新增的 medical-reference-open 成了第一项后找不到密码框（超时）。已将两处改为 page.locator('aside .setting').nth(1).click()（备份按钮），复跑前进到第 357 行 Missing second desktop page 止步；此为既有全量 smoke/冲突用例问题，不在本次构建与 V2 回归范围。下一步单独定位 secondInstance 的 WebView2 调试连接。
+
 ## 2026-12-22 · B2 单条容量与长文本恢复
 
 - 仅 v15 B2 结构化事件的新增、修订与历史读取使用 16 KiB JSON 上限，与原生解码一致。修订理由、其他模块及旧格式维持原限制，历史账本仍为 4 MiB。B2Candidate.vue 按 Unicode 码点显示字段用量，超限保留输入并禁止保存。旧候选程序对超过 1024 字节的新版正文不兼容。

@@ -680,6 +680,14 @@ fn r3_inbox_cancel(state:State<'_>,token:String,pending_id:String,ticket:String)
     guarded("r3_inbox_cancel",||{require_device_candidate()?;vault(&state)?.r3_inbox_cancel(&token,&pending_id,&ticket)})
 }
 #[tauri::command]
+async fn dose_sharing(state:State<'_>,token:String,records:bool)->healthdesk::CommandResult<healthdesk::DoseSharing>{
+    guarded_async("dose_sharing",async move{vault(&state)?.dose_sharing(&token,records)}).await
+}
+#[tauri::command]
+fn set_dose_sharing(state:State<'_>,token:String,enabled:bool,expected:u32)->healthdesk::CommandResult<()>{
+    guarded("set_dose_sharing",||vault(&state)?.set_dose_sharing(&token,enabled,expected))
+}
+#[tauri::command]
 fn cabinet_links(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::CabinetLinks>{
     guarded("cabinet_links",||vault(&state)?.cabinet_links(&token))
 }
@@ -1038,6 +1046,7 @@ fn main() {
             cancel_ingest_package,
             ingest_history,
             ingest_receipts,
+            dose_sharing, set_dose_sharing,
             cabinet_links,
             save_cabinet_link,
             save_medication,
