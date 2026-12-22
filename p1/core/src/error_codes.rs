@@ -132,6 +132,13 @@ pub const MEMBER_IN_USE: &str = "member.inUse";
 pub const IMPORT_REVIEW_EXPIRED: &str = "import.reviewExpired";
 pub const IMPORT_TARGET_CONFLICT: &str = "import.targetConflict";
 
+// device
+pub const DEVICE_CANDIDATE_DISABLED: &str = "device.candidateDisabled";
+pub const DEVICE_BINDING_DENIED: &str = "device.bindingDenied";
+pub const DEVICE_PAIR_EXPIRED: &str = "device.pairExpired";
+pub const DEVICE_PAIR_RATE_LIMITED: &str = "device.pairRateLimited";
+pub const DEVICE_SCOPE_DENIED: &str = "device.scopeDenied";
+
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
     SESSION_LOCKED,
@@ -207,4 +214,9 @@ pub const ALL: &[&str] = &[
     MEMBER_IN_USE,
     IMPORT_REVIEW_EXPIRED,
     IMPORT_TARGET_CONFLICT,
+    DEVICE_CANDIDATE_DISABLED,
+    DEVICE_BINDING_DENIED,
+    DEVICE_PAIR_EXPIRED,
+    DEVICE_PAIR_RATE_LIMITED,
+    DEVICE_SCOPE_DENIED,
 ];

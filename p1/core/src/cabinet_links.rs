@@ -100,7 +100,7 @@ impl Ledger {
     }
 }
 pub(crate) fn marked(raw: i64) -> bool {
-    matches!(raw,211..=215|311..=315|611..=615|711..=715)
+    matches!(raw,211..=215|311..=315|611..=615|711..=715|1411..=1415|1511..=1515)
 }
 pub(crate) fn check_schema(db: &Connection, raw: i64) -> Result<()> {
     let object: Option<(String, Option<String>)> = db
@@ -136,7 +136,7 @@ fn ensure(db: &Connection) -> Result<()> {
     let v = raw(db)?;
     check_schema(db, v)?;
     if !marked(v) {
-        if !matches!(v,11..=15|111..=115|411..=415|511..=515) {
+        if !matches!(v,11..=15|111..=115|411..=415|511..=515|1211..=1215|1311..=1315) {
             return Err(ec::INPUT_INVALID);
         }
         db.execute_batch(TABLE).storage()?;

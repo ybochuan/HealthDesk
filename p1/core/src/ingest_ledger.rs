@@ -21,6 +21,13 @@ const DDL:[(&str,&str);3]=[
  ("r2_fact","CREATE TABLE r2_fact(seq INTEGER PRIMARY KEY,ns TEXT NOT NULL,instance TEXT NOT NULL,ident TEXT NOT NULL,ver INTEGER NOT NULL CHECK(ver>0),receipt INTEGER NOT NULL REFERENCES r2_receipt(seq),pos INTEGER NOT NULL CHECK(pos BETWEEN 0 AND 99),UNIQUE(ns,instance,ident,ver),UNIQUE(receipt,pos)) STRICT"),
  ("r2_head","CREATE TABLE r2_head(id INTEGER PRIMARY KEY CHECK(id=1),receipts INTEGER NOT NULL CHECK(receipts BETWEEN 0 AND 4096),facts INTEGER NOT NULL CHECK(facts BETWEEN 0 AND 50000),bytes INTEGER NOT NULL CHECK(bytes BETWEEN 0 AND 67108864),tail BLOB NOT NULL CHECK(length(tail)=32)) STRICT")
 ];
+/// Not a credential and not a member identifier. Preserved for historical provenance.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DeviceOrigin {
+    pub(crate) partition: String,
+    pub(crate) generation: u32,
+}
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Provenance {
@@ -33,6 +40,8 @@ struct Provenance {
     wire_digest: String,
     batch_digest: String,
     received_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    device: Option<DeviceOrigin>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,6 +77,7 @@ pub struct IngestHistoryRow {
     pub slot_label: String,
     pub claimed_mode: String,
     pub submitter_verified: bool,
+    pub device_bound: bool,
     pub batch_id: String,
     pub version: i64,
     pub received_at: String,
@@ -129,7 +139,22 @@ fn verified_payload(text: &str, expected: &[u8; 32]) -> Result<Payload> {
     unpack(text)
 }
 pub(crate) fn marked(raw: i64) -> bool {
-    matches!(raw,411..=415|511..=515|611..=615|711..=715)
+    matches!(raw,411..=415|511..=515|611..=615|711..=715) || device_marked(raw)
+}
+pub(crate) fn device_marked(raw: i64) -> bool {
+    matches!(raw,1211..=1215|1311..=1315|1411..=1415|1511..=1515)
+}
+// Marker follows the first R3 receipt atomically; old versions reject such
+// archives even after a clean family-restore has removed every live grant.
+fn mark_device(tx: &Connection) -> Result<()> {
+    let v = raw(tx)?;
+    if !marked(v) || tx.is_autocommit() {
+        return Err(BAD);
+    }
+    if !device_marked(v) {
+        tx.pragma_update(None, "user_version", v + 800).storage()?;
+    }
+    Ok(())
 }
 fn raw(db: &Connection) -> Result<i64> {
     db.query_row("PRAGMA user_version", [], |r| r.get(0))
@@ -157,6 +182,18 @@ pub(crate) fn check_schema(db: &Connection, v: i64) -> Result<()> {
         }
     }
     if db.prepare("SELECT 1 FROM sqlite_schema WHERE (lower(name) GLOB 'r2_*' AND lower(name) NOT IN ('r2_receipt','r2_fact','r2_head')) OR (lower(tbl_name) IN('r2_receipt','r2_fact','r2_head') AND (type='trigger' OR(type='index' AND sql IS NOT NULL)))").storage()?.exists([]).storage()?{return Err(BAD)}
+    if marked(v) {
+        let has_device = db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM r2_receipt WHERE ns GLOB ':R3:*')",
+                [],
+                |r| r.get::<_, bool>(0),
+            )
+            .storage()?;
+        if has_device != device_marked(v) {
+            return Err(BAD);
+        }
+    }
     Ok(())
 }
 fn ensure(db: &Connection) -> Result<()> {
@@ -232,6 +269,19 @@ fn key(batch: &Value) -> Result<(&str, &str, &str)> {
         strv(batch, "batch_id")?,
     ))
 }
+// ':' cannot start an external R0 namespace. The private storage key does not
+// change the original R0 data. Renewing credentials for a binding does not
+// duplicate facts. A different binding cannot impersonate the source merely
+// by copying its declared namespace/instance. Receipts also bind generation.
+fn fact_ns(ns: &str, o: Option<&DeviceOrigin>) -> String {
+    o.map_or_else(|| ns.into(), |d| format!(":R3:{}:{}", d.partition, ns))
+}
+fn receipt_ns(ns: &str, o: Option<&DeviceOrigin>) -> String {
+    o.map_or_else(
+        || ns.into(),
+        |d| format!(":R3:{}:{}:{}", d.partition, d.generation, ns),
+    )
+}
 fn ident(event: &Value) -> Result<String> {
     String::from_utf8(ingest_contract::canonical_bytes(&event["identity"])).map_err(|_| BAD)
 }
@@ -258,19 +308,21 @@ fn unpack(raw: &str) -> Result<Payload> {
     }
     serde_json::from_str(raw).map_err(|_| BAD)
 }
-fn existing(db: &Connection, b: &Value) -> Result<Option<Payload>> {
+fn existing(db: &Connection, b: &Value, origin: Option<&DeviceOrigin>) -> Result<Option<Payload>> {
     let (ns, inst, id) = key(b)?;
     let raw: Option<(String, [u8; 32], i64)> = db
         .query_row(
             "SELECT payload,digest,seq FROM r2_receipt WHERE ns=? AND instance=? AND bid=?",
-            params![ns, inst, id],
+            params![receipt_ns(ns, origin), inst, id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()
         .storage()?;
     raw.map(|(s, d, seq)| {
         let prior = verified_payload(&s, &d)?;
-        if prior.batch != *b {
+        if prior.batch != *b
+            || receipt_ns(ns, prior.provenance.device.as_ref()) != receipt_ns(ns, origin)
+        {
             return Err(ec::OPERATION_CONFLICT);
         }
         validate_payload(&prior)?;
@@ -286,7 +338,7 @@ pub(crate) fn frozen(db: &Connection, b: &Value) -> Result<Option<Vec<Value>>> {
         return Ok(None);
     }
     head(db)?;
-    Ok(existing(db, b)?.map(|p| p.projections))
+    Ok(existing(db, b, None)?.map(|p| p.projections))
 }
 struct Decision {
     label: Label,
@@ -337,7 +389,9 @@ fn classify(
 // Receipts must still point at their recorded facts. Structurally confirm the index for
 // display; exact replay additionally rechecks historical predecessors, including unchanged items.
 fn verify_positions(db: &Connection, seq: i64, p: &Payload, deep: bool) -> Result<()> {
-    let (ns, ins, _) = key(&p.batch)?;
+    let (source, ins, _) = key(&p.batch)?;
+    let native_ns = fact_ns(source, p.provenance.device.as_ref());
+    let ns = native_ns.as_str();
     let mut st = db
         .prepare("SELECT ns,instance,ident,ver,pos FROM r2_fact WHERE receipt=? ORDER BY pos")
         .storage()?;
@@ -381,7 +435,8 @@ fn valid_prov(o: &Provenance) -> bool {
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
     };
     let opaque = |s: &str| is_id(s) && s.bytes().all(|b| !b.is_ascii_uppercase());
-    opaque(&o.actor)
+    o.device.as_ref().is_none_or(|d| hash(&d.partition) && d.generation>0)
+        && opaque(&o.actor)
         && opaque(&o.member)
         && opaque(&o.package_id)
         && opaque(&o.slot_id)
@@ -394,7 +449,8 @@ fn valid_prov(o: &Provenance) -> bool {
 }
 fn validate_payload(p: &Payload) -> Result<()> {
     let bytes = ingest_contract::canonical_bytes(&p.batch);
-    if !valid_prov(&p.provenance)
+    if (p.provenance.device.is_some() && p.batch["source"]["channel"] != "device_bridge")
+        || !valid_prov(&p.provenance)
         || hex(&bytes) != p.provenance.batch_digest
         || ingest_contract::read_batch(&bytes)? != p.batch
     {
@@ -429,7 +485,7 @@ fn write_batch(
         "INSERT INTO r2_receipt VALUES(?,?,?,?,?,?,?)",
         params![
             h.receipts,
-            ns,
+            receipt_ns(ns, p.provenance.device.as_ref()),
             ins,
             id,
             wire,
@@ -446,7 +502,7 @@ fn write_batch(
                 "INSERT INTO r2_fact VALUES(?,?,?,?,?,?,?)",
                 params![
                     seq,
-                    ns,
+                    fact_ns(ns, p.provenance.device.as_ref()),
                     ins,
                     ident(&p.batch["events"][i])?,
                     d.version,
@@ -479,10 +535,27 @@ pub(crate) fn commit(
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .storage()?;
-    ensure(&tx)?;
-    let mut h = head(&tx)?;
+    let outcome = commit_tx(&tx, guard, group, actor, member, None)?;
+    guard.check()?;
+    tx.commit().storage()?;
+    guard.check()?;
+    Ok(outcome)
+}
+// Both mobile delivery and file confirmation use the same member transaction.
+// A native delivery receipt doubles as the durable one-use consumption marker.
+pub(crate) fn commit_tx(
+    tx: &rusqlite::Transaction<'_>,
+    guard: &OperationGuard,
+    group: &Group,
+    actor: &str,
+    member: &str,
+    device: Option<DeviceOrigin>,
+) -> Result<IngestReceipt> {
+    ensure(tx)?;
+    let mut h = head(tx)?;
     let (ns, ins, _) = key(&group.batch)?;
-    let outcome = if let Some(p) = existing(&tx, &group.batch)? {
+    let was_device = device.is_some();
+    let outcome = if let Some(p) = existing(tx, &group.batch, device.as_ref())? {
         receipt(&p, true)?
     } else {
         let ev = group.batch["events"].as_array().ok_or(BAD)?;
@@ -492,13 +565,21 @@ pub(crate) fn commit(
         let mut decisions = Vec::with_capacity(ev.len());
         for (event, proj) in ev.iter().zip(&group.projections) {
             guard.check()?;
-            decisions.push(classify(&tx, ns, ins, h.receipts + 1, event, proj)?);
+            decisions.push(classify(
+                tx,
+                &fact_ns(ns, device.as_ref()),
+                ins,
+                h.receipts + 1,
+                event,
+                proj,
+            )?);
         }
         let p = Payload {
             batch: group.batch.clone(),
             projections: decisions.iter().map(|d| d.projection.clone()).collect(),
             labels: decisions.iter().map(|d| d.label).collect(),
             provenance: Provenance {
+                device,
                 actor: actor.into(),
                 member: member.into(),
                 package_id: group.package_id.clone(),
@@ -513,13 +594,72 @@ pub(crate) fn commit(
         };
         validate_payload(&p)?;
         let wire = serde_json::to_string(&p).storage()?;
-        write_batch(&tx, &mut h, &p, &wire, &decisions)?;
+        write_batch(tx, &mut h, &p, &wire, &decisions)?;
         receipt(&p, false)?
     };
-    guard.check()?;
-    tx.commit().storage()?;
-    guard.check()?;
+    if was_device {
+        mark_device(tx)?;
+    }
     Ok(outcome)
+}
+
+/// Only callable after native binding verification. Never list bindings or
+/// consult global R2 receipt IDs on behalf of a phone. Validate the row and
+/// fact positions before exposing even its anonymous acknowledgement.
+pub(crate) fn device_receipt(
+    db: &Connection,
+    o: &DeviceOrigin,
+    ns: &str,
+    instance: &str,
+    bid: &str,
+    digest: &str,
+) -> Result<bool> {
+    let v = raw(db)?;
+    check_schema(db, v)?;
+    if !marked(v) {
+        return Ok(false);
+    }
+    head(db)?;
+    let record: Option<(String, [u8; 32], i64)> = db
+        .query_row(
+            "SELECT payload,digest,seq FROM r2_receipt WHERE ns=? AND instance=? AND bid=?",
+            params![receipt_ns(ns, Some(o)), instance, bid],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .storage()?;
+    let Some((wire, sha, seq)) = record else {
+        return Ok(false);
+    };
+    let p = verified_payload(&wire, &sha)?;
+    validate_payload(&p)?;
+    if key(&p.batch)? != (ns, instance, bid)
+        || p.provenance
+            .device
+            .as_ref()
+            .is_none_or(|d| d.partition != o.partition || d.generation != o.generation)
+    {
+        return Err(BAD);
+    }
+    if p.provenance.batch_digest != digest {
+        return Err(ec::OPERATION_CONFLICT);
+    }
+    verify_positions(db, seq, &p, true)?;
+    Ok(true)
+}
+pub(crate) fn device_consumed(db: &Connection, o: &DeviceOrigin) -> Result<bool> {
+    let v = raw(db)?;
+    check_schema(db, v)?;
+    if !marked(v) {
+        return Ok(false);
+    }
+    head(db)?;
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM r2_receipt WHERE ns GLOB ?)",
+        [format!(":R3:{}:*", o.partition)],
+        |r| r.get(0),
+    )
+    .storage()
 }
 #[cfg(test)]
 #[path = "ingest_ledger/tests.rs"]
@@ -556,7 +696,7 @@ pub(crate) fn history(
         let event = p.batch["events"].get(pos).ok_or(BAD)?;
         let projection = p.projections.get(pos).ok_or(BAD)?;
         let (ns, ins, bid) = key(&p.batch)?;
-        if r.get::<_, String>(1).storage()? != ns
+        if r.get::<_, String>(1).storage()? != fact_ns(ns, p.provenance.device.as_ref())
             || r.get::<_, String>(2).storage()? != ins
             || r.get::<_, String>(5).storage()? != bid
             || r.get::<_, String>(3).storage()? != ident(event)?
@@ -589,6 +729,7 @@ pub(crate) fn history(
             claimed_mode: o.claimed_mode,
             received_at: o.received_at,
             submitter_verified: false,
+            device_bound: o.device.is_some(),
             event: event.clone(),
             projection: projection.clone(),
         });
@@ -646,7 +787,7 @@ pub(crate) fn copy_guarded(
         let seq = built.receipts + 1;
         let (ns, ins, id) = key(&p.batch)?;
         if row.get::<_, i64>(0).storage()? != seq
-            || row.get::<_, String>(1).storage()? != ns
+            || row.get::<_, String>(1).storage()? != receipt_ns(ns, p.provenance.device.as_ref())
             || row.get::<_, String>(2).storage()? != ins
             || row.get::<_, String>(3).storage()? != id
         {
@@ -655,7 +796,14 @@ pub(crate) fn copy_guarded(
         let mut decisions = Vec::new();
         let mut newfacts = 0;
         for (i, event) in p.batch["events"].as_array().ok_or(BAD)?.iter().enumerate() {
-            let d = classify(db, ns, ins, seq, event, &p.projections[i])?;
+            let d = classify(
+                db,
+                &fact_ns(ns, p.provenance.device.as_ref()),
+                ins,
+                seq,
+                event,
+                &p.projections[i],
+            )?;
             if d.label != p.labels[i] || d.projection != p.projections[i] {
                 return Err(BAD);
             }
@@ -663,7 +811,7 @@ pub(crate) fn copy_guarded(
                 newfacts += 1;
                 let f = facts.next().storage()?.ok_or(BAD)?;
                 if f.get::<_, i64>(0).storage()? != built.facts + newfacts
-                    || f.get::<_, String>(1).storage()? != ns
+                    || f.get::<_, String>(1).storage()? != fact_ns(ns, p.provenance.device.as_ref())
                     || f.get::<_, String>(2).storage()? != ins
                     || f.get::<_, String>(3).storage()? != ident(event)?
                     || f.get::<_, i64>(4).storage()? != d.version
@@ -679,6 +827,11 @@ pub(crate) fn copy_guarded(
             write_batch(dst, &mut built, &p, wire, &decisions)?
         } else {
             built.append(wire, newfacts)?;
+        }
+    }
+    if let Some(dst) = dest {
+        if device_marked(v) {
+            mark_device(dst)?;
         }
     }
     if facts.next().storage()?.is_some() || built != terminal {
@@ -699,6 +852,7 @@ pub struct IngestReceiptRow {
     pub slot_label: String,
     pub claimed_mode: String,
     pub submitter_verified: bool,
+    pub device_bound: bool,
     pub batch_id: String,
     pub confirmed_at: String,
     pub inserted: u32,
@@ -734,7 +888,7 @@ pub(crate) fn receipts(
         validate_payload(&p)?;
         verify_positions(db, r.get(0).storage()?, &p, false)?;
         let (ns, ins, id) = key(&p.batch)?;
-        if r.get::<_, String>(1).storage()? != ns
+        if r.get::<_, String>(1).storage()? != receipt_ns(ns, p.provenance.device.as_ref())
             || r.get::<_, String>(2).storage()? != ins
             || r.get::<_, String>(3).storage()? != id
         {
@@ -750,6 +904,7 @@ pub(crate) fn receipts(
             slot_label: p.provenance.slot_label,
             claimed_mode: p.provenance.claimed_mode,
             submitter_verified: false,
+            device_bound: p.provenance.device.is_some(),
             confirmed_at: p.provenance.received_at,
             inserted: count.inserted,
             revised: count.revised,

@@ -8,7 +8,7 @@ const pairs: Record<string,[string,string]> = {
  externalReceiptUnchanged:['未变 {n}','Unchanged: {n}'],
  externalHistoryOwner:['当前档案：{name}','Current profile: {name}'],
  externalHistoryIntro:['仅显示已确认导入当前档案的记录及其来源批次，同一记录的修订分开列出。不会自动合并到日常记录、趋势或统计。','Only records confirmed for this profile and their source batches are shown. Revisions appear separately. They are not merged automatically into daily records, trends or statistics.'],
- externalHistoryTrust:['文件声明的来源未经设备配对验证，不用于健康判定。','File-declared sources are not verified by device pairing and are not used for health assessments.'],
+ externalHistoryTrust:['文件来源由提交方声明。设备配对仅核对提交设备，不能证明由谁操作或测量了谁。','A file reports its own source. Pairing identifies the submitting device, not who operated it or who was measured.'],
  externalHistoryEmpty:['此档案没有已导入的外部批次。','No external batches have been imported into this profile.'],
  externalHistoryLoad:['正在读取批次…','Loading batches…'],
  externalHistoryRead:['查看记录','View records'],
@@ -23,7 +23,10 @@ const pairs: Record<string,[string,string]> = {
  externalHistoryDelegate:['代录','Entered on behalf of someone'],
  externalHistoryMode:['文件自述采集方式','Claimed collection mode'],
  externalHistoryOrigin:['文件声明的来源','File-declared source'],
- externalHistoryUnverified:['来源未验证','Unverified source'],
+ externalHistoryUnverified:['文件提交人未验证','File submitter not verified'],
+ externalHistoryPaired:['已配对设备 · 未核实本人身份','Paired device · person not verified'],
+ externalHistoryPairedSource:['绑定的采集来源','Bound collection source'],
+ externalHistoryPairedMode:['绑定的采集方式','Bound collection mode'],
  externalHistoryBad:['无法识别返回的批次或页码，请重新读取。','Could not recognize the returned batch or page. Reload and try again.'],
 }
 export default pairs

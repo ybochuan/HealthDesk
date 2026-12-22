@@ -34,7 +34,7 @@ function synthetic({lang,theme}){
    return scope==='a'?Array.from({length:22},(_,i)=>22-i).filter(n=>args.before===null||n<args.before).slice(0,args.limit).map(n=>({
     seq:n,sourceNamespace:'fixture.scale',sourceInstance:'instance-a',slotId:'slot-a',slotLabel:n===22?'Unchanged-only receipt A':'Receipt A #'+n,
     claimedMode:'delegate',batchId:'receipt-a-'+n,confirmedAt:'2026-12-22T10:10:00.000Z',submitterVerified:false,
-    inserted:0,revised:0,unchanged:2
+    ...(n===22?{deviceBound:true}:n===21?{deviceBound:false}:{}),inserted:0,revised:0,unchanged:2
    })):[]
   }
   if(cmd==='ingest_history'){
@@ -47,7 +47,7 @@ function synthetic({lang,theme}){
    return seqs.filter(n=>args.before===null||n<args.before).slice(0,args.limit).map(n=>({
     seq:n,sourceNamespace:'fixture.scale',sourceInstance:'instance-'+scope,slotId:'slot-'+scope,slotLabel:'External '+scope+' #'+n,
     claimedMode:'delegate',batchId:'receipt-'+scope+'-'+n,version:1,receivedAt:'2026-12-22T10:00:00.000Z',submitterVerified:false,
-    event:{op:'upsert',identity:{external_id:'sample-'+n},revision:7,origin:{app:'fixture-app',device:null},
+    ...(scope==='a'&&n===23?{deviceBound:true}:n===22?{deviceBound:false}:{}),event:{op:'upsert',identity:{external_id:'sample-'+n},revision:7,origin:{app:'fixture-app',device:null},
      payload:{kind:'weight',at:{utc:'2026-12-22T08:00:00.000Z',offset_min:480,zone:'Asia/Shanghai'},value:'12345.6700',unit:'g'}},
     projection:{projection_version:1,iana_tzdb:'2026f',view:{kilograms:'12.34567',date:'2026-12-22'}}
    }))
@@ -79,6 +79,14 @@ function synthetic({lang,theme}){
    const openReceipts=()=>by('external-history-receipts').press('Enter')
    const openRows=()=>by('external-history-records').press('Enter')
    await openHistory();await frame.getByText('External a #23',{exact:true}).waitFor()
+   const paired=lang==='zh'?'已配对设备 · 未核实本人身份':'Paired device · person not verified'
+   const file=lang==='zh'?'文件提交人未验证':'File submitter not verified'
+   async function checkSources(items){
+    assert.equal(await items.first().getByText(paired,{exact:true}).count(),1)
+    assert.equal(await items.nth(1).getByText(file,{exact:true}).count(),1)
+    assert.equal(await items.nth(2).getByText(file,{exact:true}).count(),1,'Legacy rows without deviceBound must remain unverified file data')
+   }
+   await checkSources(rows)
    assert.equal(await rows.count(),20);assert(await by('external-history-previous').isDisabled())
    assert.equal(await frame.getByText('External b #1',{exact:true}).count(),0)
    await rows.first().locator('summary').press('Enter')
@@ -88,12 +96,12 @@ function synthetic({lang,theme}){
     return {
      row:row.getBoundingClientRect().width, details:details.getBoundingClientRect().width, record:record.getBoundingClientRect().width,
      contentFits:row.scrollWidth<=row.clientWidth+1&&details.scrollWidth<=details.clientWidth+1,
-     titleMinHeight:getComputedStyle(record.querySelector('header')).minHeight,
+     titleHeight:record.querySelector('.ir-title').getBoundingClientRect().height,
     }
    })
    assert(geometry.details>=geometry.row*.88&&geometry.record>=geometry.details*.96,'Expanded record must use the full history card width')
    if(width===1440)assert(geometry.record>=700,'Wide workspace must not squeeze expanded details into one narrow column')
-   assert.equal(geometry.titleMinHeight,'0px','Workspace header CSS must not bleed into record heading')
+   assert(geometry.titleHeight>0&&geometry.titleHeight<=44,'Workspace header CSS must not inflate the short metric heading')
    assert(geometry.contentFits&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert.match(await rows.first().innerText(),/12345\.6700/)
    assert.match(await rows.first().innerText(),/12\.34567/)
@@ -105,6 +113,7 @@ function synthetic({lang,theme}){
    assert.deepEqual(await p.evaluate(()=>window.__historyCalls.slice(0,2).map(x=>[x.args.before,x.args.limit,x.scope])),[[null,21,'a'],[4,21,'a']])
    await by('external-history-previous').click();await frame.getByText('External a #23',{exact:true}).waitFor()
    await openReceipts();await frame.getByText('Unchanged-only receipt A',{exact:true}).waitFor()
+   await checkSources(by('external-receipt-row'))
    assert.equal(await rows.count(),0)
    assert.match(await by('external-receipt-counts').first().textContent(),lang==='zh'?/未变 2/:/Unchanged: 2/)
    assert.deepEqual(await p.evaluate(()=>[window.__receiptCall.args.before,window.__receiptCall.args.limit,window.__receiptCall.scope]),[null,21,'a'])

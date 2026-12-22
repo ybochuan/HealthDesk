@@ -38,7 +38,8 @@ fn identity(db: &Connection, login: &str) -> Result<Identity> {
     // First read an encrypted page: a wrong credential is not an old schema.
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-    if version != 2 { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    if !matches!(version,2|3) { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    accounts_device::schema(db,version)?;
     shared_cabinet::validate_schema(db).map_err(|_|ec::ACCOUNT_SCHEMA_UNSUPPORTED)?;
     let row = db.query_row(
         "SELECT account_id,owner_principal_id,login_name,self_member_id
@@ -111,6 +112,8 @@ impl MemberAuthority {
     pub fn check(&self)->Result<()> {self.guard.check()}
 }
 struct SignedIn {
+    device: accounts_device::DeviceRuntime,
+    r3_inbox:crate::r3_delivery::R3Inbox,
     ingest: Option<accounts_ingest::IngestPending>,
     lease:SessionLease,
     generation:u64,
@@ -263,7 +266,7 @@ impl Accounts {
         let member=self.locked.take().ok_or(ec::SESSION_LOCKED)?.member;
         self.idle_notice=false;
         self.signed=Some(SignedIn{
-            ingest:None,
+            device:Default::default(),r3_inbox:Default::default(),ingest:None,
             identity:info,lease:live_session(),generation,db,vault,menu:None,last,
             member:Some(member),
         });
@@ -283,7 +286,7 @@ impl Accounts {
             // The watchdog cleans private keys/tickets even while otherwise idle.
             opened.prune_private();
         }
-        if let Some(s)=self.signed.as_mut(){if s.ingest.as_ref().is_some_and(|p|p.expired(now)){s.ingest=None;}}
+        if let Some(s)=self.signed.as_mut(){if s.device.purge(){s.r3_inbox.stop();}else{s.r3_inbox.sweep();}if s.ingest.as_ref().is_some_and(|p|p.expired(now)){s.ingest=None;}}
         expire
     }
     pub fn expire_if_idle(&mut self)->bool {
@@ -464,7 +467,7 @@ impl Accounts {
         let vault = Vault::with_barrier(root,self.legacy.barrier.clone())?;
         if self.legacy.barrier.generation()!=generation {return Err(ec::SESSION_LOCKED);}
         self.signed = Some(SignedIn {
-            ingest:None,
+            device:Default::default(),r3_inbox:Default::default(),ingest:None,
             identity: info,
             lease:live_session(),
             generation,
@@ -498,7 +501,7 @@ impl Accounts {
         members.retain(|member| catalog.profiles.contains(&member.id));
         let backups = catalog.backups;
         gate.check()?;
-        s.ingest=None;
+        s.ingest=None;s.device.clear_pair();s.r3_inbox.clear();
         s.lease=live_session(); // retire capabilities bound to the previous menu ticket
         s.menu = Some(token.clone());
         Ok(Family {
@@ -528,7 +531,7 @@ impl Accounts {
         data.member=Some(metadata);
         if let Err(e)=gate.check(){s.vault.lock();return Err(e);}
         s.last=s.vault.checked(&data.token)?.last;
-        s.ingest=None;
+        s.ingest=None;s.device.clear_pair();s.r3_inbox.clear();
         s.lease=live_session(); // old household menu capabilities are no longer usable
         s.menu=None;
         s.member=Some(ActiveMember{id:member.into(),epoch,_lease:lease});
@@ -687,3 +690,9 @@ mod accounts_ingest_tests;
 #[path="accounts_ingest.rs"]
 mod accounts_ingest;
 pub use accounts_ingest::{IngestPackagePreview,IngestGroupReview,IngestGroupOutcome};
+
+#[path="accounts_device.rs"] pub(crate) mod accounts_device;
+pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
+#[path="accounts_device_ingest.rs"] mod accounts_device_ingest;
+#[cfg(test)]
+#[path="accounts_device_tests.rs"] mod accounts_device_tests;

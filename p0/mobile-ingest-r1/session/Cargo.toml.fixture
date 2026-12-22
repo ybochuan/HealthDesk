@@ -3,7 +3,12 @@ name = "healthdesk-r1-session-check"
 version = "0.0.0"
 edition = "2021"
 publish = false
+[features]
+mobile-r3-candidate=[]
 [dependencies]
+httparse="=1.10.1"
+rustls={version="=0.23.49",default-features=false,features=["std","ring"]}
+rustls-webpki={version="=0.103.17",default-features=false,features=["std","ring"]}
 argon2={version="0.5.3",default-features=false,features=["alloc","zeroize"]}
 ring="0.17.14"
 zeroize="1.9"
@@ -20,3 +25,6 @@ tz-rs = { version = "=0.7.3", default-features = false, features = ["alloc"] }
 tempfile="3"
 [target.'cfg(windows)'.dependencies]
 windows-sys={version="=0.61.2",features=["Win32_Storage_FileSystem","Win32_Foundation"]}
+
+[dev-dependencies]
+rcgen={version="=0.13.2",default-features=false,features=["crypto","ring"]}

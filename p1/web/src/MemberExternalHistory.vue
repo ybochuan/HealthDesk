@@ -7,7 +7,7 @@ import ImportRecordView from './ImportRecordView.vue'
 
 type Provenance={
  seq:number;sourceNamespace:string;sourceInstance:string;slotId:string;slotLabel:string;batchId:string;
- claimedMode:'self'|'delegate';submitterVerified:false
+ claimedMode:'self'|'delegate';submitterVerified:false;deviceBound?:boolean
 }
 type HistoryRow=Provenance&{receivedAt:string;version:number;event:object;projection:unknown}
 type ReceiptRow=Provenance&{confirmedAt:string;inserted:number;revised:number;unchanged:number}
@@ -33,7 +33,7 @@ function validRows(value:unknown,before:number|null,kind:Collection): value is R
  let last=before??Infinity
  for(const row of value){
   if(!row||typeof row!=='object'||!Number.isSafeInteger(row.seq)||row.seq<1||row.seq>=last
-   ||row.submitterVerified!==false||(row.claimedMode!=='self'&&row.claimedMode!=='delegate')
+   ||row.submitterVerified!==false||(Object.hasOwn(row,'deviceBound')&&typeof row.deviceBound!=='boolean')||(row.claimedMode!=='self'&&row.claimedMode!=='delegate')
    ||['sourceNamespace','sourceInstance','slotId','slotLabel','batchId'].some(k=>typeof row[k]!=='string'))return false
   if(kind==='records'){
    if(typeof row.receivedAt!=='string'||!Number.isSafeInteger(row.version)||row.version<1||!row.event||typeof row.event!=='object'
@@ -98,13 +98,13 @@ void load([null],false)
   <article v-for="row in rows" :key="snapshot+':'+row.seq" class="eh-entry" :data-test="'event' in row?'external-history-row':'external-receipt-row'">
    <div class="eh-row-title spread wrap">
     <strong>{{row.slotLabel||row.slotId}}</strong>
-    <span class="source-warning">{{t('externalHistoryUnverified')}}</span>
+    <span class="source-warning">{{t(row.deviceBound===true?'externalHistoryPaired':'externalHistoryUnverified')}}</span>
    </div>
    <dl class="eh-fields">
-    <div><dt>{{t('externalHistoryOrigin')}}</dt><dd>{{row.sourceNamespace}} · {{row.sourceInstance}}</dd></div>
+    <div><dt>{{t(row.deviceBound===true?'externalHistoryPairedSource':'externalHistoryOrigin')}}</dt><dd>{{row.sourceNamespace}} · {{row.sourceInstance}}</dd></div>
     <div><dt>{{t('externalHistorySlot')}}</dt><dd>{{row.slotId}}</dd></div>
     <div><dt>{{t('externalHistoryBatch')}}</dt><dd>{{row.batchId}}</dd></div>
-    <div><dt>{{t('externalHistoryMode')}}</dt><dd>{{t(row.claimedMode==='self'?'externalHistorySelf':'externalHistoryDelegate')}}</dd></div>
+    <div><dt>{{t(row.deviceBound===true?'externalHistoryPairedMode':'externalHistoryMode')}}</dt><dd>{{t(row.claimedMode==='self'?'externalHistorySelf':'externalHistoryDelegate')}}</dd></div>
     <div v-if="'event' in row"><dt>{{t('externalHistoryRevision')}}</dt><dd>{{row.version}}</dd></div>
     <div><dt>{{t('externalHistoryAt')}}</dt><dd><time :datetime="'event' in row?row.receivedAt:row.confirmedAt">{{'event' in row?row.receivedAt:row.confirmedAt}}</time></dd></div>
    </dl>

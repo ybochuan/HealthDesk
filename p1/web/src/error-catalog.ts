@@ -87,4 +87,9 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'member.inUse': { code: 'member.inUse', domain: 'member', ui: 'form', retryable: true, messageKey: 'errMemberInUse' },
   'import.reviewExpired': { code: 'import.reviewExpired', domain: 'import', ui: 'inline', retryable: false, messageKey: 'errImportReviewExpired' },
   'import.targetConflict': { code: 'import.targetConflict', domain: 'import', ui: 'inline', retryable: false, messageKey: 'errImportTargetConflict' },
+  'device.candidateDisabled': { code: 'device.candidateDisabled', domain: 'device', ui: 'inline', retryable: false, messageKey: 'errDeviceCandidateDisabled' },
+  'device.bindingDenied': { code: 'device.bindingDenied', domain: 'device', ui: 'inline', retryable: false, messageKey: 'errDeviceBindingDenied' },
+  'device.pairExpired': { code: 'device.pairExpired', domain: 'device', ui: 'inline', retryable: true, messageKey: 'errDevicePairExpired' },
+  'device.pairRateLimited': { code: 'device.pairRateLimited', domain: 'device', ui: 'inline', retryable: true, messageKey: 'errDevicePairRateLimited' },
+  'device.scopeDenied': { code: 'device.scopeDenied', domain: 'device', ui: 'inline', retryable: false, messageKey: 'errDeviceScopeDenied' },
 }

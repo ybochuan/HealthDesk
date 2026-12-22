@@ -629,6 +629,52 @@ async fn ingest_history(state:State<'_>,token:String,before:Option<i64>,limit:u3
 async fn ingest_receipts(state:State<'_>,token:String,before:Option<i64>,limit:u32)->healthdesk::CommandResult<Vec<healthdesk::IngestReceiptRow>>{
     guarded_async("ingest_receipts",async move{vault(&state)?.ingest_receipts(&token,before,limit)}).await
 }
+// R3 candidate UI never accepts a peer credential or arbitrary network request.
+#[tauri::command]
+fn device_candidate_enabled()->bool { cfg!(feature="mobile-r3-candidate") }
+fn require_device_candidate()->Result<()>{
+    if device_candidate_enabled(){Ok(())}else{Err(ec::DEVICE_CANDIDATE_DISABLED)}
+}
+#[tauri::command]
+fn device_registry(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::DeviceRegistry>{
+    guarded("device_registry",||{require_device_candidate()?;vault(&state)?.device_registry(&token)})
+}
+#[tauri::command]
+fn device_pair_begin(state:State<'_>,token:String,scope:healthdesk::DeviceScopeInput)->healthdesk::CommandResult<healthdesk::PairOffer>{
+    guarded("device_pair_begin",||{require_device_candidate()?;vault(&state)?.device_pair_begin(&token,scope)})
+}
+#[tauri::command]
+fn device_pair_approve(state:State<'_>,token:String,pairing_id:String,peer_fingerprint:String)->healthdesk::CommandResult<()>{
+    guarded("device_pair_approve",||{require_device_candidate()?;vault(&state)?.device_pair_approve(&token,&pairing_id,&peer_fingerprint)})
+}
+#[tauri::command]
+fn device_pair_cancel(state:State<'_>,token:String,expected_id:String)->healthdesk::CommandResult<()>{
+    guarded("device_pair_cancel",||{require_device_candidate()?;vault(&state)?.device_pair_cancel(&token,&expected_id)})
+}
+#[tauri::command]
+fn device_binding_change(state:State<'_>,token:String,binding_id:String,expected_generation:u32,action:String)->healthdesk::CommandResult<healthdesk::DeviceRegistry>{
+    guarded("device_binding_change",||{require_device_candidate()?;vault(&state)?.device_binding_change(&token,&binding_id,expected_generation,&action)})
+}
+#[tauri::command]
+fn r3_inbox_list(state:State<'_>,token:String)->healthdesk::CommandResult<Vec<healthdesk::R3PendingRow>>{
+    guarded("r3_inbox_list",||{require_device_candidate()?;vault(&state)?.r3_inbox_list(&token)})
+}
+#[tauri::command]
+fn r3_inbox_review(state:State<'_>,token:String,pending_id:String)->healthdesk::CommandResult<healthdesk::R3PendingReview>{
+    guarded("r3_inbox_review",||{require_device_candidate()?;vault(&state)?.r3_inbox_review(&token,&pending_id)})
+}
+#[tauri::command]
+async fn r3_inbox_confirm(state:State<'_>,token:String,pending_id:String,ticket:String)->healthdesk::CommandResult<healthdesk::R3Reply>{
+    guarded_async("r3_inbox_confirm",async move{require_device_candidate()?;vault(&state)?.r3_inbox_confirm(&token,&pending_id,&ticket)}).await
+}
+#[tauri::command]
+fn r3_inbox_reject(state:State<'_>,token:String,pending_id:String)->healthdesk::CommandResult<()>{
+    guarded("r3_inbox_reject",||{require_device_candidate()?;vault(&state)?.r3_inbox_reject(&token,&pending_id)})
+}
+#[tauri::command]
+fn r3_inbox_cancel(state:State<'_>,token:String,pending_id:String,ticket:String)->healthdesk::CommandResult<()>{
+    guarded("r3_inbox_cancel",||{require_device_candidate()?;vault(&state)?.r3_inbox_cancel(&token,&pending_id,&ticket)})
+}
 #[tauri::command]
 fn cabinet_links(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::CabinetLinks>{
     guarded("cabinet_links",||vault(&state)?.cabinet_links(&token))
@@ -962,6 +1008,8 @@ fn main() {
             preview_family_backup,
             restore_family,
             open_family_backup_folder,
+            device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
+            r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,
             ingest_package_preview,
             ingest_group_prepare,
             ingest_group_commit,
