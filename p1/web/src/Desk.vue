@@ -892,7 +892,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </form>
 </Drawer>
 <P2Dialog v-if="panel==='b2Candidate'&&b2Enabled" :visible="true" :header="t('b2Candidate')" :footer="false" width="min(660px,94vw)" destroy-on-close @close="close">
- <B2Candidate :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @close="close" @lock="emit('lock')"/>
+ <B2Candidate :visits="encounterRecords" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @close="close" @lock="emit('lock')"/>
 </P2Dialog>
 <P2Dialog v-if="panel==='safetyCandidate' &&safetyCandidateEnabled" :visible="true" :header="t('safetyCandidate')" :footer="false" width="min(660px,94vw)" destroy-on-close @close="close">
  <SafetyCandidate :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @close="close" @lock="emit('lock')"/>

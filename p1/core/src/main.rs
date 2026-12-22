@@ -966,6 +966,10 @@ fn main() {
             #[cfg(feature = "sexual-health-candidate")]
             private_preview::b2_view,
             #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_summary,
+            #[cfg(feature = "sexual-health-candidate")]
+            private_preview::b2_original,
+            #[cfg(feature = "sexual-health-candidate")]
             private_preview::b2_prepare_write,
             #[cfg(feature = "sexual-health-candidate")]
             private_preview::b2_confirm_write,

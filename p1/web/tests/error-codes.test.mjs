@@ -41,9 +41,9 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(r.inventory.migratedLegacyLiterals, 65)
   assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 255)
-  // B2 adds three serde camelCase attributes. The legacy migration baseline stays fixed.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 801)
+  assert.equal(r.inventory.nonErrorLiterals.length, 264)
+  // B2 details add nine schema literals across 22 occurrences. The legacy migration baseline stays fixed.
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 823)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -309,7 +309,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 801)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 823)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {

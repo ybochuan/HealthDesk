@@ -1,4 +1,24 @@
 impl Vault {
+    pub fn b2_summary(
+        &mut self,
+        token: &str,
+        nonce: &str,
+        stamp: &str,
+        ids: &[String],
+        credential: PrivateCredential<'_>,
+    ) -> Result<Vec<(String, String)>> {
+        let module = PrivateModule::SexualHealth;
+        self.validate_private_grant(token, module, nonce)?;
+        self.b2_proof(token, credential)?;
+        let book = self.b2_view(token, nonce)?;
+        if book.stamp() != stamp {
+            return Err(crate::error_codes::INPUT_INVALID);
+        }
+        let rows = book.visit_rows(ids)?;
+        self.validate_private_grant(token, module, nonce)?;
+        Ok(rows)
+    }
+
     pub fn b2_status(&mut self, token: &str) -> Result<PrivateModuleStatus> {
         let guard = self.operation_guard(token)?;
         let db = self.db(token)?;

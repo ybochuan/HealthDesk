@@ -109,6 +109,25 @@ struct SelectedNote<'a> {
 }
 
 impl PrivateBook {
+    #[cfg(feature = "sexual-health-candidate")]
+    pub(super) fn b2_section(&self, id: &str) -> Result<u8> {
+        let r = self.records.iter().find(|r| r.id == id).and_then(|r| r.revisions.last())
+            .ok_or(crate::error_codes::INPUT_INVALID)?;
+        Ok(super::sexual_health::Event::decode(r.text.as_bytes(), chrono::NaiveDate::MAX)?.section)
+    }
+
+    #[cfg(feature = "sexual-health-candidate")]
+    pub(super) fn visit_rows(&self, ids:&[String]) -> Result<Vec<(String,String)>> {
+        let mut seen=std::collections::HashSet::new();
+        if ids.is_empty() || ids.len()>100 {return Err(crate::error_codes::INPUT_INVALID);}
+        ids.iter().map(|id|{
+            let r=self.records.iter().find(|r|&r.id==id).and_then(|r|r.revisions.last())
+                .filter(|r|r.action!=Action::Void && seen.insert(id))
+                .ok_or(crate::error_codes::INPUT_INVALID)?;
+            Ok(super::sexual_health::Event::decode(r.text.as_bytes(), chrono::NaiveDate::MAX)?.summary_fields())
+        }).collect()
+    }
+
     // Project text only. Never serialize the internal record, links or file metadata.
     pub(super) fn selected_text(&self, scope: &PrivateScope) -> Result<String> {
         if self.stamp != scope.stamp {
@@ -444,12 +463,20 @@ impl Envelope {
             r.validate_peers(self.format)?;
             #[cfg(feature = "sexual-health-candidate")]
             if module == PrivateModule::SexualHealth {
+                let mut section = None;
                 for rev in &r.revisions {
-                    if !matches!(rev.action, Action::Create|Action::Edit|Action::Void|Action::Restore) {
+                    // A clock rollback must not invalidate an existing encrypted history.
+                    let event = super::sexual_health::Event::decode(rev.text.as_bytes(), chrono::NaiveDate::MAX)?;
+                    if section.replace(event.section).is_some_and(|prior| prior != event.section)
+                        || !match rev.action {
+                            Action::Create | Action::Edit | Action::Void | Action::Restore => true,
+                            Action::Attach | Action::Detach => event.section == 4,
+                            _ => false,
+                        }
+                    {
                         return Err(crate::error_codes::INPUT_INVALID);
                     }
-                    // A clock rollback must not invalidate an existing encrypted history.
-                    super::sexual_health::Event::decode(rev.text.as_bytes(), chrono::NaiveDate::MAX)?;
+
                 }
             }
             if r.revisions[0].card.is_some() {

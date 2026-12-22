@@ -68,6 +68,37 @@ pub fn b2_view(
     })
 }
 #[tauri::command]
+pub fn b2_original(
+    state: State<'_>, token: String, nonce: String, owner: String, file: String,
+) -> healthdesk::CommandResult<tauri::ipc::Response> {
+    crate::guarded("b2_original", || {
+        with_b2(&state, &token, |v, _| {
+            let bytes = v.private_original_grant(&token, B2, &nonce, &owner, &file)?;
+            let response = tauri::ipc::Response::new(bytes.to_vec());
+            v.validate_private_grant(&token, B2, &nonce)?;
+            Ok(response)
+        })
+    })
+}
+#[tauri::command]
+pub fn b2_summary(
+    state: State<'_>,
+    token: String,
+    nonce: String,
+    stamp: String,
+    ids: Vec<String>,
+    secret: String,
+    recovery: bool,
+) -> healthdesk::CommandResult<Vec<(String, String)>> {
+    crate::guarded("b2_summary", || {
+        with_b2(&state, &token, |v, _| {
+            with_private_credential(secret, recovery, |c| {
+                v.b2_summary(&token, &nonce, &stamp, &ids, c)
+            })
+        })
+    })
+}
+#[tauri::command]
 pub fn b2_prepare_write(
     state: State<'_>,
     token: String,

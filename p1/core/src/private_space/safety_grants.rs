@@ -113,14 +113,28 @@ impl Vault {
         let key=envelope.unwrap_key(module,credential)?;
         let book=envelope.book(&key,module)?;
         guard.check()?;
-        if change.stamp!=book.stamp() || change.card.is_some() || !change.target.is_empty()
+        if change.stamp!=book.stamp() || change.card.is_some()
             || !change.peer_nonce.is_empty() || !change.peer_stamp.is_empty() || !change.replace.is_empty()
-            || !change.name.is_empty() || !change.data.is_empty() {
+            || (change.action != history::Action::Detach && !change.target.is_empty())
+            || (change.action != history::Action::Attach && (!change.name.is_empty() || !change.data.is_empty())) {
             return Err(crate::error_codes::INPUT_INVALID);
         }
         match change.action {
             history::Action::Create|history::Action::Edit => {
-                super::sexual_health::Event::decode(change.text.as_bytes(),chrono::Local::now().date_naive())?;
+                let event = super::sexual_health::Event::decode(change.text.as_bytes(),chrono::Local::now().date_naive())?;
+                if change.action == history::Action::Edit && book.b2_section(&change.id)? != event.section {
+                    return Err(crate::error_codes::INPUT_INVALID);
+                }
+            }
+            history::Action::Attach | history::Action::Detach if change.text.is_empty()
+                && book.active(&change.id) && book.b2_section(&change.id)? == 4 => {
+                if change.action == history::Action::Attach {
+                    if change.data.is_empty() || change.data.len() > 1_398_104 || change.name.is_empty() {
+                        return Err(crate::error_codes::INPUT_INVALID);
+                    }
+                } else if !book.active_assets().iter().any(|(owner,asset)| owner == &change.id && asset.id == change.target) {
+                    return Err(crate::error_codes::INPUT_INVALID);
+                }
             }
             history::Action::Void|history::Action::Restore if change.text.is_empty()=>(),
             _=>return Err(crate::error_codes::INPUT_INVALID),

@@ -28,6 +28,10 @@ enum TestState {
 #[derive(Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub(super) struct Event {
+    #[serde(default = "legacy_section")]
+    pub(super) section: u8,
+    #[serde(default)]
+    details: std::collections::BTreeMap<String, String>,
     date: String,
     count: u16,
     duration_minutes: Option<u32>,
@@ -42,6 +46,92 @@ pub(super) struct Event {
     follow_up: Option<String>,
     medication_note: Option<String>,
     summary: Option<String>,
+}
+
+fn legacy_section() -> u8 {
+    1
+}
+
+#[derive(Deserialize)]
+struct Schema {
+    fields: std::collections::BTreeMap<String, (String, usize)>,
+    metrics: Vec<(u8, String)>,
+}
+
+impl Event {
+    fn valid_details(&self) -> bool {
+        static SCHEMA: std::sync::OnceLock<Schema> = std::sync::OnceLock::new();
+        let schema = SCHEMA.get_or_init(|| {
+            serde_json::from_str(include_str!("../../../web/src/b2-schema.json"))
+                .expect("b2-schema")
+        });
+        let get = |k: &str| self.details.get(k).map(String::as_str).unwrap_or_default();
+        if !matches!(self.section, 1..=6 | 9) {
+            return false;
+        }
+        for (key, value) in &self.details {
+            let Some((sections, count)) = schema.fields.get(key) else {
+                return false;
+            };
+            if !sections.contains(&self.section.to_string())
+                || value.trim().is_empty()
+                || value.contains('\0')
+                || value.chars().count() > if key == "links" { 3000 } else { 1000 }
+            {
+                return false;
+            }
+            if *count > 0 {
+                let mut seen = std::collections::HashSet::new();
+                for v in value.split(',') {
+                    if !(1..=*count).any(|i| i.to_string() == v) || !seen.insert(v) {
+                        return false;
+                    }
+                }
+                if seen.len() > 1 && !matches!(key.as_str(), "ways" | "signs") {
+                    return false;
+                }
+            }
+        }
+        let time = get("time");
+        if !time.is_empty()
+            && (time.len() != 5 || chrono::NaiveTime::parse_from_str(time, "%H:%M").is_err())
+        {
+            return false;
+        }
+        if self.section != 9 {
+            return true;
+        }
+        let value = get("reading");
+        if get("profile") != "1" {
+            return !get("profile").is_empty()
+                && ["metric", "reading", "custom", "unit"]
+                    .iter()
+                    .all(|k| get(k).is_empty());
+        }
+        let decimal = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+        if value.len() > 24
+            || !value
+                .split_once('.')
+                .map_or_else(|| decimal(value), |(a, b)| decimal(a) && decimal(b))
+            || get("source").is_empty()
+        {
+            return false;
+        }
+        if get("anatomy") == "3" {
+            return !get("custom").is_empty()
+                && !get("unit").is_empty()
+                && get("metric").is_empty();
+        }
+        schema.metrics.iter().enumerate().any(|(i, (group, unit))| {
+            get("metric") == (i + 1).to_string()
+                && get("anatomy") == group.to_string()
+                && (unit != "mL" || get("source") == "3")
+        }) && get("custom").is_empty()
+            && get("unit").is_empty()
+    }
+    pub(super) fn summary_fields(&self) -> (String, String) {
+        (self.date.clone(), self.summary.clone().unwrap_or_default())
+    }
 }
 
 fn date(value: &str) -> Result<NaiveDate> {
@@ -87,7 +177,8 @@ impl Event {
         let start = date(&event.date)?;
         let tested = event.tested_on.as_deref().map(date).transpose()?;
         let follow = event.follow_up.as_deref().map(date).transpose()?;
-        if start > today
+        if !event.valid_details()
+            || start > today
             || event.count == 0
             || tested
                 .is_some_and(|d| d < start || d > today || event.test_state == TestState::NotTested)
@@ -144,6 +235,33 @@ mod tests {
         assert!(Event::decode(&raw, today).is_err());
         v["summary"] = json!("测".repeat(1001));
         assert!(read(&v).is_err());
+    }
+
+    #[test]
+    fn module_schema_and_original_precision() {
+        let mut v = sample();
+        for section in [1, 2, 3, 4, 5, 6] {
+            v["section"] = json!(section);
+            assert!(read(&v).is_ok());
+        }
+        v["section"] = json!(7);
+        assert!(read(&v).is_err());
+        v["section"] = json!(9);
+        v["details"] =
+            json!({"profile":"1","anatomy":"1","metric":"1","reading":"12.300","source":"1"});
+        assert_eq!(read(&v).unwrap().details["reading"], "12.300");
+        for (k, bad) in [
+            ("metric", "17"),
+            ("reading", "1e5"),
+            ("reading", "-2"),
+            ("metric", "10"),
+            ("time", "25:01"),
+            ("signs", "1"),
+        ] {
+            let mut invalid = v.clone();
+            invalid["details"][k] = json!(bad);
+            assert!(read(&invalid).is_err());
+        }
     }
 
     fn sample() -> Value {
