@@ -8,12 +8,13 @@ import {Pill,ClipboardPlus,ChevronRight,Link2} from 'lucide-vue-next'
 import Dialog from './P2Dialog.vue'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import MedicationLinks from './MedicationLinks.vue'
+import DoseCabinetLinks from './DoseCabinetLinks.vue'
 import {localDate} from './model'
 import {offsets,type EpisodeEvent} from './episode'
 import type {EncounterEvent} from './encounter'
 import {medications,medLinks,type Medication,type MedicationRecord,type MedicationEvent,type MedicationChange,type MedLink,type Kind} from './medication'
-const props=defineProps<{events:MedicationEvent[],episodes:EpisodeEvent[],visits:EncounterEvent[],token:string,member:string,date:string,target?:string,fromCalendar:boolean,refresh:()=>Promise<boolean>}>()
-const emit=defineEmits<{update:[MedicationEvent[]],inspect:[MedLink],lock:[],advance:[string],calendar:[]}>()
+const props=defineProps<{events:MedicationEvent[],episodes:EpisodeEvent[],visits:EncounterEvent[],token:string,member:string,readGeneration:()=>number,date:string,target?:string,fromCalendar:boolean,refresh:()=>Promise<boolean>}>()
+const emit=defineEmits<{update:[MedicationEvent[]],inspect:[MedLink],lock:[],cabinet:[lotId:string],advance:[string],calendar:[]}>()
 const {t,locale}=useI18n()
 const fmt=(date:string)=>new Date(date+'T12:00Z').toLocaleDateString(locale.value,{timeZone:'UTC'})
 const format=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
@@ -121,6 +122,7 @@ async function save(){
  <small v-if="current.row.kind==='reaction'">{{t('medNeutral')}}</small>
  </div>
  <template v-if="!archived&&current.row.kind==='medication'">
+ <DoseCabinetLinks :key="current.id" :token="token" :dose-id="current.id" :read-generation="readGeneration" @lock="emit('lock')" @lot="emit('cabinet',$event)"/>
  <MedicationLinks :relation="'medication:'+current.id"/>
  <button class="outline" data-test="med-react" @click="show('create',undefined,'reaction',current.id)">{{t('medRelated')}}</button>
  </template>

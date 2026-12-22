@@ -172,20 +172,27 @@ pub fn disable_after_restore(db:&Connection)->Result<()> {
 impl Vault{
  // Background timer maintenance must never extend the inactivity deadline.
  pub fn read_alerts(&self,token:&str)->Result<Alerts>{
- let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or(crate::error_codes::SESSION_LOCKED)?;
- load(&active.db,None)
+ let guard=self.operation_guard_ref(token)?;
+ let active=self.active.as_ref().ok_or(ec::SESSION_LOCKED)?;
+ let result=load(&active.db,None)?;
+ guard.check()?;
+ Ok(result)
  }
  pub fn save_alerts(&mut self,token:&str,mut value:Alerts)->Result<Alerts>{
  value.validate()?;
+ let guard=self.operation_guard(token)?;
  let tx=self.db(token)?.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).storage()?;
  if load(&tx,None)?.version!=value.version{return Err(ec::RECORD_REVISION_CONFLICT);}
  value.version=value.version.checked_add(1).ok_or(ec::INPUT_INVALID)?;
  write(&tx,&value)?;
+ guard.check()?;
  tx.commit().storage()?;
+ guard.check()?;
  Ok(value)
  }
  pub fn reminder_occurrences(&self,token:&str)->Result<Vec<ReminderOccurrence>>{
-  let active=self.active.as_ref().filter(|s|s.token==token&&s.last.elapsed()<=Duration::from_secs(900)).ok_or(crate::error_codes::SESSION_LOCKED)?;
+  let guard=self.operation_guard_ref(token)?;
+  let active=self.active.as_ref().ok_or(ec::SESSION_LOCKED)?;
   let settings=load(&active.db,None)?;
   let mut items=follow_occurrences(&active.db,&active.profile,&settings)?;
   let today=Local::now().date_naive();
@@ -195,10 +202,12 @@ impl Vault{
     items.extend(routine_occurrences(&active.profile,&settings,today,&events));
   }
   items.sort_by(|a,b|(a.at,&a.key).cmp(&(b.at,&b.key)));
+  guard.check()?;
   Ok(items)
  }
  // Batch resolve once per schedule change, never once per row or per timer tick.
  pub fn reminder_sources(&self,token:&str)->Result<HashMap<String,(i64,String)>>{
+  let guard=self.operation_guard_ref(token)?;
   let settings=self.read_alerts(token)?;
   let active=self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
   let today=Local::now().date_naive();
@@ -208,11 +217,13 @@ impl Vault{
    sources.extend(routine_targets(&active.profile,&settings,today,&routine::list(&active.db,None)?,REMINDER_DAYS)
     .into_iter().map(|(item,date)|(item,date.to_string())));
   }
+  guard.check()?;
   Ok(sources.into_iter().map(|(item,id)|(item.key,(item.at,id))).collect())
  }
  // Resolve the inbox using only the original logical day and source identity.
  // A DST gap can suppress a future deadline, never erase an already received item.
  pub fn delivered_reminder_sources(&self,token:&str,queries:&[(String,String,NaiveDate)])->Result<HashMap<String,String>>{
+  let guard=self.operation_guard_ref(token)?;
   let settings=self.read_alerts(token)?;
   let active=self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
   let profile=&active.profile;
@@ -241,12 +252,14 @@ impl Vault{
     if let Some(wake)=day.get(key){sources.insert(key.clone(),wake.clone());}
    }
   }
+  guard.check()?;
   Ok(sources)
  }
  pub fn reminder_target(&self,token:&str,key:&str,at:i64,kind:&str)->Result<String>{
   self.reminder_target_on(token,key,at,kind,None)
  }
  pub fn reminder_target_on(&self,token:&str,key:&str,at:i64,kind:&str,delivered_day:Option<NaiveDate>)->Result<String>{
+  let guard=self.operation_guard_ref(token)?;
   if let Some(day)=delivered_day{
    return self.delivered_reminder_sources(token,&[(key.into(),kind.into(),day)])?
     .remove(key).ok_or(ec::RECORD_STATE_CONFLICT);
@@ -255,7 +268,7 @@ impl Vault{
   let active=self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
   let date=Local.timestamp_millis_opt(at).single().map(|d|d.date_naive()).ok_or(ec::INPUT_INVALID)?;
   let matches=|item:&ReminderOccurrence|item.key==key&&item.at==at&&item.kind==kind;
-  match kind{
+  let result=match kind{
    "follow"=>follow_targets(&active.db,&active.profile,&settings)?.into_iter().find(|(item,_)|matches(item)).map(|(_,plan)|plan),
    "medication" if settings.enabled&&settings.medication=>{
     let day=date.to_string();
@@ -265,7 +278,9 @@ impl Vault{
    "bed"|"wake"=>routine_targets(&active.profile,&settings,date,&routine::list(&active.db,None)?,1)
     .into_iter().find(|(item,_)|matches(item)).map(|(_,wake)|wake.to_string()),
    _=>None
-  }.ok_or(ec::RECORD_STATE_CONFLICT)
+  }.ok_or(ec::RECORD_STATE_CONFLICT)?;
+  guard.check()?;
+  Ok(result)
  }
  #[cfg(test)]
  pub fn dose_labels(&self,token:&str,pending:&[(String,i64)])->Result<HashMap<String,String>>{
@@ -273,6 +288,7 @@ impl Vault{
   self.dose_labels_on(token,&logical)
  }
  pub fn dose_labels_on(&self,token:&str,pending:&[(String,NaiveDate)])->Result<HashMap<String,String>>{
+  let guard=self.operation_guard_ref(token)?;
   let settings=self.read_alerts(token)?;
   let profile=&self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?.profile;
   let mut labels=HashMap::new();
@@ -284,6 +300,7 @@ impl Vault{
     }
    }
   }
+  guard.check()?;
   Ok(labels)
  }
 }

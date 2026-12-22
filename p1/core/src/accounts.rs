@@ -1,36 +1,168 @@
 use super::*;
 use crate::error_codes as ec;
 use sha2::{Digest, Sha256};
+use rusqlite::{OptionalExtension, Transaction, TransactionBehavior};
+
+const ACCOUNT_SCHEMA: &str = r#"
+CREATE TABLE members(
+    id TEXT PRIMARY KEY NOT NULL, display_name TEXT NOT NULL, name_key TEXT NOT NULL,
+    relationship_code TEXT NOT NULL CHECK(relationship_code IN ('selfRole','parent','partner','child','relative','otherRole','unspecified')),
+    label TEXT NOT NULL, label_key TEXT NOT NULL, secret TEXT NOT NULL,
+    creation_origin TEXT NOT NULL CHECK(creation_origin IN ('registration','manual','legacy','oldBackup','restore')),
+    state TEXT NOT NULL DEFAULT 'active' CHECK(state IN ('active','archived')),
+    revision INTEGER NOT NULL DEFAULT 1 CHECK(revision >= 1),
+    access_epoch INTEGER NOT NULL DEFAULT 1 CHECK(access_epoch >= 1),
+    UNIQUE(name_key,label_key),
+    CHECK((relationship_code='selfRole')=(creation_origin='registration')),
+    CHECK(relationship_code!='selfRole' OR state='active')
+);
+CREATE UNIQUE INDEX one_self_member ON members(relationship_code) WHERE relationship_code='selfRole';
+CREATE TABLE account_meta(
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+    account_id TEXT NOT NULL, owner_principal_id TEXT NOT NULL,
+    login_name TEXT NOT NULL, login_canonical TEXT NOT NULL,
+    self_member_id TEXT NOT NULL REFERENCES members(id)
+);
+CREATE TABLE events(action TEXT NOT NULL,principal_id TEXT NOT NULL,member_id TEXT,
+    revision INTEGER,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,source_account_id TEXT,source_manifest BLOB);
+PRAGMA user_version=2;
+"#;
+
+struct Identity {
+    account_id: String,
+    owner_principal_id: String,
+    login_name: String,
+    self_member_id: String,
+}
+fn identity(db: &Connection, login: &str) -> Result<Identity> {
+    // First read an encrypted page: a wrong credential is not an old schema.
+    let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
+    if !matches!(version,2|3) { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    accounts_device::schema(db,version)?;
+    shared_cabinet::validate_schema(db).map_err(|_|ec::ACCOUNT_SCHEMA_UNSUPPORTED)?;
+    let row = db.query_row(
+        "SELECT account_id,owner_principal_id,login_name,self_member_id
+         FROM account_meta a JOIN members m ON m.id=a.self_member_id
+         WHERE singleton=1 AND login_canonical=? AND m.relationship_code='selfRole' AND m.state='active'",
+        [login], |r| Ok(Identity { account_id:r.get(0)?, owner_principal_id:r.get(1)?,
+            login_name:r.get(2)?, self_member_id:r.get(3)? }),
+    ).optional().map_err(|_| ec::ACCOUNT_SCHEMA_UNSUPPORTED)?
+     .ok_or(ec::AUTH_INVALID_CREDENTIALS)?;
+    if !is_id(&row.account_id) || !is_id(&row.owner_principal_id) || !is_id(&row.self_member_id)
+        || row.login_name.to_lowercase() != login { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    Ok(row)
+}
+fn audit(db:&Connection, action:&str, principal:&str, member:Option<&str>, revision:Option<u32>) -> Result<()> {
+    db.execute("INSERT INTO events(action,principal_id,member_id,revision) VALUES(?,?,?,?)",
+        params![action,principal,member,revision]).storage()?;
+    Ok(())
+}
+fn immediate(db: &Connection) -> Result<Transaction<'_>> {
+    Transaction::new_unchecked(db, TransactionBehavior::Immediate).storage()
+}
+fn relation(v:&str) -> bool {
+    matches!(v, "parent"|"partner"|"child"|"otherRole"|"relative"|"unspecified")
+}
+fn names(name:&str,label:&str) -> Result<()> {
+    if !valid_name(name) || label.chars().count()>32 || label.chars().any(char::is_control) {
+        return Err(ec::MEMBER_NAME_INVALID);
+    }
+    Ok(())
+}
+// Call inside the same write transaction as the INSERT/UPDATE. Archived rows keep their labels.
+fn check_name(db:&Connection,name:&str,label:&str,exclude:&str) -> Result<()> {
+    let key=label.to_lowercase();
+    let exists:bool=db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM members WHERE id!=? AND name_key=?
+            AND (label_key='' OR ?='' OR label_key=?))",
+        params![exclude,name.to_lowercase(),key,key],|r|r.get(0)).storage()?;
+    if exists { return Err(ec::MEMBER_EXISTS); }
+    Ok(())
+}
+
 
 #[derive(Serialize)]
+#[serde(rename_all="camelCase")]
 pub struct Member {
     pub id: String,
     name: String,
     role: String,
+    label: String,
+    creation_origin: String,
+    profile_available: bool,
+    state: String,
+    revision: u32,
 }
 #[derive(Serialize)]
+#[serde(rename_all="camelCase")]
 pub struct Family {
     pub token: String,
+    pub account_id: String,
+    pub self_member_id: String,
     username: String,
     pub members: Vec<Member>,
     backups: Vec<String>,
-    legacy: Catalog,
+    restore_cleanup_pending: bool,
+}
+/// Captured by native code for a single member operation; never IPC input.
+pub struct MemberAuthority {
+    account:String,actor:String,member:String,epoch:u32,token:String,guard:OperationGuard,
+}
+impl MemberAuthority {
+    pub fn check(&self)->Result<()> {self.guard.check()}
 }
 struct SignedIn {
-    username: String,
+    device: accounts_device::DeviceRuntime,
+    r3_inbox:crate::r3_delivery::R3Inbox,
+    ingest: Option<accounts_ingest::IngestPending>,
+    lease:SessionLease,
+    generation:u64,
+    identity: Identity,
     db: Connection,
     vault: Vault,
     menu: Option<String>,
     last: Instant,
-    member: Option<String>,
+    member: Option<ActiveMember>,
+}
+impl SignedIn {
+    fn account_guard(&self)->OperationGuard {
+        self.lease.guard(self.vault.barrier.clone(),self.generation,self.last+IDLE_LIMIT)
+    }
+}
+struct ActiveMember {
+    id: String,
+    epoch: u32,
+    _lease: fs::File,
+}
+// Serialise an archive transition with active sessions, even across two app processes.
+// Never use the SQLCipher file itself as an OS lock or hold an account-wide writer.
+fn member_lease(vault:&Vault,id:&str,exclusive:bool) -> Result<fs::File> {
+    if !is_id(id) { return Err(ec::INPUT_INVALID); }
+    let dir=vault.root.join(".member-sessions");
+    fs::create_dir_all(&dir).storage()?;
+    if !fs::symlink_metadata(&dir).storage()?.is_dir() { return Err(ec::STORAGE_FAILED); }
+    let file=fs::OpenOptions::new().create(true).truncate(false).read(true).write(true)
+        .open(dir.join(format!("{id}.lock"))).storage()?;
+    let locked=if exclusive{file.try_lock()}else{file.try_lock_shared()};
+    locked.map_err(|e|match e {
+        std::fs::TryLockError::WouldBlock=>ec::MEMBER_IN_USE,
+        std::fs::TryLockError::Error(_)=>ec::STORAGE_FAILED,
+    })?;
+    Ok(file)
 }
 struct LockedAccount {
+    account_id: String,
     username: String,
     root: PathBuf,
-    member: String,
+    // Keep only an opaque identity/OS lease, no key or connection. Another
+    // process cannot archive/relabel a profile whose tray may still notify.
+    member: ActiveMember,
 }
 pub struct Accounts {
-    legacy: Vault,
+    idle_notice: bool,
+    root: PathBuf,
+    barrier: AccessBarrier,
     signed: Option<SignedIn>,
     locked: Option<LockedAccount>,
 }
@@ -42,47 +174,63 @@ fn create_member(
     vault: &Vault,
     name: &str,
     role: &str,
+    label: &str,
+    origin: &str,
+    principal: &str,
     source: Option<&Connection>,
-) -> Result<()> {
+    gate: impl Fn()->Result<()>,
+) -> Result<String> {
     let member = id()?;
     let key = format!("{}{}", id()?, id()?);
     let path = vault.path(&member, false)?;
     let writer = staging::Writer::acquire(vault)?;
+    let tx=immediate(db)?;
+    check_name(&tx,name,label,"")?;
     let mut stage = writer.stage(&member, true)?;
     if path.try_exists().storage()? {
         return Err(ec::PROFILE_EXISTS);
     }
     if let Some(src) = source {
-        copy_verified(src, &stage.path, &key, true)?;
+        copy_verified_guarded(src, &stage.path, &key, true,&gate)?;
     } else {
         open(&stage.path, &key, true, false)?;
     }
     stage.sync()?;
     #[cfg(test)]
     if source.is_some() { crate::tests::interrupt_copy("verified"); }
-    db.execute(
-        "INSERT INTO members(id,name,role,secret) VALUES(?,?,?,?)",
-        params![member, name, role, key],
-    ).map_err(|e| match e {
-        rusqlite::Error::SqliteFailure(code, _) if code.code == rusqlite::ErrorCode::ConstraintViolation => ec::MEMBER_EXISTS,
-        _ => ec::STORAGE_FAILED,
-    })?;
+    tx.execute(
+        "INSERT INTO members(id,display_name,name_key,relationship_code,label,label_key,secret,creation_origin)
+         VALUES(?,?,?,?,?,?,?,?)",
+        params![member,name,name.to_lowercase(),role,label,label.to_lowercase(),key,origin],
+    ).storage()?;
+    audit(&tx,"member.created",principal,Some(&member),Some(1))?;
+    gate()?;
+    tx.commit().storage()?;
     stage.registered();
+    // A committed member must not be erased on revocation; staging recovery
+    // can complete its publication. Do not deliver its identity to a stale caller.
+    gate()?;
     #[cfg(test)]
     if source.is_some() { crate::tests::interrupt_copy("registered"); }
     stage.finish(&path)?;
-    Ok(())
+    gate()?;
+    Ok(member)
 }
 impl Accounts {
     pub fn new(root: PathBuf) -> Result<Self> {
+        Self::new_with_barrier(root,AccessBarrier::new())
+    }
+    pub fn new_with_barrier(root:PathBuf,barrier:AccessBarrier) -> Result<Self> {
         fs::create_dir_all(root.join("accounts")).storage()?;
         Ok(Self {
-            legacy: Vault::new(root)?,
+            idle_notice:false,
+            root,barrier,
             signed: None,
             locked: None,
         })
     }
     pub fn logout(&mut self) {
+        self.idle_notice=false;
         self.signed = None;
         self.locked = None;
     }
@@ -90,7 +238,8 @@ impl Accounts {
     pub fn lock_current(&mut self) {
         if let Some(s) = self.signed.take() {
             self.locked = s.member.map(|member| LockedAccount {
-                username: s.username,
+                username: s.identity.login_name,
+                account_id:s.identity.account_id,
                 root: s.vault.root.clone(),
                 member,
             });
@@ -100,60 +249,183 @@ impl Accounts {
         self.locked.is_some()
     }
     pub fn resume_locked(&mut self, pass: &str) -> Result<Session> {
+        let generation=self.barrier.generation();
         let locked = self.locked.as_ref().ok_or(ec::SESSION_LOCKED)?;
         let db = encrypted_db(&locked.root.join("account.db"), pass, false, false)
             .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-        let key: String = db
-            .query_row("SELECT secret FROM members WHERE id=?", [&locked.member], |r| r.get(0))
-            .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-        let mut vault = Vault::new(locked.root.clone())?;
-        let data = vault.unlock(Some(locked.member.clone()), &key)?;
-        self.signed = Some(SignedIn {
-            username: locked.username.clone(),
-            db,
-            vault,
-            menu: None,
-            last: Instant::now(),
-            member: Some(locked.member.clone()),
+        let info = identity(&db,&locked.username.to_lowercase())?;
+        if info.account_id!=locked.account_id { return Err(ec::SESSION_LOCKED); }
+        let vault=Vault::with_barrier(locked.root.clone(),self.barrier.clone())?;
+        let (metadata,key,epoch)=active_member(&db,&locked.member.id)?;
+        if epoch!=locked.member.epoch { return Err(ec::SESSION_LOCKED); }
+        if !vault.profile_available(&locked.member.id)? {return Err(ec::STORAGE_FAILED);}
+        let mut vault=vault;
+        let mut data=vault.unlock(Some(locked.member.id.clone()),&key)?;
+        data.member=Some(metadata);
+        // Only now transfer the existing lease. Wrong credentials/failed opens
+        // leave the locked state and its original OS lock intact.
+        if self.barrier.generation()!=generation {return Err(ec::SESSION_LOCKED);}
+        let last=vault.checked(&data.token)?.last;
+        let member=self.locked.take().ok_or(ec::SESSION_LOCKED)?.member;
+        self.idle_notice=false;
+        self.signed=Some(SignedIn{
+            device:Default::default(),r3_inbox:Default::default(),ingest:None,
+            identity:info,lease:live_session(),generation,db,vault,menu:None,last,
+            member:Some(member),
         });
-        self.locked = None;
         Ok(data)
     }
-    fn signed(&mut self) -> Result<&mut SignedIn> {
-        if self
-            .signed
-            .as_ref()
-            .is_some_and(|s| s.last.elapsed() > Duration::from_secs(900))
-        {
-            self.lock_current()
+    /// A menu times out to sign-in. Either clock (or an OS invalidation) locks
+    /// an open member, dropping both connections and all permits together.
+    fn expire_now(&mut self)->bool {
+        let now=Instant::now();
+        let expire=self.signed.as_ref().is_some_and(|s| {
+            now.saturating_duration_since(s.last)>=IDLE_LIMIT
+            || s.generation!=s.vault.barrier.generation()
+            || (s.member.is_some() && s.vault.invalid_at(now))
+        });
+        if expire { self.lock_current(); }
+        else if let Some(opened)=self.signed.as_mut().and_then(|s| s.vault.active.as_mut()) {
+            // The watchdog cleans private keys/tickets even while otherwise idle.
+            opened.prune_private();
         }
+        if let Some(s)=self.signed.as_mut(){if s.device.purge(){s.r3_inbox.stop();}else{s.r3_inbox.sweep();}if s.ingest.as_ref().is_some_and(|p|p.expired(now)){s.ingest=None;}}
+        expire
+    }
+    pub fn expire_if_idle(&mut self)->bool {
+        // Whichever path first locked the archive, notify the shell exactly once.
+        let now=self.expire_now();
+        std::mem::take(&mut self.idle_notice) || now
+    }
+    fn signed(&mut self) -> Result<&mut SignedIn> {
+        if self.expire_now(){self.idle_notice=true;}
         self.signed.as_mut().ok_or(ec::SESSION_LOCKED)
     }
     pub fn current(&mut self) -> Result<&mut Vault> {
-        Ok(&mut self.signed()?.vault)
+        let s=self.signed()?;
+        // All guarded work from the account uses the earliest of the two idle
+        // deadlines; a stale (or independent test) clock can only shorten it.
+        if let Some(active)=&mut s.vault.active {active.last=active.last.min(s.last);}
+        Ok(&mut s.vault)
+    }
+    pub fn validate_member(&mut self,token:&str)->Result<()> {
+        let s=self.signed()?;
+        let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        let active=s.vault.checked(token)?;
+        if m.id!=active.profile {return Err(ec::SESSION_LOCKED);}
+        Ok(())
+    }
+    pub fn capture_member(&mut self,token:&str)->Result<MemberAuthority>{
+        self.validate_member(token)?;
+        let guard=self.current()?.operation_guard(token)?;
+        let s=self.signed()?;
+        let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        Ok(MemberAuthority{account:s.identity.account_id.clone(),actor:s.identity.owner_principal_id.clone(),
+            member:m.id.clone(),epoch:m.epoch,token:token.to_owned(),guard})
+    }
+    pub fn revalidate_member(&mut self,authority:&MemberAuthority)->Result<()> {
+        // Check the current native account first so an elapsed deadline also locks it.
+        self.validate_member(&authority.token)?;
+        authority.check()?;
+        let s=self.signed()?;
+        let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        if authority.account!=s.identity.account_id || authority.actor!=s.identity.owner_principal_id
+            || authority.member!=m.id || authority.epoch!=m.epoch {return Err(ec::SESSION_LOCKED);}
+        Ok(())
+    }
+    /// Native household authority. Account menu and open member sessions are mutually
+    /// exclusive; no caller-supplied actor/member/account ids are accepted.
+    fn household(&mut self,token:&str)->Result<(&mut SignedIn,OperationGuard,shared_cabinet::SharedCabinetActor)> {
+        let s=self.signed()?;
+        let (guard,ctx,name)=if s.menu.as_deref()==Some(token) && s.member.is_none() {
+            (s.account_guard(),None,None)
+        } else {
+            let member=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+            let barrier=s.vault.barrier.clone();
+            let active=s.vault.checked(token)?;
+            if member.id!=active.profile {return Err(ec::SESSION_LOCKED);}
+            let guard=active.lease.guard(barrier,active.generation,active.last.min(s.last)+IDLE_LIMIT);
+            let (name,label):(String,String)=s.db.query_row(
+                "SELECT display_name,label FROM members WHERE id=? AND access_epoch=? AND state='active'",
+                params![member.id,member.epoch],|r| Ok((r.get(0)?,r.get(1)?))).optional().storage()?.ok_or(ec::SESSION_LOCKED)?;
+            let display=if label.is_empty(){name}else{format!("{name} ({label})")};
+            (guard,Some(member.id.clone()),Some(display))
+        };
+        guard.check()?;
+        let actor=shared_cabinet::SharedCabinetActor{principal_id:s.identity.owner_principal_id.clone(),
+            member_context_id:ctx,member_context_name:name};
+        Ok((s,guard,actor))
+    }
+    pub fn read_household_cabinet(&mut self,token:&str)->Result<SharedCabinetBook> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet::read(&s.db,&g)
+    }
+    pub fn save_household_cabinet(&mut self,token:&str,change:SharedCabinetChange,data:Option<String>)->Result<SharedCabinetBook> {
+        let (s,g,actor)=self.household(token)?;
+        shared_cabinet::save(&mut s.db,&g,actor,change,data)
+    }
+    pub fn household_cabinet_original(&mut self,token:&str,owner:&str,file:&str)->Result<Vec<u8>> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet::original(&s.db,&g,owner,file)
+    }
+    pub fn export_household_cabinet(&mut self,token:&str,scope:SharedCabinetSelection)->Result<String> {
+        let (s,g,_)=self.household(token)?;
+        let tx=s.db.unchecked_transaction().storage()?;
+        let bytes=shared_cabinet::export(&tx,&g,scope)?;
+        tx.commit().storage()?;
+        shared_cabinet_io::publish_export(&s.vault,&g,&bytes)
+    }
+    pub fn list_household_cabinet_backups(&mut self,token:&str)->Result<Vec<String>> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet_io::list(&s.vault,&g)
+    }
+    pub fn household_cabinet_folder(&mut self,token:&str,kind:&str)->Result<PathBuf> {
+        let (s,g,_)=self.household(token)?;
+        let dir=shared_cabinet_io::folder(&s.vault,kind)?;
+        g.check()?; Ok(dir)
+    }
+    pub fn backup_household_cabinet(&mut self,token:&str,pass:&str)->Result<String> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet_io::backup(&s.db,&s.vault,&s.identity.account_id,&g,pass)
+    }
+    pub fn restore_household_cabinet(&mut self,token:&str,id:&str,pass:&str)->Result<SharedCabinetBook> {
+        let (s,g,actor)=self.household(token)?;
+        shared_cabinet_io::restore(&mut s.db,&s.vault,&s.identity.account_id,&g,id,pass,&actor)
     }
     fn menu(&mut self, token: &str) -> Result<&mut SignedIn> {
         let s = self.signed()?;
         if s.menu.as_deref() != Some(token) {
             return Err(ec::SESSION_LOCKED);
         }
-        s.last = Instant::now();
         Ok(s)
     }
     pub fn touch(&mut self, token: &str) -> Result<()> {
+        self.touch_at(token,Instant::now())
+    }
+    /// Validate expiration *now*, then count only the original input instant.
+    /// A busy database or a coalesced wheel event cannot grant extra idle time.
+    pub fn touch_at(&mut self, token: &str, observed:Instant) -> Result<()> {
+        let observed=observed.min(Instant::now());
         let s = self.signed()?;
-        if s.menu.as_deref() != Some(token) {
-            s.vault.touch(token)?
+        if s.menu.as_deref()==Some(token) {
+            s.last=s.last.max(observed);
+        } else {
+            let m=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+            let active=s.vault.checked(token)?;
+            if active.profile!=m.id {return Err(ec::SESSION_LOCKED);}
+            active.last=active.last.max(observed);
+            s.last=s.last.max(observed);
         }
-        s.last = Instant::now();
         Ok(())
     }
     pub fn folder(&mut self, token: &str) -> Result<PathBuf> {
-        self.touch(token)?;
-        Ok(self.current()?.backups())
+        let s=self.signed()?;
+        if s.menu.as_deref()!=Some(token) {s.vault.validate_session(token)?;}
+        Ok(s.vault.backups())
     }
     pub fn authenticate(&mut self, username: &str, pass: &str, register: bool) -> Result<Family> {
         self.logout();
+        let generation=self.barrier.generation();
         let name = username.trim().to_lowercase();
         if !valid_name(&name) {
             return Err(ec::MEMBER_NAME_INVALID);
@@ -165,7 +437,7 @@ impl Accounts {
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect();
-        let parent = self.legacy.root.join("accounts");
+        let parent = self.root.join("accounts");
         let root = parent.join(key);
         if register {
             if root.exists() {
@@ -177,11 +449,16 @@ impl Accounts {
             let prepared: Result<()> = (|| {
                 let vault = Vault::new(stage.clone())?;
                 let db = encrypted_db(&stage.join("account.db"), pass, true, false)?;
-                db.execute_batch("CREATE TABLE members(id TEXT PRIMARY KEY,name TEXT NOT NULL COLLATE NOCASE UNIQUE,role TEXT NOT NULL,secret TEXT NOT NULL);
- CREATE TABLE events(action TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP);").storage()?;
-                create_member(&db, &vault, username.trim(), "selfRole", None)?;
+                db.execute_batch(ACCOUNT_SCHEMA).storage()?;
+                shared_cabinet::init_schema(&db)?;
+                let principal = id()?;
+                let check=|| if self.barrier.generation()==generation {Ok(())} else {Err(ec::SESSION_LOCKED)};
+                let member = create_member(&db,&vault,username.trim(),"selfRole","","registration",&principal,None,check)?;
+                db.execute("INSERT INTO account_meta(singleton,account_id,owner_principal_id,login_name,login_canonical,self_member_id) VALUES(1,?,?,?,?,?)",
+                    params![id()?,principal,username.trim(),name,member]).storage()?;
                 drop(db);
-                fs::rename(&stage, &root).storage()?;
+                check()?;
+                family_backup::publish_dir(&stage,&root)?;
                 Ok(())
             })();
             if let Err(e) = prepared {
@@ -193,22 +470,15 @@ impl Accounts {
         let db =
             encrypted_db(&root.join("account.db"), pass, false, false)
                 .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-        let display: String = db
-            .query_row("SELECT name FROM members WHERE role='selfRole'", [], |r| {
-                r.get(0)
-            })
-            .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-        if display.to_lowercase() != name {
-            return Err(ec::AUTH_INVALID_CREDENTIALS);
-        }
-        db.execute(
-            "INSERT INTO events(action) VALUES(?)",
-            [if register { "register" } else { "login" }],
-        )
-        .storage()?;
-        let vault = Vault::new(root)?;
+        let info=identity(&db,&name)?;
+        audit(&db,if register {"register"} else {"login"},&info.owner_principal_id,None,None)?;
+        let vault = Vault::with_barrier(root,self.barrier.clone())?;
+        if self.barrier.generation()!=generation {return Err(ec::SESSION_LOCKED);}
         self.signed = Some(SignedIn {
-            username: display,
+            device:Default::default(),r3_inbox:Default::default(),ingest:None,
+            identity: info,
+            lease:live_session(),
+            generation,
             db,
             vault,
             menu: None,
@@ -218,37 +488,37 @@ impl Accounts {
         self.family()
     }
     fn family(&mut self) -> Result<Family> {
-        let legacy = self.legacy.catalog()?;
+        let mut restore_cleanup_pending = true;
         let s = self.signed()?;
         // An interrupted publication must not prevent access to unrelated members.
         if let Ok(writer) = staging::Writer::acquire(&s.vault) {
             writer.recover(&s.vault, Some(&s.db))?;
+            restore_cleanup_pending=family_backup::recover_stages(&s.vault).is_err();
         }
+        let gate=s.account_guard();
         let token = id()?;
         let mut q =
-            s.db.prepare("SELECT id,name,role FROM members ORDER BY rowid")
+            s.db.prepare("SELECT id,display_name,relationship_code,label,creation_origin,state,revision FROM members ORDER BY rowid")
                 .storage()?;
         let mut members = q
-            .query_map([], |r| {
-                Ok(Member {
-                    id: r.get(0)?,
-                    name: r.get(1)?,
-                    role: r.get(2)?,
-                })
-            })
+            .query_map([], member_row)
             .storage()?
             .collect::<rusqlite::Result<Vec<_>>>()
             .storage()?;
-        let catalog = s.vault.catalog()?;
-        members.retain(|member| catalog.profiles.contains(&member.id));
-        let backups = catalog.backups;
+        let backups = s.vault.backup_ids()?;
+        for m in &mut members {m.profile_available=s.vault.profile_available(&m.id)?;}
+        gate.check()?;
+        s.ingest=None;s.device.clear_pair();s.r3_inbox.clear();
+        s.lease=live_session(); // retire capabilities bound to the previous menu ticket
         s.menu = Some(token.clone());
         Ok(Family {
             token,
-            username: s.username.clone(),
+            username:s.identity.login_name.clone(),
+            account_id:s.identity.account_id.clone(),
+            self_member_id:s.identity.self_member_id.clone(),
             members,
             backups,
-            legacy,
+            restore_cleanup_pending,
         })
     }
     pub fn refresh(&mut self, token: &str) -> Result<Family> {
@@ -256,23 +526,40 @@ impl Accounts {
         self.family()
     }
     pub fn enter(&mut self, token: &str, member: &str) -> Result<Session> {
+        self.enter_on_transition(token,member,||{})
+    }
+    /// Run member-scoped teardown only after the current menu ticket, target
+    /// and new archive are valid. Stale IPC must not disturb a later member.
+    pub fn enter_on_transition(&mut self, token: &str, member: &str, transitioned: impl FnOnce()) -> Result<Session> {
         let s = self.menu(token)?;
-        let key: String =
-            s.db.query_row("SELECT secret FROM members WHERE id=?", [member], |r| {
-                r.get(0)
-            })
-            .map_err(|_| ec::SESSION_LOCKED)?;
-        let data = s.vault.unlock(Some(member.into()), &key)?;
-        s.menu = None;
-        s.member = Some(member.into());
+        let gate=s.account_guard();
+        // Validate membership before creating any on-disk lease for this ID.
+        let active:bool=s.db.query_row("SELECT EXISTS(SELECT 1 FROM members WHERE id=? AND state='active')",
+            [member],|r|r.get(0)).storage()?;
+        if !active {return Err(ec::SESSION_LOCKED);}
+        if !s.vault.profile_available(member)? {return Err(ec::STORAGE_FAILED);}
+        let lease=member_lease(&s.vault,member,false)?;
+        let (metadata,key,epoch)=active_member(&s.db,member)?;
+        let mut data=s.vault.unlock(Some(member.into()),&key)?;
+        data.member=Some(metadata);
+        if let Err(e)=gate.check(){s.vault.lock();return Err(e);}
+        s.last=s.vault.checked(&data.token)?.last;
+        transitioned();
+        s.ingest=None;s.device.clear_pair();s.r3_inbox.clear();
+        s.lease=live_session(); // old household menu capabilities are no longer usable
+        s.menu=None;
+        s.member=Some(ActiveMember{id:member.into(),epoch,_lease:lease});
         Ok(data)
     }
     pub fn leave(&mut self, token: &str) -> Result<Family> {
+        self.leave_on_transition(token,||{})
+    }
+    pub fn leave_on_transition(&mut self, token: &str, transitioned: impl FnOnce()) -> Result<Family> {
         let s = self.signed()?;
-        s.vault.touch(token)?;
+        s.vault.validate_session(token)?;
+        transitioned(); // Family catalogue I/O may fail after exit.
         s.vault.lock();
         s.member = None;
-        s.last = Instant::now();
         self.family()
     }
     pub fn add_member(
@@ -283,23 +570,83 @@ impl Accounts {
         source: &str,
         pass: &str,
     ) -> Result<Family> {
+        self.add_member_labeled(token,name,role,source,pass,"")
+    }
+    pub fn add_member_labeled(&mut self,token:&str,name:&str,role:&str,source:&str,pass:&str,label:&str) -> Result<Family> {
         self.menu(token)?;
-        let name = name.trim();
-        if !valid_name(name) {
-            return Err(ec::MEMBER_NAME_INVALID);
-        }
-        let original = match role {
-            "legacy" => Some(self.legacy.path(source, false)?),
-            "oldBackup" => Some(self.legacy.path(source, true)?),
-            "restore" => Some(self.current()?.path(source, true)?),
-            "partner" | "child" | "parent" | "otherRole" if source.is_empty() => None,
-            _ => return Err(ec::MEMBER_ROLE_INVALID),
+        let (name,label)=(name.trim(),label.trim());
+        names(name,label)?;
+        let (original,relation,origin)=match role {
+            "restore" => (Some(self.current()?.path(source,true)?),"unspecified","restore"),
+            r if relation(r) && source.is_empty() => (None,r,"manual"),
+            _=>return Err(ec::MEMBER_ROLE_INVALID),
         };
-        let src = original.map(|p| open(&p, pass, false, true)).transpose()?;
-        let s = self.menu(token)?;
-        create_member(&s.db, &s.vault, name, role, src.as_ref())?;
+        let src=original.map(|p|open(&p,pass,false,true)).transpose()?;
+        if let Some(db)=src.as_ref(){family_backup::current_format(db)?;}
+        let s=self.menu(token)?;
+        let guard=s.account_guard();
+        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref(),||guard.check())?;
         self.family()
     }
+    pub fn edit_member(&mut self,token:&str,member:&str,expected_revision:u32,name:&str,role:&str,label:&str) -> Result<Family> {
+        let s=self.menu(token)?;
+        let (name,label)=(name.trim(),label.trim());
+        names(name,label)?;
+        let is_self=member==s.identity.self_member_id;
+        if (is_self && role!="selfRole") || (!is_self && !relation(role)) { return Err(ec::MEMBER_ROLE_INVALID); }
+        let guard=s.account_guard();
+        let tx=immediate(&s.db)?;
+        let (_,state)=member_revision(&tx,member,expected_revision)?;
+        if state!="active" {return Err(ec::RECORD_STATE_CONFLICT);}
+        let _lease=member_lease(&s.vault,member,true)?;
+        check_name(&tx,name,label,member)?;
+        let next=expected_revision.checked_add(1).ok_or(ec::STORAGE_FAILED)?;
+        tx.execute("UPDATE members SET display_name=?,name_key=?,relationship_code=?,label=?,label_key=?,revision=? WHERE id=?",
+                  params![name,name.to_lowercase(),role,label,label.to_lowercase(),next,member]).storage()?;
+        audit(&tx,"member.edited",&s.identity.owner_principal_id,Some(member),Some(next))?;
+        guard.check()?;
+        tx.commit().storage()?;
+        guard.check()?;
+        self.family()
+    }
+    pub fn change_member_state(&mut self,token:&str,member:&str,expected_revision:u32,archived:bool) -> Result<Family> {
+        let s=self.menu(token)?;
+        if member==s.identity.self_member_id {return Err(ec::RECORD_STATE_CONFLICT);}
+        let guard=s.account_guard();
+        let tx=immediate(&s.db)?;
+        let (key,state)=member_revision(&tx,member,expected_revision)?;
+        let target=if archived{"archived"}else{"active"};
+        if state==target {return Err(ec::RECORD_STATE_CONFLICT);}
+        let _lease=member_lease(&s.vault,member,true)?;
+        // Never switch on/off a private profile's preference as a side effect. The
+        // account writer + exclusive member lease excludes concurrent native changes.
+        let profile=open(&s.vault.path(member,false)?,&key,false,true)?;
+        if alerts::load(&profile,None)?.enabled {return Err(ec::MEMBER_ALERTS_ENABLED);}
+        let next=expected_revision.checked_add(1).ok_or(ec::STORAGE_FAILED)?;
+        tx.execute("UPDATE members SET state=?,revision=?,access_epoch=access_epoch+1 WHERE id=?",
+                   params![target,next,member]).storage()?;
+        audit(&tx,if archived{"member.archived"}else{"member.restored"},&s.identity.owner_principal_id,Some(member),Some(next))?;
+        guard.check()?;
+        tx.commit().storage()?;
+        guard.check()?;
+        self.family()
+    }
+}
+fn member_row(r:&rusqlite::Row<'_>)->rusqlite::Result<Member> {
+    Ok(Member { id:r.get(0)?, name:r.get(1)?, role:r.get(2)?, label:r.get(3)?,
+                creation_origin:r.get(4)?,profile_available:true,state:r.get(5)?,revision:r.get(6)? })
+}
+fn active_member(db:&Connection,member:&str) -> Result<(Member,String,u32)> {
+    db.query_row("SELECT id,display_name,relationship_code,label,creation_origin,state,revision,secret,access_epoch
+                  FROM members WHERE id=? AND state='active'",[member],|r|Ok((member_row(r)?,r.get(7)?,r.get(8)?)))
+        .optional().storage()?.ok_or(ec::SESSION_LOCKED)
+}
+fn member_revision(db:&Connection,member:&str,expected:u32) -> Result<(String,String)> {
+    let row:Option<(String,String,u32)>=db.query_row("SELECT secret,state,revision FROM members WHERE id=?",[member],
+        |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().storage()?;
+    let (key,state,revision)=row.ok_or(ec::RECORD_STATE_CONFLICT)?;
+    if revision!=expected {return Err(ec::RECORD_REVISION_CONFLICT);}
+    Ok((key,state))
 }
 
 #[cfg(test)]
@@ -334,3 +681,35 @@ mod tests {
         result
     }
 }
+
+#[cfg(test)]
+#[path="account_lifecycle_tests.rs"]
+mod lifecycle_tests;
+
+#[cfg(test)]
+#[path="shared_cabinet_account_tests.rs"]
+mod shared_cabinet_account_tests;
+
+#[path="accounts_cabinet_links.rs"]
+mod accounts_cabinet_links;
+#[cfg(test)]
+#[path="family_backup_tests.rs"]
+mod family_backup_tests;
+
+#[path="family_backup.rs"]
+mod family_backup;
+pub use family_backup::{FamilyBackupPreview,FamilyRestoreReceipt};
+
+#[cfg(test)]
+#[path="accounts_ingest_tests.rs"]
+mod accounts_ingest_tests;
+
+#[path="accounts_ingest.rs"]
+mod accounts_ingest;
+pub use accounts_ingest::{IngestPackagePreview,IngestGroupReview,IngestGroupOutcome};
+
+#[path="accounts_device.rs"] pub(crate) mod accounts_device;
+pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
+#[path="accounts_device_ingest.rs"] mod accounts_device_ingest;
+#[cfg(test)]
+#[path="accounts_device_tests.rs"] mod accounts_device_tests;

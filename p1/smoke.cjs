@@ -2,7 +2,7 @@
 // and separate WebView2 directory keep it away from the user's profiles.
 const {chromium}=require(process.env.HD_PLAYWRIGHT||'playwright-core')
 const fs=require('node:fs'),assert=require('node:assert/strict'),{spawn}=require('node:child_process')
-const net=require('node:net'),os=require('node:os'),path=require('node:path'),{randomUUID}=require('node:crypto')
+const net=require('node:net'),os=require('node:os'),path=require('node:path'),{randomUUID,createHash}=require('node:crypto')
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 // The browser predicate API can treat the IPC Promise as truthy before it
 // resolves. Poll the resolved native boolean in Node, with a hard deadline.
@@ -2984,477 +2984,219 @@ async function privateSpaceFlow(){
  console.log('PASS: private setup, unlock, restart, recovery, 8 layouts, timeout, focus, lock event, second member, files',files)
 }
 
-async function privateV15Flow(){
+// IA-3a replaces the historical private-v15 cabinet fixture. Exercise the
+// actual native IPC on an isolated synthetic desktop (no renderer mock).
+async function householdCabinetFlow(){
  await launch()
- const cardPass='Card-pass-'+randomUUID(),cabinetPass='Cabinet-pass-'+randomUUID()
- const cardNote='HD-CARD-'+randomUUID(),cabinetNote='HD-CAB-'+randomUUID(),cardNote2='HD-CARD2-'+randomUUID()
- const reason='HD-V15-REASON-'+randomUUID()
- const filename='HD-V15-'+randomUUID()+'.png'
- const original=fs.readFileSync(path.join(__dirname,'../p0/fixtures/ocr-table.png'))
- let cardCode='',cabinetCode='',logged=false,external=false
- const lotName='Synthetic lot '+randomUUID()
- const lot=name=>'[data-test=lot-'+name+']'
- const contact='Synthetic-'+randomUUID(),allergen='Sample-'+randomUUID(),emergency='Note-'+randomUUID()
- const sc=name=>'[data-test=sc-'+name+']'
- const sensitive=()=>[lotName,contact,allergen,emergency,cardPass,cabinetPass,cardNote,cabinetNote,cardNote2,reason,cardCode,cabinetCode,filename,original.toString('base64').slice(1000,1200)].filter(Boolean)
- const watch=()=>{
-   page.on('console',msg=>{if(sensitive().some(s=>msg.text().includes(s)))logged=true})
-  page.on('request',req=>{
-   const url=new URL(req.url())
-   if(['http:','https:','ws:','wss:'].includes(url.protocol)&&!['tauri.localhost','ipc.localhost'].includes(url.hostname))external=true
-  })
- }
- watch()
- const field=name=>'[data-test=pv-'+name+']'
- const submit=()=>click(field('submit'))
- const invoke=(cmd,args={})=>page.evaluate(([cmd,args])=>window.__TAURI_INTERNALS__.invoke(cmd,args),[cmd,args])
- const filesUnder=(root,predicate)=>{
-  const found=[]
-  const walk=d=>{
-   for(const entry of fs.readdirSync(d,{withFileTypes:true})){
-    const file=path.join(d,entry.name)
-    if(entry.isDirectory())walk(file)
-    else if(entry.isFile()&&predicate(file))found.push(file)
-   }
-  }
-  if(fs.existsSync(root))walk(root)
-  return found
- }
-  const exportJsons=()=>filesUnder(dir,f=>/^HealthDesk-.+\.json$/.test(path.basename(f)))
- const waitReading=text=>page.waitForFunction(([sel,text])=>[...document.querySelectorAll(sel)].some(el=>el.textContent===text),['.pv-record .reading',text])
- const waitIdle=()=>page.waitForFunction(()=>[...document.querySelectorAll('[data-test^=pv-tab-]')].every(el=>!el.disabled))
- const waitPhase=async n=>{
-  const deadline=Date.now()+12000
-  while(Date.now()<deadline){
-   if(await invoke('private15_test_status')>=n)return
-   await delay(60)
-  }
-  throw Error('private-v15 barrier phase '+n+' not reached; status='+await invoke('private15_test_status')+' error='+JSON.stringify(await page.locator(field('error')).allInnerTexts())+' busy='+await page.locator(field('preview')).isDisabled().catch(()=>'missing')+' image='+await page.locator(field('image')).count())
- }
-  const setBarrier=async ms=>{
-   const applied=await invoke('private15_test_barrier',{delayMs:ms})
-   if(applied!==ms)throw Error('private-v15 barrier not applied: '+applied)
-  }
- const open=async(lang='zh',theme='light')=>{
-  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
-  if(page.viewportSize().width<960){await click('[data-test=workspace-nav-toggle]');await click('[data-test=narrow-settings]')}
-  else await page.locator('aside .setting').last().click()
-  const options=page.locator('.t-dialog:visible select')
-  await options.nth(0).selectOption(lang)
-  await options.nth(1).selectOption(theme)
-  await page.waitForSelector('[data-test=private-open]')
-  await click('[data-test=private-open]')
-  await page.waitForSelector(field('panel'))
- }
- const clean=async()=>{
-  await page.waitForSelector(field('panel'),{state:'detached'})
-  assert(await page.evaluate(async secrets=>{
-   const values=[document.body.innerHTML,...Array.from(document.querySelectorAll('input,textarea,select'),e=>e.value),JSON.stringify([localStorage,sessionStorage,document.cookie])]
-   return !(await indexedDB.databases()).length&&!(await caches.keys()).length&&secrets.every(s=>values.every(v=>!v.includes(s)))
-  },sensitive()),'private-v15 content outside viewer')
- }
- const closePanel=async()=>{
-  await page.keyboard.press('Escape')
-  await page.waitForSelector(field('panel'),{state:'detached'})
-  await clean()
- }
- const unlock=async(secret,note,recovery=false)=>{
-  if(recovery)await click(field('toggle'))
-  await fill(field('secret'),secret)
-  await submit()
-  await waitReading(note)
- }
- const initModule=async(pass,note)=>{
-  await fill(field('pass'),pass)
-  await fill(field('again'),pass)
-  await fill(field('setup-note'),note)
-  await submit()
-  await page.waitForSelector(field('code'))
-  const code=(await page.locator(field('code')).innerText()).trim()
-  assert(code.length>=40,'recovery code')
-  await click(field('saved'))
-  await fill(field('confirm'),'wrong-key-'+randomUUID())
-  await click(field('confirm-submit'))
-  await page.waitForSelector(field('error'))
-  assert(await page.locator(field('error')).isVisible())
-  await fill(field('confirm'),code)
-  await click(field('confirm-submit'))
-  await waitReading(note)
-  return code
- }
- const verifyImage=async()=>{
-  await click(field('preview'))
-  await page.waitForSelector(field('image'))
-  const got=await page.locator(field('image')).evaluate(async img=>{
-   const src=img.getAttribute('src')
-   if(src.startsWith('data:'))return src.slice(src.indexOf(',')+1)
-   const r=await fetch(src),b=new Uint8Array(await r.arrayBuffer())
-   let s=''
-   for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192))
-   return btoa(s)
-  })
-  assert(Buffer.from(got,'base64').equals(original),'private-v15 preview bytes')
-  await click(field('preview-close'))
-  await page.waitForSelector(field('image'),{state:'detached'})
- }
- await signIn(true)
- await chooseMember()
- await open()
- await page.waitForSelector(field('pass'))
- assert.equal(await page.locator(field('note')).count(),0)
+ const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+ const key=()=>randomUUID().replaceAll('-','')
+ const refuse=async(cmd,args)=>assert.rejects(()=>invoke(cmd,args))
+ let family=await invoke('authenticate',{username:'CabinetAlice',pass,register:true})
+ const read=token=>invoke('read_household_cabinet',{token})
+ const save=(token,change,data)=>invoke('save_household_cabinet',{token,change,data})
+ assert.equal((await read(family.token)).items.length,0)
+ const oldMenu=family.token
+ const lotId=key(),operation=key()
+ const lot={category:'medicine',name:'SyntheticSharedLot',owner:'All',batch:'A1',
+  purchased:'2001-01-01',opened:'',expires:'2099-01-01',location:'SyntheticShelf',unit:'tablet',balance:'4.5'}
+ const create={operation,id:lotId,expected:0,action:'create',reason:'',lot}
+ let book=await save(family.token,create)
+ assert.equal(book.items.length,1)
+ assert.equal((await save(family.token,create)).items[0].history.length,1)
+ family=await invoke('add_member',{token:family.token,name:'Synthetic Child',role:'child',source:'',pass:'',label:'S'})
+ await refuse('read_household_cabinet',{token:oldMenu})
+ let member=await invoke('enter',{token:family.token,member:family.selfMemberId})
+ assert.equal((await read(member.token)).items[0].id,lotId)
+ const oldMember=member.token
+ family=await invoke('leave',{token:member.token})
+ const child=family.members.find(m=>m.id!==family.selfMemberId)
+ assert(child)
+ member=await invoke('enter',{token:family.token,member:child.id})
+ await refuse('read_household_cabinet',{token:oldMember})
+ const movement={operation:key(),id:lotId,expected:1,action:'stock',reason:'Synthetic stock check',
+  movement:{direction:'issue',amount:'1.25',date:'2001-01-02'}}
+ book=await save(member.token,movement)
+ assert.equal(book.items[0].lot.balance,'3.25')
+ const last=book.items[0].history.at(-1)
+ assert.equal(last.before,'4.5')
+ assert.equal(last.after,'3.25')
+ assert.equal(last.delta,'-1.25')
+ assert.equal(last.actor.memberContextId,child.id)
+ assert.equal((await save(member.token,movement)).items[0].history.length,2)
+ await refuse('save_household_cabinet',{token:member.token,change:{...movement,operation:key(),movement:{...movement.movement,amount:'0.1'}}})
+ const preLock=member.token
+ await invoke('lock')
+ await refuse('read_household_cabinet',{token:preLock})
+ member=await invoke('resume_locked',{pass})
+ assert.equal((await read(member.token)).items[0].lot.balance,'3.25')
+ const backupId=await invoke('backup_household_cabinet',{token:member.token,pass:backupPass})
+ assert.match(backupId,/^[0-9a-f]{32}$/)
+ assert.deepEqual(await invoke('list_household_cabinet_backups',{token:member.token}),[backupId])
+ await invoke('logout')
+ family=await invoke('authenticate',{username:'CabinetBob',pass,register:true})
+ assert.equal((await read(family.token)).items.length,0)
+ await refuse('read_household_cabinet',{token:member.token})
+ await refuse('member_book',{token:family.token,kind:'cabinet'})
+ assert.deepEqual(await invoke('list_household_cabinet_backups',{token:family.token}),[])
+ // Simulate a user's explicit portable file transfer, inside this synthetic
+ // root only. No other account's backup is ever automatically enumerated.
+ const cabinetDir=name=>path.join(dir,'accounts',createHash('sha256').update(name.toLowerCase()).digest('hex'),'household-cabinet-backups')
+ const source=path.join(cabinetDir('CabinetAlice'),backupId+'.hdcab')
+ const dest=path.join(cabinetDir('CabinetBob'),backupId+'.hdcab')
+ fs.mkdirSync(path.dirname(dest),{recursive:true})
+ fs.copyFileSync(source,dest,fs.constants.COPYFILE_EXCL)
+ await refuse('restore_household_cabinet',{token:family.token,id:backupId,pass:'Wrong-synthetic-pass!'})
+ assert.equal((await read(family.token)).items.length,0)
+ const restored=await invoke('restore_household_cabinet',{token:family.token,id:backupId,pass:backupPass})
+ assert.equal(restored.items[0].lot.balance,'3.25')
+ assert.equal(restored.items[0].history.at(-1).actor.principalId,last.actor.principalId)
+ await refuse('restore_household_cabinet',{token:family.token,id:backupId,pass:backupPass})
+ await invoke('logout')
+ family=await invoke('authenticate',{username:'CabinetAlice',pass,register:false})
+ assert.equal((await read(family.token)).items[0].lot.balance,'3.25')
+ await invoke('logout')
+ assert.deepEqual(errors,[])
+ console.log('PASS IA-3a: real native shared inventory/menu/member tokens, revision and replay, precise movement, actor context, lock, cross-account isolation and explicit portable empty-cabinet restore')
+}
 
- // A1: two modules with separate setup, recovery confirmation and unlock.
- cardCode=await initModule(cardPass,cardNote)
- await page.waitForFunction(([sel,text])=>document.querySelector(sel)?.textContent.includes(text),[field('state-card'),'已授权'])
- await click(field('tab-cabinet'))
- await page.waitForSelector(field('pass'))
- cabinetCode=await initModule(cabinetPass,cabinetNote)
- await page.waitForFunction(([sel,text])=>document.querySelector(sel)?.textContent.includes(text),[field('state-cabinet'),'已授权'])
- await click(field('tab-card'))
- await page.waitForSelector(field('note'))
- assert.equal((await page.locator(field('record')).first().locator('.reading').first().innerText()).trim(),cardNote)
- assert((await page.locator(field('state-card')).innerText()).includes('已授权'))
-
- // A pinned reference must disappear, including its history, on single-sided revocation.
- await click(field('link'))
- const pinned=await page.locator(field('link-target')+' option[value^="peer:"][value$="@1"]').getAttribute('value')
- assert(pinned)
- await page.selectOption(field('link-target'),pinned)
- await fill(field('reason'),reason)
- await click(field('apply'))
- await page.waitForSelector(field('unlink'))
- await waitIdle()
- // Revoking one module must not revoke or hide the other module's grant.
- await click(field('tab-cabinet'))
- await page.waitForSelector(field('incoming'))
- await page.waitForSelector(field('note'))
- await click(field('revoke'))
- await page.waitForSelector(field('secret'))
- assert((await page.locator(field('state-cabinet')).innerText()).includes('未授权'))
- await click(field('tab-card'))
- await page.waitForSelector(field('note'))
- assert((await page.locator(field('state-card')).innerText()).includes('已授权'))
- assert.equal((await page.locator(field('record')).first().locator('.reading').first().innerText()).trim(),cardNote)
- assert.equal(await page.locator(field('unlink')).count(),0)
- assert(!(await page.locator(field('panel')).textContent()).includes(cabinetNote))
- await click(field('tab-cabinet'))
- await unlock(cabinetPass,cabinetNote)
- await page.waitForSelector(field('incoming'))
-
- // Add a second note, attach a PNG to it, preview and export only that module.
- await click(field('tab-card'))
- await page.waitForSelector(field('note'))
- await fill(field('note'),cardNote2)
- await click(field('add'))
- await waitReading(cardNote2)
- await page.waitForFunction(sel=>!document.querySelector(sel)?.disabled,field('add'))
- const targets=page.locator(field('attach-target')+' option')
- assert.equal(await targets.count(),2)
- await page.selectOption(field('attach-target'),{index:1})
- await fill(field('attach-reason'),reason)
- const pickFile=buffer=>page.locator(field('file')).setInputFiles({name:filename,mimeType:'image/png',buffer})
- const small=Buffer.from(await page.evaluate(()=>{
-  const c=document.createElement('canvas')
-  c.width=c.height=4
-  c.getContext('2d').fillRect(0,0,4,4)
-  return c.toDataURL().split(',')[1]
- }),'base64')
- await pickFile(small)
- await click(field('cancel-file'))
- assert(await page.locator(field('attach')).isDisabled())
- assert.equal(await page.locator(field('preview')).count(),0)
- await pickFile(small)
- await click(field('attach'))
- await page.waitForSelector(field('preview'))
- await waitIdle()
- await page.selectOption(field('replace'),{index:1})
- await fill(field('attach-reason'),reason)
- await pickFile(original)
- await page.waitForFunction(sel=>!document.querySelector(sel)?.disabled,field('attach'))
- await click(field('attach'))
- await page.waitForFunction(sel=>document.querySelectorAll(sel).length===2,field('history-preview'))
- await waitIdle()
- assert.equal(await page.locator(field('preview')).count(),1)
- const history=page.locator(field('record')).nth(1).locator('details')
- await history.locator('summary').click()
- await page.locator(field('history-preview')).first().click()
- await page.waitForSelector(field('image'))
- assert.equal(await page.locator(field('image')).getAttribute('src'),'data:image/png;base64,'+small.toString('base64'))
- await click(field('preview-close'))
- await history.locator('summary').click()
- await verifyImage()
- await setBarrier(1200)
- await click(field('preview'))
- await waitPhase(1)
- await click(field('preview-close'))
- await waitPhase(3)
- await delay(250)
- assert.equal(await page.locator(field('image')).count(),0)
- await setBarrier(null)
- const exportOne=async()=>{
-  await click(field('export'))
-  assert(await page.locator(field('review')).isDisabled())
-  await page.locator(field('file-choice')).check()
-  assert(await page.locator(field('review')).isDisabled())
-  await page.locator(field('reviewed')).check()
-  await click(field('review'))
-  await page.waitForSelector(field('publish'))
-  await click(field('publish'))
+// IA-5: real Windows IPC using only an isolated synthetic test namespace.
+// File bytes mirror the standalone R2 generator; no external device or vendor claim.
+async function r2FamilyImportFlow(){
+ await launch()
+ const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+ const refuse=(cmd,args)=>assert.rejects(()=>invoke(cmd,args))
+ const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'..','p0','fixtures','mobile-ingest-r0','golden.json'),'utf8')).find(x=>x.id==='weight').batch
+ const groups=['Synthetic delegate A','Synthetic delegate B','Synthetic own A'].map((alias,i)=>{
+  const batch=structuredClone(fixture);batch.batch_id=`r2-family-${i}`;batch.source.instance=`r2-distinct-source-${i}`;batch.source.channel='file'
+  batch.events[0].identity.external_id=`synthetic-observation-${i}`
+  const raw=Buffer.from(JSON.stringify(batch),'utf8')
+  return {local_slot_id:(i+1).toString(16).padStart(32,'0'),alias_hint:alias,claimed_mode:i===2?'self':'delegate',batches:[{sha256:createHash('sha256').update(raw).digest('hex'),r0_base64:raw.toString('base64')}]}
+ })
+ const envelope={envelope_version:1,package_id:randomUUID().replaceAll('-',''),groups}
+ const bytes=Array.from(Buffer.from(JSON.stringify(envelope),'utf8'))
+ let f=await invoke('authenticate',{username:'SyntheticR2Family',pass,register:true})
+ for(const label of ['A','B'])f=await invoke('add_member',{token:f.token,name:'Same Name',role:'child',source:'',pass:'',label})
+ const childA=f.members.find(m=>m.label==='A'),childB=f.members.find(m=>m.label==='B')
+ assert(childA&&childB&&childA.id!==childB.id)
+ const preview=()=>page.evaluate(({token,bytes})=>window.__TAURI_INTERNALS__.invoke('ingest_package_preview',new Uint8Array(bytes),{headers:{'x-healthdesk-token':token}}),{token:f.token,bytes})
+ await refuse('ingest_package_preview',{token:f.token,bytes}) // JSON arrays are not accepted by the binary IPC.
+ let p=await preview();assert.equal(p.groups.length,3)
+ const prepare=(row,m)=>invoke('ingest_group_prepare',{token:f.token,ticket:p.ticket,groupId:row.groupId,memberId:m.id,expectedRevision:m.revision})
+ const commit=r=>invoke('ingest_group_commit',{token:f.token,ticket:p.ticket,reviewTicket:r.reviewTicket})
+ const cancelled=await prepare(p.groups[0],childA)
+ await invoke('cancel_ingest_package',{token:f.token,ticket:p.ticket})
+ await refuse('ingest_group_commit',{token:f.token,ticket:p.ticket,reviewTicket:cancelled.reviewTicket})
+ p=await preview()
+ const first=await prepare(p.groups[0],childA)
+ assert.equal(first.memberId,childA.id);assert.equal(first.submitterVerified,false)
+ await refuse('ingest_history',{token:f.token,limit:20})
+ await refuse('ingest_receipts',{token:f.token,limit:20})
+ await commit(first)
+ await commit(await prepare(p.groups[1],childB))
+ await commit(await prepare(p.groups[2],childA))
+ p=await preview();await refuse('ingest_group_prepare',{token:f.token,ticket:p.ticket,groupId:p.groups[0].groupId,memberId:childB.id,expectedRevision:childB.revision})
+ await commit(await prepare(p.groups[0],childA))
+ for(const [target,count] of [[f.selfMemberId,0],[childA.id,2],[childB.id,1]]){
+  const member=await invoke('enter',{token:f.token,member:target})
+  const rows=await invoke('ingest_history',{token:member.token,limit:20});assert.equal(rows.length,count)
+  assert.equal((await invoke('ingest_receipts',{token:member.token,limit:20})).length,count)
+  await assert.rejects(()=>page.evaluate(({token,bytes})=>window.__TAURI_INTERNALS__.invoke('ingest_package_preview',new Uint8Array(bytes),{headers:{'x-healthdesk-token':token}}),{token:member.token,bytes}))
+  f=await invoke('leave',{token:member.token})
+  await refuse('ingest_history',{token:member.token,limit:20})
  }
- await exportOne()
- await page.waitForSelector(field('export-result'))
- const exportText=await page.locator(field('export-result')).innerText()
- const exportedName=exportText.match(/HealthDesk-[^\s.]+\.json/)?.[0]
- assert(exportedName,'export file name')
-  const exportedFiles=exportJsons()
-  assert.equal(exportedFiles.length,1)
-  assert.equal(path.basename(exportedFiles[0]),exportedName)
- const exported=JSON.parse(fs.readFileSync(exportedFiles[0],'utf8'))
- assert.equal(exported.format,'healthdesk-private-export-v1')
- assert.equal(exported.module,'card')
- assert.deepEqual(exported.notes,[])
- assert.equal(exported.entries.length,1)
- assert.equal(exported.entries[0].name,filename)
- assert(Buffer.from(exported.entries[0].data,'base64').equals(original),'private-v15 export bytes')
- await page.waitForFunction(sel=>!document.querySelector(sel)?.disabled,field('export'))
+ await invoke('logout');f=await invoke('authenticate',{username:'SyntheticR2Other',pass,register:true})
+ const other=await invoke('enter',{token:f.token,member:f.selfMemberId})
+ assert.deepEqual(await invoke('ingest_history',{token:other.token,limit:20}),[])
+ await invoke('logout')
+ assert.deepEqual(errors,[])
+ console.log('PASS IA-5 native R2 three-slot receipt/replay, same-name explicit target, cancel, cross-account history isolation')
+}
 
- // B4: manual confirmation, exact original, independent card export and revision.
- await click(sc('create'))
- await click(sc('add-contact'))
- await fill(sc('name'),contact)
- await fill(sc('phone'),'+1 555 0100')
- await click(sc('add-allergy'))
- await fill(sc('substance'),allergen)
- await fill(sc('source'),'Synthetic reference')
- await page.selectOption(sc('evidence'),{index:1})
- await fill(sc('notes'),emergency)
- await click(sc('save'))
- await page.waitForSelector(sc('invalid'))
- await page.locator(sc('confirmed')).check()
- await click(sc('save'))
- await page.waitForSelector(sc('view'))
- await waitIdle()
- const currentCard=page.locator(field('record')).last()
- assert((await currentCard.innerText()).includes(contact))
- await click(sc('evidence-open'))
- await page.waitForSelector(field('image'))
- assert.equal(await page.locator(field('image')).getAttribute('src'),'data:image/png;base64,'+original.toString('base64'))
- await click(field('preview-close'))
- await currentCard.locator(field('edit')).click()
- await fill(sc('notes'),emergency+' updated')
- await fill(sc('reason'),reason)
- await click(sc('save'))
- await page.waitForSelector(sc('editor'),{state:'detached'})
- await waitIdle()
- assert((await currentCard.innerText()).includes(emergency+' updated'))
- await click(field('export'))
- await page.locator(field('body-choice')).last().check()
- await click(field('review'))
- await page.waitForSelector(field('publish'))
- assert((await page.locator(field('scope')).innerText()).includes(allergen))
- await click(field('publish'))
- await page.waitForSelector(field('export-result'))
- const cardExport=JSON.parse(fs.readFileSync(exportJsons().find(f=>!exportedFiles.includes(f)),'utf8'))
- assert.equal(cardExport.notes.length,1)
- assert.equal(cardExport.notes[0].card.contacts[0].name,contact)
- assert.equal(cardExport.notes[0].card.allergies[0].substance,allergen)
- assert.equal(cardExport.notes[0].card.allergies[0].evidence,undefined)
- assert.deepEqual(cardExport.entries,[])
- await waitIdle()
- // A3-08: a slow preview interrupted by revoke must not deliver or retain bytes.
- await setBarrier(3000)
- await click(field('preview'))
- await waitPhase(1)
- await click(field('revoke'))
- await page.waitForSelector(field('secret'))
- await waitPhase(3)
- await waitIdle()
- await delay(350)
- assert.equal(await page.locator(field('image')).count(),0)
- assert.equal(await page.locator(field('preview-box')).count(),0)
- await setBarrier(null)
- await unlock(cardPass,cardNote2)
-
- // A3-09: revoke during an in-flight export leaves no success message or new file.
- const exportsBefore=exportJsons().length
- await setBarrier(3000)
- await exportOne()
- await waitPhase(1)
- await click(field('revoke'))
- await page.waitForSelector(field('secret'))
-  await waitPhase(3)
-  await waitIdle()
-  await page.waitForSelector(field('error'))
-  assert((await page.locator(field('error')).innerText()).includes('导出未完成'),'private-v15 export cancelled copy')
-  await delay(350)
-  assert.equal(await page.locator(field('export-result')).count(),0)
- assert.equal(exportJsons().length,exportsBefore)
-  assert.equal(filesUnder(dir,f=>f.endsWith('.part')).length,0)
- await setBarrier(null)
- await unlock(cardPass,cardNote2)
-
- // Lock during a slow preview: UI is torn down and no bytes reach the DOM.
- await setBarrier(3000)
- await click(field('preview'))
- await waitPhase(1)
- await page.evaluate(()=>window.dispatchEvent(new Event('hd-session-lock')))
- await page.waitForSelector('[data-test=locked-password] input')
- await waitPhase(3)
- await delay(350)
- assert.equal(await page.locator(field('panel')).count(),0)
- assert.equal(await page.locator(field('image')).count(),0)
- assert(await page.evaluate(secrets=>{
-  const values=[document.body.innerHTML,...Array.from(document.querySelectorAll('input,textarea'),e=>e.value)]
-  return secrets.every(s=>values.every(v=>!v.includes(s)))
- },sensitive()),'private-v15 content on locked screen')
- await setBarrier(null)
- await fill('[data-test=locked-password] input',pass)
- await click('[data-test=resume-locked]')
- await page.waitForSelector('[data-test=family]')
- await open()
- await page.waitForSelector(field('secret'))
- assert.equal(await page.locator(field('note')).count(),0)
- assert((await page.locator(field('state-card')).innerText()).includes('未授权'))
- await unlock(cardPass,cardNote2)
- await click(field('tab-cabinet'))
- await page.waitForSelector(field('secret'))
- assert((await page.locator(field('state-cabinet')).innerText()).includes('未授权'))
- await unlock(cabinetCode,cabinetNote,true)
-
- // B3: the same product in two lots, with a separately confirmed movement.
- for (const batch of ['A','B']) {
-  await waitIdle()
-  await click(lot('create'))
-  await fill(lot('name'),lotName)
-  await fill(lot('owner'),'Family')
-  await fill(lot('batch'),batch)
-  await fill(lot('location'),'Drawer')
-  await fill(lot('purchased'),'2020-01-01')
-  await fill(lot('opened'),'2020-02-01')
-  await fill(lot('expiry'),batch==='A'?'2021-01-01':'2099-01-01')
-  await fill(lot('unit'),'mL')
-  await fill(lot('initial'),batch==='A'?'10.25':'20')
-  await click(lot('review'))
-  await click(lot('confirm'))
-  await page.waitForSelector(lot('editor'),{state:'detached'})
+// IA-4 actual native smoke, isolated from real archives. Build the explicit
+// safety-card-candidate feature to additionally exercise the safety-card L/U path.
+async function familyBackupFlow(){
+ await launch()
+ const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+ const key=()=>randomUUID().replaceAll('-','')
+ const refuse=async(cmd,args)=>assert.rejects(()=>invoke(cmd,args))
+ let f=await invoke('authenticate',{username:'SyntheticFamilySource',pass,register:true})
+ f=await invoke('add_member',{token:f.token,name:'Selected child',role:'child',source:'',pass:'',label:'B'})
+ f=await invoke('add_member',{token:f.token,name:'Not selected',role:'relative',source:'',pass:'',label:'C'})
+ const child=f.members.find(m=>m.name==='Selected child')
+ assert(child)
+ const source=f.accountId,selected=[f.selfMemberId,child.id],lotId=key(),doseId=key()
+ const lot={category:'medicine',name:'Synthetic family lot',owner:'All',batch:'A2',
+  purchased:'2001-01-01',opened:'',expires:'2099-01-01',location:'Synthetic drawer',unit:'box',balance:'3.5'}
+ await invoke('save_household_cabinet',{token:f.token,change:{operation:key(),id:lotId,expected:0,action:'create',reason:'',lot}})
+ await refuse('cabinet_links',{token:f.token})
+ let member=await invoke('enter',{token:f.token,member:f.selfMemberId})
+ const row={kind:'medication',name:'Individual synthetic dose',date:'2024-01-05',time:'12:00',zone:'UTC',offset:0,
+  utc:'2024-01-05T12:00:00Z',dose:'0.5',frequency:'',start:'',end:'',adherence:'unknown',stop:'',note:'',links:[]}
+ await invoke('save_medication',{token:member.token,change:{id:doseId,operation:key(),expected:0,action:'create',reason:'',row}})
+ const link={operation:key(),doseId,lotId,expected:0,linked:true,reason:'Synthetic reference only'}
+ let linked=await invoke('save_cabinet_link',{token:member.token,change:link})
+ assert.equal(linked.links.filter(v=>v.linked).length,1)
+ assert.equal((await invoke('save_cabinet_link',{token:member.token,change:link})).links.filter(v=>v.linked).length,1)
+ assert.equal((await invoke('read_household_cabinet',{token:member.token})).items[0].lot.balance,'3.5')
+ const independent='Synthetic-private-card-secret!'
+ const candidate=await invoke('safety_candidate_enabled')
+ if(process.env.HEALTHDESK_EXPECT_SAFETY_CANDIDATE==='1')assert.equal(candidate,true)
+ let recovery='',oldNonce=''
+ if(candidate){
+  recovery=await invoke('safety_init',{token:member.token,pass:independent})
+  await refuse('safety_authorize',{token:member.token,secret:pass,recovery:false})
+  oldNonce=await invoke('safety_authorize',{token:member.token,secret:independent,recovery:false})
+  const b=await invoke('safety_view',{token:member.token,nonce:oldNonce})
+  const change={stamp:b.stamp,action:'create',id:'',text:'Synthetic private card restore comparison',reason:''}
+  const ticket=await invoke('safety_prepare_write',{token:member.token,nonce:oldNonce,operation:key(),change,secret:independent,recovery:false})
+  await refuse('safety_confirm_write',{token:member.token,ticket,change:{...change,text:'Tampered synthetic card'}})
+  await refuse('safety_confirm_write',{token:member.token,ticket,change})
+  const fresh=await invoke('safety_prepare_write',{token:member.token,nonce:oldNonce,operation:key(),change,secret:independent,recovery:false})
+  await invoke('safety_confirm_write',{token:member.token,ticket:fresh,change})
+  await invoke('safety_revoke',{token:member.token,nonce:oldNonce})
+  await refuse('safety_view',{token:member.token,nonce:oldNonce})
+ }else await refuse('safety_status',{token:member.token})
+ f=await invoke('leave',{token:member.token})
+ member=await invoke('enter',{token:f.token,member:child.id})
+ assert.equal((await invoke('cabinet_links',{token:member.token})).links.length,0)
+ f=await invoke('leave',{token:member.token})
+ const backupId=await invoke('backup_family',{token:f.token,memberIds:selected,omittedUnavailable:[],pass:backupPass})
+ assert.match(backupId,/^[0-9a-f]{32}$/)
+ assert((await invoke('list_family_backups',{token:f.token})).includes(backupId))
+ await refuse('preview_family_backup',{token:f.token,id:backupId,pass:'Wrong-synthetic-123!'})
+ const scope=await invoke('preview_family_backup',{token:f.token,id:backupId,pass:backupPass})
+ assert.equal(scope.members.length,2)
+ assert.equal(scope.includesHouseholdCabinet,true)
+ assert(!JSON.stringify(scope).includes('Not selected')&&!JSON.stringify(scope).includes('Synthetic private card restore comparison'))
+ const newPass='Synthetic-restored-login-123!'
+ const args={token:f.token,id:backupId,pass:backupPass,newUsername:'SyntheticFamilyRestored',newPass,expectedDigest:scope.digest}
+ await refuse('restore_family',{...args,expectedDigest:'0'.repeat(64)})
+ const receipt=await invoke('restore_family',args)
+ assert.notEqual(receipt.accountId,source)
+ assert.equal(receipt.members.length,2)
+ assert(receipt.members.every(m=>m.sourceMemberId!==m.targetMemberId))
+ await refuse('restore_family',args)
+ assert.equal((await invoke('read_household_cabinet',{token:f.token})).items[0].id,lotId)
+ await invoke('logout')
+ f=await invoke('authenticate',{username:args.newUsername,pass:newPass,register:false})
+ assert.equal(f.accountId,receipt.accountId)
+ assert.equal(f.members.length,2)
+ const restoredLot=(await invoke('read_household_cabinet',{token:f.token})).items[0]
+ assert.notEqual(restoredLot.id,lotId);assert.equal(restoredLot.lot.balance,'3.5')
+ member=await invoke('enter',{token:f.token,member:f.selfMemberId})
+ assert(member.medications.some(v=>v.edit.id===doseId))
+ assert.equal((await invoke('cabinet_links',{token:member.token})).links.length,0)
+ if(candidate){
+  await refuse('safety_view',{token:member.token,nonce:oldNonce})
+  await refuse('safety_authorize',{token:member.token,secret:newPass,recovery:false})
+  const nonce=await invoke('safety_authorize',{token:member.token,secret:recovery,recovery:true})
+  const b=await invoke('safety_view',{token:member.token,nonce})
+  assert(JSON.stringify(b).includes('Synthetic private card restore comparison'))
+  await invoke('safety_revoke',{token:member.token,nonce})
  }
- await waitIdle()
- const balances=()=>page.locator(lot('balance')+':visible').allInnerTexts()
- assert.deepEqual(await balances(),['10.25 mL','20 mL'])
- await click(lot('stock'))
- await page.selectOption(lot('direction'),'dispose')
- await fill(lot('amount'),'11')
- await fill(lot('reason'),reason)
- await click(lot('review'))
- await page.waitForSelector(lot('invalid'))
- await fill(lot('amount'),'0.25')
- await click(lot('review'))
- assert((await page.locator(lot('summary')).innerText()).includes('10.25 → 10'))
- await click(lot('confirm'))
- await page.waitForSelector(lot('editor'),{state:'detached'})
- await waitIdle()
- assert.deepEqual(await balances(),['10 mL','20 mL'])
- const labelJpeg=Buffer.from(await page.evaluate(()=>{
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=12
-  canvas.getContext('2d').fillRect(2,2,5,5)
-  return canvas.toDataURL('image/jpeg').split(',')[1]
- }),'base64')
- await page.selectOption(field('attach-target'),{index:1})
- await fill(field('attach-reason'),reason)
- await page.locator(field('file')).setInputFiles({name:'sample-label.jpeg',mimeType:'image/jpeg',buffer:labelJpeg})
- await click(field('attach'))
- await page.waitForSelector(field('preview'))
- await waitIdle()
- await click(field('preview'))
- await page.waitForSelector(field('image'))
- assert.equal(await page.locator(field('image')).getAttribute('src'),'data:image/jpeg;base64,'+labelJpeg.toString('base64'))
- await click(field('preview-close'))
- await click(field('export'))
- await page.locator(field('body-choice')).nth(1).check()
- await page.locator(field('history-choice')).nth(1).check()
- await click(field('review'))
- await click(field('publish'))
- await page.waitForSelector(field('export-result'))
- const lotExport=exportJsons().map(f=>JSON.parse(fs.readFileSync(f,'utf8'))).find(x=>x.module==='cabinet')
- assert.equal(lotExport.notes.length,1)
- assert.deepEqual(lotExport.entries,[])
- assert.equal(lotExport.notes[0].lot.batch,'A')
- assert.equal(lotExport.notes[0].lot.balance,'10')
- assert.equal(lotExport.notes[0].history[1].movement.direction,'dispose')
- // Narrow/wide and light/dark layouts with both modules unlocked.
- await closePanel()
- for(const [lang,theme,width,height] of [['zh','light',1440,900],['zh','dark',853,480],['en','light',853,480],['en','dark',1440,900]]){
-  await page.setViewportSize({width,height})
-  await open(lang,theme)
-  await page.waitForSelector(field('secret'))
-  await unlock(cardPass,cardNote2)
-  await page.waitForSelector(sc('view'))
-  assert((await currentCard.innerText()).includes(emergency+' updated'))
-  await currentCard.scrollIntoViewIfNeeded()
-  assert(await page.locator(field('panel')).evaluate(el=>el.scrollWidth<=el.clientWidth+1),'safety card overflow')
-  await shot('safety-card-'+lang+'-'+theme+'-'+width+'x'+height)
-  await click(field('tab-cabinet'))
-  await page.waitForSelector(field('secret'))
-  await unlock(cabinetCode,cabinetNote,true)
-  await waitIdle()
-  assert.deepEqual(await balances(),['10 mL','20 mL'])
-  await page.locator(lot('view')+':visible').first().scrollIntoViewIfNeeded()
-  assert(await page.locator(field('panel')).evaluate(el=>el.scrollWidth<=el.clientWidth+1),'cabinet layout overflow')
-  await shot('cabinet-'+lang+'-'+theme+'-'+width+'x'+height)
-  await click(field('export'))
-  await page.locator(field('body-choice')).first().check()
-  await click(field('review'))
-  await page.waitForSelector(field('publish'))
-  assert(await page.evaluate(()=>{
-   const panel=document.querySelector('[data-test=pv-panel]'),dialog=panel.closest('.t-dialog')
-   const p=panel.getBoundingClientRect(),d=dialog.getBoundingClientRect()
-   return panel.scrollWidth<=panel.clientWidth+1&&p.left>=d.left-1&&p.right<=d.right+1&&p.width>0&&p.height>0
-  }),'private-v15 layout overflow '+lang+theme+width)
-  await shot(`private-v15-${lang}-${theme}-${width}x${height}`)
-  await closePanel()
- }
-
- // A second member starts with no private modules and sees none of the first member's data.
- await page.setViewportSize({width:1440,height:900})
- await click('[data-test=family]')
- await click('[data-test=add-member]')
- await fill('[data-test=member-name] input','Other')
- await page.locator('.gate select').selectOption('child')
- await click('.gate button[type=submit]')
- await page.waitForSelector('.person:nth-child(2)')
- await chooseMember(1)
- await page.waitForSelector('[data-test=family]')
- await open()
- await page.waitForSelector(field('pass'))
- assert.equal(await page.locator(field('note')).count(),0)
- assert.equal(await page.locator(field('secret')).count(),0)
- assert((await page.locator(field('state-card')).innerText()).includes('未创建'))
- assert(!(await page.locator('body').innerText()).includes(cardNote))
- assert.equal(await page.locator(sc('view')).count(),0)
- await closePanel()
- await stop()
- assert(!logged&&!external&&!errors.length)
- const patterns=sensitive().flatMap(s=>['utf8','utf16le'].map(enc=>Buffer.from(s,enc)))
- patterns.push(original.subarray(1000,1200))
- let files=0
- function scan(root){
-  for(const e of fs.readdirSync(root,{withFileTypes:true})){
-   const file=path.join(root,e.name)
-   if(e.isDirectory()){
-    if(e.name==='exports')continue
-    scan(file)
-    continue
-   }
-   if(!e.isFile())continue
-   const bytes=fs.readFileSync(file)
-   assert(!patterns.some(p=>bytes.includes(p)),'Private-v15 marker found in '+path.relative(dir+'-wv',file))
-   files++
-  }
- }
- scan(dir)
- scan(dir+'-wv')
- console.log('PASS: private-v15 medicine cabinet, safety card, independent modules, recovery, preview/export, revoke/lock interrupts, layouts, second member, files',files)
+ await invoke('logout')
+ assert.deepEqual(errors,[])
+ console.log('PASS IA-4 real native family backup/explicit isolated restore, per-member cabinet links, preserved stock and new IDs; safety candidate L/U tested:',candidate)
 }
 
 async function privacyFlow(){
@@ -3612,14 +3354,15 @@ async function v2Flow(){
  console.log('PASS V2 gate, registration, encrypted dimensions, active step tracks, modules and layouts')
 }
 const mode=process.env.HEALTHDESK_SMOKE_MODE
-const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='private-v15'?privateV15Flow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
+const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
- if((mode==='private-space'||mode==='private-v15')&&page&&!page.isClosed()){
-  const prefix=mode==='private-v15'?'pv-':'ps-'
+ if(mode==='private-space'&&page&&!page.isClosed()){
+  const prefix='ps-'
   console.log(await page.evaluate(prefix=>[...document.querySelectorAll('[data-test^="'+prefix+'"],[data-test=private-panel] [role=alert]')].map(el=>el.dataset.test||el.textContent),prefix))
  }
  console.error(mode==='p2-week'?e.stack:e.message,errors)
- if(mode!=='private-space'&&mode!=='private-v15'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
+ if(mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='r2-family-import'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
  console.log((await page.locator('body').innerText().catch(()=>'' )).slice(0,450))
  await shot('failed').catch(()=>{})
  }

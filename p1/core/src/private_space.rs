@@ -6,7 +6,7 @@ mod safety;
 use super::*;
 use argon2::{Algorithm, Argon2, Params, Version};
 pub(super) use files::copy_files;
-pub use history::{PrivateBook, PrivateChange, PrivateScope};
+pub use history::{SafetyBookView, PrivateBook, PrivateChange, PrivateScope};
 pub use access::PrivateModuleStatus;
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
 use std::collections::{BTreeMap, BTreeSet};
@@ -621,7 +621,7 @@ impl Vault {
     }
 
     pub fn confirm_private(&mut self, token: &str, recovery: &[u8; 32]) -> Result<()> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let pending = self
             .active
             .as_mut()
@@ -646,12 +646,15 @@ impl Vault {
             return Err(crate::error_codes::PRIVATE_EXISTS);
         }
         install(&tx, &envelope)?;
+        guard.check()?;
+        if pending.issued.elapsed()>=Duration::from_secs(300) {return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
         tx.commit().storage()?;
+        guard.check()?;
         Ok(())
     }
 
     pub fn lock_private(&mut self, token: &str) -> Result<()> {
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         active.private = None;
         active.pending_private = None;
@@ -671,7 +674,7 @@ impl Vault {
         let key = e.unwrap_key(module, credential)?;
         e.book(&key, module)?;
         let nonce = id()?;
-        self.touch(token)?;
+        self.validate_session(token)?;
         self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.private = Some(Grant {
             nonce: nonce.clone(),
             module,
@@ -687,7 +690,7 @@ impl Vault {
         module: PrivateModule,
         nonce: &str,
     ) -> Result<Zeroizing<String>> {
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let grant = active
             .private
@@ -695,7 +698,10 @@ impl Vault {
             .filter(|g| g.module == module && g.nonce == nonce)
             .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let e = snapshot(&active.db)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
-        e.book(&grant.key, module)?.first_text()
+        let value=e.book(&grant.key,module)?.first_text()?;
+        if grant.expired(){return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
+        self.validate_session(token)?;
+        Ok(value)
     }
 }
 
@@ -726,6 +732,9 @@ pub(super) struct Pending {
     issued: Instant,
 }
 
+impl Pending {
+    pub(super) fn expired(&self)->bool {self.issued.elapsed()>=Duration::from_secs(300)}
+}
 #[cfg(test)]
 pub(crate) fn legacy_fixture(
     db: &mut Connection,

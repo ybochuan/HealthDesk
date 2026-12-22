@@ -8,7 +8,7 @@ mod body_profile;
 pub use body_profile::BodyProfile;
 mod private_space;
 pub use private_space::{
-    PrivateBook, PrivateChange, PrivateScope, PrivateCredential, PrivateModule, PrivateModuleStatus,
+    SafetyBookView, PrivateBook, PrivateChange, PrivateScope, PrivateCredential, PrivateModule, PrivateModuleStatus,
 };
 mod staging;
 mod alerts;
@@ -26,12 +26,26 @@ mod encounter;
 mod episode;
 mod medication;
 mod cabinet;
+mod cabinet_links;
+mod ingest_contract;
+mod ingest_ledger;
+mod device_transport;
+mod r3_delivery;
+pub use r3_delivery::{R3Window,R3PendingRow,R3PendingReview,R3Reply};
+pub use ingest_ledger::{IngestHistoryRow,IngestReceipt,IngestReceiptRow};
+pub use cabinet_links::{CabinetLinkChange,CabinetLinks};
+mod shared_cabinet;
+mod shared_cabinet_io;
+pub use shared_cabinet::{SharedCabinetBook, SharedCabinetChange, SharedCabinetSelection};
 mod member_records;
-pub use member_records::{Collection, RecordChange, RecordBook, RecordSelection};
+pub use member_records::{Collection, RecordChange, RecordBook};
 mod reports;
 mod routine;
 mod sleep;
-pub use accounts::{Accounts, Family};
+pub use accounts::{DeviceRegistry,DeviceScopeInput,PairOffer,Accounts, Family, Member, MemberAuthority, FamilyBackupPreview, FamilyRestoreReceipt, IngestPackagePreview, IngestGroupReview, IngestGroupOutcome};
+mod access_context;
+pub use access_context::{AccessBarrier, OperationGuard};
+use access_context::{live_session, SessionLease, IDLE_LIMIT};
 pub use activity::{ActivityChange, ActivityEvent, TcxRequest};
 pub use encounter::{EncounterChange, EncounterEvent};
 pub use episode::{EpisodeChange, EpisodeEvent};
@@ -78,6 +92,9 @@ pub struct Catalog {
 }
 #[derive(Serialize)]
 pub struct Session {
+    /// Account entry supplies the current identity; a raw Vault refresh has no family context.
+    #[serde(skip_serializing_if="Option::is_none")]
+    pub member: Option<Member>,
     pub profile: String,
     pub token: String,
     pub entries: Vec<Entry>,
@@ -92,6 +109,8 @@ pub struct Session {
     pub medications: Vec<MedicationEvent>,
 }
 struct Opened {
+    lease: SessionLease,
+    generation: u64,
     db: Connection,
     profile: String,
     token: String,
@@ -101,7 +120,20 @@ struct Opened {
     pending_private: Option<private_space::Pending>,
     private_access: private_space::access::Access,
 }
+impl Opened {
+    fn prune_private(&mut self) {
+        self.private_access.prune(self.private_access.now());
+        if self.private.as_ref().is_some_and(private_space::Grant::expired) {
+            self.private=None;
+            self.permit=None;
+        }
+        if self.pending_private.as_ref().is_some_and(private_space::Pending::expired) {
+            self.pending_private=None;
+        }
+    }
+}
 pub struct Vault {
+    barrier: AccessBarrier,
     root: PathBuf,
     active: Option<Opened>,
 }
@@ -189,7 +221,7 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
             .create_new(true)
             .open(path)
             .storage()?;
-    } else if !fs::symlink_metadata(path).storage()?.is_file()
+    } else if !regular_path(&fs::symlink_metadata(path).storage()?,false)
         || fs::metadata(path).storage()?.len() == 0
     {
         return Err(error_codes::INPUT_INVALID);
@@ -232,10 +264,12 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
         .map_err(|_| error_codes::INPUT_INVALID)?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) {
-        return Err(error_codes::INPUT_INVALID);
+    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) && !(211..=215).contains(&v) && !(311..=315).contains(&v) && !ingest_ledger::marked(v) {
+        return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);
     }
     member_records::check_schema(&db, v)?;
+    cabinet_links::check_schema(&db, v)?;
+    ingest_ledger::check_schema(&db, v)?;
     if v < 3 && !readonly {
         db.execute_batch(daily::SQL).storage()?
     }
@@ -280,6 +314,40 @@ fn read(db: &Connection) -> Result<Vec<Entry>> {
     }
     Ok(data)
 }
+fn schema_objects(db:&Connection)->Result<Vec<(String,String,String,Option<String>)>>{
+    let mut q=db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name,tbl_name").storage()?;
+    let rows=q.query_map([],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).storage()?;
+    let rows:Vec<(String,String,String,Option<String>)>=rows.collect::<rusqlite::Result<_>>().storage()?;
+    Ok(rows.into_iter().map(|(t,n,b,ddl)|(t,n,b,ddl.map(|s|s.replace("\r\n","\n")))).collect())
+}
+fn same_layout(source:&Connection,rebuilt:&Connection)->Result<()>{
+    // Detect extra/missing/renamed objects, including triggers/views, against
+    // the layout rebuilt by known native domain copiers. Never import arbitrary schema.
+    if schema_objects(source)?!=schema_objects(rebuilt)? ||
+       source.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).storage()?!=
+       rebuilt.pragma_query_value(None,"user_version",|r|r.get::<_,i64>(0)).storage()?{return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
+    Ok(())
+}
+fn regular_path(m:&fs::Metadata,dir:bool)->bool{
+    #[cfg(windows)]
+    {use std::os::windows::fs::MetadataExt;if m.file_attributes() & 0x400!=0{return false;}}
+    if dir{m.is_dir()}else{m.is_file()}
+}
+fn verify_copy_layout(source: &Connection, rebuilt: &Connection, allow_legacy: bool) -> Result<()> {
+    let version:i64=source.pragma_query_value(None,"user_version",|r|r.get(0)).storage()?;
+    if !(1..11).contains(&version) { return same_layout(source,rebuilt); }
+    if !allow_legacy {return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
+    // Low-level historical restores ONLY (not a household-menu import). Verify the exact
+    // source version with trusted DDL, so upgrading a known v1..10 shape never drops unknown data.
+    let expected=Connection::open_in_memory().storage()?;
+    expected.execute_batch(SCHEMA).storage()?;
+    let chain=[reports::MIGRATE,daily::SQL,follow::SQL,sleep::SQL,activity::SQL,routine::SQL,episode::SQL,encounter::SQL,medication::SQL];
+    for migration in chain.iter().take((version-1) as usize) {expected.execute_batch(migration).storage()?;}
+    if source.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='body_profiles')",[],|r|r.get::<_,bool>(0)).storage()? {
+        expected.execute_batch(body_profile::CREATE).storage()?;
+    }
+    same_layout(source,&expected)
+}
 fn verify(db: &Connection) -> Result<()> {
     let ok: String = db
         .query_row("PRAGMA integrity_check", [], |r| r.get(0))
@@ -289,7 +357,11 @@ fn verify(db: &Connection) -> Result<()> {
  db.prepare("SELECT 1 FROM measurements m LEFT JOIN audit a ON a.entry_id=m.id WHERE a.entry_id IS NULL OR a.action<>'create'").storage()?.exists([]).storage()?{return Err(error_codes::INPUT_INVALID)}
     Ok(())
 }
-fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
+#[cfg(test)]
+fn write(db:&mut Connection, entries:&[Entry]) -> Result<()> {
+    write_with_guard(db,entries,||Ok(()))
+}
+fn write_with_guard(db: &mut Connection, entries: &[Entry], check:impl Fn()->Result<()>) -> Result<()> {
     let tx = db.transaction().storage()?;
     for entry in entries {
         if !valid(entry) {
@@ -317,16 +389,27 @@ fn write(db: &mut Connection, entries: &[Entry]) -> Result<()> {
             return Err(error_codes::RESTORE_CONFLICT);
         }
     }
-    tx.commit().storage()
+    check()?;
+    tx.commit().storage()?;
+    check()
 }
 fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> Result<()> {
+    copy_verified_with_policy(source,tmp,pass,restore,true,||Ok(()))
+}
+fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gate:impl Fn()->Result<()>) -> Result<()> {
+    copy_verified_with_policy(source,tmp,pass,restore,false,gate)
+}
+fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool,allow_legacy:bool,gate:impl Fn()->Result<()>) -> Result<()> {
+    gate()?;
     let snapshot = source.unchecked_transaction().storage()?;
     verify(source)?;
+    gate()?;
     let entries = read(source)?;
     // Rebuild a known schema. Never copy triggers or views from a supplied database.
     let mut out = open(tmp, pass, true, false)?;
     let tx = out.transaction().storage()?;
     for e in entries.iter().rev() {
+        gate()?;
         let created: String = source
             .query_row("SELECT created FROM audit WHERE entry_id=?", [&e.id], |r| {
                 r.get(0)
@@ -343,15 +426,25 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
         )
         .storage()?;
     }
+    gate()?;
     let reports = reports::list(source, Some(&tx))?;
+    gate()?;
     let changes = daily::list(source, &entries, Some(&tx))?;
+    gate()?;
     let follows = follow::list(source, Some(&tx))?;
+    gate()?;
     let sleeps = sleep::list(source, Some(&tx))?;
+    gate()?;
     let activities = activity::list(source, Some(&tx))?;
+    gate()?;
     let sizes = body_profile::history(source, Some(&tx))?;
+    gate()?;
     let routines = routine::list(source, Some(&tx))?;
+    gate()?;
     let episodes = episode::list(source, Some(&tx))?;
+    gate()?;
     let encounters = encounter::list(source, Some(&tx))?;
+    gate()?;
     let mut alerts = alerts::load(source, Some(&tx))?;
     if restore {
         alerts::disable_after_restore(&tx)?;
@@ -359,20 +452,31 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
     }
     #[cfg(test)]
     tests::interrupt_copy("writing");
+    gate()?;
     let medications = medication::list(source, Some(&tx))?;
+    gate()?;
     let private = private_space::snapshot_any(source)?;
     if let Some(store) = &private {
         private_space::install_store(&tx, store)?;
         private_space::copy_store_files(source, &tx, store)?;
     }
+    gate()?;
     let records = member_records::copy(source, Some(&tx))?;
+    let links = cabinet_links::copy(source, Some(&tx))?;
+    let ingest = ingest_ledger::copy_guarded(source, Some(&tx), &gate)?;
+    gate()?;
     tx.commit().storage()?;
     drop(out);
+    gate()?;
     let check = open(tmp, pass, false, true)?;
     verify(&check)?;
+    verify_copy_layout(source,&check,allow_legacy)?;
+    gate()?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
         || member_records::copy(&check, None)? != records
+        || cabinet_links::copy(&check, None)? != links
+        || ingest_ledger::copy_guarded(&check,None,&gate)? != ingest
         || private_space::snapshot_any(&check)? != private
         || sleep::list(&check, None)? != sleeps
         || activity::list(&check, None)? != activities
@@ -388,17 +492,22 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
         return Err(error_codes::INPUT_INVALID);
     }
     for report in reports {
+        gate()?;
         reports::check_copy(source, &check, &report.id)?;
     }
+    gate()?;
     snapshot.commit().storage()?;
     drop(check);
-    Ok(())
+    gate()
 }
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
+        Self::with_barrier(root, AccessBarrier::default())
+    }
+    fn with_barrier(root: PathBuf, barrier: AccessBarrier) -> Result<Self> {
         fs::create_dir_all(root.join("profiles")).storage()?;
         fs::create_dir_all(root.join("backups")).storage()?;
-        let vault = Self { root, active: None };
+        let vault = Self { root, active: None, barrier };
         if vault.root.join(".staging").is_dir() {
             if let Ok(writer) = staging::Writer::acquire(&vault) {
                 writer.recover(&vault, None)?;
@@ -419,8 +528,17 @@ impl Vault {
             self.root.join("profiles").join(format!("{name}.db"))
         })
     }
-    pub fn catalog(&self) -> Result<Catalog> {
-        fn list(root: &Path, ext: &str) -> Result<Vec<String>> {
+    pub(crate) fn profile_available(&self, id: &str) -> Result<bool> {
+        let path=self.path(id,false)?;
+        let dir=fs::symlink_metadata(self.root.join("profiles")).storage()?;
+        if !regular_path(&dir,true) {return Err(error_codes::STORAGE_FAILED);}
+        match fs::symlink_metadata(path) {
+            Ok(m)=>Ok(regular_path(&m,false)&&m.len()>0),
+            Err(e) if e.kind()==std::io::ErrorKind::NotFound=>Ok(false),
+            Err(_)=>Err(error_codes::STORAGE_FAILED),
+        }
+    }
+    fn list_vault_files(root: &Path, ext: &str) -> Result<Vec<String>> {
             let mut all = vec![];
             for e in fs::read_dir(root).storage()? {
                 let e = e.storage()?;
@@ -436,9 +554,11 @@ impl Vault {
             all.sort_by(|a, b| b.cmp(a));
             Ok(all.into_iter().map(|(_, id)| id).collect())
         }
+    pub(crate) fn backup_ids(&self) -> Result<Vec<String>> { Self::list_vault_files(&self.backups(), ".hdb") }
+    pub fn catalog(&self) -> Result<Catalog> {
         Ok(Catalog {
-            profiles: list(&self.root.join("profiles"), ".db")?,
-            backups: list(&self.backups(), ".hdb")?,
+            profiles: Self::list_vault_files(&self.root.join("profiles"), ".db")?,
+            backups: self.backup_ids()?,
         })
     }
     pub fn lock(&mut self) {
@@ -446,6 +566,7 @@ impl Vault {
     }
     pub fn unlock(&mut self, profile: Option<String>, pass: &str) -> Result<Session> {
         self.lock();
+        let generation=self.barrier.generation();
         let create = profile.is_none();
         let name = match profile {
             Some(p) => p,
@@ -464,7 +585,9 @@ impl Vault {
         let encounters = encounter::list(&db, None)?;
         let medications = medication::list(&db, None)?;
         let token = id()?;
+        if self.barrier.generation()!=generation {return Err(error_codes::SESSION_LOCKED);}
         self.active = Some(Opened {
+            generation,lease:live_session(),
             db,
             profile: name.clone(),
             token: token.clone(),
@@ -475,6 +598,7 @@ impl Vault {
             private_access: Default::default(),
         });
         Ok(Session {
+            member: None,
             profile: name,
             token,
             entries,
@@ -489,33 +613,44 @@ impl Vault {
             medications,
         })
     }
-    fn db(&mut self, token: &str) -> Result<&mut Connection> {
-        if self
-            .active
-            .as_ref()
-            .is_some_and(|s| s.last.elapsed() > Duration::from_secs(900))
-        {
-            self.lock()
-        }
-        let active = self
-            .active
-            .as_mut()
-            .filter(|s| s.token == token)
-            .ok_or(error_codes::SESSION_LOCKED)?;
-        active.last = Instant::now();
-        let private_now = active.private_access.now();
-        active.private_access.prune(private_now);
-        if active.private.as_ref().is_some_and(private_space::Grant::expired) {
-            active.private = None;
-            active.permit = None;
-        }
-        Ok(&mut active.db)
+    fn invalid_at(&self, now:Instant) -> bool {
+        self.active.as_ref().is_none_or(|a| now.saturating_duration_since(a.last)>=IDLE_LIMIT
+            || a.generation!=self.barrier.generation())
     }
+    fn checked(&mut self,token:&str) -> Result<&mut Opened> {
+        if self.invalid_at(Instant::now()) {
+            self.lock();
+            return Err(error_codes::SESSION_LOCKED);
+        }
+        let active=self.active.as_mut().filter(|a| a.token==token).ok_or(error_codes::SESSION_LOCKED)?;
+        active.prune_private();
+        Ok(active)
+    }
+    /// Non-renewing checks for business reads/writes, timers and result delivery.
+    pub fn validate_session(&mut self,token:&str) -> Result<()> {
+        self.checked(token).map(|_| ())
+    }
+    pub fn operation_guard_ref(&self,token:&str)->Result<OperationGuard> {
+        let active=self.active.as_ref().filter(|a|a.token==token).ok_or(error_codes::SESSION_LOCKED)?;
+        let op=active.lease.guard(self.barrier.clone(),active.generation,active.last+IDLE_LIMIT);
+        op.check()?;
+        Ok(op)
+    }
+    pub fn operation_guard(&mut self,token:&str) -> Result<OperationGuard> {
+        self.validate_session(token)?;
+        self.operation_guard_ref(token)
+    }
+    fn db(&mut self, token: &str) -> Result<&mut Connection> {
+        Ok(&mut self.checked(token)?.db)
+    }
+    /// Sole explicit activity route for a standalone vault.
     pub fn touch(&mut self, token: &str) -> Result<()> {
-        self.db(token).map(|_| ())
+        self.checked(token)?.last=Instant::now();
+        Ok(())
     }
     /// Re-read the active profile for a still-valid session, e.g. after a revision conflict.
     pub fn refresh(&mut self, token: &str) -> Result<Session> {
+        let guard=self.operation_guard(token)?;
         let (
             entries,
             changes,
@@ -551,7 +686,9 @@ impl Vault {
             .filter(|s| s.token == token)
             .map(|s| s.profile.clone())
             .ok_or(error_codes::SESSION_LOCKED)?;
+        guard.check()?;
         Ok(Session {
+            member: None,
             profile,
             token: token.to_owned(),
             entries,
@@ -570,24 +707,31 @@ impl Vault {
         if entry.source.is_some() {
             return Err(error_codes::INPUT_INVALID);
         }
-        write(self.db(token)?, &[entry])
+        let guard=self.operation_guard(token)?;
+        write_with_guard(self.db(token)?, &[entry],||guard.check())
     }
     pub fn import_daily(&mut self, token: &str, rows: Vec<Entry>) -> Result<()> {
+        let guard=self.operation_guard(token)?;
         let db = self.db(token)?;
         if rows.is_empty() || rows.len() > 2000 || rows.iter().any(|e| e.source.is_none()) {
             return Err(error_codes::INPUT_INVALID);
         }
-        write(db, &rows)
+        write_with_guard(db,&rows,||guard.check())
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
         let name = id()?;
         let path = self.path(&name, true)?;
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
-        copy_verified(self.db(token)?, &stage.path, pass, false)?;
+        copy_verified_guarded(self.db(token)?, &stage.path, pass, false,||guard.check())?;
         stage.sync()?;
+        guard.check()?;
         stage.finish(&path)?;
+        if let Err(error)=guard.check() {
+            fs::remove_file(&path).storage()?;
+            return Err(error);
+        }
         Ok(name)
     }
     pub fn restore(&mut self, name: &str, pass: &str, new_pass: &str) -> Result<String> {

@@ -168,6 +168,7 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<FollowEven
 }
 impl Vault {
     pub fn follow_up(&mut self, token: &str, edit: Follow) -> Result<Vec<FollowEvent>> {
+        let guard = self.operation_guard(token)?;
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -177,6 +178,7 @@ impl Vault {
             if prev.edit != edit {
                 return Err(ec::OPERATION_CONFLICT);
             }
+            guard.check()?;
             return Ok(events);
         }
         let at = tx
@@ -198,7 +200,9 @@ impl Vault {
             }
         }
         insert(&tx, event)?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(events)
     }
 }

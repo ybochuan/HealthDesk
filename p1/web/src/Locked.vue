@@ -7,29 +7,44 @@ import {LockKeyhole,ArrowRight,LogOut} from 'lucide-vue-next'
 import TInput from 'tdesign-vue-next/es/input'
 import WelcomeArt from './WelcomeArt.vue'
 import BrandMark from './BrandMark.vue'
-import type {Session} from './model'
-defineProps<{alerting?:boolean}>()
-const emit=defineEmits<{'medical-reference':[event:MouseEvent],unlocked:[session:Session],exit:[]}>()
+import {sessionMember} from './family-members'
+import type {Member,Session} from './model'
+const props=defineProps<{alerting?:boolean,memberId:string,readGeneration:()=>number}>()
+const emit=defineEmits<{'medical-reference':[event:MouseEvent],unlocked:[session:Session,member:Member],exit:[]}>()
 const {t,locale}=useI18n()
-const busy=ref(false),error=ref(''),password=ref(''),passwordField=ref<HTMLElement|null>(null)
+const busy=ref(false),invalidContext=ref(false),error=ref(''),password=ref(''),passwordField=ref<HTMLElement|null>(null)
 const focusPassword=()=>passwordField.value?.querySelector('input')?.focus()
 const onAlertOpen=()=>focusPassword()
 window.addEventListener('hd-alert-open',onAlertOpen)
 let alive=true
 onBeforeUnmount(()=>{alive=false;password.value='';window.removeEventListener('hd-alert-open',onAlertOpen)})
 async function resume(){
- if(busy.value||!password.value)return
+ if(busy.value||invalidContext.value||!password.value)return
  busy.value=true;error.value=''
+ const stamp=props.readGeneration(),current=()=>alive&&props.readGeneration()===stamp
  const pass=password.value;password.value=''
- try{const session=await invoke<Session>('resume_locked',{pass});if(alive)emit('unlocked',session)}
- catch(e){if(alive)error.value=errorMessageKey(e)}
- finally{busy.value=false;if(alive)focusPassword()}
+ try{
+  const expected=props.memberId
+  const session=await invoke<Session>('resume_locked',{pass})
+  if(!current()||props.memberId!==expected)return
+  const member=sessionMember(session,expected)
+  if(!member){
+   invalidContext.value=true
+   await invoke('logout')
+   if(current())emit('exit')
+   return
+  }
+  emit('unlocked',session,member)
+ }
+ catch(e){if(current())error.value=errorMessageKey(e)}
+ finally{busy.value=false;if(current())focusPassword()}
 }
 async function logout(){
  if(busy.value)return
+ const stamp=props.readGeneration(),current=()=>alive&&props.readGeneration()===stamp
  busy.value=true;error.value=''
- try{await invoke('logout');if(alive)emit('exit')}
- catch(e){if(alive)error.value=errorMessageKey(e)}
+ try{await invoke('logout');if(current())emit('exit')}
+ catch(e){if(current())error.value=errorMessageKey(e)}
  finally{busy.value=false}
 }
 </script>
@@ -44,7 +59,7 @@ async function logout(){
   <label ref="passwordField" class="field" data-test="locked-password">{{t('accountPass')}}<TInput v-model="password" size="large" type="password" autocomplete="current-password" :maxlength="512"/></label>
   <p v-if="alerting" role="status">{{t('lockedAlert')}}</p>
   <p v-if="error" role="alert">{{t(error)}}</p>
-  <button class="primary" data-test="resume-locked" type="submit" :disabled="busy||!password">{{t(busy?'waiting':'unlock')}}<ArrowRight :size="17"/></button>
+  <button class="primary" data-test="resume-locked" type="submit" :disabled="busy||invalidContext||!password">{{t(busy?'waiting':'unlock')}}<ArrowRight :size="17"/></button>
   <button class="link" data-test="locked-logout" type="button" :disabled="busy" @click="logout"><LogOut :size="16"/>{{t('signOut')}}</button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
  </form>

@@ -7,7 +7,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::{BufWriter, Write};
-use std::path::PathBuf;
+#[cfg(test)] use std::path::PathBuf;
 
 const GRANT_TTL: Duration = Duration::from_secs(300);
 const CONFIRM_TTL: Duration = Duration::from_secs(120);
@@ -19,6 +19,8 @@ struct Grant {
 }
 
 struct WriteTicket {
+    // Only the independently re-authenticated safety-card path sets this.
+    bound_change: Option<[u8;32]>,
     module: PrivateModule,
     grant: String,
     operation: String,
@@ -27,6 +29,7 @@ struct WriteTicket {
 
 #[derive(Clone)]
 struct ExportPermit {
+    credential_confirmed: bool,
     module: PrivateModule,
     grant: String,
     operation: String,
@@ -39,7 +42,7 @@ struct ExportPermit {
 struct ExportBatch {
     module: PrivateModule,
     expires: Instant,
-    temp_path: PathBuf,
+    stage: Option<crate::staging::PlaintextStage>,
     writer: Option<BufWriter<File>>,
     written: usize,
 }
@@ -93,11 +96,15 @@ impl Access {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn counts_for_test(&self)->(usize,usize,usize) {
+        (self.grants.len(),self.writes.len(),self.exports.len())
+    }
     fn abort_batch(&mut self) {
         if let Some(mut batch) = self.batch.take() {
             // Drop the open handle before deleting a partially written file.
             batch.writer = None;
-            let _ = fs::remove_file(&batch.temp_path);
+            drop(batch.stage.take());
         }
     }
 
@@ -272,7 +279,7 @@ impl Vault {
     /// Read-only module availability for the native preview surface. This does
     /// not create the v15 schema or enable legacy spaces.
     pub fn private_status(&mut self, token: &str) -> Result<Vec<PrivateModuleStatus>> {
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let store = snapshot_multi(&active.db)?;
         Ok([PrivateModule::SafetyCard, PrivateModule::LinkTest]
@@ -298,7 +305,7 @@ impl Vault {
         pass: &str,
         text: &str,
     ) -> Result<Key> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let empty_space = text.is_empty();
         if (!empty_space && text.trim().is_empty()) || text.len() > LIMIT || text.contains('\0') {
             return Err(crate::error_codes::INPUT_INVALID);
@@ -357,7 +364,9 @@ impl Vault {
             [module.code()],
         )
         .storage()?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(recovery)
     }
 
@@ -367,7 +376,7 @@ impl Vault {
         module: PrivateModule,
         credential: PrivateCredential<'_>,
     ) -> Result<String> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         if active.private_access.sim_disabled.contains(&module) {
             return Err(crate::error_codes::PRIVATE_DISABLED);
@@ -379,6 +388,7 @@ impl Vault {
         let envelope = store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let key = envelope.unwrap_key(module, credential)?;
         let _ = envelope.book(&key, module)?;
+        guard.check()?;
         let nonce = id()?;
         let now = active.private_access.now();
         active
@@ -387,13 +397,29 @@ impl Vault {
         Ok(nonce)
     }
 
+    /// Validates only the module read grant. Delivery of an original additionally
+    /// validates its current owner, attachment and record using private_original_grant.
+    pub fn validate_private_grant(&mut self,token:&str,module:PrivateModule,nonce:&str)->Result<()> {
+        let guard=self.operation_guard(token)?;
+        let a=self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
+        let disabled:bool=a.private_access.sim_disabled.contains(&module) || {
+            // A nonce must exist before accessing optional v15 tables.
+            a.private_access.grant_for(module,nonce,a.private_access.now())?;
+            a.db.query_row("SELECT EXISTS(SELECT 1 FROM private_module_state WHERE module=?)",
+                            [module.code()],|r|r.get(0)).storage()?
+        };
+        if disabled {return Err(crate::error_codes::PRIVATE_DISABLED);}
+        a.private_access.grant_for(module,nonce,a.private_access.now())?;
+        guard.check()
+    }
+
     pub fn private_read(
         &mut self,
         token: &str,
         module: PrivateModule,
         nonce: &str,
     ) -> Result<Zeroizing<String>> {
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         let key = active.private_access.grant_for(module, nonce, now)?;
@@ -405,7 +431,9 @@ impl Vault {
             return Err(crate::error_codes::PRIVATE_DISABLED);
         }
         let envelope = store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
-        envelope.book(&key, module)?.first_text()
+        let result=envelope.book(&key,module)?.first_text()?;
+        self.validate_private_grant(token,module,nonce)?;
+        Ok(result)
     }
 
     /// Read the unlocked module's history and current version stamp under a
@@ -425,6 +453,7 @@ impl Vault {
         } else {
             book.hide_peers();
         }
+        self.validate_session(token)?;
         let access = &mut self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.private_access;
         let now = access.now();
         access.grant_for(module, nonce, now)?;
@@ -440,7 +469,18 @@ impl Vault {
         module: PrivateModule,
         nonce: &str,
     ) -> Result<PrivateBook> {
-        self.touch(token)?;
+        let mut book=self.read_book_native(token,module,nonce)?;
+        book.resolve(self.db(token)?)?;
+        Ok(book)
+    }
+
+    fn read_book_native(
+        &mut self,
+        token: &str,
+        module: PrivateModule,
+        nonce: &str,
+    ) -> Result<PrivateBook> {
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         let key = active.private_access.grant_for(module, nonce, now)?;
@@ -452,9 +492,7 @@ impl Vault {
             return Err(crate::error_codes::PRIVATE_DISABLED);
         }
         let envelope = store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
-        let mut book = envelope.book(&key, module)?;
-        book.resolve(&active.db)?;
-        Ok(book)
+        envelope.book(&key, module)
     }
 
     pub fn private_revoke(
@@ -463,7 +501,7 @@ impl Vault {
         module: PrivateModule,
         nonce: &str,
     ) -> Result<()> {
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         active.private_access.prune(now);
@@ -475,7 +513,7 @@ impl Vault {
     }
 
     pub fn private_disable(&mut self, token: &str, module: PrivateModule) -> Result<()> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let exists = snapshot_multi(&active.db)?
             .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?
@@ -493,14 +531,16 @@ impl Vault {
             [module.code()],
         )
         .storage()?;
+        guard.check()?;
         tx.commit().storage()?;
         active.private_access.sim_disabled.insert(module);
         active.private_access.clear_module(module);
+        guard.check()?;
         Ok(())
     }
 
     pub fn private_enable(&mut self, token: &str, module: PrivateModule) -> Result<()> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let exists = snapshot_multi(&active.db)?
             .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?
@@ -518,9 +558,11 @@ impl Vault {
             [module.code()],
         )
         .storage()?;
+        guard.check()?;
         tx.commit().storage()?;
         active.private_access.sim_disabled.remove(&module);
         // Old grants and permits were cleared by disable; re-enabling is not a restore.
+        guard.check()?;
         Ok(())
     }
 
@@ -534,7 +576,7 @@ impl Vault {
         if !operation_valid(operation) {
             return Err(crate::error_codes::INPUT_INVALID);
         }
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         active.private_access.prune(now);
@@ -550,6 +592,7 @@ impl Vault {
         active.private_access.writes.insert(
             ticket.clone(),
             WriteTicket {
+                bound_change: None,
                 module,
                 grant: nonce.to_owned(),
                 operation: operation.to_owned(),
@@ -559,14 +602,12 @@ impl Vault {
         Ok(ticket)
     }
 
-    pub fn private_confirm_write(
-        &mut self,
-        token: &str,
-        module: PrivateModule,
-        ticket: &str,
-        change: PrivateChange,
-    ) -> Result<PrivateBook> {
-        let result = self.private_write_inner(token, module, ticket, &change);
+    pub fn private_confirm_write(&mut self,token:&str,module:PrivateModule,ticket:&str,change:PrivateChange)->Result<PrivateBook> {
+        self.private_confirm_write_guarded(token,module,ticket,change,||false)
+    }
+    pub fn private_confirm_write_guarded(&mut self,token:&str,module:PrivateModule,ticket:&str,change:PrivateChange,
+                                         interrupted:impl Fn()->bool)->Result<PrivateBook> {
+        let result=self.private_write_inner(token,module,ticket,&change,interrupted);
         if self
             .active
             .as_ref()
@@ -583,8 +624,9 @@ impl Vault {
         module: PrivateModule,
         ticket: &str,
         change: &PrivateChange,
+        interrupted:impl Fn()->bool,
     ) -> Result<PrivateBook> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         active.private_access.prune(now);
@@ -593,6 +635,17 @@ impl Vault {
             .writes
             .remove(ticket)
             .ok_or(crate::error_codes::PRIVATE_OPERATION_INVALID)?;
+        // This same check is run immediately before COMMIT and again before delivering
+        // any replay/result. It does not hold the outer Accounts mutex in the OS callback.
+        let allowed=|access:&mut Access|->Result<()> {
+            if interrupted(){return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
+            guard.check()?;
+            let now=access.now();
+            if now>=ticket.expires {return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
+            access.grant_for(module,&ticket.grant,now)?;
+            if change.target.starts_with("peer:"){access.grant_for(peer_module(module),&change.peer_nonce,now)?;}
+            Ok(())
+        };
         if ticket.module != module
             || ticket.expires <= now
             || !active
@@ -617,6 +670,15 @@ impl Vault {
         }
         let request = Zeroizing::new(serde_json::to_vec(change).storage()?);
         let request_digest: [u8; 32] = Sha256::digest(&request).into();
+        if let Some(tag)=ticket.bound_change {
+            if tag!=request_digest || change.target.starts_with("peer:") || !change.peer_nonce.is_empty() || !change.peer_stamp.is_empty() {
+                return Err(crate::error_codes::PRIVATE_OPERATION_INVALID);
+            }
+            let envelope=store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
+            if envelope.book(&key,module)?.stamp()!=change.stamp {
+                return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
+            }
+        }
         // Replay snapshots contain private content too. Bind them to the module and request.
         let mut aad = module.context(b"/operation-v15", &store.spaces.get(&module)
             .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?.salt);
@@ -636,7 +698,9 @@ impl Vault {
                 // Compatibility with previously written v15 note snapshots.
                 Zeroizing::new(previous.result.clone())
             };
-            return serde_json::from_slice(result.as_slice()).map_err(|_| crate::error_codes::INPUT_INVALID.into());
+            let response=serde_json::from_slice(result.as_slice()).map_err(|_|crate::error_codes::INPUT_INVALID)?;
+            allowed(&mut active.private_access)?;
+            return Ok(response);
         }
         let mut envelope = store.spaces.remove(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let previous_checksum = envelope.checksum();
@@ -758,7 +822,9 @@ impl Vault {
             ],
         )
         .storage()?;
+        allowed(&mut active.private_access)?;
         tx.commit().storage()?;
+        allowed(&mut active.private_access)?;
         Ok(checked)
     }
 
@@ -785,7 +851,7 @@ impl Vault {
         if !operation_valid(operation) {
             return Err(crate::error_codes::INPUT_INVALID);
         }
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         active.private_access.prune(now);
@@ -820,6 +886,7 @@ impl Vault {
         active.private_access.exports.insert(
             permit.clone(),
             ExportPermit {
+                credential_confirmed: false,
                 module,
                 grant: nonce.to_owned(),
                 operation: operation.to_owned(),
@@ -864,7 +931,8 @@ impl Vault {
         permit_id: &str,
         interrupted: impl Fn() -> bool,
     ) -> Result<String> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
+        if interrupted(){return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
         let root = self.root.clone();
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
@@ -904,33 +972,36 @@ impl Vault {
         let notes = Zeroizing::new(book.selected_text(&permit.scope)?);
         let dir = root.join("exports").join(&active.profile);
         fs::create_dir_all(&dir).storage()?;
-        let name = format!("HealthDesk-{}.json", id()?);
+        crate::staging::recover_plaintext_stages(&dir)?;
+        let export_id=id()?;
+        let name = format!("HealthDesk-{export_id}.json");
         let final_path = dir.join(&name);
-        let temp_path = dir.join(format!("{name}.part"));
-        let file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temp_path)
-            .storage()?;
+
+        guard.check()?;
+        if interrupted() || active.private_access.now()>=permit.expires {return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
+        active.private_access.grant_for(module,&permit.grant,active.private_access.now())?;
+        let (stage,file)=crate::staging::PlaintextStage::new(&dir,&export_id)?;
         let mut writer = BufWriter::new(file);
         let header = format!(
             "{{\"format\":\"healthdesk-private-export-v1\",\"module\":\"{}\",\"notes\":{},\"entries\":[",
             module.code(), notes.as_str()
         );
         if let Err(error) = writer.write_all(header.as_bytes()).storage() {
-            let _ = fs::remove_file(&temp_path);
+            drop(writer);
+            drop(stage);
             return Err(error);
         }
         active.private_access.batch = Some(ExportBatch {
             module,
             expires: permit.expires,
-            temp_path: temp_path.clone(),
+            stage: Some(stage),
             writer: Some(writer),
             written: 0,
         });
         for (index, entry) in permit.manifest.iter().enumerate() {
             let now = active.private_access.now();
             active.private_access.prune(now);
+            if let Err(e)=guard.check(){return abort_err(active,e);}
             if interrupted() || now >= permit.expires {
                 return abort_err(active, crate::error_codes::PRIVATE_GRANT_EXPIRED);
             }
@@ -981,6 +1052,10 @@ impl Vault {
                 Ok(json) => json,
                 Err(error) => return abort_err(active, error),
             };
+            if let Err(e)=guard.check(){return abort_err(active,e);}
+            if interrupted() || active.private_access.now()>=permit.expires {
+                return abort_err(active,crate::error_codes::PRIVATE_GRANT_EXPIRED);
+            }
             {
                 let Some(batch) = active.private_access.batch.as_mut() else {
                     return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);
@@ -1106,6 +1181,8 @@ impl Vault {
                 ],
             )
             .storage()?;
+            if interrupted() || active.private_access.now()>=permit.expires {return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
+            guard.check()?;
             tx.commit().storage()?;
             Ok(())
         })();
@@ -1113,10 +1190,11 @@ impl Vault {
             return abort_err(active, error);
         }
         let now = active.private_access.now();
-        let publish = if interrupted() || now >= permit.expires || active.private_access.grant_for(module, &permit.grant, now).is_err() {
+        let publish = if let Err(e)=guard.check(){Err(e)} else if interrupted() || now >= permit.expires || active.private_access.grant_for(module, &permit.grant, now).is_err() {
             Err(crate::error_codes::PRIVATE_GRANT_EXPIRED)
         } else {
-            fs::rename(&temp_path, &final_path).storage()
+            active.private_access.batch.as_mut().and_then(|b|b.stage.take())
+                .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED).and_then(|stage|stage.finish(&final_path))
         };
         if let Err(error) = publish {
             let _ = active.db.execute(
@@ -1126,6 +1204,11 @@ impl Vault {
             return abort_err(active, error);
         }
         active.private_access.batch = None;
+        // A lock can win just after publication; never hand the path back.
+        let after=guard.check().and_then(|_| if interrupted() || active.private_access.now()>=permit.expires {
+            Err(crate::error_codes::PRIVATE_GRANT_EXPIRED)
+        }else{active.private_access.grant_for(module,&permit.grant,active.private_access.now()).map(|_|())});
+        if let Err(error)=after {fs::remove_file(&final_path).storage()?;return Err(error)}
         Ok(name)
     }
 
@@ -1137,7 +1220,7 @@ impl Vault {
         owner: &str,
         file: &str,
     ) -> Result<Zeroizing<Vec<u8>>> {
-        self.touch(token)?;
+        let guard=self.operation_guard(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         let key = active.private_access.grant_for(module, nonce, now)?;
@@ -1156,11 +1239,12 @@ impl Vault {
         let asset = book.find_asset(owner, file).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         let bytes = asset.load_v15(&active.db, module, &key, &envelope.salt, owner)?;
         active.private_access.grant_for(module, nonce, active.private_access.now())?;
+        guard.check()?;
         Ok(bytes)
     }
 
     pub fn private_test_advance(&mut self, token: &str, seconds: u64) -> Result<()> {
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         let now = active.private_access.now();
         active.private_access.clock = Some(now + Duration::from_secs(seconds));
@@ -1181,7 +1265,7 @@ impl Vault {
         {
             return Err(crate::error_codes::INPUT_INVALID);
         }
-        self.touch(token)?;
+        self.validate_session(token)?;
         let active = self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?;
         active
             .private_access
@@ -1189,3 +1273,8 @@ impl Vault {
         Ok(())
     }
 }
+
+include!("safety_grants.rs");
+#[cfg(test)]
+#[path="safety_grants_tests.rs"]
+mod candidate_tests;

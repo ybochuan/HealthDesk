@@ -22,23 +22,10 @@ struct NativeLedger {
     active_token: Option<String>,
 }
 
-/// Accounts::current performs the account timeout without touching either idle clock.
-/// Look at the active Vault session without Vault::db/touch/refresh (all renew it).
-fn active_profile<'a>(accounts: &'a mut Accounts, token: &str) -> Result<&'a str> {
-    let vault = accounts.current()?;
-    if vault
-        .active
-        .as_ref()
-        .is_some_and(|a| a.last.elapsed() > Duration::from_secs(900))
-    {
-        vault.lock();
-    }
-    vault
-        .active
-        .as_ref()
-        .filter(|a| a.token == token)
-        .map(|a| a.profile.as_str())
-        .ok_or("locked")
+/// Delegate expiry and scope to the actual, read-only native permission gate.
+fn active_profile<'a>(accounts:&'a mut Accounts,token:&str)->Result<&'a str> {
+    accounts.validate_member(token).map_err(|_|"locked")?;
+    accounts.current()?.active.as_ref().map(|a|a.profile.as_str()).ok_or("locked")
 }
 
 impl NativeLedger {

@@ -3,7 +3,7 @@ export type Kind=typeof kinds[number]
 export const units:Record<Kind,string>={bp:'mmHg',pulse:'bpm',weight:'kg',glucose:'mmol/L',temp:'°C'}
 export type Entry={id:string,kind:Kind,date:string,time:string,values:string[],context:string,note:string,offset:number,zone:string,source?:string}
 export type DailyChange={at:string,edit:{operation:string,expected:number,action:'correct'|'voidResult'|'reinstate',reason:string,row:Entry}}
-export type Session={medications:import('./medication').MedicationEvent[],encounters:import('./encounter').EncounterEvent[],episodes:import('./episode').EpisodeEvent[],routines:import('./routine').RoutineEvent[],activities:import('./activity').ActivityEvent[],sleeps:import('./sleep').SleepEvent[],follows:import('./follow').FollowEvent[],profile:string,token:string,entries:Entry[],changes:DailyChange[],reports:import('./reports').Report[]}
+export type Session={member?:Member,medications:import('./medication').MedicationEvent[],encounters:import('./encounter').EncounterEvent[],episodes:import('./episode').EpisodeEvent[],routines:import('./routine').RoutineEvent[],activities:import('./activity').ActivityEvent[],sleeps:import('./sleep').SleepEvent[],follows:import('./follow').FollowEvent[],profile:string,token:string,entries:Entry[],changes:DailyChange[],reports:import('./reports').Report[]}
 export function dailyState(originals:Entry[],changes:DailyChange[]){
  const latest=new Map(changes.map(c=>[c.edit.row.id,c.edit]))
  const active:Entry[]=[],removed:Entry[]=[]
@@ -14,8 +14,10 @@ export function dailyState(originals:Entry[],changes:DailyChange[]){
  }
  return {active,removed}
 }
-export type Member={id:string,name:string,role:string}
-export type Family={token:string,username:string,members:Member[],backups:string[],legacy:{profiles:string[],backups:string[]}}
+export type MemberRole='selfRole'|'parent'|'partner'|'child'|'otherRole'|'relative'|'unspecified'
+export type CreationOrigin='registration'|'manual'|'legacy'|'oldBackup'|'restore'
+export type Member={id:string,name:string,role:MemberRole,label:string,creationOrigin:CreationOrigin,profileAvailable:boolean,state:'active'|'archived',revision:number}
+export type Family={token:string,accountId:string,selfMemberId:string,username:string,members:Member[],backups:string[],restoreCleanupPending:boolean}
 export type DoseRule={id:string,name:string,time:string,start:string,end:string,enabled:boolean}
 export type AlertSettings={inAppOnly:boolean,version:number,enabled:boolean,desktop:boolean,locked:boolean,follow:boolean,medication:boolean,routine:boolean,routineMode:'both'|'bed'|'wake',preview:boolean,clock:string,rules:DoseRule[],marks:Record<string,unknown>}
 export type PendingAlert={until?:number|null,key:string,at:number,kind:string,bannerFailed?:boolean,snoozeBlocked?:boolean}

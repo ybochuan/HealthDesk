@@ -179,15 +179,9 @@ fn either_account_or_vault_expiry_before_commit_rolls_back() -> Result<()> {
             Ok(())
         });
         assert!(matches!(result, Err("locked")));
-        assert_eq!(w.accounts.is_locked_profile(), account);
-        let session = if account {
-            w.accounts.resume_locked(PASS)?
-        } else {
-            let menu = w
-                .accounts
-                .authenticate("Synthetic R1 family", PASS, false)?;
-            w.accounts.enter(&menu.token, &w.profile_a)?
-        };
+        // Both idle clocks now follow the same lock transition, never a half-open account.
+        assert!(w.accounts.is_locked_profile());
+        let session=w.accounts.resume_locked(PASS)?;
         let current = w.native.bind(&mut w.accounts, &session.token)?;
         assert_eq!(w.native.runtime.counts(&current.lease)?, (0, 0, 0));
     }

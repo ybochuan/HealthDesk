@@ -18,12 +18,12 @@ pub(super) struct Lot {
     name: String,
     owner: String,
     batch: String,
-    purchased: String,
+    pub(super) purchased: String,
     opened: String,
-    expires: String,
+    pub(super) expires: String,
     location: String,
     unit: String,
-    balance: String,
+    pub(super) balance: String,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -51,7 +51,7 @@ fn valid_date(s: &str) -> bool {
 
 // Exact millionths. Preserve the user's original decimal string on the movement.
 const SCALE: u64 = 1_000_000;
-fn quantity(s: &str) -> Option<u64> {
+pub(super) fn quantity(s: &str) -> Option<u64> {
     let (whole, fraction) = match s.split_once('.') {
         Some((_, "")) => return None,
         Some(pair) => pair,
@@ -66,6 +66,7 @@ fn quantity(s: &str) -> Option<u64> {
 }
 
 impl Lot {
+    pub(super) fn cabinet_link_label(&self)->String { format!("{} · {} · {} · {}",self.name,self.batch,self.owner,self.location) }
     pub(super) fn identity(&self) -> (Category, String, String, String) {
         (self.category, self.name.trim().to_lowercase(), self.batch.trim().to_lowercase(),
             self.owner.trim().to_lowercase())

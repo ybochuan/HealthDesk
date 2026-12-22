@@ -30,7 +30,8 @@ export const CODE_END = '<!-- error-codes:codes:end -->'
 export const LEGACY_START = '<!-- error-codes:legacy:start -->'
 export const LEGACY_END = '<!-- error-codes:legacy:end -->'
 
-const readText = (rel, root = REPO_ROOT) => fs.readFileSync(path.join(root, rel), 'utf8')
+// Windows checkout may use CRLF; generated content remains exact modulo EOL.
+const readText = (rel, root = REPO_ROOT) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
 
 export function loadInputs(root = REPO_ROOT) {
   const registry = JSON.parse(readText(REGISTRY_PATH, root))
@@ -38,7 +39,7 @@ export function loadInputs(root = REPO_ROOT) {
   const messagesText = readText(MESSAGES_PATH, root)
   const readMaybe = (rel) => {
     const p = path.join(root, rel)
-    return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null
+    return fs.existsSync(p) ? readText(rel, root) : null
   }
   const catalogText = readMaybe(CATALOG_PATH)
   const rustCodesText = readMaybe(RUST_CODES_PATH)
@@ -177,6 +178,7 @@ export function scanCore(root = REPO_ROOT) {
   const literals = []
   const byValue = new Map()
   const spaced = new Map()
+  const nativeCodeRefs = new Set()
   const bump = (map, value, rel) => {
     if (!map.has(value)) map.set(value, { count: 0, files: new Map() })
     const rec = map.get(value)
@@ -193,6 +195,16 @@ export function scanCore(root = REPO_ROOT) {
     const re = /"([^"\\]*(?:\\.[^"\\]*)*)"/g
     let m
     const rel = abs.slice(base.length + 1).replace(/\\/g, '/')
+    // A new canonical code need not invent a retired legacy spelling.
+    // Require actual qualified use in production, excluding generated constants,
+    // comments, strings, test-only items, and import declarations.
+    if (rel !== 'error_codes.rs') {
+      const native = skel.split('').map((c, i) => skip[i] ? ' ' : c).join('')
+        .replace(/\buse\b[^;]*;/g, '')
+      for (const match of native.matchAll(/\b(?:ec|error_codes)::([A-Z][A-Z0-9_]*)\b/g)) {
+        nativeCodeRefs.add(match[1])
+      }
+    }
     while ((m = re.exec(cleanStr))) {
       const value = m[1]
       const line = cleanStr.slice(0, m.index).split('\n').length
@@ -216,7 +228,7 @@ export function scanCore(root = REPO_ROOT) {
     }
     return stats
   }
-  return { filesScanned: files.length, literals, byValue: toStats(byValue), spaced: toStats(spaced) }
+  return { filesScanned: files.length, literals, byValue: toStats(byValue), spaced: toStats(spaced), nativeCodeRefs }
 }
 
 // 旧串统计：纯字母串取自主扫描；含空格的旧串（如 "session notifications"）按精确文本在 spaced 中查找，不参与批量白名单。
@@ -480,7 +492,7 @@ export function validate({ registry, spec, messages, scan, catalogText, rustCode
   if (new Set(fallbackCodes).size !== fallbackCodes.length) err('registry.fallbackCodes 存在重复')
   for (const c of fallbackCodes) if (!codes.has(c)) err(`fallbackCodes 中的 ${c} 未在 codes 登记`)
   for (const c of registry.codes) {
-    if (!referenced.has(c.code) && !fallbackCodes.includes(c.code)) err(`规范码 ${c.code} 未被任何旧串映射引用且不在 fallbackCodes（死码）`)
+    if (!referenced.has(c.code) && !fallbackCodes.includes(c.code) && !scan.nativeCodeRefs?.has(rustConstName(c.code))) err(`规范码 ${c.code} 没有旧串映射、原生生产引用或 fallbackCodes（死码）`)
     if (referenced.has(c.code) && fallbackCodes.includes(c.code)) err(`规范码 ${c.code} 既是旧串映射目标又在 fallbackCodes 中`)
   }
 

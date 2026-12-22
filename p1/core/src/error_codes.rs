@@ -42,6 +42,7 @@ pub const FILE_ALREADY_EXISTS: &str = "file.alreadyExists";
 
 // restore
 pub const RESTORE_CONFLICT: &str = "restore.conflict";
+pub const RESTORE_SCHEMA_UNSUPPORTED: &str = "restore.schemaUnsupported";
 
 // app
 pub const APP_WINDOW_UNAVAILABLE: &str = "app.windowUnavailable";
@@ -121,6 +122,24 @@ pub const REFERENCE_UPDATE_CONSENT: &str = "reference.updateConsent";
 // app
 pub const APP_UNEXPECTED: &str = "app.unexpected";
 
+// account
+pub const ACCOUNT_SCHEMA_UNSUPPORTED: &str = "account.schemaUnsupported";
+
+// member
+pub const MEMBER_ALERTS_ENABLED: &str = "member.alertsEnabled";
+pub const MEMBER_IN_USE: &str = "member.inUse";
+
+// import
+pub const IMPORT_REVIEW_EXPIRED: &str = "import.reviewExpired";
+pub const IMPORT_TARGET_CONFLICT: &str = "import.targetConflict";
+
+// device
+pub const DEVICE_CANDIDATE_DISABLED: &str = "device.candidateDisabled";
+pub const DEVICE_BINDING_DENIED: &str = "device.bindingDenied";
+pub const DEVICE_PAIR_EXPIRED: &str = "device.pairExpired";
+pub const DEVICE_PAIR_RATE_LIMITED: &str = "device.pairRateLimited";
+pub const DEVICE_SCOPE_DENIED: &str = "device.scopeDenied";
+
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
     SESSION_LOCKED,
@@ -139,6 +158,7 @@ pub const ALL: &[&str] = &[
     PROFILE_EXISTS,
     FILE_ALREADY_EXISTS,
     RESTORE_CONFLICT,
+    RESTORE_SCHEMA_UNSUPPORTED,
     APP_WINDOW_UNAVAILABLE,
     APP_ICON_MISSING,
     ALERT_SESSION_LISTENER_FAILED,
@@ -191,4 +211,14 @@ pub const ALL: &[&str] = &[
     REFERENCE_UPDATE_NOT_CONFIGURED,
     REFERENCE_UPDATE_CONSENT,
     APP_UNEXPECTED,
+    ACCOUNT_SCHEMA_UNSUPPORTED,
+    MEMBER_ALERTS_ENABLED,
+    MEMBER_IN_USE,
+    IMPORT_REVIEW_EXPIRED,
+    IMPORT_TARGET_CONFLICT,
+    DEVICE_CANDIDATE_DISABLED,
+    DEVICE_BINDING_DENIED,
+    DEVICE_PAIR_EXPIRED,
+    DEVICE_PAIR_RATE_LIMITED,
+    DEVICE_SCOPE_DENIED,
 ];

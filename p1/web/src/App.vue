@@ -3,7 +3,7 @@ import {isLockedError} from './errors.ts'
 import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
-import {activityTime,elapsedSince,idleExpired} from './inactivity'
+import {activityTime,inputPublisher,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
 import type {GlobalConfigProvider} from 'tdesign-vue-next/es/config-provider/type'
 import ConfigProvider from 'tdesign-vue-next/es/config-provider'
 import en from 'tdesign-vue-next/es/locale/en_US'
@@ -12,10 +12,28 @@ import type {Session,Family,Member,PendingAlert} from './model'
 const family=ref<Family|null>(null),member=ref<Member|null>(null)
 const switching=ref(false)
 import Gate from './Gate.vue'
+import {readR3Capability} from './r3-capability'
 import Desk from './Desk.vue'
 import Locked from './Locked.vue'
 import P2Dialog from './P2Dialog.vue'
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
+const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
+const FamilyBackup=defineAsyncComponent(()=>import('./FamilyBackup.vue'))
+const OfflineFamilyImport=defineAsyncComponent(()=>import('./OfflineFamilyImport.vue'))
+const R3FamilyPanel=defineAsyncComponent(()=>import('./R3FamilyPanel.vue'))
+const r3Candidate=ref(false)
+type FamilyPanel='cabinet'|'backup'|'offlineImport'|'r3Family'
+const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false)
+const familyPanelSelectors={
+ cabinet:['household-menu','household-back'], backup:['family-backup-menu','family-backup-back'],
+ offlineImport:['offline-family-import-menu','offline-family-import-back'], r3Family:['r3-family-menu','r3-family-back'],
+} as const
+function closeFamilyPanel(){
+ const panel=familyPanel.value
+ if(!panel||familyPublishing.value)return
+ familyPanel.value=null
+ void nextTick(()=>document.querySelector<HTMLElement>('[data-test="'+familyPanelSelectors[panel][0]+'"]')?.focus())
+}
 const publicReference=ref(false)
 let publicReferenceOpener:HTMLElement|null=null
 function openPublicReference(event:MouseEvent){
@@ -33,7 +51,7 @@ const {locale}=useI18n()
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
 watch(session,()=>{publicReference.value=false;publicReferenceOpener=null})
-const locked=ref(false),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
+const locked=ref(false),lockedMemberId=ref<string|null>(null),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
  dark.value=theme.value==='dark'||theme.value==='system'&&media.matches
@@ -44,49 +62,81 @@ function apply(){
  localStorage.setItem('lang',locale.value);localStorage.setItem('theme',theme.value)
 }
 watch([locale,theme],apply,{immediate:true})
-let last=activityTime(),sync=last,timer=0
-const events=['pointerdown','keydown','wheel','pointermove'] as const
-async function lock(){
- if(!session.value&&!family.value&&!switching.value)return
+let last=activityTime(),timer=0
+const generation=ref(0),locking=ref(false),lockFailed=ref(false)
+let publisher:{stamp:number;token:string;input:(at:number)=>void}|undefined
+let pendingRequest=0,lockInFlight=false
+const readGeneration=()=>generation.value
+function invalidate(){
+ publisher=undefined
+ familyPublishing.value=false;familyPanel.value=null;++generation.value;++pendingRequest;cancelClockRetry()
  pendingAlerts.value=[];lockedAlerting.value=false
- const same=!!session.value
- session.value=null;family.value=null;if(!same)member.value=null;switching.value=false;locked.value=same
- try{await invoke('lock')}catch{location.reload()}
- void loadPending()
+ publicReference.value=false;publicReferenceOpener=null
+ return generation.value
 }
-function authenticated(f:Family){last=sync=activityTime();locked.value=false;family.value=f}
-function opened(s:Session,m:Member){last=sync=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;void loadPending()}
-function unlocked(s:Session){last=sync=activityTime();session.value=s;locked.value=false;void loadPending()}
-function exitedLocked(){locked.value=false;family.value=null;member.value=null;pendingAlerts.value=[];lockedAlerting.value=false}
+function clearToLock(){
+ const expected=session.value&&member.value?member.value.id:locked.value?lockedMemberId.value:null
+ invalidate()
+ session.value=null;family.value=null;member.value=null;switching.value=false
+ lockedMemberId.value=expected;locked.value=expected!==null
+}
+async function lock(){
+ clearToLock()
+ if(lockInFlight)return
+ lockInFlight=true;locking.value=true;lockFailed.value=false
+ try{await invoke('lock');locking.value=false}
+ catch{lockFailed.value=true} // Do not offer a new authenticated view before the lock completes.
+ finally{lockInFlight=false}
+ if(!locking.value)void loadPending()
+}
+function onSessionLock(event:Event){
+ // Native has already revoked its capabilities. A plain Event remains the explicit
+ // lock request used by the existing desktop harness (and goes through the native IPC).
+ if(!(event instanceof CustomEvent)||event.detail?.nativeLocked!==true){void lock();return}
+ clearToLock();lockFailed.value=false
+ if(!lockInFlight){locking.value=false;void loadPending()}
+}
+function authenticated(f:Family){
+ if(locking.value)return
+ if(!family.value||family.value.accountId!==f.accountId){invalidate();last=activityTime()}
+ locked.value=false;lockedMemberId.value=null;family.value=f
+}
+function opened(s:Session,m:Member){
+ if(locking.value)return
+ invalidate();last=activityTime();member.value=m;session.value=s;family.value=null;locked.value=false;lockedMemberId.value=null;void loadPending()
+}
+function unlocked(s:Session,m:Member){if(locked.value&&lockedMemberId.value===m.id)opened(s,m)}
+function exitedLocked(){invalidate();locked.value=false;lockedMemberId.value=null;family.value=null;member.value=null}
 async function switchMember(){
- if(!session.value)return
- const token=session.value.token
-  switching.value=true;session.value=null;member.value=null;pendingAlerts.value=[]
+ if(!session.value||locking.value)return
+ const token=session.value.token,stamp=invalidate()
+ switching.value=true;session.value=null;member.value=null
  try{
   const f=await invoke<Family>('leave',{token})
-  if(switching.value)authenticated(f)
- }catch{await lock()}finally{switching.value=false}
+  if(stamp===generation.value&&switching.value){switching.value=false;authenticated(f)}
+ }catch{if(stamp===generation.value)await lock()}
 }
-let pendingRequest=0
 async function loadPending(){
- const request=++pendingRequest,owner=member.value,token=session.value?.token
+ if(locking.value||switching.value)return
+ const request=++pendingRequest,stamp=generation.value,token=session.value?.token
+ const current=()=>request===pendingRequest&&stamp===generation.value
  try{
    if(token){
     const rows=await invoke<PendingAlert[]>('pending_alerts',{token})
-    if(request===pendingRequest&&owner===member.value&&token===session.value?.token)pendingAlerts.value=rows
+    if(current()&&token===session.value?.token)pendingAlerts.value=rows
    }else if(locked.value){
     const alerting=await invoke<boolean>('locked_alert_status')
-    if(request===pendingRequest&&owner===member.value&&locked.value)lockedAlerting.value=alerting
+    if(current()&&locked.value)lockedAlerting.value=alerting===true
    }
- }catch{}
+ }catch(e){if(current()&&token&&isLockedError(e))void lock()}
 }
 async function acknowledge(key:string){
- const token=session.value?.token
+ const token=session.value?.token,stamp=generation.value
  if(!token)return
  try{
   await invoke('acknowledge_alert',{token,key})
-  if(session.value?.token===token){++pendingRequest;pendingAlerts.value=pendingAlerts.value.filter(p=>p.key!==key)}
- }catch{void loadPending()}
+  if(stamp===generation.value&&session.value?.token===token){++pendingRequest;pendingAlerts.value=pendingAlerts.value.filter(p=>p.key!==key)}
+ }catch{if(stamp===generation.value)void loadPending()}
 }
 function alertOpened(){void loadPending()}
 let zone=''
@@ -122,7 +172,7 @@ function clockChanged(){
   }
   void rebuild()
  }
- else if(locked.value)void invoke('suspend_alerts').then(()=>{if(locked.value)void loadPending()}).catch(()=>{})
+ else if(locked.value)void invoke('suspend_alerts').then(()=>{if(locked.value&&generation===clockGeneration)void loadPending()}).catch(()=>{})
 }
 function clockMoved(){
  const z=zoneNow();if(z===zone)return
@@ -140,19 +190,23 @@ function activity(event:Event){
  const token=session.value?.token??family.value?.token
  if(!token)return
  const sample=activityTime()
- if(lockIfIdle(sample)){event.stopImmediatePropagation();return}
+ if(lockIfIdle(sample)){event.preventDefault();event.stopImmediatePropagation();return}
+ if(!canRenewFromInput(event,document.visibilityState==='visible',document.hasFocus()))return
  last=sample
- if(elapsedSince(sync,sample)>30_000){
- sync=last
- invoke('touch',{token}).catch(()=>{if((session.value?.token??family.value?.token)===token)void lock()})
+ const stamp=generation.value
+ if(publisher?.stamp!==stamp||publisher.token!==token){
+  const current=()=>generation.value===stamp&&(session.value?.token??family.value?.token)===token
+  publisher={stamp,token,input:inputPublisher(()=>performance.now(),ageMs=>invoke('touch',{token,ageMs}),current,()=>void lock())}
  }
+ publisher.input(sample.monotonic)
 }
 let pendingTimer=0,clockTimer=0
 onMounted(()=>{
+ void readR3Capability(name=>invoke(name)).then(available=>{r3Candidate.value=available})
  media.addEventListener('change',apply)
- events.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:true}))
+ activityEvents.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:false}))
  window.addEventListener('hd-alert-open',alertOpened)
- window.addEventListener('hd-session-lock',lock)
+ window.addEventListener('hd-session-lock',onSessionLock)
  window.addEventListener('hd-clock-changed',clockChanged)
  document.addEventListener('visibilitychange',checkResume)
  window.addEventListener('focus',checkResume)
@@ -162,14 +216,26 @@ onMounted(()=>{
  zone=zoneNow();clockTimer=window.setInterval(clockMoved,30000)
  void loadPending()
 })
-onUnmounted(()=>window.removeEventListener('hd-session-lock',lock))
-onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);events.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
+onUnmounted(()=>window.removeEventListener('hd-session-lock',onSessionLock))
+onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);activityEvents.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
- <Desk v-if="session&&member" :key="session.token" :session="session" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
- <Locked v-else-if="locked&&member" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
- <Gate v-else-if="!switching" :key="family?.username" :family="family" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
+ <Desk v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
+ <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
+  <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
+  <FamilyBackup v-if="familyPanel==='backup'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <OfflineFamilyImport v-else-if="familyPanel==='offlineImport'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <R3FamilyPanel v-else-if="familyPanel==='r3Family'&&r3Candidate" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <HouseholdCabinet v-else-if="familyPanel==='cabinet'" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
+ </div></main>
+ <Gate v-else-if="!switching" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="familyPanel='backup'" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(920px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>
 </ConfigProvider></template>
+
+<style scoped>
+.household-shell{height:100%;overflow:auto;padding:clamp(12px,3vw,36px);background:var(--bg)}.household-main{margin:auto;max-width:960px;display:grid;gap:14px}.household-main>.link{justify-self:start}
+</style>

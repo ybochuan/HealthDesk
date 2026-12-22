@@ -258,6 +258,7 @@ impl Vault {
         expected: usize,
         request: TcxRequest,
     ) -> Result<Vec<ActivityEvent>> {
+        let guard = self.operation_guard(token)?;
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -332,7 +333,9 @@ impl Vault {
         for event in &events[expected..] {
             insert(&tx, event)?
         }
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(events)
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { localDate } from './model'
 import { directions, stockPreview, validLot, type Lot, type Movement } from './cabinet'
@@ -15,6 +15,15 @@ const move = reactive<Movement>({ direction:'receive', amount:'', date:today })
 const reason = ref('')
 const review = ref(false)
 const attempted = ref(false)
+// The parent only switches base after an explicit conflict comparison. Keep changed
+// metadata, but never carry an obsolete balance or unit over a newer revision.
+watch(()=>props.lot,(next,prev)=>{
+  if(!next||!prev)return
+  for(const field of Object.keys(next) as (keyof Lot)[]){
+    if (props.stock || field==='unit'||field==='balance'||form[field]===prev[field]) Object.assign(form,{[field]:next[field]})
+  }
+  review.value=false;attempted.value=false
+})
 const result = computed(() => stockPreview(form,move,today))
 const valid = computed(() => (!props.lot || reason.value.trim()) && (props.stock ? !!result.value :
   validLot(form,today) && (!props.lot || JSON.stringify(form) !== JSON.stringify(props.lot))))
@@ -61,7 +70,7 @@ function submit() {
           <label class="field">{{ t('lotLocation') }}<input maxlength="120" v-model="form.location" data-test="lot-location" /></label>
           <label class="field">{{ t('lotPurchased') }} · {{ t('lotOptional') }}<input type="date" :max="today" v-model="form.purchased" data-test="lot-purchased" /></label>
           <label class="field">{{ t('lotOpened') }} · {{ t('lotOptional') }}<input type="date" :min="form.purchased" :max="today" v-model="form.opened" data-test="lot-opened" /></label>
-          <label class="field">{{ t('lotExpiry') }}<input type="date" v-model="form.expires" data-test="lot-expiry" /></label>
+          <label class="field">{{ t('lotExpiry') }}<input type="date" :min="form.purchased" v-model="form.expires" data-test="lot-expiry" /></label>
           <label class="field">{{ t('lotUnit') }}<input maxlength="24" v-model="form.unit" :disabled="!!lot" data-test="lot-unit" /></label>
         </div>
         <label v-if="!lot" class="field">{{ t('lotInitial') }}<input v-model="form.balance" inputmode="decimal" data-test="lot-initial" /></label>

@@ -280,7 +280,8 @@ impl Vault {
         candidates: Vec<LabRow>,
         ocr_issues: std::collections::BTreeMap<u16, String>,
     ) -> Result<Report> {
-        let db = self.db(token)?;
+        let guard = self.operation_guard(token)?;
+        let tx = self.db(token)?.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).storage()?;
         let hash = digest(&pdf)?;
         let r = Report {
             id: id()?,
@@ -290,16 +291,22 @@ impl Vault {
             ocr_issues,
             decisions: vec![],
             revisions: vec![],
-            audit: vec![stamp(db)?],
+            audit: vec![stamp(&tx)?],
         };
         if !r.valid() {
             return Err(ec::REPORT_PDF_INPUT_INVALID);
         }
-        if db.execute("INSERT INTO reports(id,digest,pdf,metadata) VALUES(?,?,?,?) ON CONFLICT(digest) DO NOTHING",params![r.id,hash,pdf,serde_json::to_string(&r).storage()?]).storage()?==0{return Err(ec::REPORT_PDF_DUPLICATE)}
+        if tx.execute("INSERT INTO reports(id,digest,pdf,metadata) VALUES(?,?,?,?) ON CONFLICT(digest) DO NOTHING",params![r.id,hash,pdf,serde_json::to_string(&r).storage()?]).storage()?==0{return Err(ec::REPORT_PDF_DUPLICATE)}
+        guard.check()?;
+        tx.commit().storage()?;
+        guard.check()?;
         Ok(r)
     }
     pub fn pdf(&mut self, token: &str, id: &str) -> Result<Vec<u8>> {
-        original(self.db(token)?, id)
+        let guard = self.operation_guard(token)?;
+        let bytes = original(self.db(token)?, id)?;
+        guard.check()?;
+        Ok(bytes)
     }
     pub fn review(&mut self, token: &str, id: &str, d: Decision) -> Result<Report> {
         self.update_report(token, id, |r, db| {
@@ -363,6 +370,7 @@ impl Vault {
         id: &str,
         update: impl FnOnce(&mut Report, &Connection) -> Result<bool>,
     ) -> Result<Report> {
+        let guard = self.operation_guard(token)?;
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -374,6 +382,7 @@ impl Vault {
             .storage()?;
         let mut r = parse(id, &raw)?;
         if !update(&mut r, &tx)? {
+            guard.check()?;
             return Ok(r);
         }
         if !r.valid() {
@@ -384,7 +393,43 @@ impl Vault {
             params![serde_json::to_string(&r).storage()?, id],
         )
         .storage()?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(r)
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::*;
+
+    #[test]
+    fn lifecycle_invalidation_before_report_commit_rolls_back() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("hd-ia2-report-{}", id()?));
+        let result = (|| {
+            let barrier = AccessBarrier::new();
+            let mut accounts = Accounts::new_with_barrier(root.clone(), barrier.clone())?;
+            let pass = "Synthetic report lifecycle!";
+            let family = accounts.authenticate("Synthetic family",pass,true)?;
+            let session = accounts.enter(&family.token,&family.self_member_id)?;
+            let report = accounts.current()?.import_pdf(
+                &session.token, "Synthetic report.pdf".into(), 3,
+                include_bytes!("../../../p0/fixtures/sample.pdf").to_vec(),
+                Vec::new(),Default::default())?;
+            // The native signal may change while a writer still owns the connection.
+            let returned = accounts.current()?.update_report(&session.token, &report.id, |r,_| {
+                r.name = "Should not commit.pdf".into();
+                barrier.invalidate();
+                Ok(true)
+            });
+            assert!(matches!(returned, Err(ec::SESSION_LOCKED)));
+            assert!(accounts.current().is_err());
+            let resumed = accounts.resume_locked(pass)?;
+            assert_eq!(resumed.reports,vec![report]);
+            Ok(())
+        })();
+        let _=fs::remove_dir_all(root);
+        result
     }
 }

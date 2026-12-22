@@ -1,0 +1,101 @@
+// Run after npm run build; synthetic IPC and a disposable Chromium browser context only.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path')
+const {chromium}=require(process.env.HEALTHDESK_PLAYWRIGHT||path.resolve('.p0/design-tools/playwright/package'))
+const root=path.resolve(process.env.HEALTHDESK_WEB_DIST||'p1/web/dist')
+const server=http.createServer(async(req,res)=>{
+ const file=path.resolve(root,'.'+(req.url==='/'?'/index.html':new URL(req.url,'http://localhost').pathname))
+ if(!file.startsWith(root+path.sep))return res.writeHead(404).end()
+ try{const b=await fs.readFile(file);res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'}).end(b)}catch{res.writeHead(404).end()}
+})
+function synthetic({lang,theme}){
+ localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
+ const me={id:'m1',name:'Alpha',label:'One',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
+ let counter=0;const meta=()=>({accountId:'a1',selfMemberId:'m1',username:'Synthetic',token:'menu-'+ ++counter,members:[me],backups:[],restoreCleanupPending:false})
+ const session=()=>({...Object.fromEntries(['entries','changes','reports','activities','sleeps','medications','episodes','encounters','routines','follows'].map(k=>[k,[]])),token:'session-'+ ++counter,profile:me.id,member:me})
+ const mono=performance.now.bind(performance);window.__mono=0;Object.defineProperty(performance,"now",{value:()=>mono()+window.__mono});
+ const now=Date.now.bind(Date);window.__offset=0;Date.now=()=>now()+window.__offset
+ let wait='',release=null
+ window.__hold=cmd=>wait=cmd
+ window.__release=()=>{release?.();release=null}
+ window.__waiting=()=>!!release
+ window.__commands=[]
+ window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args)=>{
+  window.__commands.push(cmd)
+  const held=wait===cmd
+  if(held){wait='';await new Promise(r=>release=r)}
+  if(cmd==='lock'&&window.__failOnce){window.__failOnce=false;throw {code:'storage.failed'}}
+
+  if(cmd==='authenticate'||cmd==='leave')return meta()
+  if(cmd==='enter'||cmd==='resume_locked')return session()
+  if(cmd==='pending_alerts')return held?[{key:'old-account-reminder',at:Date.now(),kind:'medication'}]:[]
+  if(cmd==='locked_alert_status')return true
+  if(cmd==='preview_enabled')return false
+  if(cmd==='reminder_agenda')return []
+  if(cmd==='read_alerts')return {enabled:false,version:1}
+  return null
+ }}
+}
+;(async()=>{
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)})
+ const base='http://127.0.0.1:'+server.address().port
+ const browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{headless:true,executablePath:process.env.HEALTHDESK_CHROMIUM_PATH}:{headless:true,channel:'msedge'})
+ try{
+ for(const [lang,theme,width,height] of [['zh','light',853,480],['en','dark',1280,720]]){
+  const page=await browser.newPage({viewport:{width,height}});page.setDefaultTimeout(5000)
+  try{
+   await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort())
+   await page.addInitScript(synthetic,{lang,theme});await page.goto(base);await page.bringToFront()
+   const access=page.locator('[data-test=username] input'),pw=page.locator('[data-test=locked-password] input'),chooser=page.locator('.person').first(),desk=page.locator('[data-test=family]')
+   const login=async()=>{await access.fill('Synthetic');await page.locator('.gate input[type=password]').fill('synthetic-pass');await page.locator('.gate button[type=submit]').click()}
+   const resume=async()=>{await pw.fill('synthetic-pass');await page.locator('[data-test=resume-locked]').click()}
+   const osLock=()=>page.evaluate(()=>window.dispatchEvent(new CustomEvent('hd-session-lock',{detail:{nativeLocked:true}})))
+   const hold=cmd=>page.evaluate(c=>window.__hold(c),cmd)
+   const ready=()=>page.waitForFunction(()=>window.__waiting())
+   const release=()=>page.evaluate(async()=>{window.__release();await new Promise(r=>setTimeout(r,35))})
+   const count=cmd=>page.evaluate(c=>window.__commands.filter(x=>x===c).length,cmd)
+   // Native lock before auth settles must also discard the credential fields.
+   await hold('authenticate');await login();await ready();await osLock();await release()
+   assert.equal(await page.locator('.people').count(),0,'late login must not expose family')
+   assert.equal(await access.inputValue(),'');assert.equal(await count('lock'),0,'native lock must not echo through IPC')
+   await page.locator('[data-test=public-medical-reference]').click()
+   await page.locator('[role=dialog]').first().waitFor()
+   await osLock();await page.locator('[role=dialog]').first().waitFor({state:'detached'})
+   await login();await chooser.waitFor();await hold('enter');await chooser.click();await ready();await osLock();await release()
+   await access.waitFor();assert.equal(await desk.count(),0,'late enter must not open a member')
+   // A superseded leave cannot deliver its old member menu into a newer account/login context.
+   await login();await chooser.click();await desk.waitFor();await hold('leave');await desk.click();await ready();await osLock()
+   await login();await chooser.click();await desk.waitFor();await release()
+   assert.equal(await desk.count(),1);assert.equal(await page.locator('.people').count(),0)
+   // No background or scripted activity should renew; real focused keyboard input may.
+   const initialTouches=await count('touch')
+   await page.evaluate(()=>{window.__offset+=3600000;window.dispatchEvent(new KeyboardEvent('keydown',{key:'Space',bubbles:true}));window.dispatchEvent(new WheelEvent('wheel'))})
+   assert.equal(await count('touch'),initialTouches,'synthetic activity cannot renew')
+   await page.evaluate(()=>Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>false}));await page.keyboard.press('Shift')
+   assert.equal(await count('touch'),initialTouches,'unfocused activity cannot renew');await page.evaluate(()=>delete document.hasFocus)
+   await page.keyboard.press('Shift');assert.equal(await count('touch'),initialTouches+1,'trusted active keyboard counts once')
+   await page.keyboard.press('Shift');assert.equal(await count('touch'),initialTouches+2,'last deliberate input within 30s is not lost')
+   // Notification results obtained before lock cannot re-open the desk.
+   await hold('pending_alerts');await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')));await ready();await osLock();await pw.waitFor();await release()
+   assert.equal(await desk.count(),0);await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')))
+   await page.waitForFunction(()=>document.activeElement===document.querySelector('[data-test=locked-password] input'))
+   assert.equal(await count('acknowledge_alert'),0)
+   // Even a second OS lock on the lock screen revokes an in-flight resume.
+   await hold('resume_locked');await resume();await ready();await osLock();await release();await pw.waitFor()
+   assert.equal(await desk.count(),0,'late resume cannot present health data');assert.equal(await pw.inputValue(),'')
+   await resume();await desk.waitFor()
+   await hold('pending_alerts');await page.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')));await ready();await osLock()
+   await resume();await desk.waitFor();await release();assert.equal(await page.locator('#item-old-account-reminder').count(),0,'old pending data must not cross a lock/unlock boundary')
+   // If the IPC lock fails, data stays hidden until an explicit retry succeeds.
+   await page.evaluate(()=>{window.__failOnce=true;window.dispatchEvent(new Event('hd-session-lock'))})
+   const retry=page.getByRole('button',{name:lang==='zh'?'重试锁定':'Retry lock'})
+   await retry.waitFor();assert.equal(await desk.count(),0);assert.equal(await access.count(),0);assert.equal(await pw.count(),0)
+   await retry.click();await pw.waitFor();await resume();await desk.waitFor()
+   // At the exact idle deadline the click is consumed rather than switching profiles.
+   const before=await count('leave')
+   await page.evaluate(()=>window.__mono+=900000)
+   await page.keyboard.press('Tab');await pw.waitFor();assert.equal(await count('leave'),before)
+   console.log('PASS access boundaries: login/enter/leave/resume/notifications/idle/focus',lang,theme)
+  }finally{await page.close()}
+ }
+ }finally{await browser.close();await new Promise(r=>server.close(r))}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1})

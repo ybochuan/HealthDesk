@@ -88,6 +88,7 @@ pub fn list(db: &Connection, entries: &[Entry], copy: Option<&Connection>) -> Re
 }
 impl Vault {
     pub fn edit_daily(&mut self, token: &str, edit: Edit) -> Result<Vec<Event>> {
+        let guard = self.operation_guard(token)?;
         let tx = self
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
@@ -98,6 +99,7 @@ impl Vault {
             if prev.edit != edit {
                 return Err(ec::OPERATION_CONFLICT);
             }
+            guard.check()?;
             return Ok(events);
         }
         let at = tx
@@ -108,7 +110,9 @@ impl Vault {
         events.push(Event { edit, at });
         validate(&events, &entries)?;
         insert(&tx, events.last().unwrap())?;
+        guard.check()?;
         tx.commit().storage()?;
+        guard.check()?;
         Ok(events)
     }
 }
