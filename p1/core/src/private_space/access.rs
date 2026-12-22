@@ -7,7 +7,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::{BufWriter, Write};
-use std::path::PathBuf;
+#[cfg(test)] use std::path::PathBuf;
 
 const GRANT_TTL: Duration = Duration::from_secs(300);
 const CONFIRM_TTL: Duration = Duration::from_secs(120);
@@ -19,6 +19,8 @@ struct Grant {
 }
 
 struct WriteTicket {
+    // Only the independently re-authenticated safety-card path sets this.
+    bound_change: Option<[u8;32]>,
     module: PrivateModule,
     grant: String,
     operation: String,
@@ -27,6 +29,7 @@ struct WriteTicket {
 
 #[derive(Clone)]
 struct ExportPermit {
+    credential_confirmed: bool,
     module: PrivateModule,
     grant: String,
     operation: String,
@@ -39,7 +42,7 @@ struct ExportPermit {
 struct ExportBatch {
     module: PrivateModule,
     expires: Instant,
-    temp_path: PathBuf,
+    stage: Option<crate::staging::PlaintextStage>,
     writer: Option<BufWriter<File>>,
     written: usize,
 }
@@ -101,7 +104,7 @@ impl Access {
         if let Some(mut batch) = self.batch.take() {
             // Drop the open handle before deleting a partially written file.
             batch.writer = None;
-            let _ = fs::remove_file(&batch.temp_path);
+            drop(batch.stage.take());
         }
     }
 
@@ -580,6 +583,7 @@ impl Vault {
         active.private_access.writes.insert(
             ticket.clone(),
             WriteTicket {
+                bound_change: None,
                 module,
                 grant: nonce.to_owned(),
                 operation: operation.to_owned(),
@@ -657,6 +661,15 @@ impl Vault {
         }
         let request = Zeroizing::new(serde_json::to_vec(change).storage()?);
         let request_digest: [u8; 32] = Sha256::digest(&request).into();
+        if let Some(tag)=ticket.bound_change {
+            if tag!=request_digest || change.target.starts_with("peer:") || !change.peer_nonce.is_empty() || !change.peer_stamp.is_empty() {
+                return Err(crate::error_codes::PRIVATE_OPERATION_INVALID);
+            }
+            let envelope=store.spaces.get(&module).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
+            if envelope.book(&key,module)?.stamp()!=change.stamp {
+                return Err(crate::error_codes::RECORD_REVISION_CONFLICT);
+            }
+        }
         // Replay snapshots contain private content too. Bind them to the module and request.
         let mut aad = module.context(b"/operation-v15", &store.spaces.get(&module)
             .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?.salt);
@@ -864,6 +877,7 @@ impl Vault {
         active.private_access.exports.insert(
             permit.clone(),
             ExportPermit {
+                credential_confirmed: false,
                 module,
                 grant: nonce.to_owned(),
                 operation: operation.to_owned(),
@@ -949,17 +963,15 @@ impl Vault {
         let notes = Zeroizing::new(book.selected_text(&permit.scope)?);
         let dir = root.join("exports").join(&active.profile);
         fs::create_dir_all(&dir).storage()?;
-        let name = format!("HealthDesk-{}.json", id()?);
+        crate::staging::recover_plaintext_stages(&dir)?;
+        let export_id=id()?;
+        let name = format!("HealthDesk-{export_id}.json");
         let final_path = dir.join(&name);
-        let temp_path = dir.join(format!("{name}.part"));
+
         guard.check()?;
         if interrupted() || active.private_access.now()>=permit.expires {return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
         active.private_access.grant_for(module,&permit.grant,active.private_access.now())?;
-        let file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temp_path)
-            .storage()?;
+        let (stage,file)=crate::staging::PlaintextStage::new(&dir,&export_id)?;
         let mut writer = BufWriter::new(file);
         let header = format!(
             "{{\"format\":\"healthdesk-private-export-v1\",\"module\":\"{}\",\"notes\":{},\"entries\":[",
@@ -967,13 +979,13 @@ impl Vault {
         );
         if let Err(error) = writer.write_all(header.as_bytes()).storage() {
             drop(writer);
-            let _ = fs::remove_file(&temp_path);
+            drop(stage);
             return Err(error);
         }
         active.private_access.batch = Some(ExportBatch {
             module,
             expires: permit.expires,
-            temp_path: temp_path.clone(),
+            stage: Some(stage),
             writer: Some(writer),
             written: 0,
         });
@@ -1172,7 +1184,8 @@ impl Vault {
         let publish = if let Err(e)=guard.check(){Err(e)} else if interrupted() || now >= permit.expires || active.private_access.grant_for(module, &permit.grant, now).is_err() {
             Err(crate::error_codes::PRIVATE_GRANT_EXPIRED)
         } else {
-            fs::rename(&temp_path, &final_path).storage()
+            active.private_access.batch.as_mut().and_then(|b|b.stage.take())
+                .ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED).and_then(|stage|stage.finish(&final_path))
         };
         if let Err(error) = publish {
             let _ = active.db.execute(
@@ -1182,7 +1195,11 @@ impl Vault {
             return abort_err(active, error);
         }
         active.private_access.batch = None;
-        guard.check()?;
+        // A lock can win just after publication; never hand the path back.
+        let after=guard.check().and_then(|_| if interrupted() || active.private_access.now()>=permit.expires {
+            Err(crate::error_codes::PRIVATE_GRANT_EXPIRED)
+        }else{active.private_access.grant_for(module,&permit.grant,active.private_access.now()).map(|_|())});
+        if let Err(error)=after {fs::remove_file(&final_path).storage()?;return Err(error)}
         Ok(name)
     }
 
@@ -1247,3 +1264,8 @@ impl Vault {
         Ok(())
     }
 }
+
+include!("safety_grants.rs");
+#[cfg(test)]
+#[path="safety_grants_tests.rs"]
+mod candidate_tests;

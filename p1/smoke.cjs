@@ -3059,6 +3059,93 @@ async function householdCabinetFlow(){
  console.log('PASS IA-3a: real native shared inventory/menu/member tokens, revision and replay, precise movement, actor context, lock, cross-account isolation and explicit portable empty-cabinet restore')
 }
 
+// IA-4 actual native smoke, isolated from real archives. Build the explicit
+// safety-card-candidate feature to additionally exercise the safety-card L/U path.
+async function familyBackupFlow(){
+ await launch()
+ const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+ const key=()=>randomUUID().replaceAll('-','')
+ const refuse=async(cmd,args)=>assert.rejects(()=>invoke(cmd,args))
+ let f=await invoke('authenticate',{username:'SyntheticFamilySource',pass,register:true})
+ f=await invoke('add_member',{token:f.token,name:'Selected child',role:'child',source:'',pass:'',label:'B'})
+ f=await invoke('add_member',{token:f.token,name:'Not selected',role:'relative',source:'',pass:'',label:'C'})
+ const child=f.members.find(m=>m.name==='Selected child')
+ assert(child)
+ const source=f.accountId,selected=[f.selfMemberId,child.id],lotId=key(),doseId=key()
+ const lot={category:'medicine',name:'Synthetic family lot',owner:'All',batch:'A2',
+  purchased:'2001-01-01',opened:'',expires:'2099-01-01',location:'Synthetic drawer',unit:'box',balance:'3.5'}
+ await invoke('save_household_cabinet',{token:f.token,change:{operation:key(),id:lotId,expected:0,action:'create',reason:'',lot}})
+ await refuse('cabinet_links',{token:f.token})
+ let member=await invoke('enter',{token:f.token,member:f.selfMemberId})
+ const row={kind:'medication',name:'Individual synthetic dose',date:'2024-01-05',time:'12:00',zone:'UTC',offset:0,
+  utc:'2024-01-05T12:00:00Z',dose:'0.5',frequency:'',start:'',end:'',adherence:'unknown',stop:'',note:'',links:[]}
+ await invoke('save_medication',{token:member.token,change:{id:doseId,operation:key(),expected:0,action:'create',reason:'',row}})
+ const link={operation:key(),doseId,lotId,expected:0,linked:true,reason:'Synthetic reference only'}
+ let linked=await invoke('save_cabinet_link',{token:member.token,change:link})
+ assert.equal(linked.links.filter(v=>v.linked).length,1)
+ assert.equal((await invoke('save_cabinet_link',{token:member.token,change:link})).links.filter(v=>v.linked).length,1)
+ assert.equal((await invoke('read_household_cabinet',{token:member.token})).items[0].lot.balance,'3.5')
+ const independent='Synthetic-private-card-secret!'
+ const candidate=await invoke('safety_candidate_enabled')
+ if(process.env.HEALTHDESK_EXPECT_SAFETY_CANDIDATE==='1')assert.equal(candidate,true)
+ let recovery='',oldNonce=''
+ if(candidate){
+  recovery=await invoke('safety_init',{token:member.token,pass:independent})
+  await refuse('safety_authorize',{token:member.token,secret:pass,recovery:false})
+  oldNonce=await invoke('safety_authorize',{token:member.token,secret:independent,recovery:false})
+  const b=await invoke('safety_view',{token:member.token,nonce:oldNonce})
+  const change={stamp:b.stamp,action:'create',id:'',text:'Synthetic private card restore comparison',reason:''}
+  const ticket=await invoke('safety_prepare_write',{token:member.token,nonce:oldNonce,operation:key(),change,secret:independent,recovery:false})
+  await refuse('safety_confirm_write',{token:member.token,ticket,change:{...change,text:'Tampered synthetic card'}})
+  await refuse('safety_confirm_write',{token:member.token,ticket,change})
+  const fresh=await invoke('safety_prepare_write',{token:member.token,nonce:oldNonce,operation:key(),change,secret:independent,recovery:false})
+  await invoke('safety_confirm_write',{token:member.token,ticket:fresh,change})
+  await invoke('safety_revoke',{token:member.token,nonce:oldNonce})
+  await refuse('safety_view',{token:member.token,nonce:oldNonce})
+ }else await refuse('safety_status',{token:member.token})
+ f=await invoke('leave',{token:member.token})
+ member=await invoke('enter',{token:f.token,member:child.id})
+ assert.equal((await invoke('cabinet_links',{token:member.token})).links.length,0)
+ f=await invoke('leave',{token:member.token})
+ const backupId=await invoke('backup_family',{token:f.token,memberIds:selected,pass:backupPass})
+ assert.match(backupId,/^[0-9a-f]{32}$/)
+ assert((await invoke('list_family_backups',{token:f.token})).includes(backupId))
+ await refuse('preview_family_backup',{token:f.token,id:backupId,pass:'Wrong-synthetic-123!'})
+ const scope=await invoke('preview_family_backup',{token:f.token,id:backupId,pass:backupPass})
+ assert.equal(scope.members.length,2)
+ assert.equal(scope.includesHouseholdCabinet,true)
+ assert(!JSON.stringify(scope).includes('Not selected')&&!JSON.stringify(scope).includes('Synthetic private card restore comparison'))
+ const newPass='Synthetic-restored-login-123!'
+ const args={token:f.token,id:backupId,pass:backupPass,newUsername:'SyntheticFamilyRestored',newPass,expectedDigest:scope.digest}
+ await refuse('restore_family',{...args,expectedDigest:'0'.repeat(64)})
+ const receipt=await invoke('restore_family',args)
+ assert.notEqual(receipt.accountId,source)
+ assert.equal(receipt.members.length,2)
+ assert(receipt.members.every(m=>m.sourceMemberId!==m.targetMemberId))
+ await refuse('restore_family',args)
+ assert.equal((await invoke('read_household_cabinet',{token:f.token})).items[0].id,lotId)
+ await invoke('logout')
+ f=await invoke('authenticate',{username:args.newUsername,pass:newPass,register:false})
+ assert.equal(f.accountId,receipt.accountId)
+ assert.equal(f.members.length,2)
+ const restoredLot=(await invoke('read_household_cabinet',{token:f.token})).items[0]
+ assert.notEqual(restoredLot.id,lotId);assert.equal(restoredLot.lot.balance,'3.5')
+ member=await invoke('enter',{token:f.token,member:f.selfMemberId})
+ assert(member.medications.some(v=>v.edit.id===doseId))
+ assert.equal((await invoke('cabinet_links',{token:member.token})).links.length,0)
+ if(candidate){
+  await refuse('safety_view',{token:member.token,nonce:oldNonce})
+  await refuse('safety_authorize',{token:member.token,secret:newPass,recovery:false})
+  const nonce=await invoke('safety_authorize',{token:member.token,secret:recovery,recovery:true})
+  const b=await invoke('safety_view',{token:member.token,nonce})
+  assert(JSON.stringify(b).includes('Synthetic private card restore comparison'))
+  await invoke('safety_revoke',{token:member.token,nonce})
+ }
+ await invoke('logout')
+ assert.deepEqual(errors,[])
+ console.log('PASS IA-4 real native family backup/explicit isolated restore, per-member cabinet links, preserved stock and new IDs; safety candidate L/U tested:',candidate)
+}
+
 async function privacyFlow(){
  await launch()
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('preview_enabled')),false)
@@ -3215,14 +3302,14 @@ async function v2Flow(){
 }
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
-const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'
   console.log(await page.evaluate(prefix=>[...document.querySelectorAll('[data-test^="'+prefix+'"],[data-test=private-panel] [role=alert]')].map(el=>el.dataset.test||el.textContent),prefix))
  }
  console.error(mode==='p2-week'?e.stack:e.message,errors)
- if(mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
+ if(mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
  console.log((await page.locator('body').innerText().catch(()=>'' )).slice(0,450))
  await shot('failed').catch(()=>{})
  }

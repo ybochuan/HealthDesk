@@ -1,0 +1,282 @@
+// Synthetic file-backed SQLCipher only; invokes the same exclusive SafetyCard methods as IPC.
+use super::*;
+use serde_json::{json, Value};
+const ACCOUNT: &str = "synthetic ordinary password";
+const CARDPASS: &str = "synthetic independent card pass";
+const PEERPASS: &str = "synthetic separate peer pass";
+const CARD: PrivateModule = PrivateModule::SafetyCard;
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Result<Self> {
+        let p = std::env::temp_dir().join(format!("hd-safety-candidate-{}", id()?));
+        fs::create_dir(&p).storage()?;
+        Ok(Self(p))
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+fn change(stamp: &str, text: &str) -> PrivateChange {
+    serde_json::from_value(json!({"stamp":stamp,"action":"create","id":"","text":text,"reason":""}))
+        .unwrap()
+}
+fn book(v: &mut Vault, t: &str, n: &str) -> Result<Value> {
+    serde_json::to_value(v.private_view(t, CARD, n)?).storage()
+}
+#[test]
+fn safety_write_bound_to_credential_exact_payload_owner_expiry_and_single_use() -> Result<()> {
+    let tmp = Fixture::new()?;
+    let mut v = Vault::new(tmp.0.clone())?;
+    let s = v.unlock(None, ACCOUNT)?;
+    let t = s.token;
+    let recovered = v.private_init(&t, CARD, CARDPASS, "")?;
+    v.private_init(&t, PrivateModule::LinkTest, PEERPASS, "synthetic peer only")?;
+    let n = v.private_authorize(&t, CARD, PrivateCredential::Password(CARDPASS))?;
+    let first = book(&mut v, &t, &n)?;
+    let stamp = first["stamp"].as_str().unwrap();
+    for wrong in [ACCOUNT, PEERPASS] {
+        assert!(v
+            .safety_prepare_write(
+                &t,
+                &n,
+                "op",
+                &change(stamp, "a"),
+                PrivateCredential::Password(wrong)
+            )
+            .is_err());
+    }
+    let ticket = v.safety_prepare_write(
+        &t,
+        &n,
+        "op",
+        &change(stamp, "a"),
+        PrivateCredential::Recovery(&recovered),
+    )?;
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, change(stamp, "b"), || false)
+        .is_err());
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, change(stamp, "a"), || false)
+        .is_err());
+    assert_eq!(book(&mut v, &t, &n)?, first);
+    // peer_nonce is not serialized: compare the exclusion explicitly on confirmation,
+    // and consume the ticket even though the rest of the reviewed bytes are identical.
+    let clean = change(stamp, "a");
+    let ticket = v.safety_prepare_write(
+        &t,
+        &n,
+        "peer-denial",
+        &clean,
+        PrivateCredential::Password(CARDPASS),
+    )?;
+    let mut altered = change(stamp, "a");
+    altered.peer_nonce = String::from("synthetic nonempty");
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, altered, || false)
+        .is_err());
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, clean, || false)
+        .is_err());
+    let legacy = v.private_prepare_write(&t, CARD, &n, "legacy-preview")?;
+    assert!(v
+        .safety_confirm_write_guarded(&t, &legacy, change(stamp, "a"), || false)
+        .is_err());
+    let ticket = v.safety_prepare_write(
+        &t,
+        &n,
+        "op",
+        &change(stamp, "a"),
+        PrivateCredential::Password(CARDPASS),
+    )?;
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, change(stamp, "a"), || true)
+        .is_err());
+    assert_eq!(book(&mut v, &t, &n)?, first);
+    v.private_test_advance(&t, 290)?;
+    let ticket = v.safety_prepare_write(
+        &t,
+        &n,
+        "op",
+        &change(stamp, "a"),
+        PrivateCredential::Password(CARDPASS),
+    )?;
+    v.private_test_advance(&t, 11)?;
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, change(stamp, "a"), || false)
+        .is_err());
+    let n = v.private_authorize(&t, CARD, PrivateCredential::Recovery(&recovered))?;
+    let ticket = v.safety_prepare_write(
+        &t,
+        &n,
+        "op",
+        &change(stamp, "a"),
+        PrivateCredential::Password(CARDPASS),
+    )?;
+    let last = serde_json::to_value(v.safety_confirm_write_guarded(
+        &t,
+        &ticket,
+        change(stamp, "a"),
+        || false,
+    )?)
+    .storage()?;
+    assert_eq!(last["records"].as_array().unwrap().len(), 1);
+    assert!(!last.to_string().contains("synthetic peer only"));
+    assert!(v
+        .safety_confirm_write_guarded(&t, &ticket, change(stamp, "a"), || false)
+        .is_err());
+    v.lock();
+    let other = v.unlock(None, ACCOUNT)?;
+    assert!(!v.safety_status(&other.token)?.exists);
+    assert!(v.private_view(&other.token, CARD, &n).is_err());
+    Ok(())
+}
+#[test]
+fn safety_disable_enable_and_export_are_independently_authorized() -> Result<()> {
+    let tmp = Fixture::new()?;
+    let mut v = Vault::new(tmp.0.clone())?;
+    let s = v.unlock(None, ACCOUNT)?;
+    let t = s.token;
+    let recovery = v.private_init(&t, CARD, CARDPASS, "synthetic original")?;
+    let n = v.private_authorize(&t, CARD, PrivateCredential::Password(CARDPASS))?;
+    let b = book(&mut v, &t, &n)?;
+    let scope = || PrivateScope {
+        stamp: b["stamp"].as_str().unwrap().into(),
+        bodies: vec![b["records"][0]["id"].as_str().unwrap().into()],
+        history: vec![],
+        files: vec![],
+        reviewed: true,
+    };
+    assert!(v
+        .safety_prepare_export(
+            &t,
+            &n,
+            "export",
+            scope(),
+            PrivateCredential::Password(ACCOUNT)
+        )
+        .is_err());
+    let permit = v.safety_prepare_export(
+        &t,
+        &n,
+        "export",
+        scope(),
+        PrivateCredential::Password(CARDPASS),
+    )?;
+    assert!(v
+        .safety_set_enabled(&t, false, PrivateCredential::Password(ACCOUNT))
+        .is_err());
+    v.private_revoke(&t, CARD, &n)?;
+    assert!(v
+        .safety_confirm_export_guarded(&t, &permit, || false)
+        .is_err());
+    v.safety_set_enabled(&t, false, PrivateCredential::Recovery(&recovery))?;
+    assert!(!v.safety_status(&t)?.enabled);
+    assert!(v
+        .safety_set_enabled(&t, true, PrivateCredential::Password(ACCOUNT))
+        .is_err());
+    assert!(v
+        .private_authorize(&t, CARD, PrivateCredential::Password(CARDPASS))
+        .is_err());
+    v.safety_set_enabled(&t, true, PrivateCredential::Password(CARDPASS))?;
+    assert!(v.private_view(&t, CARD, &n).is_err());
+    let n = v.private_authorize(&t, CARD, PrivateCredential::Password(CARDPASS))?;
+    let p = v.safety_prepare_export(
+        &t,
+        &n,
+        "export",
+        scope(),
+        PrivateCredential::Recovery(&recovery),
+    )?;
+    let out = v.safety_confirm_export_guarded(&t, &p, || false)?;
+    assert!(
+        fs::read_to_string(tmp.0.join("exports").join(s.profile).join(out))
+            .storage()?
+            .contains("synthetic original")
+    );
+    assert!(v.safety_confirm_export_guarded(&t, &p, || false).is_err());
+    Ok(())
+}
+
+#[test]
+fn safety_candidate_member_backup_locked_then_independently_recovers_exact_contents() -> Result<()>
+{
+    // L is authenticated container recovery, not evidence that a private grant was restored.
+    let tmp = Fixture::new()?;
+    let mut v = Vault::new(tmp.0.clone())?;
+    let src = v.unlock(None, ACCOUNT)?;
+    let token = src.token;
+    let recovered = v.private_init(&token, CARD, CARDPASS, "synthetic emergency note")?;
+    let n = v.private_authorize(&token, CARD, PrivateCredential::Password(CARDPASS))?;
+    let initial = book(&mut v, &token, &n)?;
+    let owner = initial["records"][0]["id"].as_str().unwrap().to_owned();
+    let mut png = Vec::new();
+    use image::ImageEncoder as _;
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&[21, 32, 43], 1, 1, image::ExtendedColorType::Rgb8)
+        .unwrap();
+    let attach = || {
+        serde_json::from_value(json!({"stamp":initial["stamp"],"action":"attach","id":owner,"text":"","reason":"synthetic attachment","name":"sample.png","data":STANDARD.encode(&png)})).unwrap()
+    };
+    let w = v.safety_prepare_write(
+        &token,
+        &n,
+        "attach-image",
+        &attach(),
+        PrivateCredential::Recovery(&recovered),
+    )?;
+    let signed =
+        serde_json::to_value(v.safety_confirm_write_guarded(&token, &w, attach(), || false)?)
+            .storage()?;
+    let file = signed["attached"][0].as_str().unwrap();
+    let export = PrivateScope {
+        stamp: signed["stamp"].as_str().unwrap().into(),
+        bodies: vec![owner.clone()],
+        history: vec![],
+        files: vec![file.into()],
+        reviewed: true,
+    };
+    let exp = v.safety_prepare_export(
+        &token,
+        &n,
+        "old-export",
+        export,
+        PrivateCredential::Password(CARDPASS),
+    )?;
+    v.private_revoke(&token, CARD, &n)?;
+    const BACKUP: &str = "synthetic outer backup password";
+    const NEW: &str = "synthetic restored profile password";
+    let archive = v.backup(&token, BACKUP)?;
+    v.lock();
+    let restored = v.restore(&archive, BACKUP, NEW)?;
+    assert_ne!(restored, src.profile);
+    let t2 = v.unlock(Some(restored), NEW)?.token;
+    assert!(v.private_view(&t2, CARD, &n).is_err());
+    assert!(v
+        .safety_confirm_export_guarded(&t2, &exp, || false)
+        .is_err());
+    for ordinary in [NEW, BACKUP, ACCOUNT] {
+        assert!(v
+            .private_authorize(&t2, CARD, PrivateCredential::Password(ordinary))
+            .is_err());
+    }
+    let public = serde_json::to_string(&v.refresh(&t2)?).storage()?;
+    assert!(!public.contains("synthetic emergency note"));
+    assert!(!public.contains(file));
+    // U: compare both encrypted body/history projections and the original bytes only
+    // once the restored safety module receives an independent credential.
+    for c in [
+        PrivateCredential::Recovery(&recovered),
+        PrivateCredential::Password(CARDPASS),
+    ] {
+        let g = v.private_authorize(&t2, CARD, c)?;
+        assert_eq!(signed, book(&mut v, &t2, &g)?);
+        assert_eq!(
+            png.as_slice(),
+            v.private_original_grant(&t2, CARD, &g, &owner, file)?
+                .as_slice()
+        );
+    }
+    Ok(())
+}

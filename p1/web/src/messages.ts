@@ -1,4 +1,13 @@
+import familyBackupMessages from './family-backup-messages.ts'
+import safetyCandidateMessages from './safety-candidate-messages.ts'
 const pairs:Record<string,[string,string]>={
+ ...familyBackupMessages,...safetyCandidateMessages,
+ cabLinkTitle:['关联家庭药箱','Linked household lots'],cabLinkBoundary:['仅显示当前档案的关联。建立或解除关联都不会改变库存。','Links belong to this profile. Linking or unlinking never changes stock.'],
+ cabLinkSaved:['已保存关联变更，库存未改变。','Link change saved. Stock was not changed.'],cabLinkManage:['管理批次关联','Manage lot links'],cabLinkTarget:['共享批次','Household lot'],cabLinkChoose:['选择批次','Choose a lot'],
+ cabLinkAdd:['建立关联','Link this lot'],cabLinkRemove:['解除关联','Unlink this lot'],cabLinkConfirm:['确认此次关联变更','Confirm this link change'],cabLinkRetry:['重试同一次变更','Retry the same change'],
+ cabLinkConflict:['关联已经变化；已刷新，请重新核对后确认。','The link changed. Review the refreshed information and confirm again.'],
+ cabLinkUncertain:['尚未收到确定回执。可以安全重试同一次操作，或取消后刷新。','No definitive receipt. Retry the same change, or cancel to refresh.'],
+ cabLinkFromCurrent:['当前档案的实际用药','Doses in the current profile'],
  bodySize:['体型标距','Dimensions'],bodyHealth:['健康指标','Health'],bodyEdit:['编辑尺寸','Edit sizes'],bodyHint:['示意模型 · 拖动或用左右键旋转','Illustration · Drag or use arrow keys'],bodyFront:['正面','Front'],bodySide:['侧面','Side'],bodyBack:['背面','Back'],bodyMale:['男性','Male'],bodyFemale:['女性','Female'],bodySex:['模型','Model'],bodyUnset:['未设置','Not set'],bodyHeight:['身高','Height'],bodyChest:['胸围','Chest'],bodyWaist:['腰围','Waist'],bodyHips:['臀围','Hips'],bodyNote:['仅填写实测值，留空表示未知。尺寸为当前档案资料，体重取截止日及以前的最近一次测量。','Enter measured values only. Leave unknowns empty. Dimensions are current profile details. Weight is the latest reading through the selected date.'],bodyMean:['平均心率','Avg. heart rate'],bodySample:['{n} 天 · {count} 次','{n} days · {count} samples'],
  v2Timeline:['记录时间线','Record timeline'],v2Search:['查找功能','Find a page'],v2Prev:['上一周','Previous week'],v2Next:['下一周','Next week'],v2PrevMonth:['上个月','Previous month'],v2NextMonth:['下个月','Next month'],v2Share:['圆环表示当日占本周已记录总量的比例','Share of recorded weekly totals'],
  activityOverview:['活动概览','Activity'],weekSteps:['本周步数','Weekly steps'],activityDaily:['当日活动','Daily activity'],activeDays:['运动天数','Active days'],sleepRecorded:['睡眠记录天数','Nights logged'],weekTotal:['本周合计','Week total'],dayMinutes:['运动时长','Exercise time'],v2Minutes:['分钟','min'],v2Records:['记录次数','Entries'],v2Distance:['距离','Distance'],v2Light:['纯白','Light'],v2Dark:['石墨','Graphite'],

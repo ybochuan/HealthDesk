@@ -66,6 +66,7 @@ pub(super) fn quantity(s: &str) -> Option<u64> {
 }
 
 impl Lot {
+    pub(super) fn cabinet_link_label(&self)->String { format!("{} · {} · {} · {}",self.name,self.batch,self.owner,self.location) }
     pub(super) fn identity(&self) -> (Category, String, String, String) {
         (self.category, self.name.trim().to_lowercase(), self.batch.trim().to_lowercase(),
             self.owner.trim().to_lowercase())

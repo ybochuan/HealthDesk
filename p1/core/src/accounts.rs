@@ -185,7 +185,7 @@ fn create_member(
         return Err(ec::PROFILE_EXISTS);
     }
     if let Some(src) = source {
-        copy_verified(src, &stage.path, &key, true)?;
+        copy_verified_guarded(src, &stage.path, &key, true,&gate)?;
     } else {
         open(&stage.path, &key, true, false)?;
     }
@@ -444,7 +444,7 @@ impl Accounts {
                     params![id()?,principal,username.trim(),name,member]).storage()?;
                 drop(db);
                 check()?;
-                fs::rename(&stage, &root).storage()?;
+                family_backup::publish_dir(&stage,&root)?;
                 Ok(())
             })();
             if let Err(e) = prepared {
@@ -478,6 +478,7 @@ impl Accounts {
         // An interrupted publication must not prevent access to unrelated members.
         if let Ok(writer) = staging::Writer::acquire(&s.vault) {
             writer.recover(&s.vault, Some(&s.db))?;
+            family_backup::recover_stages(&s.vault)?;
         }
         let gate=s.account_guard();
         let token = id()?;
@@ -662,3 +663,13 @@ mod lifecycle_tests;
 #[cfg(test)]
 #[path="shared_cabinet_account_tests.rs"]
 mod shared_cabinet_account_tests;
+
+#[path="accounts_cabinet_links.rs"]
+mod accounts_cabinet_links;
+#[cfg(test)]
+#[path="family_backup_tests.rs"]
+mod family_backup_tests;
+
+#[path="family_backup.rs"]
+mod family_backup;
+pub use family_backup::{FamilyBackupPreview,FamilyRestoreReceipt};

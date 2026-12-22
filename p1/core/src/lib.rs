@@ -26,6 +26,8 @@ mod encounter;
 mod episode;
 mod medication;
 mod cabinet;
+mod cabinet_links;
+pub use cabinet_links::{CabinetLinkChange,CabinetLinks};
 mod shared_cabinet;
 mod shared_cabinet_io;
 pub use shared_cabinet::{SharedCabinetBook, SharedCabinetChange, SharedCabinetSelection};
@@ -34,7 +36,7 @@ pub use member_records::{Collection, RecordChange, RecordBook};
 mod reports;
 mod routine;
 mod sleep;
-pub use accounts::{Accounts, Family, Member, MemberAuthority};
+pub use accounts::{Accounts, Family, Member, MemberAuthority, FamilyBackupPreview, FamilyRestoreReceipt};
 mod access_context;
 pub use access_context::{AccessBarrier, OperationGuard};
 use access_context::{live_session, SessionLease, IDLE_LIMIT};
@@ -256,10 +258,11 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
         .map_err(|_| error_codes::INPUT_INVALID)?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
-    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) {
+    } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) && !(211..=215).contains(&v) && !(311..=315).contains(&v) {
         return Err(error_codes::INPUT_INVALID);
     }
     member_records::check_schema(&db, v)?;
+    cabinet_links::check_schema(&db, v)?;
     if v < 3 && !readonly {
         db.execute_batch(daily::SQL).storage()?
     }
@@ -350,13 +353,19 @@ fn write_with_guard(db: &mut Connection, entries: &[Entry], check:impl Fn()->Res
     check()
 }
 fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> Result<()> {
+    copy_verified_guarded(source,tmp,pass,restore,||Ok(()))
+}
+fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gate:impl Fn()->Result<()>) -> Result<()> {
+    gate()?;
     let snapshot = source.unchecked_transaction().storage()?;
     verify(source)?;
+    gate()?;
     let entries = read(source)?;
     // Rebuild a known schema. Never copy triggers or views from a supplied database.
     let mut out = open(tmp, pass, true, false)?;
     let tx = out.transaction().storage()?;
     for e in entries.iter().rev() {
+        gate()?;
         let created: String = source
             .query_row("SELECT created FROM audit WHERE entry_id=?", [&e.id], |r| {
                 r.get(0)
@@ -373,15 +382,25 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
         )
         .storage()?;
     }
+    gate()?;
     let reports = reports::list(source, Some(&tx))?;
+    gate()?;
     let changes = daily::list(source, &entries, Some(&tx))?;
+    gate()?;
     let follows = follow::list(source, Some(&tx))?;
+    gate()?;
     let sleeps = sleep::list(source, Some(&tx))?;
+    gate()?;
     let activities = activity::list(source, Some(&tx))?;
+    gate()?;
     let sizes = body_profile::history(source, Some(&tx))?;
+    gate()?;
     let routines = routine::list(source, Some(&tx))?;
+    gate()?;
     let episodes = episode::list(source, Some(&tx))?;
+    gate()?;
     let encounters = encounter::list(source, Some(&tx))?;
+    gate()?;
     let mut alerts = alerts::load(source, Some(&tx))?;
     if restore {
         alerts::disable_after_restore(&tx)?;
@@ -389,20 +408,28 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
     }
     #[cfg(test)]
     tests::interrupt_copy("writing");
+    gate()?;
     let medications = medication::list(source, Some(&tx))?;
+    gate()?;
     let private = private_space::snapshot_any(source)?;
     if let Some(store) = &private {
         private_space::install_store(&tx, store)?;
         private_space::copy_store_files(source, &tx, store)?;
     }
+    gate()?;
     let records = member_records::copy(source, Some(&tx))?;
+    let links = cabinet_links::copy(source, Some(&tx))?;
+    gate()?;
     tx.commit().storage()?;
     drop(out);
+    gate()?;
     let check = open(tmp, pass, false, true)?;
     verify(&check)?;
+    gate()?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
         || member_records::copy(&check, None)? != records
+        || cabinet_links::copy(&check, None)? != links
         || private_space::snapshot_any(&check)? != private
         || sleep::list(&check, None)? != sleeps
         || activity::list(&check, None)? != activities
@@ -418,11 +445,13 @@ fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> 
         return Err(error_codes::INPUT_INVALID);
     }
     for report in reports {
+        gate()?;
         reports::check_copy(source, &check, &report.id)?;
     }
+    gate()?;
     snapshot.commit().storage()?;
     drop(check);
-    Ok(())
+    gate()
 }
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
@@ -637,11 +666,14 @@ impl Vault {
         let guard=self.operation_guard(token)?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
-        copy_verified(self.db(token)?, &stage.path, pass, false)?;
+        copy_verified_guarded(self.db(token)?, &stage.path, pass, false,||guard.check())?;
         stage.sync()?;
         guard.check()?;
         stage.finish(&path)?;
-        guard.check()?;
+        if let Err(error)=guard.check() {
+            fs::remove_file(&path).storage()?;
+            return Err(error);
+        }
         Ok(name)
     }
     pub fn restore(&mut self, name: &str, pass: &str, new_pass: &str) -> Result<String> {

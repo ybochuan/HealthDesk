@@ -3,18 +3,41 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '@tauri-apps/api/core'
 import { localDate } from './model'
+import {parseLinkBook,visiblePairs,pairState,type LinkBook} from './cabinet-links'
 import { errorMessageKey, isLockedError, normalizeError } from './errors'
 import { expiryBand,filterCabinet,type CabinetAction,type CabinetBook,type CabinetEntry,type Change,type Filters } from './household-cabinet'
 import type { Lot,Movement } from './cabinet'
 import CabinetEditor from './CabinetEditor.vue'
 import CabinetLot from './CabinetLot.vue'
 
-const props=defineProps<{token:string;readGeneration:()=>number}>()
-const emit=defineEmits<{lock:[]}>()
+const props=defineProps<{token:string;readGeneration:()=>number;memberScope?:boolean;targetLot?:string}>()
+const emit=defineEmits<{lock:[];'open-dose':[id:string]}>()
 const {t,locale}=useI18n()
 const token=props.token,epoch=props.readGeneration()
 let alive=true
 const current=()=>alive&&token===props.token&&epoch===props.readGeneration()
+const memberLinks=shallowRef<LinkBook|null>(null)
+const doseIndex=computed(()=>{
+ const index=new Map<string,Array<{id:string;label:string}>>(),b=memberLinks.value
+ if(!b||!props.memberScope)return index
+ const doses=new Map(b.doses.map(d=>[d.id,d]))
+ for(const p of visiblePairs(b)){const xs=index.get(p.lotId)??[];xs.push(doses.get(p.doseId)!);index.set(p.lotId,xs)}
+ return index
+})
+let linkRequest=0,initialFocus=true
+async function refreshLinks(){
+ memberLinks.value=null
+ if(props.memberScope!==true||!current())return
+ const serial=++linkRequest
+ try{
+  const raw=await invoke<unknown>('cabinet_links',{token})
+  if(current()&&serial===linkRequest)memberLinks.value=parseLinkBook(raw)
+ }catch(e){if(current()&&serial===linkRequest)fail(e)} // Never fall back to a stale member projection.
+}
+async function followDose(lotId:string,doseId:string){
+ await refreshLinks()
+ if(current()&&props.memberScope&&pairState(memberLinks.value,doseId,lotId)?.linked)emit('open-dose',doseId)
+}
 const book=shallowRef<CabinetBook>({items:[]}),loaded=ref(false),busy=ref(false),error=ref(''),message=ref(''),messageValue=ref('')
 const heading=ref<HTMLElement>(),opener=shallowRef<HTMLElement>(),file=shallowRef<File>()
 const backups=ref<string[]>([]),backupId=ref(''),pass=ref(''),repeat=ref('')
@@ -32,7 +55,7 @@ const expired=computed(()=>activeRows.value.filter(r=>expiryBand(r.lot.expires,t
 const options=(k:'owner'|'location')=>[...new Set(book.value.items.map(r=>r.lot[k]))].sort((a,b)=>a.localeCompare(b))
 const preview=ref<{owner:string;url:string}|null>(null)
 const clearPreview=()=>{if(preview.value)URL.revokeObjectURL(preview.value.url);preview.value=null}
-onBeforeUnmount(()=>{alive=false;clearInterval(timer);clearPreview();pass.value=repeat.value='';pending.value=undefined;file.value=undefined})
+onBeforeUnmount(()=>{alive=false;++linkRequest;memberLinks.value=null;clearInterval(timer);clearPreview();pass.value=repeat.value='';pending.value=undefined;file.value=undefined})
 function fail(e:unknown){
  if(!current())return
  if(isLockedError(e)){emit('lock');return}
@@ -46,7 +69,12 @@ async function run(fn:()=>Promise<void>){
 async function refresh(){
  clearPreview()
  const b=await invoke<CabinetBook>('read_household_cabinet',{token})
- if(current()){book.value=b;loaded.value=true}
+ if(!current())return
+ book.value=b;loaded.value=true
+ if(initialFocus){initialFocus=false;const target=props.targetLot
+  if(target&&b.items.some(r=>r.id===target&&!r.voided))void nextTick(()=>{if(current())document.getElementById('hh-lot-'+target)?.focus()})
+ }
+ await refreshLinks()
 }
 void run(refresh)
 function clearDraft(){
@@ -110,7 +138,7 @@ async function deliver(){
  try{
   const data=await invoke<CabinetBook>('save_household_cabinet',{token,...payload})
   if(!current())return
-  book.value=data;filters.value.voided=payload.change.action==='void';close();status('success')
+  book.value=data;filters.value.voided=payload.change.action==='void';close();status('success');await refreshLinks()
  }catch(e){
   if(!current())return
   if(isLockedError(e)){fail(e);return}
@@ -167,7 +195,7 @@ function backup(){
  void run(async()=>{
   if(restore){
    const b=await invoke<CabinetBook>('restore_household_cabinet',{token,id:backupId.value,pass:pass.value})
-   if(current()){book.value=b;close();status('hhRestored')}
+   if(current()){book.value=b;close();status('hhRestored');await refreshLinks()}
   }else{
    const name=await invoke<string>('backup_household_cabinet',{token,pass:pass.value})
    if(current()){close();status('hhBackedUp',name)}
@@ -249,7 +277,7 @@ function folder(kind:'backups'|'exports'){void run(()=>invoke('open_household_ca
     <label><input type="checkbox" v-model="filters.voided" data-test="hh-voided"/> {{t('hhOnlyVoided')}}</label>
    </section>
    <p v-if="loaded&&!rows.length&&!busy">{{t('mrEmpty')}}</p>
-   <article v-for="r in rows" :key="r.id" class="panel stack" data-test="hh-row">
+   <article v-for="r in rows" :key="r.id" :id="'hh-lot-'+r.id" tabindex="-1" class="panel stack" data-test="hh-row">
     <strong v-if="r.voided">{{t('psVoided')}}</strong><CabinetLot :lot="r.lot"/>
     <div class="row wrap">
      <button v-if="r.voided" type="button" :disabled="busy" @click="open('restore',r)">{{t('psAction_restore')}}</button>
@@ -260,6 +288,9 @@ function folder(kind:'backups'|'exports'){void run(()=>invoke('open_household_ca
       <button type="button" :disabled="busy" data-test="hh-export" @click="open('export',r)">{{t('pvExport')}}</button>
       <button type="button" :disabled="busy" data-test="hh-void" @click="open('void',r)">{{t('psAction_void')}}</button>
      </template>
+    </div>
+    <div v-if="memberScope&&!r.voided&&doseIndex.has(r.id)" class="stack" data-test="lot-current-doses"><h3>{{t('cabLinkFromCurrent')}}</h3>
+     <button v-for="d in doseIndex.get(r.id)" :key="d.id" class="link" data-test="lot-open-dose" :disabled="busy" @click="run(()=>followDose(r.id,d.id))">{{d.label}}</button>
     </div>
     <div v-for="f in r.files" :key="f.id" class="row wrap">
      <span v-if="r.voided">{{f.name}}</span>

@@ -569,6 +569,41 @@ fn open_household_cabinet_folder(state:State<'_>,token:String,kind:String)->heal
     })
 }
 #[tauri::command]
+fn list_family_backups(state:State<'_>,token:String)->healthdesk::CommandResult<Vec<String>>{
+    guarded("list_family_backups",||vault(&state)?.list_family_backups(&token))
+}
+#[tauri::command]
+async fn backup_family(state:State<'_>,token:String,member_ids:Vec<String>,pass:String)->healthdesk::CommandResult<String>{
+    guarded_async("backup_family",async move{vault(&state)?.backup_family(&token,member_ids,&pass)}).await
+}
+#[tauri::command]
+async fn preview_family_backup(state:State<'_>,token:String,id:String,pass:String)->healthdesk::CommandResult<healthdesk::FamilyBackupPreview>{
+    guarded_async("preview_family_backup",async move{vault(&state)?.preview_family_backup(&token,&id,&pass)}).await
+}
+#[tauri::command]
+async fn restore_family(state:State<'_>,token:String,id:String,pass:String,new_username:String,new_pass:String,expected_digest:String)->healthdesk::CommandResult<healthdesk::FamilyRestoreReceipt>{
+    guarded_async("restore_family",async move{vault(&state)?.restore_family(&token,&id,&pass,&new_username,&new_pass,&expected_digest)}).await
+}
+#[tauri::command]
+fn open_family_backup_folder(state:State<'_>,token:String)->healthdesk::CommandResult<()>{
+    guarded("open_family_backup_folder",||{
+        let stamp=session_stamp()?;
+        let mut accounts=vault(&state)?;
+        let path=accounts.family_backup_folder(&token)?;
+        check_stamp(stamp)?;
+        std::process::Command::new("explorer.exe").arg(path).spawn().map_err(|_|ec::STORAGE_FAILED)?;
+        Ok(())
+    })
+}
+#[tauri::command]
+fn cabinet_links(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::CabinetLinks>{
+    guarded("cabinet_links",||vault(&state)?.cabinet_links(&token))
+}
+#[tauri::command]
+async fn save_cabinet_link(state:State<'_>,token:String,change:healthdesk::CabinetLinkChange)->healthdesk::CommandResult<healthdesk::CabinetLinks>{
+    guarded_async("save_cabinet_link",async move{vault(&state)?.save_cabinet_link(&token,change)}).await
+}
+#[tauri::command]
 async fn save_medication(
     state: State<'_>,
     token: String,
@@ -829,6 +864,18 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
+            private_preview::safety_candidate_enabled,
+            private_preview::safety_status,
+            private_preview::safety_init,
+            private_preview::safety_authorize,
+            private_preview::safety_view,
+            private_preview::safety_original,
+            private_preview::safety_prepare_write,
+            private_preview::safety_confirm_write,
+            private_preview::safety_prepare_export,
+            private_preview::safety_confirm_export,
+            private_preview::safety_revoke,
+            private_preview::safety_set_enabled,
             private_preview::preview_enabled, private_preview::preview_v15_enabled, private_preview::private_exists,
             private_preview::private_prepare, private_preview::private_confirm,
             private_preview::private_view, private_preview::private_original, private_preview::private_close,
@@ -876,6 +923,13 @@ fn main() {
             backup_household_cabinet,
             restore_household_cabinet,
             open_household_cabinet_folder,
+            list_family_backups,
+            backup_family,
+            preview_family_backup,
+            restore_family,
+            open_family_backup_folder,
+            cabinet_links,
+            save_cabinet_link,
             save_medication,
             refresh_session,
             body_profile,

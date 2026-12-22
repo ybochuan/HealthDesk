@@ -222,7 +222,7 @@ pub fn private15_status(
     token: String,
 ) -> healthdesk::CommandResult<Vec<PrivateModuleStatus>>{
     crate::guarded("private15_status", || -> Result<Vec<PrivateModuleStatus>> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     vault(&state)?.current()?.private_status(&token)
 
     })
@@ -238,7 +238,7 @@ pub fn private15_init(
     text: String,
 ) -> healthdesk::CommandResult<String>{
     crate::guarded("private15_init", || -> Result<String> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     let pass = Zeroizing::new(pass);
     let text = Zeroizing::new(text);
@@ -260,7 +260,7 @@ pub fn private15_authorize(
     recovery: bool,
 ) -> healthdesk::CommandResult<String>{
     crate::guarded("private15_authorize", || -> Result<String> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     let secret = Zeroizing::new(secret);
     let key;
@@ -287,7 +287,7 @@ pub fn private15_view(
     peer_nonce: Option<String>,
 ) -> healthdesk::CommandResult<PrivateBook>{
     crate::guarded("private15_view", || -> Result<PrivateBook> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
@@ -307,7 +307,7 @@ pub async fn private15_original(
     file: String,
 ) -> healthdesk::CommandResult<tauri::ipc::Response>{
     crate::guarded_async("private15_original", async move {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     let generation = epoch(module).load(Ordering::SeqCst);
     let (authority,bytes)={
@@ -361,7 +361,7 @@ pub fn private15_prepare_write(
     operation: String,
 ) -> healthdesk::CommandResult<String>{
     crate::guarded("private15_prepare_write", || -> Result<String> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
@@ -380,7 +380,7 @@ pub fn private15_confirm_write(
     change: PrivateChange,
 ) -> healthdesk::CommandResult<PrivateBook>{
     crate::guarded("private15_confirm_write", || -> Result<PrivateBook> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     let generation=epoch(module).load(Ordering::SeqCst);
     let mut accounts=vault(&state)?;
@@ -403,7 +403,7 @@ pub fn private15_prepare_export(
     scope: healthdesk::PrivateScope,
 ) -> healthdesk::CommandResult<String>{
     crate::guarded("private15_prepare_export", || -> Result<String> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?
         .current()?
@@ -421,7 +421,7 @@ pub async fn private15_confirm_export(
     permit: String,
 ) -> healthdesk::CommandResult<String>{
     crate::guarded_async("private15_confirm_export", async move {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     let generation = epoch(module).load(Ordering::SeqCst);
     let authority=vault(&state)?.capture_member(&token)?;
@@ -468,7 +468,7 @@ pub fn private15_revoke(
     nonce: String,
 ) -> healthdesk::CommandResult<()>{
     crate::guarded("private15_revoke", || -> Result<()> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     epoch(module).fetch_add(1, Ordering::SeqCst);
     vault(&state)?.current()?.private_revoke(&token, module, &nonce)
@@ -484,7 +484,7 @@ pub fn private15_disable(
     module: String,
 ) -> healthdesk::CommandResult<()>{
     crate::guarded("private15_disable", || -> Result<()> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     epoch(module).fetch_add(1, Ordering::SeqCst);
     vault(&state)?.current()?.private_disable(&token, module)
@@ -500,7 +500,7 @@ pub fn private15_enable(
     module: String,
 ) -> healthdesk::CommandResult<()>{
     crate::guarded("private15_enable", || -> Result<()> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let module = parse_module(&module)?;
     vault(&state)?.current()?.private_enable(&token, module)
 
@@ -510,7 +510,7 @@ pub fn private15_enable(
 #[tauri::command]
 pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> healthdesk::CommandResult<Option<u64>>{
     healthdesk::command_result("private15_test_barrier", (|| -> Result<Option<u64>> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     let mut barrier = mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?;
     barrier.delay_ms = delay_ms.map(|ms| ms.min(30_000));
     barrier.phase = 0;
@@ -522,7 +522,7 @@ pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> healthde
 #[tauri::command]
 pub fn private15_test_status(mode: Mode<'_>) -> healthdesk::CommandResult<u8>{
     healthdesk::command_result("private15_test_status", (|| -> Result<u8> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     Ok(mode.barrier.lock().map_err(|_| healthdesk::error_codes::INTERNAL_UNAVAILABLE)?.phase)
 
     })())
@@ -536,7 +536,7 @@ pub fn private15_test_advance(
     seconds: u64,
 ) -> healthdesk::CommandResult<()>{
     crate::guarded("private15_test_advance", || -> Result<()> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     vault(&state)?.current()?.private_test_advance(&token, seconds)
 
     })
@@ -553,10 +553,17 @@ pub fn private15_test_hook(
     after: u32,
 ) -> healthdesk::CommandResult<()>{
     crate::guarded("private15_test_hook", || -> Result<()> {
-    require_preview(&mode)?;
+    require_v15_smoke(&mode)?;
     vault(&state)?
         .current()?
         .private_hook(&token, &operation, &point, &fault, after)
 
     })
 }
+
+
+fn require_v15_smoke(mode:&Mode<'_>)->Result<()> {
+    require_preview(mode)?;
+    if mode.v15 {Ok(())}else{Err(healthdesk::error_codes::PRIVATE_PREVIEW_UNAVAILABLE)}
+}
+include!("safety_private.rs");

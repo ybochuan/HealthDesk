@@ -18,6 +18,7 @@ pub(crate) fn folder(vault:&Vault,kind:&str)->Result<PathBuf> {
     let path=vault.root.join(name);
     fs::create_dir_all(&path).storage()?;
     if !fs::symlink_metadata(&path).storage()?.is_dir(){return Err(ec::STORAGE_FAILED);}
+    if kind=="exports"{staging::recover_plaintext_stages(&path)?;}
     Ok(path)
 }
 pub(crate) fn list(v:&Vault,g:&OperationGuard)->Result<Vec<String>> {
@@ -107,18 +108,15 @@ pub(crate) fn restore(db:&mut Connection,v:&Vault,account:&str,g:&OperationGuard
     g.check()?;tx.commit().storage()?;g.check()?;
     shared_cabinet::read(db,g)
 }
-struct FileStage(PathBuf);
-impl Drop for FileStage { fn drop(&mut self){let _=fs::remove_file(&self.0);} }
 pub(crate) fn publish_export(v:&Vault,g:&OperationGuard,bytes:&[u8])->Result<String>{
     g.check()?;
     let dir=folder(v,"exports")?;
-    let name=format!("HealthDesk-Cabinet-{}.json",id()?);
+    let export_id=id()?;
+    let name=format!("HealthDesk-Cabinet-{export_id}.json");
     let target=dir.join(&name);
-    let partial=target.with_extension("partial");
-    let mut out=fs::OpenOptions::new().create_new(true).write(true).open(&partial).storage()?;
-    let stage=FileStage(partial);
+    let (stage,mut out)=staging::PlaintextStage::new(&dir,&export_id)?;
     let result=(||{for chunk in bytes.chunks(64*1024){g.check()?;out.write_all(chunk).storage()?;}out.sync_all().storage()})();
-    drop(out);result?;g.check()?;staging::publish(&stage.0,&target)?;
+    drop(out);result?;g.check()?;stage.finish(&target)?;
     if let Err(e)=g.check(){fs::remove_file(target).storage()?;return Err(e);}
     Ok(name)
 }

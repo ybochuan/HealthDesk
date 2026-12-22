@@ -91,13 +91,6 @@ impl ExportData {
         Ok(out.into_bytes())
     }
 }
-// The staging bytes are intentionally in the user-authorized plaintext export
-// directory, never among encrypted DB staging artifacts. A hard process kill may
-// leave an explicitly named .partial export there; it is not a published export.
-struct PendingExport(PathBuf);
-impl Drop for PendingExport {
-    fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
-}
 impl Vault {
     pub fn export_snapshot(&mut self, token: &str) -> Result<ExportSnapshot> {
         let guard = self.operation_guard(token)?;
@@ -129,12 +122,14 @@ impl Vault {
         Ok(nonce)
     }
     pub fn export_folder(&mut self, token: &str) -> Result<PathBuf> {
-        self.db(token)?;
+        let guard=self.operation_guard(token)?;
         let folder = self
             .root
             .join("exports")
             .join(&self.active.as_ref().ok_or(crate::error_codes::SESSION_LOCKED)?.profile);
         fs::create_dir_all(&folder).storage()?;
+        staging::recover_plaintext_stages(&folder)?;
+        guard.check()?;
         Ok(folder)
     }
     pub fn commit_export(&mut self, token: &str, nonce: &str, data: &ExportData) -> Result<String> {
@@ -187,15 +182,16 @@ impl Vault {
         let name = format!("HealthDesk-{export}.{extension}");
         let path = self.export_folder(token)?.join(&name);
         let _writer = staging::Writer::acquire(self)?;
-        let partial = path.with_extension("partial");
-        let mut file=fs::OpenOptions::new().write(true).create_new(true)
-            .open(&partial).storage()?;
-        let stage=PendingExport(partial);
-        let written=file.write_all(bytes).and_then(|_|file.sync_all()).storage();
+        let dir=path.parent().ok_or(ec::INPUT_INVALID)?;
+        let (stage,mut file)=staging::PlaintextStage::new(dir,&export)?;
+        let written=(||{
+            for chunk in bytes.chunks(64*1024) {check()?;file.write_all(chunk).storage()?;}
+            file.sync_all().storage()
+        })();
         drop(file);
         written?;
         check()?;
-        staging::publish(&stage.0, &path)?;
+        stage.finish(&path)?;
         if let Err(error) = check() {
             fs::remove_file(&path).storage()?;
             return Err(error);
@@ -229,16 +225,16 @@ mod lifecycle_tests {
             // Simulate native lifecycle invalidation at delivery boundary.
             let interrupted = || {
                 checks.set(checks.get()+1);
-                if checks.get()==2 {
+                if checks.get()==3 {
                     let files=fs::read_dir(&folder).unwrap().collect::<std::io::Result<Vec<_>>>().unwrap();
                     assert_eq!(files.len(),1);
-                    assert_eq!(files[0].path().extension().and_then(|s| s.to_str()),Some("partial"));
-                    assert!(fs::read_to_string(files[0].path()).unwrap().contains("Synthetic"));
+                    assert!(files[0].file_type().unwrap().is_dir());
+                    assert!(fs::read_to_string(files[0].path().join("output.partial")).unwrap().contains("Synthetic"));
                 }
-                checks.get() >= 2
+                checks.get() >= 3
             };
             assert_eq!(v.commit_export_guarded(token,&permit,&data,interrupted), Err(ec::SESSION_LOCKED));
-            assert!(checks.get() >= 2);
+            assert!(checks.get() >= 3);
             assert!(fs::read_dir(v.export_folder(token)?).storage()?.next().is_none());
             assert!(matches!(v.commit_export(token,&permit,&data),Err(ec::EXPORT_CONFIRMATION_EXPIRED)));
             // No orphan plaintext from our aborted staging operation.

@@ -391,6 +391,11 @@ fn replay(
     guard.check()?;
     Ok((ledger, hash.finalize().into()))
 }
+pub(crate) fn active_link_choices(db:&Connection,guard:&OperationGuard)->Result<std::collections::BTreeMap<String,String>>{
+    let book=read(db,guard)?;
+    let out=book.items.iter().filter(|i|!i.voided).map(|i|(i.id.clone(),i.lot.cabinet_link_label())).collect();
+    guard.check()?;Ok(out)
+}
 pub(crate) fn read(db: &Connection, guard: &OperationGuard) -> Result<SharedCabinetBook> {
     Ok(replay(db, guard, false, None)?.0.book)
 }
@@ -562,6 +567,38 @@ pub(crate) fn copy(
         }
     }
     Ok(replay(db, guard, true, dest)?.1)
+}
+/// Only for a *new household* staged in a caller-owned transaction. Independent .hdcab
+/// restoration does not use this path. Historical actors and attachment operation IDs
+/// remain exactly as recorded; every durable lot ID is replaced with a fresh ID.
+pub(crate) fn restore_family_copy(src:&Connection,dest:&Connection,g:&OperationGuard)->Result<()> {
+    let source_digest=copy(src,Some(dest),g)?;
+    // No partially remapped book is ever published by this function. Derive the expected
+    // target hash from source bytes, not from rereading the rows we just updated.
+    let mut original_hash=Sha256::new();let mut expected=Sha256::new();
+    let mut mapping=HashMap::<String,String>::new();
+    let mut ids=HashSet::<String>::new();
+    let mut records=src.prepare("SELECT operation,payload FROM household_cabinet_events ORDER BY seq").storage()?;
+    let mut rs=records.query([]).storage()?;
+    // Exclude all source IDs from the fresh namespace, including not-yet-visited lots.
+    let source_ids:HashSet<String>=read(src,g)?.items.into_iter().map(|i|i.id).collect();
+    while let Some(row)=rs.next().storage()?{
+        g.check()?;
+        let op=row.get_ref(0).storage()?.as_str().map_err(|_|ec::INPUT_INVALID)?;
+        let raw=row.get_ref(1).storage()?.as_str().map_err(|_|ec::INPUT_INVALID)?;
+        original_hash.update((raw.len() as u64).to_le_bytes());original_hash.update(raw.as_bytes());
+        let mut e:Stored=serde_json::from_str(raw).map_err(|_|ec::INPUT_INVALID)?;
+        let next=if let Some(id)=mapping.get(&e.edit.id){id.clone()}else{
+            let fresh=loop{let fresh=id()?;if !source_ids.contains(&fresh)&&ids.insert(fresh.clone()){break fresh}};
+            mapping.insert(e.edit.id.clone(),fresh.clone());fresh
+        };
+        e.edit.id=next;
+        let new=serde_json::to_string(&e).storage()?;
+        expected.update((new.len() as u64).to_le_bytes());expected.update(new.as_bytes());
+        if dest.execute("UPDATE household_cabinet_events SET payload=? WHERE operation=?",params![new,op]).storage()?!=1{return Err(ec::INPUT_INVALID)}
+    }
+    if original_hash.finalize()[..]!=source_digest[..] || expected.finalize()[..]!=copy(dest,None,g)?[..]{return Err(ec::INPUT_INVALID)}
+    g.check()
 }
 #[cfg(test)]
 mod tests;
