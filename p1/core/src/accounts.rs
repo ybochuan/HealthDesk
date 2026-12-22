@@ -24,8 +24,8 @@ CREATE TABLE account_meta(
     self_member_id TEXT NOT NULL REFERENCES members(id)
 );
 CREATE TABLE events(action TEXT NOT NULL,principal_id TEXT NOT NULL,member_id TEXT,
-    revision INTEGER,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
-PRAGMA user_version=1;
+    revision INTEGER,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,source_account_id TEXT,source_manifest BLOB);
+PRAGMA user_version=2;
 "#;
 
 struct Identity {
@@ -38,7 +38,8 @@ fn identity(db: &Connection, login: &str) -> Result<Identity> {
     // First read an encrypted page: a wrong credential is not an old schema.
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-    if version != 1 { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    if version != 2 { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    shared_cabinet::validate_schema(db).map_err(|_|ec::ACCOUNT_SCHEMA_UNSUPPORTED)?;
     let row = db.query_row(
         "SELECT account_id,owner_principal_id,login_name,self_member_id
          FROM account_meta a JOIN members m ON m.id=a.self_member_id
@@ -323,6 +324,65 @@ impl Accounts {
             || authority.member!=m.id || authority.epoch!=m.epoch {return Err(ec::SESSION_LOCKED);}
         Ok(())
     }
+    /// Native household authority. Account menu and open member sessions are mutually
+    /// exclusive; no caller-supplied actor/member/account ids are accepted.
+    fn household(&mut self,token:&str)->Result<(&mut SignedIn,OperationGuard,shared_cabinet::SharedCabinetActor)> {
+        let s=self.signed()?;
+        let (guard,ctx,name)=if s.menu.as_deref()==Some(token) && s.member.is_none() {
+            (s.account_guard(),None,None)
+        } else {
+            let member=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+            let barrier=s.vault.barrier.clone();
+            let active=s.vault.checked(token)?;
+            if member.id!=active.profile {return Err(ec::SESSION_LOCKED);}
+            let guard=active.lease.guard(barrier,active.generation,active.last.min(s.last)+IDLE_LIMIT);
+            let (name,label):(String,String)=s.db.query_row(
+                "SELECT display_name,label FROM members WHERE id=? AND access_epoch=? AND state='active'",
+                params![member.id,member.epoch],|r| Ok((r.get(0)?,r.get(1)?))).optional().storage()?.ok_or(ec::SESSION_LOCKED)?;
+            let display=if label.is_empty(){name}else{format!("{name} ({label})")};
+            (guard,Some(member.id.clone()),Some(display))
+        };
+        guard.check()?;
+        let actor=shared_cabinet::SharedCabinetActor{principal_id:s.identity.owner_principal_id.clone(),
+            member_context_id:ctx,member_context_name:name};
+        Ok((s,guard,actor))
+    }
+    pub fn read_household_cabinet(&mut self,token:&str)->Result<SharedCabinetBook> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet::read(&s.db,&g)
+    }
+    pub fn save_household_cabinet(&mut self,token:&str,change:SharedCabinetChange,data:Option<String>)->Result<SharedCabinetBook> {
+        let (s,g,actor)=self.household(token)?;
+        shared_cabinet::save(&mut s.db,&g,actor,change,data)
+    }
+    pub fn household_cabinet_original(&mut self,token:&str,owner:&str,file:&str)->Result<Vec<u8>> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet::original(&s.db,&g,owner,file)
+    }
+    pub fn export_household_cabinet(&mut self,token:&str,scope:SharedCabinetSelection)->Result<String> {
+        let (s,g,_)=self.household(token)?;
+        let tx=s.db.unchecked_transaction().storage()?;
+        let bytes=shared_cabinet::export(&tx,&g,scope)?;
+        tx.commit().storage()?;
+        shared_cabinet_io::publish_export(&s.vault,&g,&bytes)
+    }
+    pub fn list_household_cabinet_backups(&mut self,token:&str)->Result<Vec<String>> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet_io::list(&s.vault,&g)
+    }
+    pub fn household_cabinet_folder(&mut self,token:&str,kind:&str)->Result<PathBuf> {
+        let (s,g,_)=self.household(token)?;
+        let dir=shared_cabinet_io::folder(&s.vault,kind)?;
+        g.check()?; Ok(dir)
+    }
+    pub fn backup_household_cabinet(&mut self,token:&str,pass:&str)->Result<String> {
+        let (s,g,_)=self.household(token)?;
+        shared_cabinet_io::backup(&s.db,&s.vault,&s.identity.account_id,&g,pass)
+    }
+    pub fn restore_household_cabinet(&mut self,token:&str,id:&str,pass:&str)->Result<SharedCabinetBook> {
+        let (s,g,actor)=self.household(token)?;
+        shared_cabinet_io::restore(&mut s.db,&s.vault,&s.identity.account_id,&g,id,pass,&actor)
+    }
     fn menu(&mut self, token: &str) -> Result<&mut SignedIn> {
         let s = self.signed()?;
         if s.menu.as_deref() != Some(token) {
@@ -376,6 +436,7 @@ impl Accounts {
                 let vault = Vault::new(stage.clone())?;
                 let db = encrypted_db(&stage.join("account.db"), pass, true, false)?;
                 db.execute_batch(ACCOUNT_SCHEMA).storage()?;
+                shared_cabinet::init_schema(&db)?;
                 let principal = id()?;
                 let check=|| if self.legacy.barrier.generation()==generation {Ok(())} else {Err(ec::SESSION_LOCKED)};
                 let member = create_member(&db,&vault,username.trim(),"selfRole","","registration",&principal,None,check)?;
@@ -432,6 +493,7 @@ impl Accounts {
         members.retain(|member| catalog.profiles.contains(&member.id));
         let backups = catalog.backups;
         gate.check()?;
+        s.lease=live_session(); // retire capabilities bound to the previous menu ticket
         s.menu = Some(token.clone());
         Ok(Family {
             token,
@@ -460,6 +522,7 @@ impl Accounts {
         data.member=Some(metadata);
         if let Err(e)=gate.check(){s.vault.lock();return Err(e);}
         s.last=s.vault.checked(&data.token)?.last;
+        s.lease=live_session(); // old household menu capabilities are no longer usable
         s.menu=None;
         s.member=Some(ActiveMember{id:member.into(),epoch,_lease:lease});
         Ok(data)
@@ -595,3 +658,7 @@ mod tests {
 #[cfg(test)]
 #[path="account_lifecycle_tests.rs"]
 mod lifecycle_tests;
+
+#[cfg(test)]
+#[path="shared_cabinet_account_tests.rs"]
+mod shared_cabinet_account_tests;

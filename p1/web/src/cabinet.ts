@@ -33,7 +33,7 @@ export function validLot(lot: Lot, today: string) {
   return [lot.name,lot.owner,lot.batch,lot.location,lot.unit].every(s =>
     s.trim() && [...s].length <= 120 && !/[\x00-\x1f\x7f-\x9f]/.test(s))
     && [...lot.unit].length <= 24 && quantity(lot.balance) !== null && date(lot.expires)
-    && (!lot.purchased || date(lot.purchased) && lot.purchased <= today)
+    && (!lot.purchased || date(lot.purchased) && lot.purchased <= today && lot.expires >= lot.purchased)
     && (!lot.opened || date(lot.opened) && lot.opened >= lot.purchased && lot.opened <= today)
 }
 

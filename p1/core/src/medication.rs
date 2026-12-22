@@ -127,7 +127,7 @@ pub struct MedicationEvent {
 }
 
 // Only the authorized cabinet receives this projection. Keep links out of public data.
-pub(crate) fn cabinet_doses(db: &Connection) -> Result<std::collections::BTreeMap<String, String>> {
+pub(crate) fn linked_dose_labels(db: &Connection) -> Result<std::collections::BTreeMap<String, String>> {
     let mut doses = std::collections::BTreeMap::new();
     let mut active = HashSet::new();
     for event in list(db, None)? {

@@ -33,7 +33,7 @@ import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type S
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,dark:boolean,pending?:PendingAlert[]}>()
+const props=defineProps<{session:Session,member:Member,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[]}>()
 const theme=defineModel<string>('theme',{required:true})
 const emit=defineEmits<{lock:[],family:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
@@ -235,6 +235,7 @@ function openSleep(id?:string){
  go('sleep')
 }
 import {medications,medBacklinks,type MedLink} from './medication'
+const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
 const MemberRecordsPage=defineAsyncComponent(()=>import('./MemberRecordsPage.vue'))
 const MedicationPage=defineAsyncComponent(()=>import('./MedicationPage.vue'))
 const medEvents=ref(props.session.medications)
@@ -756,7 +757,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="heading"><button ref="navToggle" class="ico" data-test="workspace-nav-toggle" :title="t('switchNav')" :aria-label="t('switchNav')" :aria-haspopup="narrow?'dialog':undefined" :aria-expanded="narrow?panel==='navigation':!fold" @click="narrow?open('navigation'):toggleSidebar()"><Menu v-if="narrow"/><PanelLeft v-else/></button>
  <BrandMark v-if="narrow" icon-only/>
  <h1 ref="pageTitle" tabindex="-1">{{t(page)}}</h1>
- <div v-if="page!=='reports'&&page!=='visit'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
+ <div v-if="page!=='reports'&&page!=='visit'&&page!=='familyCabinet'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button v-if="showMap" data-test="body-view" :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button><button data-test="activity-view" :class="{on:view==='activity'}" :aria-pressed="view==='activity'" @click="setView('activity')"><Activity/>{{t('activityOverview')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
@@ -816,7 +817,8 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <HealthCalendar :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
- <MemberRecordsPage v-else-if="page==='familyCabinet'||page==='womenHealth'" :key="page+session.token" :kind="page==='familyCabinet'?'cabinet':'cycle'" :member="memberDisplayName(member)" :token="session.token" @lock="emit('lock')"/>
+ <HouseholdCabinet v-else-if="page==='familyCabinet'" :key="session.token" :token="session.token" :read-generation="props.readGeneration" @lock="emit('lock')"/>
+ <MemberRecordsPage v-else-if="page==='womenHealth'" :key="session.token" :member="memberDisplayName(member)" :token="session.token" @lock="emit('lock')"/>
  <MedicationPage v-else-if="page==='medLog'" :key="medNavigation" :events="medEvents" :date="end" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :target="medTarget" :episodes="episodes" :visits="encounterEvents" :from-calendar="medCalendar" @calendar="go('calendar')" @advance="end=$event" @update="medEvents=$event;notify()" @inspect="inspectMed" @lock="emit('lock')"/>
  <template v-else-if="page==='encounter'">
  <EncounterPage :key="encounterTarget" :events="encounterEvents" :date="end" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :target="encounterTarget" :episodes="episodes" :reports="reports" :follows="follows" :from-calendar="encounterFromCalendar" @calendar="go('calendar')" @advance="end=$event" @update="encounterEvents=$event;notify()" @inspect="inspectRelation" @lock="emit('lock')"/>

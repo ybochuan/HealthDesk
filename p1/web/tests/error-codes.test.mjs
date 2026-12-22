@@ -41,9 +41,9 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(r.inventory.migratedLegacyLiterals, 65)
   assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 174)
-  // IA-2 extends native lifecycle literals; legacy migration baseline stays fixed.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 404)
+  assert.equal(r.inventory.nonErrorLiterals.length, 175)
+  // IA-3a separates the household domain; legacy migration baseline stays fixed.
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 414)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -309,7 +309,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 404)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 414)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {

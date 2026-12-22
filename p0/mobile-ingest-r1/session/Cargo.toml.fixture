@@ -14,7 +14,7 @@ chrono={version="0.4",default-features=false,features=["std","clock"]}
 serde_json={version="1",features=["raw_value", "float_roundtrip"]}
 serde={version="1",features=["derive"]}
 getrandom="0.3"
-image={version="0.25",default-features=false,features=["png"]}
+image={version="0.25",default-features=false,features=["png","jpeg"]}
 jiff-tzdb = "=1.0.0"
 tz-rs = { version = "=0.7.3", default-features = false, features = ["alloc"] }
 tempfile="3"

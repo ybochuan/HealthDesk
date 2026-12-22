@@ -10,7 +10,7 @@ import {isLockedError,presentError} from './errors.ts'
 import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
 import type {Session,Family,Member,MemberRole} from './model'
 const props=defineProps<{family:Family|null,readGeneration:()=>number}>()
-const emit=defineEmits<{'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
+const emit=defineEmits<{'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'>(props.family?'family':'login')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
@@ -168,6 +168,7 @@ async function signOut(){
       <UserRound/><b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}</small><ChevronRight/>
      </button>
     </div>
+    <button type="button" class="outline" data-test="household-menu" :disabled="busy" @click="emit('household-cabinet',$event)">{{t('hhTitle')}}</button>
     <button type="button" class="primary" data-test="add-member" :disabled="busy" @click="change('addMember')"><UserPlus/>{{t('addMember')}}</button>
     <button type="button" class="link" ref="manageButton" data-test="manage-members" :disabled="busy" @click="tab='active';change('manageMembers')">{{t('manageMembers')}}</button>
     <button type="button" class="link" data-test="copies" :disabled="busy" @click="change('manageCopies')">{{t('manageCopies')}}</button>

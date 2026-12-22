@@ -517,22 +517,56 @@ async fn save_member_record(
     }).await
 }
 #[tauri::command]
-async fn cabinet_original(
-    state: State<'_>, token: String, owner: String, file: String,
-) -> healthdesk::CommandResult<tauri::ipc::Response> {
-    guarded_async("cabinet_original", async move {
-        vault(&state)?.current()?.cabinet_original(&token, &owner, &file).map(tauri::ipc::Response::new)
+async fn read_household_cabinet(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::SharedCabinetBook> {
+    guarded_async("read_household_cabinet", async move {
+        vault(&state)?.read_household_cabinet(&token)
     }).await
 }
 #[tauri::command]
-async fn export_cabinet(
-    state: State<'_>, token: String, scope: healthdesk::RecordSelection,
-) -> healthdesk::CommandResult<String> {
-    guarded_async("export_cabinet", async move {
-        let mut accounts=vault(&state)?;
-        let auth=accounts.capture_member(&token)?;
-        accounts.current()?.export_cabinet_guarded(&token, scope, || auth.check().is_err())
+async fn save_household_cabinet(state:State<'_>,token:String, change:healthdesk::SharedCabinetChange, data:Option<String>)->healthdesk::CommandResult<healthdesk::SharedCabinetBook> {
+    guarded_async("save_household_cabinet", async move {
+        vault(&state)?.save_household_cabinet(&token,change,data)
     }).await
+}
+#[tauri::command]
+async fn household_cabinet_original(state:State<'_>,token:String, owner:String, file:String)->healthdesk::CommandResult<tauri::ipc::Response> {
+    guarded_async("household_cabinet_original", async move {
+        vault(&state)?.household_cabinet_original(&token,&owner,&file).map(tauri::ipc::Response::new)
+    }).await
+}
+#[tauri::command]
+async fn export_household_cabinet(state:State<'_>,token:String, scope:healthdesk::SharedCabinetSelection)->healthdesk::CommandResult<String> {
+    guarded_async("export_household_cabinet", async move {
+        vault(&state)?.export_household_cabinet(&token,scope)
+    }).await
+}
+#[tauri::command]
+async fn list_household_cabinet_backups(state:State<'_>,token:String)->healthdesk::CommandResult<Vec<String>> {
+    guarded_async("list_household_cabinet_backups", async move {
+        vault(&state)?.list_household_cabinet_backups(&token)
+    }).await
+}
+#[tauri::command]
+async fn backup_household_cabinet(state:State<'_>,token:String, pass:String)->healthdesk::CommandResult<String> {
+    guarded_async("backup_household_cabinet", async move {
+        vault(&state)?.backup_household_cabinet(&token,&pass)
+    }).await
+}
+#[tauri::command]
+async fn restore_household_cabinet(state:State<'_>,token:String, id:String,pass:String)->healthdesk::CommandResult<healthdesk::SharedCabinetBook> {
+    guarded_async("restore_household_cabinet", async move {
+        vault(&state)?.restore_household_cabinet(&token,&id,&pass)
+    }).await
+}
+#[tauri::command]
+fn open_household_cabinet_folder(state:State<'_>,token:String,kind:String)->healthdesk::CommandResult<()> {
+    guarded("open_household_cabinet_folder",|| {
+        let stamp=session_stamp()?;
+        let path=vault(&state)?.household_cabinet_folder(&token,&kind)?;
+        check_stamp(stamp)?;
+        std::process::Command::new("explorer.exe").arg(path).spawn().map_err(|_|ec::STORAGE_FAILED)?;
+        Ok(())
+    })
 }
 #[tauri::command]
 async fn save_medication(
@@ -834,8 +868,14 @@ fn main() {
             save_encounter,
             member_book,
             save_member_record,
-            cabinet_original,
-            export_cabinet,
+            read_household_cabinet,
+            save_household_cabinet,
+            household_cabinet_original,
+            export_household_cabinet,
+            list_household_cabinet_backups,
+            backup_household_cabinet,
+            restore_household_cabinet,
+            open_household_cabinet_folder,
             save_medication,
             refresh_session,
             body_profile,
