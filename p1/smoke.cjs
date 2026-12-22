@@ -47,8 +47,8 @@ async function launch(){
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)})
  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))})
  await page.waitForSelector('.gate')
- assert(fs.existsSync(path.join(dir,'profiles')),'must be an isolated synthetic vault')
- if(!process.env.HD_REVIEW_DPI)await page.setViewportSize({width:1440,height:900})
+ assert(fs.lstatSync(path.join(dir,'accounts'),{throwIfNoEntry:false})?.isDirectory(),'must be an isolated synthetic account store')
+ if(!process.env.HD_REVIEW_DPI&&!(mode==='b2'&&process.env.HEALTHDESK_NATIVE_B2==='1'))await page.setViewportSize({width:1440,height:900})
 }
 async function stop(){
  if(browser)await browser.close().catch(()=>{})
@@ -67,7 +67,7 @@ async function signIn(register=false){
  if(register)await click('.gate .segment button:nth-child(2)')
  await fill('[data-test=username] input','Lin')
  await fill(passwords,...(register?[pass,pass]:[pass]))
- if(register&&mode!=='private-space')await shot('register')
+ if(register&&mode!=='b2'&&mode!=='private-space'&&mode!=='b-line')await shot('register')
  await click('.gate button[type=submit]')
  await page.waitForSelector('.person')
 }
@@ -884,7 +884,7 @@ async function run(){
  await click('[data-test=family]')
  await chooseMember()
  await page.waitForSelector('.lab-point')
- await click('aside .setting')
+ await page.locator('aside .setting').nth(1).click()
  await fill('.t-dialog input[type=password]',backupPass,backupPass)
  await click('.t-dialog:visible .primary')
  await page.getByText(/\.hdb$/).first().waitFor()
@@ -2866,7 +2866,7 @@ async function privateSpaceFlow(){
  console.log('PASS: cancelled selection, protected PNG and bidirectional links')
  await clean()
  assert(await ordinary(true)===baseline,'public data changed after private creation')
- await click('aside .setting')
+ await page.locator('aside .setting').nth(1).click()
  await fill('.t-dialog:visible input[type=password]',backupPass,backupPass)
  await click('.t-dialog:visible .primary')
  const archive=await page.getByText(/\.hdb$/).first().innerText()
@@ -3141,15 +3141,17 @@ async function familyBackupFlow(){
  const independent='Synthetic-private-card-secret!'
  const candidate=await invoke('safety_candidate_enabled')
  if(process.env.HEALTHDESK_EXPECT_SAFETY_CANDIDATE==='1')assert.equal(candidate,true)
+ if(process.env.HEALTHDESK_EXPECT_SAFETY_CANDIDATE==='0')assert.equal(candidate,false)
  let recovery='',oldNonce=''
+ const card={contacts:[],allergies:[],notes:'Synthetic private card restore comparison'}
  if(candidate){
   recovery=await invoke('safety_init',{token:member.token,pass:independent})
   await refuse('safety_authorize',{token:member.token,secret:pass,recovery:false})
   oldNonce=await invoke('safety_authorize',{token:member.token,secret:independent,recovery:false})
   const b=await invoke('safety_view',{token:member.token,nonce:oldNonce})
-  const change={stamp:b.stamp,action:'create',id:'',text:'Synthetic private card restore comparison',reason:''}
+  const change={stamp:b.stamp,action:'create',id:'',text:'',card,reason:''}
   const ticket=await invoke('safety_prepare_write',{token:member.token,nonce:oldNonce,operation:key(),change,secret:independent,recovery:false})
-  await refuse('safety_confirm_write',{token:member.token,ticket,change:{...change,text:'Tampered synthetic card'}})
+  await refuse('safety_confirm_write',{token:member.token,ticket,change:{...change,card:{...card,notes:'Tampered synthetic card'}}})
   await refuse('safety_confirm_write',{token:member.token,ticket,change})
   const fresh=await invoke('safety_prepare_write',{token:member.token,nonce:oldNonce,operation:key(),change,secret:independent,recovery:false})
   await invoke('safety_confirm_write',{token:member.token,ticket:fresh,change})
@@ -3191,7 +3193,8 @@ async function familyBackupFlow(){
   await refuse('safety_authorize',{token:member.token,secret:newPass,recovery:false})
   const nonce=await invoke('safety_authorize',{token:member.token,secret:recovery,recovery:true})
   const b=await invoke('safety_view',{token:member.token,nonce})
-  assert(JSON.stringify(b).includes('Synthetic private card restore comparison'))
+  assert.equal(b.records.length,1)
+  assert.deepEqual(b.records[0].revisions.map(r=>r.card),[card])
   await invoke('safety_revoke',{token:member.token,nonce})
  }
  await invoke('logout')
@@ -3281,6 +3284,98 @@ async function weekFlow(){
  assert.deepEqual(errors,[])
 }
 
+// Candidate only. Keep the recovery code inside the isolated WebView.
+async function safetyCardFlow(){
+ await launch()
+ const by=name=>page.locator('[data-test="'+name+'"]')
+ const push=name=>by(name).click()
+ const independent='Synthetic-independent-card-2026!'
+ const note='Synthetic WebView2 safety note'
+ await click('.gate .segment button:nth-child(2)')
+ await fill('[data-test=username] input','SyntheticSafety')
+ await fill(passwords,pass,pass)
+ await click('.gate button[type=submit]')
+ await chooseMember()
+ await push('workspace-settings')
+ await push('safety-candidate-open')
+ await by('safety-secret').fill(independent)
+ await by('safety-again').fill(independent)
+ await push('safety-init')
+ await by('safety-recovery-code').waitFor()
+ await page.evaluate(()=>{
+  const field=document.querySelector('[data-test=safety-secret]')
+  field.value=document.querySelector('[data-test=safety-recovery-code]').textContent
+  field.dispatchEvent(new Event('input',{bubbles:true}))
+ })
+ await push('safety-unlock')
+ await push('safety-edit')
+ assert.equal(await by('safety-recovery-code').count(),0)
+ await by('sc-notes').fill(note)
+ await push('sc-save')
+ await by('safety-proof').fill(pass)
+ await push('safety-prepare')
+ await by('safety-candidate').getByRole('alert').waitFor()
+ assert.equal(await by('safety-confirm').count(),0)
+ await by('safety-proof').fill(independent)
+ await push('safety-prepare')
+ await push('safety-confirm')
+ const card=by('safety-candidate')
+ const original=fs.readFileSync(path.join(__dirname,'../p0/fixtures/ocr-table.png'))
+ const name='SyntheticEvidence.png'
+ const approve=async()=>{
+  await by('safety-proof').fill(independent)
+  await push('safety-prepare')
+  await push('safety-confirm')
+ }
+ await card.getByRole('button',{name:/PNG/}).click()
+ await by('safety-file').setInputFiles({name,mimeType:'image/png',buffer:original})
+ await by('safety-reason').fill('Synthetic attachment')
+ await card.locator('form button[type=submit]').click()
+ const preview=card.locator('img[src^="blob:"]')
+ await preview.waitFor()
+ await approve()
+ await push('safety-preview')
+ await preview.waitFor()
+ assert(await preview.evaluate(async img=>{await img.decode();return img.naturalWidth>0}))
+ const outputs=()=>fs.readdirSync(dir,{recursive:true}).filter(f=>f.split(path.sep).includes('exports')&&f.endsWith('.json'))
+ for(const fileOnly of [false,true]){
+  const before=outputs()
+  await push('safety-export')
+  if(fileOnly)await card.getByRole('checkbox',{name:/SyntheticEvidence/}).check()
+  else await by('safety-export-body').check()
+  await by('safety-export-reviewed').check()
+  await push('safety-export-review')
+  await by('safety-proof').fill(independent)
+  await push('safety-prepare')
+  await by('safety-confirm').waitFor()
+  assert.deepEqual(outputs(),before)
+  await push('safety-confirm')
+  await card.getByRole('status').filter({hasText:'.json'}).waitFor()
+  const added=outputs().filter(f=>!before.includes(f))
+  assert.equal(added.length,1)
+  const raw=fs.readFileSync(path.join(dir,added[0]),'utf8')
+  const result=JSON.parse(raw)
+  assert.equal(result.format,'healthdesk-private-export-v1')
+  assert.equal(raw.includes(note),!fileOnly)
+  assert.equal(raw.includes(name),fileOnly)
+  assert.equal(result.entries.length,fileOnly?1:0)
+  if(fileOnly)assert(Buffer.from(result.entries[0].data,'base64').equals(original))
+ }
+ const verifyAndRevoke=async()=>{
+  await by('sc-view').getByText(note).first().waitFor()
+  await push('safety-revoke')
+  await by('safety-secret').waitFor()
+  assert.equal(await by('sc-view').count(),0)
+  assert.equal(await preview.count(),0)
+ }
+ await verifyAndRevoke()
+ await page.setViewportSize({width:853,height:480})
+ await by('safety-secret').fill(independent)
+ await push('safety-unlock')
+ await verifyAndRevoke()
+ assert.deepEqual(errors,[])
+ console.log('PASS native safety card setup, independent proof, write, revoke and narrow-window reauthorization')
+}
 async function v2Flow(){
  await launch()
  const out=fs.mkdtempSync(path.join(os.tmpdir(),'hd-v2-review-'))
@@ -3355,14 +3450,30 @@ async function v2Flow(){
 }
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
-const execute=mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+async function b2Flow(){
+ await launch()
+ await signIn(true)
+ await chooseMember()
+ if(process.env.HEALTHDESK_NATIVE_B2==='1'){
+  await require('./b2-native.cjs')(page,pass,processHandle.pid)
+ }else await require('./b2.cjs')(page,pass,{dir,add})
+ assert.deepEqual(errors,[])
+}
+async function bLineFlow(){
+ await launch()
+ await signIn(true)
+ await chooseMember()
+ await require('./b-line.cjs')(page,chooseMember)
+ assert.deepEqual(errors,[])
+}
+const execute=mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'
   console.log(await page.evaluate(prefix=>[...document.querySelectorAll('[data-test^="'+prefix+'"],[data-test=private-panel] [role=alert]')].map(el=>el.dataset.test||el.textContent),prefix))
  }
  console.error(mode==='p2-week'?e.stack:e.message,errors)
- if(mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='r2-family-import'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
+ if(mode!=='b2'&&mode!=='b-line'&&mode!=='safety-card'&&mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='r2-family-import'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
  console.log((await page.locator('body').innerText().catch(()=>'' )).slice(0,450))
  await shot('failed').catch(()=>{})
  }

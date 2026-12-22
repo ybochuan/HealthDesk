@@ -78,7 +78,7 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
         .device_pair_approve(&fam.token, pairing, &hash(phone.cert.der()))
         .unwrap();
     // Simulate the first successful commit with a TLS client that never reads its reply.
-    let abandoned = request_stream(
+    let mut abandoned = request_stream(
         addr,
         config.clone(),
         &pin,
@@ -91,21 +91,31 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
     )
     .unwrap();
     let deadline = Instant::now() + Duration::from_secs(4);
-    loop {
-        if accounts
+    // Polling the registry here races account_dispatch's try_lock and can
+    // cause a 503. Wait for TLS application data without consuming the reply.
+    while abandoned
+        .conn
+        .process_new_packets()
+        .unwrap()
+        .plaintext_bytes_to_read()
+        == 0
+    {
+        let left = deadline
+            .checked_duration_since(Instant::now())
+            .expect("pair reply timeout");
+        abandoned.sock.set_read_timeout(Some(left)).unwrap();
+        assert!(abandoned.conn.read_tls(&mut abandoned.sock).unwrap() > 0);
+    }
+    assert_eq!(
+        accounts
             .lock()
             .unwrap()
             .device_registry(&fam.token)
             .unwrap()
             .bindings
-            .len()
-            == 1
-        {
-            break;
-        }
-        assert!(Instant::now() < deadline);
-        std::thread::sleep(Duration::from_millis(10));
-    }
+            .len(),
+        1
+    );
     drop(abandoned);
     let (done, credential) = post("/api/v1/pair/complete", &json!({"pairing_id":pairing}), "");
     assert_eq!(done, 200);

@@ -1,3 +1,4 @@
+import b2Messages from './b2-messages.ts'
 import familyBackupMessages from './family-backup-messages.ts'
 import safetyCandidateMessages from './safety-candidate-messages.ts'
 import offlineImportMessages from './offline-import-messages.ts'
@@ -6,7 +7,7 @@ import importRecordMessages from './import-record-messages.ts'
 import r3FamilyMessages from './r3-family-messages.ts'
 import r3InboxMessages from './r3-inbox-messages.ts'
 const pairs:Record<string,[string,string]>={
- ...r3FamilyMessages,...r3InboxMessages,...familyBackupMessages,...safetyCandidateMessages,...offlineImportMessages,...externalHistoryMessages,...importRecordMessages,
+ ...b2Messages,...r3FamilyMessages,...r3InboxMessages,...familyBackupMessages,...safetyCandidateMessages,...offlineImportMessages,...externalHistoryMessages,...importRecordMessages,
  cabLinkTitle:['关联家庭药箱','Linked household lots'],cabLinkBoundary:['仅显示当前档案的关联。建立或解除关联都不会改变库存。','Links belong to this profile. Linking or unlinking never changes stock.'],
  cabLinkSaved:['已保存关联变更，库存未改变。','Link change saved. Stock was not changed.'],cabLinkManage:['管理批次关联','Manage lot links'],cabLinkTarget:['共享批次','Household lot'],cabLinkChoose:['选择批次','Choose a lot'],
  cabLinkAdd:['建立关联','Link this lot'],cabLinkRemove:['解除关联','Unlink this lot'],cabLinkConfirm:['确认此次关联变更','Confirm this link change'],cabLinkRetry:['重试同一次变更','Retry the same change'],
@@ -89,6 +90,14 @@ const pairs:Record<string,[string,string]>={
   scInvalid:['请至少填写一项。联系人需姓名和电话，过敏信息需过敏原、依据和确认，修订需填写原因。','Add at least one item. Contacts need a name and phone. Allergies need an allergen, source and confirmation. Give a reason for edits.'],
   scExport:['导出安全卡正文会包含全部联系人、过敏信息、文字依据及急救备注。图片需另选。','Card text includes all contacts, allergies, written sources and emergency notes. Select images separately.'],
   pvLinkTest:['关联测试','Link test'],
+  dsTitle:['家庭用药共享','Household medication sharing'],
+  dsScope:['每个档案单独设置。开启后，本机同一账号下的所有成员都能查看该档案过去和今后的有效用药日期、时间、药名和剂量，包括未关联药箱的记录。','Set separately for each profile. Everyone using this local account can see the dates, times, names and doses of all past and future active medication entries for this profile, including entries without a lot.'],
+  dsPrivacy:['不共享备注、关联内容或私密记录，不扣库存。能进入此档案的账号使用者均可更改设置。','Notes, links and private records stay excluded. Stock is unchanged. Anyone who can open this profile can change its setting.'],
+  dsMenu:['进入成员档案可单独设置该成员是否共享。','Open a member profile to change its sharing setting.'],
+  dsOn:['已共享全部普通用药','All ordinary medication entries shared'],dsOff:['未共享','Not shared'],
+  dsEnable:['共享全部普通用药','Share all ordinary entries'],dsStop:['停止共享','Stop sharing'],dsConfirm:['确认开启共享','Confirm sharing'],
+  dsShow:['查看共享记录','View shared entries'],dsHide:['收起记录','Hide entries'],
+  dsNone:['暂无共享记录','No shared entries'],dsChanged:['共享范围已变化，请重新查看。','Sharing has changed. Open the list again.'],
   hhTitle:["家庭药箱 · 全家共用", "Household medicine cabinet · Shared"],
   hhIntro:["同一本机账号只维护一份库存。归属是标签；记录个人用药不会自动出库。", "One inventory per local account. Owner labels are descriptive; recording a dose does not take stock out."],
   hhTransfer:['可将 .hdcab 文件手动复制到当前账号的药箱备份文件夹，再刷新列表。不会读取其他账号目录。恢复保留来源账号的操作历史，不绑定到本家同名成员。','To import a cabinet copy, manually place its .hdcab file in this account’s cabinet backup folder, then refresh the list. Other account folders are never scanned. Historical actors are not mapped to members with similar names.'],

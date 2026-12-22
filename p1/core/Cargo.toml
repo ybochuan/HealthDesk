@@ -5,6 +5,7 @@ edition="2021"
 [lib]
 crate-type=["rlib"]
 [features]
+sexual-health-candidate=[]
 mobile-r3-candidate=[]
 safety-card-candidate=[]
 [dependencies]

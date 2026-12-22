@@ -38,6 +38,13 @@ const theme=defineModel<string>('theme',{required:true})
 const emit=defineEmits<{lock:[],family:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
 const privatePreview=ref(false),privateV15=ref(false),safetyCandidateEnabled=ref(false)
+const b2Enabled=ref(false)
+const B2Candidate=defineAsyncComponent(()=>import('./B2Candidate.vue'))
+onMounted(async()=>{
+ const stamp=props.readGeneration()
+ const enabled=await invoke<boolean>('b2_candidate_enabled').catch(()=>false)
+ if(stamp===props.readGeneration())b2Enabled.value=enabled===true
+})
 const SafetyCandidate=defineAsyncComponent(()=>import('./SafetyCandidate.vue'))
 onMounted(async()=>{
  const stamp=props.readGeneration()
@@ -884,7 +891,10 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div class="flex"><button type="button" class="outline" :disabled="busy" @click="close">{{t('cancel')}}</button><button data-test="save" type="submit" class="primary" :disabled="busy"><Check/>{{t(busy?'waiting':'save')}}</button></div>
  </form>
 </Drawer>
-<P2Dialog v-if="panel==='safetyCandidate'&&safetyCandidateEnabled" :visible="true" :header="t('safetyCandidate')" :footer="false" width="min(660px,94vw)" destroy-on-close @close="close">
+<P2Dialog v-if="panel==='b2Candidate'&&b2Enabled" :visible="true" :header="t('b2Candidate')" :footer="false" width="min(660px,94vw)" destroy-on-close @close="close">
+ <B2Candidate :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @close="close" @lock="emit('lock')"/>
+</P2Dialog>
+<P2Dialog v-if="panel==='safetyCandidate' &&safetyCandidateEnabled" :visible="true" :header="t('safetyCandidate')" :footer="false" width="min(660px,94vw)" destroy-on-close @close="close">
  <SafetyCandidate :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @close="close" @lock="emit('lock')"/>
 </P2Dialog>
 <P2Dialog :visible="panel==='privateSpace'" :header="t('privateSpace')" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
@@ -894,7 +904,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 <P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(920px,94vw)" destroy-on-close @close="close">
  <MedicalReference :reading="referenceReading" :can-open-original="!!referenceSource" @open-original="openReferenceSource"/>
 </P2Dialog>
-<P2Dialog v-if="panel&&panel!=='quick'&&panel!=='privateSpace'&&panel!=='safetyCandidate'&&panel!=='medicalReference'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
+<P2Dialog v-if="panel&&panel!=='quick'&&panel!=='privateSpace'&&panel!=='b2Candidate'&&panel!=='safetyCandidate'&&panel!=='medicalReference'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
  <div class="stack">
  <template v-if="panel==='navigation'">
  <nav class="nav compact-nav" :aria-label="t('navigation')">
@@ -920,6 +930,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <label class="field">{{t('lang')}}<select :data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
  <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt==='light'?'v2Light':opt==='dark'?'v2Dark':opt)}}</option></select></label>
  <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
+ <button v-if="b2Enabled" data-test="b2-open" class="outline" @click="open('b2Candidate')"><LockKeyhole/>{{t('b2Candidate')}}</button>
  <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" class="outline" @click="open('safetyCandidate')"><LockKeyhole/>{{t('safetyCandidate')}}</button>
  <button v-if="privatePreview" data-test="private-open" class="outline" @click="open('privateSpace')"><LockKeyhole/>{{t('privateSpace')}}</button>
  <button type="button" class="outline" @click="showReference"><BookOpen/>{{referenceTitle}}</button>

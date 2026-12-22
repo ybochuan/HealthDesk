@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '@tauri-apps/api/core'
+import DoseSharing from './DoseSharing.vue'
 import { localDate } from './model'
 import {parseLinkBook,visiblePairs,pairState,type LinkBook} from './cabinet-links'
 import { errorMessageKey, isLockedError, normalizeError } from './errors'
@@ -258,6 +259,7 @@ function folder(kind:'backups'|'exports'){void run(()=>invoke('open_household_ca
    <button class="primary" data-test="hh-apply" :disabled="busy||conflict||unknown||((action==='export'||action==='attach')&&!confirmed)">{{t(action==='export'?'pvPublish':'psApply')}}</button>
   </form>
   <template v-else-if="!action">
+   <DoseSharing v-if="loaded" :token="token" :read-generation="props.readGeneration" @lock="emit('lock')"/>
    <div class="row wrap">
     <button type="button" class="outline" :disabled="busy" @click="run(refresh)">{{t('reload')}}</button>
     <button type="button" class="outline" :disabled="busy||!loaded" data-test="hh-backup" @click="open('backup')">{{t('hhBackup')}}</button>

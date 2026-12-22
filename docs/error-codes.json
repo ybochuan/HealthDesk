@@ -1559,10 +1559,10 @@
     "scannedAt": "2026-12-21",
     "baseCommit": "b17f73a",
     "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
-    "filesScanned": 54,
+    "filesScanned": 58,
     "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 798,
+    "nonErrorLiteralOccurrences": 801,
     "nonErrorLiterals": [
       "Accepted",
       "Biking",

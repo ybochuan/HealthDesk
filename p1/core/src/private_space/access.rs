@@ -245,11 +245,13 @@ struct PrivateExportRecord {
     data: String,
 }
 
-fn peer_module(module: PrivateModule) -> PrivateModule {
-    match module {
+fn peer_module(module: PrivateModule) -> Result<PrivateModule> {
+    Ok(match module {
         PrivateModule::SafetyCard => PrivateModule::LinkTest,
         PrivateModule::LinkTest => PrivateModule::SafetyCard,
-    }
+        #[cfg(feature = "sexual-health-candidate")]
+        PrivateModule::SexualHealth => return Err(crate::error_codes::INPUT_INVALID),
+    })
 }
 
 fn export_manifest(book: &PrivateBook, scope: &PrivateScope) -> Vec<PrivateExportEntry> {
@@ -306,6 +308,15 @@ impl Vault {
         text: &str,
     ) -> Result<Key> {
         let guard=self.operation_guard(token)?;
+        #[cfg(feature = "sexual-health-candidate")]
+        if module == PrivateModule::SexualHealth {
+            if !text.is_empty() { return Err(crate::error_codes::INPUT_INVALID); }
+            let db = self.db(token)?;
+            if member_records::base_version(db)? == 15 {
+                let schema:String=db.query_row("SELECT sql FROM sqlite_schema WHERE name='private_spaces'",[],|r|r.get(0)).storage()?;
+                if !schema.contains("'b2-event'") { return Err(crate::error_codes::PRIVATE_LEGACY_UNSUPPORTED); }
+            }
+        }
         let empty_space = text.is_empty();
         if (!empty_space && text.trim().is_empty()) || text.len() > LIMIT || text.contains('\0') {
             return Err(crate::error_codes::INPUT_INVALID);
@@ -449,7 +460,7 @@ impl Vault {
     ) -> Result<PrivateBook> {
         let mut book = self.read_book(token, module, nonce)?;
         if let Some(other) = peer_nonce {
-            self.read_book(token, peer_module(module), other)?;
+            self.read_book(token, peer_module(module)?, other)?;
         } else {
             book.hide_peers();
         }
@@ -458,7 +469,7 @@ impl Vault {
         let now = access.now();
         access.grant_for(module, nonce, now)?;
         if let Some(other) = peer_nonce {
-            access.grant_for(peer_module(module), other, now)?;
+            access.grant_for(peer_module(module)?, other, now)?;
         }
         Ok(book)
     }
@@ -643,7 +654,7 @@ impl Vault {
             let now=access.now();
             if now>=ticket.expires {return Err(crate::error_codes::PRIVATE_GRANT_EXPIRED);}
             access.grant_for(module,&ticket.grant,now)?;
-            if change.target.starts_with("peer:"){access.grant_for(peer_module(module),&change.peer_nonce,now)?;}
+            if change.target.starts_with("peer:"){access.grant_for(peer_module(module)?,&change.peer_nonce,now)?;}
             Ok(())
         };
         if ticket.module != module
@@ -663,6 +674,10 @@ impl Vault {
         let mut store = snapshot_multi(&active.db)?.ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
         if store.disabled.contains(&module) {
             return Err(crate::error_codes::PRIVATE_DISABLED);
+        }
+        #[cfg(feature = "sexual-health-candidate")]
+        if module == PrivateModule::SexualHealth && ticket.bound_change.is_none() {
+            return Err(crate::error_codes::PRIVATE_OPERATION_INVALID);
         }
         if change.card.is_some() && (module != PrivateModule::SafetyCard
             || !matches!(change.action, history::Action::Create | history::Action::Edit)) {
@@ -779,7 +794,7 @@ impl Vault {
             None
         };
         if change.target.starts_with("peer:") {
-            let peer = peer_module(module);
+            let peer = peer_module(module)?;
             let access = &mut active.private_access;
             let peer_key = access.grant_for(peer, &change.peer_nonce, access.now())?;
             if store.disabled.contains(&peer) || access.sim_disabled.contains(&peer) {
@@ -788,7 +803,7 @@ impl Vault {
             let other = store.spaces.get(&peer).ok_or(crate::error_codes::PRIVATE_GRANT_EXPIRED)?;
             book.apply_peer(change, &other.book(&peer_key, peer)?)?;
         } else {
-            book.apply(change, file)?;
+            book.apply(module, change, file)?;
         }
         envelope.record = history::encode(&key, module, &envelope.salt, &book.records, 15)?;
         let mut checked = envelope.book(&key, module)?;
@@ -1275,6 +1290,8 @@ impl Vault {
 }
 
 include!("safety_grants.rs");
+#[cfg(feature = "sexual-health-candidate")]
+include!("b2_grants.rs");
 #[cfg(test)]
 #[path="safety_grants_tests.rs"]
 mod candidate_tests;

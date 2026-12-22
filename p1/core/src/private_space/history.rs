@@ -255,6 +255,33 @@ impl Drop for PrivateChange {
     }
 }
 
+// Only the v15 B2 body is a structured JSON event. Reasons and legacy
+// free text retain the existing bound.
+fn valid_body_text(s: &str, module: PrivateModule, format: i64) -> bool {
+    #[cfg(feature = "sexual-health-candidate")]
+    if format == 15 && module == PrivateModule::SexualHealth {
+        return s.len() <= super::sexual_health::EVENT_BYTES && !s.trim().is_empty() && !s.contains('\0');
+    }
+    #[cfg(not(feature = "sexual-health-candidate"))]
+    let _ = (module, format);
+    valid_text(s)
+}
+
+#[cfg(feature = "sexual-health-candidate")]
+#[cfg(test)]
+mod capacity_tests {
+    use super::*;
+    #[test]
+    fn extended_capacity_is_exclusive_to_v15_b2_bodies() {
+        let over = "x".repeat(LIMIT + 1);
+        assert!(valid_body_text(&over, PrivateModule::SexualHealth, 15));
+        assert!(!valid_body_text(&over, PrivateModule::SexualHealth, 14));
+        assert!(!valid_body_text(&over, PrivateModule::SafetyCard, 15));
+        assert!(!valid_body_text(&over, PrivateModule::LinkTest, 15));
+        assert!(!valid_text(&over));
+    }
+}
+
 fn valid_text(s: &str) -> bool {
     !s.trim().is_empty() && s.len() <= LIMIT && !s.contains('\0')
 }
@@ -279,7 +306,7 @@ impl Record {
             }],
         }
     }
-    fn validate(&self, first: bool) -> Result<()> {
+    fn validate(&self, first: bool, module: PrivateModule, format: i64) -> Result<()> {
         if !is_id(&self.id) || self.revisions.is_empty() {
             return Err(crate::error_codes::INPUT_INVALID);
         }
@@ -287,7 +314,7 @@ impl Record {
         for r in &self.revisions {
             let valid_body = match &r.card {
                 Some(card) => r.text.is_empty() && card.valid(),
-                None => valid_text(&r.text),
+                None => valid_body_text(&r.text, module, format),
             };
             if !valid_body
                 || match &r.at {
@@ -400,7 +427,11 @@ impl Envelope {
         };
         let safety = self.format == 15 && module == PrivateModule::SafetyCard;
         let linktest = self.format == 15 && module == PrivateModule::LinkTest;
-        if records.is_empty() && !safety && !linktest {
+        #[cfg(feature = "sexual-health-candidate")]
+        let b2 = self.format == 15 && module == PrivateModule::SexualHealth;
+        #[cfg(not(feature = "sexual-health-candidate"))]
+        let b2 = false;
+        if records.is_empty() && !safety && !linktest && !b2 {
             return Err(crate::error_codes::INPUT_INVALID);
         }
         let mut ids = HashSet::new();
@@ -409,8 +440,18 @@ impl Envelope {
             if !ids.insert(&r.id) {
                 return Err(crate::error_codes::INPUT_INVALID);
             }
-            r.validate(index == 0)?;
+            r.validate(index == 0, module, self.format)?;
             r.validate_peers(self.format)?;
+            #[cfg(feature = "sexual-health-candidate")]
+            if module == PrivateModule::SexualHealth {
+                for rev in &r.revisions {
+                    if !matches!(rev.action, Action::Create|Action::Edit|Action::Void|Action::Restore) {
+                        return Err(crate::error_codes::INPUT_INVALID);
+                    }
+                    // A clock rollback must not invalidate an existing encrypted history.
+                    super::sexual_health::Event::decode(rev.text.as_bytes(), chrono::NaiveDate::MAX)?;
+                }
+            }
             if r.revisions[0].card.is_some() {
                 if !safety || has_card {
                     return Err(crate::error_codes::PRIVATE_DUPLICATE);
@@ -450,6 +491,7 @@ impl PrivateBook {
     }
     pub(super) fn apply(
         &mut self,
+        module: PrivateModule,
         change: &PrivateChange,
         file: Option<files::Asset>,
     ) -> Result<()> {
@@ -487,7 +529,7 @@ impl PrivateBook {
             return Err(crate::error_codes::INPUT_INVALID);
         }
         if change.action == Action::Create {
-            if !change.id.is_empty() || !change.reason.is_empty() || (change.card.is_none() && !valid_text(&change.text)) {
+            if !change.id.is_empty() || !change.reason.is_empty() || (change.card.is_none() && !valid_body_text(&change.text, module, self.format)) {
                 return Err(crate::error_codes::INPUT_INVALID);
             }
             let mut record = Record::first(id()?, &change.text, Some(now()));
@@ -776,7 +818,7 @@ impl Vault {
         } else {
             None
         };
-        book.apply(&change, file)?;
+        book.apply(module, &change, file)?;
         e.record = encode(&key, module, &e.salt, &book.records, e.format)?;
         let mut checked = e.book(&key, module)?;
         checked.resolve(&tx)?;

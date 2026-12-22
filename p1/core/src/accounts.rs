@@ -690,6 +690,9 @@ mod lifecycle_tests;
 #[path="shared_cabinet_account_tests.rs"]
 mod shared_cabinet_account_tests;
 
+#[path="dose_sharing.rs"]
+mod dose_sharing;
+pub use dose_sharing::DoseSharing;
 #[path="accounts_cabinet_links.rs"]
 mod accounts_cabinet_links;
 #[cfg(test)]
