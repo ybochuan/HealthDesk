@@ -4,29 +4,31 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {calendarRows,type Book,type LifeDay} from './lifestyle'
 import {errorMessageKey,isLockedError} from './errors'
-import {Droplets,Bell,ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight,Pill,ClipboardPlus,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon} from 'lucide-vue-next'
+import type {OralDay} from './oral'
+import {Smile,Droplets,Bell,ChevronLeft,ChevronRight,CalendarDays,Clock3,ClipboardList,CalendarClock,ArrowUpRight,Pill,ClipboardPlus,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon} from 'lucide-vue-next'
 import {localDate,kinds,units,type Entry} from './model'
 import {deadline,reminderTitles,type AgendaRow} from './agenda'
 import {scheduledRow,isPlanned,calendarIndex,dates,shift,type Category,type Mode,type Source,type Item,type CalendarData} from './calendar'
 import {status} from './episode'
 import {duration} from './sleep'
 const props=defineProps<CalendarData&{token:string,scheduleError?:boolean,date:string,restoreReminder?:string,restoreFocus?:{id:string,index:number}|null,filters:{mode:Mode,category:Category,source:Source}}>()
-const emit=defineEmits<{life:[id:string],lock:[],locate:[row:AgendaRow],retryAgenda:[],select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
+const emit=defineEmits<{oral:[id:string],life:[id:string],lock:[],locate:[row:AgendaRow],retryAgenda:[],select:[day:string],daily:[e:Entry],report:[p:{id:string,index:number}],plan:[id:string],medication:[id:string],encounter:[id:string],episode:[id:string],routine:[],activity:[id:string],sleep:[id:string],overview:[],reset:[]}>()
 const {t,locale}=useI18n()
 const modes={month:'calMonth',week:'calWeek',day:'calDay'} as const
 const sources:Source[]=['all','manual','CSV','XLSX','TCX','PDF','plan','reminder']
-const categories:Category[]=['all',...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction','lifestyle']
+const categories:Category[]=['all',...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction','lifestyle','oralHealth']
 const sourceName=(s:Source)=>s==='reminder'?t('calReminderSource'):s==='plan'?t('followTitle'):s==='manual'||s==='all'?t(s):s
 const categoryName=(s:Category)=>t(s==='labs'?'visitLabs':s==='plans'?'followTitle':s==='medication'?'calMedication':s)
 const mode=computed(()=>props.filters.mode)
+const oralRows=ref<OralDay[]>([])
 const lifeRows=ref<LifeDay[]>([]),lifeError=ref('')
 let alive=true
 onBeforeUnmount(()=>{alive=false})
 async function loadLife(){
  const token=props.token
  try{
-  const b=await invoke<Book>('lifestyle',{token})
-  if(alive&&token===props.token){lifeRows.value=calendarRows(b);lifeError.value=''}
+  const [b,oral]=await Promise.all([invoke<Book>('lifestyle',{token}),invoke<OralDay[]>('oral_calendar',{token})])
+  if(alive&&token===props.token){oralRows.value=oral;lifeRows.value=calendarRows(b);lifeError.value=''}
  }catch(e){
   if(!alive||token!==props.token)return
   if(isLockedError(e))emit('lock')
@@ -34,7 +36,7 @@ async function loadLife(){
  }
 }
 onMounted(loadLife)
-const index=computed(()=>calendarIndex({...props,life:lifeRows.value},props.filters.category,props.filters.source,days.value,current.value))
+const index=computed(()=>calendarIndex({...props,oral:oralRows.value,life:lifeRows.value},props.filters.category,props.filters.source,days.value,current.value))
 const days=computed(()=>dates(props.date,mode.value))
 const current=ref(localDate(new Date()))
 const tick=()=>current.value=localDate(new Date())
@@ -65,9 +67,9 @@ const count=computed(()=>{
  }
  return {total,scheduled}
 })
-const types=['lifestyle','reminder','daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction'] as const
-const labels={lifestyle:'lifestyle',reminder:'calScheduled',daily:'calDaily',lab:'calLab',plan:'followTitle',medication:'medication',reaction:'reaction',encounter:'encounter',episode:'episode',routine:'routine',activity:'activity',sleep:'sleep'}
-const icons={lifestyle:Droplets,reminder:Bell,daily:Clock3,lab:ClipboardList,plan:CalendarClock,medication:Pill,reaction:ClipboardPlus,encounter:Stethoscope,episode:ListTree,routine:AlarmClock,activity:Dumbbell,sleep:Moon}
+const types=['oralHealth','lifestyle','reminder','daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction'] as const
+const labels={oralHealth:'oralHealth',lifestyle:'lifestyle',reminder:'calScheduled',daily:'calDaily',lab:'calLab',plan:'followTitle',medication:'medication',reaction:'reaction',encounter:'encounter',episode:'episode',routine:'routine',activity:'activity',sleep:'sleep'}
+const icons={oralHealth:Smile,lifestyle:Droplets,reminder:Bell,daily:Clock3,lab:ClipboardList,plan:CalendarClock,medication:Pill,reaction:ClipboardPlus,encounter:Stethoscope,episode:ListTree,routine:AlarmClock,activity:Dumbbell,sleep:Moon}
 const grid=ref<HTMLElement>(),agendaPanel=ref<HTMLElement>(),heading=ref<HTMLElement>()
 onMounted(()=>{
  const target=props.restoreFocus
@@ -88,6 +90,7 @@ function keyboard(e:KeyboardEvent){
 function open(item:Item){
  emit('select',item.date)
  if(item.type==='reminder')emit('locate',item.reminder)
+ else if(item.type==='oralHealth')emit('oral',item.oral.id)
  else if(item.type==='lifestyle')emit('life',item.life.id)
  else if(item.type==='daily')emit('daily',item.entry)
  else if(item.type==='lab')emit('report',{id:item.id,index:item.index})
@@ -146,6 +149,7 @@ function state(item:Extract<Item,{type:'plan'}>){
  <button class="cal-event" :class="{planned:isPlanned(item,current)}" :data-scheduled="scheduledRow(item)?.kind" :data-reminder-key="scheduledRow(item)?.key" :data-kind="item.type" :data-report-id="item.type==='lab'?item.id:undefined" :data-report-row="item.type==='lab'?item.index:undefined" @click="open(item)">
  <span class="symbol" :data-mark="item.type"><component :is="icons[item.type]" :size="18"/></span>
  <span v-if="item.type==='reminder'"><small><time>{{clock(item.reminder)}}</time> · {{t('calExpected')}}<template v-if="item.reminder.until"> · {{t('deferredAlerts')}}</template></small><b>{{t(reminderTitles[item.reminder.kind])}}</b>{{item.reminder.label}}<template v-if="item.reminder.kind==='bed'&&item.reminder.source!==d">{{t('wakeDate')}} · {{full(item.reminder.source)}}</template></span>
+ <span v-else-if="item.type==='oralHealth'"><small>{{item.oral.time}} · {{t('oralHealth')}}</small><b>{{t('oral_'+item.oral.kind)}}</b></span>
  <span v-else-if="item.type==='lifestyle'"><small>{{item.life.time}} · {{sourceName(item.source)}}</small><b>{{item.life.template.name}}</b>{{item.life.value===null?t('life_unknown'):item.life.value+' '+(item.life.template.kind==='duration'?t('life_min'):item.life.template.unit)}}</span>
  <span v-else-if="item.type==='daily'"><small>{{item.entry.time}} · {{sourceName(item.source)}}</small><b>{{t(item.entry.kind)}} {{item.entry.context?t(item.entry.context):''}}</b>{{item.entry.values.join(' / ')}} {{units[item.entry.kind]}}</span>
  <span v-else-if="item.type==='lab'"><small>{{t('calSample')}} · {{item.name}}</small><b>{{item.row.metric}} {{item.row.context}}</b>{{item.row.value}} {{item.row.unit}}</span>

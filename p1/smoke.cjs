@@ -3463,7 +3463,8 @@ async function bLineFlow(){
  await launch()
  await signIn(true)
  await chooseMember()
- if(process.env.HEALTHDESK_C1==='1')await require('./lifestyle.cjs')(page)
+ if(process.env.HEALTHDESK_C2==='1')await require('./oral.cjs')(page)
+ else if(process.env.HEALTHDESK_C1==='1')await require('./lifestyle.cjs')(page)
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }

@@ -272,3 +272,72 @@ fn ia4_staging_root_reports_unowned_entries_and_preserves_them() -> Result<()> {
     assert!(a.refresh(&m.token)?.restore_cleanup_pending);
     Ok(())
 }
+
+#[test]
+fn oral_member_scope_and_restored_lot_isolation()->Result<()>{
+    use serde_json::json;
+    let (_temp,mut a,m)=setup()?;
+    let m=a.add_member(&m.token,"Other","child","","")?;
+    let lot=id()?;
+    let change=serde_json::from_value(serde_json::json!({
+        "id":lot,"operation":id()?,"expected":0,"action":"create","reason":"",
+        "lot":{"category":"medicine","name":"Fixture shared","owner":"Family","batch":"X-1","purchased":"2024-01-01","opened":"",
+               "expires":"2030-01-01","location":"Box","unit":"box","balance":"3"}
+    })).storage()?;
+    a.save_household_cabinet(&m.token,change,None)?;
+
+    let session=a.enter(&m.token,&m.self_member_id)?;
+    let t=&session.token;
+    let mut payload=json!({
+        "id":id()?,"operation":id()?,"expected":0,"action":"create","reason":"",
+        "row":{"kind":"brush","teeth":[11,55],"date":"2025-01-01","time":"10:00","seconds":120,
+        "product":"Synthetic brush","detail":"","note":"Synthetic note","lot":lot}
+    });
+    let save=|a:&mut Accounts,v:&serde_json::Value|->Result<serde_json::Value>{
+        let c=serde_json::from_value(v.clone()).storage()?;
+        serde_json::to_value(a.oral_records(t,Some(c))?).storage()
+    };
+    for teeth in [json!([19]),json!([56]),json!([11,11]),json!([0])]{
+        let mut bad=payload.clone();bad["row"]["teeth"]=teeth;
+        assert!(save(&mut a,&bad).is_err());
+    }
+    let mut bad=payload.clone();
+    bad["row"]["lot"]=json!(id()?);
+    assert!(save(&mut a,&bad).is_err());
+    let first=save(&mut a,&payload)?;
+    assert_eq!(first["events"][0]["change"]["row"]["lot"],lot);
+    assert_eq!(save(&mut a,&payload)?,first);
+    let days=serde_json::to_value(a.current()?.oral_calendar(t)?).storage()?;
+    assert_eq!(days[0]["kind"],"brush");
+    assert!(!days.to_string().contains("Synthetic"));
+    payload["row"]["seconds"]=json!(90);
+    assert!(save(&mut a,&payload).is_err());
+    payload["operation"]=json!(id()?);
+    payload["action"]=json!("edit");
+    payload["reason"]=json!("correction");
+    assert!(save(&mut a,&payload).is_err());
+    payload["expected"]=json!(1);
+    save(&mut a,&payload)?;
+    for (expected,action) in [(1,"void"),(2,"restore")]{
+        let change=serde_json::from_value(json!({"id":lot,"operation":id()?,"expected":expected,"action":action,"reason":"Synthetic lot state"})).storage()?;
+        a.save_household_cabinet(t,change,None)?;
+        assert_eq!(a.oral_lots(t)?.contains_key(&lot),action=="restore");
+        let view=serde_json::to_value(a.oral_records(t,None)?).storage()?;
+        assert_eq!(view["events"][0]["change"]["row"]["lot"].is_string(),action=="restore");
+    }
+    let m=a.leave(t)?;
+    assert!(a.oral_records(t,None).is_err());
+    let other=a.enter(&m.token,&m.members[1].id)?;
+    let view=serde_json::to_value(a.oral_records(&other.token,None)?).storage()?;
+    assert_eq!(view["events"],json!([]));
+    let m=a.leave(&other.token)?;
+    let pack=a.backup_family(&m.token,vec![m.self_member_id.clone()],BK)?;
+    let preview=a.preview_family_backup(&m.token,&pack,BK)?;
+    a.restore_family(&m.token,&pack,BK,"Other family",TARGET,&preview.digest)?;
+    let fresh=a.authenticate("Other family",TARGET,false)?;
+    let new=a.enter(&fresh.token,&fresh.self_member_id)?;
+    let view=serde_json::to_value(a.oral_records(&new.token,None)?).storage()?;
+    assert_eq!(view["events"][1]["change"]["row"]["seconds"],90);
+    assert!(!view.to_string().contains(&lot));
+    Ok(())
+}

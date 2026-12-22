@@ -505,6 +505,28 @@ async fn save_encounter(
     }).await
 }
 #[tauri::command]
+async fn oral_lots(state: State<'_>, token: String) -> healthdesk::CommandResult<std::collections::BTreeMap<String,String>> {
+    guarded_async("oral_lots", async move {
+        vault(&state)?.oral_lots(&token)
+    }).await
+}
+#[tauri::command]
+async fn oral_calendar(state: State<'_>, token: String) -> healthdesk::CommandResult<Vec<healthdesk::OralDay>> {
+    guarded_async("oral_calendar", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let rows = accounts.current()?.oral_calendar(&token)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(rows)
+    }).await
+}
+#[tauri::command]
+async fn oral_records(state: State<'_>, token: String, change: Option<healthdesk::OralChange>) -> healthdesk::CommandResult<healthdesk::OralBook> {
+    guarded_async("oral_records", async move {
+        vault(&state)?.oral_records(&token, change)
+    }).await
+}
+#[tauri::command]
 async fn lifestyle(state: State<'_>, token: String) -> healthdesk::CommandResult<healthdesk::LifeBook> {
     guarded_async("read_lifestyle", async move {
         let mut accounts = vault(&state)?;
@@ -1046,6 +1068,9 @@ fn main() {
             save_routine,
             save_episode,
             save_encounter,
+            oral_lots,
+            oral_calendar,
+            oral_records,
             lifestyle,
             save_lifestyle,
             member_book,
