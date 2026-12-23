@@ -208,13 +208,36 @@ const navPages=['overview','history','externalHistory','reports','calendar','sle
 const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch)&&!(props.r3Candidate&&navMatch('r3Inbox')))
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
+const sidebar=ref<HTMLElement>(),navSearch=ref<HTMLInputElement>()
+function resetNavSearch(){
+ navQuery.value=''
+ void nextTick(()=>navSearch.value?.focus())
+}
+// CSS may hide the sidebar before the media query listener runs. Vue can
+// also remove the focused member button during its next render.
+function restoreSidebarFocus(previous:EventTarget|null){
+ if(!(previous instanceof HTMLElement)||!sidebar.value?.contains(previous))return
+ void nextTick(()=>{
+  if(!alive||panel.value||previous.getClientRects().length)return
+  if(document.activeElement===document.body||document.activeElement===previous)
+   navToggle.value?.focus({preventScroll:true})
+ })
+}
 function resized(){
+ const previous=document.activeElement
+ // Focus before Vue removes the name button. Detached controls may never emit focusout.
+ const autoFold=rail.matches&&!compactWidth.value
+ if(!panel.value&&previous instanceof HTMLElement&&sidebar.value?.contains(previous)
+    &&(screen.matches||(autoFold&&previous.closest('.wide,.nav-empty')))){
+  navToggle.value?.focus({preventScroll:true})
+ }
  narrow.value=screen.matches
  if(compactWidth.value!==rail.matches){
   manualFold.value=manualFoldForResize(compactWidth.value,rail.matches,manualFold.value)
   compactWidth.value=rail.matches
  }
  if(!narrow.value&&panel.value==='navigation')close()
+ else restoreSidebarFocus(previous)
 }
 screen.addEventListener('change',resized)
 rail.addEventListener('change',resized)
@@ -427,6 +450,7 @@ const displayEntries=computed(()=>page.value==='overview'?visibleEntries.value.s
 const pref=(key:string,fallback:string)=>localStorage.getItem('ui.'+key)??fallback
 const showMap=ref(false)
 const view=ref(pref('view','trend')==='activity'?'activity':'trend')
+const cardLimit=Math.min(CARD_MAX,kinds.length)
 const cards=ref<Kind[]>(['bp','pulse','weight','glucose']),region=ref(2)
 const mapped=ref(defaults())
 const atlas=ref<AtlasState>({revision:0,visible:null,mapped:{},links:{}})
@@ -660,7 +684,9 @@ function detail(rows:Entry[]){selected.value=rows;open('detail')}
 async function customize(){
  if(panel.value==='custom'){
  if(selection.value.length<CARD_MIN||selection.value.length>CARD_MAX)return
- cards.value=selection.value.slice()
+ const checked=parseCardCache(selection.value,kinds)
+ if(!checked)return
+ cards.value=checked.slice() as Kind[]
  localStorage.setItem('ui.cards',JSON.stringify(cards.value))
  if(!cards.value.includes(active.value))active.value=cards.value[0]
  }else{
@@ -806,9 +832,9 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 </script>
 <template>
 <div id="app" :class="{fold}">
- <aside>
- <button v-if="!narrow&&!fold" data-test="family" :disabled="cabinetPublishing" class="side-name wide" :title="t('switchMember')" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
- <label class="wide nav-search"><Search/><input v-model="navQuery" type="search" :aria-label="t('v2Search')" :placeholder="t('v2Search')" @keydown.esc="navQuery=''"></label>
+ <aside ref="sidebar" @focusout="restoreSidebarFocus($event.target)">
+ <button v-if="!narrow&&!fold" data-test="family" :disabled="cabinetPublishing" class="side-name wide" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
+ <label class="wide nav-search"><Search/><input ref="navSearch" v-model="navQuery" type="search" :aria-label="t('v2Search')" :placeholder="t('v2Search')" @keydown.esc="navQuery=''"></label>
  <nav class="nav" :aria-label="t('navigation')">
  <button :disabled="cabinetPublishing" v-show="navMatch('overview')" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
  <button :disabled="cabinetPublishing" v-show="navMatch('history')" :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
@@ -828,7 +854,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button :disabled="cabinetPublishing" v-show="navMatch('meals')" data-test="meals" :class="{active:page==='meals'}" :title="t('meals')" :aria-label="t('meals')" :aria-current="page==='meals'?'page':undefined" @click="go('meals')"><Utensils/><span class="wide">{{t('meals')}}</span></button>
  <button :disabled="cabinetPublishing" v-show="navMatch('activity')" data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
  <button :disabled="cabinetPublishing" v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
- <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button :disabled="cabinetPublishing" type="button" class="link" @click="navQuery=''">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
+ <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button :disabled="cabinetPublishing" type="button" class="link" @click="resetNavSearch">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
  </nav>
  <div class="nav-space"/>
  <div class="who"><div class="wide"><b>{{t('recordFor')}}</b><small class="member-text" :title="memberDisplayName(member)">{{memberDisplayName(member)}}</small></div></div>
@@ -1032,8 +1058,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button class="primary" @click="close">{{t('close')}}</button>
  </template>
  <template v-else-if="panel==='edit'||panel==='custom'">
- <small v-if="panel==='custom'">{{t('choose')}}</small>
- <div><label v-for="k in kinds" :key="k" class="item row"><input type="checkbox" :value="k" v-model="selection"/>{{t(k)}}</label></div>
+ <div v-if="panel==='custom'" class="spread wrap card-range" role="status" data-test="card-range">
+  <span>{{t('choose',{min:CARD_MIN,max:cardLimit})}}</span>
+  <strong :class="{short:selection.length<CARD_MIN}">{{t('cardsSelected',{n:selection.length})}}</strong>
+ </div>
+ <div><label v-for="k in kinds" :key="k" class="item row"><input type="checkbox" :value="k" v-model="selection" :disabled="panel==='custom'&&selection.length>=cardLimit&&!selection.includes(k)"/>{{t(k)}}</label></div>
  <p v-if="atlasError&&panel==='edit'" role="alert">{{t(atlasError)}}</p>
  <button class="primary" :disabled="(panel==='edit'&&atlasBusy)||selection.length<(panel==='edit'?0:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
  </template>

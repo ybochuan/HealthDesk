@@ -67,10 +67,10 @@ async function clickChrome(id){
 }
 const fill=async(selector,...values)=>{for(let i=0;i<values.length;i++)await page.locator(selector).nth(i).fill(values[i])}
 const passwords='.gate input[type=password]'
-async function signIn(register=false){
+async function signIn(register=false,username='Lin'){
  assert.equal(await page.locator('.gate select').count(),0)
  if(register)await click('.gate .segment button:nth-child(2)')
- await fill('[data-test=username] input','Lin')
+ await fill('[data-test=username] input',username)
  await fill(passwords,...(register?[pass,pass]:[pass]))
  if(register&&mode!=='b2'&&mode!=='private-space'&&mode!=='b-line')await shot('register')
  await click('.gate button[type=submit]')
@@ -3472,7 +3472,7 @@ async function b2Flow(){
 }
 async function bLineFlow(){
  await launch()
- await signIn(true)
+ await signIn(true,process.env.HEALTHDESK_D2==='1'?'Alexandra Montgomery Wellington':'Lin')
  if(process.env.HEALTHDESK_D1==='1'){
   const next='Synthetic D1 password!'
   await click('[data-test=account-security]')
@@ -3507,7 +3507,8 @@ async function bLineFlow(){
   return
  }
  await chooseMember()
- if(process.env.HEALTHDESK_C4==='1')await require('./body-links.cjs')(page)
+ if(process.env.HEALTHDESK_D2==='1')await require('./workspace-d2.cjs')(page,clickChrome,add)
+ else if(process.env.HEALTHDESK_C4==='1')await require('./body-links.cjs')(page)
  else if(process.env.HEALTHDESK_C3==='1')await require('./meals.cjs')(page)
  else if(process.env.HEALTHDESK_C2==='1')await require('./oral.cjs')(page)
  else if(process.env.HEALTHDESK_C1==='1')await require('./lifestyle.cjs')(page)
