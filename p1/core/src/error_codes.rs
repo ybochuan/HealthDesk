@@ -140,6 +140,17 @@ pub const DEVICE_PAIR_EXPIRED: &str = "device.pairExpired";
 pub const DEVICE_PAIR_RATE_LIMITED: &str = "device.pairRateLimited";
 pub const DEVICE_SCOPE_DENIED: &str = "device.scopeDenied";
 
+// appUpdate
+pub const APP_UPDATE_DISABLED: &str = "appUpdate.disabled";
+pub const APP_UPDATE_SOURCE: &str = "appUpdate.source";
+pub const APP_UPDATE_NETWORK: &str = "appUpdate.network";
+pub const APP_UPDATE_PACKAGE: &str = "appUpdate.package";
+pub const APP_UPDATE_STALE: &str = "appUpdate.stale";
+pub const APP_UPDATE_BUSY: &str = "appUpdate.busy";
+pub const APP_UPDATE_SIGN_OUT: &str = "appUpdate.signOut";
+pub const APP_UPDATE_INSTALL: &str = "appUpdate.install";
+pub const APP_UPDATE_CHANGED: &str = "appUpdate.changed";
+
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
     SESSION_LOCKED,
@@ -221,4 +232,13 @@ pub const ALL: &[&str] = &[
     DEVICE_PAIR_EXPIRED,
     DEVICE_PAIR_RATE_LIMITED,
     DEVICE_SCOPE_DENIED,
+    APP_UPDATE_DISABLED,
+    APP_UPDATE_SOURCE,
+    APP_UPDATE_NETWORK,
+    APP_UPDATE_PACKAGE,
+    APP_UPDATE_STALE,
+    APP_UPDATE_BUSY,
+    APP_UPDATE_SIGN_OUT,
+    APP_UPDATE_INSTALL,
+    APP_UPDATE_CHANGED,
 ];

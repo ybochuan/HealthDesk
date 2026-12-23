@@ -93,4 +93,13 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'device.pairExpired': { code: 'device.pairExpired', domain: 'device', ui: 'inline', retryable: true, messageKey: 'errDevicePairExpired' },
   'device.pairRateLimited': { code: 'device.pairRateLimited', domain: 'device', ui: 'inline', retryable: true, messageKey: 'errDevicePairRateLimited' },
   'device.scopeDenied': { code: 'device.scopeDenied', domain: 'device', ui: 'inline', retryable: false, messageKey: 'errDeviceScopeDenied' },
+  'appUpdate.disabled': { code: 'appUpdate.disabled', domain: 'appUpdate', ui: 'inline', retryable: false, messageKey: 'errAppUpdateDisabled' },
+  'appUpdate.source': { code: 'appUpdate.source', domain: 'appUpdate', ui: 'dialog', retryable: false, messageKey: 'errAppUpdateSource' },
+  'appUpdate.network': { code: 'appUpdate.network', domain: 'appUpdate', ui: 'toast', retryable: true, messageKey: 'errAppUpdateNetwork' },
+  'appUpdate.package': { code: 'appUpdate.package', domain: 'appUpdate', ui: 'dialog', retryable: true, messageKey: 'errAppUpdatePackage' },
+  'appUpdate.stale': { code: 'appUpdate.stale', domain: 'appUpdate', ui: 'reload', retryable: true, messageKey: 'errAppUpdateStale' },
+  'appUpdate.busy': { code: 'appUpdate.busy', domain: 'appUpdate', ui: 'inline', retryable: true, messageKey: 'errAppUpdateBusy' },
+  'appUpdate.signOut': { code: 'appUpdate.signOut', domain: 'appUpdate', ui: 'inline', retryable: false, messageKey: 'errAppUpdateSignOut' },
+  'appUpdate.install': { code: 'appUpdate.install', domain: 'appUpdate', ui: 'dialog', retryable: true, messageKey: 'errAppUpdateInstall' },
+  'appUpdate.changed': { code: 'appUpdate.changed', domain: 'appUpdate', ui: 'reload', retryable: true, messageKey: 'errAppUpdateChanged' },
 }

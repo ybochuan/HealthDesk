@@ -229,6 +229,9 @@ impl Accounts {
             locked: None,
         })
     }
+    pub fn is_signed_out(&self) -> bool {
+        self.signed.is_none() && self.locked.is_none()
+    }
     pub fn logout(&mut self) {
         self.idle_notice=false;
         self.signed = None;

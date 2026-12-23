@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "spec": "docs/14-错误码与错误处理方案.md",
   "conventions": {
     "codePattern": "^[a-z][a-zA-Z]*\\.[a-z][a-zA-Z]*$",
@@ -31,7 +31,8 @@
     "private",
     "reference",
     "account",
-    "device"
+    "device",
+    "appUpdate"
   ],
   "fallbackCodes": [
     "app.unexpected"
@@ -826,6 +827,96 @@
       "ui": "inline",
       "retryable": false,
       "messageKey": "errDeviceScopeDenied"
+    },
+    {
+      "code": "appUpdate.disabled",
+      "domain": "appUpdate",
+      "title": "程序更新不可用",
+      "meaning": "当前安装包未启用程序更新渠道，无法检查或安装更新。",
+      "userAction": "继续使用当前版本，无需重试。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAppUpdateDisabled"
+    },
+    {
+      "code": "appUpdate.source",
+      "domain": "appUpdate",
+      "title": "程序更新来源无效",
+      "meaning": "程序更新源地址、签名公钥或下载地址不符合仅限 HTTPS 同源的要求。",
+      "userAction": "使用官方发布的安装包，请勿继续重试。",
+      "ui": "dialog",
+      "retryable": false,
+      "messageKey": "errAppUpdateSource"
+    },
+    {
+      "code": "appUpdate.network",
+      "domain": "appUpdate",
+      "title": "程序更新网络请求失败",
+      "meaning": "检查程序更新、下载更新包或确认版本时网络不可用或服务响应异常。",
+      "userAction": "确认网络连接后由用户重新发起检查。",
+      "ui": "toast",
+      "retryable": true,
+      "messageKey": "errAppUpdateNetwork"
+    },
+    {
+      "code": "appUpdate.package",
+      "domain": "appUpdate",
+      "title": "程序更新包无效",
+      "meaning": "下载的程序更新包不完整、损坏，或未通过签名与内容校验。",
+      "userAction": "重新检查并下载更新；不要安装未通过校验的更新包。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errAppUpdatePackage"
+    },
+    {
+      "code": "appUpdate.stale",
+      "domain": "appUpdate",
+      "title": "程序更新状态已变化",
+      "meaning": "本次操作所依据的已下载版本或更新状态已变化，安装未继续。",
+      "userAction": "重新检查更新后再决定是否安装。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errAppUpdateStale"
+    },
+    {
+      "code": "appUpdate.busy",
+      "domain": "appUpdate",
+      "title": "程序更新操作正在进行",
+      "meaning": "另一项程序更新操作尚未结束，或更新状态暂时不可用。",
+      "userAction": "稍后由用户重新发起。",
+      "ui": "inline",
+      "retryable": true,
+      "messageKey": "errAppUpdateBusy"
+    },
+    {
+      "code": "appUpdate.signOut",
+      "domain": "appUpdate",
+      "title": "程序更新需要先退出登录",
+      "meaning": "仅可在登录页的未登录状态检查、下载或安装程序更新。",
+      "userAction": "先退出登录，再到登录页打开程序更新。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAppUpdateSignOut"
+    },
+    {
+      "code": "appUpdate.install",
+      "domain": "appUpdate",
+      "title": "程序更新安装无法启动",
+      "meaning": "写更新回执或启动系统安装程序时失败。",
+      "userAction": "重试，或重新检查更新后再试。",
+      "ui": "dialog",
+      "retryable": true,
+      "messageKey": "errAppUpdateInstall"
+    },
+    {
+      "code": "appUpdate.changed",
+      "domain": "appUpdate",
+      "title": "程序更新目标已更改",
+      "meaning": "确认安装时原已下载的更新与最新发布不一致或已被撤回，已丢弃该下载。",
+      "userAction": "重新检查更新。",
+      "ui": "reload",
+      "retryable": true,
+      "messageKey": "errAppUpdateChanged"
     }
   ],
   "legacy": {
@@ -1559,10 +1650,10 @@
     "scannedAt": "2026-12-21",
     "baseCommit": "b17f73a",
     "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
-    "filesScanned": 64,
+    "filesScanned": 65,
     "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 837,
+    "nonErrorLiteralOccurrences": 842,
     "nonErrorLiterals": [
       "Accepted",
       "Biking",
@@ -1665,6 +1756,7 @@
       "hdfamily",
       "healthdesk",
       "host",
+      "https",
       "id",
       "identity",
       "inAppOnly",
@@ -1805,6 +1897,7 @@
       "time",
       "titleEn",
       "titleZh",
+      "tmp",
       "total",
       "touch",
       "traceId",
