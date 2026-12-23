@@ -53,6 +53,14 @@ fn identity(db: &Connection, login: &str) -> Result<Identity> {
         || row.login_name.to_lowercase() != login { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
     Ok(row)
 }
+fn verify_account_pages(db:&Connection)->Result<()> {
+    let status:String=db.query_row("PRAGMA integrity_check",[],|r|r.get(0)).storage()?;
+    if status!="ok" || db.prepare("PRAGMA cipher_integrity_check").storage()?.exists([]).storage()?
+        || db.prepare("PRAGMA foreign_key_check").storage()?.exists([]).storage()? {
+        return Err(ec::STORAGE_FAILED);
+    }
+    Ok(())
+}
 fn audit(db:&Connection, action:&str, principal:&str, member:Option<&str>, revision:Option<u32>) -> Result<()> {
     db.execute("INSERT INTO events(action,principal_id,member_id,revision) VALUES(?,?,?,?)",
         params![action,principal,member,revision]).storage()?;
@@ -426,6 +434,34 @@ impl Accounts {
         if s.menu.as_deref()!=Some(token) {s.vault.validate_session(token)?;}
         s.vault.backups()
     }
+    pub fn change_account_password(&mut self, token:&str, current:&str, next:&str)->Result<()> {
+        let s=self.menu(token)?;
+        let guard=s.account_guard();
+        if !valid_pass(next) || current==next {return Err(ec::AUTH_PASSWORD_INVALID);}
+        let path=s.vault.root.join("account.db");
+        let login=s.identity.login_name.to_lowercase();
+        let account=s.identity.account_id.clone();
+        let db=encrypted_db(&path,current,false,false).map_err(|_|ec::AUTH_INVALID_CREDENTIALS)?;
+        if identity(&db,&login)?.account_id!=account {return Err(ec::AUTH_INVALID_CREDENTIALS);}
+        guard.check()?;
+        // Keep the exclusive lock across the SQLCipher-managed rekey transaction.
+        db.execute_batch("PRAGMA locking_mode=EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;").storage()?;
+        let journal:String=db.pragma_query_value(None,"journal_mode",|r|r.get(0)).storage()?;
+        if journal!="delete" {return Err(ec::STORAGE_FAILED);}
+        verify_account_pages(&db)?;
+        guard.check()?;
+        let result=(|| {
+            db.pragma_update(None,"rekey",format!("HealthDesk-P1:{next}")).storage()?;
+            drop(db);
+            let verified=encrypted_db(&path,next,false,true)?;
+            if identity(&verified,&login)?.account_id!=account {return Err(ec::STORAGE_FAILED);}
+            verify_account_pages(&verified)?;
+            guard.check()
+        })();
+        // Never reuse a connection with cached pages after a rekey attempt.
+        self.logout();
+        result.map_err(|_|ec::SESSION_LOCKED)
+    }
     pub fn authenticate(&mut self, username: &str, pass: &str, register: bool) -> Result<Family> {
         self.logout();
         let generation=self.barrier.generation();
@@ -446,29 +482,8 @@ impl Accounts {
             if root.exists() {
                 return Err(ec::AUTH_USERNAME_TAKEN);
             }
-            // Publish only after both the directory and the first member are ready.
-            let stage = parent.join(format!("{}.tmp", id()?));
-            fs::create_dir(&stage).storage()?;
-            let prepared: Result<()> = (|| {
-                let vault = Vault::new(stage.clone())?;
-                let db = encrypted_db(&stage.join("account.db"), pass, true, false)?;
-                db.execute_batch(ACCOUNT_SCHEMA).storage()?;
-                shared_cabinet::init_schema(&db)?;
-                let principal = id()?;
-                let check=|| if self.barrier.generation()==generation {Ok(())} else {Err(ec::SESSION_LOCKED)};
-                let member = create_member(&db,&vault,username.trim(),"selfRole","","registration",&principal,None,check)?;
-                db.execute("INSERT INTO account_meta(singleton,account_id,owner_principal_id,login_name,login_canonical,self_member_id) VALUES(1,?,?,?,?,?)",
-                    params![id()?,principal,username.trim(),name,member]).storage()?;
-                drop(db);
-                check()?;
-                family_backup::publish_dir(&stage,&root)?;
-                Ok(())
-            })();
-            if let Err(e) = prepared {
-                // A failed registration must not leave its staged account behind.
-                let _ = fs::remove_dir_all(&stage);
-                return Err(e);
-            }
+            let check=|| if self.barrier.generation()==generation {Ok(())} else {Err(ec::SESSION_LOCKED)};
+            family_backup::register(&parent,&root,username.trim(),&name,pass,check)?;
         }
         let db =
             encrypted_db(&root.join("account.db"), pass, false, false)

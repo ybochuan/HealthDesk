@@ -67,10 +67,10 @@ async function clickChrome(id){
 }
 const fill=async(selector,...values)=>{for(let i=0;i<values.length;i++)await page.locator(selector).nth(i).fill(values[i])}
 const passwords='.gate input[type=password]'
-async function signIn(register=false){
+async function signIn(register=false,username='Lin'){
  assert.equal(await page.locator('.gate select').count(),0)
  if(register)await click('.gate .segment button:nth-child(2)')
- await fill('[data-test=username] input','Lin')
+ await fill('[data-test=username] input',username)
  await fill(passwords,...(register?[pass,pass]:[pass]))
  if(register&&mode!=='b2'&&mode!=='private-space'&&mode!=='b-line')await shot('register')
  await click('.gate button[type=submit]')
@@ -3472,9 +3472,43 @@ async function b2Flow(){
 }
 async function bLineFlow(){
  await launch()
- await signIn(true)
+ await signIn(true,process.env.HEALTHDESK_D2==='1'?'Alexandra Montgomery Wellington':'Lin')
+ if(process.env.HEALTHDESK_D1==='1'){
+  const next='Synthetic D1 password!'
+  await click('[data-test=account-security]')
+  await click('[data-test=security-backup]')
+  await click('[data-test=family-backup-back]')
+  await click('[data-test=account-security]')
+  for(const colorScheme of ['dark','light']){
+   await page.emulateMedia({colorScheme})
+   for(const [width,height] of [[853,480],[1440,900]]){
+    await page.setViewportSize({width,height})
+    for(let language=0;language<2;language++){
+     await click('.gate h1 + button')
+     await delay(200)
+     assert(await page.locator('.gate form').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    }
+   }
+  }
+  await fill(passwords,pass,next,pass)
+  await click('.gate button[type=submit]')
+  await page.waitForSelector('.gate [role=alert]')
+  await fill(passwords,pass,next,next)
+  await click('.gate button[type=submit]')
+  await page.waitForSelector('[data-test=username] input')
+  await fill('[data-test=username] input','Lin')
+  await fill(passwords,next)
+  await click('.gate button[type=submit]')
+  await page.waitForSelector('.person')
+  await chooseMember()
+  await page.waitForSelector('[data-test=body-view]')
+  console.log('D1 registration, confirmation, password change, sign-in and member entry OK')
+  assert.deepEqual(errors,[])
+  return
+ }
  await chooseMember()
- if(process.env.HEALTHDESK_C4==='1')await require('./body-links.cjs')(page)
+ if(process.env.HEALTHDESK_D2==='1')await require('./workspace-d2.cjs')(page,clickChrome,add)
+ else if(process.env.HEALTHDESK_C4==='1')await require('./body-links.cjs')(page)
  else if(process.env.HEALTHDESK_C3==='1')await require('./meals.cjs')(page)
  else if(process.env.HEALTHDESK_C2==='1')await require('./oral.cjs')(page)
  else if(process.env.HEALTHDESK_C1==='1')await require('./lifestyle.cjs')(page)
