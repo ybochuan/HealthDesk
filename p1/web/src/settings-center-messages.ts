@@ -1,0 +1,644 @@
+// Localized static UI copy. No names, records or account identifiers.
+const settingsCenterMessages:Record<string,[string,string]>={
+  "settingsCenterTitle": [
+    "设置中心",
+    "Settings"
+  ],
+  "settingsCenterBack": [
+    "返回工作台",
+    "Back to workspace"
+  ],
+  "settingsCenterSearch": [
+    "搜索设置",
+    "Search settings"
+  ],
+  "settingsCenterSearchResults": [
+    "搜索结果",
+    "Search results"
+  ],
+  "settingsCenterNoResults": [
+    "没有匹配的设置",
+    "No matching settings"
+  ],
+  "settingsCenterClear": [
+    "清除搜索",
+    "Clear search"
+  ],
+  "settingsCenterCategory": [
+    "设置分类",
+    "Settings category"
+  ],
+  "settingsCenterSettingsNav": [
+    "设置导航",
+    "Settings navigation"
+  ],
+  "settingsCenterNeedFamily": [
+    "到家庭管理后操作",
+    "Open household management first"
+  ],
+  "settingsCenterSignOut": [
+    "退出登录后操作",
+    "Sign out first"
+  ],
+  "settingsCenterPending": [
+    "待接入",
+    "Not connected"
+  ],
+  "settingsCenterReadOnly": [
+    "只读状态",
+    "Read-only status"
+  ],
+  "settingsCenterReserved": [
+    "暂未开放",
+    "Not available"
+  ],
+  "settingsCenterOpen": [
+    "打开",
+    "Open"
+  ],
+  "settingsCenterNotConnected": [
+    "功能尚未接入设置中心，保留原有入口。",
+    "Not connected to Settings yet. Existing entry remains available."
+  ],
+  "settingsCenterScope_local": [
+    "本机通用",
+    "This device"
+  ],
+  "settingsCenterScope_account": [
+    "全家共用",
+    "Household"
+  ],
+  "settingsCenterScope_member": [
+    "仅当前成员",
+    "Current member"
+  ],
+  "settingsCenterScope_private": [
+    "独立授权",
+    "Separate grant"
+  ],
+  "settingsCenterGroup_application": [
+    "应用",
+    "Application"
+  ],
+  "settingsCenterGroup_account": [
+    "账户与安全",
+    "Account & security"
+  ],
+  "settingsCenterGroup_data": [
+    "数据与连接",
+    "Data & connections"
+  ],
+  "settingsCenterGroup_support": [
+    "更新与支持",
+    "Updates & support"
+  ],
+  "settingsCenterIntro_general": [
+    "管理语言、启动与桌面运行方式。",
+    "Manage language, launch and desktop behaviour."
+  ],
+  "settingsCenterIntro_appearance": [
+    "自定义工作台的外观、密度与展示。",
+    "Customize workspace appearance, density and layout."
+  ],
+  "settingsCenterIntro_family": [
+    "管理本机账户与家庭成员。",
+    "Manage the local account and household members."
+  ],
+  "settingsCenterIntro_privacy": [
+    "维护权限及安全策略。",
+    "Review access and security policies."
+  ],
+  "settingsCenterIntro_notifications": [
+    "按当前成员管理提醒。",
+    "Manage reminders for the current member."
+  ],
+  "settingsCenterIntro_data": [
+    "按权限范围管理备份和恢复。",
+    "Manage backups and recovery by scope."
+  ],
+  "settingsCenterIntro_devices": [
+    "管理导入、设备及离线识别。",
+    "Manage imports, devices and offline recognition."
+  ],
+  "settingsCenterIntro_reference": [
+    "查阅独立的离线医学资料库。",
+    "Browse the independent offline medical library."
+  ],
+  "settingsCenterIntro_update": [
+    "管理程序版本及受信更新状态。",
+    "Review application version and trusted update status."
+  ],
+  "settingsCenterIntro_about": [
+    "查看产品、声明和诊断信息。",
+    "Review product, declarations and diagnostics."
+  ],
+  "settingsCenterSection_general": [
+    "常规",
+    "General"
+  ],
+  "settingsCenterSection_appearance": [
+    "外观与布局",
+    "Appearance & layout"
+  ],
+  "settingsCenterSection_family": [
+    "账户与家庭",
+    "Account & family"
+  ],
+  "settingsCenterSection_privacy": [
+    "安全与隐私",
+    "Security & privacy"
+  ],
+  "settingsCenterSection_notifications": [
+    "通知与提醒",
+    "Notifications & reminders"
+  ],
+  "settingsCenterSection_data": [
+    "数据与备份",
+    "Data & backup"
+  ],
+  "settingsCenterSection_devices": [
+    "设备与导入",
+    "Devices & imports"
+  ],
+  "settingsCenterSection_reference": [
+    "医学参考",
+    "Medical reference"
+  ],
+  "settingsCenterSection_update": [
+    "程序更新",
+    "Program updates"
+  ],
+  "settingsCenterSection_about": [
+    "关于与诊断",
+    "About & diagnostics"
+  ],
+  "settingsCenterRow_general_language": [
+    "界面语言",
+    "Display language"
+  ],
+  "settingsCenterRow_general_startPage": [
+    "默认启动页",
+    "Default landing page"
+  ],
+  "settingsCenterRow_general_restoreWindow": [
+    "记住窗口大小",
+    "Remember workspace size"
+  ],
+  "settingsCenterRow_general_autoStart": [
+    "开机自启动",
+    "Start with Windows"
+  ],
+  "settingsCenterRow_general_closeBehavior": [
+    "关闭窗口行为",
+    "Window close behaviour"
+  ],
+  "settingsCenterRow_appearance_theme": [
+    "颜色模式",
+    "Color mode"
+  ],
+  "settingsCenterRow_appearance_density": [
+    "界面密度",
+    "Layout density"
+  ],
+  "settingsCenterRow_appearance_textScale": [
+    "字号",
+    "Text scale"
+  ],
+  "settingsCenterRow_appearance_reducedMotion": [
+    "减少动效",
+    "Reduce motion"
+  ],
+  "settingsCenterRow_appearance_memberView": [
+    "默认总览",
+    "Default overview"
+  ],
+  "settingsCenterRow_appearance_memberCards": [
+    "首页指标卡片",
+    "Dashboard cards"
+  ],
+  "settingsCenterRow_appearance_bodyVisible": [
+    "人体总览显示",
+    "Body overview visibility"
+  ],
+  "settingsCenterRow_appearance_navOrder": [
+    "导航排序与显隐",
+    "Navigation customization"
+  ],
+  "settingsCenterRow_family_accountInfo": [
+    "账户信息",
+    "Account information"
+  ],
+  "settingsCenterRow_family_password": [
+    "修改账户密码",
+    "Change account password"
+  ],
+  "settingsCenterRow_family_members": [
+    "成员管理",
+    "Manage members"
+  ],
+  "settingsCenterRow_family_cabinet": [
+    "共享药箱管理",
+    "Shared medicine cabinet"
+  ],
+  "settingsCenterRow_privacy_autoLock": [
+    "自动锁定策略",
+    "Automatic lock policy"
+  ],
+  "settingsCenterRow_privacy_osLock": [
+    "锁屏、休眠与托盘",
+    "Lock, sleep and tray"
+  ],
+  "settingsCenterRow_privacy_privatePolicy": [
+    "独立私密权限说明",
+    "Separate private authorization"
+  ],
+  "settingsCenterRow_privacy_privateCredentials": [
+    "私密凭据管理",
+    "Private credential management"
+  ],
+  "settingsCenterRow_privacy_networkOverview": [
+    "网络权限状态",
+    "Network permissions overview"
+  ],
+  "settingsCenterRow_notifications_master": [
+    "启用提醒",
+    "Enable reminders"
+  ],
+  "settingsCenterRow_notifications_inAppOnly": [
+    "仅应用内提醒",
+    "In-app only"
+  ],
+  "settingsCenterRow_notifications_follow": [
+    "复查提醒",
+    "Follow-up reminders"
+  ],
+  "settingsCenterRow_notifications_followTime": [
+    "复查时刻",
+    "Follow-up time"
+  ],
+  "settingsCenterRow_notifications_routine": [
+    "作息提醒",
+    "Routine reminders"
+  ],
+  "settingsCenterRow_notifications_routineMode": [
+    "作息提醒范围",
+    "Routine timing"
+  ],
+  "settingsCenterRow_notifications_doseRules": [
+    "用药规则",
+    "Medication reminder rules"
+  ],
+  "settingsCenterRow_notifications_preview": [
+    "试发通知",
+    "Test notification"
+  ],
+  "settingsCenterRow_notifications_retry": [
+    "调度状态与重试",
+    "Scheduling state and retry"
+  ],
+  "settingsCenterRow_data_memberBackup": [
+    "当前成员备份",
+    "Member backup"
+  ],
+  "settingsCenterRow_data_memberExport": [
+    "导出当前成员",
+    "Export member"
+  ],
+  "settingsCenterRow_data_familyBackup": [
+    "家庭备份",
+    "Household backup"
+  ],
+  "settingsCenterRow_data_cabinetBackup": [
+    "共享药箱备份",
+    "Cabinet backup"
+  ],
+  "settingsCenterRow_data_recovery": [
+    "管理备份与恢复",
+    "Manage and restore copies"
+  ],
+  "settingsCenterRow_data_storage": [
+    "存储统计",
+    "Storage usage"
+  ],
+  "settingsCenterRow_data_lastBackup": [
+    "最近备份",
+    "Last backup"
+  ],
+  "settingsCenterRow_data_verifyBackup": [
+    "检查备份完整性",
+    "Verify backup"
+  ],
+  "settingsCenterRow_data_clearCache": [
+    "清理临时缓存",
+    "Clear temporary cache"
+  ],
+  "settingsCenterRow_devices_offlineImport": [
+    "离线多人导入",
+    "Offline multi-member import"
+  ],
+  "settingsCenterRow_devices_receipts": [
+    "外部来源记录",
+    "External import receipts"
+  ],
+  "settingsCenterRow_devices_bindings": [
+    "手机设备管理",
+    "Mobile bindings"
+  ],
+  "settingsCenterRow_devices_ocrStatus": [
+    "OCR 引擎及模型状态",
+    "OCR engine status"
+  ],
+  "settingsCenterRow_devices_ocrAccel": [
+    "OCR 加速策略",
+    "OCR acceleration"
+  ],
+  "settingsCenterRow_devices_ocrTest": [
+    "OCR 自检",
+    "OCR self-test"
+  ],
+  "settingsCenterRow_reference_browse": [
+    "查阅医学参考",
+    "Browse medical references"
+  ],
+  "settingsCenterRow_reference_status": [
+    "参考库版本",
+    "Reference library version"
+  ],
+  "settingsCenterRow_reference_check": [
+    "参考更新",
+    "Check reference updates"
+  ],
+  "settingsCenterRow_reference_install": [
+    "安装参考库",
+    "Install reference update"
+  ],
+  "settingsCenterRow_reference_rollback": [
+    "回滚参考库",
+    "Roll back reference library"
+  ],
+  "settingsCenterRow_update_version": [
+    "程序版本",
+    "Program version"
+  ],
+  "settingsCenterRow_update_check": [
+    "检查程序更新",
+    "Check program updates"
+  ],
+  "settingsCenterRow_update_download": [
+    "下载更新",
+    "Download update"
+  ],
+  "settingsCenterRow_update_install": [
+    "安装并重启",
+    "Install and restart"
+  ],
+  "settingsCenterRow_update_lastAttempt": [
+    "上次更新结果",
+    "Last update attempt"
+  ],
+  "settingsCenterRow_update_channel": [
+    "更新渠道与频率",
+    "Update channel & frequency"
+  ],
+  "settingsCenterRow_about_identity": [
+    "产品信息及构建",
+    "Product and build information"
+  ],
+  "settingsCenterRow_about_project": [
+    "项目主页",
+    "Project home"
+  ],
+  "settingsCenterRow_about_privacy": [
+    "隐私声明",
+    "Privacy statement"
+  ],
+  "settingsCenterRow_about_terms": [
+    "用户协议及许可",
+    "Terms and license"
+  ],
+  "settingsCenterRow_about_medical": [
+    "医疗免责声明",
+    "Medical disclaimer"
+  ],
+  "settingsCenterRow_about_notices": [
+    "第三方许可及致谢",
+    "Third-party notices"
+  ],
+  "settingsCenterRow_about_selfTest": [
+    "环境自检",
+    "Environment self-test"
+  ],
+  "settingsCenterRow_about_errors": [
+    "错误码帮助",
+    "Error code help"
+  ],
+  "settingsCenterRow_about_diagnostics": [
+    "脱敏诊断包",
+    "Redacted diagnostics"
+  ]
+}
+Object.assign(settingsCenterMessages,{
+  "settingsCenterBlock_basic": [
+    "基础设置",
+    "Basics"
+  ],
+  "settingsCenterBlock_window": [
+    "窗口与后台",
+    "Window & background"
+  ],
+  "settingsCenterBlock_theme": [
+    "主题",
+    "Theme"
+  ],
+  "settingsCenterBlock_display": [
+    "显示与交互",
+    "Display & interaction"
+  ],
+  "settingsCenterBlock_workspace": [
+    "工作台个性化",
+    "Workspace personalization"
+  ],
+  "settingsCenterBlock_account": [
+    "账户",
+    "Account"
+  ],
+  "settingsCenterBlock_household": [
+    "家庭成员与共享",
+    "Household members & sharing"
+  ],
+  "settingsCenterBlock_lock": [
+    "锁定与授权",
+    "Lock & authorization"
+  ],
+  "settingsCenterBlock_private": [
+    "独立私密保护",
+    "Separate private access"
+  ],
+  "settingsCenterBlock_network": [
+    "网络与隐私",
+    "Network & privacy"
+  ],
+  "settingsCenterBlock_delivery": [
+    "通知方式",
+    "Notification delivery"
+  ],
+  "settingsCenterBlock_reminders": [
+    "提醒类别",
+    "Reminder categories"
+  ],
+  "settingsCenterBlock_reminderStatus": [
+    "测试与状态",
+    "Test & status"
+  ],
+  "settingsCenterBlock_memberData": [
+    "成员数据",
+    "Member data"
+  ],
+  "settingsCenterBlock_familyData": [
+    "家庭数据",
+    "Household data"
+  ],
+  "settingsCenterBlock_storage": [
+    "存储维护",
+    "Storage maintenance"
+  ],
+  "settingsCenterBlock_importing": [
+    "外部来源",
+    "External sources"
+  ],
+  "settingsCenterBlock_ocr": [
+    "离线 OCR",
+    "Offline OCR"
+  ],
+  "settingsCenterBlock_referenceInfo": [
+    "参考库信息",
+    "Reference library"
+  ],
+  "settingsCenterBlock_referenceUpdate": [
+    "资料库更新",
+    "Library updates"
+  ],
+  "settingsCenterBlock_programInfo": [
+    "更新信息",
+    "Update information"
+  ],
+  "settingsCenterBlock_programActions": [
+    "升级流程",
+    "Upgrade flow"
+  ],
+  "settingsCenterBlock_identity": [
+    "产品信息",
+    "Product information"
+  ],
+  "settingsCenterBlock_notice": [
+    "声明与许可",
+    "Declarations & licenses"
+  ],
+  "settingsCenterBlock_diagnostics": [
+    "诊断支持",
+    "Diagnostics"
+  ],
+  "settingsCenterDetails_general_language": [
+    "仅改变界面语言，保留医疗原文。",
+    "Changes interface language, not original medical records."
+  ],
+  "settingsCenterDetails_general_closeBehavior": [
+    "保留原生关闭、锁定与后台提醒规则。",
+    "Preserves native close, lock and background reminder rules."
+  ],
+  "settingsCenterDetails_appearance_theme": [
+    "浅色、深色或跟随系统。",
+    "Light, dark, or follow system."
+  ],
+  "settingsCenterDetails_appearance_density": [
+    "紧凑设置行自适应内容，不裁切文本。",
+    "Compact rows adapt to content without clipping text."
+  ],
+  "settingsCenterDetails_appearance_bodyVisible": [
+    "仅控制显示，不改变健康记录和已有部位关联。",
+    "Presentation only; preserves records and existing body links."
+  ],
+  "settingsCenterDetails_family_password": [
+    "在家庭管理中验证当前密码后修改。",
+    "Change after verifying the current password in household management."
+  ],
+  "settingsCenterDetails_family_cabinet": [
+    "账户级共享库存，与成员档案分离。",
+    "Household inventory, separate from member records."
+  ],
+  "settingsCenterDetails_privacy_autoLock": [
+    "原生强制自动锁定策略，不可关闭。",
+    "Native automatic lock policy; cannot be disabled."
+  ],
+  "settingsCenterDetails_privacy_privatePolicy": [
+    "独立验证，固定五分钟只读授权。",
+    "Separate verification with a fixed five-minute read grant."
+  ],
+  "settingsCenterDetails_notifications_master": [
+    "总开关控制当前成员的提醒调度。",
+    "Master switch controls scheduling for the current member."
+  ],
+  "settingsCenterDetails_notifications_inAppOnly": [
+    "锁屏通知使用中性文案，不透露健康数据。",
+    "Lock-screen notifications use neutral text, never health content."
+  ],
+  "settingsCenterDetails_notifications_doseRules": [
+    "不自动推定已服药或扣减库存。",
+    "Never records doses taken or deducts stock automatically."
+  ],
+  "settingsCenterDetails_data_familyBackup": [
+    "明确选中成员，家庭药箱只保存一份。",
+    "Explicitly selected members; one shared cabinet."
+  ],
+  "settingsCenterDetails_data_clearCache": [
+    "仅清理允许列表中的临时缓存，不触碰档案和备份。",
+    "Allowlisted temporary files only; never archives or backups."
+  ],
+  "settingsCenterDetails_devices_offlineImport": [
+    "按来源组审核成员归属，不以姓名推断。",
+    "Review member mapping per source group; no name inference."
+  ],
+  "settingsCenterDetails_devices_ocrTest": [
+    "使用合成图片自检，不读取真实原件。",
+    "Synthetic image only; no medical originals."
+  ],
+  "settingsCenterDetails_reference_status": [
+    "独立公开资料库，不修改个人报告。",
+    "Independent public library; never alters personal reports."
+  ],
+  "settingsCenterDetails_update_version": [
+    "当前版本及能力状态以原生为准。",
+    "Version and capability come from native runtime."
+  ],
+  "settingsCenterDetails_update_channel": [
+    "默认手动；正式渠道未启用前不联网。",
+    "Manual by default; no networking until channel is enabled."
+  ],
+  "settingsCenterDetails_update_install": [
+    "需完全退出账户并通过签名校验。",
+    "Requires sign-out and signature verification."
+  ],
+  "settingsCenterDetails_about_medical": [
+    "仅记录、整理与参考，不替代专业医疗。",
+    "Recording and reference only; not a substitute for medical care."
+  ],
+  "settingsCenterDetails_about_diagnostics": [
+    "预览脱敏清单，不收集凭据和健康数据。",
+    "Preview redacted manifest; no credentials or health data."
+  ]
+})
+Object.assign(settingsCenterMessages,{
+ settingsCenterThemePreview:['主题预览（只读）','Theme preview (read-only)'],
+ settingsCenterTheme_system:['跟随系统','System'],
+ settingsCenterTheme_light:['浅色','Light'],
+ settingsCenterTheme_dark:['深色','Dark'],
+ settingsCenterSelected:['当前选择','Current selection'],
+ settingsCenterUpdateDisabled:['更新未启用','Updates disabled'],
+ settingsCenterUpdateEnabled:['更新候选已启用','Update candidate enabled'],
+ settingsCenterUpdateDisabledNote:['普通版本不联网检查更新；正式签名升级待验收。','The normal build does not check online; signed upgrade QA is pending.'],
+ settingsCenterUpdateSignOutNote:['请退出账户后使用原程序更新入口。','Sign out of the account before using the existing updater.'],
+ settingsCenterUpdateReadyNote:['在既有更新入口显式检查、下载并确认安装。','Use the existing updater to check, download and explicitly confirm installation.'],
+ settingsCenterCurrentVersion:['当前版本','Current version'],
+ settingsCenterVersionUnavailable:['版本信息待接入','Version information not connected'],
+})
+export default settingsCenterMessages

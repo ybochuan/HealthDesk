@@ -1,3 +1,4 @@
+import settingsCenterMessages from './settings-center-messages.ts'
 import mealMessages from './meal-messages.ts'
 import oralMessages from './oral-messages.ts'
 import lifeMessages from './life-messages.ts'
@@ -10,6 +11,7 @@ import importRecordMessages from './import-record-messages.ts'
 import r3FamilyMessages from './r3-family-messages.ts'
 import r3InboxMessages from './r3-inbox-messages.ts'
 const pairs:Record<string,[string,string]>={
+ ...settingsCenterMessages,
  d4Source:['原文第 {page} 页 · 核对整行，点击查看完整页面','Source page {page} · Check the full row or open the page'],
  d4Filter:['筛选核对记录','Filter review rows'],d4All:['全部记录','All rows'],d4Attention:['低置信度或单位疑点','Low confidence or unit issue'],d4Date:['待补采样日期','Missing sample date'],d4Page:['第 {page} 页','Page {page}'],d4Edited:['确认时改动 {n} 条','Edited at confirmation · {n}'],d4Changes:['原始候选 → 当前内容','Original candidate → Current fields'],d4None:['本页没有候选记录，可切换到全部记录。','No candidates on this page. Switch to all rows.'],
  d3Preview:['将涉及 {n} 条记录，请核对以下来源和版本。','Review the sources and versions of the {n} affected readings.'],
