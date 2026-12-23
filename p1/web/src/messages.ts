@@ -10,6 +10,11 @@ import importRecordMessages from './import-record-messages.ts'
 import r3FamilyMessages from './r3-family-messages.ts'
 import r3InboxMessages from './r3-inbox-messages.ts'
 const pairs:Record<string,[string,string]>={
+ atlasNeck:['颈部','Neck'],atlasAbdomen:['腹部','Abdomen'],atlasBack:['背部','Back'],atlasPelvis:['骨盆','Pelvis'],atlasLeg:['腿部','Legs'],atlasFoot:['足部','Feet'],
+ atlasHistory:['关联记录','Linked records'],atlasAll:['全部历史至','All history through'],atlasHidden:['显示已隐藏','Show hidden'],
+ atlasAdd:['关联到此部位','Link to region'],atlasHint:['选择症状、病程、就诊或已确认的报告结果','Select a symptom, episode, visit or confirmed result'],
+ atlasReveal:['恢复显示','Show again'],atlasHide:['隐藏','Hide'],atlasUnlink:['解除关联','Unlink'],atlasReload:['重新加载','Reload'],
+ atlasNoMetrics:['尚未关联指标，可通过编辑添加。','No metrics linked. Choose Edit to add metrics.'],
  ...mealMessages,...oralMessages,...lifeMessages,...b2Messages,...r3FamilyMessages,...r3InboxMessages,...familyBackupMessages,...safetyCandidateMessages,...offlineImportMessages,...externalHistoryMessages,...importRecordMessages,
  cabLinkTitle:['关联家庭药箱','Linked household lots'],cabLinkBoundary:['仅显示当前档案的关联。建立或解除关联都不会改变库存。','Links belong to this profile. Linking or unlinking never changes stock.'],
  cabLinkSaved:['已保存关联变更，库存未改变。','Link change saved. Stock was not changed.'],cabLinkManage:['管理批次关联','Manage lot links'],cabLinkTarget:['共享批次','Household lot'],cabLinkChoose:['选择批次','Choose a lot'],

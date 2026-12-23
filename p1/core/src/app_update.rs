@@ -25,7 +25,7 @@ const DISABLED: &str = healthdesk::error_codes::APP_UPDATE_DISABLED;
 
 #[cfg(all(windows, feature = "app-updater"))]
 mod candidate {
-    use super::{AppHandle, Info, Offer, DISABLED};
+    use super::{AppHandle, AttemptResult, Info, Offer, DISABLED};
     use healthdesk::{Accounts, Result};
     use serde::{Deserialize, Serialize};
     use std::{
@@ -36,7 +36,7 @@ mod candidate {
         sync::{atomic::{AtomicBool, Ordering}, Mutex},
         time::Duration,
     };
-    use tauri::{Manager, State, Url};
+    use tauri::{State, Url};
     use tauri_plugin_updater::{Update, UpdaterExt};
 
     const ID: &str = "dev.healthdesk.updatercandidate";

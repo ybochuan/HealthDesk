@@ -41,6 +41,8 @@ mod member_records;
 mod lifestyle;
 mod oral;
 mod meals;
+mod body_links;
+pub use body_links::{BodyLinks, BodyChange};
 pub use meals::{MealBook, MealChange, MealDay};
 pub use oral::{OralBook, OralChange, OralDay};
 pub use lifestyle::{LifeBook, LifeChange};

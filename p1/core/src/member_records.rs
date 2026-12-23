@@ -166,14 +166,16 @@ enum StoredRecord {
     Lifestyle(lifestyle::LifeEvent),
     Oral(oral::OralEvent),
     Meal(meals::Event),
+    Body(body_links::Event),
 }
-pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook,oral::Ledger,MealBook)> {
+pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook,oral::Ledger,MealBook,BodyLinks)> {
+    let mut body=BodyLinks::default();
     let mut meals=MealBook::default();
     let mut oral=oral::Ledger::default();
     let mut life=LifeBook::default();
     let mut book=RecordBook::default();
     let version:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
-    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life,oral,meals));}
+    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life,oral,meals,body));}
     if let Some(out)=dest {ensure(out)?;}
     let mut seen=HashSet::new();
     let mut hash=Sha256::new();
@@ -202,6 +204,12 @@ pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(Reco
                 oral.push(event.clone(),None)?;
                 if let Some(out)=dest {oral::insert(out,&event)?;}
             }
+            StoredRecord::Body(event) => {
+                if operation!=event.body.operation {return Err(INVALID);}
+                hash.update(serde_json::to_vec(&event).storage()?);
+                body.push(event.clone())?;
+                if let Some(out)=dest {body_links::insert(out,&event)?;}
+            }
             StoredRecord::Meal(event) => {
                 if operation!=event.food.operation {return Err(INVALID);}
                 hash.update(serde_json::to_vec(&event).storage()?);
@@ -210,7 +218,7 @@ pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(Reco
             }
         }
     }
-    Ok((book,hash.finalize().into(),life,oral,meals))
+    Ok((book,hash.finalize().into(),life,oral,meals,body))
 }
 pub(crate) fn copy(db:&Connection,dest:Option<&Connection>)->Result<[u8;32]> {
     Ok(read_ledger(db,dest)?.1)

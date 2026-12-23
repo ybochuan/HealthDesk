@@ -169,7 +169,8 @@ async function snooze(key:string,minutes:number){
  finally{snoozeBusy.value=false}
 }
 function alertTime(at:number){return new Date(at).toLocaleString(locale.value==='zh'?'zh-CN':'en-US',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
-const regions=['head','chest','arm','finger','whole']
+import BodySources from './BodySources.vue'
+import {regions,defaults,sources,type State as AtlasState,type Edit as AtlasEdit} from './body-links'
 const icons={bp:HeartPulse,pulse:Activity,weight:Scale,glucose:Droplet,temp:Thermometer}
 const tones={bp:'main',pulse:'blue',weight:'iris',glucose:'sea',temp:'main'}
 import DailyEditor from './DailyEditor.vue'
@@ -424,23 +425,57 @@ const historyFilter=ref<Kind|'all'>('all')
 const visibleEntries=computed(()=>(page.value==='history'&&removed.value?state.value.removed:entries.value).filter(e=>e.date<=end.value&&(page.value==='overview'||historyFilter.value==='all'||e.kind===historyFilter.value)))
 const displayEntries=computed(()=>page.value==='overview'?visibleEntries.value.slice(0,5):visibleEntries.value)
 const pref=(key:string,fallback:string)=>localStorage.getItem('ui.'+key)??fallback
-const showMap=ref(pref('showMap','yes')==='yes')
-const view=ref(pref('view','trend')==='activity'?'activity':pref('view','trend')==='body'&&showMap.value?'body':'trend')
+const showMap=ref(false)
+const view=ref(pref('view','trend')==='activity'?'activity':'trend')
 const cards=ref<Kind[]>(['bp','pulse','weight','glucose']),region=ref(2)
-const mapped=ref<Kind[][]>([['temp'],['pulse'],['bp'],['glucose'],['weight']])
+const mapped=ref(defaults())
+const atlas=ref<AtlasState>({revision:0,visible:null,mapped:{},links:{}})
+const atlasBusy=ref(false),atlasError=ref('')
+const atlasSources=computed(()=>sources(episodes.value,encounterRecords.value,reports.value,end.value))
+function inspectAtlas(key:string){
+ const [kind,id,index]=key.split(':')
+ if(kind==='episode')openEpisode(id)
+ if(kind==='symptom')openMealLink(key)
+ if(kind==='encounter')openEncounter(id)
+ if(kind==='report')openLabReport({id,index:Number(index)})
+}
+async function syncAtlas(edit?:AtlasEdit){
+ if(atlasBusy.value)return false
+ const token=props.session.token
+ atlasBusy.value=true
+ atlasError.value=''
+ try{
+  const change=edit?{operation:crypto.randomUUID().replaceAll('-',''),expected:atlas.value.revision,edit}:null
+  const v=await invoke<AtlasState>('body_links',{token,change})
+  if(!alive||token!==props.session.token)return false
+  const firstLoad=!showMap.value&&!edit&&atlas.value.visible===null
+  atlas.value=v
+  showMap.value=v.visible??true
+  mapped.value=defaults().map((a,i)=>v.mapped[i]??a)
+  if(firstLoad&&showMap.value&&pref('view','trend')==='body')setView('body')
+  else if(view.value==='body')chooseRegion(region.value)
+  return true
+ }catch(e){
+  if(alive&&token===props.session.token){
+   if(isLockedError(e))emit('lock')
+   else atlasError.value=presentError(e).messageKey
+  }
+  return false
+ }finally{atlasBusy.value=false}
+}
+onMounted(()=>syncAtlas())
+watch(page,p=>{if(p==='overview'&&view.value==='body')void syncAtlas()})
 try{
- const list=JSON.parse(pref('cards','[]')),links=JSON.parse(pref('links','[]'))
- const isList=(x:any)=>Array.isArray(x)&&x.length>0&&new Set(x).size===x.length&&x.every(k=>kinds.includes(k))
+ const list=JSON.parse(pref('cards','[]'))
  const cachedCards=parseCardCache(list,kinds)
  if(cachedCards)cards.value=cachedCards as Kind[]
- if(Array.isArray(links)&&links.length===5&&links.every(isList))mapped.value=links
 }catch{}
-const readings=computed(()=>mapped.value.map((ks,i)=>current(i===region.value?active.value:ks[0])))
+const readings=computed(()=>mapped.value.map((ks,i)=>ks.length?current(i===region.value?active.value:ks[0]):undefined))
 function align(){
  if(mapped.value[region.value].includes(active.value))return
  const n=mapped.value.findIndex(ks=>ks.includes(active.value))
  if(n>=0)region.value=n
- else setView('trend')
+ else chooseRegion(region.value)
 }
 if(view.value==='body')align()
 function setView(name:string){
@@ -449,12 +484,11 @@ function setView(name:string){
  localStorage.setItem('ui.view',view.value)
 }
 watch(showMap,show=>{
- localStorage.setItem('ui.showMap',show?'yes':'no')
  if(!show&&view.value==='body')setView('trend')
 })
 function chooseRegion(i:number){
  region.value=i
- if(!mapped.value[i].includes(active.value))active.value=mapped.value[i][0]
+ if(mapped.value[i].length&&!mapped.value[i].includes(active.value))active.value=mapped.value[i][0]
 }
 function animateMain(){
  const el=document.querySelector<HTMLElement>('.hero')
@@ -464,7 +498,10 @@ watch([active,view],animateMain,{flush:'post'})
 function pick(k:Kind){
  active.value=k
  if(!cards.value.includes(k))cards.value=[...cards.value.slice(0,-1),k]
- if(view.value==='body')align()
+ if(view.value==='body'){
+  if(mapped.value.some(ks=>ks.includes(k)))align()
+  else setView('trend')
+ }
  scrollWorkspaceTop()
 }
 const SheetImport=defineAsyncComponent(()=>import('./SheetImport.vue'))
@@ -620,16 +657,14 @@ function notify(){
  timeout=window.setTimeout(()=>toast.value='',2200)
 }
 function detail(rows:Entry[]){selected.value=rows;open('detail')}
-function customize(){
+async function customize(){
  if(panel.value==='custom'){
  if(selection.value.length<CARD_MIN||selection.value.length>CARD_MAX)return
  cards.value=selection.value.slice()
  localStorage.setItem('ui.cards',JSON.stringify(cards.value))
  if(!cards.value.includes(active.value))active.value=cards.value[0]
  }else{
- mapped.value[region.value]=selection.value.slice()
- localStorage.setItem('ui.links',JSON.stringify(mapped.value))
- chooseRegion(region.value)
+ if(!await syncAtlas({action:'map',region:region.value,metrics:selection.value.slice()})||panel.value!=='edit')return
  }
  close()
 }
@@ -834,18 +869,24 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button @click="pick('pulse')">{{t('bodyMean')}}<strong>{{pulseSummary.value}} bpm</strong><small>{{t('bodySample',{n:period,count:pulseSummary.count})}}</small></button>
  <button @click="pick('temp')">{{t('temp')}}<strong>{{current('temp')?.values[0]??'—'}} °C</strong><small>{{current('temp')?.date}}</small></button>
  </div>
- <div class="zones"><button v-for="(z,i) in regions" :key="z" :class="{on:region===i}" :aria-pressed="region===i" @click="chooseRegion(i)">{{t(z)}}</button></div>
+ <div class="zones" style="display:flex;flex-wrap:wrap"><button :data-test="'atlas-zone-'+i" v-for="(z,i) in regions" :key="z" :class="{on:region===i}" :aria-pressed="region===i" @click="chooseRegion(i)">{{t(z)}}</button></div>
  <div class="spread region-title"><h2>{{t(regions[region])}}</h2><button class="link" @click="open('edit')"><SlidersHorizontal/>{{t('edit')}}</button></div>
  <div class="map-metrics row wrap" v-if="mapped[region].length>1"><button v-for="k in mapped[region]" :key="k" :class="{on:active===k}" :aria-pressed="active===k" @click="pick(k)">{{t(k)}}</button></div>
  </template>
- <Trend :rows="rangeRows[active]" :kind="active" :period="period" :scene="scenes[active]" :dark="dark" @quick="open('quick')" @detail="detail" @scene="scenes[active]=$event" @period="period=$event"/>
- <div class="map-actions spread" v-if="view==='body'"><button class="outline" :disabled="!current(active)" @click="detail([current(active)!])">{{t('original')}}</button><button class="link" @click="setView('trend')">{{t('openTrend')}}<ChevronRight/></button></div>
+ <div class="stack" v-if="view==='body'&&!mapped[region].length">
+  <p>{{t('atlasNoMetrics')}}</p>
+  <div class="segment"><button v-for="n in [7,30,90]" :key="n" :class="{on:period===n}" :aria-pressed="period===n" @click="period=n">{{n}} {{t('days')}}</button></div>
+ </div>
+ <Trend v-else :rows="rangeRows[active]" :kind="active" :period="period" :scene="scenes[active]" :dark="dark" @quick="open('quick')" @detail="detail" @scene="scenes[active]=$event" @period="period=$event"/>
+ <div class="map-actions spread" v-if="view==='body'&&mapped[region].length"><button class="outline" :disabled="!current(active)" @click="detail([current(active)!])">{{t('original')}}</button><button class="link" @click="setView('trend')">{{t('openTrend')}}<ChevronRight/></button></div>
  </div>
  <div v-if="view==='trend'" class="card today-card"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  <button class="pending-review" @click="openSleep()"><Moon/>{{t('sleepWeek')}}<span class="count neutral-count">{{sleepDays}} / 7</span><ChevronRight/></button>
  <button class="pending-review" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count neutral-count">{{sportWeek.count}}</span><ChevronRight/></button>
  <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count" :class="{'neutral-count':!pendingRows}">{{pendingRows}}</span><ChevronRight/></button>
  </div></section>
+ <button v-if="atlasError" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button>
+ <BodySources v-if="view==='body'" :key="region" :title="t(regions[region])" :region="region" :items="atlasSources" :links="atlas.links[region]??{}" :busy="atlasBusy" :end="end" :period="period" @edit="syncAtlas" @open="inspectAtlas"/>
  <div v-if="view==='trend'" class="card metric-panel">
  <div class="section-line spread"><h2>{{t('metrics')}}</h2><button @click="open('custom')"><SlidersHorizontal/>{{t('custom')}}</button></div>
  <section class="metrics" :class="{more:cards.length>4}" :style="{'--cols':cards.length}">
@@ -956,7 +997,8 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <template v-else-if="panel==='settings'">
  <label class="field">{{t('lang')}}<select :data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
  <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt==='light'?'v2Light':opt==='dark'?'v2Dark':opt)}}</option></select></label>
- <label class="row"><input type="checkbox" v-model="showMap"/>{{t('body')}}</label>
+ <label class="row"><input type="checkbox" :checked="showMap" data-test="atlas-visible" :disabled="atlasBusy" @click.prevent="syncAtlas({action:'show',visible:!showMap})"/>{{t('body')}}</label>
+ <button v-if="atlasError" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button>
  <button v-if="b2Enabled" data-test="b2-open" class="outline" @click="open('b2Candidate')"><LockKeyhole/>{{t('b2Candidate')}}</button>
  <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" class="outline" @click="open('safetyCandidate')"><LockKeyhole/>{{t('safetyCandidate')}}</button>
  <button v-if="privatePreview" data-test="private-open" class="outline" @click="open('privateSpace')"><LockKeyhole/>{{t('privateSpace')}}</button>
@@ -996,7 +1038,8 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <template v-else-if="panel==='edit'||panel==='custom'">
  <small v-if="panel==='custom'">{{t('choose')}}</small>
  <div><label v-for="k in kinds" :key="k" class="item row"><input type="checkbox" :value="k" v-model="selection"/>{{t(k)}}</label></div>
- <button class="primary" :disabled="selection.length<(panel==='edit'?1:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
+ <p v-if="atlasError&&panel==='edit'" role="alert">{{t(atlasError)}}</p>
+ <button class="primary" :disabled="(panel==='edit'&&atlasBusy)||selection.length<(panel==='edit'?0:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
  </template>
  <template v-else-if="panel==='backup'"><strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{memberDisplayName(member)}}</strong>
  <p class="small">{{t('backupHint')}}</p>
