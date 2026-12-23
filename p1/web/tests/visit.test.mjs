@@ -23,3 +23,28 @@ test('comparison requires distinct times, same unit and context',()=>{
  assert.equal(comparisons([a,b]).length,1)
  for(const c of [a,{...b,unit:'lb'},{...b,context:'other'}])assert.equal(comparisons([a,c]).length,0)
 })
+
+const observation=(id,date,time,offset,value,zone='America/New_York')=>({...e,id,date,time,offset,values:[value],zone})
+const view=(entries,reports=[])=>facts({entries,reports,changes:[],follows:[]},k=>k)
+test('daily summary uses actual order across the DST fold, like the trend',()=>{
+ const a=observation('first','2026-11-01','01:45',-240,'60'),b=observation('last','2026-11-01','01:15',-300,'61')
+ const rows=view([a,b])
+ assert.deepEqual(rows.map(r=>r.value),['61','60'])
+ assert.deepEqual(comparisons(rows)[0].map(r=>r.value),['61','60'])
+})
+test('two 01:30 readings with distinct offsets compare; two clocks denoting one instant do not',()=>{
+ const a=observation('first','2026-11-01','01:30',-240,'60'),b=observation('last','2026-11-01','01:30',-300,'61')
+ assert.deepEqual(comparisons(view([a,b]))[0]?.map(r=>r.value),['61','60'])
+ const c=observation('paris','2026-11-01','06:30',60,'61','Europe/Paris')
+ assert.equal(comparisons(view([a,c])).length,0)
+})
+test('different travel dates remain on the recorded date; comparison endpoints follow real instants',()=>{
+ const a=observation('tokyo','2026-12-15','00:30',540,'60','Asia/Tokyo'),b=observation('la','2026-12-14','20:00',-480,'61','America/Los_Angeles')
+ const rows=view([a,b]);assert.deepEqual(rows.map(r=>r.date),['2026-12-15','2026-12-14'])
+ assert.deepEqual(comparisons(rows)[0].map(r=>r.value),['61','60'])
+})
+test('date-only lab rows on the same day do not acquire a fictional order',()=>{
+ const r=session.reports[0],d=r.decisions[0]
+ const rows=view([],[{...r,candidates:[{},{}],decisions:[d,{...d,index:1,row:{...d.row,value:'2'}}]}])
+ assert.equal(rows.length,2);assert.equal(comparisons(rows).length,0)
+})

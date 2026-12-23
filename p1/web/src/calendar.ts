@@ -6,7 +6,7 @@ import {encounters,type EncounterRecord,type EncounterEvent} from './encounter.t
 import {cases,type Case,type EpisodeEvent} from './episode.ts'
 import {schedule,type RoutineDay,type RoutineEvent} from './routine.ts'
 import {activities,parts,type ActivityRecord,type ActivityEvent} from './activity.ts'
-import {dailyState,localDate,type Entry,type DailyChange,type Kind} from './model.ts'
+import {dailyState,newestReading,localDate,type Entry,type DailyChange,type Kind} from './model.ts'
 import {currentResults,type LabRow,type Report} from './reports.ts'
 import {sleeping,type SleepEvent,type SleepRecord} from './sleep.ts'
 import {plans,type Plan,type FollowEvent} from './follow.ts'
@@ -127,7 +127,7 @@ export function calendarIndex(data:CalendarData,category:Category,source:Source,
   if(left&&right)return deadline(left)-deadline(right)
   if(left||right)return left?-1:1
   if(isPlanned(a,today)!==isPlanned(b,today))return isPlanned(a,today)?-1:1
-  return a.type==='daily'&&b.type==='daily'?a.entry.time.localeCompare(b.entry.time):0
+  return a.type==='daily'&&b.type==='daily'?newestReading(b.entry,a.entry):0
  })
  return index
 }

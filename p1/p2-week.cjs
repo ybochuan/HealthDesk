@@ -20,7 +20,8 @@ const stamp=(date,time)=>({date,time,zone:'UTC',offset:0,utc:date+'T'+time+':00Z
 const edit=(id,row,expected=0,action='create')=>({id,row,operation:uuid(),action,expected,reason:expected?'synthetic review':''})
 const planState=s=>calendarIndex({...s,events:s.follows},'plans','all').get(sat)[0].plan.state
 const publicRows=s=>facts(s,k=>k,mon,sun)
-const snapshot=({token,profile,...data})=>data
+// Member identity is checked explicitly; only member-scoped record collections are compared across restored copies.
+const snapshot=({token,profile,member,...data})=>data
 
 function verify(s,ids){
  const {course,point,visit,advice,med,plan,report}=ids
@@ -97,6 +98,7 @@ module.exports=async function runWeek(page,pass,backupPass){
  let family=await call('authenticate',{username:'Lin',pass,register:true})
  const enter=i=>call('enter',{token:family.token,member:family.members[i].id})
  const member=await enter(0)
+ assert.equal(member.member.id,family.selfMemberId)
  const token=member.token
  const invoke=(command,args)=>call(command,{token,...args})
  const state=()=>invoke('refresh_session')
@@ -173,6 +175,8 @@ module.exports=async function runWeek(page,pass,backupPass){
  const add=(name,role,source='',pass='')=>call('add_member',{token:family.token,name,role,source,pass})
  family=await add('Second','child')
  const other=await enter(1)
+ assert.equal(other.member.id,family.members[1].id)
+ assert.notEqual(other.member.id,member.member.id)
  assert(Object.values(snapshot(other)).every(rows=>rows.length===0))
  await assert.rejects(state(),{code:'session.locked'})
  await assert.rejects(invoke('add',{entry:daily(mon,140)}),{code:'session.locked'})
@@ -190,6 +194,9 @@ module.exports=async function runWeek(page,pass,backupPass){
  family=await add('Restored','restore',source,backupPass)
  assert.equal(new Set(family.members.map(m=>m.id)).size,3)
  const restored=await enter(2)
+ assert.equal(restored.member.id,family.members[2].id)
+ assert.notEqual(restored.member.id,member.member.id)
+ assert.equal(restored.member.creationOrigin,'restore')
  assert.notEqual(restored.profile,original.profile)
  assert.deepEqual(snapshot(restored),snapshot(original))
  assert.deepEqual(verify(restored,ids),counts)
