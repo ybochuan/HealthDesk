@@ -18,16 +18,18 @@ function mock({lang,theme,pdf}){
  const row={metric:'HbA1c',value:'5.1',unit:'%',date:'2025-01-01',page:1,rect:[1,1,2,2],range:'4.0–6.0',flag:'',context:'',confidence:1}
  session.reports=[{id:'demo-source',name:'Synthetic test report',pages:1,candidates:[row],decisions:[{index:0,row,skip:false}],audit:[],revisions:[]}]
  const source={id:'source-a',titleZh:'合成测试文献',titleEn:'Synthetic source',publisher:'Synthetic test',version:'demo',url:'https://example.com/reference',locator:'Fixture'}
- const measure={id:'hba1c',category:'glycemia',nameZh:'糖化血红蛋白',nameEn:'Haemoglobin A1c',aliases:['HbA1c'],unit:'%',summaryZh:'合成测试说明',summaryEn:'Synthetic comparison demo',sections:[{titleZh:'测试条件',titleEn:'Demo conditions',bodyZh:'不得用于医学判断。',bodyEn:'Not intended for clinical decisions.'}],sources:[source],rules:[]}
+ const measure={id:'hba1c',category:'glycemia',nameZh:'糖化血红蛋白',nameEn:'Haemoglobin A1c',aliases:['HbA1c'],unit:'%',summaryZh:'合成测试说明',summaryEn:'Synthetic comparison demo',sections:[{titleZh:'测试条件',titleEn:'Demo conditions',bodyZh:'不得用于医学判断。',bodyEn:'Not intended for clinical decisions.'},...Array.from({length:12},(_,i)=>({titleZh:'合成章节 '+i,titleEn:'Synthetic section '+i,bodyZh:'仅用于验证目录与详情独立滚动。'.repeat(12),bodyEn:'Synthetic text for scroll verification. '.repeat(12)}))],sources:[source],rules:[]}
+ const library=[measure,...Array.from({length:22},(_,i)=>({...measure,id:'synthetic-'+i,nameZh:'合成条目 '+i,nameEn:'Synthetic item '+i,aliases:['Fixture '+i],sections:[],sources:[],rules:[]}))]
  window.__referenceCalls=[]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async (cmd,args)=>{
   window.__referenceCalls.push({cmd,args})
+  if(cmd==='medical_reference_search'){const filtered=args.query?library.filter(row=>[row.nameZh,row.nameEn,...row.aliases].some(v=>v.toLowerCase().includes(args.query.toLowerCase()))):library;return {items:filtered.slice(args.offset,args.offset+args.limit),total:filtered.length}}
+  if(cmd==='medical_reference_detail')return library.find(row=>row.id===args.id)
   return ({
    authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},
    enter:session,original_pdf:Uint8Array.from(atob(pdf),c=>c.charCodeAt(0)).buffer,preview_enabled:false,read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
    dose_labels:{},pending_alerts:[],reminder_agenda:[],
-   medical_reference_info:{schemaVersion:1,version:1,indicatorCount:1,sourceCount:1,categories:['glycemia']},
-   medical_reference_search:{items:[measure],total:1},medical_reference_detail:measure,
+   medical_reference_info:{schemaVersion:1,version:1,indicatorCount:library.length,sourceCount:1,categories:['glycemia']},
    medical_update_status:{configured:false,activeVersion:1,rollbackVersion:null,revoked:false},
   })[cmd]
  }}
@@ -45,13 +47,38 @@ function mock({lang,theme,pdf}){
    await page.route('**/*',r=>{if(new URL(r.request().url()).origin===url)return r.continue();foreign.push(r.request().url());return r.abort()})
    await page.addInitScript(mock,{lang,theme,pdf})
    await page.goto(url)
+   assert.equal(await page.getByText(lang==='zh'?'账号仅在这台电脑上使用，数据保存在本机。':'Use this account on this computer. Your data stays local.',{exact:true}).count(),0,'obsolete login hint remained')
+   await page.locator('.gate .segment button').nth(1).click()
+   await page.getByText(lang==='zh'?'密码至少 10 个字符，请妥善保存。注册后可添加家庭成员。':'Use at least 10 characters. Keep your password safe. Add family members after registration.',{exact:true}).waitFor()
+   await page.locator('.gate .segment button').first().click()
    const opener=page.locator('[data-test=public-medical-reference]')
    await opener.press('Enter')
    const dlg=page.getByRole('dialog').last()
    await dlg.waitFor()
    const result=dlg.getByRole('button').filter({hasText:lang==='zh'?'糖化血红蛋白':'Haemoglobin A1c'})
+   await dlg.locator('.rows .result-alternate').first().waitFor()
+   await dlg.locator('.rows .result-aliases').first().waitFor()
    await result.first().click()
    await dlg.getByText(lang==='zh'?'测试条件':'Demo conditions',{exact:true}).waitFor()
+   if(width===1440){
+    const geometry=()=>dlg.evaluate(el=>{
+      const left=el.querySelector('.catalog'),list=el.querySelector('.rows'),right=el.querySelector('.card-detail'),body=el.querySelector('.t-dialog__body'),search=el.querySelector('.filters'),pager=el.querySelector('.pager')
+      return {leftTop:left.getBoundingClientRect().top,leftHeight:left.clientHeight,listScroll:list.scrollTop,pagerTop:pager.getBoundingClientRect().top,searchTop:search.getBoundingClientRect().top,bodyScroll:body.scrollTop,detailScroll:right.scrollTop,detailHeight:right.clientHeight,detailContent:right.scrollHeight}
+    })
+    const before=await geometry()
+    assert(before.detailContent>before.detailHeight,'long detail does not have an independent scroll area')
+    await dlg.locator('.card-detail').evaluate(el=>{el.scrollTop=el.scrollHeight})
+    const after=await geometry()
+    assert(after.detailScroll>0,'detail did not scroll')
+    for(const key of ['leftTop','leftHeight','listScroll','pagerTop','searchTop','bodyScroll'])assert.equal(after[key],before[key],key+' moved with the detail')
+    await dlg.locator('.rows').evaluate(el=>{el.scrollTop=el.scrollHeight})
+    const afterLeft=await geometry()
+    assert(afterLeft.listScroll>0,'directory did not scroll')
+    for(const key of ['detailScroll','pagerTop','searchTop','bodyScroll'])assert.equal(afterLeft[key],after[key],key+' moved with the directory')
+    await result.first().click()
+    await dlg.getByText(lang==='zh'?'测试条件':'Demo conditions',{exact:true}).waitFor()
+    assert.equal(await dlg.locator('.card-detail').evaluate(el=>el.scrollTop),0,'new detail did not reset scroll')
+   }
    assert(await dlg.evaluate(el=>el.scrollWidth<=el.clientWidth+3),'dialog overflow')
    await page.keyboard.press('Escape')
    await dlg.waitFor({state:'hidden'})

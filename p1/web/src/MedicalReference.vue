@@ -19,7 +19,7 @@ const lang=(zh:string,en:string)=>locale.value.startsWith('en')?(en||zh):(zh||en
 const term=(v:string)=>termLabel(v,locale.value)
 const cat=(v:string)=>categoryLabel(v,locale.value)
 const initial=ref<HTMLInputElement>(), info=ref<ReferenceInfo|null>(null),query=ref(''),category=ref(''),offset=ref(0)
-const surface=ref<HTMLElement>(),layout=ref<HTMLElement>(),heading=ref<HTMLElement>(),ruleSelect=ref<HTMLSelectElement>(),browse=ref<HTMLButtonElement>()
+const surface=ref<HTMLElement>(),layout=ref<HTMLElement>(),resultList=ref<HTMLElement>(),detailPane=ref<HTMLElement>(),heading=ref<HTMLElement>(),ruleSelect=ref<HTMLSelectElement>(),browse=ref<HTMLButtonElement>()
 const results=ref<ReferenceResults>({items:[],total:0}),detail=ref<ReferenceDetail|null>(null)
 const busy=ref(false),loadingDetail=ref(false),searchError=ref(''),detailError=ref(''),infoError=ref('')
 const lookup=ref(!props.reading),favorites=ref<ReferenceSummary[]>([])
@@ -65,7 +65,7 @@ async function search(at=0,paging=false){
   try{
     // Send only a user-entered query and public category. Never serialize a reading or profile.
     const value=await invoke<ReferenceResults>('medical_reference_search',{query:query.value.trim(),category:category.value||null,limit:pageSize,offset:target})
-    if(alive&&sq===token){results.value=value;offset.value=target}
+    if(alive&&sq===token){results.value=value;offset.value=target;await nextTick();if(sq===token&&resultList.value)resultList.value.scrollTop=0}
   }catch(e){if(alive&&sq===token){searchError.value=errorMessageKey(e);failedOffset=target}}
   finally{if(alive&&sq===token)busy.value=false}
 }
@@ -87,6 +87,7 @@ async function choose(id:string,trigger?:HTMLElement){
     if(!alive||dq!==token||v.id!==id)return
     detail.value=v;loadingDetail.value=false
     await nextTick()
+    if(dq===token&&detailPane.value)detailPane.value.scrollTop=0
     const compact=layout.value&&getComputedStyle(layout.value).getPropertyValue('--medref-stacked').trim()==='1'
     if(dq===token&&(compact||!from.isConnected))recoverFocus(from,heading.value,true)
   }
@@ -108,6 +109,16 @@ function favorite(){
   const d=detail.value;if(!d)return
   if(isSaved.value)favorites.value=favorites.value.filter(f=>f.id!==d.id)
   else favorites.value=[...favorites.value,{id:d.id,category:d.category,nameZh:d.nameZh,nameEn:d.nameEn,summaryZh:d.summaryZh,summaryEn:d.summaryEn,aliases:d.aliases,unit:d.unit}]
+}
+// Highlight useful known aliases for discovery only; never feed this display ranking to canLinkReading.
+const aliasKey=(v:string)=>v.normalize('NFKC').toLowerCase().replace(/[\s\-‐‑‒–—−]/g,'')
+function resultAliases(row:ReferenceSummary){
+  const own=new Set([aliasKey(row.nameZh),aliasKey(row.nameEn)])
+  const seen=new Set<string>()
+  const q=aliasKey(query.value)
+  return row.aliases.filter(a=>{const key=aliasKey(a);if(!key||own.has(key)||seen.has(key))return false;seen.add(key);return true})
+    .map((a,i)=>({a,i,rank:q&&aliasKey(a)===q?0:q&&aliasKey(a).includes(q)?1:2}))
+    .sort((a,b)=>a.rank-b.rank||a.i-b.i).slice(0,3).map(x=>x.a)
 }
 function beginLookup(){lookup.value=true;void search();void nextTick(focusSearch)}
 function refresh(){clearCatalog();if(!paused.value){void loadInfo();if(lookup.value)void search()}}
@@ -185,14 +196,14 @@ defineExpose({focusSearch})
       <div class="count" role="status">{{busy?t('busy'):searchError?globalT(searchError):t('results',{n:results.total})}}</div>
       <button v-if="searchError" type="button" class="link" @click="retrySearch">{{t('retry')}}</button>
       <p v-if="!busy&&!searchError&&!results.total" class="muted">{{t('none')}}</p>
-      <ul class="rows" :aria-busy="busy">
+      <ul ref="resultList" class="rows" :aria-busy="busy">
        <li v-for="row in results.items" :key="row.id"><button type="button" :aria-pressed="detail?.id===row.id" :aria-disabled="busy" @click="choose(row.id,$event.currentTarget as HTMLElement)">
-        <strong>{{lang(row.nameZh,row.nameEn)}}</strong><small>{{cat(row.category)}}<template v-if="row.unit"> · {{row.unit}}</template></small>
+        <strong>{{lang(row.nameZh,row.nameEn)}}</strong><small v-if="row.nameZh!==row.nameEn" class="result-alternate">{{lang(row.nameEn,row.nameZh)}}</small><small v-if="resultAliases(row).length" class="result-aliases">{{resultAliases(row).join(" · ")}}</small><small>{{cat(row.category)}}<template v-if="row.unit"> · {{row.unit}}</template></small>
        </button></li>
       </ul>
       <div v-if="pages>1" class="pager"><button type="button" class="outline" :aria-disabled="page<=1||busy" :aria-label="t('previous')" @click="turnPage(-1)"><ChevronLeft/></button><small>{{t('page',{n:page,max:pages})}}</small><button type="button" class="outline" :aria-disabled="page>=pages||busy" :aria-label="t('next')" @click="turnPage(1)"><ChevronRight/></button></div>
      </section>
-     <section class="card-detail" :aria-label="t('about')" :aria-busy="loadingDetail">
+     <section ref="detailPane" class="card-detail" tabindex="0" :aria-label="t('about')" :aria-busy="loadingDetail">
       <p v-if="loadingDetail" role="status">{{t('busy')}}</p>
       <p v-else-if="detailError" role="status">{{globalT(detailError)}} <button class="link" type="button" @click="retryDetail">{{t('retry')}}</button></p>
       <div v-else-if="!detail" class="empty"><BookOpen aria-hidden="true"/><p>{{t('choose')}}</p></div>
@@ -238,4 +249,15 @@ defineExpose({focusSearch})
 </template>
 <style scoped>
 .medref{min-width:0;color:var(--ink);overflow-wrap:anywhere}.medref-header,.title,.actions,.pager,.saved{display:flex;align-items:center;gap:10px}.medref-header h2,.medref h3,.medref h4{margin:0;line-height:1.4}.book,.empty>svg{color:var(--main)}.book{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--tint)}.medref small,.muted,.medref dt,.count,footer{color:var(--muted)}.medref p{line-height:1.55;margin:6px 0 10px}.edition{margin-inline-start:auto;border:1px solid var(--edge);padding:4px 9px;border-radius:20px;font-size:12px}.filters,.saved,.actions,.pager{flex-wrap:wrap}.filters{display:flex;gap:8px;align-items:flex-end;margin:12px 0}.filters label:first-child{flex:1 1 15em}.filters label:nth-child(2){flex:1 1 8em}.medref label{display:grid;gap:5px;min-width:0}.medref label>span,.count,.meta dt,.reading-fields dt{font-size:12px;color:var(--muted)}.medref :is(select,input){max-width:100%;width:100%;min-width:0;box-sizing:border-box;background:var(--card);color:var(--ink);border:1px solid var(--edge);border-radius:var(--control-radius,10px);min-height:36px;padding:6px 9px}.medref :is(button,input,select):focus-visible{outline:2px solid var(--main);outline-offset:-2px}.medref button{white-space:normal;overflow-wrap:anywhere}.medref button svg{width:16px;height:16px;flex:none}.layout{display:grid;grid-template-columns:minmax(9em,1fr) minmax(0,2.2fr);gap:12px;align-items:start}.catalog,.card-detail,.surface{border-radius:16px;background:var(--sub);padding:10px;min-width:0}.catalog .count{margin:4px 5px}.rows{display:grid;gap:3px;list-style:none;margin:0;padding:0;max-height:min(42vh,420px);overflow:auto;scrollbar-width:thin}.rows button{width:100%;height:auto;min-height:42px;display:grid;gap:2px;justify-content:stretch;align-content:center;text-align:start;background:var(--card);color:var(--ink);padding:7px 9px;border-radius:9px;border:1px solid transparent}.rows button:hover,.rows button[aria-pressed=true]{background:var(--tint);border-color:var(--main)}.pager{justify-content:space-between;margin-top:8px;gap:4px}.pager button,.save{min-width:34px;padding:5px}.medref button[aria-disabled=true]{opacity:.55;cursor:default}.back-results{display:none}.name:focus-visible{outline:2px solid var(--main);outline-offset:2px}.card-detail{padding:14px}.title{justify-content:space-between}.name{font-size:20px}.meta,.reading-fields{display:flex;gap:8px 24px;flex-wrap:wrap;margin:8px 0}.meta dd,.reading-fields dd{margin:1px 0;white-space:pre-wrap}.section{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}.rule,.source,.compare{padding:10px;background:var(--card);border-radius:10px;margin-top:8px}.rule b,.rule code{display:block}.rule ul{margin:4px 0 6px;padding-inline-start:20px}.rule code{color:var(--ink);font-family:var(--font-ui);font-variant-numeric:tabular-nums}.source label input{font-size:12px}.empty{display:grid;justify-items:center;text-align:center;padding:28px 12px;color:var(--muted)}.compare label,.compare button{margin-top:8px}.saved{margin:6px 0 12px;font-size:13px}.saved button{min-height:30px}.surface{margin-bottom:12px}.goal{margin-top:12px;padding-top:8px;border-top:1px solid var(--edge)}.goal summary{cursor:pointer;font-size:13px;color:var(--ink);font-weight:500}.goal summary:focus-visible{outline:2px solid var(--main);outline-offset:2px}.intro{font-size:13px}.medref footer{font-size:12px;margin-top:14px}.medref{container-type:inline-size}@container(max-width:580px){.layout{--medref-stacked:1;grid-template-columns:minmax(0,1fr)}.back-results{display:inline-flex;margin-top:6px}.rows{max-height:180px}.filters label:first-child{flex-basis:100%}.actions button{max-width:100%}}
+
+/* A bounded desktop two-pane surface: directory/pager and detail never resize each other. */
+.layout{height:clamp(200px,calc(100dvh - 330px),560px);grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);align-items:stretch;min-height:0}
+.catalog{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.catalog .count,.catalog .pager{flex:none}
+.catalog .rows{min-height:0;flex:1;max-height:none;align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.catalog .rows .result-alternate{line-height:1.35}
+.catalog .rows .result-aliases{font-size:11px;color:var(--main);line-height:1.4}
+.card-detail{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-block:12px}
+.card-detail:focus-visible{outline:2px solid var(--main);outline-offset:-2px}
+@container(max-width:580px){.layout{height:auto;grid-template-columns:minmax(0,1fr)}.catalog{overflow:visible}.catalog .rows{min-height:0;max-height:180px;flex:initial}.card-detail{height:auto;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}}
 </style>

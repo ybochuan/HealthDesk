@@ -1,6 +1,6 @@
 //! Read-only, public, offline reference content. No member DB, Vault, HTTP, or health records.
 //! An updated file may enter `open` only after the updater verifies its signed manifest.
-use rusqlite::{params, Connection, OptionalExtension, MAIN_DB};
+use rusqlite::{Connection, OptionalExtension, MAIN_DB};
 use serde_json::{json, Value as V};
 use std::{collections::BTreeSet, fs::File, io::Read, path::Path};
 use healthdesk::error_codes as ec;
@@ -189,6 +189,85 @@ fn indicator(
     rules(&v["rules"], id, &refs, rule_ids)
 }
 
+// Search folding is for discovery only. The signed lookup and strict reading-to-indicator
+// comparison remain unchanged. Do not discard arbitrary punctuation or infer synonyms.
+fn search_fold(s: &str) -> String {
+    let mapped: String = s
+        .chars()
+        .map(|c| match c {
+            '\u{ff01}'..='\u{ff5e}' => char::from_u32(c as u32 - 0xfee0).unwrap_or(c),
+            '\u{2010}' | '\u{2011}' | '\u{2012}' | '\u{2013}' | '\u{2014}' | '\u{2212}' => '-',
+            _ => c,
+        })
+        .flat_map(char::to_lowercase)
+        .collect();
+    mapped.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn search_compact(s: &str) -> String {
+    s.chars().filter(|c| *c != ' ' && *c != '-').collect()
+}
+
+struct SearchQuery {
+    folded: String,
+    compact: String,
+    words: Vec<String>,
+}
+
+impl SearchQuery {
+    fn new(q: &str) -> Self {
+        let folded = search_fold(q);
+        let compact = search_compact(&folded);
+        let words = folded
+            .split_whitespace()
+            .map(search_compact)
+            .filter(|w| !w.is_empty())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        Self { folded, compact, words }
+    }
+
+    fn rank(&self, lookup: &str) -> Option<u8> {
+        if self.folded.is_empty() {
+            return Some(0);
+        }
+        if self.compact.is_empty() {
+            return None;
+        }
+        let mut best = None;
+        let mut all_words = vec![false; self.words.len()];
+        for raw in lookup.split('\x1f').filter(|v| !v.is_empty()) {
+            let folded = search_fold(raw);
+            let compact = search_compact(&folded);
+            let rank = if folded == self.folded {
+                return Some(0);
+            } else if compact == self.compact {
+                Some(1)
+            } else if folded.starts_with(&self.folded) || compact.starts_with(&self.compact) {
+                Some(2)
+            } else if folded.contains(&self.folded) || compact.contains(&self.compact) {
+                Some(3)
+            } else {
+                None
+            };
+            if let Some(rank) = rank {
+                best = Some(best.map_or(rank, |old: u8| old.min(rank)));
+            }
+            // A bounded all-word fallback matches only indexed public terms of this same indicator.
+            // It never grants an association with a person's reading.
+            if (2..=16).contains(&self.words.len()) {
+                for (matched, word) in all_words.iter_mut().zip(&self.words) {
+                    *matched |= compact.contains(word);
+                }
+            }
+        }
+        best.or_else(|| {
+            ((2..=16).contains(&self.words.len()) && all_words.iter().all(|v| *v)).then_some(4)
+        })
+    }
+}
+
 impl Catalog {
     pub fn builtin() -> Res<Self> {
         let mut db = Connection::open_in_memory().map_err(|_| UNAVAILABLE)?;
@@ -321,25 +400,29 @@ impl Catalog {
         {
             return Err(ec::INPUT_INVALID);
         }
-        let q = q.trim().to_ascii_lowercase();
-        let exact = format!("\x1f{}\x1f", q);
-        let prefix = format!("\x1f{}", q);
-        let sql = " FROM indicators WHERE (?1='' OR instr(lookup,?1)>0) AND (?2='' OR category=?2)";
-        let total = self
-            .db
-            .query_row(
-                &format!("SELECT COUNT(*){sql}"),
-                params![q, category],
-                |r| r.get::<_, usize>(0),
-            )
+        let query = SearchQuery::new(q);
+        // No schema change: reuse the authenticated, validated lookup, filter by bound
+        // category and rank at most 4096 rows. Read only the requested summaries.
+        let mut st = self.db
+            .prepare("SELECT id, lookup FROM indicators WHERE (?1='' OR category=?1)")
             .map_err(|_| INVALID)?;
-        let mut st=self.db.prepare(&format!("SELECT payload{sql} ORDER BY CASE WHEN ?1='' THEN 0 WHEN instr(lookup,?3)>0 THEN 0 WHEN instr(lookup,?4)>0 THEN 1 ELSE 2 END, id LIMIT ?5 OFFSET ?6")).map_err(|_|INVALID)?;
-        let mut rows = st
-            .query(params![q, category, exact, prefix, limit, offset])
-            .map_err(|_| INVALID)?;
-        let mut items = vec![];
+        let mut rows = st.query([category]).map_err(|_| INVALID)?;
+        let mut ranked = vec![];
         while let Some(row) = rows.next().map_err(|_| INVALID)? {
-            let mut v = parse(&row.get::<_, String>(0).map_err(|_| INVALID)?)?;
+            let lookup: String = row.get(1).map_err(|_| INVALID)?;
+            if let Some(rank) = query.rank(&lookup) {
+                ranked.push((rank, row.get::<_, String>(0).map_err(|_| INVALID)?));
+            }
+        }
+        ranked.sort_unstable(); // rank, then stable ID for reproducible pagination
+        let total = ranked.len();
+        let mut items = vec![];
+        let mut payload = self.db
+            .prepare("SELECT payload FROM indicators WHERE id=?1")
+            .map_err(|_| INVALID)?;
+        for (_, id) in ranked.iter().skip(offset).take(limit) {
+            let raw: String = payload.query_row([id], |r| r.get(0)).map_err(|_| INVALID)?;
+            let mut v = parse(&raw)?;
             let o = v.as_object_mut().ok_or(INVALID)?;
             for k in ["sections", "rules", "sourceIds"] {
                 o.remove(k);
@@ -406,6 +489,37 @@ mod tests {
             .db
             .execute("UPDATE meta SET version=version+1", [])
             .is_err());
+    }
+    #[test]
+    fn search_tolerates_fullwidth_spacing_and_punctuation_without_fuzzy_identity() {
+        let db = Catalog::builtin().unwrap();
+        for (query, id) in [
+            ("ＨｂＡ１ｃ", "hba1c"),
+            ("Hb A1c", "hba1c"),
+            (" LDL C ", "ldl-c"),
+            ("LDL–C", "ldl-c"),
+            ("糖化　血红蛋白", "hba1c"),
+            ("cholesterol LDL", "ldl-c"),
+            ("Gamma glutamyl", "ggt"),
+            ("HDL C", "hdl-c"),
+            ("non HDL C", "non-hdl-c"),
+        ] {
+            let r = db.search(query, None, 20, 0).unwrap();
+            assert_eq!(r["items"][0]["id"], id, "query: {query}");
+            assert!(r["items"][0].get("sections").is_none());
+        }
+        for query in ["%_&", "—", "ldx", "cholesterol urine"] {
+            assert_eq!(db.search(query, None, 20, 0).unwrap()["total"], 0, "query: {query}");
+        }
+        assert_eq!(db.search("LDL C", Some("glycemia"), 20, 0).unwrap()["total"], 0);
+        let page1 = db.search("胆固醇", Some("lipids"), 1, 0).unwrap();
+        let page2 = db.search("胆固醇", Some("lipids"), 2, 1).unwrap();
+        let all = db.search("胆固醇", Some("lipids"), 20, 0).unwrap();
+        assert_eq!(page1["total"], all["total"]);
+        assert_eq!(page2["total"], all["total"]);
+        assert_eq!(page1["items"][0], all["items"][0]);
+        assert_eq!(page2["items"][0], all["items"][1]);
+        assert_eq!(page2["items"][1], all["items"][2]);
     }
     #[test]
     fn wrong_pack_and_schema_rejected() {

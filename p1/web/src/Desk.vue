@@ -922,7 +922,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <PrivateSpaceV15 v-if="panel==='privateSpace'&&privatePreview&&privateV15" :token="session.token" :member="memberDisplayName(member)" @close="close" @lock="emit('lock')"/>
  <PrivateSpace v-else-if="panel==='privateSpace'&&privatePreview" :token="session.token" :member="memberDisplayName(member)" @close="close" @lock="emit('lock')"/>
 </P2Dialog>
-<P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(920px,94vw)" destroy-on-close @close="close">
+<P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(1100px,94vw)" destroy-on-close @close="close">
  <MedicalReference :reading="referenceReading" :can-open-original="!!referenceSource" @open-original="openReferenceSource"/>
 </P2Dialog>
 <P2Dialog v-if="panel&&panel!=='quick'&&panel!=='privateSpace'&&panel!=='b2Candidate'&&panel!=='safetyCandidate'&&panel!=='medicalReference'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
