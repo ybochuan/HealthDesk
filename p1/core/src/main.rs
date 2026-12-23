@@ -81,6 +81,16 @@ async fn edit_daily(
     }).await
 }
 #[tauri::command]
+async fn body_links(state: State<'_>, token: String, change: Option<healthdesk::BodyChange>) -> healthdesk::CommandResult<healthdesk::BodyLinks> {
+    guarded_async("body_links", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let result = accounts.current()?.body_links(&token, change)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(result)
+    }).await
+}
+#[tauri::command]
 async fn body_profile(state: State<'_>, token: String, change: Option<healthdesk::BodyProfile>) -> healthdesk::CommandResult<healthdesk::BodyProfile>{
     guarded_async("body_profile", async move {
     vault(&state)?.current()?.body_profile(&token, change)
@@ -1128,6 +1138,7 @@ fn main() {
             save_cabinet_link,
             save_medication,
             refresh_session,
+            body_links,
             body_profile,
             ocr_page,
             backup,

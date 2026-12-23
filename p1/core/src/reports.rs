@@ -220,6 +220,22 @@ fn parse(id: &str, raw: &str) -> Result<Report> {
     }
     Ok(r)
 }
+pub(super) fn body_keys(db: &Connection) -> Result<Vec<String>> {
+    let mut keys = Vec::new();
+    for report in list(db, None)? {
+        let mut active = std::collections::BTreeSet::new();
+        for d in report.decisions {
+            if !d.skip { active.insert(d.index); }
+        }
+        for r in report.revisions {
+            if r.change.action == "voidResult" { active.remove(&r.change.index); }
+            else { active.insert(r.change.index); }
+        }
+        keys.extend(active.into_iter().map(|i|format!("report:{}:{i}",report.id)));
+    }
+    Ok(keys)
+}
+
 pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<Report>> {
     if db
         .query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))

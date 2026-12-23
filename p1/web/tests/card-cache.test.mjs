@@ -27,11 +27,11 @@ test('overview card cache keeps the 4–6 card limit', () => {
   assert.equal(validCardSelection(['bp', 'bp', 'weight', 'glucose']), false)
 })
 
-test('overview validates the cache before use and bounds the custom selection', () => {
+test('overview validates the cache before use and bounds custom cards independently from optional body metrics', () => {
   const view = src('Desk.vue')
   assert.ok(view.includes('parseCardCache(list,kinds)'))
   assert.ok(!view.includes('isList(list)&&list.length>=4'))
-  assert.ok(view.includes("selection.length<(panel==='edit'?1:CARD_MIN)"))
+  assert.ok(view.includes("selection.length<(panel==='edit'?0:CARD_MIN)"))
   assert.ok(view.includes("selection.length>(panel==='edit'?kinds.length:CARD_MAX)"))
   assert.ok(view.includes('selection.value.length<CARD_MIN||selection.value.length>CARD_MAX'))
 })

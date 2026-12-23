@@ -505,3 +505,48 @@ fn member_backup_round2_nonregular_leaf_does_not_open()->Result<()>{
     assert_eq!(a.refresh(&m.token)?.members.len(),1);
     Ok(())
 }
+
+#[test]
+fn body_links_are_member_scoped_and_replayed()->Result<()>{
+    use serde_json::json;
+    let (_temp,mut a,m)=setup()?;
+    let m=a.add_member(&m.token,"Other","child","","")?;
+    let t=a.enter(&m.token,&m.self_member_id)?.token;
+    let case=id()?;
+    let course=json!({"operation":id()?,"action":"create","expected":0,"reason":"","id":case,
+        "row":{"kind":"course","name":"Synthetic","source":"self","start":"2025-02-02","end":null,"note":""}});
+    a.current()?.save_episode(&t,serde_json::from_value(course).storage()?)?;
+    let change=|n,edit:serde_json::Value|->Result<BodyChange>{
+        serde_json::from_value(json!({"operation":id()?,"expected":n,"edit":edit})).storage()
+    };
+    let key=format!("episode:{case}");
+    let v=a.current()?;
+    for bad in [json!({"action":"link","region":8,"key":format!("episode:{}",id()?)}),
+        json!({"action":"link","region":11,"key":key}),json!({"action":"map","region":2,"metrics":["bp","bp"]}),
+        json!({"action":"link","region":1,"key":format!("private:{case}")})]{
+        assert!(v.body_links(&t,Some(change(0,bad)?)).is_err());
+    }
+    let c=change(0,json!({"action":"link","region":8,"key":key}))?;
+    v.body_links(&t,Some(c.clone()))?;
+    v.body_links(&t,Some(c))?;
+    v.body_links(&t,Some(change(1,json!({"action":"map","region":8,"metrics":["temp","pulse"]}))?))?;
+    v.body_links(&t,Some(change(2,json!({"action":"hide","region":8,"key":key,"hidden":true}))?))?;
+    let state=serde_json::to_value(v.body_links(&t,Some(change(3,json!({"action":"show","visible":false}))?))?).storage()?;
+    assert_eq!(state["links"]["8"][&key],true);
+    let m=a.leave(&t)?;
+    let other=a.enter(&m.token,&m.members[1].id)?;
+    assert!(a.current()?.body_links(&t,None).is_err());
+    assert_eq!(serde_json::to_value(a.current()?.body_links(&other.token,None)?).storage()?["revision"],0);
+    let m=a.leave(&other.token)?;
+    let pack=a.backup_family(&m.token,vec![m.self_member_id.clone()],BK)?;
+    let preview=a.preview_family_backup(&m.token,&pack,BK)?;
+    a.restore_family(&m.token,&pack,BK,"Body family",TARGET,&preview.digest)?;
+    let family=a.authenticate("Body family",TARGET,false)?;
+    let new=a.enter(&family.token,&family.self_member_id)?;
+    let v=a.current()?;
+    assert_eq!(serde_json::to_value(v.body_links(&new.token,None)?).storage()?,state);
+    let void=json!({"operation":id()?,"action":"voidResult","expected":1,"reason":"Synthetic","id":case,"row":null});
+    v.save_episode(&new.token,serde_json::from_value(void).storage()?)?;
+    assert_eq!(serde_json::to_value(v.body_links(&new.token,None)?).storage()?["links"],json!({}));
+    Ok(())
+}

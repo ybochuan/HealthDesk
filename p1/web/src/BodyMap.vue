@@ -9,7 +9,7 @@ import {units,type Entry} from './model'
 const props=defineProps<{region:number,readings:(Entry|undefined)[],weight?:Entry,token:string,dark:boolean}>()
 const emit=defineEmits<{select:[n:number],lock:[],weight:[]}>()
 const {t}=useI18n()
-const regions=['head','chest','arm','finger','whole']
+import {regions} from './body-links'
 const labels=['bodyChest','bodyWaist','bodyHips','bodyHeight','weight']
 const fields=['chest','waist','hips','height'] as const
 const colors=['#2880ff','#00ae99','#9562ed','#8191a8','#f24781']
@@ -49,8 +49,9 @@ const marks=computed(()=>{
  const X=(x:number,z:number)=>250+(x*c+z*s)*size,Y=(y:number)=>534-(534-y)*size
  const arm=(male?8:0)+Math.max(0,axes[2][0]-54)*.65
  const anchors=[[0,34,24],[12,132,34],[-61-arm-(mass-1)*25,151,11],[-98-arm-(mass-1)*28,288,12],[0,223,31]]
+ if(!sizes.value)anchors.push([0,84,18],[0,195,30],[0,150,-28],[0,273,20],[30,405,0],[32,519,15])
  return anchors.map(([x,y,z],i)=>{
-  let px=X(x,z),py=Y(y),right=[true,c>=0,c<0,c<0,false][i],ty=[49,135,182,354,266][i]+(1-size)*80+5*s
+  let px=X(x,z),py=Y(y),right=[true,true,false,false,false,false,true,false,true,false,true][i],ty=[45,137,130,365,285,48,225,208,318,464,490][i]
   let band='',extra=''
   const row=props.readings[i]
   let text=row?row.values.join('/')+' '+units[row.kind]:'—'
@@ -74,9 +75,17 @@ const marks=computed(()=>{
   return {px,py,tx,ty,band,text,path:'M'+px+' '+py+'L'+bend+'H'+tx+extra}
  })
 })
-let start=0,initial=0
+let start=0,startY=0,initial=0
+function hit(e:PointerEvent){
+ const box=canvas.value?.parentElement?.getBoundingClientRect()
+ if(!box||sizes.value||Math.hypot(e.clientX-start,e.clientY-startY)>5)return
+ const x=(e.clientX-box.left)*500/box.width,y=(e.clientY-box.top)*550/box.height
+ const distances=marks.value.map(p=>Math.hypot(p.px-x,p.py-y))
+ const min=Math.min(...distances)
+ if(min<18)emit('select',distances.indexOf(min))
+}
 function drag(e:PointerEvent){
- cancelAnimationFrame(frame);start=e.clientX;initial=angle.value
+ cancelAnimationFrame(frame);start=e.clientX;startY=e.clientY;initial=angle.value
  canvas.value?.setPointerCapture(e.pointerId)
 }
 function move(e:PointerEvent){
@@ -103,12 +112,12 @@ const degrees=computed(()=>Math.round((angle.value%360+360)%360)%360)
  <div class="drawing">
   <div class="spread small"><span>{{t(profile.sex==='male'?'bodyMale':profile.sex==='female'?'bodyFemale':'bodyUnset')}}</span>{{degrees}}°</div>
   <div class="wire atlas">
-   <canvas ref="canvas" width="800" height="1100" :style="{transform:'scale('+shape.size+')'}" :aria-label="t('bodyHint')" tabindex="0" @pointerdown="drag" @pointermove="move" @keydown.left.prevent="rotate(angle-15)" @keydown.right.prevent="rotate(angle+15)" @keydown.home.prevent="rotate(0)"/>
+   <canvas ref="canvas" width="800" height="1100" :style="{transform:'scale('+shape.size+')'}" :aria-label="t('bodyHint')" tabindex="0" @pointerdown="drag" @pointermove="move" @pointerup="hit" @keydown.left.prevent="rotate(angle-15)" @keydown.right.prevent="rotate(angle+15)" @keydown.home.prevent="rotate(0)"/>
    <svg viewBox="0 0 500 550" fill="none" aria-hidden="true"><g v-for="(mark,i) in marks" :key="i" :stroke="sizes?colors[i]:'var(--main)'">
     <path :d="mark.path" stroke-width="1.3"/><path v-if="mark.band" :d="mark.band" stroke-width="2.6"/>
-    <circle :cx="mark.px" :cy="mark.py" :r="sizes?3:6" stroke="white" :fill="sizes?colors[i]:region===i?'#fb5282':'var(--main)'"/>
+    <circle :cx="mark.px" :cy="mark.py" :r="sizes?3:region===i?10:6" stroke="white" :fill="sizes?colors[i]:'var(--main)'"/>
    </g></svg>
-   <button v-for="(mark,i) in marks" :key="i" class="mark" :class="{selected:!sizes&&i===region}" :style="{left:mark.tx/5+'%',top:mark.ty/5.5+'%'}" @click="!sizes?emit('select',i):i===4?emit('weight'):edit()">{{t((sizes?labels:regions)[i])}}<b>{{mark.text}}</b></button>
+   <button v-for="(mark,i) in marks" :key="i" class="mark" :data-test="sizes?undefined:'atlas-mark-'+i" :aria-pressed="sizes?undefined:region===i"  :class="{selected:!sizes&&i===region}" :style="{left:mark.tx/5+'%',top:mark.ty/5.5+'%'}" @click="!sizes?emit('select',i):i===4?emit('weight'):edit()">{{t((sizes?labels:regions)[i])}}<b>{{mark.text}}</b></button>
   </div>
   <div class="segment"><button v-for="(key,i) in ['bodyFront','bodySide','bodyBack']" :key="key" :class="{on:degrees===i*90}" :aria-pressed="degrees===i*90" @click="rotate(i*90)">{{t(key)}}</button></div>
   <small>{{t('bodyHint')}}</small>
