@@ -72,6 +72,7 @@ function synthetic({lang,theme}){
   if(c.action==='void'||c.action==='restore')r.voided=c.action==='void'
   r.history.push({edit:c,actor,at:new Date().toISOString(),before,after:r.lot.balance,delta:String(Number(r.lot.balance)-Number(before))})
   ledger.set(key,JSON.stringify(c))
+  if(window.__holdReceipt){window.__holdReceipt=false;await new Promise(r=>window.__releaseReceipt=r)}
   if(window.__dropReceipt){window.__dropReceipt=false;e('app.unexpected')}
   return clone(book)
  }}
@@ -94,7 +95,7 @@ function synthetic({lang,theme}){
    await by('household-menu').press('Enter');await seen('hh-search');assert.equal(await by('hh-row').count(),0)
    await by('lot-create').click()
    for(const [k,v] of [['lot-name','Shared inventory fixture'],['lot-owner','Family label'],['lot-batch','B1'],['lot-location','Shelf'],['lot-unit','mL'],['lot-expiry','2030-07-20'],['lot-initial','10']])await by(k).fill(v)
-   await by('lot-review').click();await p.evaluate(()=>window.__dropReceipt=true);await by('lot-confirm').click();await seen('hh-retry')
+   await by('lot-review').click();await p.evaluate(()=>window.__dropReceipt=true);await by('lot-confirm').click();await seen('hh-retry');assert(await by('household-back').isDisabled(),'unknown receipt must keep operation available for idempotent retry')
    await by('hh-retry').click();await seen('hh-row')
    assert.deepEqual(await p.evaluate(()=>window.__writes.slice(0,2).map(w=>w.operation===window.__writes[0].operation)),[true,true])
    assert.equal(await by('hh-row').count(),1)
@@ -153,6 +154,12 @@ function synthetic({lang,theme}){
    await by('household-cabinet').getByRole('button',{name:lang==='zh'?'刷新列表':'Refresh',exact:true}).click();await seen('username')
    assert.equal(await p.evaluate(()=>window.__commands.some(n=>['cabinet_original','export_cabinet','save_member_record'].includes(n))),false)
    assert.equal(await p.evaluate(()=>JSON.stringify(localStorage).includes('Shared inventory fixture')),false)
+   // R2 audit: keep the committed operation and its response together through
+   // ordinary navigation. Locking still overrides a waiting receipt.
+   await login('family-one');await by('household-menu').click();await seen('hh-row');await by('lot-stock').click();await by('lot-amount').fill('2.5');await by('lot-reason').fill('Delayed acknowledgement');await by('lot-review').click();await p.evaluate(()=>window.__holdReceipt=true);await by('lot-confirm').click();await p.waitForFunction(()=>!!window.__releaseReceipt)
+   assert(await by('household-back').isDisabled(),'family back must wait for committed receipt');await p.evaluate(()=>window.__releaseReceipt());await seen('hh-row');assert.match(await by('hh-row').textContent(),/22.5 mL/);assert(!await by('household-back').isDisabled());await by('household-back').click()
+   await p.getByRole('button',{name:/Nori · First/}).click();await seen('family');await openDesk();await by('lot-stock').click();await by('lot-amount').fill('1');await by('lot-reason').fill('Member workspace receipt');await by('lot-review').click();await p.evaluate(()=>{window.__releaseReceipt=undefined;window.__holdReceipt=true});await by('lot-confirm').click();await p.waitForFunction(()=>!!window.__releaseReceipt)
+   assert(await by('family').isDisabled(),'member switch must wait for committed receipt');assert(await by('back-overview').isDisabled(),'overview navigation must wait');await p.evaluate(()=>window.__releaseReceipt());await seen('hh-row');assert.match(await by('hh-row').textContent(),/23.5 mL/);assert(!await by('family').isDisabled());await by('family').click();await seen('household-menu')
    console.log('PASS IA-3a shared inventory UI, member/account isolation, stable receipt, conflict, explicit scopes, copies and lock',lang,theme,width,height)
   }finally{await p.close()}
  }}finally{await browser.close();await new Promise(r=>server.close(r))}

@@ -14,7 +14,9 @@ function synthetic({lang,theme}){
  const session=()=>({...Object.fromEntries(['entries','changes','reports','activities','sleeps','medications','episodes','encounters','routines','follows'].map(k=>[k,[]])),token:'session-'+ ++counter,profile:me.id,member:me})
  const mono=performance.now.bind(performance);window.__mono=0;Object.defineProperty(performance,"now",{value:()=>mono()+window.__mono});
  const now=Date.now.bind(Date);window.__offset=0;Date.now=()=>now()+window.__offset
- let wait='',release=null
+ let wait='',release=null,liveToken='',oldTouchRelease=null
+ window.__hasOldTouch=()=>!!oldTouchRelease
+ window.__releaseOldTouch=()=>{oldTouchRelease?.();oldTouchRelease=null}
  window.__hold=cmd=>wait=cmd
  window.__release=()=>{release?.();release=null}
  window.__waiting=()=>!!release
@@ -22,11 +24,19 @@ function synthetic({lang,theme}){
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args)=>{
   window.__commands.push(cmd)
   const held=wait===cmd
-  if(held){wait='';await new Promise(r=>release=r)}
+  if(held)wait=''
+  // Like the core, rotate on command execution, not on JS promise delivery.
+  const next=['authenticate','leave','refresh_family','add_member','edit_member','change_member_state'].includes(cmd)?meta():['enter','resume_locked'].includes(cmd)?session():null
+  if(next)liveToken=next.token
+  if(cmd==='touch'){
+   if(window.__holdOldTouch){window.__holdOldTouch=false;await new Promise(r=>oldTouchRelease=r)}
+   if(args.token!==liveToken||window.__rejectCurrentTouch){window.__rejectCurrentTouch=false;throw {code:'session.locked'}}
+   return null
+  }
+  if(held)await new Promise(r=>release=r)
   if(cmd==='lock'&&window.__failOnce){window.__failOnce=false;throw {code:'storage.failed'}}
 
-  if(cmd==='authenticate'||cmd==='leave')return meta()
-  if(cmd==='enter'||cmd==='resume_locked')return session()
+  if(next)return next
   if(cmd==='pending_alerts')return held?[{key:'old-account-reminder',at:Date.now(),kind:'medication'}]:[]
   if(cmd==='locked_alert_status')return true
   if(cmd==='preview_enabled')return false
@@ -53,6 +63,25 @@ function synthetic({lang,theme}){
    const ready=()=>page.waitForFunction(()=>window.__waiting())
    const release=()=>page.evaluate(async()=>{window.__release();await new Promise(r=>setTimeout(r,35))})
    const count=cmd=>page.evaluate(c=>window.__commands.filter(x=>x===c).length,cmd)
+   // Native consumed the menu but its enter ACK hasn't reached the page. A touch
+   // already dispatched by pointerdown can now reject while the old menu is visible.
+   await login();await chooser.waitFor();await hold('enter')
+   await page.evaluate(()=>window.__holdOldTouch=true);await chooser.click();await ready()
+   await page.waitForFunction(()=>window.__hasOldTouch())
+   const touches=await count('touch');await page.keyboard.press('Shift')
+   await page.evaluate(async()=>{window.__releaseOldTouch();await new Promise(r=>setTimeout(r,0))})
+   assert.equal(await count('lock'),0,'late rejection from the consumed menu must not lock the new member')
+   await page.keyboard.press('Shift');assert.equal(await count('touch'),touches,'no new touch during native enter ACK')
+   await release();await desk.waitFor();await page.keyboard.press('Shift')
+   assert.equal(await count('touch'),touches+1,'newly entered member receives fresh input')
+   await desk.click();await page.locator('[data-test=copies]').click()
+   await hold('refresh_family');await page.locator('.gate .row button').last().click();await ready()
+   const beforeRefresh=await count('touch');await page.keyboard.press('Shift')
+   assert.equal(await count('touch'),beforeRefresh,'same-account refresh also suspends the retired menu publisher')
+   await release();await page.keyboard.press('Shift');assert.equal(await count('touch'),beforeRefresh+1)
+   await page.evaluate(()=>window.__rejectCurrentTouch=true);await page.keyboard.press('Shift');await access.waitFor()
+   assert.equal(await count('lock'),1,'a current token failure outside transition must lock')
+   await page.evaluate(()=>window.__commands.length=0)
    // Native lock before auth settles must also discard the credential fields.
    await hold('authenticate');await login();await ready();await osLock();await release()
    assert.equal(await page.locator('.people').count(),0,'late login must not expose family')

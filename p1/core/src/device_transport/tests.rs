@@ -139,6 +139,17 @@ fn read_reply(ch: StreamOwned<ClientConnection, TcpStream>) -> io::Result<(u16, 
         serde_json::from_slice(&r[i + 4..]).map_err(|_| invalid())?,
     ))
 }
+// New TLS request after losing the first 202: only original public locators are returned.
+fn assert_start_replay(first: &Value, (status, replay): (u16, Value)) {
+    assert_eq!(status, 202);
+    for key in ["pairingId", "bindingId", "generation"] {
+        assert_eq!(first[key], replay[key]);
+    }
+    assert_eq!(replay.as_object().unwrap().len(), 4);
+    assert!(
+        replay["expiresInSeconds"].as_u64().unwrap() <= first["expiresInSeconds"].as_u64().unwrap()
+    );
+}
 fn identity(ca: &Pki, server: &Leaf) -> ServerIdentity {
     ServerIdentity::from_der(
         vec![server.cert.der().clone()],

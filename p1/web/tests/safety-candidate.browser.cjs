@@ -11,8 +11,10 @@ const server=http.createServer(async(req,res)=>{
 const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jpBUAAAAASUVORK5CYII=','base64')
 function synthetic({lang,theme,image}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
- let now=Date.now();Date.now=()=>now
- window.__advance=ms=>{now+=ms}
+ const wall=Date.now.bind(Date),mono=performance.now.bind(performance)
+ let wallOffset=0,monoOffset=0
+ Date.now=()=>wall()+wallOffset;Object.defineProperty(performance,'now',{value:()=>mono()+monoOffset})
+ window.__moveClocks=(wallMs,monoMs)=>{wallOffset+=wallMs;monoOffset+=monoMs}
  const me={id:'me',name:'Synthetic A',label:'',role:'selfRole',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
  const person={...me,id:'two',name:'Synthetic B'}
  const pass='separate-safety-pass', key='independent-recovery-mock'
@@ -157,7 +159,15 @@ function synthetic({lang,theme,image}){
    assert.equal(await card.locator('img').count(),0)
    await by('safety-secret').waitFor()
    await authorize();await by('sc-view').getByText('Synthetic confidential note').first().waitFor()
-   await p.evaluate(()=>window.__advance(300001));await by('safety-secret').waitFor();assert.equal(await by('sc-view').count(),0)
+   await by('safety-edit').click();await by('sc-notes').fill('Unsubmitted synthetic draft')
+   const revoked=await trace('safety_revoke')
+   // Focus runs the same check as the 250ms interval without relying on a sleep.
+   await p.evaluate(()=>{window.__moveClocks(600000,1000);window.dispatchEvent(new Event('focus'))})
+   assert.equal(await by('sc-notes').count(),1,'forward wall-clock adjustment must retain the fixed grant and draft')
+   assert.equal(await by('sc-notes').inputValue(),'Unsubmitted synthetic draft');assert.equal(await trace('safety_revoke'),revoked)
+   await p.evaluate(()=>window.__moveClocks(-600000,300001))
+   await by('safety-secret').waitFor();assert.equal(await by('sc-notes').count(),0);assert.equal(await trace('safety_revoke'),revoked+1)
+
    await authorize();await by('sc-view').getByText('Synthetic confidential note').first().waitFor()
    await p.evaluate(()=>{window.__holdRevoke=true;window.__releaseRevoke=null})
    await disable(pass);await p.waitForFunction(()=>!!window.__releaseRevoke)

@@ -9,7 +9,7 @@ import {describe,type Details} from './b2.ts'
 import type {EncounterRecord} from './encounter'
 import type {LinkBook} from './cabinet-links'
 import {localDate} from './model'
-import { activityTime, elapsedSince } from './inactivity'
+import { activityTime, fixedGrantExpired } from './inactivity'
 import { isLockedError, normalizeError, errorMessageKey } from './errors'
 
 
@@ -121,7 +121,7 @@ function clear(release=true){
 function close(){clear();emit('close')}
 function valid(seq:number){
  if(!mounted()||sequence!==seq)return false
- if(issued&&elapsedSince(issued,activityTime())>=300_000){clear();error.value='pvExpired';return false}
+ if(issued&&fixedGrantExpired(issued,activityTime())){clear();error.value='pvExpired';return false}
  return true
 }
 function fail(e:unknown){

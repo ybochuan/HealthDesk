@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '@tauri-apps/api/core'
 import DoseSharing from './DoseSharing.vue'
@@ -12,7 +12,7 @@ import CabinetEditor from './CabinetEditor.vue'
 import CabinetLot from './CabinetLot.vue'
 
 const props=defineProps<{token:string;readGeneration:()=>number;memberScope?:boolean;targetLot?:string}>()
-const emit=defineEmits<{lock:[];'open-dose':[id:string]}>()
+const emit=defineEmits<{lock:[];'open-dose':[id:string];publishing:[active:boolean]}>()
 const {t,locale}=useI18n()
 const token=props.token,epoch=props.readGeneration()
 let alive=true
@@ -45,7 +45,10 @@ const backups=ref<string[]>([]),backupId=ref(''),pass=ref(''),repeat=ref('')
 const action=ref<CabinetAction|'export'|'backup'|'restoreBackup'>()
 const selected=shallowRef<CabinetEntry>(),latest=shallowRef<CabinetEntry>(),conflict=ref(false)
 const reason=ref(''),target=ref(''),history=ref(false),files=ref<string[]>([]),confirmed=ref(false)
-const pending=shallowRef<{change:Change;data?:string}>(),unknown=ref(false)
+const pending=shallowRef<{change:Change;data?:string}>(),unknown=ref(false),publishing=ref(false)
+// Unknown write acknowledgements keep the exact operation until retry or explicit
+// dismissal into a fresh read. Ordinary navigation must not discard that state.
+watch(()=>publishing.value||unknown.value,active=>{if(current())emit('publishing',active)},{flush:'sync'})
 const today=ref(localDate(new Date()))
 const timer=setInterval(()=>{today.value=localDate(new Date())},60000)
 const filters=ref<Filters>({search:'',category:'',location:'',owner:'',expiry:'',voided:false,sort:'expiryAsc'})
@@ -66,6 +69,11 @@ async function run(fn:()=>Promise<void>){
  if(!current()||busy.value)return
  busy.value=true;error.value=message.value=''
  try{await fn()}catch(e){fail(e)}finally{if(current())busy.value=false}
+}
+async function publish(fn:()=>Promise<void>){
+ if(!current()||busy.value)return
+ publishing.value=true
+ try{await run(fn)}finally{if(current())publishing.value=false}
 }
 async function refresh(){
  clearPreview()
@@ -102,7 +110,7 @@ function cancel(){
  if(!unknown.value){close();return}
  // An unacknowledged write may already exist. Dismiss the draft only into a
  // freshly read inventory, never into the old balance from before the attempt.
- close();loaded.value=false;book.value={items:[]};void run(refresh)
+ void publish(async()=>{close();loaded.value=false;book.value={items:[]};await refresh()})
 }
 function status(key:string,value=''){message.value=key;messageValue.value=value}
 const id=()=>crypto.randomUUID().replaceAll('-','')
@@ -157,7 +165,7 @@ function save(lot?:Lot,movement?:Movement,why=reason.value){
  const a=action.value,r=selected.value
  if(!a||['export','backup','restoreBackup'].includes(a)||conflict.value||unknown.value)return
  if(a!=='create'&&!why.trim()){error.value='psReason';return}
- void run(async()=>{
+ void publish(async()=>{
   let data:string|undefined,name:string|undefined
   if(a==='attach'){
    const input=file.value
@@ -172,7 +180,7 @@ function save(lot?:Lot,movement?:Movement,why=reason.value){
 function exportLot(){
  const r=selected.value
  if(!r||!confirmed.value||r.voided)return
- void run(async()=>{
+ void publish(async()=>{
   try{
    const name=await invoke<string>('export_household_cabinet',{token,scope:{id:r.id,version:r.history.length,history:history.value,files:[...files.value]}})
    if(current()){close();status('pvExported',name)}
@@ -193,7 +201,7 @@ function backup(){
  const restore=action.value==='restoreBackup'
  if(!pass.value||(!restore&&([...pass.value.trim()].length<10||pass.value!==repeat.value))
   ||(restore&&(!confirmed.value||book.value.items.length||!backupId.value))){error.value='hhBackupCheck';return}
- void run(async()=>{
+ void publish(async()=>{
   if(restore){
    const b=await invoke<CabinetBook>('restore_household_cabinet',{token,id:backupId.value,pass:pass.value})
    if(current()){book.value=b;close();status('hhRestored');await refreshLinks()}
@@ -211,7 +219,7 @@ function folder(kind:'backups'|'exports'){void run(()=>invoke('open_household_ca
    <button v-if="action" type="button" class="outline" :disabled="busy" @click="cancel">{{t('cancel')}}</button>
    <button v-else type="button" class="primary" data-test="lot-create" :disabled="!loaded||busy" @click="open('create')">{{t('lotCreate')}}</button></div>
   <p v-if="error" role="alert">{{t(error)}}</p><p v-if="message" role="status">{{t(message,{name:messageValue})}}</p>
-  <div v-if="unknown" class="panel"><button type="button" data-test="hh-retry" :disabled="busy" @click="run(deliver)">{{t('hhRetryReceipt')}}</button></div>
+  <div v-if="unknown" class="panel"><button type="button" data-test="hh-retry" :disabled="busy" @click="publish(deliver)">{{t('hhRetryReceipt')}}</button></div>
   <div v-if="conflict" class="panel stack" data-test="hh-conflict">
    <strong>{{t('hhLatest')}}</strong><CabinetLot v-if="latest" :lot="latest.lot"/>
    <div class="row wrap"><button type="button" :disabled="busy" @click="run(inspectConflict)">{{t('reload')}}</button>

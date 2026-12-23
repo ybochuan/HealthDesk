@@ -34,6 +34,14 @@ def main():
             target = tmp / "p0/fixtures" / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
+        # The B2 native module includes the shared static schema. Materialize the
+        # exact tracked schema in the disposable tree, without user data.
+        web_schema = ROOT / "p1/web/src/b2-schema.json"
+        if web_schema.is_symlink():
+            raise ValueError("Repo fixture must not be a symbolic link")
+        schema_copy = tmp / "p1/web/src/b2-schema.json"
+        schema_copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(web_schema, schema_copy)
         mini = tmp / "p0/mobile-ingest-r1/src"
         mini.mkdir(parents=True)
         for file in ("contract.rs", "ledger.rs"):

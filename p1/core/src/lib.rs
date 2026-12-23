@@ -511,9 +511,12 @@ impl Vault {
         Self::with_barrier(root, AccessBarrier::default())
     }
     fn with_barrier(root: PathBuf, barrier: AccessBarrier) -> Result<Self> {
+        fs::create_dir_all(&root).storage()?;
+        if !regular_path(&fs::symlink_metadata(&root).storage()?,true){return Err(error_codes::STORAGE_FAILED);}
         fs::create_dir_all(root.join("profiles")).storage()?;
         fs::create_dir_all(root.join("backups")).storage()?;
         let vault = Self { root, active: None, barrier };
+        vault.backups()?;
         if vault.root.join(".staging").is_dir() {
             if let Ok(writer) = staging::Writer::acquire(&vault) {
                 writer.recover(&vault, None)?;
@@ -521,15 +524,19 @@ impl Vault {
         }
         Ok(vault)
     }
-    pub fn backups(&self) -> PathBuf {
-        self.root.join("backups")
+    pub fn backups(&self) -> Result<PathBuf> {
+        let dir=self.root.join("backups");
+        for path in [&self.root,&dir] {
+            if !regular_path(&fs::symlink_metadata(path).storage()?,true){return Err(error_codes::STORAGE_FAILED);}
+        }
+        Ok(dir)
     }
     fn path(&self, name: &str, backup: bool) -> Result<PathBuf> {
         if !is_id(name) {
             return Err(error_codes::INPUT_INVALID);
         }
         Ok(if backup {
-            self.backups().join(format!("{name}.hdb"))
+            self.backups()?.join(format!("{name}.hdb"))
         } else {
             self.root.join("profiles").join(format!("{name}.db"))
         })
@@ -548,19 +555,17 @@ impl Vault {
             let mut all = vec![];
             for e in fs::read_dir(root).storage()? {
                 let e = e.storage()?;
-                if !e.file_type().storage()?.is_file() {
-                    continue;
-                }
                 let file = e.file_name();
                 let name = file.to_string_lossy();
                 if let Some(k) = name.strip_suffix(ext).filter(|k| is_id(k)) {
-                    all.push((e.metadata().storage()?.modified().storage()?, k.to_owned()));
+                    let meta=fs::symlink_metadata(e.path()).storage()?;
+                    if regular_path(&meta,false) {all.push((meta.modified().storage()?, k.to_owned()));}
                 }
             }
             all.sort_by(|a, b| b.cmp(a));
             Ok(all.into_iter().map(|(_, id)| id).collect())
         }
-    pub(crate) fn backup_ids(&self) -> Result<Vec<String>> { Self::list_vault_files(&self.backups(), ".hdb") }
+    pub(crate) fn backup_ids(&self) -> Result<Vec<String>> { Self::list_vault_files(&self.backups()?, ".hdb") }
     pub fn catalog(&self) -> Result<Catalog> {
         Ok(Catalog {
             profiles: Self::list_vault_files(&self.root.join("profiles"), ".db")?,
@@ -726,16 +731,17 @@ impl Vault {
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
         let name = id()?;
-        let path = self.path(&name, true)?;
         let guard=self.operation_guard(token)?;
+        self.backups()?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
         copy_verified_guarded(self.db(token)?, &stage.path, pass, false,||guard.check())?;
         stage.sync()?;
         guard.check()?;
-        stage.finish(&path)?;
+        // Recheck the parent after the potentially long verified copy, not just at start.
+        stage.finish(&self.path(&name,true)?)?;
         if let Err(error)=guard.check() {
-            fs::remove_file(&path).storage()?;
+            fs::remove_file(self.path(&name,true)?).storage()?;
             return Err(error);
         }
         Ok(name)

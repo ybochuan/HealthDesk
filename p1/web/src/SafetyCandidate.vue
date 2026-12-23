@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core'
 import SafetyCardEditor from './SafetyCardEditor.vue'
 import SafetyCardView from './SafetyCardView.vue'
 import type { SafetyCard, CardEvidence } from './safetyCard'
-import { activityTime, elapsedSince } from './inactivity'
+import { activityTime, fixedGrantExpired } from './inactivity'
 import { isLockedError, normalizeError, errorMessageKey } from './errors'
 
 type Asset=Pick<CardEvidence,'id'|'name'|'size'|'digest'>
@@ -54,7 +54,7 @@ function clear(release=true){
 function close(){clear();emit('close')}
 function valid(seq:number){
  if(!mounted()||sequence!==seq)return false
- if(issued&&elapsedSince(issued,activityTime())>=300_000){clear();error.value='pvExpired';return false}
+ if(issued&&fixedGrantExpired(issued,activityTime())){clear();error.value='pvExpired';return false}
  return true
 }
 function fail(e:unknown){

@@ -421,7 +421,7 @@ impl Accounts {
     pub fn folder(&mut self, token: &str) -> Result<PathBuf> {
         let s=self.signed()?;
         if s.menu.as_deref()!=Some(token) {s.vault.validate_session(token)?;}
-        Ok(s.vault.backups())
+        s.vault.backups()
     }
     pub fn authenticate(&mut self, username: &str, pass: &str, register: bool) -> Result<Family> {
         self.logout();
