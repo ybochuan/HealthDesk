@@ -4,6 +4,14 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-24 · 设置中心 S1（独立 UI 壳层通过云端验证）
+
+- 按 v1.1 完成静态 66 项注册表投影和 10 分类、双语同义词搜索、权限/capability 过滤、不可变 descriptor、焦点回跳、独立目录与内容滚动、紧凑卡组，主题三态只读预览及独立程序更新状态卡。未连接的操作显示待接入或只读，禁止虚假保存和联网；App/Desk/Gate 原实际入口、Rust、数据库、签名及默认关闭更新机制均未修改。
+- 首轮 Chromium 实际发现既有 scTitle 与安全卡文案重名、全局 header/aside/button 样式泄入（宽窗卡头过高、窄窗侧栏拦截搜索）。以独立 settingsCenter* 扁平文案命名空间保持项目 i18n 结构；使用隔离 div/region、作用域 CSS 修正，RED→GREEN；主题预览缺失断言也已 RED→GREEN。注册表 10 条测试、完整 npm test 264/264、vue-tsc/Vite build、git diff --check 通过；现有大包提示与 npm 弃用提示仍保留。
+- 使用实际 Chromium 158 隔离 fixture 验证 5 组（1440×900 中浅、1280×720 英深、853×480 英浅、720×480 中深、390×760 英深），全部通过，覆盖搜索、焦点、长文案/滚动、更新关闭/登录门槛、切代次和移除成员作用域。截图为真实浏览器渲染的隔离设置组件，不是合成设计图或 Windows 实机。
+- 原生产构建仍不含 fixture。既有 window-shell 4 组与 program-update 5 组实际通过（合成 IPC）；modal-keyboard 原脚本要求 Edge，云端无 Edge，临时验证副本仅替换 executablePath，用 Chromium quick 700 中浅 1 组通过，未修改原 harness；完整 Edge/Windows/DPI/物理系统交互未验。前端依赖使用独立可写 npm cache 安装；初次默认缓存权限失败，未改 lockfile。
+- [入口迁移矩阵](docs/30-设置中心入口迁移矩阵.md) 明确 S2 应复用原本 title bar/通知深链/成员菜单/备份/更新路径。S1 仅新增独立 Vue 组件、文案及测试，未将 fixture 或模拟能力加入正常应用。下一步 S2 按真实原生状态接入语言/主题/人体与提醒，再移迁其余既有入口；不合入 main，不覆盖日用安装。
+
 ## 2026-12-24 · 设置中心 S0（设计精修，独立候选）
 
 - 用户确认紧凑双栏十分类、独立程序更新、关于声明，设计自评 9.5/10；评分仅为设计完整度，浏览器/Windows 实际验收尚待。

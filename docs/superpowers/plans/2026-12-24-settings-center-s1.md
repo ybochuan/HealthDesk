@@ -51,3 +51,13 @@ Files:
 
 ## Verification commands
 Node 24: `cd p1/web && npm ci && npm test && npm run build`. Browser harness on chosen isolated fixture: `node p1/settings-center.browser.cjs` from root with existing Playwright setup. Use synthetic IPC only. Run `git diff --check` and error-code --check; do not mark Windows or release passed until separately observed. After S1, deliver screenshot set and exact commit; do not merge or install daily release.
+
+## S1 执行记录（2026-12-24）
+- [x] Task 1：静态注册表 66 项、十分类、独立 settingsCenter* 文案 key、权限可见性和搜索。 targeted RED（缺模块；descriptor 冻结/伪造、文案冲突）→GREEN，10/10；全前端 264/264。
+- [x] Task 2：独立 S1 Vue 壳层与主题预览、程序更新状态卡、5 组真实 Chromium PASS。发现并解决全局 header/aside/button 样式泄入、中文标题冲突；主题预览测试从 0/3 RED 到 3/3 GREEN。实际生产入口维持原样。
+- [x] Task 3：[S2 迁移矩阵](../../30-设置中心入口迁移矩阵.md)，旧 window-shell 4 组与 program-update 5 组通过；modal-keyboard 1 组仅 Chromium 临时 runner（无 Edge，完整 Edge 12 组待）；生产 Vite build 通过，检查 fixture 未打进 dist。
+- Ruling：项目本身平铺语言资源，使用 settingsCenter* key 而非嵌套命名；现有 scTitle 是安全卡，保留。
+- Ruling：浏览器用例放项目长期惯例的 p1/web/tests 目录而非根 p1，命令 `node p1/web/tests/settings-center.browser.cjs`；生产 Vite 不增加 fixture entry。
+- Ruling：云端无 Chrome/Edge，Playwright 下载失败后用临时安装的 Chromium npm 浏览器包（未改项目依赖），证据仅 Chromium；未声称 Windows 或原生升级通过。
+- Ruling：S1 只完成壳层且真实入口保持，S2 才连接现有并替换；UI 的待接入行不是可用功能，已被设计规定禁止虚假状态。
+- Final review：本次独立实现自审，跨权限、发现候选、程序退出门槛、组件主题、作用域冲突、UI fixture 未进正式构建；未使用额外代理。Windows 实机及 D6 发布独立保留。
