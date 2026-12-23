@@ -79,3 +79,10 @@ test('setting translations use a unique namespace and preserve safety card copy'
   assert.ok(messages.zh[row.labelKey]&&messages.en[row.labelKey])
  }
 })
+
+test('static projection stays aligned with the S0 design registry',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const design=JSON.parse(await readFile(new URL('../../../docs/settings-registry.json',import.meta.url),'utf8'))
+ const project=row=>[row.id,row.section,row.scope,row.status,row.control,row.gate,row.aliases]
+ assert.deepEqual(visibleSettings(all).map(project),design.items.map(project))
+})
