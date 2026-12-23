@@ -22,7 +22,7 @@ const props=withDefaults(defineProps<{
  navigationBlocked?:boolean
  interactiveTheme?:boolean
 }>(),{initialSection:'general',compact:false,connectedTargets:()=>[],controlledRows:()=>[],navigationBlocked:false,interactiveTheme:false})
-const emit=defineEmits<{back:[];'open-existing':[id:string];'update:theme':[theme:'system'|'light'|'dark']}>()
+const emit=defineEmits<{back:[];'open-existing':[id:string];'update:theme':[theme:'system'|'light'|'dark'];'section-change':[section:SettingSectionId]}>()
 const {t,locale}=useI18n()
 const query=ref(''),active=ref<SettingSectionId>(props.initialSection),highlight=ref('')
 const content=ref<HTMLElement>(),title=ref<HTMLElement>(),nav=ref<InstanceType<typeof SettingsNav>>()
@@ -72,7 +72,10 @@ function choose(row:SettingDescriptor){if(props.navigationBlocked||!rows.value.i
 function enterSearch(){const first=matches.value[0];if(first)choose(first)}
 function resetContext(){query.value='';highlight.value='';active.value=props.initialSection;void nextTick(()=>content.value?.scrollTo({top:0}))}
 watch(()=>props.contextEpoch,resetContext,{flush:'sync'})
-watch(()=>props.capabilities,()=>{if(!props.navigationBlocked||!props.capabilities.signedIn)resetContext()},{deep:true,flush:'sync'})
+watch(()=>[props.capabilities.signedIn,props.capabilities.familyReady,props.capabilities.privateEntry,props.capabilities.r3Candidate,props.capabilities.programUpdates],(now,before)=>{
+ if(now.some((value,index)=>value!==before[index])&&(!props.navigationBlocked||!props.capabilities.signedIn))resetContext()
+},{flush:'sync'})
+watch([active,searching],([id,search])=>{if(!search)emit('section-change',id)},{flush:'post'})
 watch(()=>props.initialSection,id=>select(id),{flush:'post'})
 defineExpose({focusTitle:()=>title.value?.focus({preventScroll:true})})
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,onBeforeUnmount,watch,nextTick} from 'vue'
+import {computed,ref,onBeforeUnmount,onMounted,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {FolderOpen,RefreshCw,LockKeyhole,ArrowRight,UserPlus,LogOut,ChevronRight,ArrowLeft,UserRound} from 'lucide-vue-next'
@@ -9,10 +9,12 @@ import BrandMark from './BrandMark.vue'
 import {isLockedError,presentError} from './errors.ts'
 import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
 import type {Session,Family,Member,MemberRole} from './model'
-const props=defineProps<{family:Family|null,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void,programUpdates?:boolean,installingUpdate?:boolean,updateNotice?:string}>()
-const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
+import type {FamilyGateEntry} from './settings-destinations'
+const props=defineProps<{family:Family|null,initialMode?:FamilyGateEntry,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void,programUpdates?:boolean,installingUpdate?:boolean,updateNotice?:string}>()
+const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],'landing-used':[],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
-const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'|'accountSecurity'>(props.family?'family':'login')
+const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'|'accountSecurity'>(props.family?props.initialMode??'family':'login')
+onMounted(()=>{emit('landing-used');if(props.family&&mode.value!=='family')void nextTick(()=>heading.value?.focus())})
 const currentPass=ref('')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
 const role=ref<MemberRole>('parent'),name=ref(''),label=ref(''),source=ref('')

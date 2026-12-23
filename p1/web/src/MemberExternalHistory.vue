@@ -13,7 +13,7 @@ type HistoryRow=Provenance&{receivedAt:string;version:number;event:object;projec
 type ReceiptRow=Provenance&{confirmedAt:string;inserted:number;revised:number;unchanged:number}
 type Collection='records'|'receipts'
 type Row=HistoryRow|ReceiptRow
-const props=defineProps<{token:string;member:string;readGeneration:()=>number}>()
+const props=defineProps<{token:string;member:string;readGeneration:()=>number;initialCollection?:Collection}>()
 const emit=defineEmits<{lock:[]}>()
 const {t}=useI18n()
 const token=props.token, epoch=props.readGeneration()
@@ -21,7 +21,7 @@ const pageSize=20
 let alive=true, request=0
 const current=(number:number)=>alive&&request===number&&token===props.token&&epoch===props.readGeneration()
 const cursors=ref<(number|null)[]>([null]),rows=ref<Row[]>([])
-const collection=ref<Collection>('records')
+const collection=ref<Collection>(props.initialCollection==='receipts'?'receipts':'records')
 const hasMore=ref(false),busy=ref(false),loaded=ref(false),error=ref('')
 const title=ref<HTMLElement>()
 const expanded=ref(new Set<number>()),snapshot=ref(0)

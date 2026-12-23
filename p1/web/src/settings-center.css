@@ -110,3 +110,6 @@
 .hd-settings button.sc-theme-preview[data-selected=true]{border:2px solid var(--main);padding:5px}
 .hd-settings .sc-dose .primary{background:var(--action);color:#fff;border-radius:8px;padding:6px 12px}
 .hd-settings .sc-dose .outline{border:1px solid var(--edge);border-radius:8px;padding:6px 12px}
+.hd-settings .sc-action-set{display:flex;flex-wrap:wrap;gap:8px}
+.hd-settings .med-update .outline{border:1px solid var(--edge);border-radius:8px;background:var(--card);min-height:32px;padding:5px 10px}
+.hd-settings .med-update [aria-disabled=true]{opacity:.6}

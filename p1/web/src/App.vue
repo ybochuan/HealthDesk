@@ -12,6 +12,7 @@ import type {Session,Family,Member,PendingAlert} from './model'
 const family=ref<Family|null>(null),member=ref<Member|null>(null)
 const switching=ref(false)
 import Gate from './Gate.vue'
+import type {FamilyGateEntry,FamilySettingsTarget} from './settings-destinations'
 import {readR3Capability} from './r3-capability'
 import Desk from './Desk.vue'
 import AuthWindowBar from './AuthWindowBar.vue'
@@ -31,6 +32,7 @@ const R3FamilyPanel=defineAsyncComponent(()=>import('./R3FamilyPanel.vue'))
 const r3Candidate=ref(false)
 type FamilyPanel='cabinet'|'backup'|'offlineImport'|'r3Family'
 const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false),familyBackupReview=ref(false)
+const familyLanding=ref<FamilyGateEntry>('family')
 const familyPanelSelectors={
  cabinet:['household-menu','household-back'], backup:['family-backup-menu','family-backup-back'],
  offlineImport:['offline-family-import-menu','offline-family-import-back'], r3Family:['r3-family-menu','r3-family-back'],
@@ -158,7 +160,7 @@ let pendingRequest=0,lockInFlight=false
 const readGeneration=()=>generation.value
 function invalidate(){
  menuTouch.reset();publisher=undefined
- familyPublishing.value=false;familyPanel.value=null;++generation.value;++pendingRequest;cancelClockRetry()
+ familyPublishing.value=false;familyPanel.value=null;familyLanding.value='family';++generation.value;++pendingRequest;cancelClockRetry()
  pendingAlerts.value=[];lockedAlerting.value=false
  publicReference.value=false;publicReferenceOpener=null
  return generation.value
@@ -196,13 +198,19 @@ function opened(s:Session,m:Member){
 }
 function unlocked(s:Session,m:Member){if(locked.value&&lockedMemberId.value===m.id)opened(s,m)}
 function exitedLocked(){invalidate();locked.value=false;lockedMemberId.value=null;family.value=null;member.value=null}
-async function switchMember(){
- if(!session.value||locking.value)return
+async function switchMember(target:FamilySettingsTarget='family'){
+ if(!session.value||locking.value||target==='r3Family'&&!r3Candidate.value)return
  const token=session.value.token,stamp=invalidate()
  switching.value=true;session.value=null;member.value=null
  try{
   const f=await invoke<Family>('leave',{token})
-  if(stamp===generation.value&&switching.value){switching.value=false;authenticated(f)}
+  if(stamp===generation.value&&switching.value){
+   switching.value=false;authenticated(f)
+   if(!family.value||locking.value)return
+   if(target==='cabinet'||target==='offlineImport'||target==='r3Family'&&r3Candidate.value)familyPanel.value=target
+   else if(target==='backup')openFamilyBackup()
+   else if(target==='accountSecurity'||target==='manageMembers'||target==='manageCopies')familyLanding.value=target
+  }
  }catch{if(stamp===generation.value)await lock()}
 }
 async function loadPending(){
@@ -323,7 +331,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
  <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
- <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
@@ -332,7 +340,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <R3FamilyPanel v-else-if="familyPanel==='r3Family'&&r3Candidate" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <HouseholdCabinet v-else-if="familyPanel==='cabinet'" @publishing="familyPublishing=$event" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
  </div></main>
- <Gate v-else-if="!switching" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :initial-mode="familyLanding" @landing-used="familyLanding='family'" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  </div></div>
  <P2Dialog v-if="updateOpen&&signedOut&&!shellPending" :visible="true" :header="t('appUpdateTitle')" :footer="false" width="min(540px,94vw)" destroy-on-close :close-on-overlay-click="false" :close-btn="updater.state.phase!=='installing'" :close-on-esc-keydown="updater.state.phase!=='installing'" @close="closeProgramUpdate">
   <ProgramUpdate :updater="updater"/>

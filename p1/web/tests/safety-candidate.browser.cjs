@@ -97,9 +97,9 @@ function synthetic({lang,theme,image}){
   const settings=async()=>{
    if(!await by('workspace-settings').isVisible())await by('chrome-more').click()
    await by('workspace-settings').click()
-   await by('sc-legacy').click()
+   if(await by('sc-mobile-category').isVisible())await by('sc-mobile-category').selectOption('privacy');else await by('sc-nav-privacy').click()
   }
-  const closeSettings=async()=>{await p.keyboard.press('Escape');await p.getByRole('dialog').waitFor({state:'hidden'})}
+  const closeSettings=async()=>{await p.keyboard.press('Escape');await by('settings-center').waitFor({state:'detached'})}
   const authorize=async()=>{await by('safety-secret').fill(pass);await by('safety-unlock').click()}
   const trace=cmd=>p.evaluate(cmd=>window.__trace.filter(a=>a[0]===cmd).length,cmd)
   try{

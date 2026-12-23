@@ -15,6 +15,8 @@ import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
+import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
+import {familySettingRoutes,familyDestination,type FamilySettingsTarget} from './settings-destinations'
 import type {SettingSectionId} from './settings-registry'
 import {referenceUpdate} from './medical-reference-update'
 const MedicalReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
@@ -35,9 +37,9 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string}>()
+const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean}|null}>()
 const theme=defineModel<string>('theme',{required:true})
-const emit=defineEmits<{lock:[],family:[],ack:[key:string],refreshAlerts:[]}>()
+const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
 const privatePreview=ref(false),privateV15=ref(false),safetyCandidateEnabled=ref(false)
 const b2Enabled=ref(false)
@@ -564,9 +566,10 @@ function imported(rows:Entry[]){
  importing.value=false
  notify()
 }
+const externalCollection=ref<'records'|'receipts'>('records')
 function go(p:Page,point?:{id:string,index:number}){
  if(cabinetPublishing.value||p==='r3Inbox'&&!props.r3Candidate)return
- navQuery.value='';if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';scrollWorkspaceTop()
+ navQuery.value='';if(sheetSaving.value)return;externalCollection.value='records';todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';scrollWorkspaceTop()
  if(p==='overview'&&activityOrigin){
   end.value=activityOrigin.cutoff
   activityResume.value=activityOrigin.navigation
@@ -651,7 +654,8 @@ const doseEditing=ref(false)
 let settingsOrigin:HTMLElement|null=null,settingsScroll=0,settingsEpoch=0
 const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value)
 const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
-const controlledSettings=['general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
+const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -668,7 +672,7 @@ function openSettings(section:SettingSectionId='general'){
  void nextTick(()=>{if(alive&&settingsOpen.value&&settingsEpoch===props.readGeneration())settingsCenter.value?.focusTitle()})
  return true
 }
-function closeSettings(legacy=false){
+function closeSettings(legacy=false,after?:()=>void){
  if(!settingsOpen.value||settingsBlocked.value)return
  const stamp=settingsEpoch,opener=settingsOrigin,scroll=settingsScroll
  settingsOpen.value=false;settingsOrigin=null;doseTarget.value='';doseEditing.value=false
@@ -680,7 +684,25 @@ function closeSettings(legacy=false){
   else document.querySelector<HTMLElement>('[data-test=chrome-more]')?.focus({preventScroll:true})
   if(!opener||document.activeElement!==opener&&document.activeElement?.getAttribute('data-test')!=='chrome-more')navToggle.value?.focus({preventScroll:true})
   if(legacy)open('settings')
+  else after?.()
  })
+}
+function settingSectionChanged(section:SettingSectionId){
+ if(section==='reference'&&!referenceUpdate.busy.value)void referenceUpdate.read()
+}
+function routeSetting(id:string){
+ if(settingsBlocked.value||!settingsOpen.value)return
+ const destination=familyDestination(id,!!props.r3Candidate)
+ if(destination){closeSettings(false,()=>emit('family',destination));return}
+ if(id==='data.memberBackup')closeSettings(false,()=>open('backup'))
+ else if(id==='data.memberExport')closeSettings(false,()=>go('visit'))
+ else if(id==='devices.receipts')closeSettings(false,()=>{go('externalHistory');externalCollection.value='receipts'})
+ else if(id==='reference.browse')closeSettings(false,showReference)
+}
+function openPrivateFromSettings(target:'privateSpace'|'safetyCandidate'|'b2Candidate'){
+ if(settingsBlocked.value||!settingsOpen.value)return
+ const allowed=target==='privateSpace'?privatePreview.value:target==='safetyCandidate'?safetyCandidateEnabled.value:b2Enabled.value
+ if(allowed)closeSettings(false,()=>open(target))
 }
 function settingsEscape(e:KeyboardEvent){
  if(e.defaultPrevented)return
@@ -1003,7 +1025,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <HealthCalendar @meal="go('meals',{id:$event,index:0})" @oral="go('oralHealth',{id:$event,index:0})" :token="session.token" @life="go('lifestyle',{id:$event,index:0})" @lock="emit('lock')" :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  </template>
- <MemberExternalHistory v-else-if="page==='externalHistory'" :key="session.token" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @lock="emit('lock')"/>
+ <MemberExternalHistory v-else-if="page==='externalHistory'" :key="session.token+':'+externalCollection" :initial-collection="externalCollection" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <R3MemberInbox v-else-if="page==='r3Inbox'&&r3Candidate" :key="session.token" :token="session.token" :member="memberDisplayName(member)" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <HouseholdCabinet v-else-if="page==='familyCabinet'" @publishing="cabinetPublishing=$event" :member-scope="true" :target-lot="cabinetTarget" @open-dose="openCabinetDose" :key="session.token" :token="session.token" :read-generation="props.readGeneration" @lock="emit('lock')"/>
  <MealPage v-else-if="page==='meals'" :key="session.token" :member="memberDisplayName(member)" :token="session.token" :target="target?.id" @lock="emit('lock')" @inspect="openMealLink"/>
@@ -1044,7 +1066,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 </div>
 <div v-if="settingsOpen" class="settings-workspace" data-test="settings-workspace" @keydown.esc="settingsEscape">
  <SettingsCenter ref="settingsCenter" :initial-section="settingsSection" :context-epoch="settingsEpoch" :capabilities="settingsCapabilities"
-  :theme="theme==='dark'||theme==='light'?theme:'system'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @update:theme="theme=$event">
+  :theme="theme==='dark'||theme==='light'?theme:'system'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @section-change="settingSectionChanged" @update:theme="theme=$event">
   <template #section-intro="{section}">
    <p v-if="settingsBlocked" class="sc-live-advice" role="status">{{t('settingsCenterFinishEdit')}}</p>
    <div v-if="section==='notifications'" class="sc-live-advice" :data-test="alertSettings?'alert-settings':undefined">
@@ -1055,7 +1077,15 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
    </div>
   </template>
   <template #row-control="{row}">
-   <select v-if="row.id==='general.language'" class="sc-live-select" data-test="sc-language" :aria-label="t(row.labelKey)" :value="locale" @change="setLanguage"><option value="zh">简体中文</option><option value="en">English</option></select>
+   <button v-if="familyDestination(row.id,!!r3Candidate)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" @click="routeSetting(row.id)">{{t('settingsCenterGoFamily')}}</button>
+   <button v-else-if="memberSettingRoutes.includes(row.id)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" @click="routeSetting(row.id)">{{t(row.id==='data.memberExport'?'settingsCenterOpenExport':'settingsCenterOpen')}}</button>
+   <span v-else-if="row.id==='privacy.privateCredentials'" class="sc-state">{{t('settingsCenterSeparateAuth')}}</span>
+   <span v-else-if="row.id==='reference.status'" class="sc-state" data-test="sc-reference-version">{{referenceUpdate.status.value?t('settingsCenterReferenceVersion',{version:referenceUpdate.status.value.activeVersion}):t('settingsCenterVersionUnavailable')}}</span>
+   <span v-else-if="row.id.startsWith('reference.')" class="sc-state">{{t('settingsCenterReferenceBelow')}}</span>
+   <span v-else-if="row.id==='update.version'" class="sc-state">{{programVersion||t('settingsCenterVersionUnavailable')}}</span>
+   <span v-else-if="row.id==='update.lastAttempt'" class="sc-state" data-test="sc-program-last">{{programLastAttempt?t(programLastAttempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied',{target:programLastAttempt.targetVersion,current:programVersion||t('settingsCenterVersionUnavailable')}):t('settingsCenterNoAttempt')}}</span>
+   <span v-else-if="row.id==='about.identity'" class="sc-state" data-test="sc-about-version">HealthDesk · {{programVersion||t('settingsCenterVersionUnavailable')}}</span>
+   <select v-else-if="row.id==='general.language'" class="sc-live-select" data-test="sc-language" :aria-label="t(row.labelKey)" :value="locale" @change="setLanguage"><option value="zh">简体中文</option><option value="en">English</option></select>
    <span v-else-if="row.id==='appearance.theme'" class="sc-state">{{t('settingsCenterTheme_'+(theme==='light'||theme==='dark'?theme:'system'))}}</span>
    <input v-else-if="row.id==='appearance.bodyVisible'" type="checkbox" class="sc-live-check" data-test="atlas-visible" :aria-label="t(row.labelKey)" :checked="showMap" :disabled="atlasBusy||!!atlasError" @click.prevent="syncAtlas({action:'show',visible:!showMap})"/>
    <span v-else-if="!alertSettings||alertLoadFailed" class="sc-state">{{t('settingsCenterLoading')}}</span>
@@ -1070,6 +1100,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
    <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
   </template>
   <template #row-extra="{row}">
+   <div v-if="row.id==='privacy.privateCredentials'" class="sc-live-advice sc-action-set">
+    <button v-if="b2Enabled" data-test="b2-open" type="button" class="sc-action" @click="openPrivateFromSettings('b2Candidate')">{{t('b2Candidate')}}</button>
+    <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" type="button" class="sc-action" @click="openPrivateFromSettings('safetyCandidate')">{{t('safetyCandidate')}}</button>
+    <button v-if="privatePreview" data-test="private-open" type="button" class="sc-action" @click="openPrivateFromSettings('privateSpace')">{{t('privateSpace')}}</button>
+   </div>
    <div v-if="row.id==='appearance.bodyVisible'&&atlasError" class="sc-live-advice"><button class="sc-action" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button></div>
    <template v-if="alertSettings">
     <p v-if="row.id==='notifications.inAppOnly'" class="sc-live-advice">{{t(alertSettings.inAppOnly?'inAppHint':'alertLocked')}}</p>
@@ -1079,6 +1114,12 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
    </template>
   </template>
   <template #section-footer="{section}">
+   <div v-if="section==='reference'" class="sc-live-advice" data-test="sc-reference-updates">
+    <MedicalReferenceUpdates expanded/>
+   </div>
+   <div v-if="section==='update'&&programUpdates" class="sc-live-advice">
+    <p>{{t('appUpdateSignOutHint')}}</p><button class="sc-action" type="button" data-test="sc-update-family" :disabled="settingsBlocked" @click="closeSettings(false,()=>emit('family','family'))">{{t('settingsCenterGoFamily')}}</button>
+   </div>
    <div v-if="section==='general'" class="sc-live-advice"><button type="button" class="sc-action" data-test="sc-legacy" @click="closeSettings(true)">{{t('settingsCenterLegacy')}}</button><p>{{t('settingsCenterLegacyHint')}}</p></div>
   </template>
  </SettingsCenter>

@@ -5,6 +5,7 @@ import {referenceMessages,extraCopy} from './medical-reference-copy'
 import {referenceUpdate,type UpdateAction} from './medical-reference-update'
 import {errorMessageKey} from './errors.ts'
 
+defineProps<{expanded?:boolean}>()
 const {t,locale}=useI18n({useScope:'local',inheritLocale:true,messages:{zh:{...referenceMessages.zh,...extraCopy.zh},en:{...referenceMessages.en,...extraCopy.en}}})
 const {t:globalT}=useI18n({useScope:'global',inheritLocale:true})
 const summary=ref<HTMLElement>(),confirmButton=ref<HTMLButtonElement>(),rollbackButton=ref<HTMLButtonElement>()
@@ -40,7 +41,7 @@ async function action(kind:UpdateAction,event:MouseEvent){
 onBeforeUnmount(()=>{mounted=false})
 </script>
 <template>
- <details class="med-update">
+ <details class="med-update" :open="expanded||undefined">
   <summary ref="summary">{{t('upTitle')}}</summary>
   <div class="update-body">
    <p>{{t('upDescription')}}</p>

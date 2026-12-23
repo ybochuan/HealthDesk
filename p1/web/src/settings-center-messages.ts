@@ -1,5 +1,11 @@
 // Localized static UI copy. No names, records or account identifiers.
 const settingsCenterMessages:Record<string,[string,string]>={
+  settingsCenterGoFamily:['前往家庭管理','Go to family management'],
+  settingsCenterOpenExport:['打开授权导出','Open authorized export'],
+  settingsCenterReferenceVersion:['资料库版本 {version}','Catalog version {version}'],
+  settingsCenterReferenceBelow:['下方统一管理','Manage below'],
+  settingsCenterSeparateAuth:['需独立授权','Separate authorization required'],
+  settingsCenterNoAttempt:['暂无可用更新记录','No available update history'],
   settingsCenterFinishEdit:['正在保存或编辑，请先完成或取消。','Finish or cancel the edit before navigating.'],
   settingsCenterLoading:['尚未读取设置','Settings not loaded'],
   settingsCenterNotRequired:['无需操作','Not needed'],
