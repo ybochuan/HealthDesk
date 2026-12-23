@@ -4,6 +4,11 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-23 · C3 与 v3.3 合并后桌面回归
+
+- 同步 main 至 fee031a 后复验 C3。V2 脚本仍在旧页面标题寻找品牌图，改为在实际窗口栏检查唯一可见且已加载的品牌图片，覆盖两档视口及中英文浅深色。未改变产品代码。
+- Windows 隔离合成验证通过。p1/web 的 npm test 230 项及 npm run build，cargo test --locked --manifest-path p1/core/Cargo.toml 156+45 项和 cargo build --locked --manifest-path p1/core/Cargo.toml。node p1/smoke.cjs 的 b-line 分别运行 C3、C2、C1 和原流程，v2 修复后重跑通过。证据 .p0/c3-merged-{test,web,rust,build,ui,C2,C1,B,V2}.log。未覆盖日用安装，原生多 DPI 及跨机恢复待验。下一项 C4 人体总览。
+
 ## 2026-12-23 · 医学参考连续目录与阅读视窗增强
 
 - 基于 W 线整合候选，取消前端可见分页；保持原生接口每批限制与稳定排序，目录下滑/键盘接近末尾时自动追加 40 项，按稳定 ID 去重，保留已读详情、位置，检索/分类/撤回或换版后作废旧请求，失败可重试。参考库内容、医学身份匹配、报告原文及联网策略不改。

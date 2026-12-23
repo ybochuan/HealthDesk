@@ -3433,7 +3433,9 @@ async function v2Flow(){
    await capture('body'+suffix)
    await click('[data-test=activity-view]')
    await capture('activity'+suffix)
-   if(width===853)assert.equal(await page.locator('.heading .brand-mark img:visible').count(),1)
+   const brand=page.locator('[data-test=window-chrome] .brand-mark img:visible')
+   assert.equal(await brand.count(),1,'Window brand '+suffix)
+   assert(await brand.evaluate(img=>img.complete&&img.naturalWidth>0),'Loaded brand '+suffix)
    assert(await page.evaluate(()=>{
     const tracks=[...document.querySelectorAll('.activity-grid .track')]
     return tracks.length===7&&tracks.some(t=>t.querySelector('.fill').offsetHeight>0)&&tracks.every(t=>t.clientWidth===t.querySelector('.fill').offsetWidth)
