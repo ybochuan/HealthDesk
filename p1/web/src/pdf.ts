@@ -25,11 +25,17 @@ export async function candidates(doc:PDFDocumentProxy){
     ocrPages.push(n)
     continue
    }
-   if(p.rotate===0){
+   {
     const view=p.getViewport({scale:1})
     const cells=items.flatMap(i=>{
-     if(!('str' in i)||!i.str.trim()||i.transform[1]||i.transform[2])return []
+     if(!('str' in i)||!i.str.trim()||i.dir==='ttb')return []
+     // Use the same displayed coordinate space as the PDF canvas. Only accept
+     // upright text after page rotation, never rotate a sideways numeric box by guesswork.
+     const [a,b,c,d,x0,y0]=i.transform
+     if(a*d-b*c<=0||Math.abs(a*c+b*d)>1e-4)return []
+     const [ex,ey]=view.convertToViewportPoint(x0+a,y0+b)
      const [left,base]=view.convertToViewportPoint(i.transform[4],i.transform[5])
+     if(ex<=left||Math.abs(ey-base)>1e-4)return []
      const x=Math.round(1000*left/view.width),y=Math.round(1000*(base-i.height*.88)/view.height)
      const w=Math.round(1000*i.width/view.width),h=Math.round(1000*i.height/view.height)
      return x>=0&&y>=0&&w>0&&h>0&&x+w<=1000&&y+h<=1000?[{text:i.str.trim(),x,y,w,h}]:[]

@@ -734,3 +734,7 @@ pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
 #[path="accounts_device_ingest.rs"] mod accounts_device_ingest;
 #[cfg(test)]
 #[path="accounts_device_tests.rs"] mod accounts_device_tests;
+
+#[cfg(test)]
+#[path="d5_privacy_tests.rs"]
+mod d5_privacy_tests;

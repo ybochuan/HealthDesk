@@ -10,6 +10,8 @@ import importRecordMessages from './import-record-messages.ts'
 import r3FamilyMessages from './r3-family-messages.ts'
 import r3InboxMessages from './r3-inbox-messages.ts'
 const pairs:Record<string,[string,string]>={
+ d4Source:['原文第 {page} 页 · 核对整行，点击查看完整页面','Source page {page} · Check the full row or open the page'],
+ d4Filter:['筛选核对记录','Filter review rows'],d4All:['全部记录','All rows'],d4Attention:['低置信度或单位疑点','Low confidence or unit issue'],d4Date:['待补采样日期','Missing sample date'],d4Page:['第 {page} 页','Page {page}'],d4Edited:['确认时改动 {n} 条','Edited at confirmation · {n}'],d4Changes:['原始候选 → 当前内容','Original candidate → Current fields'],d4None:['本页没有候选记录，可切换到全部记录。','No candidates on this page. Switch to all rows.'],
  d3Preview:['将涉及 {n} 条记录，请核对以下来源和版本。','Review the sources and versions of the {n} affected readings.'],
  d3Zone:['测量时区','Measurement time zone'],d3Offset:['选择 UTC 偏移','Choose a UTC offset'],d3Manual:['手动记录','Manual entry'],
  d3Keep:['同值，保留为独立读数','Same reading · keep separately'],d3Independent:['已导入的原行不可重复选择。同值新行默认跳过，确为独立测量时请逐行勾选。','Previously imported rows are disabled. Select matching new rows individually only for independent readings.'],

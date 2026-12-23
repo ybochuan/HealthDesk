@@ -27,12 +27,23 @@ export const localDate=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStar
 export const contexts=(kind:Kind)=>kind==='bp'?['unknown','left','right']:kind==='glucose'?['fasting','after','unknown']:['']
 export const validNumber=(x:string)=>/^\d{1,6}(\.\d{1,4})?$/.test(x)
 export type Point={date:string,records:Entry[]}
-// Keep calendar dates as entered. Within one day, a repeated hour needs its UTC offset.
-export function newestReading(a:Entry,b:Entry){
+type RecordedTime={date:string,time:string,offset?:number}
+// A missing clock or offset is unknown, not midnight or the machine's current zone.
+function utcMinuteOfDay(r:RecordedTime):number|null{
+ if(!r.time||r.offset===undefined||!Number.isFinite(r.offset))return null
+ return Number(r.time.slice(0,2))*60+Number(r.time.slice(3,5))-r.offset
+}
+export function recordedInstant(r:RecordedTime):number|null{
+ const minute=utcMinuteOfDay(r)
+ return minute===null?null:Date.parse(r.date+'T00:00:00Z')+minute*60000
+}
+// Group by the recorded local day. Known instants first, then unlocated wall clocks, then date-only.
+export function newestReading(a:RecordedTime,b:RecordedTime){
  if(a.date!==b.date)return b.date.localeCompare(a.date)
- if(a.offset===b.offset||!Number.isFinite(a.offset)||!Number.isFinite(b.offset))return b.time.localeCompare(a.time)
- const minute=(e:Entry)=>Number(e.time.slice(0,2))*60+Number(e.time.slice(3,5))-e.offset
- return minute(b)-minute(a)
+ const x=utcMinuteOfDay(a),y=utcMinuteOfDay(b)
+ if(x!==null&&y!==null)return y-x
+ if(x!==null||y!==null)return x!==null?-1:1
+ return b.time.localeCompare(a.time)
 }
 // Keep all same-day readings. Most recent measurement wins the point, never the average.
 export function daily(entries:Entry[],kind:Kind,context:string,end:string,days:number):Point[]{

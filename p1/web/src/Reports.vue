@@ -11,6 +11,7 @@ import {candidates,encoded,openPdf,pageImage,rotateScan} from './pdf'
 import {pending,currentResults,fieldState,NOT_PROVIDED,MAX_CANDIDATES,type Action,type Report,type LabRow,type OcrPageIssue} from './reports'
 import {ocrRows,lowConfidence,ocrUnitIssue,deskewAngle,recoverDeskewRows,type OcrLine} from './ocr'
 import {validNumber} from './model'
+import {inScope,scopes,correctedCount,changedFields,type Scope} from './reportReview'
 const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
 const emit=defineEmits<{update:[report:Report],lock:[],reference:[row:LabRow,source:{id:string,index:number,open:()=>void}]}>()
 const {t,locale}=useI18n()
@@ -52,6 +53,18 @@ const rows=computed(()=>{
  for(const d of results.value)list[d.index]={row:d.row,index:d.index,state:d.skip?'labSkipped':d.voided?'voided':'labDone'}
  return list
 })
+const scope=ref<Scope>('all')
+const scopeNames={all:'d4All',pending:'labPending',attention:'d4Attention',date:'d4Date',page:'d4Page'}
+const filtered=computed(()=>rows.value.filter(item=>inScope(item,scope.value,page.value)))
+const counts=computed(()=>scopes.map(key=>({key,count:rows.value.filter(item=>inScope(item,key,page.value)).length})))
+const adjusted=computed(()=>report.value?correctedCount(report.value):0)
+const original=computed(()=>report.value?.candidates[index.value])
+const modified=computed(()=>draft.value&&original.value?changedFields(original.value,draft.value):[])
+function switchScope(){
+ const first=filtered.value[0]
+ if(first&&!filtered.value.some(item=>item.index===index.value))select(first.index,false)
+ void nextTick(()=>reviewList.value?.querySelector('.chosen')?.scrollIntoView({block:'nearest'}))
+}
 const decided=computed(()=>!!rows.value[index.value]&&rows.value[index.value].state!=='labPending')
 const duplicate=computed(()=>props.reports.some(r=>currentResults(r).some(d=>!d.skip&&!d.voided&&(r.id!==id.value||d.index!==index.value)&&d.row.metric===draft.value?.metric&&d.row.date===draft.value?.date)))
 const fields={metric:'labName',value:'labValue',unit:'labUnit',context:'labContext',range:'labRange',flag:'labFlag'} as const
@@ -83,6 +96,7 @@ async function commitChange(){
 let task:ReturnType<typeof openPdf>|undefined,alive=true,renderId=0,start:number[]=[]
 function discardTask(){void task?.destroy().catch(()=>{});task=undefined}
 function reset(){
+ scope.value='all'
  action.value=undefined;reason.value='';notice.value=false;reviewFeedback.value=''
  edits.clear();start=[]
  renderId++;void task?.destroy();task=undefined;ready.value=false;draft.value=undefined
@@ -169,6 +183,7 @@ async function store(){
 }
 function openOcrPage(target:number){
  if(busy.value||action.value)return
+ scope.value='all'
  clearMarking()
  page.value=target
  tab.value='source'
@@ -206,6 +221,16 @@ function focusPane(p:'source'|'review'){
   focusTarget?.focus({preventScroll:p==='source'})
  })
 }
+// Opening a report may render the PDF after the review pane is already visible.
+// If the chosen row was disabled at pane entry, transfer focus once it is enabled.
+// Never steal focus if the user moved elsewhere while waiting.
+watch(busy,(now,was)=>{
+ if(now||!was)return
+ void nextTick(()=>{
+  if(!alive||tab.value!=='review'||!matchMedia('(max-width:959px)').matches||document.activeElement!==reviewPanel.value)return
+  reviewPanel.value?.querySelector<HTMLButtonElement>('.review-row.chosen:enabled')?.focus({preventScroll:true})
+ })
+})
 function switchPane(p:'source'|'review'){if(p!=='source')clearMarking();tab.value=p;focusPane(p)}
 function select(i:number,source=true,moveFocus=false){
  if(action.value)return
@@ -238,7 +263,11 @@ async function draw(){
   ready.value=true;focusAnchor()
  }catch(e){if(seq===renderId)failure(e)}
 }
-watch(page,()=>{if(marking.value)clearMarking();void draw()})
+watch(page,()=>{
+ if(marking.value)clearMarking()
+ if(scope.value==='page'&&draft.value?.page!==page.value)scope.value='all'
+ void draw()
+})
 watch(id,async key=>{
  reset()
  if(!key)return
@@ -258,6 +287,23 @@ const rect=computed(()=>{
  const [x,y,w,h]=draft.value?.rect||[]
  return {left:x/10+'%',top:y/10+'%',width:w/10+'%',height:h/10+'%'}
 })
+// Render only from the current PDF canvas, without encoding or storing a second copy.
+const strip=ref<HTMLCanvasElement>()
+watch([strip,ready,page,()=>draft.value?.rect],()=>{
+ const src=canvas.value,dest=strip.value,row=draft.value
+ if(!src||!dest||!ready.value||row?.page!==page.value)return
+ const [x,y,w,h]=row.rect
+ const margin=Math.max(10,h*.45)
+ const top=Math.max(0,Math.floor((y-margin)*src.height/1000))
+ const bottom=Math.min(src.height,Math.ceil((y+h+margin)*src.height/1000))
+ dest.width=src.width;dest.height=Math.max(1,bottom-top)
+ const ctx=dest.getContext('2d')
+ if(!ctx)return
+ ctx.drawImage(src,0,top,src.width,dest.height,0,0,dest.width,dest.height)
+ ctx.lineWidth=Math.max(2,src.width/550)
+ ctx.strokeStyle='#1766DA'
+ ctx.strokeRect(x*src.width/1000-2,y*src.height/1000-top-2,w*src.width/1000+4,h*src.height/1000+4)
+},{flush:'post'})
 const markerStyle=computed(()=>({left:markCursor.value[0]/10+'%',top:markCursor.value[1]/10+'%'}))
 const markerBox=computed(()=>{
  const a=markOrigin.value
@@ -278,7 +324,7 @@ function toggleMarking(){
 function confirmMark(rect:number[],keyboard=false){
  if(!marking.value||!ready.value)return
  if(draft.value&&!decided.value)edits.set(index.value,draft.value)
- clearMarking();index.value=rows.value.length;notice.value=false
+ scope.value='all';clearMarking();index.value=rows.value.length;notice.value=false
  draft.value={page:page.value,rect,metric:'',date:'',value:'',unit:'',range:'',flag:'',context:''}
  tab.value='review';focusAnchor()
  if(keyboard)void nextTick(()=>reviewPanel.value?.querySelector<HTMLInputElement>('[data-test=metric-field] input')?.focus())
@@ -321,7 +367,10 @@ function mark(e:PointerEvent){
 }
 function advanceReview(result:Report,finished:number,skip:boolean){
  const remaining=result.candidates.map((_,i)=>i).filter(i=>!result.decisions.some(d=>d.index===i))
- const next=remaining.find(i=>i>finished)??remaining[0]
+ const sameScope=remaining.filter(i=>inScope({row:result.candidates[i],index:i,state:'labPending'},scope.value,page.value))
+ if(!sameScope.length)scope.value='all'
+ const queue=sameScope.length?sameScope:remaining
+ const next=queue.find(i=>i>finished)??queue[0]
  reviewFeedback.value=next===undefined?'reviewAllDone':skip?'reviewSkippedNext':'reviewSavedNext'
  void nextTick(()=>{
   if(!alive||id.value!==result.id||(tab.value!=='review'&&matchMedia('(max-width:959px)').matches))return
@@ -420,9 +469,16 @@ async function decide(skip:boolean){
      </div>
      <p v-if="reviewFeedback" class="sr" role="status">{{t(reviewFeedback)}}</p>
     </header>
+    <div class="review-tools" v-if="rows.length">
+     <select v-model="scope" data-test="review-scope" :aria-label="t('d4Filter')" :disabled="busy||!!action||marking||index>=rows.length" @change="switchScope">
+      <option v-for="item in counts" :key="item.key" :value="item.key" :disabled="!item.count">{{t(scopeNames[item.key],{page})}} · {{item.count}}</option>
+     </select>
+     <small data-test="review-adjusted">{{t('d4Edited',{n:adjusted})}}</small>
+    </div>
+    <p v-if="rows.length&&!filtered.length" role="status" class="small">{{t('d4None')}}</p>
     <p v-if="!rows.length&&!draft" class="small">{{t('labNoRows')}}</p>
     <div ref="reviewList" class="review-list" :aria-label="t('reviewTab')">
-     <button v-for="r in rows" :key="r.index" class="review-row" :class="{done:r.state==='labDone',chosen:r.index===index,voided:r.state==='voided'}"
+     <button v-for="r in filtered" :key="r.index" class="review-row" :class="{done:r.state==='labDone',chosen:r.index===index,voided:r.state==='voided'}"
       :data-review-index="r.index" :data-state="r.state" :aria-pressed="r.index===index" :disabled="busy||!!action" @click="select(r.index,true,true)">
       <span class="review-test"><b>{{r.row.metric}}</b><small>{{r.row.date||t('reviewNoDate')}} · P{{r.row.page}}</small></span>
       <span class="review-reading"><strong>{{r.row.value}} {{r.row.unit}}</strong>
@@ -442,6 +498,14 @@ async function decide(skip:boolean){
      </button>
     </div>
     <form v-if="draft" class="pdf-form" @submit.prevent="!decided&&decide(false)">
+     <button v-if="ready&&draft.page===page" type="button" data-test="source-strip" class="source-strip" :disabled="busy" @click="showDraftSource">
+      <span>{{t('d4Source',{page})}}</span>
+      <canvas ref="strip" aria-hidden="true"/>
+     </button>
+     <div v-if="original&&modified.length"  class="review-changes" data-test="review-changes">
+      <strong>{{t('d4Changes')}}</strong>
+      <div v-for="k in modified" :key="k">{{t(auditFields[k])}} · {{original[k]||'—'}} → {{draft[k]||'—'}}</div>
+     </div>
      <label>{{t('sampleDate')}}<DatePicker :key="locale" v-model="draft.date" :disabled="readonly" value-type="YYYY-MM-DD" :format="locale==='zh'?'YYYY年M月D日':'MM/DD/YYYY'" :clearable="false"/></label>
      <label v-for="(name,k) in fields" :key="k" :data-test="k+'-field'">
        <span class="field-label">{{t(name)}}<button v-if="(k==='range'||k==='flag')&&!readonly&&fieldState(draft[k])==='notRecorded'" type="button" class="link field-provide" :data-test="k+'-not-provided'" @click.prevent="markNotProvided(k as 'range'|'flag')">{{t('labRangeNotProvided')}}</button></span>
@@ -542,6 +606,11 @@ progress{width:100%;height:6px;accent-color:var(--main);margin:12px 0}
 .review-header h2{font-size:18px}
 .review-header progress{margin:4px 0}
 .review-counts{display:flex;flex-wrap:wrap;gap:6px}
+.review-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px}
+.review-tools select{min-width:0;max-width:100%;width:auto;flex:1 1 165px}
+.source-strip{grid-column:1/-1;display:grid;justify-content:stretch;gap:5px;padding:8px;text-align:left;height:auto;min-width:0;white-space:normal;font-size:12px;color:var(--main);background:var(--sub)}
+.source-strip canvas{width:100%;max-height:130px;object-fit:contain;background:white}
+.review-changes{grid-column:1/-1;background:var(--sub);padding:10px;border-radius:10px;overflow-wrap:anywhere;font-size:13px}
 .review-list{max-height:clamp(138px,35vh,252px);overflow:auto;display:grid;align-content:start;gap:5px;padding:2px}
 .review-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);align-items:start;text-align:left;width:100%;
  gap:5px 12px;padding:9px 10px;border:1px solid var(--edge);border-radius:10px;background:var(--card)}

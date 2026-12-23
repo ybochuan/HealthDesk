@@ -72,3 +72,10 @@ test('corrected and voided readings do not leave ghost days',()=>{
  input.changes.push({edit:{...edit,expected:2,action:'voidResult'}})
  assert.equal(calendarIndex(input,'all','all').size,0)
 })
+
+test('daily calendar preserves local date, ordering its readings by instant across a DST fold or travel',()=>{
+ const date='2026-11-01',entry=(id,time,offset,zone)=>({...e,id,date,time,offset,zone})
+ const rows=[entry('second','01:15',-300,'America/New_York'),entry('first','01:45',-240,'America/New_York'),entry('earliest','07:00',540,'Asia/Tokyo')]
+ const byDate=calendarIndex({entries:rows,reports:[],events:[],changes:[]},'weight','all')
+ assert.deepEqual([...byDate.keys()],[date]);assert.deepEqual(byDate.get(date).map(row=>row.entry.id),['earliest','first','second'])
+})
