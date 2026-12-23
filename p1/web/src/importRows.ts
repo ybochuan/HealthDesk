@@ -16,9 +16,9 @@ function dateValue(raw:string,format:Format,epoch1904:boolean){
  return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value?value:''
 }
 export function readingKey(e:Entry){
- return JSON.stringify([e.kind,e.date,e.time,e.context,...e.values.map(Number)])
+ return JSON.stringify([e.kind,e.date,e.time,e.zone,e.offset,e.context,...e.values.map(Number)])
 }
-export function parseRow(line:string[],c:Columns,kind:Kind,context:string,unit:string,format:Format,epoch1904:boolean){
+export function parseRow(line:string[],c:Columns,kind:Kind,context:string,unit:string,format:Format,epoch1904:boolean,resolve?:(date:string,time:string)=>number[]){
  const get=(i:number)=>(line[i]??'').trim()
  const date=dateValue(get(c.date),format,epoch1904)
  let time=get(c.time)
@@ -29,10 +29,11 @@ export function parseRow(line:string[],c:Columns,kind:Kind,context:string,unit:s
  if(!date||!/^([01]?\d|2[0-3]):[0-5]\d(:00)?$/.test(time))throw Error('badDate')
  time=time.replace(/^(\d?\d:\d\d):00$/,'$1').padStart(5,'0')
  const local=new Date(date+'T'+time+':00')
- if(local.toTimeString().slice(0,5)!==time)throw Error('badDate')
+ const offsets=resolve?resolve(date,time):local.toTimeString().slice(0,5)===time?[-local.getTimezoneOffset()]:[]
+ if(!offsets.length)throw Error('badDate')
  if(c.unit>=0&&get(c.unit)!==unit)throw Error('badUnit')
  const values=kind==='bp'?[get(c.first),get(c.second)]:[get(c.first)]
  const note=line[c.note]??''
  if(values.some(v=>!/^\d{1,6}(\.\d{1,4})?$/.test(v))||note.includes('\0')||[...note].length>500)throw Error('input.invalid')
- return {date,time,kind,values,note,context,offset:-local.getTimezoneOffset()}
+ return {date,time,kind,values,note,context,offset:offsets[0]}
 }

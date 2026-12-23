@@ -28,7 +28,7 @@ import ActivityOverview from './ActivityOverview.vue'
 import {activityDrilldownDate,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
 import {sidebarFold,manualFoldForResize} from './workspace-nav'
 import {CARD_MIN,CARD_MAX,parseCardCache} from './cards'
-import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
+import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
@@ -174,11 +174,34 @@ import {regions,defaults,sources,type State as AtlasState,type Edit as AtlasEdit
 const icons={bp:HeartPulse,pulse:Activity,weight:Scale,glucose:Droplet,temp:Thermometer}
 const tones={bp:'main',pulse:'blue',weight:'iris',glucose:'sea',temp:'main'}
 import DailyEditor from './DailyEditor.vue'
-import {dailyState,type DailyChange} from './model'
+import DailyGroups from './DailyGroups.vue'
+import {dailyGroups} from './dailyGroups'
+import type {DailyGroup} from './model'
+import {clock,localZone,utcLabel,zoneList} from './dailyTime'
+import {dailyState,newestReading,type DailyChange} from './model'
 const originals=ref<Entry[]>([...props.session.entries]),changes=ref<DailyChange[]>(props.session.changes)
 const state=computed(()=>dailyState(originals.value,changes.value))
 const entries=computed(()=>state.value.active),removed=ref(false)
 const revision=ref(0)
+const review=computed(()=>dailyGroups(originals.value,changes.value))
+const reviewError=ref('')
+async function groupDaily(group:DailyGroup){
+ if(sheetSaving.value||busy.value)return
+ sheetSaving.value=true;reviewError.value=''
+ const token=props.session.token
+ try{
+  const result=await invoke<DailyChange[]>('group_daily',{token,group})
+  if(!alive||token!==props.session.token)return
+  changes.value=result
+  revision.value++
+  notify()
+ }catch(e){
+  if(!alive||token!==props.session.token)return
+  if(isLockedError(e)){emit('lock');return}
+  reviewError.value=presentError(e).messageKey
+  await reload()
+ }finally{sheetSaving.value=false}
+}
 async function editDaily(edit:DailyChange['edit']){
  if(busy.value)return
  busy.value=true;error.value=''
@@ -252,7 +275,7 @@ for(const k of kinds)scenes[k]=entries.value.find(e=>e.kind===k)?.context??scene
 const today=()=>localDate(new Date()),end=ref(today())
 const rangeRows=computed(()=>Object.fromEntries(kinds.map(k=>[k,daily(entries.value,k,scenes[k],end.value,period.value)])) as Record<Kind,ReturnType<typeof daily>>)
 const current=(k:Kind)=>latest(rangeRows.value[k])
-const bodyWeight=computed(()=>entries.value.filter(e=>e.kind==='weight'&&e.date<=end.value).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time))[0])
+const bodyWeight=computed(()=>entries.value.filter(e=>e.kind==='weight'&&e.date<=end.value).sort(newestReading)[0])
 const pulseSummary=computed(()=>{
  const all=rangeRows.value.pulse.flatMap(d=>d.records)
  return {count:all.length,value:all.length?Math.round(all.reduce((n,r)=>n+Number(r.values[0]),0)/all.length):'—'}
@@ -622,7 +645,7 @@ function keepQuickFocus(event:KeyboardEvent){
 const reminderSettingsEntry=ref(false)
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
-const draft=reactive({kind:'bp' as Kind,first:'',second:'',date:'',time:'',note:'',context:''})
+const draft=reactive({zone:localZone(),offset:undefined as number|undefined,kind:'bp' as Kind,first:'',second:'',date:'',time:'',note:'',context:''})
 function clearInput(){draft.first='';draft.second='';draft.note='';secret.value='';again.value=''}
 function open(name:string,reminderEntry=false){
  if(sheetSaving.value||cabinetPublishing.value)return
@@ -633,7 +656,7 @@ function open(name:string,reminderEntry=false){
  if(name==='custom')selection.value=cards.value.slice()
  if(name==='edit')selection.value=mapped.value[region.value].slice()
  if(name==='quick'){
- draft.kind=active.value;draft.date=end.value;draft.time=new Date().toTimeString().slice(0,5)
+ draft.zone=localZone();draft.offset=undefined;draft.kind=active.value;draft.date=end.value;draft.time=new Date().toTimeString().slice(0,5)
  draft.context=scenes[active.value]
  }
  panel.value=name
@@ -694,13 +717,20 @@ async function customize(){
  }
  close()
 }
+const quickOffsets=computed(()=>clock(draft.zone)(draft.date,draft.time))
+watch(()=>[draft.date,draft.time,draft.zone],()=>{draft.offset=undefined})
 async function save(){
  if(busy.value)return
  const values=draft.kind==='bp'?[draft.first.trim(),draft.second.trim()]:[draft.first.trim()]
  if(!values.every(validNumber)||!draft.date||!draft.time){error.value=presentError('input.invalid').messageKey;return}
  busy.value=true;error.value=''
  try{
- const r:Entry={id:crypto.randomUUID().replaceAll('-',''),kind:draft.kind,date:draft.date,time:draft.time,values,context:draft.context,note:draft.note,offset:offsetFor(draft.date,draft.time),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
+ const offsets=quickOffsets.value
+ const offset=offsets.length===1?offsets[0]:draft.offset
+ if(offset===undefined||!offsets.includes(offset)){
+  error.value=offsets.length?'d3Offset':'badDate';return
+ }
+ const r:Entry={id:crypto.randomUUID().replaceAll('-',''),kind:draft.kind,date:draft.date,time:draft.time,values,context:draft.context,note:draft.note,offset,zone:draft.zone}
  await invoke('add',{token:props.session.token,entry:r})
  if(!alive)return
  originals.value.unshift(r);scenes[r.kind]=r.context;activityOrigin=undefined;end.value=r.date;importing.value=false;page.value='overview';pick(r.kind)
@@ -947,10 +977,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
  <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="memberDisplayName(member)" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
  <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
+ <DailyGroups v-if="page==='history'&&(review.batches.size||review.duplicates.length||review.history.length)" :book="review" :busy="sheetSaving||busy" :error="reviewError" @reset="reviewError=''" @save="groupDaily"/>
  <div class="segment" v-if="page==='history'"><button :class="{on:!removed}" @click="removed=false">{{t('activeRecords')}}</button><button data-test="removed" :class="{on:removed}" @click="removed=true">{{t('voided')}} · {{state.removed.length}}</button></div>
  <div class="spread"><h3>{{t(page==='overview'?'recent':'history')}}</h3>
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
- <div class="row" v-else><button class="outline" data-test="sheet-open" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
+ <div class="row" v-else><button class="outline" data-test="sheet-open" :disabled="sheetSaving" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
 
  <button v-if="page==='overview'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&sleepDays" class="pending-review" @click="openSleep()"><span class="event-icon"><Moon/></span><span class="event-name">{{t('sleepWeek')}}</span><span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
@@ -960,7 +991,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button v-if="page==='overview'&&sportWeek.total" data-test="activity-overview" class="pending-review" @click="openActivity()"><span class="event-icon"><Dumbbell/></span><span class="event-name">{{t('activityWeek')}}</span><span class="count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
  <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
- <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time>{{e.date}} {{e.time}}</time><ChevronRight/></button>
+ <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time :title="e.zone+' · '+utcLabel(e.offset)">{{e.date}} {{e.time}}<small v-if="page==='history'" class="daily-offset">{{utcLabel(e.offset)}}</small></time><ChevronRight/></button>
  <div v-if="!displayEntries.length&&(page!=='overview'||(!encountersShown.length&&!episodeStats.total&&routineWeek.unplanned===7&&!sportWeek.total&&!sleepDays&&!pendingRows))" class="spread"><p class="small">{{t('empty')}}</p><button class="link" @click="open('quick')">{{t('quick')}}</button></div>
  </section>
   <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="openLabReport" @reference="compareTrendLab"/>
@@ -978,6 +1009,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <label v-if="contexts(draft.kind).length>1" class="field">{{t('context')}}<select v-model="draft.context"><option v-for="s in contexts(draft.kind)" :key="s" :value="s">{{t(s)}}</option></select></label>
  <div class="pair"><label class="field">{{t('date')}}<DatePicker :key="locale" v-model="draft.date" size="large" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false"/></label>
  <label class="field">{{t('time')}}<input type="time" v-model="draft.time" required/></label></div>
+ <details :open="quickOffsets.length!==1"><summary>{{t('d3Zone')}} · {{draft.zone}} {{quickOffsets.length===1?utcLabel(quickOffsets[0]):''}}</summary>
+ <label class="field">{{t('d3Zone')}}<select data-test="quick-zone" v-model="draft.zone"><option v-for="z in zoneList()" :key="z">{{z}}</option></select></label>
+ <label v-if="quickOffsets.length>1" class="field">{{t('d3Offset')}}<select v-model="draft.offset" data-test="quick-offset"><option disabled :value="undefined">—</option><option v-for="o in quickOffsets" :key="o" :value="o">{{utcLabel(o)}}</option></select></label>
+ <small v-if="!quickOffsets.length">{{t('badDate')}}</small>
+ </details>
  <label class="field">{{t('note')}}<textarea v-model="draft.note" maxlength="500" rows="3" autocomplete="off"/></label>
  <p role="alert" v-if="error">{{t(error)}}</p>
  <div class="flex"><button type="button" class="outline" :disabled="busy" @click="close">{{t('cancel')}}</button><button data-test="save" type="submit" class="primary" :disabled="busy"><Check/>{{t(busy?'waiting':'save')}}</button></div>
@@ -1089,7 +1125,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <p>{{e.note}}</p>
  <button v-if="activeDaily(e.id)" type="button" class="outline" data-test="daily-reference" :disabled="busy||dailyDraftOpen" @click="compareDaily(e)">{{referenceAction}}</button>
  <p v-if="dailyDraftOpen&&activeDaily(e.id)" class="small">{{locale==='zh'?'请先保存或取消修订，再打开比对。':'Save or cancel the edit before opening comparison.'}}</p>
- <DailyEditor :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily" @editing="setDailyEditing"/></article>
+ <DailyEditor :linked="review.linked.has(e.id)" :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily" @editing="setDailyEditing"/></article>
  </template>
  <p v-if="error" role="alert">{{t(error)}}</p>
  </div>

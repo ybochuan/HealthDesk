@@ -71,13 +71,27 @@ async fn revise(state: State<'_>, token: String, id: String, change: Change) -> 
     }).await
 }
 #[tauri::command]
+async fn group_daily(state:State<'_>,token:String,group:healthdesk::DailyGroup)->healthdesk::CommandResult<Vec<healthdesk::Event>> {
+    guarded_async("group_daily",async move{
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let updated=accounts.current()?.group_daily(&token,group)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(updated)
+    }).await
+}
+#[tauri::command]
 async fn edit_daily(
     state: State<'_>,
     token: String,
     edit: healthdesk::Edit,
 ) -> healthdesk::CommandResult<Vec<healthdesk::Event>>{
     guarded_async("edit_daily", async move {
-    vault(&state)?.current()?.edit_daily(&token, edit)
+    let mut accounts=vault(&state)?;
+    let authority=accounts.capture_member(&token)?;
+    let updated=accounts.current()?.edit_daily(&token,edit)?;
+    accounts.revalidate_member(&authority)?;
+    Ok(updated)
 
     }).await
 }
@@ -149,7 +163,10 @@ async fn follow_up(state: State<'_>, token: String, edit: Follow) -> healthdesk:
 #[tauri::command]
 async fn import_daily(state: State<'_>, token: String, rows: Vec<Entry>) -> healthdesk::CommandResult<()>{
     guarded_async("import_daily", async move {
-    vault(&state)?.current()?.import_daily(&token, rows)
+    let mut accounts=vault(&state)?;
+    let authority=accounts.capture_member(&token)?;
+    accounts.current()?.import_daily(&token,rows)?;
+    accounts.revalidate_member(&authority)
 
     }).await
 }
@@ -1114,6 +1131,7 @@ fn main() {
             import_daily,
             follow_up,
             edit_daily,
+            group_daily,
             save_sleep,
             change_sleep_sources,
             save_activity,

@@ -74,6 +74,7 @@
  .today-card .pending-review:nth-of-type(3)>svg:first-child{color:var(--main)}
  .today-card .neutral-count{background:var(--side);color:var(--muted)}
  .metric-panel,.map-grid+.today-card,main>.recent{margin-top:16px}
+ .event time .daily-offset{display:block;font-size:12px;font-variant-numeric:tabular-nums}
  .metric-panel .section-line{margin:0 6px 8px}
  .card-range{gap:8px;color:var(--muted)}
  .card-range strong{color:var(--main);font-variant-numeric:tabular-nums}
