@@ -62,3 +62,5 @@
 - Windows x64 使用 MSVC、Windows SDK、Rust stable、Perl、WebView2。先构建前端，再在根目录运行 cargo test --locked --manifest-path p1/core/Cargo.toml 和 cargo build --locked --manifest-path p1/core/Cargo.toml。具体本机命令见 [进度](PROGRESS.md)。
 - 测试使用全新的临时目录和合成数据。UI 改动至少检查 1440×900、853×480 逻辑视口及浅深色中英文。模拟视口与 Windows 原生缩放分别记录。
 - 每轮有实质变更时同步更新 PROGRESS.md，列明日期、完成内容、验证命令和结果、剩余问题与下一步。跨阶段结论附证据路径。原型演示、单元测试、桌面实测和发布验收分开记录。
+
+- 窗体/参考库 v3.3：按 [无边框改造与医学参考优化实施方案](docs/23-矩形无边框窗口改造方案.md)。仅 Auth 登录/解锁小窗目标 16px（DWM 系统圆角安全回退，实体 Windows 单验），Workspace 外轮廓固定直角；单 main 窗体，32/36px 自绘栏，原生操作、业务权限与锁定/托盘保持各自边界。医学参考独立目录/详情滚动，检索规范化只用于公共发现，不用于医疗身份比较或修改原档，禁止自动联网。登录中英 authHint 删除但注册安全提示保留。

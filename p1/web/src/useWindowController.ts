@@ -1,0 +1,211 @@
+import { computed, onBeforeUnmount, onMounted, readonly, ref, shallowRef, watch, type Ref } from 'vue'
+import { nativeWindowAdapter, type ResizeDirection, type WindowAdapter, type WindowAppearance, type WindowSnapshot } from './window-adapter.ts'
+import { planGeometry, sameArea, type Remembered, type WorkArea } from './window-geometry.ts'
+import type { WindowSurface } from './window-surface.ts'
+
+/** This controller only manages display. Never derive an archive/session grant from appliedSurface. */
+export function createWindowController(adapter: WindowAdapter|null) {
+  const desired = ref<WindowSurface|null>(null), applied = ref<WindowSurface|null>(null)
+  const actual = shallowRef<WindowSnapshot|null>(null), appearanceMode=ref<WindowAppearance|null>(null)
+  const actionError=ref<null|'unavailable'>(null), listenerFailed=ref(false)
+  const error=computed(()=>listenerFailed.value ? 'unavailable' : actionError.value)
+  const maximized=computed(()=>actual.value?.maximized ?? false)
+  let dead=false, epoch=0, subscribing:Promise<void>|null=null, stop:(()=>void)|null=null
+  let lastNormal:Remembered|null=null, knownArea:WorkArea|null=null, failedArea:WorkArea|null=null
+  let authShape=''
+  const shape=(s:WindowSnapshot)=>[s.rect.width,s.rect.height,s.scale].join(':')
+  let authHeight=482, measurement=0, refreshing=false, refreshAgain=false
+  let timer:ReturnType<typeof setTimeout>|undefined
+  let jobs:Promise<void>=Promise.resolve()
+  const valid=(id:number)=>!dead && id===epoch
+  function queue(id:number, job:()=>Promise<void>) {
+    jobs=jobs.then(async()=>{
+      if(!valid(id) || !adapter) return
+      try {await job()} catch { if(valid(id)) actionError.value='unavailable' }
+    })
+    return jobs
+  }
+  async function read(id:number) {
+    const value=await adapter!.read()
+    if(valid(id)) actual.value=value
+    return value
+  }
+  async function appearance(id:number,surface:WindowSurface) {
+    const mode=await adapter!.appearance(surface)
+    if(valid(id)) appearanceMode.value=mode
+  }
+  async function geometry(id:number, current:WindowSnapshot, surface:WindowSurface, previous:Remembered|null, keepPosition=false) {
+    const box=planGeometry(surface,current.monitor,previous,authHeight)
+    if(keepPosition) {
+      const m=current.monitor,r=current.rect
+      box.x=Math.max(m.x,Math.min(r.x,m.x+m.width-box.width)); box.y=Math.max(m.y,Math.min(r.y,m.y+m.height-box.height))
+    }
+    if(!valid(id)) return
+    if(surface==='workspace') await adapter!.setMinimum(box.min)
+    // Tolerate sub-logical-pixel roundoff. Normal move/resize events never reset geometry.
+    if(!valid(id)) return
+    if(Math.abs(current.rect.width-box.width)>current.monitor.scale || Math.abs(current.rect.height-box.height)>current.monitor.scale)
+      await adapter!.setSize({width:box.width,height:box.height})
+    if(!valid(id)) return
+    if(Math.abs(current.rect.x-box.x)>1 || Math.abs(current.rect.y-box.y)>1)
+      await adapter!.setPosition({x:box.x,y:box.y})
+  }
+  async function apply(id:number, surface:WindowSurface) {
+    const a=adapter!
+    let current=await read(id)
+    if(!valid(id)) return
+    if (applied.value==='workspace' && !current.maximized && !current.minimized && current.visible)
+      lastNormal={...current.rect,scale:current.scale}
+    // Even if superseded halfway through, a new transition will replay all constraints and converge.
+    applied.value=null
+    if(surface==='workspace') {
+      await appearance(id,'workspace'); if(!valid(id)) return
+      await a.setResizable(true); if(!valid(id)) return
+      await a.setMaximizable(true); if(!valid(id)) return
+      await geometry(id,current,surface,lastNormal)
+    } else {
+      if(current.maximized) {
+        await a.unmaximize(); if(!valid(id)) return
+        current=await read(id); if(!valid(id)) return
+      }
+      await a.setMaximizable(false); if(!valid(id)) return
+      await a.setResizable(false); if(!valid(id)) return
+      await a.setMinimum(null); if(!valid(id)) return
+      await geometry(id,current,surface,null); if(!valid(id)) return
+      await appearance(id,'auth')
+    }
+    if(!valid(id)) return
+    const final=await read(id); if(!valid(id)) return
+    knownArea=final.monitor; failedArea=null; authShape=surface==='auth' ? shape(final) : ''; applied.value=surface; actionError.value=null
+  }
+  function setSurface(surface:WindowSurface, force=false) {
+    if(dead || (desired.value===surface && !force)) return jobs
+    desired.value=surface
+    const id=++epoch
+    return queue(id,()=>apply(id,surface))
+  }
+  // A control/query failure is not a surface transition. Replaying apply() here would
+  // transiently clear appliedSurface, unmount the live workbench and lose unsaved edits.
+  async function retry() {
+    const id=epoch
+    if(listenerFailed.value || subscribing) await mount()
+    if(!valid(id) || !desired.value) return
+    await (applied.value===desired.value ? refresh(true) : setSurface(desired.value,true))
+  }
+  function refresh(recover=false) {
+    const id=epoch
+    return queue(id, async()=>{
+      const current=await read(id)
+      if(!valid(id) || !applied.value) return
+      if(current.minimized || !current.visible) {
+        if(recover && !failedArea) actionError.value=null
+        return
+      }
+      const areaChanged=knownArea && !sameArea(knownArea,current.monitor)
+      // A failed write can itself emit a resize. Don't spin; an explicit retry or a different monitor unblocks it.
+      if(areaChanged && !recover && failedArea && sameArea(failedArea,current.monitor)) return
+      // Only reflow on a real work-area/DPI change; do not fight a user dragging or resizing on the same monitor.
+      if(areaChanged) {
+        failedArea=current.monitor
+        if(!current.maximized) {
+          if(applied.value==='auth') {
+            await geometry(id,current,'auth',null,true)
+          } else {
+            // Leave partially spanning user-dragged windows alone if the monitor can contain their current size.
+            const m=current.monitor,r=current.rect
+            const fits=r.width<=m.width && r.height<=m.height && r.x<m.x+m.width && r.x+r.width>m.x && r.y<m.y+m.height && r.y+r.height>m.y
+            if(fits) await adapter!.setMinimum(planGeometry('workspace',m).min)
+            else await geometry(id,current,'workspace',{...r,scale:current.scale})
+          }
+        } else if(applied.value==='workspace') await adapter!.setMinimum(planGeometry('workspace',current.monitor).min)
+      }
+      if(valid(id) && applied.value==='auth') {
+        const settled=areaChanged ? await read(id) : current
+        await synchronizeAuthShape(id,settled)
+      }
+      if(!valid(id)) return
+      knownArea=current.monitor; failedArea=null
+      if(recover) actionError.value=null
+      if(applied.value==='workspace' && !current.maximized && !areaChanged)
+        lastNormal={...current.rect,scale:current.scale}
+    })
+  }
+  async function synchronizeAuthShape(id:number,snapshot:WindowSnapshot) {
+    const stamp=shape(snapshot)
+    if(!valid(id) || applied.value!=='auth' || snapshot.minimized || !snapshot.visible || authShape===stamp) return
+    await appearance(id,'auth')
+    if(valid(id)) authShape=stamp
+  }
+  function changed() {
+    if(dead) return
+    if(refreshing) {refreshAgain=true;return}
+    if(timer!==undefined) return
+    timer=setTimeout(()=>{
+      timer=undefined; refreshing=true
+      void refresh().finally(()=>{
+        refreshing=false
+        if(refreshAgain) {refreshAgain=false; changed()}
+      })
+    },32)
+  }
+  /** Optional intrinsic content height INCLUDING title bar and padding, never viewport height. */
+  function setAuthContentHeight(height:number|null) {
+    if(height!==null && !Number.isFinite(height)) return Promise.resolve()
+    const next=Math.max(482,Math.round(height ?? 482))
+    if(next===authHeight) return jobs
+    authHeight=next
+    const rev=++measurement,id=epoch
+    if(desired.value!=='auth') return jobs
+    return queue(id,async()=>{
+      if(rev!==measurement || applied.value!=='auth') return
+      const current=await read(id)
+      if(!valid(id) || rev!==measurement || current.minimized) return
+      await geometry(id,current,'auth',null,true)
+      if(valid(id)) await synchronizeAuthShape(id,await read(id))
+    })
+  }
+  function mount():Promise<void> {
+    if(dead || !adapter || stop) return Promise.resolve()
+    // Concurrent mounts/retries share one subscription; geometry success alone cannot clear its failure.
+    if(subscribing) return subscribing
+    subscribing=Promise.resolve().then(async()=>{
+      if(dead) return
+      try {
+        const release=await adapter.listen(changed)
+        if(dead) release()
+        else {stop=release; listenerFailed.value=false}
+      } catch {if(!dead) listenerFailed.value=true}
+    }).finally(()=>{subscribing=null})
+    return subscribing
+  }
+  function dispose() {
+    dead=true; ++epoch; if(timer!==undefined) clearTimeout(timer)
+    if(stop) {stop(); stop=null}
+  }
+  async function immediate(action:()=>Promise<void>) {
+    if(dead || !adapter) return
+    const id=epoch
+    try {await action()} catch {if(valid(id)) actionError.value='unavailable'}
+  }
+  const workReady=()=>desired.value==='workspace' && applied.value==='workspace'
+  return {
+    actual:readonly(actual), appearanceMode:readonly(appearanceMode), appliedSurface:readonly(applied), desiredSurface:readonly(desired), maximized, error:readonly(error),
+    available:adapter!==null,setSurface,setAuthContentHeight,retry,refresh,mount,dispose,
+    minimize:()=>immediate(()=>adapter!.minimize()),close:()=>immediate(()=>adapter!.close()),
+    startDragging:()=>immediate(()=>adapter!.startDragging()),
+    startResizeDragging:(direction:ResizeDirection)=>workReady()&&!maximized.value
+      ? immediate(()=>adapter!.startResizeDragging(direction)) : Promise.resolve(),
+    toggleMaximize:()=>{
+      const id=epoch
+      return queue(id,async()=>{ if(!workReady()) return; await adapter!.toggleMaximize(); if(valid(id)) await read(id) })
+    }
+  }
+}
+
+export function useWindowController(surface:Readonly<Ref<WindowSurface>>,adapter:WindowAdapter|null=nativeWindowAdapter()) {
+  const c=createWindowController(adapter)
+  let stopWatch:(()=>void)|undefined
+  onMounted(()=>{void c.mount(); stopWatch=watch(surface,s=>void c.setSurface(s),{immediate:true,flush:'sync'})})
+  onBeforeUnmount(()=>{stopWatch?.(); c.dispose()})
+  return c
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {isLockedError} from './errors.ts'
-import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
+import {computed,ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {activityTime,inputPublisher,menuTouchHandoff,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
@@ -14,6 +14,11 @@ const switching=ref(false)
 import Gate from './Gate.vue'
 import {readR3Capability} from './r3-capability'
 import Desk from './Desk.vue'
+import AuthWindowBar from './AuthWindowBar.vue'
+import WindowChrome from './WindowChrome.vue'
+import WindowResizeHandles from './WindowResizeHandles.vue'
+import {resolveWindowSurface,type WindowSurface} from './window-surface'
+import {useWindowController} from './useWindowController'
 import Locked from './Locked.vue'
 import P2Dialog from './P2Dialog.vue'
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
@@ -79,6 +84,45 @@ function apply(){
 watch([locale,theme],apply,{immediate:true})
 let last=activityTime(),timer=0
 const generation=ref(0),locking=ref(false),lockFailed=ref(false)
+// Surface projects visible App branches only; it is never an authorization input.
+const surface=computed<WindowSurface>((previous)=>resolveWindowSurface({
+ locked:locked.value,locking:locking.value,memberOpen:!!(session.value&&member.value),
+ familyPanelOpen:!!(family.value&&familyPanel.value),transitioning:switching.value
+},previous??'auth'))
+const windowController=useWindowController(surface)
+const {maximized,appliedSurface,appearanceMode,error:windowError}=windowController
+const shellPending=computed(()=>windowController.available&&appliedSurface.value!==surface.value)
+const deskRef=ref<InstanceType<typeof Desk>>(),stageBody=ref<HTMLElement>()
+function windowBusiness(action:'reference'|'backup'|'preferences'|'lock'){
+ if(locking.value||!session.value||!member.value||shellPending.value)return
+ if(action==='lock'){void lock();return}
+ deskRef.value?.openWindowAction(action)
+}
+// Measure only form children, not the stretched grid or viewport. Tall auth
+// forms still scroll in the stage when constrained by the physical work area.
+let authMeasure:ResizeObserver|undefined,authMeasureGeneration=0
+function measureAuth(){
+ const form=stageBody.value?.querySelector<HTMLFormElement>('.gate .entry form')
+ if(surface.value!=='auth'||shellPending.value||!form){void windowController.setAuthContentHeight(null);return}
+ const visible=Array.from(form.children).filter(e=>e.getClientRects().length>0)
+ if(!visible.length)return
+ const top=visible[0].getBoundingClientRect().top,bottom=visible[visible.length-1].getBoundingClientRect().bottom
+ const css=getComputedStyle(form)
+ const padding=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom)
+ void windowController.setAuthContentHeight(Math.ceil(bottom-top+padding+32+32))
+}
+watch([surface,shellPending,locked,family,locking,stageBody],()=>{
+ const id=++authMeasureGeneration
+ authMeasure?.disconnect();authMeasure=undefined
+ if(!windowController.available||surface.value!=='auth'||shellPending.value)return
+ void nextTick(()=>{
+  if(id!==authMeasureGeneration)return
+  const form=stageBody.value?.querySelector('.gate .entry form')
+  if(!form)return
+  authMeasure=new ResizeObserver(measureAuth);authMeasure.observe(form);measureAuth()
+ })
+},{flush:'post'})
+onUnmounted(()=>{++authMeasureGeneration;authMeasure?.disconnect()})
 const menuTouch=menuTouchHandoff()
 const beginMenuTransition=()=>menuTouch.begin()
 let publisher:{stamp:number;revision:number;token:string;input:(at:number)=>void}|undefined
@@ -207,6 +251,9 @@ function activity(event:Event){
  const token=session.value?.token??family.value?.token
  if(!token)return
  const sample=activityTime()
+ // Window management alone is not authenticated user activity. OS close still runs.
+ const chromeControl=event.target instanceof Element&&event.target.closest('[data-test=auth-drag],[data-test=chrome-drag],[data-test=auth-minimize],[data-test=auth-close],[data-test=chrome-minimize],[data-test=chrome-maximize],[data-test=chrome-close],[data-resize]')
+ if(chromeControl){lockIfIdle(sample);return}
  if(lockIfIdle(sample)){event.preventDefault();event.stopImmediatePropagation();return}
  if(menuTouch.held||!canRenewFromInput(event,document.visibilityState==='visible',document.hasFocus()))return
  last=sample
@@ -237,8 +284,17 @@ onUnmounted(()=>window.removeEventListener('hd-session-lock',onSessionLock))
 onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);activityEvents.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
+ <div class="window-stage" :class="'surface-'+surface" :data-surface="surface" :data-appearance="appearanceMode??undefined">
+  <AuthWindowBar v-if="surface==='auth'" @drag="windowController.startDragging" @minimize="windowController.minimize" @close="windowController.close"/>
+  <WindowChrome v-else :member-actions="!!(session&&member&&!locking&&!shellPending)" :maximized="maximized" :busy="shellPending"
+   @drag="windowController.startDragging" @toggle-maximize="windowController.toggleMaximize" @minimize="windowController.minimize" @close="windowController.close"
+   @reference="windowBusiness('reference')" @backup="windowBusiness('backup')" @preferences="windowBusiness('preferences')" @lock="windowBusiness('lock')"/>
+  <WindowResizeHandles :enabled="windowController.available&&surface==='workspace'&&!shellPending" :maximized="maximized" @resize="windowController.startResizeDragging"/>
+  <div v-if="windowError&&!shellPending" class="chrome-status" role="status"><small>{{locale==='zh'?'窗口操作未完成。':'Window operation did not complete.'}}</small><button class="link" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
+  <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
- <Desk v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
+ <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
@@ -248,7 +304,8 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <HouseholdCabinet v-else-if="familyPanel==='cabinet'" @publishing="familyPublishing=$event" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
  </div></main>
  <Gate v-else-if="!switching" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
- <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(1100px,94vw)" destroy-on-close @close="closePublicReference">
+ </div></div>
+ <P2Dialog v-if="publicReference&&!session&&!shellPending"  :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(1100px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>
 </ConfigProvider></template>
@@ -256,3 +313,4 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
 <style scoped>
 .household-shell{height:100%;overflow:auto;padding:clamp(12px,3vw,36px);background:var(--bg)}.household-main{margin:auto;max-width:960px;display:grid;gap:14px}.household-main>.link{justify-self:start}
 </style>
+<style src="./window-stage.css"></style>

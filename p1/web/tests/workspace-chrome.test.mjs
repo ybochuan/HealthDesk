@@ -27,9 +27,9 @@ test('narrow navigation is separate and preserves current page and a compact bra
  const view=src('Desk.vue')
  assert.match(view,/matchMedia\('\(width < 1200px\)'\)/)
  assert.match(view,/narrow\?open\('navigation'\):toggleSidebar\(\)/)
- assert.match(view,/<BrandMark v-if="narrow" icon-only/)
+ assert.match(src('WindowChrome.vue'),/<BrandMark/)
  assert.match(view,/v-if="panel==='navigation'"/)
- assert.match(view,/data-test="narrow-settings"/)
+ assert.match(src('WindowChrome.vue'),/workspace-settings/);assert.match(src('WindowChrome.vue'),/chrome-more/);assert.doesNotMatch(view,/data-test="narrow-settings"|data-test="workspace-settings"/)
  assert.match(view,/aria-current/)
 })
 test('lab tooltip shares daily trend color tokens',()=>{

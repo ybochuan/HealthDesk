@@ -5,6 +5,8 @@ edition="2021"
 [lib]
 crate-type=["rlib"]
 [features]
+# Experimental 16-DIP GDI region: off until real Win11/DPI/edge QA passes.
+auth-region-candidate=["windows-sys/Win32_Graphics_Gdi","windows-sys/Win32_UI_HiDpi"]
 sexual-health-candidate=[]
 mobile-r3-candidate=[]
 safety-card-candidate=[]
@@ -16,7 +18,7 @@ argon2={version="0.5.3",default-features=false,features=["alloc","zeroize"]}
 ring="0.17.14"
 ureq={version="3",default-features=false,features=["rustls"]}
 zeroize="1.9"
-windows-sys={version="=0.61.2",features=["Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_Foundation","Win32_Storage_FileSystem","Win32_System_RemoteDesktop","Win32_System_LibraryLoader"]}
+windows-sys={version="=0.61.2",features=["Win32_Graphics_Dwm","Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_Foundation","Win32_Storage_FileSystem","Win32_System_RemoteDesktop","Win32_System_LibraryLoader"]}
 sha2="0.11"
 base64="0.21"
 rusqlite={version="0.37",features=["bundled-sqlcipher-vendored-openssl","serialize"]}

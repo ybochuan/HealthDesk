@@ -1,0 +1,181 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { watch } from 'vue'
+import { resolveWindowSurface } from '../src/window-surface.ts'
+import { planGeometry } from '../src/window-geometry.ts'
+import { createWindowController } from '../src/useWindowController.ts'
+
+const monitor = { x: -1920, y: 30, width: 1920, height: 1030, scale: 1.5 }
+const normal = {x:-1640,y:135,width:1335,height:723}
+const state = {monitor,rect:normal,maximized:false,minimized:false,visible:true,scale:1.5}
+const deferred = () => { let resolve; const promise = new Promise(r => {resolve=r}); return {promise,resolve} }
+function fake(initial={}, overrides={}) {
+  const log=[], value={...state,...initial}; let notify=()=>{}, unlistens=0
+  const record = (name, fn=()=>{}) => async (...args) => {log.push([name,...args]); await fn(...args)}
+  const adapter = {
+    available:true, read: async()=>structuredClone(value),
+    listen:async(cb)=>{notify=cb; return ()=>{unlistens++}},
+    appearance:async s=>{log.push(['appearance',s]);return s==='auth'?'system-rounded':'rectangular'}, setResizable:record('resize'), setMaximizable:record('canMaximize'),
+    setMinimum:record('minimum'), setSize:record('size', size=>{value.rect={...value.rect,...size}}),
+    setPosition:record('position', pos=>{value.rect={...value.rect,...pos}}),
+    unmaximize:record('unmaximize',()=>{value.maximized=false}),
+    minimize:record('minimize'), close:record('close'),
+    toggleMaximize:record('toggle',()=>{value.maximized=!value.maximized}),
+    startDragging:record('drag'), startResizeDragging:record('resizeDrag'), ...overrides
+  }
+  return {log,value,adapter, emit:()=>notify(),disposed:()=>unlistens}
+}
+test('surface follows real app branches: auth lock wins over transitions and public dialogs',()=>{
+  const idle={locked:false,locking:false,memberOpen:false,familyPanelOpen:false,transitioning:false}
+  assert.equal(resolveWindowSurface(idle,'workspace'),'auth')
+  for (const property of ['memberOpen','familyPanelOpen'])
+    assert.equal(resolveWindowSurface({...idle,[property]:true},'auth'),'workspace')
+  assert.equal(resolveWindowSurface({...idle,transitioning:true},'workspace'),'workspace')
+  for (const property of ['locked','locking'])
+    assert.equal(resolveWindowSurface({...idle,[property]:true,memberOpen:true,transitioning:true},'workspace'),'auth')
+})
+test('geometry uses physical origin/scale; clamps detached remembered bounds and undersized workspace',()=>{
+  const auth=planGeometry('auth',monitor)
+  assert.equal(auth.width,1335); assert.equal(auth.height,723)
+  assert.ok(auth.x>=-1920 && auth.x+auth.width<=0 && auth.y>=30)
+  const tiny={x:0,y:-800,width:650,height:375,scale:1.25}
+  const ws=planGeometry('workspace',tiny, {x:5000,y:2000,width:950,height:700})
+  assert.ok(ws.x>=0 && ws.x+ws.width<=650 && ws.y>=-800 && ws.y+ws.height<=-425)
+  assert.ok(ws.min.width<700 && ws.min.height<400)
+})
+test('workspace appearance precedes expanding; auth restores before restricting controls and rounds after geometry',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter)
+  await c.setSurface('workspace')
+  assert.deepEqual(f.log[0],['appearance','workspace'])
+  assert.ok(f.log.some(([k,v])=>k==='resize'&&v)); assert.equal(c.appliedSurface.value,'workspace')
+  f.log.length=0; f.value.maximized=true
+  await c.setSurface('auth')
+  assert.deepEqual(f.log[0],['unmaximize']); assert.ok(f.log.some(([k,v])=>k==='canMaximize' && !v))
+  assert.deepEqual(f.log.at(-1),['appearance','auth']); assert.equal(c.appearanceMode.value,'system-rounded')
+  await c.toggleMaximize(); await c.startResizeDragging('East'); await c.close()
+  assert.equal(f.log.filter(([k])=>k==='toggle'||k==='resizeDrag').length,0)
+  assert.deepEqual(f.log.at(-1),['close']); c.dispose()
+})
+test('superseded workspace transition cannot enable resize after lock',async()=>{
+  const wait=deferred(), started=deferred()
+  const f=fake({}, {appearance:async surface=>{f.log.push(['appearance',surface]); if(surface==='workspace'){started.resolve(); await wait.promise}}})
+  const c=createWindowController(f.adapter); const w=c.setSurface('workspace'); await started.promise
+  const a=c.setSurface('auth'); wait.resolve(); await Promise.all([w,a])
+  assert.equal(c.appliedSurface.value,'auth'); assert.equal(f.log.filter(([k,v])=>k==='resize'&&v).length,0)
+  c.dispose()
+})
+test('workspace appearance failure never expands; close remains usable and explicit retry succeeds',async()=>{
+  let fail=true; const f=fake({}, {appearance:async surface=>{if(fail&&surface==='workspace')throw new Error('synthetic path')}})
+  const c=createWindowController(f.adapter); await c.setSurface('workspace')
+  assert.equal(c.appliedSurface.value,null); assert.ok(c.error.value); assert.equal(f.log.length,0)
+  await c.close(); assert.deepEqual(f.log,[['close']]); fail=false; await c.retry()
+  assert.equal(c.appliedSurface.value,'workspace'); assert.equal(c.error.value,null); c.dispose()
+})
+test('user drag/resize and OS maximize events update from reality without a setSize feedback loop',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter)
+  await c.setSurface('workspace'); f.log.length=0
+  f.value.rect={x:-1300,y:100,width:1020,height:650}; f.value.maximized=true
+  await c.refresh(); assert.equal(c.maximized.value,true); await c.startResizeDragging('West')
+  assert.equal(f.log.length,0)
+  f.value.maximized=false; await c.refresh(); await c.startResizeDragging('NorthWest')
+  await c.toggleMaximize(); assert.equal(c.maximized.value,true)
+  assert.deepEqual(f.log,[['resizeDrag','NorthWest'],['toggle']]); c.dispose()
+})
+test('removing a monitor repairs a stranded window once; normal moves do not recenter',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter); await c.setSurface('workspace'); f.log.length=0
+  f.value.monitor={x:0,y:0,width:1440,height:900,scale:1}
+  await c.refresh(); assert.ok(f.log.some(([k])=>k==='position'))
+  f.log.length=0; await c.refresh(); assert.equal(f.log.length,0); c.dispose()
+})
+test('unmount disposes even late native listener setup; non-native preview does not claim an applied HWND',async()=>{
+  const wait=deferred(),started=deferred(); let freed=0
+  const f=fake({}, {listen:async()=>{started.resolve();await wait.promise;return ()=>freed++}})
+  const c=createWindowController(f.adapter); const mounting=c.mount(); await started.promise; c.dispose()
+  wait.resolve(); await mounting; assert.equal(freed,1)
+  const b=createWindowController(null); await b.setSurface('workspace'); await b.minimize(); await b.close()
+  assert.equal(b.available,false); assert.equal(b.appliedSurface.value,null); b.dispose()
+})
+test('intrinsic form height can grow Auth within the work area without jumping its position; no repeated writes',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter); await c.setSurface('auth')
+  const before={...f.value.rect}; f.log.length=0
+  await c.setAuthContentHeight(560)
+  assert.equal(f.value.rect.height,840); assert.equal(f.value.rect.y,before.y)
+  assert.ok(!f.log.some(([k])=>k==='canMaximize'||k==='resize'))
+  f.log.length=0; await c.setAuthContentHeight(560.2); assert.equal(f.log.length,0)
+  await c.setAuthContentHeight(2000); assert.ok(f.value.rect.height<monitor.height)
+  await c.setSurface('workspace'); f.log.length=0; await c.setAuthContentHeight(490)
+  assert.equal(f.log.length,0); c.dispose()
+})
+test('workspace normal bounds survive a lock/reopen; queued double toggles follow consecutive OS replies',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter); await c.setSurface('workspace')
+  f.value.rect={x:-1500,y:40,width:1100,height:670}; const before={...f.value.rect}; await c.refresh()
+  await c.setSurface('auth'); await c.setSurface('workspace'); assert.deepEqual(f.value.rect,before)
+  const first=c.toggleMaximize(),second=c.toggleMaximize(); await Promise.all([first,second])
+  assert.equal(c.maximized.value,false); assert.equal(f.log.filter(([k])=>k==='toggle').length,2); c.dispose()
+})
+test('Auth recomputes its native region exactly once per actual scale/size change, never for normal moves',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter); await c.setSurface('auth'); f.log.length=0
+  f.value.rect.x+=40; await c.refresh(); assert.equal(f.log.length,0)
+  f.value.rect.width+=2; await c.refresh(); await c.refresh()
+  assert.deepEqual(f.log,[['appearance','auth']]); f.log.length=0
+  f.value.monitor={...monitor,scale:1.25}; f.value.scale=1.25
+  await c.refresh(); await c.refresh()
+  assert.equal(f.log.filter(([k])=>k==='appearance').length,1); c.dispose()
+})
+test('retry on the current surface reads native state without unmounting Desk or resetting its bounds',async()=>{
+  const f=fake({}, {minimize:async()=>{throw new Error('unavailable')}})
+  const c=createWindowController(f.adapter); await c.setSurface('workspace')
+  const changes=[], stop=watch(c.appliedSurface,v=>changes.push(v),{flush:'sync'})
+  const read=f.adapter.read; let fail=true
+  f.adapter.read=async()=>{if(fail) throw new Error('read unavailable'); return read()}
+  f.log.length=0; await c.minimize(); assert.ok(c.error.value)
+  await c.retry(); assert.ok(c.error.value,'a failed read is not recovery')
+  fail=false; f.value.maximized=true; await c.retry()
+  assert.equal(c.maximized.value,true); assert.equal(c.error.value,null)
+  assert.deepEqual(changes,[]); assert.deepEqual(f.log,[])
+  stop(); c.dispose()
+})
+test('failed monitor repair remains pending for explicit retry; no surface remount',async()=>{
+  const f=fake(); const c=createWindowController(f.adapter); await c.setSurface('workspace')
+  const changes=[], stop=watch(c.appliedSurface,v=>changes.push(v),{flush:'sync'})
+  const update=f.adapter.setMinimum; let fail=true
+  f.adapter.setMinimum=async s=>{if(fail) throw new Error('temporary rejection'); await update(s)}
+  f.value.monitor={x:0,y:0,width:800,height:580,scale:1}
+  await c.refresh(); assert.ok(c.error.value); assert.ok(f.value.rect.x<0)
+  fail=false; f.log.length=0; await c.retry(); assert.equal(c.error.value,null)
+  assert.ok(f.value.rect.x>=0); assert.ok(f.log.some(([k])=>k==='position'))
+  assert.ok(!f.log.some(([k])=>k==='appearance'||k==='canMaximize')); assert.deepEqual(changes,[])
+  stop(); c.dispose()
+})
+test('a burst during an in-flight resize query schedules one follow-up, and teardown cancels queued resize',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const f=fake(); const c=createWindowController(f.adapter); await c.mount(); await c.setSurface('workspace')
+  const read=f.adapter.read, wait=deferred(), start=deferred();let reads=0
+  f.adapter.read=async()=>{++reads;start.resolve(); await wait.promise;return read()}
+  f.emit(); f.emit(); t.mock.timers.tick(35); await start.promise
+  for(let n=0;n<40;++n)f.emit()
+  t.mock.timers.tick(100); assert.equal(reads,1)
+  wait.resolve(); await new Promise(r=>setImmediate(r)); t.mock.timers.tick(35); await new Promise(r=>setImmediate(r))
+  assert.equal(reads,2); f.emit(); c.dispose(); t.mock.timers.tick(100); await new Promise(r=>setImmediate(r))
+  assert.equal(reads,2); assert.equal(f.disposed(),1)
+})
+test('listener failure survives a successful transition; concurrent retry reconnects once without dropping Desk and OS maximize updates',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  let calls=0,freed=0,osEvent=()=>{}
+  const waiting=deferred(), started=deferred()
+  const f=fake({}, {listen:async cb=>{
+    if(++calls===1) throw new Error('OS event subscription refused')
+    started.resolve(); await waiting.promise; osEvent=cb
+    return ()=>{++freed}
+  }})
+  const c=createWindowController(f.adapter)
+  await c.mount(); assert.ok(c.error.value)
+  await c.setSurface('workspace'); assert.ok(c.error.value,'applying geometry did not fix the subscription')
+  const changes=[],off=watch(c.appliedSurface,v=>changes.push(v),{flush:'sync'}); f.log.length=0
+  const x=c.retry(),y=c.retry(); await started.promise; assert.equal(calls,2); waiting.resolve()
+  await Promise.all([x,y]); assert.equal(c.error.value,null)
+  assert.deepEqual(changes,[]); assert.deepEqual(f.log,[])
+  f.value.maximized=true; osEvent(); t.mock.timers.tick(40); await new Promise(r=>setImmediate(r))
+  assert.equal(c.maximized.value,true); await c.mount(); assert.equal(calls,2)
+  off(); c.dispose(); assert.equal(freed,1)
+})

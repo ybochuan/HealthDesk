@@ -95,8 +95,8 @@ function synthetic({lang,theme,image}){
   const pass='separate-safety-pass'
   const choose=async name=>{await p.getByRole('button',{name}).click();await by('family').waitFor()}
   const settings=async()=>{
-   if(width<959){await by('workspace-nav-toggle').click();await by('narrow-settings').click()}
-   else await by('workspace-settings').click()
+   if(!await by('workspace-settings').isVisible())await by('chrome-more').click()
+   await by('workspace-settings').click()
   }
   const closeSettings=async()=>{await p.keyboard.press('Escape');await p.getByRole('dialog').waitFor({state:'hidden'})}
   const authorize=async()=>{await by('safety-secret').fill(pass);await by('safety-unlock').click()}

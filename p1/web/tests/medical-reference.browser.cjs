@@ -66,6 +66,7 @@ function mock({lang,theme,pdf}){
       return {leftTop:left.getBoundingClientRect().top,leftHeight:left.clientHeight,listScroll:list.scrollTop,pagerTop:pager.getBoundingClientRect().top,searchTop:search.getBoundingClientRect().top,bodyScroll:body.scrollTop,detailScroll:right.scrollTop,detailHeight:right.clientHeight,detailContent:right.scrollHeight}
     })
     const before=await geometry()
+    assert(await dlg.locator('.t-dialog__body').evaluate(el=>el.scrollHeight<=el.clientHeight+2),'desktop lookup should fit the outer dialog with its guidance footer')
     assert(before.detailContent>before.detailHeight,'long detail does not have an independent scroll area')
     await dlg.locator('.card-detail').evaluate(el=>{el.scrollTop=el.scrollHeight})
     const after=await geometry()

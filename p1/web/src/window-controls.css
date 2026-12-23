@@ -1,0 +1,16 @@
+/* Scoped into each title bar. Motion is confined to controls, never the window surface. */
+.wc-button{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+ min-height:0;min-width:0;flex:none;gap:0;padding:0;margin:0;border:0;border-radius:0;
+ background:transparent;color:var(--muted,#68696d);cursor:default;
+ transition:background-color 150ms ease,color 150ms ease;
+}
+.wc-button:hover:not(:disabled){background-color:var(--sub,#f1f2f3);color:var(--ink,#151619)}
+.wc-button:active:not(:disabled){background-color:var(--track,#e8e9ec);box-shadow:none}
+.wc-button:focus-visible{outline:2px solid var(--main,#155dfc);outline-offset:-3px}
+.wc-button:disabled{opacity:.45}
+.wc-button.wc-close:hover,.wc-button.wc-close:active{background-color:#b42335;color:#fff}
+.wc-glyph{display:inline-flex;align-items:center;justify-content:center;pointer-events:none;transition:transform 140ms ease;transform-origin:center}
+.wc-button:active:not(:disabled) .wc-glyph{transform:scale(.9)}
+@media(prefers-reduced-motion:reduce){.wc-button,.wc-glyph{transition:none!important}.wc-button:active:not(:disabled) .wc-glyph{transform:none}}
+@media(forced-colors:active){.wc-button:focus-visible{outline-color:Highlight}.wc-button:hover:not(:disabled){outline:1px solid ButtonText;outline-offset:-2px}}

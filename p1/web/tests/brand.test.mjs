@@ -5,7 +5,7 @@ const read=(name)=>readFileSync(new URL(name,import.meta.url))
 const svg=(n)=>read('../public/brand/'+n).toString()
 test('all live brand surfaces use one theme-aware identity, compact mark stays accessible',()=>{
   const component=read('../src/BrandMark.vue').toString()
-  for(const path of ['Gate','Locked','Desk']) assert.match(read('../src/'+path+'.vue').toString(),/<BrandMark\b/)
+  for(const path of ['Gate','Locked','WindowChrome']) assert.match(read('../src/'+path+'.vue').toString(),/<BrandMark\b/)
   assert.match(component,/theme-mode=dark/)
   assert.match(component,/aria-label="HealthDesk"/)
   assert.match(component,/brand-lockup-dark\.svg/)

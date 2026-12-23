@@ -1,0 +1,48 @@
+/* The chrome occupies real layout height. Only the body scrolls. */
+.window-stage{--hd-chrome-h:36px;--hd-viewport-body-h:calc(100dvh - var(--hd-chrome-h));width:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);position:relative;color:var(--ink)}
+.window-stage.surface-auth{--hd-chrome-h:32px;--hd-auth-radius:16px}
+.window-stage__body{position:relative;min-width:0;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.window-stage #app{min-height:100%}
+.window-stage #app>aside{height:calc(var(--hd-viewport-body-h) - 24px);top:12px}
+.window-stage #app>aside .side-name{margin-top:8px}
+.window-stage #app.fold>aside .who{display:none}
+.window-stage.surface-auth .gate{min-height:var(--hd-viewport-body-h);padding:0 10px 10px;background:var(--bg)}
+.window-stage.surface-auth .gate .entry{width:min(850px,100%);box-shadow:none;border:0;background:var(--bg);padding:0;border-radius:0;grid-template-columns:40% minmax(0,1fr)}
+.window-stage.surface-auth .gate .welcome{padding:24px 20px 6px;text-align:center;border-radius:14px 0 0 14px;align-items:center}
+.window-stage.surface-auth .gate .welcome .brand{margin:16px auto 0}
+.window-stage.surface-auth .gate .welcome .brand-mark{height:auto;justify-content:center}
+.window-stage.surface-auth .gate .welcome .brand-mark img{width:220px;max-width:100%;height:auto}
+.window-stage.surface-auth .gate .welcome .identity{display:none}
+.window-stage.surface-auth .gate .tagline{margin-top:24px}
+.window-stage.surface-auth .gate .welcome-art{margin:auto auto 12px;width:min(260px,100%)}
+.window-stage.surface-auth .gate .welcome-art svg{max-height:160px}
+.window-stage.surface-auth .entry form{padding:22px 30px 16px;gap:13px;border-radius:0 14px 14px 0}
+.window-stage.surface-auth .entry form h1{font-size:23px}
+.window-stage .household-shell{height:auto;min-height:100%;overflow:visible}
+.chrome-transition{min-height:100%;display:grid;place-content:center;gap:14px;text-align:center;color:var(--muted);padding:16px}
+.chrome-status{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px;background:var(--sub);flex:none}
+@media(max-width:719px){
+ .window-stage.surface-auth .gate .entry{display:block}
+ .window-stage.surface-auth .gate .welcome{padding:8px 12px;border-radius:14px}
+ .window-stage.surface-auth .gate .entry form{padding:12px 20px;gap:10px;border-radius:14px}
+ .window-stage.surface-auth .gate .welcome .brand{margin:4px auto}
+}
+@media(max-height:440px){.window-stage.surface-auth .gate .welcome .brand{margin:4px auto}.window-stage.surface-auth .gate .welcome{padding-top:12px}.window-stage.surface-auth .gate .tagline{margin-top:16px}.window-stage.surface-auth .gate .welcome-art svg{max-height:110px}.window-stage.surface-auth .entry form{gap:9px;padding:12px 20px}}
+@media(max-width:959px){.window-stage #app>aside{height:auto}}
+@media print{
+ .window-stage,.window-stage__body{display:block!important;width:100%!important;height:auto!important;overflow:visible!important;min-height:0!important}
+ .window-chrome,.auth-window-bar,.resize-frame,.chrome-status,.chrome-transition{display:none!important}
+}
+/* Native chrome remains reachable when a business dialog owns the WebView.
+   Only the system controls and drag hit area rise over Teleport masks; the
+   member action group stays underneath the modal and its focus trap. */
+.window-stage .window-chrome{z-index:auto}
+.window-stage .window-chrome .system-group,
+.window-stage .window-chrome .chrome-drag,
+.window-stage .auth-window-bar .auth-drag,
+.window-stage .auth-window-bar [data-test=auth-minimize],
+.window-stage .auth-window-bar [data-test=auth-close]{position:relative;z-index:3001}
+.window-stage .window-chrome .system-group{background:var(--card)}
+.window-stage .auth-window-bar [data-test=auth-minimize]:not(:hover):not(:active),
+.window-stage .auth-window-bar [data-test=auth-close]:not(:hover):not(:active){background:var(--card)}
+.window-stage .window-chrome .quick-pop{z-index:20}

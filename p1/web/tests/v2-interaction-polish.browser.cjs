@@ -53,7 +53,7 @@ const whiteContrast=rgb=>{
    const contrast=async()=>{const colors=[...(await gradient()).matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(match=>match.slice(1).map(Number));assert(colors.length>=2);assert(colors.every(rgb=>whiteContrast(rgb)>=4.5))}
    await contrast();await primary.hover();await contrast()
    if(width>=960){
-    const lock=await p.locator('aside .who button').boundingBox();assert(lock&&lock.y>=0&&lock.y+lock.height<=height,'Lock is out of viewport')
+    const lock=await p.locator('[data-test=workspace-lock]').boundingBox();assert(lock&&lock.y>=0&&lock.y+lock.height<=height,'Lock is out of viewport')
     const columns=await p.locator('.trend-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns)
     assert.equal(columns.split(/\s+/).length,2,'Trend and agenda should use available width')
     const query=p.locator('aside input[type=search]');await query.fill('NO_SYNTHETIC_MATCH')
