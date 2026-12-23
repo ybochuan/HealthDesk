@@ -19,11 +19,11 @@ function mock({lang,theme,pdf}){
  session.reports=[{id:'demo-source',name:'Synthetic test report',pages:1,candidates:[row],decisions:[{index:0,row,skip:false}],audit:[],revisions:[]}]
  const source={id:'source-a',titleZh:'合成测试文献',titleEn:'Synthetic source',publisher:'Synthetic test',version:'demo',url:'https://example.com/reference',locator:'Fixture'}
  const measure={id:'hba1c',category:'glycemia',nameZh:'糖化血红蛋白',nameEn:'Haemoglobin A1c',aliases:['HbA1c'],unit:'%',summaryZh:'合成测试说明',summaryEn:'Synthetic comparison demo',sections:[{titleZh:'测试条件',titleEn:'Demo conditions',bodyZh:'不得用于医学判断。',bodyEn:'Not intended for clinical decisions.'},...Array.from({length:12},(_,i)=>({titleZh:'合成章节 '+i,titleEn:'Synthetic section '+i,bodyZh:'仅用于验证目录与详情独立滚动。'.repeat(12),bodyEn:'Synthetic text for scroll verification. '.repeat(12)}))],sources:[source],rules:[]}
- const library=[measure,...Array.from({length:22},(_,i)=>({...measure,id:'synthetic-'+i,nameZh:'合成条目 '+i,nameEn:'Synthetic item '+i,aliases:['Fixture '+i],sections:[],sources:[],rules:[]}))]
+ const library=[measure,...Array.from({length:102},(_,i)=>({...measure,id:'synthetic-'+i,nameZh:'合成条目 '+i,nameEn:'Synthetic item '+i,aliases:['Fixture '+i],sections:[],sources:[],rules:[]}))]
  window.__referenceCalls=[]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async (cmd,args)=>{
   window.__referenceCalls.push({cmd,args})
-  if(cmd==='medical_reference_search'){const filtered=args.query?library.filter(row=>[row.nameZh,row.nameEn,...row.aliases].some(v=>v.toLowerCase().includes(args.query.toLowerCase()))):library;return {items:filtered.slice(args.offset,args.offset+args.limit),total:filtered.length}}
+  if(cmd==='medical_reference_search'){if(!args.query&&args.offset>0&&window.__failAppend){window.__failAppend=false;throw {code:'reference.notFound',traceId:'0'.repeat(32)}} if(!args.query&&args.offset>0&&window.__holdAppend)await new Promise(r=>{window.__releaseAppend=r});const filtered=args.query?library.filter(row=>[row.nameZh,row.nameEn,...row.aliases].some(v=>v.toLowerCase().includes(args.query.toLowerCase()))):library;return {items:filtered.slice(args.offset,args.offset+args.limit),total:filtered.length}}
   if(cmd==='medical_reference_detail')return library.find(row=>row.id===args.id)
   return ({
    authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},
@@ -60,22 +60,52 @@ function mock({lang,theme,pdf}){
    await dlg.locator('.rows .result-aliases').first().waitFor()
    await result.first().click()
    await dlg.getByText(lang==='zh'?'测试条件':'Demo conditions',{exact:true}).waitFor()
+   assert.equal(await dlg.locator('.pager').count(),0,'reader must not page the directory')
    if(width===1440){
     const geometry=()=>dlg.evaluate(el=>{
-      const left=el.querySelector('.catalog'),list=el.querySelector('.rows'),right=el.querySelector('.card-detail'),body=el.querySelector('.t-dialog__body'),search=el.querySelector('.filters'),pager=el.querySelector('.pager')
-      return {leftTop:left.getBoundingClientRect().top,leftHeight:left.clientHeight,listScroll:list.scrollTop,pagerTop:pager.getBoundingClientRect().top,searchTop:search.getBoundingClientRect().top,bodyScroll:body.scrollTop,detailScroll:right.scrollTop,detailHeight:right.clientHeight,detailContent:right.scrollHeight}
+      const left=el.querySelector('.catalog'),list=el.querySelector('.rows'),right=el.querySelector('.card-detail'),body=el.querySelector('.t-dialog__body'),search=el.querySelector('.filters'),footer=el.querySelector('.medref footer'),dialog=el.getBoundingClientRect()
+      return {leftTop:left.getBoundingClientRect().top,leftHeight:left.clientHeight,listScroll:list.scrollTop,footerTop:footer.getBoundingClientRect().top,footerBottom:footer.getBoundingClientRect().bottom,footerHeight:footer.clientHeight,dlgBottom:dialog.bottom,searchTop:search.getBoundingClientRect().top,bodyScroll:body.scrollTop,detailScroll:right.scrollTop,detailHeight:right.clientHeight,detailContent:right.scrollHeight}
     })
     const before=await geometry()
+    assert(before.detailHeight>=height*.64,'reading pane should use at least 64% of a tall screen: '+JSON.stringify(before))
+    assert(before.dlgBottom-before.footerBottom<35&&before.footerHeight<=48,'unnecessarily tall or detached footnote')
+    assert(before.dlgBottom>=height-28,'reader should extend close to bottom of viewport')
     assert(await dlg.locator('.t-dialog__body').evaluate(el=>el.scrollHeight<=el.clientHeight+2),'desktop lookup should fit the outer dialog with its guidance footer')
     assert(before.detailContent>before.detailHeight,'long detail does not have an independent scroll area')
     await dlg.locator('.card-detail').evaluate(el=>{el.scrollTop=el.scrollHeight})
     const after=await geometry()
     assert(after.detailScroll>0,'detail did not scroll')
-    for(const key of ['leftTop','leftHeight','listScroll','pagerTop','searchTop','bodyScroll'])assert.equal(after[key],before[key],key+' moved with the detail')
+    for(const key of ['leftTop','leftHeight','listScroll','footerTop','searchTop','bodyScroll'])assert.equal(after[key],before[key],key+' moved with the detail')
+    await page.evaluate(()=>window.__failAppend=true)
     await dlg.locator('.rows').evaluate(el=>{el.scrollTop=el.scrollHeight})
+    await dlg.locator('.catalog').getByRole('button',{name:lang==='zh'?'重试':'Retry'}).click()
+    await page.waitForFunction(()=>window.__referenceCalls.filter(c=>c.cmd==='medical_reference_search'&&c.args.offset>0).length>=2)
     const afterLeft=await geometry()
     assert(afterLeft.listScroll>0,'directory did not scroll')
-    for(const key of ['detailScroll','pagerTop','searchTop','bodyScroll'])assert.equal(afterLeft[key],after[key],key+' moved with the directory')
+    for(const key of ['detailScroll','footerTop','searchTop','bodyScroll'])assert.equal(afterLeft[key],after[key],key+' moved with the directory')
+    // There is no pagination UI: scrolling and keyboard focus expose the complete result set.
+    for(let step=0;step<6&&await dlg.locator('.rows li').count()<103;step++){
+     const count=await dlg.locator('.rows li').count()
+     await dlg.locator('.rows button').last().focus()
+     await page.waitForFunction(n=>document.querySelectorAll('.medref .rows li').length>n,count)
+    }
+    assert.equal(await dlg.locator('.rows li').count(),103)
+    const names=await dlg.locator('.rows strong').allTextContents()
+    assert.equal(new Set(names).size,103,'appended rows duplicated')
+    const search=dlg.getByRole('searchbox')
+    await search.fill('Fixture 99');await dlg.locator('.rows strong').filter({hasText:'99'}).waitFor()
+    assert.equal(await dlg.locator('.rows li').count(),1)
+    assert.equal(await dlg.locator('.rows').evaluate(el=>el.scrollTop),0)
+    await dlg.getByRole('button',{name:lang==='zh'?'清除筛选':'Clear filters'}).click()
+    await result.first().waitFor()
+    // An in-flight append for the cleared filter must never leak into a later search.
+    await page.evaluate(()=>window.__holdAppend=true)
+    await dlg.locator('.rows').evaluate(el=>el.scrollTop=el.scrollHeight)
+    await page.waitForFunction(()=>typeof window.__releaseAppend==='function')
+    await search.fill('Fixture 99');await dlg.locator('.rows strong').filter({hasText:'99'}).waitFor()
+    await page.evaluate(()=>{window.__holdAppend=false;window.__releaseAppend()});await page.waitForTimeout(80)
+    assert.equal(await dlg.locator('.rows li').count(),1)
+    await dlg.getByRole('button',{name:lang==='zh'?'清除筛选':'Clear filters'}).click()
     await result.first().click()
     await dlg.getByText(lang==='zh'?'测试条件':'Demo conditions',{exact:true}).waitFor()
     assert.equal(await dlg.locator('.card-detail').evaluate(el=>el.scrollTop),0,'new detail did not reset scroll')
