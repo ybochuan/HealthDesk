@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {isLockedError} from './errors.ts'
-import {computed,ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
+import {computed,reactive,ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {activityTime,inputPublisher,menuTouchHandoff,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
@@ -21,6 +21,8 @@ import {resolveWindowSurface,type WindowSurface} from './window-surface'
 import {useWindowController} from './useWindowController'
 import Locked from './Locked.vue'
 import P2Dialog from './P2Dialog.vue'
+import ProgramUpdate from './ProgramUpdate.vue'
+import {programUpdate} from './program-update'
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
 const FamilyBackup=defineAsyncComponent(()=>import('./FamilyBackup.vue'))
@@ -57,6 +59,7 @@ function closeFamilyPanel(){
 const publicReference=ref(false)
 let publicReferenceOpener:HTMLElement|null=null
 function openPublicReference(event:MouseEvent){
+ if(updateOpen.value)return
  publicReferenceOpener=event.currentTarget as HTMLElement|null
  publicReference.value=true
 }
@@ -66,12 +69,38 @@ function closePublicReference(){
  publicReferenceOpener=null
  void nextTick(()=>{if(opener?.isConnected)opener.focus({preventScroll:true})})
 }
-const {locale}=useI18n()
+const {locale,t}=useI18n()
 // TDesign ships readonly locale tables, while ConfigProvider accepts mutable arrays.
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
 watch(session,()=>{publicReference.value=false;publicReferenceOpener=null})
 const locked=ref(false),lockedMemberId=ref<string|null>(null),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
+const generation=ref(0),locking=ref(false),lockFailed=ref(false)
+const signedOut=computed(()=>!session.value&&!family.value&&!locked.value&&!switching.value&&!locking.value)
+const updater=programUpdate(invoke,()=>signedOut.value,reactive)
+const updateOpen=ref(false)
+const updateNotice=computed(()=>{
+ const info=updater.state.info
+ const result=updater.lastResult()
+ return signedOut.value&&info?.enabled&&result
+  ?t(result,{target:info.lastAttempt?.targetVersion,current:info.currentVersion})
+  :''
+})
+let updateOpener:HTMLElement|null=null
+function openProgramUpdate(event:MouseEvent){
+ if(!signedOut.value||!updater.state.info?.enabled||publicReference.value||shellPending.value)return
+ updateOpener=event.currentTarget as HTMLElement|null
+ updateOpen.value=true
+}
+function closeProgramUpdate(){
+ if(updater.state.phase==='installing')return
+ updateOpen.value=false
+ const opener=updateOpener
+ updateOpener=null
+ void nextTick(()=>{if(opener?.isConnected)opener.focus({preventScroll:true})})
+}
+watch(signedOut,value=>{if(!value){updateOpen.value=false;updateOpener=null}})
+
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
  dark.value=theme.value==='dark'||theme.value==='system'&&media.matches
@@ -83,7 +112,6 @@ function apply(){
 }
 watch([locale,theme],apply,{immediate:true})
 let last=activityTime(),timer=0
-const generation=ref(0),locking=ref(false),lockFailed=ref(false)
 // Surface projects visible App branches only; it is never an authorization input.
 const surface=computed<WindowSurface>((previous)=>resolveWindowSurface({
  locked:locked.value,locking:locking.value,memberOpen:!!(session.value&&member.value),
@@ -267,6 +295,7 @@ function activity(event:Event){
 let pendingTimer=0,clockTimer=0
 onMounted(()=>{
  void readR3Capability(name=>invoke(name)).then(available=>{r3Candidate.value=available})
+ void updater.loadInfo()
  media.addEventListener('change',apply)
  activityEvents.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:false}))
  window.addEventListener('hd-alert-open',alertOpened)
@@ -294,7 +323,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
  <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
- <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
@@ -303,8 +332,11 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <R3FamilyPanel v-else-if="familyPanel==='r3Family'&&r3Candidate" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <HouseholdCabinet v-else-if="familyPanel==='cabinet'" @publishing="familyPublishing=$event" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
  </div></main>
- <Gate v-else-if="!switching" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  </div></div>
+ <P2Dialog v-if="updateOpen&&signedOut&&!shellPending" :visible="true" :header="t('appUpdateTitle')" :footer="false" width="min(540px,94vw)" destroy-on-close :close-on-overlay-click="false" :close-btn="updater.state.phase!=='installing'" :close-on-esc-keydown="updater.state.phase!=='installing'" @close="closeProgramUpdate">
+  <ProgramUpdate :updater="updater"/>
+ </P2Dialog>
  <P2Dialog v-if="publicReference&&!session&&!shellPending"  :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(1100px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>

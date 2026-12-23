@@ -4,6 +4,19 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-23 · Windows 程序更新候选重新整合
+
+- D3 精确整合：以更新候选 `d2ba73d` 与主线 `ed84543` 为父版本，保留双边注册表及日常导入/时区。云端合成 Web 244/244、vue-tsc/Vite、打包契约 6/6、smoke 语法、错误码（88 码 / 25 域、65 旧串 481、269 非错误标识 862 处 / 66 文件）与六套 Chromium（更新、外壳、窗控、参考库、参考焦点、会话）通过；D3 专项 3/3 已包含在 244 项。默认无程序更新入口、无生产渠道地址或签名密钥。本提交仍需对应的 Windows CI；云端浏览器不代替真机升级验收。
+
+- Windows CI 51347754913（eb50e77，C4 基线）全绿：默认原生 157+45、已有显式候选 165+45、app-updater 显式原生 48/48（含 3 项更新入口），均成功构建；Web 241/241、打包 6/6。后续 main e6bec62 又新增 D1 账号与恢复、D2 工作台验收，按最新主线复整合，保留独立更新禁用门槛。D1/D2 整合后前端 241/241、vue-tsc/Vite、6 打包及 17 组 Chromium 再通过；错误码 88/25、65 旧串 481、269 非错误标识 853 处/66 文件。保留账号安全按钮语义及更新安装时禁止登录提交；无新增更新行为。
+
+- Windows CI 51340725088 默认和既有候选功能原生、Web、OCR/MSVC 通过；显式 updater 编译 E0425/E0422，原因候选子模块漏导入 AttemptResult。修复该作用域导入，移除未使用 Manager；为防止遗漏 C4，同步最新 main 7881aba，重新整合并重跑全部 CI。C4 合入后前端 241/241、构建、6 项打包契约、17 组 Chromium 复验通过；错误码 88/25，65 旧串 481 不变，267 非错误标识 850 处/66 文件。
+
+- 基于 main fee031a（含 v3.3 W/R 与连续医学参考）重新整合，并同步 dc9fe53 的 C3 桌面回归与窗体品牌 smoke 修正 PR #3 的隔离更新候选 e6ac051；9 处冲突按当前账户/锁定、原生单根 lease、窗体权限、业务 UI、错误规则解析，未回退新架构。默认不编译 updater 插件，操作返回 disabled、前端隐藏入口；候选仅独立 AppID、Windows、显式 app-updater、非 debug 且有效构建期测试渠道；全程不接触健康数据，不自动联网、不启动安装器。错误码新增 appUpdate 9 码，历史旧串 65/481 保持不变，不新增历史计数。
+- 修复候选打包漏复制 v3.3 capabilities；错误 AppID 在申请数据根 lease 前拒绝。原生检查/下载/安装需完全退出账户（包含锁定状态拒绝），并检查 OS 可用；无自动授权、安装前再次核实同一已签名版本。保留签名、独立目录、测试证书与真实升级验收边界。
+- 云端最新前端测试 238/238、vue-tsc/Vite 构建、打包契约 6/6、错误码门禁 88/25 域（65 旧串 481 全迁）通过；Chromium 合成 IPC 程序更新 5 组（含默认关闭）、窗体 5 组、医学参考 5 组、会话生命周期 2 组通过。未接触真实健康档案。
+- 当前 Windows CI 专项将覆盖默认及既有候选特性、含注入候选依赖的 app-updater 原生二进制测试和构建。真实签名包、VM 断网首装、v1→v2 重启/合成档案保留、撤回/取消、无更新路径仍待独立实机验证。默认关闭的源代码候选可以在 CI 通过后合入；不发布或启用正式更新，不覆盖日用版。
+
 ## 2026-12-23 · D3 日常导入与时间
 
 - CSV／XLSX 每次确认生成独立批次。原行重传不可重复选择，同值独立读数默认跳过、可逐条明确保留。历史页提供来源与版本预览、整批撤销、合并与拆分，要求操作原因。修订、作废、恢复或有效合并阻止整批撤销，写入原子且可重放。旧记录无批次编号，不依据文件名补推。见 [D3 日常导入与时间](docs/26-D3日常导入与时间.md)。
@@ -265,6 +278,25 @@
 - 在独立 worktree `D:\HealthDesk-worktrees\offline-medical-reference-20261221` 的集成分支 `integrate/offline-medical-reference-20261221`，以 `origin/feat/offline-medical-reference`（`977490a`）为来源整合离线医学参考库。最初基线为 `origin/main` `b17f73a`；`origin/main` 随后前进到 `ad88184`（错误码体系 v1.1、成员健康模块与最新工作区记录），已将最新主线合入并重新对齐，保留主线全部既有改动。冲突按主线语义逐项合并；医学参考库界面、数据、原生命令及文档接入，文档编号 16–18。原工作区全程未动。
 - 初版集成为提交 `1a45318`（37 文件，+4851/−22）并推送，PR 因主线前进暂报冲突后，将 `ad88184` 合入同一分支并重解 `App.vue`、`Desk.vue`、`PROGRESS.md` 三处冲突。按主线错误码体系 v1.1 收口医学参考：注册表新增 `reference` 域 9 个规范码、映射 12 个旧字面量，医学参考命令改返 `healthdesk::CommandResult<Value>`（`command_result_async`），前端改用 `errorMessageKey` 与全局 i18n 展示。`error-codes --check`：68 码、22 域、65 旧字面量（65 已迁移、0 残留、481/481）、167 非错误字面量、33 文件。
 - 复验（合入 `ad88184` 后）：`npm test` 169/169、`npm run build` 通过（23.66s）、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项、`HEALTHDESK_SMOKE_MODE=v2 node p1/smoke.cjs`、隔离 WebView2 交互均通过。初版集成复验（`b17f73a` 基线）：`npm test` 138/138、`cargo test` 90（57 + 33）、Python `build.py --check` 与 unittest 4/4、浏览器与隔离 WebView2 通过；Windows 下 `build.py`/`test_build.py`/`release.py` 的 SQLite 连接改用 `contextlib.closing`，未改断言。
+
+## 2026-12-22 · Windows 程序更新集成（第二批准入）
+
+- 在独立 worktree `D:\HealthDesk-worktrees\windows-app-update-20261222` 的集成分支 `integrate/windows-app-update-20261222`，从 PR #2 合入后的 `origin/main` `a6f998a` 重开；仅逐提交 cherry-pick `origin/feat/windows-app-update-candidate`（`16adcbc`）的 4 个自有提交（`f827566`、`72d8d6d`、`530306e`、`16adcbc`），不整支盲合，不带共享历史。冲突只在 `App.vue`、`main.rs`、`PROGRESS.md`，按主线结构合并。初版以旧错误字面量返回；按主线错误码体系 v1.1 收口：注册表新增 `appUpdate` 域 9 个规范码及 9 条旧字面量映射，`app_update.rs` 三个命令改返 `healthdesk::CommandResult<Value>`，`program-update.ts` 与测试改用 `errorMessageKey`。
+- 复验（合入错误码体系后）：`npm test` 177/177、`npm run build` 通过、`error-codes --check` 77 码/23 域/74 旧字面量/490 迁移/169 非错误字面量/34 文件、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。`program-update.browser.cjs` 5 组、`package-updater-candidate.test.cjs` 4 项通过。
+- **Windows 隔离 Win11 实机验收未执行**（本机无可用 VM、无管理员权限）：签名候选包 v1→v2 实机升级、重启后的版本与合成档案保留、取消及无更新路径待验；PR 留待验证，不合入、不发布、不部署、不安装宿主机、不覆盖日用版、不接触真实健康档案。
+- 合入推进后的 `origin/main` `3e96c65`（含 `53223c1` 与审计遗留修复）到本分支（merge 提交 `d774698`；仅 `PROGRESS.md` 冲突，两边章节均保留）后复验：`npm test` 182/182、`npm run build`（23.13s）、`error-codes --check` 77 码/23 域/74 旧字面量/490 迁移/169 非错误字面量/34 文件、`cargo test --locked --manifest-path p1/core/Cargo.toml` 63 + 33 通过、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`program-update.browser.cjs` 5 组、`medical-reference.browser.cjs` 4 组、`medical-reference-focus.browser.cjs`、`v2-interaction-polish.browser.cjs` 2 组、`modal-keyboard.browser.cjs` 12 项、`package-updater-candidate.test.cjs` 4 项通过。Windows 隔离 Win11 实机验收仍未执行，PR 仍待验不合入。
+
+## 2026-12-21 · Windows 更新候选：断网保留、安装前复核与重启结果
+
+- 已校验的包在本次运行保留；重新检查失败不丢包，确认安装只复查同源清单，不重复下载。发布撤回或版本、地址、签名变更时不安装旧包。更新记录只存候选 AppData 的原版本和目标版本；下次启动按实际运行版本在登录页展示结果，不触碰健康档案。
+- 本次在临时联合候选验证（`b7a1cd0` + `f827566` + 本轮修复）：`npm test` 148/148，`npm run build` 及 4 项打包静态检查通过；Chromium 合成 IPC：更新专项 5 组、日历/活动交互 2 组和参考库焦点专项通过，不等同 Windows 原生验收。
+- Windows 原生编译、签名安装包、隔离 v1→v2、撤回/取消的真实安装器和重启验证待做；日用版迁移另验。不推送、不发布、不覆盖任一远端分支或日用安装。
+
+## 2026-12-21 · Windows 程序更新候选（独立分支）
+
+- 前端默认不联网。设置说明如何退出账号；登录页手动检查、下载并再次确认安装，页内等待状态不因关闭对话框丢失。仅隔离候选有入口。
+- Windows 候选仅允许固定 HTTPS 源和同源包，无重定向；程序版本、下载内容与签名一致才交给 Tauri/NSIS。重新检查或关闭应用不会保留下载包供以后自动执行。无需读取健康数据或变更数据库。
+- [候选打包与 Windows 验收](docs/14-windows-app-updater-candidate.md)：日用首装不变。待 Windows x64 原生编译、签名打包和隔离 v1→v2 实机检查，未发布、未部署。
 
 ## 2026-12-22 · 审计遗留修复复核（报告参考回链补齐）
 

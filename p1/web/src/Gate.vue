@@ -9,8 +9,8 @@ import BrandMark from './BrandMark.vue'
 import {isLockedError,presentError} from './errors.ts'
 import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
 import type {Session,Family,Member,MemberRole} from './model'
-const props=defineProps<{family:Family|null,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void}>()
-const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
+const props=defineProps<{family:Family|null,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void,programUpdates?:boolean,installingUpdate?:boolean,updateNotice?:string}>()
+const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'|'accountSecurity'>(props.family?'family':'login')
 const currentPass=ref('')
@@ -104,6 +104,7 @@ async function reviewLatest(){
 }
 function keepDraft(){if(!latest.value)return;original.value=latest.value;latest.value=null;needsReview.value=false;error.value=''}
 async function submit(){
+ if(props.installingUpdate)return
  const f=props.family
  if(!f){
   if(!username.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
@@ -237,8 +238,10 @@ async function signOut(){
     </template>
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
-   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='accountSecurity'?'accountChange':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
+   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||installingUpdate||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='accountSecurity'?'accountChange':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
+   <button v-if="programUpdates&&!family" type="button" class="link" aria-haspopup="dialog" data-test="program-update-open" :disabled="busy||installingUpdate" @click="emit('program-update',$event)"><RefreshCw :size="16" aria-hidden="true"/>{{t('appUpdateTitle')}}</button>
+   <small v-if="programUpdates&&updateNotice" class="update-notice" role="status" data-test="program-update-startup-notice">{{updateNotice}}</small>
   </form>
  </section>
 </main>
@@ -257,6 +260,7 @@ async function signOut(){
 .gate select{min-width:0;width:100%}
 .gate .field{min-width:0}
 .gate small{line-height:1.5}
+.update-notice{color:var(--muted);overflow-wrap:anywhere}
 @media(max-height:600px){.gate{padding:8px}.entry form{gap:9px;padding:16px 24px}.entry form h1{font-size:21px}.tagline{margin-top:22px}.welcome .hills{min-height:110px}}
 @media(max-width:719px){.tagline{display:none}}
 </style>

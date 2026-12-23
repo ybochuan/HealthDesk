@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod app_update;
 mod desktop_alert;
 mod window_chrome;
 const MAIN_WINDOW: &str = "main";
@@ -968,7 +969,10 @@ fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
     })())
 }
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(all(windows, feature = "app-updater"))]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .setup(|app| {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
@@ -996,6 +1000,8 @@ fn main() {
                     }
                 })?;
             }
+            #[cfg(all(windows, feature = "app-updater"))]
+            app_update::validate_identity(app.handle())?;
             let root=if let Some(id)=&test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else { app.path().app_local_data_dir()? };
@@ -1005,6 +1011,8 @@ fn main() {
                 std::io::Error::other("HealthDesk cannot open this data root exclusively.")
             })?;
             app.manage(lease);
+            #[cfg(all(windows, feature = "app-updater"))]
+            app.manage(app_update::candidate_root(app.handle(), &root)?);
             app.manage(Mutex::new(Accounts::new_with_barrier(root.clone(),BARRIER.clone()).map_err(std::io::Error::other)?));
             desktop_alert::install(window.clone(),test_id.is_some())?;
             desktop_alert::watch_lock(&window)?;
@@ -1056,6 +1064,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             window_chrome::set_window_surface,
+            app_update::app_update_info, app_update::app_update_check, app_update::app_update_download, app_update::app_update_install,
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
             private_preview::b2_candidate_enabled,
