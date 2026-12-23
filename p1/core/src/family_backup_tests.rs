@@ -550,3 +550,100 @@ fn body_links_are_member_scoped_and_replayed()->Result<()>{
     assert_eq!(serde_json::to_value(v.body_links(&new.token,None)?).storage()?["links"],json!({}));
     Ok(())
 }
+
+#[test]
+fn d1_password_rotation_preserves_member_and_independent_backup()->Result<()> {
+    let (_tmp,mut a,m)=setup()?;
+    let pack=a.backup_family(&m.token,vec![m.self_member_id.clone()],BK)?;
+    let prior=a.preview_family_backup(&m.token,&pack,BK)?.digest;
+    let profile=a.current()?.path(&m.self_member_id,false)?;
+    let bytes=fs::read(&profile).storage()?;
+    assert_eq!(a.change_account_password(&m.token,TARGET,PW),Err(ec::AUTH_INVALID_CREDENTIALS));
+    assert!(a.change_account_password(&m.token,PW,PW).is_err());
+    assert!(a.change_account_password(&m.token,PW,"short").is_err());
+    let session=a.enter(&m.token,&m.self_member_id)?;
+    assert!(a.change_account_password(&session.token,PW,TARGET).is_err());
+    let fresh=a.leave(&session.token)?;
+    assert!(a.change_account_password(&m.token,PW,TARGET).is_err());
+    a.change_account_password(&fresh.token,PW,TARGET)?;
+    assert_eq!(fs::read(profile).storage()?,bytes);
+    assert!(a.enter(&fresh.token,&m.self_member_id).is_err());
+    assert!(a.authenticate("Family source",PW,false).is_err());
+    let after=a.authenticate("Family source",TARGET,false)?;
+    assert_eq!(after.account_id,m.account_id);
+    assert_eq!(after.self_member_id,m.self_member_id);
+    assert_eq!(a.preview_family_backup(&after.token,&pack,BK)?.digest,prior);
+    a.restore_family(&after.token,&pack,BK,"Recovered D1",PW,&prior)?;
+    a.enter(&after.token,&m.self_member_id)?;
+    let copy=a.authenticate("Recovered D1",PW,false)?;
+    a.enter(&copy.token,&copy.self_member_id)?;
+    Ok(())
+}
+
+#[test]
+fn d1_registration_fails_closed_at_each_boundary()->Result<()> {
+    let (tmp,mut a,m)=setup()?;
+    let parent=tmp.0.join("accounts");
+    let work=parent.join(".registration-work");
+    let unknown=work.join(id()?);
+    fs::create_dir(&unknown).storage()?;
+    fs::write(unknown.join("unknown"),b"untouched").storage()?;
+    let target=parent.join("never-published");
+    for limit in 1..=5 {
+        let step=std::cell::Cell::new(0);
+        let result=family_backup::register(&parent,&target,"New","new",PW,||{
+            step.set(step.get()+1);
+            if step.get()==limit {Err(ec::SESSION_LOCKED)}else{Ok(())}
+        });
+        assert_eq!(result,Err(ec::SESSION_LOCKED));
+        assert!(!target.exists());
+        assert_eq!(fs::read_dir(&work).storage()?.count(),1);
+        assert_eq!(fs::read(unknown.join("unknown")).storage()?,b"untouched");
+    }
+    a.authenticate("New",PW,true)?;
+    assert_eq!(a.authenticate("Family source",PW,false)?.account_id,m.account_id);
+    Ok(())
+}
+
+#[test]
+fn d1_registration_worker()->Result<()> {
+    let Some(root)=std::env::var_os("HD_D1_WORKER") else{return Ok(())};
+    let parent=PathBuf::from(root).join("accounts");
+    let steps=std::cell::Cell::new(0);
+    family_backup::register(&parent,&parent.join("interrupted"),"New","new",PW,||{
+        steps.set(steps.get()+1);
+        if steps.get()==5 {std::process::exit(88)}
+        Ok(())
+    })
+}
+
+#[test]
+fn d1_next_registration_cleans_only_owned_interrupted_files()->Result<()> {
+    let (tmp,mut a,m)=setup()?;
+    let parent=tmp.0.join("accounts");
+    let work=parent.join(".registration-work");
+    let old=parent.join("legacy.tmp");
+    fs::create_dir(&old).storage()?;
+    fs::write(old.join("account.db"),b"legacy").storage()?;
+    let interrupt=||->Result<()> {
+        let out=std::process::Command::new(std::env::current_exe().storage()?)
+            .args(["--exact","accounts::family_backup_tests::d1_registration_worker"])
+            .env("HD_D1_WORKER",&tmp.0).output().storage()?;
+        assert_eq!(out.status.code(),Some(88));
+        assert!(!parent.join("interrupted").exists());
+        Ok(())
+    };
+    interrupt()?;
+    let abandoned=fs::read_dir(&work).storage()?.next().unwrap().storage()?.path();
+    let foreign=abandoned.join("account/foreign");
+    fs::write(&foreign,b"external").storage()?;
+    interrupt()?;
+    assert_eq!(fs::read_dir(&work).storage()?.count(),2);
+    a.authenticate("New",PW,true)?;
+    assert_eq!(fs::read_dir(&work).storage()?.count(),1);
+    assert_eq!(fs::read(foreign).storage()?,b"external");
+    assert!(abandoned.join("account/account.db").is_file());
+    assert_eq!(fs::read(old.join("account.db")).storage()?,b"legacy");
+    assert_eq!(a.authenticate("Family source",PW,false)?.account_id,m.account_id);
+    Ok(())
+}

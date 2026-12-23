@@ -10,6 +10,10 @@ import importRecordMessages from './import-record-messages.ts'
 import r3FamilyMessages from './r3-family-messages.ts'
 import r3InboxMessages from './r3-inbox-messages.ts'
 const pairs:Record<string,[string,string]>={
+ accountSecurity:['账号安全与恢复','Account security and recovery'],accountCurrent:['当前登录密码','Current password'],accountNext:['新登录密码（至少 10 个字符）','New password (10 or more characters)'],
+ accountChange:['修改密码并退出','Change password and sign out'],accountSamePass:['新密码须与当前密码不同。','Choose a different password.'],
+ accountRecoveryHint:['建议先创建家庭备份并核对成员范围。请分开保管备份文件、备份口令和独立私密凭据。遗忘登录密码无法直接重置，可用备份恢复到新账号。','Back up the selected family members first. Store the file, backup password and private credentials separately. A forgotten login cannot be reset directly. Restore a backup to a new account instead.'],
+ accountChangeHint:['修改后请重新登录。原备份仍使用原备份口令，独立私密凭据保持不变。','Sign in again after the change. Existing backups and private records keep their original credentials.'],
  atlasNeck:['颈部','Neck'],atlasAbdomen:['腹部','Abdomen'],atlasBack:['背部','Back'],atlasPelvis:['骨盆','Pelvis'],atlasLeg:['腿部','Legs'],atlasFoot:['足部','Feet'],
  atlasHistory:['关联记录','Linked records'],atlasAll:['全部历史至','All history through'],atlasHidden:['显示已隐藏','Show hidden'],
  atlasAdd:['关联到此部位','Link to region'],atlasHint:['选择症状、病程、就诊或已确认的报告结果','Select a symptom, episode, visit or confirmed result'],

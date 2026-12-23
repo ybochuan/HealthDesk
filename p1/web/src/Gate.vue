@@ -12,7 +12,8 @@ import type {Session,Family,Member,MemberRole} from './model'
 const props=defineProps<{family:Family|null,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void}>()
 const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
-const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'>(props.family?'family':'login')
+const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'|'accountSecurity'>(props.family?'family':'login')
+const currentPass=ref('')
 const username=ref(''),password=ref(''),again=ref(''),error=ref(''),busy=ref(false)
 const role=ref<MemberRole>('parent'),name=ref(''),label=ref(''),source=ref('')
 const original=ref<Member|null>(null),latest=ref<Member|null>(null),needsReview=ref(false)
@@ -49,7 +50,7 @@ function stateConfirm(){
 const files=computed(()=>props.family?.backups??[])
 watch(files,f=>{source.value=f[0]??'';if(mode.value==='manageCopies'){password.value='';error.value=''}},{immediate:true})
 let alive=true
-function clear(){password.value='';again.value='';error.value='';name.value='';label.value='';role.value='parent';original.value=null;latest.value=null;needsReview.value=false}
+function clear(){currentPass.value='';password.value='';again.value='';error.value='';name.value='';label.value='';role.value='parent';original.value=null;latest.value=null;needsReview.value=false}
 onBeforeUnmount(()=>{alive=false;clear();listOpener=null})
 function change(next:typeof mode.value){if(!busy.value){clear();mode.value=next;void nextTick(()=>heading.value?.focus())}}
 async function run(action:(current:()=>boolean)=>Promise<void>,rotatesMenu=false){
@@ -111,6 +112,16 @@ async function submit(){
   await run(async current=>{
    const data=await invoke<Family>('authenticate',{username:username.value.trim(),pass:password.value,register:mode.value==='register'})
    if(current())emit('authenticated',data)
+  })
+ }else if(mode.value==='accountSecurity'){
+  if(!currentPass.value||Array.from(password.value.trim()).length<10){error.value=presentError('auth.passwordInvalid').messageKey;return}
+  if(password.value===currentPass.value){error.value='accountSamePass';return}
+  if(password.value!==again.value){error.value='passDiff';return}
+  await rotateMenu(async current=>{
+   try{
+    await invoke('change_account_password',{token:f.token,current:currentPass.value,next:password.value})
+    if(current())emit('signedout')
+   }finally{currentPass.value='';password.value='';again.value=''}
   })
  }else if(mode.value==='addMember'||mode.value==='manageCopies'){
   const copy=mode.value==='manageCopies'
@@ -176,7 +187,18 @@ async function signOut(){
     <button type="button" class="outline" data-test="household-menu" :disabled="busy" @click="emit('household-cabinet',$event)">{{t('hhTitle')}}</button>
     <button type="button" class="primary" data-test="add-member" :disabled="busy" @click="change('addMember')"><UserPlus/>{{t('addMember')}}</button>
     <button type="button" class="link" ref="manageButton" data-test="manage-members" :disabled="busy" @click="tab='active';change('manageMembers')">{{t('manageMembers')}}</button>
-    <button type="button" class="link" data-test="copies" :disabled="busy" @click="change('manageCopies')">{{t('manageCopies')}}</button>
+    <button type="button" class="link" data-test="account-security" :disabled="busy" @click="change('accountSecurity')">{{t('accountSecurity')}}</button>
+    <button type="button" class="link" data-test="copies"  :disabled="busy" @click="change('manageCopies')">{{t('manageCopies')}}</button>
+   </template>
+   <template v-else-if="mode==='accountSecurity'">
+    <button type="button" class="link return" :disabled="busy" @click="familyBack"><ArrowLeft :size="16"/>{{t('familyBack')}}</button>
+    <strong>{{family.username}}</strong>
+    <small>{{t('accountRecoveryHint')}}</small>
+    <button type="button" class="outline" data-test="security-backup" :disabled="busy" @click="clear();emit('family-backup',$event)">{{t('fbTitle')}}</button>
+    <label class="field">{{t('accountCurrent')}}<TInput v-model="currentPass" :disabled="busy" type="password" placeholder="" autocomplete="off"/></label>
+    <label class="field">{{t('accountNext')}}<TInput v-model="password" :disabled="busy" type="password" placeholder="" autocomplete="off"/></label>
+    <label class="field">{{t('confirmPass')}}<TInput v-model="again" :disabled="busy" type="password" placeholder="" autocomplete="off"/></label>
+    <small>{{t('accountChangeHint')}}</small>
    </template>
    <template v-else-if="mode==='manageMembers'">
     <button type="button" class="link return" @click="familyBack"><ArrowLeft :size="16"/>{{t('familyBack')}}</button>
@@ -215,7 +237,7 @@ async function signOut(){
     </template>
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
-   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
+   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='accountSecurity'?'accountChange':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
   </form>
  </section>

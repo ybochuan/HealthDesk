@@ -251,6 +251,15 @@ async fn authenticate(
 
     }).await
 }
+#[tauri::command]
+async fn change_account_password(state:State<'_>,token:String,current:String,next:String)->healthdesk::CommandResult<()> {
+    guarded_async("change_account_password",async move{
+        let mut accounts=vault(&state)?;
+        let result=accounts.change_account_password(&token,&current,&next);
+        if result.is_ok(){invalidate_member_runtime();}
+        result
+    }).await
+}
 fn invalidate_member_runtime(){
     private_preview::interrupt_all();
     desktop_alert::invalidate();
@@ -1079,6 +1088,7 @@ fn main() {
             read_alerts,save_alerts,arm_alerts,dose_labels,pending_alerts,locked_alert_status,reminder_agenda,reminder_target,acknowledge_batch,snooze_alert,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
             resume_locked,logout,
             authenticate,
+            change_account_password,
             enter,
             leave,
             refresh_family,

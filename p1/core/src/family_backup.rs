@@ -297,7 +297,10 @@ pub(super) fn recover_stages(v:&Vault)->Result<()>{
 }
 fn stage(v:&Vault,count:usize)->Result<DirStage>{
     recover_stages(v)?;
-    let id=crate::id()?;let p=staging_dir(v)?.join(&id);
+    create_stage(&staging_dir(v)?,count)
+}
+fn create_stage(base:&Path,count:usize)->Result<DirStage>{
+    let id=crate::id()?;let p=base.join(&id);
     let ids=(0..count).map(|_|crate::id()).collect::<Result<Vec<_>>>()?;
     let content=format!("{OWNED}{id}\n{}\n",ids.join("\n"));
     fs::create_dir(&p).storage()?;
@@ -305,6 +308,55 @@ fn stage(v:&Vault,count:usize)->Result<DirStage>{
     let mut f=fs::OpenOptions::new().create_new(true).write(true).open(owned.0.join("restore-owner")).storage()?;
     f.write_all(content.as_bytes()).storage()?;f.sync_all().storage()?;sync_dir(&owned.0)?;
     Ok(owned)
+}
+// Registration shares the exact closed-file manifest used by family restore.
+// Serialize recovery with builders. Never enter pre-manifest *.tmp directories.
+pub(super) fn register(parent:&Path,target:&Path,user:&str,login:&str,pass:&str,check:impl Fn()->Result<()>)->Result<()> {
+    if !regular_path(&fs::symlink_metadata(parent).storage()?,true){return Err(ec::STORAGE_FAILED);}
+    let lock_path=parent.join(".registration.lock");
+    let lock=fs::OpenOptions::new().create(true).truncate(false).read(true).write(true).open(&lock_path).storage()?;
+    if !regular_path(&fs::symlink_metadata(&lock_path).storage()?,false){return Err(ec::STORAGE_FAILED);}
+    lock.try_lock().storage()?;
+    let base=parent.join(".registration-work");
+    fs::create_dir_all(&base).storage()?;
+    if !regular_path(&fs::symlink_metadata(&base).storage()?,true){return Err(ec::STORAGE_FAILED);}
+    for entry in fs::read_dir(&base).storage()?{
+        let path=entry.storage()?.path();
+        // Unrecognized or incomplete manifests cannot authorize deletion.
+        let _=check_or_clean_stage(&path,StageCheck::Cleanup);
+    }
+    check()?;
+    let stage=create_stage(&base,1)?;
+    let root=stage.0.join("account");
+    let vault=Vault::new(root.clone())?;
+    let db=encrypted_db(&root.join("account.db"),pass,true,false)?;
+    db.execute_batch(ACCOUNT_SCHEMA).storage()?;
+    shared_cabinet::init_schema(&db)?;
+    check()?;
+    let member=&stage.1[0];
+    let principal=id()?;
+    let key=format!("{}{}",id()?,id()?);
+    let profile=vault.path(member,false)?;
+    drop(open(&profile,&key,true,false)?);
+    sync_file(&profile)?;
+    check()?;
+    let tx=immediate(&db)?;
+    tx.execute("INSERT INTO members(id,display_name,name_key,relationship_code,label,label_key,secret,creation_origin)
+        VALUES(?,?,?,'selfRole','','',?,'registration')",params![member,user,login,key]).storage()?;
+    audit(&tx,"member.created",&principal,Some(member),Some(1))?;
+    tx.execute("INSERT INTO account_meta(singleton,account_id,owner_principal_id,login_name,login_canonical,self_member_id)
+        VALUES(1,?,?,?,?,?)",params![id()?,principal,user,login,member]).storage()?;
+    check()?;
+    tx.commit().storage()?;
+    drop(db);
+    identity(&encrypted_db(&root.join("account.db"),pass,false,true)?,login)?;
+    drop(open(&profile,&key,false,true)?);
+    sync_file(&root.join("account.db"))?;
+    sync_dir(&root.join("profiles"))?;
+    sync_dir(&root)?;
+    check_or_clean_stage(&stage.0,StageCheck::Ready(&stage.1))?;
+    check()?;
+    publish_dir(&root,target)
 }
 fn sync_file(path:&Path)->Result<()>{fs::OpenOptions::new().write(true).open(path).storage()?.sync_all().storage()}
 #[cfg(unix)]

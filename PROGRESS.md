@@ -4,6 +4,13 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-23 · D1 账号与恢复
+
+- 家庭菜单新增「账号安全与恢复」，可核对备份范围、打开家庭备份、验证当前密码并修改本机账号密码。SQLCipher 改密前后校验账号库，改密后退出。原成员文件、备份口令、独立私密凭据不变。详见 [D1 账号与恢复](docs/25-D1账号与恢复.md)。
+- 注册按闭合清单发布，失败与下次注册仅清理可验证的暂存。五处故障注入、强制退出、外来文件保留、拒绝旧票据、成员库字节比对和改密前家庭备份恢复均通过。旧版 WebView2 缓存仅做源码评估，未读取或清理日用资料。
+- Windows x64 合成测试通过。p1/web 执行 npm ci、npm test 233 项、npm run build，错误码 --check 通过。cargo test --locked --manifest-path p1/core/Cargo.toml 161+45 项，cargo build --locked --manifest-path p1/core/Cargo.toml 通过。node design/v2/check.cjs 和 p1/smoke.cjs 的 b-line（HEALTHDESK_D1=1）、family-backup、v2 通过，覆盖注册改密重登、恢复及两档模拟视口中英文浅深色。增加完整性校验后重跑全量 Rust 和 D1 桌面流程。证据 .p0/d1-{ci,test,web,final,build,design,b-line,family-backup,v2}.log。
+- 未安装日用版。未验证历史发行包跨版本迁移、跨机恢复及真实断电。下一项 D2 桌面体验，先复核已有侧栏断点和自选卡数量限制。
+
 ## 2026-12-23 · C4 人体总览深化
 
 - 人体健康层扩展到 11 个部位，支持点击标点、键盘选择、编辑和清空指标、按 7/30/90 天查看记录。颈部、腹部、背部、骨盆、腿部、足部默认不推断指标。体型尺寸保持独立，不做风险着色。
