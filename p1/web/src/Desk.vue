@@ -14,6 +14,9 @@ import TodayAgenda from './TodayAgenda.vue'
 import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
+import SettingsCenter from './SettingsCenter.vue'
+import type {SettingSectionId} from './settings-registry'
+import {referenceUpdate} from './medical-reference-update'
 const MedicalReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
 import {useI18n} from 'vue-i18n'
@@ -32,7 +35,7 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean}>()
+const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string}>()
 const theme=defineModel<string>('theme',{required:true})
 const emit=defineEmits<{lock:[],family:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
@@ -125,10 +128,10 @@ watch(readyCount,(count,old)=>{if(count>old)centerOpen.value=true})
 function closeCenter(){centerOpen.value=false;snoozeKey.value='';bell.value?.focus()}
 function showCenter(){
  centerOpen.value=true
- nextTick(()=>document.getElementById('notification-center')?.scrollIntoView({block:'nearest'}))
+ if(!settingsOpen.value)nextTick(()=>document.getElementById('notification-center')?.scrollIntoView({block:'nearest'}))
 }
 function showAlertSettings(){
- open('settings',true)
+ openSettings('notifications')
 }
 function openFromBanner(){
  bannerOpen.value++
@@ -412,8 +415,7 @@ async function locateReminder(item:PendingAlert){
   if(item.kind==='follow'){
    sourcePlan.value?.show(target)
   }else if(item.kind==='medication'){
-   doseTarget.value=target
-   open('settings')
+   if(openSettings('notifications'))doseTarget.value=target
   }else{
    routineTarget.value={date:target,kind:item.kind}
    centerOpen.value=false
@@ -643,12 +645,54 @@ function keepQuickFocus(event:KeyboardEvent){
  if(panel.value==='quick'&&event.currentTarget instanceof HTMLElement)keepModalTab(event.currentTarget,event)
 }
 const reminderSettingsEntry=ref(false)
+const settingsOpen=ref(false),settingsSection=ref<SettingSectionId>('general')
+const settingsCenter=ref<InstanceType<typeof SettingsCenter>>()
+const doseEditing=ref(false)
+let settingsOrigin:HTMLElement|null=null,settingsScroll=0,settingsEpoch=0
+const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value)
+const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
+const controlledSettings=['general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
+const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
+function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
+function saveSettingsDose(patch:Partial<AlertSettings>){return alertLoadFailed.value?Promise.resolve(false):saveAlerts(patch)}
+function setLanguage(e:Event){const value=(e.target as HTMLSelectElement).value;if(value==='zh'||value==='en')locale.value=value}
+function openSettings(section:SettingSectionId='general'){
+ if(settingsOpen.value||panel.value||busy.value||sheetSaving.value||cabinetPublishing.value||dailyDraftOpen.value)return false
+ const active=document.activeElement
+ settingsOrigin=active instanceof HTMLElement?active:null
+ settingsScroll=document.querySelector<HTMLElement>('.window-stage__body')?.scrollTop??0
+ settingsEpoch=props.readGeneration()
+ settingsSection.value=section;settingsOpen.value=true;alertError.value=''
+ void loadAlerts()
+ void nextTick(()=>{if(alive&&settingsOpen.value&&settingsEpoch===props.readGeneration())settingsCenter.value?.focusTitle()})
+ return true
+}
+function closeSettings(legacy=false){
+ if(!settingsOpen.value||settingsBlocked.value)return
+ const stamp=settingsEpoch,opener=settingsOrigin,scroll=settingsScroll
+ settingsOpen.value=false;settingsOrigin=null;doseTarget.value='';doseEditing.value=false
+ void nextTick(()=>{
+  if(!alive||stamp!==props.readGeneration()||settingsOpen.value)return
+  const stage=document.querySelector<HTMLElement>('.window-stage__body')
+  if(stage)stage.scrollTop=scroll
+  if(opener?.isConnected&&opener.getClientRects().length)opener.focus({preventScroll:true})
+  else document.querySelector<HTMLElement>('[data-test=chrome-more]')?.focus({preventScroll:true})
+  if(!opener||document.activeElement!==opener&&document.activeElement?.getAttribute('data-test')!=='chrome-more')navToggle.value?.focus({preventScroll:true})
+  if(legacy)open('settings')
+ })
+}
+function settingsEscape(e:KeyboardEvent){
+ if(e.defaultPrevented)return
+ e.preventDefault();e.stopPropagation();closeSettings()
+}
+
 const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
 const draft=reactive({zone:localZone(),offset:undefined as number|undefined,kind:'bp' as Kind,first:'',second:'',date:'',time:'',note:'',context:''})
 function clearInput(){draft.first='';draft.second='';draft.note='';secret.value='';again.value=''}
 function open(name:string,reminderEntry=false){
- if(sheetSaving.value||cabinetPublishing.value)return
+ if(settingsOpen.value||sheetSaving.value||cabinetPublishing.value)return
  if(!panel.value)origin=document.activeElement as HTMLElement
  reminderSettingsEntry.value=name==='settings'&&reminderEntry
  clearInput();error.value='';file.value=''
@@ -662,9 +706,10 @@ function open(name:string,reminderEntry=false){
  panel.value=name
 }
 function openWindowAction(action:'reference'|'backup'|'preferences'){
- if(panel.value||busy.value||sheetSaving.value||cabinetPublishing.value||dailyDraftOpen.value)return
+ if(settingsOpen.value||panel.value||busy.value||sheetSaving.value||cabinetPublishing.value||dailyDraftOpen.value)return
  if(action==='reference')showReference()
- else open(action==='backup'?'backup':'settings')
+ else if(action==='backup')open('backup')
+ else openSettings()
 }
 defineExpose({openWindowAction})
 function close(){
@@ -861,7 +906,7 @@ onMounted(()=>{void loadAlerts()})
 onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized);rail.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
 </script>
 <template>
-<div id="app" :class="{fold}">
+<div id="app" v-show="!settingsOpen" :inert="settingsOpen" :class="{fold}">
  <aside ref="sidebar" @focusout="restoreSidebarFocus($event.target)">
  <button v-if="!narrow&&!fold" data-test="family" :disabled="cabinetPublishing" class="side-name wide" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
  <label class="wide nav-search"><Search/><input ref="navSearch" v-model="navQuery" type="search" :aria-label="t('v2Search')" :placeholder="t('v2Search')" @keydown.esc="navQuery=''"></label>
@@ -996,6 +1041,47 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </section>
   <LabTrends v-model:selection="labSelection" :end="end" v-if="page==='overview'&&(reports.length||narrow)" :reports="reports" @open="openLabReport" @reference="compareTrendLab"/>
  </main>
+</div>
+<div v-if="settingsOpen" class="settings-workspace" data-test="settings-workspace" @keydown.esc="settingsEscape">
+ <SettingsCenter ref="settingsCenter" :initial-section="settingsSection" :context-epoch="settingsEpoch" :capabilities="settingsCapabilities"
+  :theme="theme==='dark'||theme==='light'?theme:'system'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @update:theme="theme=$event">
+  <template #section-intro="{section}">
+   <p v-if="settingsBlocked" class="sc-live-advice" role="status">{{t('settingsCenterFinishEdit')}}</p>
+   <div v-if="section==='notifications'" class="sc-live-advice" :data-test="alertSettings?'alert-settings':undefined">
+    <p v-if="alertError" role="alert">{{t(alertError)}}</p>
+    <button v-if="alertLoadFailed" class="sc-action" type="button" :disabled="alertSaving" @click="loadAlerts()">{{t('atlasReload')}}</button>
+    <p v-else-if="!alertSettings" role="status">{{t('settingsCenterLoading')}}</p>
+    <p v-if="alertSyncFailed" role="status">{{t('alertSyncWarning')}}</p>
+   </div>
+  </template>
+  <template #row-control="{row}">
+   <select v-if="row.id==='general.language'" class="sc-live-select" data-test="sc-language" :aria-label="t(row.labelKey)" :value="locale" @change="setLanguage"><option value="zh">简体中文</option><option value="en">English</option></select>
+   <span v-else-if="row.id==='appearance.theme'" class="sc-state">{{t('settingsCenterTheme_'+(theme==='light'||theme==='dark'?theme:'system'))}}</span>
+   <input v-else-if="row.id==='appearance.bodyVisible'" type="checkbox" class="sc-live-check" data-test="atlas-visible" :aria-label="t(row.labelKey)" :checked="showMap" :disabled="atlasBusy||!!atlasError" @click.prevent="syncAtlas({action:'show',visible:!showMap})"/>
+   <span v-else-if="!alertSettings||alertLoadFailed" class="sc-state">{{t('settingsCenterLoading')}}</span>
+   <input v-else-if="isAlertToggle(row.id)" type="checkbox" class="sc-live-check" :data-test="alertControlTests[row.id]" :aria-label="t(row.labelKey)" :checked="alertSettings[alertControlFields[row.id]]" :disabled="alertSaving||doseEditing" @change="setAlert(alertControlFields[row.id],$event)"/>
+   <template v-else-if="row.id==='notifications.followTime'"><input type="time" class="sc-live-select" data-test="alert-clock" :aria-label="t(row.labelKey)" :value="alertSettings.clock" :disabled="alertSaving||doseEditing" @change="setClock"/></template>
+   <div v-else-if="row.id==='notifications.routineMode'&&alertSettings.routine" class="sc-routine" role="radiogroup" :aria-label="t('routineAlerts')">
+    <label v-for="mode in routineModes" :key="mode"><input type="radio" name="routineMode" :data-test="'alert-routine-'+mode" :value="mode" :checked="alertSettings.routineMode===mode" :disabled="alertSaving||doseEditing" @change="setRoutineMode(mode,$event)"/>{{t(mode==='both'?'routineBoth':mode==='bed'?'routineBed':'routineWake')}}</label>
+   </div>
+   <span v-else-if="row.id==='notifications.doseRules'" class="sc-state">{{alertSettings.rules.length}}</span>
+   <button v-else-if="row.id==='notifications.preview'" class="sc-action" data-test="alert-preview" :disabled="alertSaving||doseEditing||alertSettings.inAppOnly" type="button" @click="previewAlert">{{t('alertPreview')}}</button>
+   <button v-else-if="row.id==='notifications.retry'&&alertSyncFailed" class="sc-action" :disabled="alertSaving||doseEditing" type="button" @click="retryAlertSync">{{t('routineSyncRetry')}}</button>
+   <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
+  </template>
+  <template #row-extra="{row}">
+   <div v-if="row.id==='appearance.bodyVisible'&&atlasError" class="sc-live-advice"><button class="sc-action" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button></div>
+   <template v-if="alertSettings">
+    <p v-if="row.id==='notifications.inAppOnly'" class="sc-live-advice">{{t(alertSettings.inAppOnly?'inAppHint':'alertLocked')}}</p>
+    <p v-else-if="row.id==='notifications.followTime'" class="sc-live-advice">{{t('alertDaily')}} {{t('alertWindow')}}</p>
+    <div v-else-if="row.id==='notifications.routineMode'&&alertSettings.routine" class="sc-live-advice"><p v-if="!routines.some(e=>e.edit.rule.kind==='plan'&&(e.edit.rule.weekday||e.edit.rule.weekend))" data-test="routine-no-plan">{{t('routineNoSchedule')}}</p><p>{{t('routineNotice')}} {{t('routineWindow')}}</p></div>
+    <div v-else-if="row.id==='notifications.doseRules'" class="sc-dose"><DoseReminders :target="doseTarget" :settings="alertSettings" :busy="alertSaving" :save="saveSettingsDose" @editing="doseEditing=$event"/></div>
+   </template>
+  </template>
+  <template #section-footer="{section}">
+   <div v-if="section==='general'" class="sc-live-advice"><button type="button" class="sc-action" data-test="sc-legacy" @click="closeSettings(true)">{{t('settingsCenterLegacy')}}</button><p>{{t('settingsCenterLegacyHint')}}</p></div>
+  </template>
+ </SettingsCenter>
 </div>
 <Drawer v-if="panel==='quick'" :visible="true" role="dialog" aria-modal="true" aria-labelledby="quick-entry-title" :tabindex="-1" size="min(430px, 100vw)" :footer="false" :close-on-overlay-click="false" destroy-on-close @keydown.tab="keepQuickFocus" @close="close">
  <template #header><span id="quick-entry-title">{{t('quick')}}</span></template>
@@ -1133,6 +1219,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 <div id="notice" role="status" v-if="toast"><Check/>{{toast}}</div>
 </template>
 <style scoped>
+.settings-workspace{height:100%;min-height:0;overflow:hidden}
 .inbox-bell{position:relative}
 .inbox-bell span{position:absolute;top:-3px;right:-5px;min-width:16px;padding:1px 4px;border-radius:10px;background:var(--main);color:var(--card);font-size:11px}
 .alert-inbox .pending-review{flex:1 1 320px;min-width:0}

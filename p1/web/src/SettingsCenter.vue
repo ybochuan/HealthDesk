@@ -18,8 +18,11 @@ const props=withDefaults(defineProps<{
  theme?:'system'|'light'|'dark'
  currentVersion?:string
  connectedTargets?:readonly string[]
-}>(),{initialSection:'general',compact:false,connectedTargets:()=>[]})
-const emit=defineEmits<{back:[];'open-existing':[id:string]}>()
+ controlledRows?:readonly string[]
+ navigationBlocked?:boolean
+ interactiveTheme?:boolean
+}>(),{initialSection:'general',compact:false,connectedTargets:()=>[],controlledRows:()=>[],navigationBlocked:false,interactiveTheme:false})
+const emit=defineEmits<{back:[];'open-existing':[id:string];'update:theme':[theme:'system'|'light'|'dark']}>()
 const {t,locale}=useI18n()
 const query=ref(''),active=ref<SettingSectionId>(props.initialSection),highlight=ref('')
 const content=ref<HTMLElement>(),title=ref<HTMLElement>(),nav=ref<InstanceType<typeof SettingsNav>>()
@@ -54,9 +57,9 @@ function status(row:SettingDescriptor){
  return 'settingsCenterPending'
 }
 function open(id:string){const target=rows.value.find(r=>r.id===id);if(target&&actionable(target))emit('open-existing',id)}
-function changeQuery(value:string){query.value=value;highlight.value='';if(value.trim())content.value?.scrollTo({top:0})}
-function select(id:SettingSectionId){active.value=id;query.value='';highlight.value='';void nextTick(()=>{content.value?.scrollTo({top:0});title.value?.focus({preventScroll:true})})}
-function choose(row:SettingDescriptor){if(!rows.value.includes(row))return
+function changeQuery(value:string){if(props.navigationBlocked)return;query.value=value;highlight.value='';if(value.trim())content.value?.scrollTo({top:0})}
+function select(id:SettingSectionId){if(props.navigationBlocked)return;active.value=id;query.value='';highlight.value='';void nextTick(()=>{content.value?.scrollTo({top:0});title.value?.focus({preventScroll:true})})}
+function choose(row:SettingDescriptor){if(props.navigationBlocked||!rows.value.includes(row))return
  active.value=row.section;query.value='';highlight.value=row.id
  void nextTick(()=>{
   // Descendant only: never focus a stale result in another workspace.
@@ -69,13 +72,14 @@ function choose(row:SettingDescriptor){if(!rows.value.includes(row))return
 function enterSearch(){const first=matches.value[0];if(first)choose(first)}
 function resetContext(){query.value='';highlight.value='';active.value=props.initialSection;void nextTick(()=>content.value?.scrollTo({top:0}))}
 watch(()=>props.contextEpoch,resetContext,{flush:'sync'})
-watch(()=>props.capabilities,resetContext,{deep:true,flush:'sync'})
+watch(()=>props.capabilities,()=>{if(!props.navigationBlocked||!props.capabilities.signedIn)resetContext()},{deep:true,flush:'sync'})
 watch(()=>props.initialSection,id=>select(id),{flush:'post'})
+defineExpose({focusTitle:()=>title.value?.focus({preventScroll:true})})
 </script>
 <template>
  <section class="hd-settings" :class="{'sc-compact':compact}" data-test="settings-center" :aria-label="t('settingsCenterTitle')">
   <div class="sc-layout">
-   <SettingsNav ref="nav" :active="active" :query="query" @back="emit('back')" @select="select" @update:query="changeQuery" @search-enter="enterSearch"/>
+   <SettingsNav ref="nav" :active="active" :query="query" :blocked="navigationBlocked" @back="emit('back')" @select="select" @update:query="changeQuery" @search-enter="enterSearch"/>
    <div ref="content" class="sc-scroll" data-test="sc-content" role="region" :aria-label="t('settingsCenterTitle')">
     <div class="sc-page">
      <template v-if="searching">
@@ -91,6 +95,7 @@ watch(()=>props.initialSection,id=>select(id),{flush:'post'})
        <h1 ref="title" tabindex="-1" data-test="sc-title">{{t(section.labelKey)}}</h1>
        <p>{{t('settingsCenterIntro_'+section.id)}}</p>
       </div>
+      <slot name="section-intro" :section="section.id"/>
       <div v-if="section.id==='update'" class="sc-update-card" data-test="sc-update-status" :data-enabled="capabilities.programUpdates">
        <span class="sc-update-icon"><RefreshCw :size="22" aria-hidden="true"/></span>
        <div class="sc-update-copy"><small>{{t('settingsCenterCurrentVersion')}}</small><strong>{{currentVersion||t('settingsCenterVersionUnavailable')}}</strong>
@@ -99,10 +104,14 @@ watch(()=>props.initialSection,id=>select(id),{flush:'post'})
       </div>
       <SettingsGroup v-for="group in groups" :key="group.key" :title="t(group.title)" :scope="group.scope">
        <template v-for="row in group.rows" :key="row.id">
-        <SettingsRow :row="row" :actionable="actionable(row)" :status-key="status(row)" :detail-key="detail(row)" :highlighted="highlight===row.id" @open="open"/>
-        <SettingsThemePreview v-if="row.id==='appearance.theme'" :theme="theme"/>
+        <SettingsRow :row="row" :actionable="actionable(row)" :status-key="status(row)" :detail-key="detail(row)" :highlighted="highlight===row.id" @open="open">
+         <template v-if="controlledRows.includes(row.id)" #control><slot name="row-control" :row="row"/></template>
+        </SettingsRow>
+        <slot name="row-extra" :row="row"/>
+        <SettingsThemePreview v-if="row.id==='appearance.theme'" :theme="theme" :interactive="interactiveTheme" @choose="emit('update:theme',$event)"/>
        </template>
       </SettingsGroup>
+      <slot name="section-footer" :section="section.id"/>
       <p v-if="!groups.length" class="sc-empty" role="status">{{t('settingsCenterReserved')}}</p>
      </template>
     </div>

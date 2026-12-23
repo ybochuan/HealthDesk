@@ -97,6 +97,7 @@ function synthetic({lang,theme,image}){
   const settings=async()=>{
    if(!await by('workspace-settings').isVisible())await by('chrome-more').click()
    await by('workspace-settings').click()
+   await by('sc-legacy').click()
   }
   const closeSettings=async()=>{await p.keyboard.press('Escape');await p.getByRole('dialog').waitFor({state:'hidden'})}
   const authorize=async()=>{await by('safety-secret').fill(pass);await by('safety-unlock').click()}

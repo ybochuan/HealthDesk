@@ -44,7 +44,7 @@ function mock({lang,theme,enabled}){
    const foreign=[]
    await page.route('**/*',route=>{if(new URL(route.request().url()).origin===url)return route.continue();foreign.push(route.request().url());return route.abort()})
    await page.addInitScript(mock,{lang,theme,enabled});await page.goto(url)
-   const at=id=>page.locator(`[data-test=${id}]`)
+   const at=id=>page.locator(`[data-test="${id}"]`)
    const opener=at('program-update-open')
    const reads=()=>page.evaluate(()=>window.updateCalls.map(([cmd])=>cmd))
    await page.waitForFunction(()=>window.updateCalls.length===1)
@@ -66,6 +66,14 @@ function mock({lang,theme,enabled}){
    const settings=at('workspace-settings')
    if(!(await settings.isVisible()))await at('chrome-more').click()
    await settings.click()
+   await at('settings-center').waitFor()
+   const category=at('sc-mobile-category')
+   if(await category.isVisible())await category.selectOption('update');else await at('sc-nav-update').click()
+   assert.equal(await at('sc-update-status').getAttribute('data-enabled'),String(enabled))
+   assert((await at('sc-update-status').innerText()).includes('0.1.0'))
+   assert.equal(await at('sc-action-update.check').count(),0,'signed-in update cannot invoke a check')
+   if(await category.isVisible())await category.selectOption('general');else await at('sc-nav-general').click()
+   await at('sc-legacy').click()
    const help=at('program-update-help')
    if(enabled){
     await help.locator('summary').press('Enter')

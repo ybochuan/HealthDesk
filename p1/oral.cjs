@@ -61,6 +61,7 @@ module.exports=async page=>{
  assert.equal((await page.locator('[data-test=lot-balance]:visible').innerText()).trim(),'10 box')
  await click('oralHealth')
  await click('workspace-settings')
+ await click('sc-legacy')
  const options=page.locator('.t-dialog:visible select')
  await options.nth(0).selectOption('en')
  await options.nth(1).selectOption('dark')

@@ -47,6 +47,7 @@ module.exports=async page=>{
  assert(await by('body-sources').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  if(!await by('workspace-settings').isVisible())await click('chrome-more')
  await click('workspace-settings')
+ await click('sc-legacy')
  await click('atlas-visible')
  await by('body-view').waitFor({state:'detached'})
  await click('atlas-visible')

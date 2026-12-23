@@ -25,7 +25,7 @@ async function selectWeek(p,date=sun){
  await by(p,'cal-kind').selectOption('all')
  await by(p,'cal-source').selectOption('all')
 }
-const closeSettings=p=>p.locator('.t-dialog:visible .primary').last().click()
+const closeSettings=async p=>{if(await by(p,'sc-back').isVisible())await by(p,'sc-back').click();else await p.locator('.t-dialog:visible .primary').last().click()}
 async function returnToToday(p){
  await p.locator('aside nav button').first().click()
  await by(p,'today-calendar').click()
@@ -85,6 +85,7 @@ async function locateReminder(p){
  const settings=by(p,'workspace-settings')
  if(!await settings.isVisible())await by(p,'chrome-more').click()
  await settings.click()
+ await by(p,'sc-legacy').click()
  assert.equal(await by(p,'alert-private').isChecked(),true)
  assert.equal(await by(p,'alert-medication').isChecked(),true)
  await by(p,'dose-add').click()

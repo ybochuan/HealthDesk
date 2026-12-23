@@ -93,6 +93,7 @@ module.exports=async page=>{
  await rows.first().locator('[data-test=meal-toggle]').click()
  await save('Synthetic restore')
  await click('workspace-settings')
+ await click('sc-legacy')
  const options=page.locator('.t-dialog:visible select')
  await options.nth(0).selectOption('en')
  await options.nth(1).selectOption('dark')

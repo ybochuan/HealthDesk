@@ -64,6 +64,7 @@ async function clickChrome(id){
  const target=page.locator('[data-test='+id+']')
  if(!await target.isVisible())await click('[data-test=chrome-more]')
  await target.click()
+ if(id==='workspace-settings')await click('[data-test=sc-legacy]')
 }
 const fill=async(selector,...values)=>{for(let i=0;i<values.length;i++)await page.locator(selector).nth(i).fill(values[i])}
 const passwords='.gate input[type=password]'
@@ -1044,7 +1045,7 @@ async function doseFlow(){
  await chooseMember()
  if(mode==='calendar-agenda')await add()
  const settings=()=>clickChrome('workspace-settings')
- const close=()=>page.locator('.t-dialog:visible .primary').last().click()
+ const close=async()=>{if(await page.locator('[data-test=sc-back]').isVisible())await click('[data-test=sc-back]');else await page.locator('.t-dialog:visible .primary').last().click()}
  const pending=()=>page.locator('.alert-entry').evaluateAll(rows=>rows.map(row=>{
   const source=row.querySelector('[data-test=alert-source]')
   return {key:source.id,kind:source.dataset.kind,until:!!row.querySelector('[data-test=snoozed-alert]')}
@@ -1278,7 +1279,7 @@ async function doseFlow(){
    await rule.waitFor()
    assert((await rule.innerText()).includes(name))
    await delay(500)
-   assert(await rule.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('.t-dialog__body').getBoundingClientRect();return r.top>=d.top-1&&r.bottom<=d.bottom+1}))
+   assert(await rule.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('.sc-scroll,.t-dialog__body').getBoundingClientRect();return r.top>=d.top-1&&r.bottom<=d.bottom+1}))
    await shot('links-dose')
    await close()
    await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
@@ -3308,6 +3309,7 @@ async function safetyCardFlow(){
  await click('.gate button[type=submit]')
  await chooseMember()
  await push('workspace-settings')
+ await push('sc-legacy')
  await push('safety-candidate-open')
  await by('safety-secret').fill(independent)
  await by('safety-again').fill(independent)

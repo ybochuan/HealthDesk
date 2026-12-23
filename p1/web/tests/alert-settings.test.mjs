@@ -32,7 +32,7 @@ function mount(testId,mode){
   if(name==='read_alerts')return {...stored}
   throw new Error(name)
  }
- const setup=new Function('ref','invoke','props','emit','presentError',logic+'\nalertSettings.value='+JSON.stringify(initial)+';return {alertSettings,alertSaving,alertError,saveAlerts,setAlert,setClock,mode:\"wake\", ...(typeof setRoutineMode===\"function\"?{setRoutineMode}:{})}')
+ const setup=new Function('ref','invoke','props','emit','presentError',logic+'\nalertSettings.value='+JSON.stringify(initial)+';return {t:key=>key,row:{labelKey:"time"},doseEditing:false,alertSettings,alertSaving,alertError,saveAlerts,setAlert,setClock,mode:\"wake\", ...(typeof setRoutineMode===\"function\"?{setRoutineMode}:{})}')
  const root=element('root')
  const app=view.createApp({setup:()=>setup(Vue.ref,invoke,{session:{token:'synthetic'}},()=>{},presentError),render})
  const vm=app.mount(root)

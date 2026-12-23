@@ -9,7 +9,7 @@ module.exports=async(p,account,{dir,add})=>{
  const longNote=note+'测'.repeat(1000-note.length)
  const panel=by('b2-candidate')
  const layout=async()=>assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
- await by('workspace-settings').click()
+ await by('workspace-settings').click();await by('sc-legacy').click()
  if(process.env.HEALTHDESK_B2_DEFAULT==='1'){
   await p.locator('.t-dialog:visible select').first().waitFor()
   assert.equal(await by('b2-open').count(),0)
@@ -127,7 +127,7 @@ module.exports=async(p,account,{dir,add})=>{
  assert(!await panel.evaluate((el,n)=>el.textContent.includes(n),note))
  await p.keyboard.press('Escape')
  await panel.waitFor({state:'detached'})
- await by('workspace-settings').click()
+ await by('workspace-settings').click();await by('sc-legacy').click()
  const options=p.locator('.t-dialog:visible select')
  await options.nth(0).selectOption('en')
  await options.nth(1).selectOption('dark')
@@ -155,7 +155,7 @@ module.exports=async(p,account,{dir,add})=>{
   await panel.waitFor({state:'detached'})
  }
  const open=async()=>{
-  await by('workspace-settings').click()
+  await by('workspace-settings').click();await by('sc-legacy').click()
   await push('open')
  }
  await close()

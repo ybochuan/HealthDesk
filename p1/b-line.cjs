@@ -203,6 +203,7 @@ module.exports=async(page,chooseMember)=>{
  await by('dose-manage-lots').waitFor()
  assert.equal(await by('dose-open-lot').count(),0)
  await click('workspace-settings')
+ await click('sc-legacy')
  const options=page.locator('.t-dialog:visible select')
  await options.nth(0).selectOption('en')
  await options.nth(1).selectOption('dark')

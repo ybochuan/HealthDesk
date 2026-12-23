@@ -13,8 +13,9 @@ module.exports=async(p,account,pid)=>{
  const click=k=>by(k).click()
  const pass='Synthetic-independent-2026!'
  const open=async()=>{
-  if(await p.evaluate(()=>innerWidth<959)){await click('workspace-nav-toggle');await click('narrow-settings')}
-  else await click('workspace-settings')
+  if(!await by('workspace-settings').isVisible())await click('chrome-more')
+  await click('workspace-settings')
+  await click('sc-legacy')
   await click('b2-open')
  }
  await open()

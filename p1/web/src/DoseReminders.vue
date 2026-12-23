@@ -5,6 +5,7 @@ import {useI18n} from 'vue-i18n'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import {localDate,type AlertSettings,type DoseRule} from './model'
 const props=defineProps<{target?:string,settings:AlertSettings,busy:boolean,save:(patch:Partial<AlertSettings>)=>Promise<boolean>}>()
+const emit=defineEmits<{editing:[editing:boolean]}>()
 const {t,locale}=useI18n()
 const list=ref<HTMLElement>()
 function locate(){
@@ -19,6 +20,7 @@ onMounted(locate)
 watch(()=>props.target,locate)
 const draft=ref<DoseRule>()
 const removing=ref('')
+watch([draft,removing],()=>emit('editing',!!draft.value||!!removing.value),{flush:'sync'})
 const nameField=ref<HTMLInputElement>()
 const format=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
 const fmt=(s:string)=>new Date(s+'T12:00Z').toLocaleDateString(locale.value,{timeZone:'UTC'})

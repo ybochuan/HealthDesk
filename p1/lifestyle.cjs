@@ -58,6 +58,7 @@ module.exports=async p=>{
  await entries.waitFor()
  await layout()
  await click('workspace-settings')
+ await click('sc-legacy')
  const options=p.locator('.t-dialog:visible select')
  await options.nth(0).selectOption('en')
  await options.nth(1).selectOption('dark')

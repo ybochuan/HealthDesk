@@ -58,7 +58,8 @@ test('closing a workspace dialog falls back to the visible navigation trigger',(
 })
 test('notification settings have an initial focus target before the async read completes',()=>{
  const view=src('Desk.vue')
- assert.ok(view.includes("open('settings',true)"))
+ assert.ok(view.includes("openSettings('notifications')"))
+ assert.ok(view.includes("settingsCenter.value?.focusTitle()"))
  assert.ok(view.includes('<h3 tabindex="-1" :data-dialog-initial-focus="reminderSettingsEntry||undefined"'))
  assert.ok(!view.includes("querySelector<HTMLElement>('[data-test=alert-private]')?.focus()"))
 })
