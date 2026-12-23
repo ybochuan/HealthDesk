@@ -1,0 +1,1480 @@
+{
+  "schemaVersion": 1,
+  "baseline": "d4f213fa3de46582f83ad4eeb704564a1ead57db",
+  "purpose": "设计注册表（不是产品权限定义或可写接口）；新能力、预留能力不可暴露为可用。defaultValue:null 表示必须读实际状态、无安全默认或不适用。",
+  "sections": [
+    {
+      "id": "general",
+      "label": {
+        "zh": "常规",
+        "en": "General"
+      },
+      "group": "application"
+    },
+    {
+      "id": "appearance",
+      "label": {
+        "zh": "外观与布局",
+        "en": "Appearance & layout"
+      },
+      "group": "application"
+    },
+    {
+      "id": "family",
+      "label": {
+        "zh": "账户与家庭",
+        "en": "Account & family"
+      },
+      "group": "account"
+    },
+    {
+      "id": "privacy",
+      "label": {
+        "zh": "安全与隐私",
+        "en": "Security & privacy"
+      },
+      "group": "account"
+    },
+    {
+      "id": "notifications",
+      "label": {
+        "zh": "通知与提醒",
+        "en": "Notifications & reminders"
+      },
+      "group": "account"
+    },
+    {
+      "id": "data",
+      "label": {
+        "zh": "数据与备份",
+        "en": "Data & backup"
+      },
+      "group": "data"
+    },
+    {
+      "id": "devices",
+      "label": {
+        "zh": "设备与导入",
+        "en": "Devices & imports"
+      },
+      "group": "data"
+    },
+    {
+      "id": "reference",
+      "label": {
+        "zh": "医学参考",
+        "en": "Medical reference"
+      },
+      "group": "data"
+    },
+    {
+      "id": "update",
+      "label": {
+        "zh": "程序更新",
+        "en": "Program updates"
+      },
+      "group": "support"
+    },
+    {
+      "id": "about",
+      "label": {
+        "zh": "关于与诊断",
+        "en": "About & diagnostics"
+      },
+      "group": "support"
+    }
+  ],
+  "items": [
+    {
+      "id": "general.language",
+      "section": "general",
+      "label": {
+        "zh": "界面语言",
+        "en": "Display language"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "select",
+      "defaultValue": "zh",
+      "authority": "App.vue lang/locale + localStorage",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "语言",
+        "中文",
+        "英文",
+        "language",
+        "locale"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "general.startPage",
+      "section": "general",
+      "label": {
+        "zh": "默认启动页",
+        "en": "Default landing page"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "select",
+      "defaultValue": "trend",
+      "authority": "new validated local preferences; applies after authentication",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "启动",
+        "首页",
+        "start",
+        "landing"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "general.restoreWindow",
+      "section": "general",
+      "label": {
+        "zh": "记住窗口大小",
+        "en": "Remember workspace size"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "switch",
+      "defaultValue": true,
+      "authority": "new native workspace bounds only",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "窗口",
+        "尺寸",
+        "window",
+        "bounds"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "general.autoStart",
+      "section": "general",
+      "label": {
+        "zh": "开机自启动",
+        "en": "Start with Windows"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "switch",
+      "defaultValue": false,
+      "authority": "new current-user native registration; verify actual Windows state",
+      "gate": "explicit",
+      "reset": "never-enable",
+      "aliases": [
+        "开机",
+        "自启动",
+        "autostart"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "general.closeBehavior",
+      "section": "general",
+      "label": {
+        "zh": "关闭窗口行为",
+        "en": "Window close behaviour"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "select",
+      "defaultValue": "preserve-native",
+      "authority": "new native close policy; existing tray and lock remain authoritative",
+      "gate": "explicit",
+      "reset": "preserve-native",
+      "aliases": [
+        "关闭",
+        "托盘",
+        "tray",
+        "close"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "appearance.theme",
+      "section": "appearance",
+      "label": {
+        "zh": "颜色模式",
+        "en": "Color mode"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "cards",
+      "defaultValue": "system",
+      "authority": "App.vue theme + localStorage; system media query",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "主题",
+        "浅色",
+        "深色",
+        "theme",
+        "dark",
+        "light"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "appearance.density",
+      "section": "appearance",
+      "label": {
+        "zh": "界面密度",
+        "en": "Layout density"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "select",
+      "defaultValue": "standard",
+      "authority": "new local display preference; compact shell baseline",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "密度",
+        "紧凑",
+        "density"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "appearance.textScale",
+      "section": "appearance",
+      "label": {
+        "zh": "字号",
+        "en": "Text scale"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "select",
+      "defaultValue": 100,
+      "authority": "new local preference; no font/CDN; 90/100/110/125",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "字体",
+        "字号",
+        "缩放",
+        "font",
+        "scale"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "appearance.reducedMotion",
+      "section": "appearance",
+      "label": {
+        "zh": "减少动效",
+        "en": "Reduce motion"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "select",
+      "defaultValue": "system",
+      "authority": "new local preference; OS reduced-motion always wins",
+      "gate": "none",
+      "reset": "preference",
+      "aliases": [
+        "动效",
+        "动画",
+        "motion"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "appearance.memberView",
+      "section": "appearance",
+      "label": {
+        "zh": "默认总览",
+        "en": "Default overview"
+      },
+      "scope": "member",
+      "status": "existing-rework",
+      "control": "select",
+      "defaultValue": "trend",
+      "authority": "Desk.vue ui.view currently device cache; new authorized member preference",
+      "gate": "member",
+      "reset": "preference",
+      "aliases": [
+        "趋势",
+        "人体",
+        "活动",
+        "overview"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "appearance.memberCards",
+      "section": "appearance",
+      "label": {
+        "zh": "首页指标卡片",
+        "en": "Dashboard cards"
+      },
+      "scope": "member",
+      "status": "existing-rework",
+      "control": "action",
+      "defaultValue": [
+        "bp",
+        "pulse",
+        "weight",
+        "glucose"
+      ],
+      "authority": "Desk.vue ui.cards currently device cache; reuse parseCardCache and CARD_MIN/MAX",
+      "gate": "member",
+      "reset": "preference",
+      "aliases": [
+        "卡片",
+        "指标",
+        "card"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "appearance.bodyVisible",
+      "section": "appearance",
+      "label": {
+        "zh": "人体总览显示",
+        "en": "Body overview visibility"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "switch",
+      "defaultValue": true,
+      "authority": "body_links visible; only change visibility, not links/mappings",
+      "gate": "member",
+      "reset": "preference",
+      "aliases": [
+        "人体",
+        "身体",
+        "body"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "appearance.navOrder",
+      "section": "appearance",
+      "label": {
+        "zh": "导航排序与显隐",
+        "en": "Navigation customization"
+      },
+      "scope": "member",
+      "status": "new",
+      "control": "action",
+      "defaultValue": "built-in",
+      "authority": "new member preference; cannot hide settings, safety/recovery or disable data",
+      "gate": "member",
+      "reset": "preference",
+      "aliases": [
+        "导航",
+        "排序",
+        "navigation"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "family.accountInfo",
+      "section": "family",
+      "label": {
+        "zh": "账户信息",
+        "en": "Account information"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "Gate.vue authorized family snapshot, menu transition required",
+      "gate": "family-menu",
+      "reset": "none",
+      "aliases": [
+        "账户",
+        "账号",
+        "account"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "family.password",
+      "section": "family",
+      "label": {
+        "zh": "修改账户密码",
+        "en": "Change account password"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "Gate.vue change_account_password; current password + next; invalidate sessions",
+      "gate": "family-menu+current-password",
+      "reset": "none",
+      "aliases": [
+        "密码",
+        "口令",
+        "password"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "family.members",
+      "section": "family",
+      "label": {
+        "zh": "成员管理",
+        "en": "Manage members"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "Gate.vue add_member/edit_member/change_member_state; revision; menu token",
+      "gate": "family-menu",
+      "reset": "none",
+      "aliases": [
+        "成员",
+        "家庭",
+        "member"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "family.cabinet",
+      "section": "family",
+      "label": {
+        "zh": "共享药箱管理",
+        "en": "Shared medicine cabinet"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "family menu existing HouseholdCabinet route; no inventory manipulation in settings",
+      "gate": "family-menu",
+      "reset": "none",
+      "aliases": [
+        "共享",
+        "药箱",
+        "cabinet"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "privacy.autoLock",
+      "section": "privacy",
+      "label": {
+        "zh": "自动锁定策略",
+        "en": "Automatic lock policy"
+      },
+      "scope": "local",
+      "status": "policy",
+      "control": "status",
+      "defaultValue": 900,
+      "authority": "native session_runtime + inactivity.ts 900s; readonly",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "自动锁定",
+        "超时",
+        "lock",
+        "idle"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "privacy.osLock",
+      "section": "privacy",
+      "label": {
+        "zh": "锁屏、休眠与托盘",
+        "en": "Lock, sleep and tray"
+      },
+      "scope": "local",
+      "status": "policy",
+      "control": "status",
+      "defaultValue": "enforced",
+      "authority": "native lifecycle invalidation, no switch",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "锁屏",
+        "休眠",
+        "sleep",
+        "lock"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "privacy.privatePolicy",
+      "section": "privacy",
+      "label": {
+        "zh": "独立私密权限说明",
+        "en": "Separate private authorization"
+      },
+      "scope": "private",
+      "status": "policy",
+      "control": "status",
+      "defaultValue": 300,
+      "authority": "generic policy only; native fixed grant, no private names or counts",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "私密",
+        "权限",
+        "private"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "privacy.privateCredentials",
+      "section": "privacy",
+      "label": {
+        "zh": "私密凭据管理",
+        "en": "Private credential management"
+      },
+      "scope": "private",
+      "status": "candidate",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "existing safety/private native capability & independent credential; hide if unavailable",
+      "gate": "separate-grant",
+      "reset": "none",
+      "aliases": [
+        "独立凭据",
+        "恢复码",
+        "credential"
+      ],
+      "visibility": "requires-native-capability"
+    },
+    {
+      "id": "privacy.networkOverview",
+      "section": "privacy",
+      "label": {
+        "zh": "网络权限状态",
+        "en": "Network permissions overview"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "status",
+      "defaultValue": "off-by-default",
+      "authority": "new aggregate of existing capability flags; not universal toggle",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "联网",
+        "隐私",
+        "network"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "notifications.master",
+      "section": "notifications",
+      "label": {
+        "zh": "启用提醒",
+        "en": "Enable reminders"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "switch",
+      "defaultValue": false,
+      "authority": "read_alerts/save_alerts version; sync result",
+      "gate": "member",
+      "reset": "disable",
+      "aliases": [
+        "提醒",
+        "通知",
+        "reminder"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.inAppOnly",
+      "section": "notifications",
+      "label": {
+        "zh": "仅应用内提醒",
+        "en": "In-app only"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "switch",
+      "defaultValue": null,
+      "authority": "Alerts.inAppOnly; read actual field; don't invent default",
+      "gate": "member",
+      "reset": "none",
+      "aliases": [
+        "横幅",
+        "隐私",
+        "banner"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.follow",
+      "section": "notifications",
+      "label": {
+        "zh": "复查提醒",
+        "en": "Follow-up reminders"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "switch",
+      "defaultValue": false,
+      "authority": "Alerts.follow + existing plan; master gate",
+      "gate": "member",
+      "reset": "disable",
+      "aliases": [
+        "复查",
+        "follow"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.followTime",
+      "section": "notifications",
+      "label": {
+        "zh": "复查时刻",
+        "en": "Follow-up time"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "time",
+      "defaultValue": "09:00",
+      "authority": "Alerts.clock; native validated HH:mm",
+      "gate": "member",
+      "reset": "preference",
+      "aliases": [
+        "时间",
+        "clock"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.routine",
+      "section": "notifications",
+      "label": {
+        "zh": "作息提醒",
+        "en": "Routine reminders"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "switch",
+      "defaultValue": false,
+      "authority": "Alerts.routine, no plan explanatory state",
+      "gate": "member",
+      "reset": "disable",
+      "aliases": [
+        "作息",
+        "routine"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.routineMode",
+      "section": "notifications",
+      "label": {
+        "zh": "作息提醒范围",
+        "en": "Routine timing"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "select",
+      "defaultValue": "both",
+      "authority": "Alerts.routineMode both/bed/wake; preserve native validation",
+      "gate": "member",
+      "reset": "preference",
+      "aliases": [
+        "起床",
+        "就寝",
+        "sleep"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.doseRules",
+      "section": "notifications",
+      "label": {
+        "zh": "用药规则",
+        "en": "Medication reminder rules"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "DoseReminders + Alerts.rules; no automatic dose/inventory write",
+      "gate": "member",
+      "reset": "none",
+      "aliases": [
+        "用药",
+        "服药",
+        "dose"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.preview",
+      "section": "notifications",
+      "label": {
+        "zh": "试发通知",
+        "en": "Test notification"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "preview_alert existing neutral banner; disable inAppOnly and busy",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "试发",
+        "通知",
+        "test"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "notifications.retry",
+      "section": "notifications",
+      "label": {
+        "zh": "调度状态与重试",
+        "en": "Scheduling state and retry"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "sync_alerts/alertSyncFailed; no false delivery confirmation",
+      "gate": "member",
+      "reset": "none",
+      "aliases": [
+        "重试",
+        "调度",
+        "sync"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "data.memberBackup",
+      "section": "data",
+      "label": {
+        "zh": "当前成员备份",
+        "en": "Member backup"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "backup / backup_folder, independent backup password",
+      "gate": "member+backup-password",
+      "reset": "none",
+      "aliases": [
+        "备份",
+        "backup"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "data.memberExport",
+      "section": "data",
+      "label": {
+        "zh": "导出当前成员",
+        "en": "Export member"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "export_snapshot/prepare_export/commit_export; explicit scope and plaintext warning",
+      "gate": "member+confirm",
+      "reset": "none",
+      "aliases": [
+        "导出",
+        "export"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "data.familyBackup",
+      "section": "data",
+      "label": {
+        "zh": "家庭备份",
+        "en": "Household backup"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "FamilyBackup; backup_family/preview_family_backup/restore_family; selected members/one cabinet",
+      "gate": "family-menu+backup-password",
+      "reset": "none",
+      "aliases": [
+        "家庭备份",
+        "恢复",
+        "family backup"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "data.cabinetBackup",
+      "section": "data",
+      "label": {
+        "zh": "共享药箱备份",
+        "en": "Cabinet backup"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "HouseholdCabinet; backup_household_cabinet; no populated cabinet overwrite",
+      "gate": "family-menu+backup-password",
+      "reset": "none",
+      "aliases": [
+        "药箱",
+        "cabinet backup"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "data.recovery",
+      "section": "data",
+      "label": {
+        "zh": "管理备份与恢复",
+        "en": "Manage and restore copies"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "Gate manageCopies + FamilyBackup; new target, no overwrite",
+      "gate": "family-menu+backup-password",
+      "reset": "none",
+      "aliases": [
+        "恢复",
+        "副本",
+        "restore"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "data.storage",
+      "section": "data",
+      "label": {
+        "zh": "存储统计",
+        "en": "Storage usage"
+      },
+      "scope": "account",
+      "status": "new",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "new native aggregate; do not enumerate private module sizes/names",
+      "gate": "family-menu",
+      "reset": "none",
+      "aliases": [
+        "存储",
+        "空间",
+        "storage"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "data.lastBackup",
+      "section": "data",
+      "label": {
+        "zh": "最近备份",
+        "en": "Last backup"
+      },
+      "scope": "member",
+      "status": "new",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "new verified metadata; distinguish account vs member; no fake timestamp",
+      "gate": "member",
+      "reset": "none",
+      "aliases": [
+        "备份时间",
+        "last backup"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "data.verifyBackup",
+      "section": "data",
+      "label": {
+        "zh": "检查备份完整性",
+        "en": "Verify backup"
+      },
+      "scope": "account",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "new wrapper for authorized checks; lock verification distinct from unlocked byte comparison",
+      "gate": "family-menu+backup-password",
+      "reset": "none",
+      "aliases": [
+        "完整性",
+        "verify"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "data.clearCache",
+      "section": "data",
+      "label": {
+        "zh": "清理临时缓存",
+        "en": "Clear temporary cache"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "new explicit allowlist, no recursive user paths; review before change",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "缓存",
+        "cache"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "devices.offlineImport",
+      "section": "devices",
+      "label": {
+        "zh": "离线多人导入",
+        "en": "Offline multi-member import"
+      },
+      "scope": "account",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "OfflineFamilyImport; stable slot/member id; explicit review and commit",
+      "gate": "family-menu",
+      "reset": "none",
+      "aliases": [
+        "导入",
+        "hdi",
+        "import"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "devices.receipts",
+      "section": "devices",
+      "label": {
+        "zh": "外部来源记录",
+        "en": "External import receipts"
+      },
+      "scope": "member",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "externalHistory member page; read only current scope",
+      "gate": "member",
+      "reset": "none",
+      "aliases": [
+        "来源",
+        "收据",
+        "receipt"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "devices.bindings",
+      "section": "devices",
+      "label": {
+        "zh": "手机设备管理",
+        "en": "Mobile bindings"
+      },
+      "scope": "account",
+      "status": "candidate",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "R3FamilyPanel only when device_candidate_enabled; no LAN activation",
+      "gate": "family-menu",
+      "reset": "none",
+      "aliases": [
+        "手机",
+        "设备",
+        "绑定",
+        "device"
+      ],
+      "visibility": "requires-native-capability"
+    },
+    {
+      "id": "devices.ocrStatus",
+      "section": "devices",
+      "label": {
+        "zh": "OCR 引擎及模型状态",
+        "en": "OCR engine status"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "new native safe metadata from OcrService, no health data",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "ocr",
+        "识别",
+        "模型"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "devices.ocrAccel",
+      "section": "devices",
+      "label": {
+        "zh": "OCR 加速策略",
+        "en": "OCR acceleration"
+      },
+      "scope": "local",
+      "status": "reserved",
+      "control": "select",
+      "defaultValue": "automatic",
+      "authority": "no real native switching yet; unavailable",
+      "gate": "explicit",
+      "reset": "never-enable",
+      "aliases": [
+        "CPU",
+        "GPU",
+        "加速",
+        "acceleration"
+      ],
+      "visibility": "status-only-no-action"
+    },
+    {
+      "id": "devices.ocrTest",
+      "section": "devices",
+      "label": {
+        "zh": "OCR 自检",
+        "en": "OCR self-test"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "new synthetic fixed fixture only; native capability status",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "识别",
+        "自检",
+        "OCR"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "reference.browse",
+      "section": "reference",
+      "label": {
+        "zh": "查阅医学参考",
+        "en": "Browse medical references"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "existing public reader; no session necessary for public lookup",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "医学参考",
+        "资料",
+        "reference"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "reference.status",
+      "section": "reference",
+      "label": {
+        "zh": "参考库版本",
+        "en": "Reference library version"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "medical_reference_info/medical_update_status actual metadata",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "参考库",
+        "版本",
+        "reference version"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "reference.check",
+      "section": "reference",
+      "label": {
+        "zh": "参考更新",
+        "en": "Check reference updates"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "medical_update_check; only configured, explicit; singleton referenceUpdate",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "参考更新",
+        "reference update"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "reference.install",
+      "section": "reference",
+      "label": {
+        "zh": "安装参考库",
+        "en": "Install reference update"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "medical_update_install; verified candidate, failure retains old library",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "安装资料",
+        "reference install"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "reference.rollback",
+      "section": "reference",
+      "label": {
+        "zh": "回滚参考库",
+        "en": "Roll back reference library"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "medical_update_rollback; verified retained version; explicit confirm",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "回滚",
+        "rollback"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "update.version",
+      "section": "update",
+      "label": {
+        "zh": "程序版本",
+        "en": "Program version"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "app_update_info currentVersion, explicit enabled flag",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "程序",
+        "版本",
+        "version"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "update.check",
+      "section": "update",
+      "label": {
+        "zh": "检查程序更新",
+        "en": "Check program updates"
+      },
+      "scope": "local",
+      "status": "candidate",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "app_update_check; enabled & signedOut; normal build no traffic",
+      "gate": "signed-out+explicit",
+      "reset": "none",
+      "aliases": [
+        "更新",
+        "检查",
+        "update",
+        "check"
+      ],
+      "visibility": "requires-native-capability"
+    },
+    {
+      "id": "update.download",
+      "section": "update",
+      "label": {
+        "zh": "下载更新",
+        "en": "Download update"
+      },
+      "scope": "local",
+      "status": "candidate",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "app_update_download; exact offer and signedOut verified",
+      "gate": "signed-out+explicit",
+      "reset": "none",
+      "aliases": [
+        "下载更新",
+        "download"
+      ],
+      "visibility": "requires-native-capability"
+    },
+    {
+      "id": "update.install",
+      "section": "update",
+      "label": {
+        "zh": "安装并重启",
+        "en": "Install and restart"
+      },
+      "scope": "local",
+      "status": "candidate",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "app_update_install; downloaded verified package, signedOut; no auto logout",
+      "gate": "signed-out+confirm",
+      "reset": "none",
+      "aliases": [
+        "升级",
+        "安装",
+        "重启",
+        "install"
+      ],
+      "visibility": "requires-native-capability"
+    },
+    {
+      "id": "update.lastAttempt",
+      "section": "update",
+      "label": {
+        "zh": "上次更新结果",
+        "en": "Last update attempt"
+      },
+      "scope": "local",
+      "status": "existing",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "app_update_info lastAttempt; startup actual current version; no fake success",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "更新结果",
+        "失败",
+        "history"
+      ],
+      "visibility": "active-when-authorized"
+    },
+    {
+      "id": "update.channel",
+      "section": "update",
+      "label": {
+        "zh": "更新渠道与频率",
+        "en": "Update channel & frequency"
+      },
+      "scope": "local",
+      "status": "reserved",
+      "control": "status",
+      "defaultValue": "manual",
+      "authority": "no configured production feed/auto check; no arbitrary URL",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "渠道",
+        "频率",
+        "channel"
+      ],
+      "visibility": "status-only-no-action"
+    },
+    {
+      "id": "about.identity",
+      "section": "about",
+      "label": {
+        "zh": "产品信息及构建",
+        "en": "Product and build information"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "status",
+      "defaultValue": null,
+      "authority": "BrandMark; app_update_info version; build identity injected by build",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "关于",
+        "版本",
+        "build"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "about.project",
+      "section": "about",
+      "label": {
+        "zh": "项目主页",
+        "en": "Project home"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "explicit external https project link; no auto navigation",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "GitHub",
+        "主页",
+        "project"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "about.privacy",
+      "section": "about",
+      "label": {
+        "zh": "隐私声明",
+        "en": "Privacy statement"
+      },
+      "scope": "local",
+      "status": "reserved",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "local bilingual finalized legal resource; draft label before approval",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "隐私声明",
+        "privacy"
+      ],
+      "visibility": "status-only-no-action"
+    },
+    {
+      "id": "about.terms",
+      "section": "about",
+      "label": {
+        "zh": "用户协议及许可",
+        "en": "Terms and license"
+      },
+      "scope": "local",
+      "status": "reserved",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "local approved license/terms; do not invent license",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "协议",
+        "license"
+      ],
+      "visibility": "status-only-no-action"
+    },
+    {
+      "id": "about.medical",
+      "section": "about",
+      "label": {
+        "zh": "医疗免责声明",
+        "en": "Medical disclaimer"
+      },
+      "scope": "local",
+      "status": "reserved",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "draft: record/organize/reference only, no diagnosis or treatment",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "医疗声明",
+        "disclaimer"
+      ],
+      "visibility": "status-only-no-action"
+    },
+    {
+      "id": "about.notices",
+      "section": "about",
+      "label": {
+        "zh": "第三方许可及致谢",
+        "en": "Third-party notices"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "derive actual Cargo/npm/assets; verify licenses; no guessed attribution",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "第三方",
+        "开源",
+        "license"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "about.selfTest",
+      "section": "about",
+      "label": {
+        "zh": "环境自检",
+        "en": "Environment self-test"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "native safe aggregate only; no paths or private module detail",
+      "gate": "explicit",
+      "reset": "none",
+      "aliases": [
+        "自检",
+        "WebView2",
+        "diagnostics"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "about.errors",
+      "section": "about",
+      "label": {
+        "zh": "错误码帮助",
+        "en": "Error code help"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "docs/error-codes.json and generated public table; safe code + traceId",
+      "gate": "none",
+      "reset": "none",
+      "aliases": [
+        "错误码",
+        "error"
+      ],
+      "visibility": "pending-implementation"
+    },
+    {
+      "id": "about.diagnostics",
+      "section": "about",
+      "label": {
+        "zh": "脱敏诊断包",
+        "en": "Redacted diagnostics"
+      },
+      "scope": "local",
+      "status": "new",
+      "control": "action",
+      "defaultValue": null,
+      "authority": "new allowlisted preview; never health values, tokens, paths, photos, IDs or raw errors",
+      "gate": "explicit-confirm",
+      "reset": "none",
+      "aliases": [
+        "日志",
+        "诊断",
+        "diagnostic"
+      ],
+      "visibility": "pending-implementation"
+    }
+  ]
+}
