@@ -16,7 +16,15 @@ const excluded=ref(new Set<number>())
 let live=true,hash='',file='',xlsx=false
 onBeforeUnmount(()=>{live=false})
 const sheet=computed(()=>sheets.value[tab.value])
-const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'local'
+import {localZone,clock,utcLabel,zoneList} from './dailyTime'
+const zone=ref(localZone())
+const zones=zoneList()
+const chosen=ref<Record<number,number>>({})
+const independent=ref(new Set<number>())
+let batch=''
+function resetReview(){
+ excluded.value.clear();independent.value.clear();confirmed.value=false;batch=''
+}
 const map=reactive<Columns>({date:-1,time:-1,first:-1,second:-1,unit:-1,note:-1})
 type Field=keyof Columns
 const fields=computed<Field[]>(()=>kind.value==='bp'?['date','time','first','second','unit','note']:['date','time','first','unit','note'])
@@ -59,8 +67,9 @@ async function load(event:Event){
  }catch{error.value='sheetError'}finally{busy.value=false}
 }
 const preview=computed(()=>{
- const result:{n:number,status:string,entry?:Entry,cells:string[]}[]=[]
+ const result:{n:number,status:string,entry?:Entry,cells:string[],options?:number[],repeat?:boolean}[]=[]
  if(!sheet.value||!ready.value)return result
+ const resolve=clock(zone.value)
  const ids=new Set(props.existing.map(e=>e.id)),seen=new Set(props.existing.map(readingKey))
  const k=kind.value,s=sheet.value
  const origin=xlsx?'XLSX · '+file+' · '+s.name+' · '+(s.epoch1904?'1904':'1900'):'CSV · '+file+' · UTF-8'
@@ -71,13 +80,18 @@ const preview=computed(()=>{
   const cells=fields.value.map(f=>f==='unit'&&map.unit<0?units[k]:line[map[f]]||'')
   const id=hash+[tab.value,kinds.indexOf(k),n].map((x,j)=>x.toString(16).padStart(j===2?4:2,'0')).join('')
   try{
-   const data=parseRow(line,map,k,scene.value,units[k],dateOrder.value,s.epoch1904)
-   const entry={...data,id,zone,source:[origin,n,dateOrder.value,positions].join(' · ')}
+   const data=parseRow(line,map,k,scene.value,units[k],dateOrder.value,s.epoch1904,resolve)
+   const options=resolve(data.date,data.time)
+   if(options.length>1&&!options.includes(chosen.value[n])){
+    result.push({n,cells,options,status:'d3Offset'});return
+   }
+   const offset=options.length>1?chosen.value[n]:options[0]
+   const entry={...data,id,zone:zone.value,offset,source:[origin,n,dateOrder.value,positions].join(' · ')}
    const key=readingKey(entry)
    const duplicate=ids.has(id)||seen.has(key)
    if(!duplicate)seen.add(key)
    cells[0]=data.date;cells[1]=data.time
-   result.push({n,cells,entry:duplicate?undefined:entry,status:duplicate?'duplicateRow':'rowValid'})
+   result.push({n,cells,options,repeat:duplicate&&!ids.has(id),entry:ids.has(id)?undefined:entry,status:duplicate?'duplicateRow':'rowValid'})
   }catch(e){
    const msg=e instanceof Error?e.message:''
    result.push({n,cells,status:['badDate','badUnit'].includes(msg)?msg:'rowError'})
@@ -85,15 +99,17 @@ const preview=computed(()=>{
  })
  return result
 })
-const valid=computed(()=>preview.value.filter(r=>r.entry))
+const valid=computed(()=>preview.value.filter(r=>r.entry&&!r.repeat))
 const duplicates=computed(()=>preview.value.filter(r=>r.status==='duplicateRow').length)
-const selected=computed(()=>valid.value.filter(r=>!excluded.value.has(r.n)).map(r=>r.entry!))
-watch([map,kind,scene,tab,header,sheets,dateOrder],()=>{excluded.value.clear();confirmed.value=false})
-watch(excluded,()=>confirmed.value=false,{deep:true})
+const selected=computed(()=>preview.value.filter(r=>r.entry&&(r.repeat?independent.value.has(r.n):!excluded.value.has(r.n))).map(r=>r.entry!))
+watch([map,kind,scene,tab,header,sheets,dateOrder,zone],()=>{chosen.value={};resetReview()})
+watch(chosen,resetReview,{deep:true})
+watch([excluded,independent],()=>{confirmed.value=false;batch=''},{deep:true})
 async function save(){
  if(!confirmed.value||busy.value||!selected.value.length)return
  busy.value=true;error.value=''
- const rows=selected.value
+ batch ||= crypto.randomUUID().replaceAll('-','')
+ const rows=selected.value.map(row=>({...row,batch}))
  emit('saving',true)
  try{
   await invoke('import_daily',{token:props.token,rows})
@@ -110,6 +126,7 @@ async function save(){
  <label class="picker">{{t('chooseSheet')}} · {{file||'CSV / XLSX'}}<input data-test="sheet-file" type="file" accept=".csv,.xlsx" @change="load"></label>
  <template v-if="sheet">
  <div class="grid">
+ <label>{{t('d3Zone')}}<select data-test="sheet-zone" v-model="zone"><option v-for="z in zones" :key="z">{{z}}</option></select></label>
  <label v-if="xlsx">{{t('tabName')}}<select v-model="tab" data-test="sheet-tab"><option v-for="(s,i) in sheets" :key="i" :value="i">{{s.name}}</option></select></label>
  <label>{{t('headRow')}}<select v-model="header" data-test="sheet-header"><option v-for="(r,i) in sheet.rows" :key="i" :value="i+1">{{i+1}} · {{r.slice(0,4).join(' / ').slice(0,64)}}</option></select></label>
  <label>{{t('metric')}}<select v-model="kind"><option v-for="k in kinds" :key="k" :value="k">{{t(k)}} · {{units[k]}}</option></select></label>
@@ -126,9 +143,13 @@ async function save(){
  <p v-else-if="!preview.length">{{t('emptySheet')}}</p>
  <template v-else>
  <div class="row wrap" aria-live="polite"><b>{{t('checkedRows')}} {{selected.length}} / {{preview.length}}</b><span>{{t('duplicateRow')}} {{duplicates}}</span><span>{{t('invalidRows')}} {{preview.length-valid.length-duplicates}}</span></div>
- <div class="scroll"><table><thead><tr><th><input type="checkbox" :aria-label="t('pickAll')" :checked="!!valid.length&&selected.length===valid.length" :indeterminate="!!selected.length&&selected.length!==valid.length" @change="excluded=excluded.size?new Set():new Set(valid.map(r=>r.n))"></th><th>{{t('rowNumber')}}</th><th>{{t('rowStatus')}}</th><th v-for="f in fields" :key="f">{{t(names[f])}}</th></tr></thead>
+ <small>{{t('d3Independent')}}</small>
+ <div class="scroll"><table><thead><tr><th><input type="checkbox" :aria-label="t('pickAll')" :checked="!!valid.length&&!excluded.size" :indeterminate="!!excluded.size&&excluded.size<valid.length" :disabled="!valid.length" @change="excluded=excluded.size?new Set():new Set(valid.map(r=>r.n))"></th><th>{{t('rowNumber')}}</th><th>{{t('rowStatus')}}</th><th v-for="f in fields" :key="f">{{t(names[f])}}</th></tr></thead>
  <tbody><tr v-for="r in preview" :key="r.n" :data-status="r.status">
- <td><input type="checkbox" :disabled="!r.entry" :aria-label="t('rowNumber')+' '+r.n" :checked="!!r.entry&&!excluded.has(r.n)" @change="excluded.has(r.n)?excluded.delete(r.n):excluded.add(r.n)"></td><td>{{r.n}}</td><td :class="{warn:!r.entry}">{{t(r.status)}}</td><td v-for="(cell,i) in r.cells" :key="i">{{cell.replaceAll('\0','⚠')||'—'}}</td>
+ <td><input v-if="r.repeat" type="checkbox" data-test="sheet-independent" :aria-label="t('d3Keep')+' '+r.n" :checked="independent.has(r.n)" @change="independent.has(r.n)?independent.delete(r.n):independent.add(r.n)"><input v-else type="checkbox" :disabled="!r.entry"  :aria-label="t('rowNumber')+' '+r.n" :checked="!!r.entry&&!excluded.has(r.n)" @change="excluded.has(r.n)?excluded.delete(r.n):excluded.add(r.n)"></td><td>{{r.n}}</td><td :class="{warn:!r.entry}">{{t(r.repeat?'d3Keep':r.status)}}
+ <select v-if="r.options&&r.options.length>1" v-model="chosen[r.n]" :aria-label="t('d3Offset')+' '+r.n" data-test="sheet-offset">
+  <option disabled :value="undefined">{{t('d3Offset')}}</option><option v-for="o in r.options" :value="o" :key="o">{{utcLabel(o)}}</option>
+ </select><small v-else-if="r.entry"> · {{utcLabel(r.entry.offset)}}</small></td><td v-for="(cell,i) in r.cells" :key="i">{{cell.replaceAll('\0','⚠')||'—'}}</td>
  </tr></tbody></table></div>
  <div class="spread wrap"><label class="row"><input type="checkbox" v-model="confirmed" data-test="sheet-confirm" :disabled="!selected.length">{{t('confirmSheet')}} · {{member}} · {{units[kind]}}</label>
  <button class="primary" data-test="sheet-save" :disabled="!selected.length||!confirmed" @click="save">{{t('saveSheet')}} ({{selected.length}})</button></div>

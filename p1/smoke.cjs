@@ -518,7 +518,7 @@ async function sheetFlow(){
  }
  await save()
  await page.locator('.event').filter({hasText:'2025-12-01'}).first().click()
- await page.getByText(/CSV · test.csv/).first().waitFor()
+ await page.locator('.t-dialog:visible').getByText(/CSV · test.csv/).first().waitFor()
  await page.keyboard.press('Escape')
  await loadCSV()
  assert.equal(await page.locator('[data-status=duplicateRow]').count(),2)
@@ -3507,7 +3507,8 @@ async function bLineFlow(){
   return
  }
  await chooseMember()
- if(process.env.HEALTHDESK_D2==='1')await require('./workspace-d2.cjs')(page,clickChrome,add)
+ if(process.env.HEALTHDESK_D3==='1'){await sheetFlow();await require('./daily-groups.cjs')(page)}
+ else if(process.env.HEALTHDESK_D2==='1')await require('./workspace-d2.cjs')(page,clickChrome,add)
  else if(process.env.HEALTHDESK_C4==='1')await require('./body-links.cjs')(page)
  else if(process.env.HEALTHDESK_C3==='1')await require('./meals.cjs')(page)
  else if(process.env.HEALTHDESK_C2==='1')await require('./oral.cjs')(page)

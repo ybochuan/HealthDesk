@@ -132,6 +132,7 @@ fn sample() -> Entry {
         values: vec!["120".into(), "78".into()],
         note: "SYNTHETIC-ONLY".into(),
         source: None,
+        batch: None,
         context: "left".into(),
     }
 }
@@ -615,6 +616,7 @@ fn import_is_atomic_scoped_and_idempotent() -> Result<()> {
     let s = v.unlock(None, PASS)?;
     let mut a = sample();
     a.source = Some("CSV · test.csv · 2".into());
+    a.batch=Some(id()?);
     let mut b = a.clone();
     b.id = id()?;
     b.date = "invalid".into();
@@ -753,5 +755,91 @@ fn windows_long_paths_keep_profile_and_backup_readable() -> Result<()> {
         let restored = reopened.restore(&archive, BK, PASS)?;
         assert_eq!(reopened.unlock(Some(restored), PASS)?.entries, vec![entry]);
     }
+    Ok(())
+}
+
+#[test]
+fn d3_import_review_atomic_undo_and_pair_roundtrip()->Result<()> {
+    use daily::GroupAction::*;
+    let dir=folder();
+    let mut v=Vault::new(dir.0.clone())?;
+    let s=v.unlock(None,PASS)?;
+    let t=&s.token;
+    let manual=sample();
+    v.add(t,manual.clone())?;
+    let batch=id()?;
+    let mut a=manual.clone();
+    a.source=Some("CSV · Synthetic · 2".into());
+    a.batch=Some(batch.clone());
+    a.id=id()?;
+    let mut b=a.clone();
+    b.id=id()?;
+    b.source=Some("CSV · Synthetic · 3".into());
+    v.import_daily(t,vec![a.clone(),b.clone()])?;
+    assert!(v.import_daily(t,vec![b.clone()]).is_err());
+    let group=|action|DailyGroup{operation:id().unwrap(),reason:"Synthetic".into(),action};
+    let undo=group(Undo{batch:batch.clone()});
+    let merge=group(Merge{primary:manual.id.clone(),version:1,secondary:a.id.clone(),expected:1});
+    let merged=v.group_daily(t,merge.clone())?;
+    assert_eq!(v.group_daily(t,merge)?,merged);
+    assert!(v.group_daily(t,undo.clone()).is_err());
+    assert_eq!(daily::list(v.db(t)?,&[a.clone(),b.clone(),manual.clone()],None)?,merged);
+    let split=group(Split{primary:manual.id.clone(),version:1,secondary:a.id.clone(),expected:2});
+    v.group_daily(t,split)?;
+    assert!(v.group_daily(t,undo).is_err());
+    let other=id()?;
+    let mut new=a.clone();
+    new.batch=Some(other.clone());
+    new.id=id()?;
+    let mut second=new.clone();
+    second.id=id()?;
+    v.import_daily(t,vec![new.clone(),second.clone()])?;
+    let undo=group(Undo{batch:other});
+    let result=v.group_daily(t,undo.clone())?;
+    assert_eq!(result.len(),4);
+    assert_eq!(result,v.group_daily(t,undo.clone())?);
+    assert!(v.group_daily(t,DailyGroup{reason:"Changed".into(),..undo}).is_err());
+    assert!(result[2..].iter().all(|e|e.edit.row.id==new.id||e.edit.row.id==second.id));
+    let pack=v.backup(t,BK)?;
+    v.lock();
+    let target=v.restore(&pack,BK,PASS)?;
+    let after=v.unlock(Some(target),PASS)?;
+    assert_eq!(after.changes,result);
+    assert_eq!(after.entries.len(),5);
+    Ok(())
+}
+
+#[test]
+fn d3_time_validation_and_revision_conflict_preserve_originals()->Result<()> {
+    let dir=folder();
+    let mut v=Vault::new(dir.0.clone())?;
+    let s=v.unlock(None,PASS)?;
+    let mut a=sample();
+    a.zone="America/New_York".into();
+    a.date="2025-03-09".into();
+    a.time="02:15".into();
+    a.offset=-300;
+    assert!(v.add(&s.token,a.clone()).is_err());
+    a.date="2025-11-02".into();
+    a.time="01:15".into();
+    a.batch=Some(id()?);
+    a.source=Some("CSV · Sample · 2".into());
+    let mut b=a.clone();
+    b.id=id()?;
+    b.offset=-240;
+    v.import_daily(&s.token,vec![a.clone(),b.clone()])?;
+    let change=|action|DailyGroup{operation:id().unwrap(),reason:"Synthetic".into(),action};
+    assert!(v.group_daily(&s.token,change(daily::GroupAction::Merge{
+        primary:a.id.clone(),version:1,secondary:b.id.clone(),expected:1
+    })).is_err());
+    let mut row=b.clone();
+    row.values[0]="125.00".into();
+    let correct=Edit{row,operation:id()?,expected:1,action:"correct".into(),reason:"Synthetic".into()};
+    let events=v.edit_daily(&s.token,correct)?;
+    assert!(v.group_daily(&s.token,change(daily::GroupAction::Undo{batch:a.batch.clone().unwrap()})).is_err());
+    let db=v.db(&s.token)?;
+    let entries=read(db)?;
+    assert_eq!(entries,vec![b,a]);
+    assert_eq!(daily::list(db,&entries,None)?,events);
     Ok(())
 }

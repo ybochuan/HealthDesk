@@ -1,33 +1,41 @@
 <script setup lang="ts">
-import {ref,computed,onBeforeUnmount} from 'vue'
+import {ref,computed,onBeforeUnmount,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import TInput from 'tdesign-vue-next/es/input'
-import {units,contexts,validNumber,offsetFor,type Entry,type DailyChange} from './model'
+import {units,contexts,validNumber,type Entry,type DailyChange} from './model'
 import {errorMessageKey} from './errors.ts'
-const props=defineProps<{entry:Entry,original:Entry,history:DailyChange[],busy:boolean}>()
+import {clock,zoneList,utcLabel} from './dailyTime'
+const props=defineProps<{linked:boolean,entry:Entry,original:Entry,history:DailyChange[],busy:boolean}>()
 const emit=defineEmits<{save:[edit:DailyChange['edit']],editing:[id:string,active:boolean]}>()
 const {t,locale}=useI18n()
 type Action=DailyChange['edit']['action']
 const action=ref<Action>(),reason=ref(''),error=ref('')
 const copy=()=>({...props.entry,values:[...props.entry.values]})
 const draft=ref(copy())
+const options=computed(()=>{
+ try{return clock(draft.value.zone)(draft.value.date,draft.value.time)}catch{return []}
+})
+watch(()=>[draft.value.date,draft.value.time,draft.value.zone],()=>{
+ if(action.value!=='correct')return
+ const r=draft.value,e=props.entry
+ r.offset=r.date===e.date&&r.time===e.time&&r.zone===e.zone?e.offset:options.value.length===1?options.value[0]:NaN
+})
 const removed=computed(()=>props.history.at(-1)?.edit.action==='voidResult')
 onBeforeUnmount(()=>emit('editing',props.entry.id,false))
 function begin(next?:Action){
  draft.value=copy();reason.value='';error.value='';action.value=next;emit('editing',props.entry.id,!!next)
 }
 function describe(e:Entry){
- return [e.date,e.time,e.zone,e.context?t(e.context):'',e.values.join(' / ')+' '+units[e.kind],e.note].filter(Boolean).join(' · ')
+ return [e.date,e.time,e.zone,utcLabel(e.offset),e.context?t(e.context):'',e.values.join(' / ')+' '+units[e.kind],e.note].filter(Boolean).join(' · ')
 }
 function save(){
  if(!action.value||props.busy||!reason.value.trim())return
  const row=draft.value
  if(!row.values.every(validNumber)||!row.date||!row.time){error.value=errorMessageKey('input.invalid');return}
  if(action.value==='correct'&&describe(row)===describe(props.entry)){error.value='noChange';return}
- if(row.date!==props.entry.date||row.time!==props.entry.time){
-  try{row.offset=offsetFor(row.date,row.time);row.zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
-  catch(err){error.value=errorMessageKey(err instanceof Error?err.message:err);return}
+ if((row.date!==props.entry.date||row.time!==props.entry.time||row.zone!==props.entry.zone||row.offset!==props.entry.offset)&&!options.value.includes(row.offset)){
+  error.value=options.value.length?'d3Offset':'badDate';return
  }
  emit('save',{operation:crypto.randomUUID().replaceAll('-',''),expected:props.history.length+1,action:action.value,reason:reason.value.trim(),row})
 }
@@ -36,7 +44,8 @@ function save(){
 <section class="daily-edit">
  <div class="spread wrap" v-if="!action">
   <small>v{{history.length+1}} · {{t(removed?'voided':'activeRecords')}}</small>
-  <div class="row wrap">
+  <small v-if="linked">{{t('d3Locked')}}</small>
+  <div v-else class="row wrap">
    <button v-for="a in (removed?['reinstate']:['correct','voidResult'])" :key="a" class="outline" :data-test="'daily-'+a" :disabled="busy" @click="begin(a as Action)">{{t(a)}}</button>
   </div>
  </div>
@@ -50,6 +59,9 @@ function save(){
    <label v-if="contexts(entry.kind).length>1" class="field">{{t('context')}}<select v-model="draft.context" :disabled="busy"><option v-for="c in contexts(entry.kind)" :value="c">{{t(c)}}</option></select></label>
    <div class="pair"><label class="field">{{t('date')}}<DatePicker v-model="draft.date" value-type="YYYY-MM-DD" :format="locale==='zh'?'YYYY年M月D日':'MM/DD/YYYY'" :clearable="false" :disabled="busy"/></label>
    <label class="field">{{t('time')}}<input type="time" required v-model="draft.time" :disabled="busy"/></label></div>
+   <label class="field">{{t('d3Zone')}}<select v-model="draft.zone" :disabled="busy"><option v-for="z in zoneList()" :key="z">{{z}}</option></select></label>
+   <label v-if="options.length>1" class="field">{{t('d3Offset')}}<select v-model="draft.offset" :disabled="busy"><option v-for="o in options" :key="o" :value="o">{{utcLabel(o)}}</option></select></label>
+   <small v-else>{{options.length?utcLabel(options[0]):t('badDate')}}</small>
    <label class="field">{{t('note')}}<textarea v-model="draft.note" maxlength="500" rows="2" :disabled="busy"/></label>
   </template>
   <small v-else>{{t(removed?'dailyRestoreHint':'dailyVoidHint')}}</small>

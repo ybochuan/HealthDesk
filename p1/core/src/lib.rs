@@ -16,7 +16,7 @@ pub use alerts::{Alerts,ReminderOccurrence,in_delivery_window};
 mod daily;
 mod export;
 mod follow;
-pub use daily::{Edit, Event};
+pub use daily::{Edit, Event, DailyGroup};
 pub use export::{ExportData, ExportSnapshot};
 pub use follow::{Follow, FollowEvent};
 mod ocr;
@@ -92,6 +92,8 @@ pub struct Entry {
     pub note: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch: Option<String>,
 }
 #[derive(Serialize)]
 pub struct Catalog {
@@ -168,6 +170,7 @@ fn decimal(s: &String) -> bool {
 }
 fn valid(e: &Entry) -> bool {
     is_id(&e.id)
+        && e.batch.as_ref().is_none_or(|b|is_id(b)&&e.source.is_some())
         && e.note.chars().count() <= 500
         && e.source.as_ref().is_none_or(|s| {
             (s.starts_with("CSV · ") || s.starts_with("XLSX · "))
@@ -370,7 +373,14 @@ fn write(db:&mut Connection, entries:&[Entry]) -> Result<()> {
     write_with_guard(db,entries,||Ok(()))
 }
 fn write_with_guard(db: &mut Connection, entries: &[Entry], check:impl Fn()->Result<()>) -> Result<()> {
-    let tx = db.transaction().storage()?;
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).storage()?;
+    if let Some(batch)=entries.first().and_then(|e|e.batch.as_ref()) {
+        let existing=read(&tx)?;
+        let prior:Vec<_>=existing.iter().rev().filter(|e|e.batch.as_ref()==Some(batch)).collect();
+        if !prior.is_empty() && !prior.into_iter().eq(entries.iter()){
+            return Err(error_codes::OPERATION_CONFLICT);
+        }
+    }
     for entry in entries {
         if !valid(entry) {
             return Err(error_codes::INPUT_INVALID);
@@ -721,14 +731,17 @@ impl Vault {
             return Err(error_codes::INPUT_INVALID);
         }
         let guard=self.operation_guard(token)?;
+        daily::check_times(std::slice::from_ref(&entry))?;
         write_with_guard(self.db(token)?, &[entry],||guard.check())
     }
     pub fn import_daily(&mut self, token: &str, rows: Vec<Entry>) -> Result<()> {
         let guard=self.operation_guard(token)?;
         let db = self.db(token)?;
-        if rows.is_empty() || rows.len() > 2000 || rows.iter().any(|e| e.source.is_none()) {
+        if rows.is_empty() || rows.len() > 2000 || rows.iter().any(|e| e.source.is_none() || e.batch.is_none() || e.batch!=rows[0].batch)
+            || rows.iter().map(|e|&e.id).collect::<std::collections::HashSet<_>>().len()!=rows.len() {
             return Err(error_codes::INPUT_INVALID);
         }
+        daily::check_times(&rows)?;
         write_with_guard(db,&rows,||guard.check())
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {

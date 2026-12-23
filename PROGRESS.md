@@ -4,6 +4,14 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-23 · D3 日常导入与时间
+
+- CSV／XLSX 每次确认生成独立批次。原行重传不可重复选择，同值独立读数默认跳过、可逐条明确保留。历史页提供来源与版本预览、整批撤销、合并与拆分，要求操作原因。修订、作废、恢复或有效合并阻止整批撤销，写入原子且可重放。旧记录无批次编号，不依据文件名补推。见 [D3 日常导入与时间](docs/26-D3日常导入与时间.md)。
+- 快速记录、修订和导入支持选择测量时区，夏令时重复分钟需明确偏移，跳过的分钟拒绝。原生使用离线时区数据复核新时间，同日趋势按实际时刻排序，旧资料保留原始偏移。
+- Windows x64 合成验证通过。p1/web 执行 npm ci、npm test 236 项、npm run build，错误码 --check 通过。cargo test --locked --manifest-path p1/core/Cargo.toml 163+45 项，cargo build --locked --manifest-path p1/core/Cargo.toml 通过。含同值独立身份、批次幂等与冲突、备份恢复、重复小时、缺失分钟和跨日。
+- node design/v2/check.cjs 与调试版 p1/smoke.cjs 的 b-line（HEALTHDESK_D3=1）、v2、reduced-motion 通过。实测 CSV 重传、XLSX 日期与工作表、八种导入布局、同值保留、合并拆分、撤销拦截、整批撤销和时区修订。证据 .p0/d3-{ci,test,web,rust,build,design,b-line,v2,reduced-motion}.log。
+- 未改日用安装。FIT／GPX 尚无设备样本，未新增解析器。下一阶段 D4 PDF 与 OCR，真实多院样本和发行构建验收另列。
+
 ## 2026-12-23 · D2 桌面体验
 
 - 保留现有 1200 px 自动折叠与同宽度区间手动选择规则。修复搜索框、成员切换按钮和侧栏导航在缩窗时丢失键盘焦点的问题，隐藏前转交导航按钮，正文焦点保持不变。清除无结果搜索后回到输入框，展开侧栏可悬停查看完整成员名。
