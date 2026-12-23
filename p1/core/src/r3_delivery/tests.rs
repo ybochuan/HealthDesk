@@ -334,3 +334,107 @@ fn utc_daily_steps_covers_complete_last_date_but_nothing_beyond() -> Result<()> 
     assert!(check_batch(&scale, &point).is_err());
     Ok(())
 }
+
+#[test]
+fn retry_rejected_receipts_do_not_block_active_inbox_or_revive_batches() -> Result<()> {
+    let temp = MobileTmp::new()?;
+    let mut v = crate::Vault::new(temp.0.join("scope"))?;
+    let session = v.unlock(None, "Synthetic test pass!")?;
+    let guard = v.operation_guard(&session.token)?;
+    let mut gr = grant(&session.profile);
+    gr.once = false;
+    let db = v.db(&session.token)?;
+    let mut q = R3Inbox::default();
+    q.bind(R3Window::new(Duration::from_secs(60))?);
+    let payload = |id: usize| {
+        let mut b = data();
+        b["batch_id"] = json!(format!("r3-batch-{id}"));
+        serde_json::to_vec(&b).unwrap()
+    };
+    let mut first = None;
+    for i in 0..MAX_SLOTS {
+        let saved = q.upload(db, &guard, &gr, &payload(i), || Ok(()))?;
+        q.reject(&q.rows(&gr)?[0].pending_id, &gr)?;
+        first.get_or_insert(saved);
+    }
+    assert!(q.bindings().is_empty());
+    let mut next = gr.clone();
+    next.binding_id = "9".repeat(32);
+    for i in 0..MAX_SLOTS {
+        assert_eq!(
+            q.upload(db, &guard, &next, &payload(i), || Ok(()))?.status,
+            "pending"
+        );
+    }
+    assert_eq!(
+        q.upload(db, &guard, &next, &payload(MAX_SLOTS), || Ok(())),
+        Err(ec::DEVICE_PAIR_RATE_LIMITED)
+    );
+    let first = first.unwrap();
+    let lookup = q.receipt(db, &gr, &first.batch_id, &first.digest)?;
+    assert_eq!(lookup.status, "rejected");
+    assert_eq!(q.upload(db, &guard, &gr, &payload(0), || Ok(()))?, lookup);
+    assert_eq!(
+        q.receipt(db, &next, &first.batch_id, &first.digest)?.status,
+        "pending"
+    );
+    let mut newer = gr.clone();
+    newer.generation += 1;
+    assert!(q
+        .receipt(db, &newer, &first.batch_id, &first.digest)
+        .is_err());
+    q.discard(&gr.binding_id, gr.generation);
+    assert!(q.receipt(db, &gr, &first.batch_id, &first.digest).is_err());
+    assert_eq!(q.rows(&next)?.len(), MAX_SLOTS);
+    q.stop();
+    assert!(q
+        .receipt(db, &next, &first.batch_id, &first.digest)
+        .is_err());
+    Ok(())
+}
+
+#[test]
+fn window_receipt_budget_never_evicts_an_accepted_batch() -> Result<()> {
+    let temp = MobileTmp::new()?;
+    let mut v = crate::Vault::new(temp.0.join("quota"))?;
+    let s = v.unlock(None, "Synthetic test password!")?;
+    let g = v.operation_guard(&s.token)?;
+    let mut gr = grant(&s.profile);
+    gr.once = false;
+    let db = v.db(&s.token)?;
+    let mut inbox = R3Inbox::default();
+    inbox.bind(R3Window::new(Duration::from_secs(120))?);
+    let mut b = data();
+    let mut first = None;
+    // Drive the native inbox directly: bypass the stricter per-binding and per-minute
+    // transport gates to exercise the worst-case 15min * 20 batches/min memory budget.
+    for i in 0..300 {
+        b["batch_id"] = json!(format!("receipt-{i}"));
+        let r = inbox.upload(db, &g, &gr, &serde_json::to_vec(&b).unwrap(), || Ok(()))?;
+        first.get_or_insert(r);
+        inbox.reject(&inbox.rows(&gr)?[0].pending_id, &gr)?;
+    }
+    b["batch_id"] = json!("one-more");
+    assert_eq!(
+        inbox.upload(db, &g, &gr, &serde_json::to_vec(&b).unwrap(), || Ok(())),
+        Err(ec::DEVICE_PAIR_RATE_LIMITED)
+    );
+    let first = first.unwrap();
+    assert_eq!(
+        inbox
+            .receipt(db, &gr, &first.batch_id, &first.digest)?
+            .status,
+        "rejected"
+    );
+    inbox.bind(R3Window::new(Duration::from_secs(60))?);
+    assert!(inbox
+        .receipt(db, &gr, &first.batch_id, &first.digest)
+        .is_err());
+    assert_eq!(
+        inbox
+            .upload(db, &g, &gr, &serde_json::to_vec(&b).unwrap(), || Ok(()))?
+            .status,
+        "pending"
+    );
+    Ok(())
+}

@@ -23,6 +23,10 @@ use std::{
 const DENIED: &str = ec::DEVICE_SCOPE_DENIED;
 const MAX_WINDOW: Duration = Duration::from_secs(900);
 const MAX_SLOTS: usize = 20;
+// At most 20 accepted batches per rolling minute in a 15-minute window.
+// Reserve a compact rejection receipt at admission: no accepted status can later
+// be evicted, and repeatedly rejecting work cannot grow memory without bound.
+const MAX_WINDOW_RECEIPTS: usize = 300;
 const MAX_PENDING_BYTES: usize = 8 * 1024 * 1024;
 
 #[derive(Clone)]
@@ -90,44 +94,47 @@ pub struct R3PendingReview {
     pub events: Vec<Value>,
     pub projections: Vec<Value>,
 }
-struct Pending {
+struct ReceiptKey {
     scope: DeviceOrigin,
     binding: String,
-    id: String,
     bid: String,
     digest: String,
-    // A rejected entry intentionally retains no incoming health content.
-    group: Option<Group>,
+}
+impl ReceiptKey {
+    fn matches(&self, scope: &DeviceOrigin, bid: &str) -> bool {
+        same(&self.scope, scope) && self.bid == bid
+    }
+    fn response(&self, status: &'static str) -> R3Reply {
+        reply(status, &self.bid, &self.digest)
+    }
+    fn belongs_to(&self, binding: &str, generation: u32) -> bool {
+        self.binding == binding && self.scope.generation == generation
+    }
+}
+struct Pending {
+    key: ReceiptKey,
+    id: String,
+    group: Group,
     bytes: usize,
     ticket: Option<String>,
 }
 impl Pending {
-    fn row(&self) -> Option<R3PendingRow> {
-        let g = self.group.as_ref()?;
-        Some(R3PendingRow {
+    fn row(&self) -> R3PendingRow {
+        R3PendingRow {
             pending_id: self.id.clone(),
-            batch_id: self.bid.clone(),
-            digest: self.digest.clone(),
-            binding_id: self.binding.clone(),
-            event_count: g.projections.len(),
-        })
-    }
-    fn response(&self) -> R3Reply {
-        reply(
-            if self.group.is_some() {
-                "pending"
-            } else {
-                "rejected"
-            },
-            &self.bid,
-            &self.digest,
-        )
+            batch_id: self.key.bid.clone(),
+            digest: self.key.digest.clone(),
+            binding_id: self.key.binding.clone(),
+            event_count: self.group.projections.len(),
+        }
     }
 }
 #[derive(Default)]
 pub(crate) struct R3Inbox {
     window: Option<R3Window>,
     pending: Vec<Pending>,
+    // Terminal state has no review id, health content, projection or ticket.
+    rejected: Vec<ReceiptKey>,
 }
 fn reply(status: &'static str, bid: &str, digest: &str) -> R3Reply {
     R3Reply {
@@ -243,7 +250,8 @@ impl R3Inbox {
     // Clear a member's pending contents on member exit; the explicit receive
     // window itself may be reused only under another valid, matching grant.
     pub(crate) fn clear(&mut self) {
-        self.pending.clear()
+        self.pending.clear();
+        self.rejected.clear()
     }
     pub(crate) fn stop(&mut self) {
         if let Some(w) = self.window.take() {
@@ -264,21 +272,16 @@ impl R3Inbox {
     pub(crate) fn bindings(&self) -> Vec<(String, u32)> {
         self.pending
             .iter()
-            .filter(|p| p.group.is_some())
-            .map(|p| (p.binding.clone(), p.scope.generation))
+            .map(|p| (p.key.binding.clone(), p.key.scope.generation))
             .collect()
     }
     pub(crate) fn discard(&mut self, binding: &str, gen: u32) {
-        self.pending
-            .retain(|p| p.binding != binding || p.scope.generation != gen)
+        self.pending.retain(|p| !p.key.belongs_to(binding, gen));
+        self.rejected.retain(|key| !key.belongs_to(binding, gen))
     }
     pub(crate) fn grant_for(&self, id: &str) -> Result<(&str, u32)> {
-        let p = self
-            .pending
-            .iter()
-            .find(|p| p.id == id && p.group.is_some())
-            .ok_or(DENIED)?;
-        Ok((&p.binding, p.scope.generation))
+        let p = self.pending.iter().find(|p| p.id == id).ok_or(DENIED)?;
+        Ok((&p.key.binding, p.key.scope.generation))
     }
     pub(crate) fn rows(&self, g: &DeviceGrant) -> Result<Vec<R3PendingRow>> {
         self.live()?;
@@ -286,22 +289,38 @@ impl R3Inbox {
         Ok(self
             .pending
             .iter()
-            .filter(|p| same(&p.scope, &o))
-            .filter_map(Pending::row)
+            .filter(|p| same(&p.key.scope, &o))
+            .map(Pending::row)
             .collect())
     }
-    fn row_mut(&mut self, id: &str, g: &DeviceGrant) -> Result<&mut Pending> {
+    fn row_index(&self, id: &str, g: &DeviceGrant) -> Result<usize> {
         self.live()?;
         let o = scope(g)?;
         self.pending
-            .iter_mut()
-            .find(|p| p.id == id && same(&o, &p.scope) && p.group.is_some())
+            .iter()
+            .position(|p| p.id == id && same(&o, &p.key.scope))
             .ok_or(DENIED)
+    }
+    fn row_mut(&mut self, id: &str, g: &DeviceGrant) -> Result<&mut Pending> {
+        let i = self.row_index(id, g)?;
+        Ok(&mut self.pending[i])
+    }
+    fn local_reply(&self, scope: &DeviceOrigin, bid: &str) -> Option<R3Reply> {
+        self.pending
+            .iter()
+            .find(|p| p.key.matches(scope, bid))
+            .map(|p| p.key.response("pending"))
+            .or_else(|| {
+                self.rejected
+                    .iter()
+                    .find(|key| key.matches(scope, bid))
+                    .map(|key| key.response("rejected"))
+            })
     }
     pub(crate) fn review(&mut self, id: &str, g: &DeviceGrant) -> Result<R3PendingReview> {
         let p = self.row_mut(id, g)?;
-        let row = p.row().ok_or(DENIED)?;
-        let group = p.group.as_ref().ok_or(DENIED)?;
+        let row = p.row();
+        let group = &p.group;
         check_batch(g, &group.batch)?;
         let ticket = crate::id()?;
         p.ticket = Some(ticket.clone());
@@ -323,10 +342,8 @@ impl R3Inbox {
         Ok(())
     }
     pub(crate) fn reject(&mut self, id: &str, g: &DeviceGrant) -> Result<()> {
-        let p = self.row_mut(id, g)?;
-        p.ticket = None;
-        p.group = None;
-        p.bytes = 0;
+        let i = self.row_index(id, g)?;
+        self.rejected.push(self.pending.remove(i).key);
         Ok(())
     }
     pub(crate) fn receipt(
@@ -351,12 +368,9 @@ impl R3Inbox {
         )? {
             reply("committed", bid, digest)
         } else {
-            let p = self
-                .pending
-                .iter()
-                .find(|p| same(&p.scope, &o) && p.bid == bid && p.digest == digest)
-                .ok_or(DENIED)?;
-            p.response()
+            self.local_reply(&o, bid)
+                .filter(|r| r.digest == digest)
+                .ok_or(DENIED)?
         };
         w.check()?;
         scope(g)?;
@@ -410,23 +424,20 @@ impl R3Inbox {
             &digest,
         )? {
             reply("committed", &bid, &digest)
-        } else if let Some(p) = self
-            .pending
-            .iter()
-            .find(|p| same(&p.scope, &o) && p.bid == bid)
-        {
-            if p.digest != digest {
+        } else if let Some(existing) = self.local_reply(&o, &bid) {
+            if existing.digest != digest {
                 return Err(ec::OPERATION_CONFLICT);
             }
-            if p.group.is_some() && g.once && ingest_ledger::device_consumed(db, &o)? {
+            if existing.status == "pending" && g.once && ingest_ledger::device_consumed(db, &o)? {
                 return Err(DENIED);
             }
-            p.response()
+            existing
         } else {
             if g.once && ingest_ledger::device_consumed(db, &o)? {
                 return Err(DENIED);
             }
             if self.pending.len() >= MAX_SLOTS
+                || self.rejected.len() + self.pending.len() >= MAX_WINDOW_RECEIPTS
                 || self
                     .pending
                     .iter()
@@ -453,12 +464,14 @@ impl R3Inbox {
             guard.check()?;
             w.check()?;
             self.pending.push(Pending {
-                scope: o,
-                binding: g.binding_id.clone(),
+                key: ReceiptKey {
+                    scope: o,
+                    binding: g.binding_id.clone(),
+                    bid: bid.clone(),
+                    digest: digest.clone(),
+                },
                 id,
-                bid: bid.clone(),
-                digest: digest.clone(),
-                group: Some(group),
+                group,
                 bytes: bytes.len(),
                 ticket: None,
             });
@@ -494,7 +507,7 @@ impl R3Inbox {
             return Err(DENIED);
         }
         p.ticket = None; // every use consumes the exact approved content ticket, even on conflict
-        let grp = p.group.as_ref().ok_or(DENIED)?;
+        let grp = &p.group;
         check_batch(g, &grp.batch)?;
         let tx = db
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -505,8 +518,8 @@ impl R3Inbox {
             &o,
             &g.source_namespace,
             &g.source_instance,
-            &p.bid,
-            &p.digest,
+            &p.key.bid,
+            &p.key.digest,
         )?;
         if !prior && g.once && ingest_ledger::device_consumed(&tx, &o)? {
             return Err(DENIED);
@@ -516,20 +529,15 @@ impl R3Inbox {
         }
         is_live()?;
         tx.commit().storage()?;
-        let result = reply("committed", &p.bid, &p.digest);
+        let result = p.key.response("committed");
         self.pending.retain(|p| p.id != id);
         if g.once {
             // The SQL commit consumed the one-shot for this partition. Keep just a
             // terminal status for other accepted batches, never their payload or ticket.
-            for sibling in self
+            let siblings = self
                 .pending
-                .iter_mut()
-                .filter(|p| p.binding == g.binding_id && p.scope.generation == g.generation)
-            {
-                sibling.group = None;
-                sibling.bytes = 0;
-                sibling.ticket = None;
-            }
+                .extract_if(.., |p| p.key.belongs_to(&g.binding_id, g.generation));
+            self.rejected.extend(siblings.map(|p| p.key));
         }
         is_live()?;
         Ok(result)

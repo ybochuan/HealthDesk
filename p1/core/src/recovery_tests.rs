@@ -215,7 +215,7 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
     local.note = "SECOND-PRIVATE".into();
     account.current()?.add(&original.token, local.clone())?;
     let menu = account.leave(&original.token)?;
-    let backup_dir = account.current()?.backups();
+    let backup_dir = account.current()?.backups()?;
     let source = folder();
     let mut entry = sample();
     entry.note = "FIRST-PRIVATE".into();

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import {computed,watch,nextTick,onBeforeUnmount,ref,shallowRef} from 'vue'
+import {computed,watch,nextTick,onBeforeUnmount,onMounted,ref,shallowRef} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
 import {errorMessageKey,isLockedError,normalizeError} from './errors'
 import type {Family,Member} from './model'
-const props=defineProps<{family:Family;readGeneration:()=>number}>()
+const props=defineProps<{family:Family;readGeneration:()=>number;reviewScope?:boolean;refreshScope:()=>Promise<void>}>()
 const emit=defineEmits<{lock:[],publishing:[value:boolean]}>()
 const {t}=useI18n()
 type Scope={digest:string;selfSourceMemberId:string;includesHouseholdCabinet:boolean;members:Array<Pick<Member,'name'|'label'|'role'|'state'>&{sourceMemberId:string}>}
 const token=props.family.token,account=props.family.accountId,epoch=props.readGeneration()
 let alive=true
 const current=()=>alive&&props.readGeneration()===epoch&&props.family.token===token&&props.family.accountId===account
-const mode=ref<''|'create'|'restore'>(''),busy=ref(false),error=ref(''),saved=ref(''),restored=ref('')
+const mode=ref<''|'create'|'restore'>(props.reviewScope?'create':''),busy=ref(false),error=ref(props.reviewScope?'fbUnavailableReview':''),saved=ref(''),restored=ref('')
 const files=ref<string[]>([]),id=ref(''),scope=shallowRef<Scope>()
 const memberIds=ref<string[]>([]),pass=ref(''),repeat=ref(''),username=ref(''),newPass=ref(''),confirmed=ref(false)
 const unavailable=computed(()=>props.family.members.filter(m=>!m.profileAvailable))
@@ -24,6 +24,7 @@ function resetConfirmation(){scope.value=undefined;username.value=newPass.value=
 function clear(){partial.value=false;resetConfirmation();memberIds.value=[];pass.value='';id.value='';files.value=[]}
 onBeforeUnmount(()=>{alive=false;clear();saved.value=restored.value='';opener.value=undefined})
 function focusHeading(){void nextTick(()=>heading.value?.focus())}
+onMounted(()=>{if(props.reviewScope)focusHeading()})
 async function run(fn:()=>Promise<void>){
  if(!current()||busy.value)return
  busy.value=true;error.value=''
@@ -57,8 +58,16 @@ function create(){
   const ids=[props.family.selfMemberId,...memberIds.value.filter(x=>x!==props.family.selfMemberId)]
   const secret=pass.value
   pass.value=repeat.value=''
-  const result=await invoke<string>('backup_family',{token,memberIds:ids,omittedUnavailable:partial.value?unavailable.value.map(m=>m.id):[],pass:secret})
-  if(current()){close();if(validId(result))saved.value=result;else error.value='errAppUnexpected'}
+  try{
+   const result=await invoke<string>('backup_family',{token,memberIds:ids,omittedUnavailable:partial.value?unavailable.value.map(m=>m.id):[],pass:secret})
+   if(current()){close();if(validId(result))saved.value=result;else error.value='errAppUnexpected'}
+  }catch(e){
+   if(!current())return
+   if(normalizeError(e).code!=='restore.conflict')throw e
+   // The reviewed scope is stale. Discard selections and secrets, acquire a new
+   // authoritative menu ticket and require a fresh explicit review, not an automatic retry.
+   clear();await props.refreshScope()
+  }
  })
 }
 function preview(){

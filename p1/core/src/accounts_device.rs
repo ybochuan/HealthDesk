@@ -744,8 +744,10 @@ impl Accounts {
         let c = pending(&mut s.device)?;
         if !hex_id(challenge, 32)
             || !hex_id(slot_id, 32)
-            || c.pending.is_some()
             || !verify(&c.key, challenge.as_bytes())
+            || c.pending
+                .as_ref()
+                .is_some_and(|p| p.peer_fingerprint != fingerprint || p.slot_id != slot_id)
         {
             return attempt(c).and(Err(DENIED));
         }
@@ -753,15 +755,21 @@ impl Accounts {
             return Err(DENIED);
         }
         no_misroute(&s.db, &c.scope, fingerprint, slot_id)?;
-        let device_id = lookup_device(&s.db, fingerprint)?;
-        c.pending = Some(DevicePending {
-            pairing_id: c.id.clone(),
-            slot_id: slot_id.into(),
-            peer_fingerprint: fingerprint.into(),
-            device_id,
-            member_id: c.scope.member_id.clone(),
-            scope: c.scope.clone(),
-        });
+        // A lost 202 may replay only the original peer/slot. Do not replace its
+        // device, approval, locators, attempt count or monotonic deadline.
+        if c.pending.is_none() {
+            c.pending = Some(DevicePending {
+                pairing_id: c.id.clone(),
+                slot_id: slot_id.into(),
+                peer_fingerprint: fingerprint.into(),
+                device_id: lookup_device(&s.db, fingerprint)?,
+                member_id: c.scope.member_id.clone(),
+                scope: c.scope.clone(),
+            });
+        }
+        if Instant::now() >= c.expires {
+            return Err(EXPIRED);
+        }
         g.check()?;
         Ok(PhonePairPending {
             binding_id: c.binding_id.clone(),

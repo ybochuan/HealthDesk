@@ -217,13 +217,19 @@ fn backup(s:&SignedIn,ids:Vec<String>,omissions:&[String],pass:&str,g:&Operation
 const OWNED:&str="HealthDesk-family-restore-parent/2:";
 const OLD_OWNED:&str="HealthDesk-family-restore-parent/1:";
 struct DirStage(PathBuf, Vec<String>);
-impl Drop for DirStage{fn drop(&mut self){let _=check_or_clean_stage(&self.0,true);}}
+// Cleanup may see any subset after interruption. Publication requires the exact,
+// fully closed layout from the active restore, not merely a subset of its allowlist.
+enum StageCheck<'a> { Cleanup, Ready(&'a [String]) }
+impl Drop for DirStage{fn drop(&mut self){let _=check_or_clean_stage(&self.0,StageCheck::Cleanup);}}
 fn staging_dir(v:&Vault)->Result<PathBuf>{
     let dir=v.root.join(".family-restore-work");
     fs::create_dir_all(&dir).storage()?;
     if !regular_path(&fs::symlink_metadata(&dir).storage()?,true){return Err(ec::STORAGE_FAILED);}Ok(dir)
 }
-fn check_or_clean_stage(path:&Path,cleanup:bool)->Result<()> {
+fn check_or_clean_stage(path:&Path,check:StageCheck<'_>)->Result<()> {
+    let parent=path.parent().ok_or(ec::STORAGE_FAILED)?;
+    if !regular_path(&fs::symlink_metadata(parent).storage()?,true)||
+        !regular_path(&fs::symlink_metadata(path).storage()?,true){return Err(ec::STORAGE_FAILED);}
     let id=path.file_name().and_then(|s|s.to_str()).filter(|s|is_hex(s,32)).ok_or(BAD)?;
     let marker=path.join("restore-owner");
     let meta=fs::symlink_metadata(&marker).storage()?;
@@ -237,12 +243,18 @@ fn check_or_clean_stage(path:&Path,cleanup:bool)->Result<()> {
     let ids:Vec<_>=lines.collect();
     if ids.len()>MEMBER_COUNT||(!old&&ids.is_empty())||ids.iter().any(|id|!is_hex(id,32))||
        ids.iter().collect::<BTreeSet<_>>().len()!=ids.len()||old&&!ids.is_empty(){return Err(ec::STORAGE_FAILED);}
+    let cleanup=matches!(check,StageCheck::Cleanup);
+    if let StageCheck::Ready(expected)=check {
+        if old || ids.iter().copied().ne(expected.iter().map(String::as_str)){return Err(ec::STORAGE_FAILED);}
+    }
     let mut dirs=BTreeSet::new();
     let mut files=BTreeSet::new();
     if !old{
         for d in ["account","account/profiles","account/backups"] {dirs.insert(path.join(d));}
         for base in std::iter::once(String::from("account/account.db")).chain(ids.iter().map(|id|format!("account/profiles/{id}.db"))){
-            for suffix in ["","-journal","-wal","-shm"]{files.insert(path.join(format!("{base}{suffix}")));}
+            files.insert(path.join(&base));
+            // A SQL journal/WAL is an owned temporary only; it is never a published file.
+            if cleanup {for suffix in ["-journal","-wal","-shm"]{files.insert(path.join(format!("{base}{suffix}")));}}
         }
     }
     let mut walk=vec![path.to_path_buf()];let mut found_dirs=vec![];let mut found_files=vec![];
@@ -251,11 +263,15 @@ fn check_or_clean_stage(path:&Path,cleanup:bool)->Result<()> {
             let child=entry.storage()?.path();if child==marker{continue;}
             let kind=fs::symlink_metadata(&child).storage()?;
             if regular_path(&kind,true)&&dirs.contains(&child){walk.push(child.clone());found_dirs.push(child);}
-            else if regular_path(&kind,false)&&files.contains(&child){found_files.push(child);}
+            else if regular_path(&kind,false)&&files.contains(&child)&&(cleanup||kind.len()>0){found_files.push(child);}
             else{return Err(ec::STORAGE_FAILED);}
         }
     }
-    if !cleanup{return Ok(());}
+    if !cleanup {
+        if found_dirs.into_iter().collect::<BTreeSet<_>>()!=dirs ||
+           found_files.into_iter().collect::<BTreeSet<_>>()!=files {return Err(ec::STORAGE_FAILED);}
+        return Ok(());
+    }
     for file in found_files{fs::remove_file(file).storage()?;}
     found_dirs.sort_by_key(|d|std::cmp::Reverse(d.components().count()));
     for dir in found_dirs{fs::remove_dir(dir).storage()?;}
@@ -276,7 +292,7 @@ pub(super) fn recover_stages(v:&Vault)->Result<()>{
         }
         stages.push(path);
     }
-    for path in stages {check_or_clean_stage(&path,true)?;}
+    for path in stages {check_or_clean_stage(&path,StageCheck::Cleanup)?;}
     Ok(())
 }
 fn stage(v:&Vault,count:usize)->Result<DirStage>{
@@ -378,7 +394,10 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
        || validated.prepare("PRAGMA cipher_integrity_check").storage()?.exists([]).storage()?{return Err(BAD);}
     shared_cabinet::copy(&validated,None,g)?;drop(validated);
     sync_file(&new_root.join("account.db"))?;sync_dir(&new_root.join("profiles"))?;sync_dir(&new_root)?;
-    checkpoint("ready");check_or_clean_stage(&dir.0,false)?;g.check()?;publish_dir(&new_root,&target)?;
+    checkpoint("ready");
+    #[cfg(test)]
+    if let Some(hook)=BEFORE_READY.with(|v|v.take()){hook(&dir.0,&dir.1)?;}
+    check_or_clean_stage(&dir.0,StageCheck::Ready(&dir.1))?;g.check()?;publish_dir(&new_root,&target)?;
     // Commit point passed: a fully restored account is preserved even on power loss
     // or revocation immediately afterwards. Never auto-login or return a stale receipt.
     sync_dir(parent)?;checkpoint("published");g.check()?;
@@ -416,3 +435,6 @@ impl Accounts{
 
 #[cfg(test)]
 thread_local!{pub(super) static INJECT_DISK_FULL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+
+#[cfg(test)]
+thread_local!{pub(super) static BEFORE_READY:std::cell::Cell<Option<fn(&Path,&[String])->Result<()>>>=const{std::cell::Cell::new(None)};}

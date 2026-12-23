@@ -45,12 +45,16 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
         .unwrap()
     };
     let slot = "0a".repeat(16);
-    let (start, waiting) = post(
-        "/api/v1/pair/start",
-        &json!({"challenge":offer.challenge,"slot_id":slot}),
-        "",
-    );
+    let start_request = || {
+        post(
+            "/api/v1/pair/start",
+            &json!({"challenge":offer.challenge,"slot_id":slot}),
+            "",
+        )
+    };
+    let (start, waiting) = start_request();
     assert_eq!(start, 202);
+    assert_start_replay(&waiting, start_request());
     assert!(waiting.get("memberId").is_none());
     let pairing = waiting["pairingId"].as_str().unwrap();
     // A locator is not a grant: even the enrolled mTLS peer cannot use it before commit.

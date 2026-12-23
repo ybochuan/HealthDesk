@@ -365,3 +365,46 @@ fn same_peer_can_renew_lost_completion_locator_but_not_recreate_trust() -> Resul
     assert!(a.device_pair_complete(&p, &start.pairing_id).is_err());
     Ok(())
 }
+
+#[test]
+fn retry_lost_start_is_scoped_and_preserves_pending_approval() -> Result<()> {
+    let (_dir, mut a, f) = setup()?;
+    let t = &f.token;
+    let p = peer('a');
+    let slot = "1".repeat(32);
+    a.device_agent_open(t)?;
+    let offer = a.device_pair_begin(t, scope(&f.members[1].id, "instrument"))?;
+    let first = a.device_pair_start(&p, &offer.challenge, &slot)?;
+    let device = a.device_registry(t)?.pending.unwrap().device_id;
+    for _ in 0..6 {
+        let retry = a.device_pair_start(&p, &offer.challenge, &slot)?;
+        assert_eq!(
+            (&retry.pairing_id, &retry.binding_id, retry.generation),
+            (&first.pairing_id, &first.binding_id, first.generation)
+        );
+        assert!(retry.expires_in_seconds <= first.expires_in_seconds);
+    }
+    assert!(a
+        .device_pair_start(&peer('b'), &offer.challenge, &slot)
+        .is_err());
+    assert!(a
+        .device_pair_start(&p, &offer.challenge, &"2".repeat(32))
+        .is_err());
+    assert!(a.device_pair_start(&p, &"f".repeat(32), &slot).is_err());
+    assert_eq!(a.device_registry(t)?.pending.unwrap().device_id, device);
+    assert!(a.device_pair_complete(&p, &first.pairing_id)?.is_none());
+    a.device_pair_approve(t, &first.pairing_id, p.fingerprint())?;
+    assert_eq!(
+        a.device_pair_start(&p, &offer.challenge, &slot)?.binding_id,
+        first.binding_id
+    );
+    assert_eq!(
+        a.device_pair_complete(&p, &first.pairing_id)?
+            .unwrap()
+            .binding_id,
+        first.binding_id
+    );
+    assert!(a.device_pair_start(&p, &offer.challenge, &slot).is_err());
+    assert_eq!(a.device_registry(t)?.bindings.len(), 1);
+    Ok(())
+}

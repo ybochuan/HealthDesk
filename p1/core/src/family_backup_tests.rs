@@ -404,3 +404,104 @@ fn meal_snapshot_midnight_scope_and_restore()->Result<()>{
     assert_eq!(view["events"][1]["food"]["row"]["foods"][1]["amount"],"100.00");
     Ok(())
 }
+
+#[test]
+fn member_backup_round2_linked_root_is_not_a_member_backup_directory()->Result<()>{
+    let (tmp,mut a,m)=setup()?;
+    let dir=a.folder(&m.token)?;
+    let s=a.enter(&m.token,&m.self_member_id)?;
+    let pack=a.current()?.backup(&s.token,BK)?;
+    let m=a.leave(&s.token)?;
+    // Keep all IDs, bytes and directories synthetic. A moved directory still
+    // holds a viable backup; a failure must be due to path type, not bad data.
+    let outside=tmp.0.join("relocated-fixture");
+    fs::rename(&dir,&outside).storage()?;
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&outside,&dir).storage()?;
+    #[cfg(windows)]
+    {
+        // NTFS directory junctions do not need developer-mode symlink privileges.
+        let result=std::process::Command::new("cmd.exe").args(["/d","/c","mklink","/j"])
+            .arg(&dir).arg(&outside).output().storage()?;
+        assert!(result.status.success(),"could not prepare synthetic NTFS junction");
+    }
+    let before=fs::read(outside.join(format!("{pack}.hdb"))).storage()?;
+    assert!(a.folder(&m.token).is_err(),"must not open redirected backup folder");
+    assert!(a.refresh(&m.token).is_err(),"must not enumerate redirected folder");
+    assert!(a.add_member(&m.token,"Not restored","restore",&pack,BK).is_err(),"reject redirected input");
+    let s=a.enter(&m.token,&m.self_member_id)?;
+    assert!(a.current()?.backup(&s.token,BK).is_err(),"must not publish into redirected folder");
+    assert_eq!(fs::read_dir(&outside).storage()?.count(),1);
+    assert_eq!(fs::read(outside.join(format!("{pack}.hdb"))).storage()?,before);
+    #[cfg(unix)] fs::remove_file(&dir).storage()?;
+    #[cfg(windows)] fs::remove_dir(&dir).storage()?;
+    fs::rename(&outside,&dir).storage()?;
+    let m=a.leave(&s.token)?;
+    assert_eq!(m.members.len(),1);
+    assert_eq!(m.backups,vec![pack.clone()]);
+    let m=a.add_member(&m.token,"Restored","restore",&pack,BK)?;
+    assert_eq!(m.members.len(),2);
+    Ok(())
+}
+
+#[test]
+fn family_restore_round2_ready_gate_rejects_incomplete_targets()->Result<()>{
+    let (_tmp,mut a,m)=setup()?;
+    let m=a.add_member(&m.token,"Selected second","child","","")?;
+    let source_ids:Vec<_>=m.members.iter().map(|member|member.id.clone()).collect();
+    let pack=a.backup_family(&m.token,source_ids.clone(),BK)?;
+    let original=input_path(&mut a,&m,&pack)?;
+    let before=fs::read(&original).storage()?;
+    let profile_before=source_ids.iter().map(|id|fs::read(a.current()?.path(id,false)?).storage()).collect::<Result<Vec<_>>>()?;
+    let target=a.current()?.root.parent().unwrap().join(Sha256::digest(b"retry target").iter().map(|b|format!("{b:02x}")).collect::<String>());
+    let p=a.preview_family_backup(&m.token,&pack,BK)?;
+    type Fault=fn(&Path,&[String])->Result<()>;
+    let faults:[(&str,Fault);5]=[
+       ("missing member",|stage,ids|fs::remove_file(stage.join(format!("account/profiles/{}.db",ids[1]))).storage()),
+       ("missing account db",|stage,_|fs::remove_file(stage.join("account/account.db")).storage()),
+       ("missing required directory",|stage,_|fs::remove_dir(stage.join("account/backups")).storage()),
+       ("truncated ownership manifest",|stage,ids|{
+           let marker=stage.join("restore-owner");
+           let original=fs::read_to_string(&marker).storage()?;
+           let header=original.lines().next().unwrap();
+           fs::write(marker,format!("{header}\n{}\n",ids[0])).storage()?;
+           fs::remove_file(stage.join(format!("account/profiles/{}.db",ids[1]))).storage()
+       }),
+       ("unsettled DB sidecar",|stage,ids|fs::write(stage.join(format!("account/profiles/{}.db-wal",ids[0])),b"fixture").storage()),
+    ];
+    for (label,fault) in faults {
+        family_backup::BEFORE_READY.with(|v|v.set(Some(fault)));
+        assert!(matches!(a.restore_family(&m.token,&pack,BK,"Retry target",TARGET,&p.digest),Err(ec::STORAGE_FAILED)),
+                "must reject {label} at publication");
+        assert!(!target.try_exists().storage()?,"never publish a partial account");
+        assert_eq!(fs::read(&original).storage()?,before);
+        for (id,bytes) in source_ids.iter().zip(&profile_before){
+            assert_eq!(&fs::read(a.current()?.path(id,false)?).storage()?,bytes);
+        }
+        assert_eq!(fs::read_dir(a.current()?.root.join(".family-restore-work")).storage()?.count(),0,
+                   "partial known-owned stage must still be recoverable");
+    }
+    let receipt=a.restore_family(&m.token,&pack,BK,"Retry target",TARGET,&p.digest)?;
+    assert_eq!(receipt.members.len(),2);
+    let m=a.authenticate("Retry target",TARGET,false)?;
+    assert!(m.members.iter().all(|v|v.profile_available));
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn member_backup_round2_nonregular_leaf_does_not_open()->Result<()>{
+    let (tmp,mut a,m)=setup()?;
+    let s=a.enter(&m.token,&m.self_member_id)?;
+    let pack=a.current()?.backup(&s.token,BK)?;
+    let m=a.leave(&s.token)?;
+    let path=a.folder(&m.token)?.join(format!("{pack}.hdb"));
+    let fixture=tmp.0.join("other-file");
+    fs::rename(&path,&fixture).storage()?;
+    std::os::unix::fs::symlink(&fixture,&path).storage()?;
+    let m=a.refresh(&m.token)?;
+    assert!(!m.backups.contains(&pack));
+    assert!(a.add_member(&m.token,"Not restored","restore",&pack,BK).is_err());
+    assert_eq!(a.refresh(&m.token)?.members.len(),1);
+    Ok(())
+}

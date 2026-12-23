@@ -10,6 +10,21 @@ export function elapsedSince(previous:ActivityTime,current:ActivityTime){
 
 export const idleExpired=(previous:ActivityTime,current:ActivityTime)=>current.monotonic-previous.monotonic>=IDLE_MS
 
+// Native fixed read grants use Instant and are never extended by user input.
+// Real lock/suspend is a distinct revocation event, not a wall-clock estimate.
+export const fixedGrantExpired=(issued:ActivityTime,current:ActivityTime)=>current.monotonic-issued.monotonic>=300_000
+
+// A native command can consume a menu ticket before its promise settles. Retire
+// old publishers before dispatch and do not revalidate them even on a failed command.
+export function menuTouchHandoff(){
+ let revision=0,held=false
+ return {
+  get revision(){return revision},get held(){return held},
+  begin(){const lease=++revision;held=true;return ()=>{if(revision===lease)held=false}},
+  reset(){++revision;held=false},
+ }
+}
+
 // UI visibility/focus is an extra filter, not a substitute for the native idle deadline.
 export const activityEvents=['pointerdown','keydown','wheel'] as const
 export function canRenewFromInput(event:{type:string,isTrusted:boolean,repeat?:boolean},visible:boolean,focused:boolean){

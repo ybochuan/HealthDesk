@@ -3,7 +3,7 @@ import {isLockedError} from './errors.ts'
 import {ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
-import {activityTime,inputPublisher,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
+import {activityTime,inputPublisher,menuTouchHandoff,idleExpired,activityEvents,canRenewFromInput} from './inactivity'
 import type {GlobalConfigProvider} from 'tdesign-vue-next/es/config-provider/type'
 import ConfigProvider from 'tdesign-vue-next/es/config-provider'
 import en from 'tdesign-vue-next/es/locale/en_US'
@@ -23,15 +23,30 @@ const OfflineFamilyImport=defineAsyncComponent(()=>import('./OfflineFamilyImport
 const R3FamilyPanel=defineAsyncComponent(()=>import('./R3FamilyPanel.vue'))
 const r3Candidate=ref(false)
 type FamilyPanel='cabinet'|'backup'|'offlineImport'|'r3Family'
-const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false)
+const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false),familyBackupReview=ref(false)
 const familyPanelSelectors={
  cabinet:['household-menu','household-back'], backup:['family-backup-menu','family-backup-back'],
  offlineImport:['offline-family-import-menu','offline-family-import-back'], r3Family:['r3-family-menu','r3-family-back'],
 } as const
+function openFamilyBackup(){familyBackupReview.value=false;familyPanel.value='backup'}
+async function refreshBackupScope(){
+ const before=family.value,stamp=generation.value
+ if(!before||familyPanel.value!=='backup'||locking.value)return
+ const current=()=>generation.value===stamp&&familyPanel.value==='backup'&&family.value?.token===before.token&&family.value.accountId===before.accountId&&!locking.value
+ const finish=beginMenuTransition()
+ familyPublishing.value=true
+ try{
+  const fresh=await invoke<Family>('refresh_family',{token:before.token})
+  if(!current())return
+  if(fresh.accountId!==before.accountId||!fresh.token||fresh.token===before.token){await lock();return}
+  familyBackupReview.value=true;family.value=fresh
+ }catch{if(current())await lock()} // Unknown refresh acknowledgement cannot safely retain the old menu.
+ finally{finish();if(generation.value===stamp&&familyPanel.value==='backup'&&family.value?.accountId===before.accountId)familyPublishing.value=false}
+}
 function closeFamilyPanel(){
  const panel=familyPanel.value
  if(!panel||familyPublishing.value)return
- familyPanel.value=null
+ familyPanel.value=null;familyBackupReview.value=false
  void nextTick(()=>document.querySelector<HTMLElement>('[data-test="'+familyPanelSelectors[panel][0]+'"]')?.focus())
 }
 const publicReference=ref(false)
@@ -64,11 +79,13 @@ function apply(){
 watch([locale,theme],apply,{immediate:true})
 let last=activityTime(),timer=0
 const generation=ref(0),locking=ref(false),lockFailed=ref(false)
-let publisher:{stamp:number;token:string;input:(at:number)=>void}|undefined
+const menuTouch=menuTouchHandoff()
+const beginMenuTransition=()=>menuTouch.begin()
+let publisher:{stamp:number;revision:number;token:string;input:(at:number)=>void}|undefined
 let pendingRequest=0,lockInFlight=false
 const readGeneration=()=>generation.value
 function invalidate(){
- publisher=undefined
+ menuTouch.reset();publisher=undefined
  familyPublishing.value=false;familyPanel.value=null;++generation.value;++pendingRequest;cancelClockRetry()
  pendingAlerts.value=[];lockedAlerting.value=false
  publicReference.value=false;publicReferenceOpener=null
@@ -191,12 +208,12 @@ function activity(event:Event){
  if(!token)return
  const sample=activityTime()
  if(lockIfIdle(sample)){event.preventDefault();event.stopImmediatePropagation();return}
- if(!canRenewFromInput(event,document.visibilityState==='visible',document.hasFocus()))return
+ if(menuTouch.held||!canRenewFromInput(event,document.visibilityState==='visible',document.hasFocus()))return
  last=sample
- const stamp=generation.value
- if(publisher?.stamp!==stamp||publisher.token!==token){
-  const current=()=>generation.value===stamp&&(session.value?.token??family.value?.token)===token
-  publisher={stamp,token,input:inputPublisher(()=>performance.now(),ageMs=>invoke('touch',{token,ageMs}),current,()=>void lock())}
+ const stamp=generation.value,revision=menuTouch.revision
+ if(publisher?.stamp!==stamp||publisher.revision!==revision||publisher.token!==token){
+  const current=()=>!menuTouch.held&&menuTouch.revision===revision&&generation.value===stamp&&(session.value?.token??family.value?.token)===token
+  publisher={stamp,revision,token,input:inputPublisher(()=>performance.now(),ageMs=>invoke('touch',{token,ageMs}),current,()=>void lock())}
  }
  publisher.input(sample.monotonic)
 }
@@ -225,12 +242,12 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
-  <FamilyBackup v-if="familyPanel==='backup'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <FamilyBackup v-if="familyPanel==='backup'" :review-scope="familyBackupReview" :refresh-scope="refreshBackupScope" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <OfflineFamilyImport v-else-if="familyPanel==='offlineImport'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <R3FamilyPanel v-else-if="familyPanel==='r3Family'&&r3Candidate" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
-  <HouseholdCabinet v-else-if="familyPanel==='cabinet'" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
+  <HouseholdCabinet v-else-if="familyPanel==='cabinet'" @publishing="familyPublishing=$event" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
  </div></main>
- <Gate v-else-if="!switching" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="familyPanel='backup'" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  <P2Dialog v-if="publicReference&&!session" :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(920px,94vw)" destroy-on-close @close="closePublicReference">
   <PublicReference/>
  </P2Dialog>

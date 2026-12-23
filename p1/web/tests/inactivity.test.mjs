@@ -30,3 +30,26 @@ test('input bursts keep one pending update with the true event age and discard s
  now=31;release();await Promise.resolve();assert.deepEqual(ages,[0,18])
  notify(32);live=false;release();await Promise.resolve();assert.deepEqual(ages,[0,18])
 })
+
+// Fixed private grants are not sliding activity deadlines.
+test('fixed grants use monotonic elapsed time in both wall-clock directions',async()=>{
+ const {fixedGrantExpired}=await import('../src/inactivity.ts')
+ const start={wall:100_000,monotonic:1_000}
+ assert.equal(fixedGrantExpired(start,{wall:700_000,monotonic:2_000}),false)
+ assert.equal(fixedGrantExpired(start,{wall:50_000,monotonic:300_999}),false)
+ assert.equal(fixedGrantExpired(start,{wall:50_000,monotonic:301_000}),true)
+})
+
+test('menu handoff retires an in-flight publisher even when the menu command fails without rotating',async()=>{
+ const {inputPublisher,menuTouchHandoff}=await import('../src/inactivity.ts')
+ const gate=menuTouchHandoff(),prior=gate.revision
+ let rejectTouch,locks=0,calls=0
+ const input=inputPublisher(()=>0,()=>{++calls;return new Promise((_,no)=>rejectTouch=no)},()=>!gate.held&&gate.revision===prior,()=>{++locks})
+ input(0);input(0);assert.equal(calls,1)
+ const finish=gate.begin()
+ assert.equal(gate.held,true);finish();assert.equal(gate.held,false)
+ rejectTouch('session.locked');await Promise.resolve()
+ assert.equal(calls,1);assert.equal(locks,0)
+ const older=gate.begin(),newer=gate.begin()
+ older();assert.equal(gate.held,true);newer();assert.equal(gate.held,false)
+})

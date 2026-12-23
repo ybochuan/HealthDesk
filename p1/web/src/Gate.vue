@@ -9,7 +9,7 @@ import BrandMark from './BrandMark.vue'
 import {isLockedError,presentError} from './errors.ts'
 import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
 import type {Session,Family,Member,MemberRole} from './model'
-const props=defineProps<{family:Family|null,r3Candidate?:boolean,readGeneration:()=>number}>()
+const props=defineProps<{family:Family|null,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void}>()
 const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'>(props.family?'family':'login')
@@ -52,11 +52,12 @@ let alive=true
 function clear(){password.value='';again.value='';error.value='';name.value='';label.value='';role.value='parent';original.value=null;latest.value=null;needsReview.value=false}
 onBeforeUnmount(()=>{alive=false;clear();listOpener=null})
 function change(next:typeof mode.value){if(!busy.value){clear();mode.value=next;void nextTick(()=>heading.value?.focus())}}
-async function run(action:(current:()=>boolean)=>Promise<void>){
+async function run(action:(current:()=>boolean)=>Promise<void>,rotatesMenu=false){
  if(busy.value)return
  const before=props.family,stamp=props.readGeneration()
  const current=()=>alive&&props.readGeneration()===stamp&&(before?sameMenu(before,props.family):!props.family)
  busy.value=true;error.value=''
+ const finish=before&&rotatesMenu?props.beginMenuTransition():undefined
  try{await action(current)}catch(e){
   if(!current())return
   const shown=presentError(e)
@@ -64,8 +65,10 @@ async function run(action:(current:()=>boolean)=>Promise<void>){
   else if(original.value&&['record.revisionConflict','record.stateConflict'].includes(shown.code)){
     needsReview.value=true;latest.value=null;error.value=mode.value==='editMember'?'memberReview':'memberConflictState'
   }else error.value=shown.messageKey
- }finally{if(alive)busy.value=false}
+ }finally{finish?.();if(alive)busy.value=false}
 }
+// Includes enter, menu refresh and mutations which return a newly issued Family.
+const rotateMenu=(action:(current:()=>boolean)=>Promise<void>)=>run(action,true)
 function accept(f:Family,next:'family'|'manageMembers'){
  emit('authenticated',f);clear();mode.value=next
  void nextTick(()=>heading.value?.focus())
@@ -80,7 +83,7 @@ async function revise(){
  }
  const args=edit?editArgs(f,m,{name:name.value,role:role.value,label:label.value}):transitionArgs(f,m,mode.value==='memberArchive')
  if(!args)return
- await run(async current=>{
+ await rotateMenu(async current=>{
   const result=await invoke<Family>(edit?'edit_member':'change_member_state',args)
   if(current())accept(result,'manageMembers')
  })
@@ -88,7 +91,7 @@ async function revise(){
 async function reviewLatest(){
  const f=props.family,m=original.value
  if(!f||!m)return
- await run(async current=>{
+ await rotateMenu(async current=>{
   const fresh=await invoke<Family>('refresh_family',{token:f.token})
   if(!current())return
   emit('authenticated',fresh)
@@ -113,7 +116,7 @@ async function submit(){
   const copy=mode.value==='manageCopies'
   const issue=nameIssue(f.members,name.value,label.value)
   if(issue){error.value=issue;return}
-  await run(async current=>{
+  await rotateMenu(async current=>{
    const updated=await invoke<Family>('add_member',{token:f.token,name:name.value.trim(),role:copy?'restore':role.value,label:label.value.trim(),source:copy?source.value:'',pass:copy?password.value:''})
    if(current())accept(updated,'family')
   })
@@ -121,7 +124,7 @@ async function submit(){
 }
 function enter(member:Member){
  if(member.state!=='active'||!member.profileAvailable)return
- void run(async current=>{
+ void rotateMenu(async current=>{
   const s=await invoke<Session>('enter',{token:props.family!.token,member:member.id})
   if(!current())return
   const authoritative=sessionMember(s,member.id)
@@ -130,13 +133,13 @@ function enter(member:Member){
  })
 }
 function refresh(){
- void run(async current=>{
+ void rotateMenu(async current=>{
   const f=await invoke<Family>('refresh_family',{token:props.family!.token})
   if(current())emit('authenticated',f)
  })
 }
 async function signOut(){
- await run(async current=>{await invoke('logout');if(current())emit('signedout')})
+ await rotateMenu(async current=>{await invoke('logout');if(current())emit('signedout')})
 }
 </script>
 <template>
