@@ -26,7 +26,6 @@ import {keepModalTab} from './modal-focus'
 import TInput from 'tdesign-vue-next/es/input'
 import ActivityOverview from './ActivityOverview.vue'
 import {activityDrilldownDate,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
-import BrandMark from './BrandMark.vue'
 import {sidebarFold,manualFoldForResize} from './workspace-nav'
 import {CARD_MIN,CARD_MAX,parseCardCache} from './cards'
 import {daily,latest,localDate,offsetFor,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
@@ -466,7 +465,7 @@ function pick(k:Kind){
  active.value=k
  if(!cards.value.includes(k))cards.value=[...cards.value.slice(0,-1),k]
  if(view.value==='body')align()
- window.scrollTo(0,0)
+ scrollWorkspaceTop()
 }
 const SheetImport=defineAsyncComponent(()=>import('./SheetImport.vue'))
 const importing=ref(false),sheetSaving=ref(false)
@@ -481,7 +480,7 @@ function imported(rows:Entry[]){
 }
 function go(p:Page,point?:{id:string,index:number}){
  if(cabinetPublishing.value||p==='r3Inbox'&&!props.r3Candidate)return
- navQuery.value='';if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';window.scrollTo(0,0)
+ navQuery.value='';if(sheetSaving.value)return;todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';scrollWorkspaceTop()
  if(p==='overview'&&activityOrigin){
   end.value=activityOrigin.cutoff
   activityResume.value=activityOrigin.navigation
@@ -500,6 +499,11 @@ function restoreLabFocus(){
   row?.scrollIntoView({block:'nearest',inline:'nearest'})
   row?.focus({preventScroll:true})
  })
+}
+function scrollWorkspaceTop(){
+ const stage=document.querySelector<HTMLElement>('.window-stage__body')
+ if(stage)stage.scrollTo(0,0)
+ else window.scrollTo(0,0)
 }
 function openLabReport(point?:{id:string,index:number}){
  labRestore.value=point?{id:point.id,index:point.index}:undefined
@@ -573,6 +577,12 @@ function open(name:string,reminderEntry=false){
  }
  panel.value=name
 }
+function openWindowAction(action:'reference'|'backup'|'preferences'){
+ if(panel.value||busy.value||sheetSaving.value||cabinetPublishing.value||dailyDraftOpen.value)return
+ if(action==='reference')showReference()
+ else open(action==='backup'?'backup':'settings')
+}
+defineExpose({openWindowAction})
 function close(){
  if(busy.value)return
  doseTarget.value=''
@@ -762,8 +772,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 <template>
 <div id="app" :class="{fold}">
  <aside>
- <div class="brand"><BrandMark collapsible/></div>
- <button :disabled="cabinetPublishing" class="side-name wide" :title="t('switchMember')" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
+ <button v-if="!narrow&&!fold" data-test="family" :disabled="cabinetPublishing" class="side-name wide" :title="t('switchMember')" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
  <label class="wide nav-search"><Search/><input v-model="navQuery" type="search" :aria-label="t('v2Search')" :placeholder="t('v2Search')" @keydown.esc="navQuery=''"></label>
  <nav class="nav" :aria-label="t('navigation')">
  <button :disabled="cabinetPublishing" v-show="navMatch('overview')" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
@@ -787,22 +796,17 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button :disabled="cabinetPublishing" type="button" class="link" @click="navQuery=''">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
  </nav>
  <div class="nav-space"/>
- <button class="setting" data-test="medical-reference-open" :title="referenceTitle" :aria-label="referenceTitle" @click="showReference"><BookOpen/><span class="wide">{{referenceTitle}}</span></button>
- <button class="setting" :title="t('backup')" @click="open('backup')"><DatabaseBackup/><span class="wide">{{t('backup')}}</span></button>
- <button class="setting" data-test="workspace-settings" :title="t('settings')" @click="open('settings')"><Settings2/><span class="wide">{{t('settings')}}</span></button>
- <div class="who"><div class="wide"><b>{{t('recordFor')}}</b><small class="member-text" :title="memberDisplayName(member)">{{memberDisplayName(member)}}</small></div><button class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button></div>
+ <div class="who"><div class="wide"><b>{{t('recordFor')}}</b><small class="member-text" :title="memberDisplayName(member)">{{memberDisplayName(member)}}</small></div></div>
  </aside>
  <main>
  <header class="spread wrap">
  <div class="heading"><button ref="navToggle" class="ico" data-test="workspace-nav-toggle" :disabled="cabinetPublishing" :title="t('switchNav')" :aria-label="t('switchNav')" :aria-haspopup="narrow?'dialog':undefined" :aria-expanded="narrow?panel==='navigation':!fold" @click="narrow?open('navigation'):toggleSidebar()"><Menu v-if="narrow"/><PanelLeft v-else/></button>
- <BrandMark v-if="narrow" icon-only/>
  <h1 ref="pageTitle" tabindex="-1">{{t(page)}}</h1>
  <div v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='familyCabinet'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button v-if="showMap" data-test="body-view" :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button><button data-test="activity-view" :class="{on:view==='activity'}" :aria-pressed="view==='activity'" @click="setView('activity')"><Activity/>{{t('activityOverview')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" :disabled="cabinetPublishing" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" :disabled="cabinetPublishing" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
- <button :disabled="cabinetPublishing" class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
- <button v-if="narrow" class="ico" :title="t('lock')" @click="emit('lock')"><LockKeyhole/></button>
+ <button v-if="narrow||fold" :disabled="cabinetPublishing" class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
  <FollowUps ref="sourcePlan" @created="oralPage?.attachPlan($event)" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
@@ -922,7 +926,7 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <PrivateSpaceV15 v-if="panel==='privateSpace'&&privatePreview&&privateV15" :token="session.token" :member="memberDisplayName(member)" @close="close" @lock="emit('lock')"/>
  <PrivateSpace v-else-if="panel==='privateSpace'&&privatePreview" :token="session.token" :member="memberDisplayName(member)" @close="close" @lock="emit('lock')"/>
 </P2Dialog>
-<P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(920px,94vw)" destroy-on-close @close="close">
+<P2Dialog v-if="panel==='medicalReference'" :visible="true" :header="referenceTitle" :footer="false" width="min(1100px,94vw)" destroy-on-close @close="close">
  <MedicalReference :reading="referenceReading" :can-open-original="!!referenceSource" @open-original="openReferenceSource"/>
 </P2Dialog>
 <P2Dialog v-if="panel&&panel!=='quick'&&panel!=='privateSpace'&&panel!=='b2Candidate'&&panel!=='safetyCandidate'&&panel!=='medicalReference'" :key="panel" :visible="true" :header="panel?t(panel):''" :footer="false" width="min(480px,94vw)" destroy-on-close @close="close">
@@ -948,7 +952,6 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  <button :disabled="cabinetPublishing" data-test="activity-menu" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="navigateFromMenu(()=>openActivity())"><Dumbbell/><span class="compact-label">{{t('activity')}}</span></button>
  <button :disabled="cabinetPublishing" data-test="visit-menu" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="navigateFromMenu(()=>go('visit'))"><ClipboardList/><span class="compact-label">{{t('visit')}}</span></button>
  </nav>
- <div class="row wrap compact-actions"><button class="outline" data-test="narrow-medical-reference" @click="showReference"><BookOpen/>{{referenceTitle}}</button><button class="outline" data-test="narrow-settings" @click="open('settings')"><Settings2/>{{t('settings')}}</button><button class="outline" @click="open('backup')"><DatabaseBackup/>{{t('backup')}}</button></div>
  </template>
  <template v-else-if="panel==='settings'">
  <label class="field">{{t('lang')}}<select :data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>

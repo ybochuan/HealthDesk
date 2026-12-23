@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 mod desktop_alert;
+mod window_chrome;
+const MAIN_WINDOW: &str = "main";
 mod session_runtime;
 mod private_preview;
 mod medical_reference;
@@ -935,7 +937,7 @@ fn main() {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
-            let window=app.get_webview_window("main").ok_or(ec::APP_WINDOW_UNAVAILABLE)?;
+            let window=app.get_webview_window(MAIN_WINDOW).ok_or(ec::APP_WINDOW_UNAVAILABLE)?;
             #[cfg(windows)]
             {
                 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
@@ -1007,6 +1009,7 @@ fn main() {
                     }
                 }
             });
+            window_chrome::prepare_hidden_auth(&window);
             if test_id.is_none(){window.show()?;}
             app.manage(medical_reference_commands::ReferenceState::new(medical_reference_update::Updater::new(
                 root.join("medical-reference-updates"),
@@ -1016,6 +1019,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            window_chrome::set_window_surface,
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
             private_preview::b2_candidate_enabled,

@@ -4,7 +4,7 @@
  "identifier":"dev.healthdesk.desktop",
  "build":{"frontendDist":"../web/dist"},
  "app":{
-  "windows":[{"title":"HealthDesk · P1","width":1280,"height":810,"minWidth":700,"minHeight":400,"visible":false,"dragDropEnabled":false,"devtools":false}],
+  "windows":[{"label":"main","title":"HealthDesk · P1","width":890,"height":482,"center":true,"visible":false,"decorations":false,"transparent":false,"resizable":false,"maximizable":false,"minimizable":true,"shadow":true,"dragDropEnabled":false,"devtools":false}],
   "security":{"csp":"default-src 'self'; connect-src ipc: http://ipc.localhost; script-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"}
  },
  "bundle":{"active":false,"icon":["icons/icon.ico"]}

@@ -60,6 +60,11 @@ async function stop(){
  await delay(600)
 }
 const click=selector=>page.locator(selector).first().click()
+async function clickChrome(id){
+ const target=page.locator('[data-test='+id+']')
+ if(!await target.isVisible())await click('[data-test=chrome-more]')
+ await target.click()
+}
 const fill=async(selector,...values)=>{for(let i=0;i<values.length;i++)await page.locator(selector).nth(i).fill(values[i])}
 const passwords='.gate input[type=password]'
 async function signIn(register=false){
@@ -90,7 +95,7 @@ async function add(){
 async function checkLayouts(){
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -498,7 +503,7 @@ async function sheetFlow(){
  assert.equal(await page.locator('[data-status=duplicateRow]').count(),1)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -550,7 +555,7 @@ async function followFlow(){
  assert.match(await page.locator('.reminder').innerText(),/Due today/)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -634,7 +639,7 @@ async function visitFlow(){
  await fill('[data-test=visit-question]','Synthetic visit question')
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -749,7 +754,7 @@ async function calendarFlow(){
  assert.equal(await selected(),today)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -884,12 +889,12 @@ async function run(){
  await click('[data-test=family]')
  await chooseMember()
  await page.waitForSelector('.lab-point')
- await page.locator('aside .setting').nth(1).click()
+ await clickChrome('workspace-backup')
  await fill('.t-dialog input[type=password]',backupPass,backupPass)
  await click('.t-dialog:visible .primary')
  await page.getByText(/\.hdb$/).first().waitFor()
  await page.keyboard.press('Escape')
- await click('.who button')
+ await clickChrome('workspace-lock')
  await page.waitForSelector('.gate')
  assert.equal(await page.locator('.event').count(),0)
  await stop()
@@ -942,7 +947,7 @@ async function routineAlertFlow(){
  await launch()
  await signIn(true)
  await chooseMember()
- const settings=()=>page.locator('aside .setting').last().click()
+ const settings=()=>clickChrome('workspace-settings')
  const close=async()=>{
   await page.locator('.t-dialog:visible .primary').last().click()
   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
@@ -1038,7 +1043,7 @@ async function doseFlow(){
  await signIn(true)
  await chooseMember()
  if(mode==='calendar-agenda')await add()
- const settings=()=>page.locator('aside .setting').last().click()
+ const settings=()=>clickChrome('workspace-settings')
  const close=()=>page.locator('.t-dialog:visible .primary').last().click()
  const pending=()=>page.locator('.alert-entry').evaluateAll(rows=>rows.map(row=>{
   const source=row.querySelector('[data-test=alert-source]')
@@ -1202,7 +1207,7 @@ async function doseFlow(){
  }
  await close()
  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
- await click('.who button')
+ await clickChrome('workspace-lock')
  await page.waitForSelector('[data-test=locked]')
  await waitForLockedAlert(lockedAlert)
  assert.equal(await lockedAlert(),true)
@@ -1292,7 +1297,7 @@ async function doseFlow(){
   await saved()
   assert(await page.isDisabled('[data-test=alert-preview]'))
   await close()
-  await click('.who button')
+  await clickChrome('workspace-lock')
   await page.waitForSelector('[data-test=locked]')
   await delay(2300)
   assert.equal(await lockedAlert(),false)
@@ -1425,7 +1430,7 @@ async function reminderFlow(){
  const nextClock=()=>page.evaluate(()=>{const d=new Date(Date.now()+60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})
  const waitPending=async()=>{for(let i=0;i<400;i++){const p=await pending();if(p.length)return p;await delay(300)}throw Error('reminder did not fire')}
  const setClock=async clock=>{
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   await page.waitForSelector('[data-test=alert-settings]')
   await page.locator('[data-test=alert-clock]').fill(clock)
   await page.locator('[data-test=alert-clock]').dispatchEvent('change')
@@ -1433,7 +1438,7 @@ async function reminderFlow(){
   await page.locator('.t-dialog:visible .primary').last().click()
   await page.waitForSelector('[data-test=alert-settings]',{state:'hidden'})
  }
- await page.locator('aside .setting').last().click()
+ await clickChrome('workspace-settings')
  await page.waitForSelector('[data-test=alert-settings]')
  assert.equal(await page.locator('[data-test=alert-enabled]').isChecked(),false)
  assert.equal(await page.locator('[data-test=alert-follow]').isChecked(),false)
@@ -1467,7 +1472,7 @@ async function reminderFlow(){
  await click('[data-test=plan-save]')
  await page.waitForSelector('.follow',{state:'hidden'})
  assert.deepEqual(await pending(),[])
- await click('.who button')
+ await clickChrome('workspace-lock')
  await page.waitForSelector('[data-test=locked]')
  await waitForLockedAlert(lockedAlert)
  assert.equal(await lockedAlert(),true)
@@ -1573,7 +1578,7 @@ async function uiPolishFlow(){
  assert(await page.locator('#plot').evaluate(el=>el.offsetHeight<=160),'a one-point plot should use compact vertical space')
  for(const [lang,theme] of [['zh','light'],['en','dark']]){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -1804,11 +1809,7 @@ async function reviewPolishFlow(){
 
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   // At narrow size, preferences are behind the titlebar menu.
-  if(!(await page.locator('aside .setting').last().isVisible())){
-   await page.locator('[data-test=workspace-nav-toggle]').press('Enter')
-   await page.locator('[data-test=narrow-settings]').press('Enter')
-  }
-  else await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const selects=page.locator('.t-dialog:visible select')
   await selects.nth(0).selectOption(lang);await selects.nth(1).selectOption(theme)
   await click('.t-dialog:visible .primary')
@@ -1895,7 +1896,7 @@ async function medicationFlow(){
  await page.waitForSelector('[data-test=med-react]')
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -1983,7 +1984,7 @@ async function encounterFlow(){
  await page.waitForSelector('[data-test=enc-detail]')
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2083,7 +2084,7 @@ async function episodeFlow(){
  await save('Confirmed end')
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2161,7 +2162,7 @@ async function routineFlow(){
  assert.match(await page.locator('[data-test=routine-actual]').innerText(),/15/)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2236,7 +2237,7 @@ async function tcxReview(){
  await page.emulateMedia({reducedMotion:'reduce'})
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2350,7 +2351,7 @@ async function tcxReview(){
  assert.equal(await page.locator('[data-test=activity-item]').count(),0)
  await upload(xml)
  await rows.first().waitFor()
- await page.locator('.who button').evaluate(button=>button.click())
+ await clickChrome('workspace-lock')
  await page.waitForSelector('[data-test=locked-password] input')
  assert.equal(await rows.count(),0)
  assert.doesNotMatch(await page.locator('body').textContent(),/Watch A|week\.tcx/)
@@ -2382,7 +2383,7 @@ async function activityFlow(){
  assert.equal(await page.locator('[data-test=activity-item]').count(),1)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2464,7 +2465,7 @@ async function sleepSourcesFlow(){
  }
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2535,7 +2536,7 @@ async function sleepSourcesFlow(){
  assert.equal(await page.locator('[data-test=sleep-candidate],[data-test=sleep-batch],.sleep-import details:not(:first-of-type)').count(),0)
  await upload()
  await page.locator('[data-test=sleep-candidate]').nth(3).waitFor()
- await page.locator('.who button').evaluate(b=>b.click())
+ await clickChrome('workspace-lock')
  await page.waitForSelector('[data-test=locked-password] input')
  assert.equal(await page.locator('[data-test=sleep-candidate]').count(),0)
  assert.doesNotMatch(await page.locator('body').textContent(),/Watch A|sleep.csv/)
@@ -2564,7 +2565,7 @@ async function sleepFlow(){
  assert.equal(await page.locator('[data-test=sleep-item]').count(),1)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2680,8 +2681,7 @@ async function privateSpaceFlow(){
  const submit=()=>click(field('submit'))
  const open=async(lang='zh',theme='light')=>{
   await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
-  if(page.viewportSize().width<960){await click('[data-test=workspace-nav-toggle]');await click('[data-test=narrow-settings]')}
-  else await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -2866,7 +2866,7 @@ async function privateSpaceFlow(){
  console.log('PASS: cancelled selection, protected PNG and bidirectional links')
  await clean()
  assert(await ordinary(true)===baseline,'public data changed after private creation')
- await page.locator('aside .setting').nth(1).click()
+ await clickChrome('workspace-backup')
  await fill('.t-dialog:visible input[type=password]',backupPass,backupPass)
  await click('.t-dialog:visible .primary')
  const archive=await page.getByText(/\.hdb$/).first().innerText()
@@ -3231,7 +3231,7 @@ async function privacyFlow(){
  await click('.event')
  await page.getByText(marker,{exact:true}).first().waitFor()
  await check(false)
- await page.locator('.who button').evaluate(b=>b.click())
+ await clickChrome('workspace-lock')
  await page.waitForSelector('[data-test=locked-password] input')
  await check(true)
  await fill('[data-test=locked-password] input',pass)
@@ -3271,7 +3271,7 @@ async function weekFlow(){
  await signIn()
  await chooseMember()
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const options=page.locator('.t-dialog:visible select')
   await options.nth(0).selectOption(lang)
   await options.nth(1).selectOption(theme)
@@ -3414,7 +3414,7 @@ async function v2Flow(){
  await click('aside nav button:first-child')
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await page.setViewportSize({width:1440,height:900})
-  await page.locator('aside .setting').last().click()
+  await clickChrome('workspace-settings')
   const opts=page.locator('.t-dialog:visible select')
   await opts.nth(0).selectOption(lang)
   await opts.nth(1).selectOption(theme)

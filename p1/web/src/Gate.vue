@@ -159,7 +159,7 @@ async function signOut(){
     <label class="field" data-test="username">{{t('userName')}}<TInput v-model="username" size="large" placeholder="" :maxlength="32" autocomplete="off"/></label>
     <label class="field">{{t('accountPass')}}<TInput v-model="password" size="large" type="password" placeholder="" autocomplete="off"/></label>
     <label v-if="mode==='register'" class="field">{{t('confirmPass')}}<TInput v-model="again" size="large" type="password" placeholder="" autocomplete="off"/></label>
-    <small>{{t(mode==='register'?'signHint':'authHint')}}</small>
+    <small v-if="mode==='register'">{{t('signHint')}}</small>
    </template>
    <template v-else-if="mode==='family'">
     <div class="spread"><strong>{{family.username}}</strong><button type="button" class="link" data-test="signout" @click="signOut"><LogOut :size="16"/>{{t('signOut')}}</button></div>
