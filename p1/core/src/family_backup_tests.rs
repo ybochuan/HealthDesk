@@ -667,6 +667,18 @@ fn workspace_preferences_are_member_scoped_versioned_and_replayed()->Result<()> 
     assert_eq!(s["cards"],valid);
     assert_eq!(serde_json::to_value(v.workspace_preferences(&first,Some(edit))?).storage()?,s);
     assert!(v.workspace_preferences(&first,Some(change(0,"trend",valid.clone())?)).is_err());
+    let mut nav=s["navigation"].clone();
+    nav["order"].as_array_mut().ok_or(error_codes::INPUT_INVALID)?.rotate_left(1);
+    nav["hidden"]=json!(["sleep"]);
+    let make_nav=|expected,nav:serde_json::Value|->Result<WorkspacePreferenceChange>{
+        serde_json::from_value(json!({"operation":id()?,"expected":expected,"view":"activity","cards":valid.clone(),"navigation":nav})).storage()
+    };
+    let mut invalid=nav.clone();invalid["hidden"]=json!(["overview"]);
+    assert!(v.workspace_preferences(&first,Some(make_nav(1,invalid)?)).is_err());
+    let s=serde_json::to_value(v.workspace_preferences(&first,Some(make_nav(1,nav.clone())?))?).storage()?;
+    assert_eq!(s["navigation"],nav);
+    let s=serde_json::to_value(v.workspace_preferences(&first,Some(change(2,"activity",valid.clone())?))?).storage()?;
+    assert_eq!(s["navigation"],nav); // a legacy S3a edit omitting navigation cannot erase it
     let m=a.leave(&first)?;
     let other=a.enter(&m.token,&m.members[1].id)?.token;
     assert!(a.current()?.workspace_preferences(&first,None).is_err());

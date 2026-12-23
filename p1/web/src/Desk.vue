@@ -16,6 +16,7 @@ import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
 import {deviceDefaults,workspaceDefaults,decodeWorkspacePreferences,motionReduced,type DevicePreferences,type WorkspacePreferences,type OverviewView} from './device-preferences'
+import {defaultNavigation,visibleNavigation,moveNavPage,setNavVisible,decodeNavigation,type NavigationPage,type NavigationPreferences} from './navigation-preferences'
 import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
 import {familySettingRoutes,familyDestination,type FamilySettingsTarget} from './settings-destinations'
 import type {SettingSectionId} from './settings-registry'
@@ -38,9 +39,9 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean}|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean}>()
+const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean}|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
 const theme=defineModel<string>('theme',{required:true})
-const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],ack:[key:string],refreshAlerts:[]}>()
+const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],closePolicy:[mode:'automatic'|'alwaysTray'],reloadClosePolicy:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
 const privatePreview=ref(false),privateV15=ref(false),safetyCandidateEnabled=ref(false)
 const b2Enabled=ref(false)
@@ -233,8 +234,15 @@ const narrow=ref(screen.matches),compactWidth=ref(rail.matches),manualFold=ref<b
 const fold=computed(()=>sidebarFold(compactWidth.value,manualFold.value))
 const navQuery=ref('')
 const navMatch=(key:string)=>fold.value||t(key).toLowerCase().includes(navQuery.value.trim().toLowerCase())
-const navPages=['overview','history','externalHistory','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','lifestyle','oralHealth','meals','activity','visit']
-const navEmpty=computed(()=>!!navQuery.value.trim()&&!navPages.some(navMatch)&&!(props.r3Candidate&&navMatch('r3Inbox')))
+const navIcons={overview:LayoutGrid,history:NotebookText,externalHistory:FileDown,r3Inbox:Smartphone,reports:FileText,calendar:CalendarDays,sleep:Moon,routine:AlarmClock,episode:ListTree,encounter:Stethoscope,medLog:Pill,familyCabinet:Package,womenHealth:CalendarRange,lifestyle:Droplets,oralHealth:Smile,meals:Utensils,activity:Dumbbell,visit:ClipboardList}
+const navigation=computed(()=>workspacePrefs.value?.navigation??defaultNavigation())
+const navShown=computed(()=>visibleNavigation(navigation.value,!!props.r3Candidate,!fold.value&&!!navQuery.value.trim()).filter(navMatch))
+const showAllMobile=ref(false)
+const compactNav=computed(()=>visibleNavigation(navigation.value,!!props.r3Candidate,showAllMobile.value))
+const navEmpty=computed(()=>!!navQuery.value.trim()&&!navShown.value.length)
+function navigateBusiness(page:NavigationPage){
+ if(page==='sleep')openSleep();else if(page==='routine')openRoutine();else if(page==='episode')openEpisode();else if(page==='encounter')openEncounter();else if(page==='medLog')openMedication();else if(page==='familyCabinet')openCabinet();else if(page==='activity')openActivity();else go(page)
+}
 const pageTitle=ref<HTMLElement>(),navToggle=ref<HTMLButtonElement>()
 function toggleSidebar(){manualFold.value=!fold.value}
 const sidebar=ref<HTMLElement>(),navSearch=ref<HTMLInputElement>()
@@ -538,17 +546,17 @@ async function loadWorkspacePreferences(initial=false){
   return false
  }finally{if(request===prefRevision)prefBusy.value=false}
 }
-async function saveWorkspacePreferences(patch:Partial<Pick<WorkspacePreferences,'view'|'cards'>>){
+async function saveWorkspacePreferences(patch:Partial<Pick<WorkspacePreferences,'view'|'cards'|'navigation'>>){
  const before=workspacePrefs.value
  if(!before||prefBusy.value)return false
  const stamp=props.readGeneration(),token=props.session.token,request=++prefRevision
  const current=()=>alive&&stamp===props.readGeneration()&&token===props.session.token&&prefRevision===request
  prefBusy.value=true;prefError.value=''
  try{
-  const change={operation:crypto.randomUUID().replaceAll('-',''),expected:before.revision,view:patch.view??before.view,cards:[...(patch.cards??before.cards)]}
+  const change={operation:crypto.randomUUID().replaceAll('-',''),expected:before.revision,view:patch.view??before.view,cards:[...(patch.cards??before.cards)],...(patch.navigation?{navigation:{order:[...patch.navigation.order],hidden:[...patch.navigation.hidden]}}:{})}
   const saved=decodeWorkspacePreferences(await invoke('workspace_preferences',{token,change}))
   if(!current())return false
-  if(!saved||saved.revision!==before.revision+1||saved.view!==change.view||JSON.stringify(saved.cards)!==JSON.stringify(change.cards))throw new Error('unexpected response')
+  if(!saved||saved.revision!==before.revision+1||saved.view!==change.view||JSON.stringify(saved.cards)!==JSON.stringify(change.cards)||((patch.navigation||before.navigation)&&JSON.stringify(saved.navigation)!==JSON.stringify(patch.navigation??before.navigation)))throw new Error('unexpected response')
   workspacePrefs.value=saved;cards.value=[...saved.cards]
   if(!cards.value.includes(active.value))active.value=cards.value[0]
   if(patch.view){viewTouched=true;view.value=saved.view==='body'&&!showMap.value?'trend':saved.view;if(view.value==='body')align()}
@@ -697,10 +705,32 @@ const settingsCenter=ref<InstanceType<typeof SettingsCenter>>()
 const doseEditing=ref(false)
 let settingsOrigin:HTMLElement|null=null,settingsScroll=0,settingsEpoch=0
 const resetTarget=ref<'device'|'member'|''>('')
-const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value)
+const navDraft=ref<NavigationPreferences|null>(null)
+const navDraftRows=computed(()=>navDraft.value?visibleNavigation(navDraft.value,!!props.r3Candidate,true):[])
+const closePolicySelect=ref<HTMLSelectElement>()
+watch([()=>props.closePolicy,()=>props.closePolicyBusy],()=>{void nextTick(()=>{if(closePolicySelect.value&&props.closePolicy)closePolicySelect.value.value=props.closePolicy})})
+function editNavigation(){
+ const saved=workspacePrefs.value?.navigation
+ if(saved){navDraft.value=decodeNavigation(saved);void nextTick(()=>document.querySelector<HTMLElement>('[data-test=sc-nav-editor] input:not(:disabled)')?.focus({preventScroll:true}))}
+}
+function moveNavigation(id:NavigationPage,delta:-1|1,event:MouseEvent){
+ if(!navDraft.value)return
+ const opener=event.currentTarget as HTMLButtonElement
+ navDraft.value=moveNavPage(navDraft.value,id,delta,!!props.r3Candidate)
+ void nextTick(()=>{if(opener.isConnected&&!opener.disabled)opener.focus({preventScroll:true});else opener.parentElement?.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled)')?.focus({preventScroll:true})})
+}
+function cancelNavigation(){navDraft.value=null;void nextTick(()=>document.querySelector<HTMLElement>('[data-test=sc-edit-navigation]')?.focus({preventScroll:true}))}
+
+async function saveNavigation(){
+ if(!navDraft.value)return
+ const draft=decodeNavigation(navDraft.value)
+ if(draft&&await saveWorkspacePreferences({navigation:draft}))cancelNavigation()
+}
+
+const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy)
 const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
 const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
-const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','general.startPage','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -735,6 +765,7 @@ function closeSettings(legacy=false,after?:()=>void){
 function settingSectionChanged(section:SettingSectionId){
  if(section==='reference'&&!referenceUpdate.busy.value)void referenceUpdate.read()
 }
+function setRestoreWindow(event:Event){const input=event.target as HTMLInputElement;emit('devicePreferences',{restoreWindow:input.checked});void nextTick(()=>{input.checked=props.devicePrefs.restoreWindow})}
 function setDeviceSelection(field:'density'|'textScale'|'motion'|'startPage',event:Event){
  const input=event.target as HTMLSelectElement
  const value=field==='textScale'?Number(input.value):input.value
@@ -748,7 +779,7 @@ async function chooseWorkspaceView(event:Event){
 }
 async function confirmPreferenceReset(){
  const target=resetTarget.value;resetTarget.value=''
- if(target==='device')emit('devicePreferences',{...deviceDefaults})
+ if(target==='device')emit('devicePreferences',{...deviceDefaults,restoreWindow:props.devicePrefs.restoreWindow})
  if(target==='member')await saveWorkspacePreferences({view:workspaceDefaults.view,cards:[...workspaceDefaults.cards]})
 }
 function routeSetting(id:string){
@@ -768,6 +799,7 @@ function openPrivateFromSettings(target:'privateSpace'|'safetyCandidate'|'b2Cand
 }
 function settingsEscape(e:KeyboardEvent){
  if(e.defaultPrevented)return
+ if(navDraft.value&&!prefBusy.value){cancelNavigation();e.preventDefault();e.stopPropagation();return}
  if(resetTarget.value){resetTarget.value='';e.preventDefault();e.stopPropagation();return}
  e.preventDefault();e.stopPropagation();closeSettings()
 }
@@ -782,6 +814,7 @@ function open(name:string,reminderEntry=false){
  reminderSettingsEntry.value=name==='settings'&&reminderEntry
  clearInput();error.value='';file.value=''
  if(name==='settings'){alertError.value='';void loadAlerts()}
+ if(name==='navigation')showAllMobile.value=false
  if(name==='custom')selection.value=(workspacePrefs.value?.cards??cards.value).slice()
  if(name==='edit')selection.value=mapped.value[region.value].slice()
  if(name==='quick'){
@@ -994,24 +1027,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <button v-if="!narrow&&!fold" data-test="family" :disabled="cabinetPublishing" class="side-name wide" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><span class="member-text">{{memberDisplayName(member)}}</span><ChevronRight/></button>
  <label class="wide nav-search"><Search/><input ref="navSearch" v-model="navQuery" type="search" :aria-label="t('v2Search')" :placeholder="t('v2Search')" @keydown.esc="navQuery=''"></label>
  <nav class="nav" :aria-label="t('navigation')">
- <button :disabled="cabinetPublishing" v-show="navMatch('overview')" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="go('overview')"><LayoutGrid/><span class="wide">{{t('overview')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('history')" :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="go('history')"><NotebookText/><span class="wide">{{t('history')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="externalHistory" v-show="navMatch('externalHistory')" :class="{active:page==='externalHistory'}" :title="t('externalHistory')" :aria-label="t('externalHistory')" :aria-current="page==='externalHistory'?'page':undefined" @click="go('externalHistory')"><FileDown/><span class="wide">{{t('externalHistory')}}</span></button>
- <button :disabled="cabinetPublishing" v-if="r3Candidate" data-test="r3Inbox" v-show="navMatch('r3Inbox')" :class="{active:page==='r3Inbox'}" :title="t('r3Inbox')" :aria-label="t('r3Inbox')" :aria-current="page==='r3Inbox'?'page':undefined" @click="go('r3Inbox')"><Smartphone/><span class="wide">{{t('r3Inbox')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('reports')" data-test="reports" :class="{active:page==='reports'}" :title="t('reports')" :aria-label="t('reports')" :aria-current="page==='reports'?'page':undefined" @click="go('reports')"><FileText/><span class="wide">{{t('reports')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('calendar')" data-test="calendar" :class="{active:page==='calendar'}" :title="t('calendar')" :aria-label="t('calendar')" :aria-current="page==='calendar'?'page':undefined" @click="go('calendar')"><CalendarDays/><span class="wide">{{t('calendar')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('sleep')" data-test="sleep" :class="{active:page==='sleep'}" :title="t('sleep')" :aria-label="t('sleep')" :aria-current="page==='sleep'?'page':undefined" @click="openSleep()"><Moon/><span class="wide">{{t('sleep')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('routine')" data-test="routine" :class="{active:page==='routine'}" :title="t('routine')" :aria-label="t('routine')" :aria-current="page==='routine'?'page':undefined" @click="openRoutine()"><AlarmClock/><span class="wide">{{t('routine')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('episode')" data-test="episode" :class="{active:page==='episode'}" :title="t('episode')" :aria-label="t('episode')" :aria-current="page==='episode'?'page':undefined" @click="openEpisode()"><ListTree/><span class="wide">{{t('episode')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('encounter')" data-test="encounter" :class="{active:page==='encounter'}" :title="t('encounter')" :aria-label="t('encounter')" :aria-current="page==='encounter'?'page':undefined" @click="openEncounter()"><Stethoscope/><span class="wide">{{t('encounter')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('medLog')" data-test="medLog" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="openMedication()"><Pill/><span class="wide">{{t('medLog')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('familyCabinet')" data-test="familyCabinet" :class="{active:page==='familyCabinet'}" :title="t('familyCabinet')" :aria-label="t('familyCabinet')" :aria-current="page==='familyCabinet'?'page':undefined" @click="openCabinet()"><Package/><span class="wide">{{t('familyCabinet')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('womenHealth')" data-test="womenHealth" :class="{active:page==='womenHealth'}" :title="t('womenHealth')" :aria-label="t('womenHealth')" :aria-current="page==='womenHealth'?'page':undefined" @click="go('womenHealth')"><CalendarRange/><span class="wide">{{t('womenHealth')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('lifestyle')" data-test="lifestyle" :class="{active:page==='lifestyle'}" :title="t('lifestyle')" :aria-label="t('lifestyle')" :aria-current="page==='lifestyle'?'page':undefined" @click="go('lifestyle')"><Droplets/><span class="wide">{{t('lifestyle')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('oralHealth')" data-test="oralHealth" :class="{active:page==='oralHealth'}" :title="t('oralHealth')" :aria-label="t('oralHealth')" :aria-current="page==='oralHealth'?'page':undefined" @click="go('oralHealth')"><Smile/><span class="wide">{{t('oralHealth')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('meals')" data-test="meals" :class="{active:page==='meals'}" :title="t('meals')" :aria-label="t('meals')" :aria-current="page==='meals'?'page':undefined" @click="go('meals')"><Utensils/><span class="wide">{{t('meals')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('activity')" data-test="activity" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="openActivity()"><Dumbbell/><span class="wide">{{t('activity')}}</span></button>
- <button :disabled="cabinetPublishing" v-show="navMatch('visit')" data-test="visit" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="go('visit')"><ClipboardList/><span class="wide">{{t('visit')}}</span></button>
+ <button v-for="key in navShown" :key="key" :disabled="cabinetPublishing" :data-test="key" :class="{active:page===key}" :title="t(key)" :aria-label="t(key)" :aria-current="page===key?'page':undefined" @click="navigateBusiness(key)"><component :is="navIcons[key]"/><span class="wide">{{t(key)}}</span></button>
  <div v-if="navEmpty" class="nav-empty"><p class="small" role="status">{{locale==='zh'?'没有匹配功能':'No matching pages'}}</p><button :disabled="cabinetPublishing" type="button" class="link" @click="resetNavSearch">{{locale==='zh'?'清除搜索':'Clear search'}}</button></div>
  </nav>
  <div class="nav-space"/>
@@ -1130,6 +1146,8 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
   :theme="theme==='dark'||theme==='light'?theme:'system'" :compact="devicePrefs.density==='compact'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @section-change="settingSectionChanged" @update:theme="theme=$event">
   <template #section-intro="{section}">
    <p v-if="settingsBlocked&&!resetTarget" class="sc-live-advice" role="status">{{t('settingsCenterFinishEdit')}}</p>
+   <p v-if="section==='general'&&windowMemoryError" class="sc-live-advice" role="alert">{{t('settingsCenterMemoryError')}}</p>
+   <div v-if="section==='general'&&closePolicyError" class="sc-live-advice"><p role="alert">{{t('settingsCenterCloseError')}}</p><button v-if="!closePolicy" class="sc-action" :disabled="closePolicyBusy" @click="emit('reloadClosePolicy')">{{t('reload')}}</button></div>
    <p v-if="deviceSaveFailed&&(section==='general'||section==='appearance')" class="sc-live-advice" role="alert">{{t('settingsCenterDeviceSaveError')}}</p>
    <div v-if="section==='appearance'&&prefError" class="sc-live-advice"><p role="alert">{{t(prefError)}}</p><button v-if="!workspacePrefs" type="button" class="sc-action" :disabled="prefBusy" @click="loadWorkspacePreferences()">{{t('reload')}}</button></div>
    <div v-if="section==='notifications'" class="sc-live-advice" :data-test="alertSettings?'alert-settings':undefined">
@@ -1148,6 +1166,12 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else-if="row.id==='update.version'" class="sc-state">{{programVersion||t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id==='update.lastAttempt'" class="sc-state" data-test="sc-program-last">{{programLastAttempt?t(programLastAttempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied',{target:programLastAttempt.targetVersion,current:programVersion||t('settingsCenterVersionUnavailable')}):t('settingsCenterNoAttempt')}}</span>
    <span v-else-if="row.id==='about.identity'" class="sc-state" data-test="sc-about-version">HealthDesk · {{programVersion||t('settingsCenterVersionUnavailable')}}</span>
+   <input v-else-if="row.id==='general.restoreWindow'" type="checkbox" class="sc-live-check" data-test="sc-restore-window" :aria-label="t(row.labelKey)" :checked="devicePrefs.restoreWindow" :disabled="settingsBlocked" @change="setRestoreWindow($event)"/>
+   <select v-else-if="row.id==='general.closeBehavior'&&closePolicy" ref="closePolicySelect" class="sc-live-select" data-test="sc-close-policy" :value="closePolicy" :disabled="closePolicyBusy||settingsBlocked" :aria-label="t(row.labelKey)" @change="emit('closePolicy',($event.target as HTMLSelectElement).value as 'automatic'|'alwaysTray')"><option value="automatic">{{t('settingsCenterCloseAuto')}}</option><option value="alwaysTray">{{t('settingsCenterCloseTray')}}</option></select>
+   <span v-else-if="row.id==='general.closeBehavior'" class="sc-state">{{t('settingsCenterPrefUnavailable')}}</span>
+   <span v-else-if="row.id==='general.autoStart'" class="sc-state" data-test="sc-autostart-status">{{t('settingsCenterAutostartPending')}}</span>
+   <button v-else-if="row.id==='appearance.navOrder'&&workspacePrefs?.navigation" data-test="sc-edit-navigation" type="button" class="sc-action" :disabled="settingsBlocked" @click="editNavigation">{{t('settingsCenterOpen')}}</button>
+   <span v-else-if="row.id==='appearance.navOrder'" class="sc-state">{{t('settingsCenterPrefUnavailable')}}</span>
    <select v-else-if="row.id==='general.startPage'" data-test="sc-start-page" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.startPage" :disabled="!!resetTarget" @change="setDeviceSelection('startPage',$event)"><option value="overview">{{t('overview')}}</option><option value="history">{{t('history')}}</option><option value="calendar">{{t('calendar')}}</option></select>
    <select v-else-if="row.id==='appearance.density'" data-test="sc-density" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.density" :disabled="!!resetTarget" @change="setDeviceSelection('density',$event)"><option value="standard">{{t('settingsCenterStandard')}}</option><option value="compact">{{t('settingsCenterCompact')}}</option></select>
    <select v-else-if="row.id==='appearance.textScale'" data-test="sc-text-scale" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.textScale" :disabled="!!resetTarget" @change="setDeviceSelection('textScale',$event)"><option v-for="n in [90,100,110,125]" :key="n" :value="n">{{n}}%</option></select>
@@ -1170,6 +1194,21 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
   </template>
   <template #row-extra="{row}">
+   <p v-if="row.id==='general.restoreWindow'" class="sc-live-advice">{{t('settingsCenterMemoryHint')}}</p>
+   <p v-if="row.id==='general.closeBehavior'" class="sc-live-advice">{{t('settingsCenterCloseHint')}}</p>
+   <div v-if="row.id==='appearance.navOrder'&&navDraft" class="sc-nav-editor sc-live-advice" data-test="sc-nav-editor">
+    <p>{{t('settingsCenterNavHint')}}</p>
+    <div v-for="(id,index) in navDraftRows" :key="id" class="sc-nav-edit-row" :data-test="'sc-nav-edit-'+id">
+     <label><input type="checkbox" :aria-label="t(id)" :checked="!navDraft.hidden.includes(id)" :disabled="id==='overview'||prefBusy" @change="navDraft=setNavVisible(navDraft!,id,($event.target as HTMLInputElement).checked)"/>{{t(id)}}</label>
+     <button type="button" class="sc-action" :aria-label="t('settingsCenterNavUp',{name:t(id)})" :disabled="index===0||prefBusy" :data-test="'sc-nav-up-'+id" @click="moveNavigation(id,-1,$event)">↑</button>
+     <button type="button" class="sc-action" :aria-label="t('settingsCenterNavDown',{name:t(id)})" :disabled="index===navDraftRows.length-1||prefBusy" :data-test="'sc-nav-down-'+id" @click="moveNavigation(id,1,$event)">↓</button>
+    </div>
+    <div class="sc-action-set">
+     <button class="sc-action" type="button" data-test="sc-nav-restore" :disabled="prefBusy" @click="navDraft=defaultNavigation()">{{t('settingsCenterNavReset')}}</button>
+     <button class="sc-action" type="button" data-test="sc-nav-save" :disabled="prefBusy||!workspacePrefs?.navigation" @click="saveNavigation">{{t('save')}}</button>
+     <button class="sc-action" type="button" data-test="sc-nav-cancel" :disabled="prefBusy" @click="cancelNavigation">{{t('cancel')}}</button>
+    </div>
+   </div>
    <div v-if="row.id==='privacy.privateCredentials'" class="sc-live-advice sc-action-set">
     <button v-if="b2Enabled" data-test="b2-open" type="button" class="sc-action" @click="openPrivateFromSettings('b2Candidate')">{{t('b2Candidate')}}</button>
     <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" type="button" class="sc-action" @click="openPrivateFromSettings('safetyCandidate')">{{t('safetyCandidate')}}</button>
@@ -1244,24 +1283,8 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <div class="stack">
  <template v-if="panel==='navigation'">
  <nav class="nav compact-nav" :aria-label="t('navigation')">
- <button :disabled="cabinetPublishing" data-test="overview-menu" :class="{active:page==='overview'}" :title="t('overview')" :aria-label="t('overview')" :aria-current="page==='overview'?'page':undefined" @click="navigateFromMenu(()=>go('overview'))"><LayoutGrid/><span class="compact-label">{{t('overview')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="history-menu" :class="{active:page==='history'}" :title="t('history')" :aria-label="t('history')" :aria-current="page==='history'?'page':undefined" @click="navigateFromMenu(()=>go('history'))"><NotebookText/><span class="compact-label">{{t('history')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="externalHistory-menu" :class="{active:page==='externalHistory'}" :title="t('externalHistory')" :aria-label="t('externalHistory')" :aria-current="page==='externalHistory'?'page':undefined" @click="navigateFromMenu(()=>go('externalHistory'))"><FileDown/><span class="compact-label">{{t('externalHistory')}}</span></button>
- <button :disabled="cabinetPublishing" v-if="r3Candidate" data-test="r3Inbox-menu" :class="{active:page==='r3Inbox'}" :title="t('r3Inbox')" :aria-label="t('r3Inbox')" :aria-current="page==='r3Inbox'?'page':undefined" @click="navigateFromMenu(()=>go('r3Inbox'))"><Smartphone/><span class="compact-label">{{t('r3Inbox')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="reports-menu" :class="{active:page==='reports'}" :title="t('reports')" :aria-label="t('reports')" :aria-current="page==='reports'?'page':undefined" @click="navigateFromMenu(()=>go('reports'))"><FileText/><span class="compact-label">{{t('reports')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="calendar-menu" :class="{active:page==='calendar'}" :title="t('calendar')" :aria-label="t('calendar')" :aria-current="page==='calendar'?'page':undefined" @click="navigateFromMenu(()=>go('calendar'))"><CalendarDays/><span class="compact-label">{{t('calendar')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="sleep-menu" :class="{active:page==='sleep'}" :title="t('sleep')" :aria-label="t('sleep')" :aria-current="page==='sleep'?'page':undefined" @click="navigateFromMenu(()=>openSleep())"><Moon/><span class="compact-label">{{t('sleep')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="routine-menu" :class="{active:page==='routine'}" :title="t('routine')" :aria-label="t('routine')" :aria-current="page==='routine'?'page':undefined" @click="navigateFromMenu(()=>openRoutine())"><AlarmClock/><span class="compact-label">{{t('routine')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="episode-menu" :class="{active:page==='episode'}" :title="t('episode')" :aria-label="t('episode')" :aria-current="page==='episode'?'page':undefined" @click="navigateFromMenu(()=>openEpisode())"><ListTree/><span class="compact-label">{{t('episode')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="encounter-menu" :class="{active:page==='encounter'}" :title="t('encounter')" :aria-label="t('encounter')" :aria-current="page==='encounter'?'page':undefined" @click="navigateFromMenu(()=>openEncounter())"><Stethoscope/><span class="compact-label">{{t('encounter')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="medLog-menu" :class="{active:page==='medLog'}" :title="t('medLog')" :aria-label="t('medLog')" :aria-current="page==='medLog'?'page':undefined" @click="navigateFromMenu(()=>openMedication())"><Pill/><span class="compact-label">{{t('medLog')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="familyCabinet-menu" :class="{active:page==='familyCabinet'}" :title="t('familyCabinet')" :aria-label="t('familyCabinet')" :aria-current="page==='familyCabinet'?'page':undefined" @click="navigateFromMenu(()=>openCabinet())"><Package/><span class="compact-label">{{t('familyCabinet')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="womenHealth-menu" :class="{active:page==='womenHealth'}" :title="t('womenHealth')" :aria-label="t('womenHealth')" :aria-current="page==='womenHealth'?'page':undefined" @click="navigateFromMenu(()=>go('womenHealth'))"><CalendarRange/><span class="compact-label">{{t('womenHealth')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="lifestyle-menu" :class="{active:page==='lifestyle'}" :title="t('lifestyle')" :aria-label="t('lifestyle')" :aria-current="page==='lifestyle'?'page':undefined" @click="navigateFromMenu(()=>go('lifestyle'))"><Droplets/><span class="compact-label">{{t('lifestyle')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="oralHealth-menu" :class="{active:page==='oralHealth'}" :title="t('oralHealth')" :aria-label="t('oralHealth')" :aria-current="page==='oralHealth'?'page':undefined" @click="navigateFromMenu(()=>go('oralHealth'))"><Smile/><span class="compact-label">{{t('oralHealth')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="meals-menu" :class="{active:page==='meals'}" :title="t('meals')" :aria-label="t('meals')" :aria-current="page==='meals'?'page':undefined" @click="navigateFromMenu(()=>go('meals'))"><Utensils/><span class="compact-label">{{t('meals')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="activity-menu" :class="{active:page==='activity'}" :title="t('activity')" :aria-label="t('activity')" :aria-current="page==='activity'?'page':undefined" @click="navigateFromMenu(()=>openActivity())"><Dumbbell/><span class="compact-label">{{t('activity')}}</span></button>
- <button :disabled="cabinetPublishing" data-test="visit-menu" :class="{active:page==='visit'}" :title="t('visit')" :aria-label="t('visit')" :aria-current="page==='visit'?'page':undefined" @click="navigateFromMenu(()=>go('visit'))"><ClipboardList/><span class="compact-label">{{t('visit')}}</span></button>
+ <button v-for="key in compactNav" :key="key" :disabled="cabinetPublishing" :data-test="key+'-menu'" :class="{active:page===key}" :title="t(key)" :aria-label="t(key)" :aria-current="page===key?'page':undefined" @click="navigateFromMenu(()=>navigateBusiness(key))"><component :is="navIcons[key]"/><span class="compact-label">{{t(key)}}</span></button>
+ <button v-if="navigation.hidden.some(id=>id!=='r3Inbox'||r3Candidate)" class="link" type="button" data-test="show-all-nav" :aria-pressed="showAllMobile" @click="showAllMobile=!showAllMobile">{{t(showAllMobile?'settingsCenterNavConfigured':'settingsCenterNavAll')}}</button>
  </nav>
  </template>
  <template v-else-if="panel==='settings'">

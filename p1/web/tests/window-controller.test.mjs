@@ -179,3 +179,32 @@ test('listener failure survives a successful transition; concurrent retry reconn
   assert.equal(c.maximized.value,true); await c.mount(); assert.equal(calls,2)
   off(); c.dispose(); assert.equal(freed,1)
 })
+
+test('opt-in persisted normal workspace bounds restore and clamp, never capture auth or maximized geometry',async()=>{
+ let saved={x:8000,y:9000,width:1400,height:1000,scale:1.5},writes=0
+ const memory={read:()=>saved,write:value=>{saved={...value};writes++;return true},clear:()=>{saved=null;return true}}
+ const f=fake(),c=createWindowController(f.adapter,memory)
+ c.setRemembering(true)
+ await c.setSurface('auth')
+ assert.equal(writes,0)
+ await c.setSurface('workspace')
+ assert.ok(f.value.rect.x>=monitor.x&&f.value.rect.x+f.value.rect.width<=monitor.x+monitor.width)
+ f.value.rect={x:-1500,y:40,width:1000,height:600};await c.refresh()
+ await c.setSurface('auth')
+ assert.equal(saved.width,1000)
+ assert.equal(saved.height,600)
+ const before={...saved};await c.refresh();assert.deepEqual(saved,before)
+ c.setRemembering(false);assert.equal(saved,null);c.dispose()
+})
+
+test('window memory rejects malformed bounds and keeps negative display origins',async()=>{
+ const {localWindowMemory,validNormalBounds}=await import('../src/window-memory.ts')
+ let raw=null
+ const memory=localWindowMemory({getItem:()=>raw,setItem:(_key,s)=>{raw=s},removeItem:()=>{raw=null}})
+ assert.equal(memory.read(),null)
+ assert.equal(memory.write({x:0,y:0,width:0,height:600,scale:1}),false)
+ assert.equal(validNormalBounds({x:0,y:0,width:1200,height:700,scale:Infinity}),null)
+ const bounds={x:-1600,y:30,width:1250,height:700,scale:1.5}
+ assert(memory.write(bounds));assert.deepEqual(memory.read(),bounds)
+ raw='{"x":9}';assert.equal(memory.read(),null);assert(memory.clear())
+})

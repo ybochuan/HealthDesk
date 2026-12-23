@@ -43,6 +43,8 @@ mod oral;
 mod meals;
 mod body_links;
 mod workspace_preferences;
+mod desktop_close_policy;
+pub use desktop_close_policy::{CloseMode,DesktopClosePolicy};
 pub use workspace_preferences::{WorkspacePreferences,WorkspacePreferenceChange};
 pub use body_links::{BodyLinks, BodyChange};
 pub use meals::{MealBook, MealChange, MealDay};

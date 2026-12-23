@@ -1,5 +1,18 @@
 // Localized static UI copy. No names, records or account identifiers.
 const settingsCenterMessages:Record<string,[string,string]>={
+  settingsCenterMemoryHint:['仅跨启动记忆正常工作台位置、尺寸和缩放；登录窗保持原方案，屏幕变化自动裁正。','Remember only normal workspace position, size and scale across launches. Login geometry stays fixed; detached displays are clamped.'],
+  settingsCenterMemoryError:['窗口记忆未确认保存，恢复时使用有效范围。','Window memory not confirmed; restoration uses valid bounds.'],
+  settingsCenterCloseAuto:['自动（有提醒时进托盘）','Automatic (tray when reminders enabled)'],
+  settingsCenterCloseTray:['始终进入托盘','Always close to tray'],
+  settingsCenterCloseHint:['后台提醒不会被关窗终止。进入托盘始终先锁定；托盘菜单可明确退出。','Closing never stops active reminders. Hiding locks first; explicitly quit from the tray.'],
+  settingsCenterCloseError:['关窗偏好未确认，请重新读取。','Close preference not confirmed. Reload to check.'],
+  settingsCenterAutostartPending:['待安装/卸载清理与 Windows 验收','Pending install/uninstall and Windows validation'],
+  settingsCenterNavHint:['总览始终可见。隐藏只影响导航，搜索、窄窗查看全部及恢复默认仍能进入。保存仅影响当前成员。','Overview is always visible. Hidden pages remain accessible via search, compact Show all, or reset. Save affects only the current member.'],
+  settingsCenterNavUp:['向上移动 {name}','Move {name} up'],
+  settingsCenterNavDown:['向下移动 {name}','Move {name} down'],
+  settingsCenterNavReset:['恢复默认顺序与显隐','Restore default navigation'],
+  settingsCenterNavAll:['查看全部（含隐藏）','Show all (including hidden)'],
+  settingsCenterNavConfigured:['仅显示自定义导航','Show configured navigation'],
   settingsCenterStandard:['标准','Standard'],
   settingsCenterCompact:['紧凑','Compact'],
   settingsCenterReduce:['减少动效','Reduce motion'],

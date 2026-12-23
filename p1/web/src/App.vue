@@ -14,6 +14,7 @@ const switching=ref(false)
 import Gate from './Gate.vue'
 import type {FamilyGateEntry,FamilySettingsTarget} from './settings-destinations'
 import {readDevicePreferences,writeDevicePreferences,type DevicePreferences} from './device-preferences'
+import {localWindowMemory} from './window-memory'
 import {readR3Capability} from './r3-capability'
 import Desk from './Desk.vue'
 import AuthWindowBar from './AuthWindowBar.vue'
@@ -132,7 +133,27 @@ const surface=computed<WindowSurface>((previous)=>resolveWindowSurface({
  locked:locked.value,locking:locking.value,memberOpen:!!(session.value&&member.value),
  familyPanelOpen:!!(family.value&&familyPanel.value),transitioning:switching.value
 },previous??'auth'))
-const windowController=useWindowController(surface)
+const windowController=useWindowController(surface,undefined,localWindowMemory(localStorage))
+watch(()=>devicePrefs.value.restoreWindow,remember=>windowController.setRemembering(remember),{immediate:true})
+const closePolicy=ref<'automatic'|'alwaysTray'|null>(null),closePolicyBusy=ref(false),closePolicyError=ref(false)
+function validClosePolicy(value:unknown):value is 'automatic'|'alwaysTray'{return value==='automatic'||value==='alwaysTray'}
+async function readClosePolicy(){
+ if(closePolicyBusy.value)return
+ closePolicyBusy.value=true;closePolicyError.value=false
+ try{const fresh=await invoke('desktop_close_policy',{mode:null});closePolicy.value=validClosePolicy(fresh)?fresh:null}
+ catch{closePolicy.value=null;closePolicyError.value=true}
+ finally{closePolicyBusy.value=false}
+}
+async function saveClosePolicy(mode:'automatic'|'alwaysTray'){
+ if(closePolicyBusy.value||!closePolicy.value||!validClosePolicy(mode))return
+ closePolicyBusy.value=true;closePolicyError.value=false
+ try{const fresh=await invoke('desktop_close_policy',{mode});if(!validClosePolicy(fresh)||fresh!==mode)throw Error('unconfirmed');closePolicy.value=fresh}
+ catch{
+  closePolicyError.value=true
+  try{const actual=await invoke('desktop_close_policy',{mode:null});closePolicy.value=validClosePolicy(actual)?actual:null}catch{closePolicy.value=null}
+ }finally{closePolicyBusy.value=false}
+}
+onMounted(()=>void readClosePolicy())
 const {maximized,appliedSurface,appearanceMode,error:windowError}=windowController
 const shellPending=computed(()=>windowController.available&&appliedSurface.value!==surface.value)
 const deskRef=ref<InstanceType<typeof Desk>>(),stageBody=ref<HTMLElement>()
@@ -344,7 +365,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
  <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
- <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" :window-memory-error="windowController.memoryError.value" :close-policy="closePolicy" :close-policy-busy="closePolicyBusy" :close-policy-error="closePolicyError" @close-policy="saveClosePolicy" @reload-close-policy="readClosePolicy" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>

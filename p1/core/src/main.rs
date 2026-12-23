@@ -22,6 +22,13 @@ use healthdesk::{SleepChange, SleepEvent};
 use std::sync::{Arc, Mutex};
 use tauri::{Manager};
 #[tauri::command]
+fn desktop_close_policy(window:tauri::WebviewWindow,state:State<'_,Arc<healthdesk::DesktopClosePolicy>>,mode:Option<healthdesk::CloseMode>)->healthdesk::CommandResult<healthdesk::CloseMode>{
+    let result=if window.label()!=MAIN_WINDOW{Err(ec::APP_WINDOW_UNAVAILABLE)}
+        else if !OS.available(){Err(ec::SESSION_LOCKED)}
+        else if let Some(mode)=mode{state.save(mode)}else{state.read()};
+    healthdesk::command_result("desktop_close_policy",result)
+}
+#[tauri::command]
 async fn import_pdf(
     state: State<'_>,
     token: String,
@@ -1021,6 +1028,8 @@ fn main() {
                 std::io::Error::other("HealthDesk cannot open this data root exclusively.")
             })?;
             app.manage(lease);
+            let close_policy=Arc::new(healthdesk::DesktopClosePolicy::new(&root));
+            app.manage(close_policy.clone());
             #[cfg(all(windows, feature = "app-updater"))]
             app.manage(app_update::candidate_root(app.handle(), &root)?);
             app.manage(Mutex::new(Accounts::new_with_barrier(root.clone(),BARRIER.clone()).map_err(std::io::Error::other)?));
@@ -1054,7 +1063,7 @@ fn main() {
             let hide_window=window.clone();
             window.on_window_event(move |event|{
                 if let tauri::WindowEvent::CloseRequested{api,..}=event{
-                    if desktop_alert::is_enabled(){
+                    if close_policy.should_hide(desktop_alert::is_enabled()){
                         api.prevent_close();
                         desktop_alert::request_lock(&hide_window,0);
                         let _=hide_window.hide();
@@ -1073,7 +1082,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            window_chrome::set_window_surface,
+            window_chrome::set_window_surface,desktop_close_policy,
             app_update::app_update_info, app_update::app_update_check, app_update::app_update_download, app_update::app_update_install,
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,

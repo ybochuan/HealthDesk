@@ -2,17 +2,47 @@ import { computed, onBeforeUnmount, onMounted, readonly, ref, shallowRef, watch,
 import { nativeWindowAdapter, type ResizeDirection, type WindowAdapter, type WindowAppearance, type WindowSnapshot } from './window-adapter.ts'
 import { planGeometry, sameArea, type Remembered, type WorkArea } from './window-geometry.ts'
 import type { WindowSurface } from './window-surface.ts'
+import {validNormalBounds,type WindowMemory} from './window-memory.ts'
 
 /** This controller only manages display. Never derive an archive/session grant from appliedSurface. */
-export function createWindowController(adapter: WindowAdapter|null) {
+export function createWindowController(adapter: WindowAdapter|null,memory?:WindowMemory) {
   const desired = ref<WindowSurface|null>(null), applied = ref<WindowSurface|null>(null)
   const actual = shallowRef<WindowSnapshot|null>(null), appearanceMode=ref<WindowAppearance|null>(null)
   const actionError=ref<null|'unavailable'>(null), listenerFailed=ref(false)
   const error=computed(()=>listenerFailed.value ? 'unavailable' : actionError.value)
   const maximized=computed(()=>actual.value?.maximized ?? false)
   let dead=false, epoch=0, subscribing:Promise<void>|null=null, stop:(()=>void)|null=null
+  let remembering=false,memoryTimer:ReturnType<typeof setTimeout>|undefined,lastSaved='',memoryError=ref(false)
   let lastNormal:Remembered|null=null, knownArea:WorkArea|null=null, failedArea:WorkArea|null=null
   let authShape=''
+  function flushMemory(){
+    if(memoryTimer!==undefined){clearTimeout(memoryTimer);memoryTimer=undefined}
+    if(!remembering||!memory||!lastNormal)return
+    const next=validNormalBounds(lastNormal)
+    if(!next)return
+    const key=JSON.stringify(next)
+    if(key===lastSaved)return
+    memoryError.value=!memory.write(next)
+    if(!memoryError.value)lastSaved=key
+  }
+  function rememberNormal(s:WindowSnapshot){
+    if(s.maximized||s.minimized||!s.visible)return
+    const r=validNormalBounds({...s.rect,scale:s.scale})
+    if(!r)return
+    lastNormal=r
+    if(remembering&&memory){if(memoryTimer!==undefined)clearTimeout(memoryTimer);memoryTimer=setTimeout(flushMemory,180)}
+  }
+  function setRemembering(on:boolean){
+    if(on===remembering)return
+    remembering=on;lastSaved='';memoryError.value=false
+    if(on){
+      if(!lastNormal&&memory){const stored=validNormalBounds(memory.read());if(stored)lastNormal=stored}
+      if(applied.value==='workspace'&&actual.value)rememberNormal(actual.value)
+    }else{
+      if(memoryTimer!==undefined){clearTimeout(memoryTimer);memoryTimer=undefined}
+      if(memory)memoryError.value=!memory.clear()
+    }
+  }
   const shape=(s:WindowSnapshot)=>[s.rect.width,s.rect.height,s.scale].join(':')
   let authHeight=482, measurement=0, refreshing=false, refreshAgain=false
   let timer:ReturnType<typeof setTimeout>|undefined
@@ -55,7 +85,7 @@ export function createWindowController(adapter: WindowAdapter|null) {
     let current=await read(id)
     if(!valid(id)) return
     if (applied.value==='workspace' && !current.maximized && !current.minimized && current.visible)
-      lastNormal={...current.rect,scale:current.scale}
+      {rememberNormal(current);flushMemory()}
     // Even if superseded halfway through, a new transition will replay all constraints and converge.
     applied.value=null
     if(surface==='workspace') {
@@ -77,6 +107,7 @@ export function createWindowController(adapter: WindowAdapter|null) {
     if(!valid(id)) return
     const final=await read(id); if(!valid(id)) return
     knownArea=final.monitor; failedArea=null; authShape=surface==='auth' ? shape(final) : ''; applied.value=surface; actionError.value=null
+    if(surface==='workspace')rememberNormal(final)
   }
   function setSurface(surface:WindowSurface, force=false) {
     if(dead || (desired.value===surface && !force)) return jobs
@@ -127,7 +158,7 @@ export function createWindowController(adapter: WindowAdapter|null) {
       knownArea=current.monitor; failedArea=null
       if(recover) actionError.value=null
       if(applied.value==='workspace' && !current.maximized && !areaChanged)
-        lastNormal={...current.rect,scale:current.scale}
+        rememberNormal(current)
     })
   }
   async function synchronizeAuthShape(id:number,snapshot:WindowSnapshot) {
@@ -179,7 +210,7 @@ export function createWindowController(adapter: WindowAdapter|null) {
     return subscribing
   }
   function dispose() {
-    dead=true; ++epoch; if(timer!==undefined) clearTimeout(timer)
+    flushMemory();dead=true; ++epoch; if(timer!==undefined) clearTimeout(timer)
     if(stop) {stop(); stop=null}
   }
   async function immediate(action:()=>Promise<void>) {
@@ -190,8 +221,8 @@ export function createWindowController(adapter: WindowAdapter|null) {
   const workReady=()=>desired.value==='workspace' && applied.value==='workspace'
   return {
     actual:readonly(actual), appearanceMode:readonly(appearanceMode), appliedSurface:readonly(applied), desiredSurface:readonly(desired), maximized, error:readonly(error),
-    available:adapter!==null,setSurface,setAuthContentHeight,retry,refresh,mount,dispose,
-    minimize:()=>immediate(()=>adapter!.minimize()),close:()=>immediate(()=>adapter!.close()),
+    available:adapter!==null,memoryError:readonly(memoryError),setRemembering,setSurface,setAuthContentHeight,retry,refresh,mount,dispose,
+    minimize:()=>immediate(()=>adapter!.minimize()),close:()=>{flushMemory();return immediate(()=>adapter!.close())},
     startDragging:()=>immediate(()=>adapter!.startDragging()),
     startResizeDragging:(direction:ResizeDirection)=>workReady()&&!maximized.value
       ? immediate(()=>adapter!.startResizeDragging(direction)) : Promise.resolve(),
@@ -202,8 +233,8 @@ export function createWindowController(adapter: WindowAdapter|null) {
   }
 }
 
-export function useWindowController(surface:Readonly<Ref<WindowSurface>>,adapter:WindowAdapter|null=nativeWindowAdapter()) {
-  const c=createWindowController(adapter)
+export function useWindowController(surface:Readonly<Ref<WindowSurface>>,adapter:WindowAdapter|null=nativeWindowAdapter(),memory?:WindowMemory) {
+  const c=createWindowController(adapter,memory)
   let stopWatch:(()=>void)|undefined
   onMounted(()=>{void c.mount(); stopWatch=watch(surface,s=>void c.setSurface(s),{immediate:true,flush:'sync'})})
   onBeforeUnmount(()=>{stopWatch?.(); c.dispose()})
