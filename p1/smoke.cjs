@@ -1539,17 +1539,17 @@ async function reducedMotionFlow(){
  await page.setViewportSize({width:853,height:480})
  await page.waitForSelector('[data-test=check-tab]:visible')
  await page.locator('[data-test=check-tab]').press('Enter')
- await page.waitForFunction(()=>document.activeElement===document.querySelector('.review-row.chosen:enabled'))
+ await page.waitForFunction(()=>document.activeElement===document.querySelector('.review-row.chosen:enabled')).catch(async e=>{console.error('initial chosen focus',await page.evaluate(()=>({active:document.activeElement?.className,chosen:document.querySelector('.review-row.chosen')?.outerHTML.slice(0,180)})));throw e})
  await page.locator('.review-row.chosen:enabled').press('Enter')
  await page.waitForSelector('.paper .anchor')
- await page.waitForFunction(()=>document.activeElement===document.querySelector('.pdf-source'))
+ await page.waitForFunction(()=>document.activeElement===document.querySelector('.pdf-source')).catch(async e=>{console.error('source focus',await page.evaluate(()=>document.activeElement?.className));throw e})
  await assertStill('PDF source highlight','.paper .anchor')
  assert.equal(await page.locator('.paper .anchor').evaluate(el=>getComputedStyle(el).outlineStyle),'solid')
  await page.emulateMedia({reducedMotion:'no-preference'})
  assert.match(await page.locator('.paper .anchor').evaluate(el=>getComputedStyle(el).animationName),/focus-box/)
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.locator('[data-test=check-tab]').press('Enter')
- await page.waitForFunction(()=>document.activeElement===document.querySelector('.review-row.chosen'))
+ await page.waitForFunction(()=>document.activeElement===document.querySelector('.review-row.chosen')).catch(async e=>{console.error('return chosen focus',await page.evaluate(()=>document.activeElement?.className));throw e})
  assert.equal(await page.locator('[data-test=value-field] input').inputValue(),'5.2')
  await page.locator('[data-test=confirm]').press('Enter')
  await page.waitForSelector('.review-row.done')
@@ -1679,8 +1679,10 @@ async function ocrCoverageFlow(){
  await click('[data-test=reports]')
  await page.locator('input[type=file]').setInputFiles(fixture)
  await click('[data-test=owner]')
+ const started=Date.now()
  await click('[data-test=import]')
  await page.waitForSelector('.pdf-title',{timeout:120000})
+ if(process.env.HEALTHDESK_D4==='1')await require('./report-d4.cjs').score(page,fixture,Date.now()-started)
  const alerts=page.locator('[data-test=ocr-page-issue]')
  assert.deepEqual(await alerts.evaluateAll(els=>els.map(el=>[el.dataset.page,el.dataset.status])),[['9','noCandidates']])
  const recovered=page.locator('.review-row').filter({hasText:'2026-11-05'}).filter({hasText:'5.20 mmol/L'})
@@ -3507,7 +3509,8 @@ async function bLineFlow(){
   return
  }
  await chooseMember()
- if(process.env.HEALTHDESK_D3==='1'){await sheetFlow();await require('./daily-groups.cjs')(page)}
+ if(process.env.HEALTHDESK_D4==='1'){await require('./report-d4.cjs').textFlow(page);await ocrFlow()}
+ else if(process.env.HEALTHDESK_D3==='1'){await sheetFlow();await require('./daily-groups.cjs')(page)}
  else if(process.env.HEALTHDESK_D2==='1')await require('./workspace-d2.cjs')(page,clickChrome,add)
  else if(process.env.HEALTHDESK_C4==='1')await require('./body-links.cjs')(page)
  else if(process.env.HEALTHDESK_C3==='1')await require('./meals.cjs')(page)

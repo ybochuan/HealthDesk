@@ -23,3 +23,10 @@ test('OCR unit guidance accepts valid alternatives and never rewrites the record
   assert.equal(row.unit,unit); assert.equal(row.value,'5.20')
  }
 })
+
+test('OCR ASCII u in a recognized micro-unit still requests source verification',()=>{
+ const row=Object.freeze({metric:'\u5c3f\u9178',unit:'umol/L',value:'186',confidence:.92})
+ assert.equal(ocrUnitIssue(row),'unknown')
+ assert.equal(ocrUnitIssue({...row,unit:'\u03bcmol/L'}),undefined)
+ assert.equal(row.unit,'umol/L')
+})

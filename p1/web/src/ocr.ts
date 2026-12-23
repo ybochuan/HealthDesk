@@ -26,6 +26,9 @@ const unitsByName=new Map(UNIT_GROUPS.flatMap(([names,units])=>names.map(name=>[
 export function ocrUnitIssue(row:{metric:string,unit:string,confidence?:number}) {
  if(row.confidence===undefined)return undefined
  const unit=unitKey(row.unit)
+ // An ASCII u can be a real source abbreviation or an OCR substitution for micro.
+ // Keep the source text, but ask the reviewer to verify the glyph.
+ if(unit.startsWith('u')&&knownUnitKeys.has(String.fromCodePoint(0x03bc)+unit.slice(1)))return 'unknown'
  const expected=unitsByName.get(nameKey(row.metric))
  if(expected?.some(u=>unitKey(u)===unit))return undefined
  if(!knownUnitKeys.has(unit))return 'unknown'
@@ -39,23 +42,9 @@ export function textLayerUsable(cells:{text:string}[]){
  return text.length>=TEXT_LAYER_MIN && /\d/.test(text) && /[\p{L}]/u.test(text)
 }
 
-const compact=(s:string)=>s.replace(/\s+/g,'')
-const METRIC=['检验项目','检查项目','项目名称','检验项目名称','检查项目名称','项目']
-const CURRENT=['本次结果','本次测定','本次值','本次','当前结果','测定结果','结果值','结果']
-const PREVIOUS=['上次结果','上次测定','上次值','上次','前次结果','前次','既往结果']
-const UNIT=['单位名称','计量单位','单位']
-const RANGE=['参考区间','参考范围','参考值','参考值范围','正常参考区间','正常参考范围','本次参考区间','本次参考范围']
-const FLAG=['原文标记','原报告标记','原始标记','异常提示','异常标记','提示']
-type Kind='metric'|'current'|'previous'|'unit'|'range'|'flag'
+import {columnLabel,genericResult,type LabColumn as Kind} from './labHeaders.ts'
 function kindOf(text:string):Kind|undefined{
- const t=compact(text)
- if(METRIC.includes(t))return 'metric'
- if(CURRENT.includes(t))return 'current'
- if(PREVIOUS.includes(t))return 'previous'
- if(UNIT.includes(t))return 'unit'
- if(RANGE.includes(t))return 'range'
- if(FLAG.includes(t))return 'flag'
- return undefined
+ return columnLabel(text)??(genericResult(text)?'current':undefined)
 }
 type Cell={text:string,x:number,y:number,w:number,h:number,confidence:number}
 const cell=(l:OcrLine):Cell=>{const [x,y,w,h]=l.rect;return {text:l.text.trim(),x,y,w,h,confidence:l.confidence}}
@@ -79,7 +68,7 @@ function datesIn(text:string){
 export function ocrDate(lines:OcrLine[]){
  const sampled=new Set<string>()
  for(const l of lines){
-  if(!/采样|采集|留样/.test(l.text))continue
+  if(!/采样|采集|留样|^(?:sample date|collection date|specimen collection date)\b/i.test(l.text))continue
   const ds=datesIn(l.text)
   if(ds.length){for(const d of ds)sampled.add(d);continue}
   const [x,y,w,h]=l.rect
@@ -139,6 +128,9 @@ export function ocrRows(lines:OcrLine[],page:number):LabRow[]{
  }
  const date=ocrDate(lines),out:LabRow[]=[]
  for(const r of rows){
+  if(r.cells.some(c=>/^[<>=≤≥＜＞]+$/.test(c.text)))continue
+  // Without an explicit history header, an orphan numeric lane is ambiguous.
+  if(!headers.some(h=>h.k==='previous')&&r.cells.some(c=>!column(cx(c))&&/\d/.test(c.text)))continue
   const by:{[k in Kind]:Cell[]}={metric:[],current:[],previous:[],unit:[],range:[],flag:[]}
   for(const c of r.cells){const k=column(cx(c));if(k)by[k].push(c)}
   for(const k of Object.keys(by) as Kind[])by[k].sort((a,b)=>a.y-b.y||a.x-b.x)
@@ -161,7 +153,7 @@ function deskewHeaders(lines:OcrLine[]){
  const kinds:Kind[]=['metric','current','previous','unit']
  const matches=kinds.map(k=>lines.filter(l=>kindOf(l.text)===k))
  if(matches.some(xs=>xs.length!==1||xs[0].confidence<.90))return null
- if(['结果','结果值','测定结果'].includes(compact(matches[1][0].text)))return null
+ if(genericResult(matches[1][0].text))return null
  const [m,c,p,u]=matches.map(([l])=>cell(l))
  const x=[m,c,p,u].map(cx)
  if(x[3]-x[0]<350||Math.min(x[1],x[2])-x[0]<75||
