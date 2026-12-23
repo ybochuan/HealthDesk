@@ -42,6 +42,8 @@ mod lifestyle;
 mod oral;
 mod meals;
 mod body_links;
+mod workspace_preferences;
+pub use workspace_preferences::{WorkspacePreferences,WorkspacePreferenceChange};
 pub use body_links::{BodyLinks, BodyChange};
 pub use meals::{MealBook, MealChange, MealDay};
 pub use oral::{OralBook, OralChange, OralDay};

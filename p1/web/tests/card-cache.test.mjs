@@ -29,7 +29,9 @@ test('overview card cache keeps the 4–6 card limit', () => {
 
 test('overview validates the cache before use and bounds custom cards independently from optional body metrics', () => {
   const view = src('Desk.vue')
-  assert.ok(view.includes('parseCardCache(list,kinds)'))
+  assert.ok(src('device-preferences.ts').includes('parseCardCache(v.cards,kinds)'))
+  assert.ok(view.includes("decodeWorkspacePreferences(await invoke('workspace_preferences'"))
+  assert.ok(!view.includes("localStorage.setItem('ui.cards'"))
   assert.ok(!view.includes('isList(list)&&list.length>=4'))
   assert.ok(view.includes("selection.length<(panel==='edit'?0:CARD_MIN)"))
   assert.ok(view.includes("selection.length>(panel==='edit'?kinds.length:CARD_MAX)"))

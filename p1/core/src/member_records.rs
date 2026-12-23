@@ -167,15 +167,17 @@ enum StoredRecord {
     Oral(oral::OralEvent),
     Meal(meals::Event),
     Body(body_links::Event),
+    Workspace(workspace_preferences::Event),
 }
-pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook,oral::Ledger,MealBook,BodyLinks)> {
+pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(RecordBook,[u8;32],LifeBook,oral::Ledger,MealBook,BodyLinks,WorkspacePreferences)> {
     let mut body=BodyLinks::default();
+    let mut workspace=WorkspacePreferences::default();
     let mut meals=MealBook::default();
     let mut oral=oral::Ledger::default();
     let mut life=LifeBook::default();
     let mut book=RecordBook::default();
     let version:i64=db.query_row("PRAGMA user_version",[],|r|r.get(0)).storage()?;
-    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life,oral,meals,body));}
+    if !matches!(version,111..=115|311..=315|511..=515|711..=715|1311..=1315|1511..=1515) {return Ok((book,[0;32],life,oral,meals,body,workspace));}
     if let Some(out)=dest {ensure(out)?;}
     let mut seen=HashSet::new();
     let mut hash=Sha256::new();
@@ -210,6 +212,12 @@ pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(Reco
                 body.push(event.clone())?;
                 if let Some(out)=dest {body_links::insert(out,&event)?;}
             }
+            StoredRecord::Workspace(event) => {
+                if operation!=event.workspace.operation {return Err(INVALID);}
+                hash.update(serde_json::to_vec(&event).storage()?);
+                workspace.push(event.clone())?;
+                if let Some(out)=dest {workspace_preferences::insert(out,&event)?;}
+            }
             StoredRecord::Meal(event) => {
                 if operation!=event.food.operation {return Err(INVALID);}
                 hash.update(serde_json::to_vec(&event).storage()?);
@@ -218,7 +226,7 @@ pub(super) fn read_ledger(db:&Connection,dest:Option<&Connection>)->Result<(Reco
             }
         }
     }
-    Ok((book,hash.finalize().into(),life,oral,meals,body))
+    Ok((book,hash.finalize().into(),life,oral,meals,body,workspace))
 }
 pub(crate) fn copy(db:&Connection,dest:Option<&Connection>)->Result<[u8;32]> {
     Ok(read_ledger(db,dest)?.1)

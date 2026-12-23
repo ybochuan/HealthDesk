@@ -15,6 +15,7 @@ import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
+import {deviceDefaults,workspaceDefaults,decodeWorkspacePreferences,motionReduced,type DevicePreferences,type WorkspacePreferences,type OverviewView} from './device-preferences'
 import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
 import {familySettingRoutes,familyDestination,type FamilySettingsTarget} from './settings-destinations'
 import type {SettingSectionId} from './settings-registry'
@@ -37,9 +38,9 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean}|null}>()
+const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean}|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean}>()
 const theme=defineModel<string>('theme',{required:true})
-const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],ack:[key:string],refreshAlerts:[]}>()
+const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
 const privatePreview=ref(false),privateV15=ref(false),safetyCandidateEnabled=ref(false)
 const b2Enabled=ref(false)
@@ -460,7 +461,7 @@ const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
 type Page='overview'|'history'|'externalHistory'|'r3Inbox'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'|'lifestyle'|'oralHealth'|'meals'
-const page=ref<Page>('overview'),cabinetPublishing=ref(false)
+const page=ref<Page>(props.devicePrefs.startPage),cabinetPublishing=ref(false)
 watch(page,p=>{if(p!=='routine')routineTarget.value=undefined})
 const follows=ref(props.session.follows)
 const reports=ref<Report[]>(props.session.reports)
@@ -474,9 +475,10 @@ function updateReport(r:Report){
 const historyFilter=ref<Kind|'all'>('all')
 const visibleEntries=computed(()=>(page.value==='history'&&removed.value?state.value.removed:entries.value).filter(e=>e.date<=end.value&&(page.value==='overview'||historyFilter.value==='all'||e.kind===historyFilter.value)))
 const displayEntries=computed(()=>page.value==='overview'?visibleEntries.value.slice(0,5):visibleEntries.value)
-const pref=(key:string,fallback:string)=>localStorage.getItem('ui.'+key)??fallback
 const showMap=ref(false)
-const view=ref(pref('view','trend')==='activity'?'activity':'trend')
+const view=ref<OverviewView>('trend')
+const workspacePrefs=ref<WorkspacePreferences|null>(null),prefBusy=ref(false),prefError=ref('')
+let prefRevision=0,viewTouched=false
 const cardLimit=Math.min(CARD_MAX,kinds.length)
 const cards=ref<Kind[]>(['bp','pulse','weight','glucose']),region=ref(2)
 const mapped=ref(defaults())
@@ -503,7 +505,7 @@ async function syncAtlas(edit?:AtlasEdit){
   atlas.value=v
   showMap.value=v.visible??true
   mapped.value=defaults().map((a,i)=>v.mapped[i]??a)
-  if(firstLoad&&showMap.value&&pref('view','trend')==='body')setView('body')
+  if(firstLoad&&showMap.value&&workspacePrefs.value?.view==='body'&&!viewTouched)view.value='body'
   else if(view.value==='body')chooseRegion(region.value)
   return true
  }catch(e){
@@ -516,11 +518,54 @@ async function syncAtlas(edit?:AtlasEdit){
 }
 onMounted(()=>syncAtlas())
 watch(page,p=>{if(p==='overview'&&view.value==='body')void syncAtlas()})
-try{
- const list=JSON.parse(pref('cards','[]'))
- const cachedCards=parseCardCache(list,kinds)
- if(cachedCards)cards.value=cachedCards as Kind[]
-}catch{}
+async function loadWorkspacePreferences(initial=false){
+ if(prefBusy.value)return false
+ const stamp=props.readGeneration(),token=props.session.token
+ const request=++prefRevision;prefBusy.value=true;prefError.value=''
+ try{
+  const fresh=decodeWorkspacePreferences(await invoke('workspace_preferences',{token,change:null}))
+  if(!alive||request!==prefRevision||stamp!==props.readGeneration()||token!==props.session.token)return false
+  if(!fresh){prefError.value='settingsCenterPrefUnavailable';return false}
+  workspacePrefs.value=fresh
+  cards.value=[...fresh.cards]
+  if(!cards.value.includes(active.value))active.value=cards.value[0]
+  if(initial&&!viewTouched){view.value=fresh.view==='body'&&!showMap.value?'trend':fresh.view;if(view.value==='body')align()}
+  return true
+ }catch(e){
+  if(alive&&stamp===props.readGeneration()&&request===prefRevision){
+   if(isLockedError(e))emit('lock');else prefError.value=presentError(e).messageKey
+  }
+  return false
+ }finally{if(request===prefRevision)prefBusy.value=false}
+}
+async function saveWorkspacePreferences(patch:Partial<Pick<WorkspacePreferences,'view'|'cards'>>){
+ const before=workspacePrefs.value
+ if(!before||prefBusy.value)return false
+ const stamp=props.readGeneration(),token=props.session.token,request=++prefRevision
+ const current=()=>alive&&stamp===props.readGeneration()&&token===props.session.token&&prefRevision===request
+ prefBusy.value=true;prefError.value=''
+ try{
+  const change={operation:crypto.randomUUID().replaceAll('-',''),expected:before.revision,view:patch.view??before.view,cards:[...(patch.cards??before.cards)]}
+  const saved=decodeWorkspacePreferences(await invoke('workspace_preferences',{token,change}))
+  if(!current())return false
+  if(!saved||saved.revision!==before.revision+1||saved.view!==change.view||JSON.stringify(saved.cards)!==JSON.stringify(change.cards))throw new Error('unexpected response')
+  workspacePrefs.value=saved;cards.value=[...saved.cards]
+  if(!cards.value.includes(active.value))active.value=cards.value[0]
+  if(patch.view){viewTouched=true;view.value=saved.view==='body'&&!showMap.value?'trend':saved.view;if(view.value==='body')align()}
+  return true
+ }catch(e){
+  if(!current())return false
+  if(isLockedError(e)){emit('lock');return false}
+  try{
+   const fresh=decodeWorkspacePreferences(await invoke('workspace_preferences',{token,change:null}))
+   if(current()&&fresh){workspacePrefs.value=fresh;cards.value=[...fresh.cards];if(!cards.value.includes(active.value))active.value=cards.value[0]}
+   else if(current())workspacePrefs.value=null
+  }catch(readError){if(current()){workspacePrefs.value=null;if(isLockedError(readError))emit('lock')}}
+  if(current())prefError.value='settingsCenterPrefUnconfirmed'
+  return false
+ }finally{if(request===prefRevision)prefBusy.value=false}
+}
+onMounted(()=>loadWorkspacePreferences(true))
 const readings=computed(()=>mapped.value.map((ks,i)=>ks.length?current(i===region.value?active.value:ks[0]):undefined))
 function align(){
  if(mapped.value[region.value].includes(active.value))return
@@ -529,13 +574,12 @@ function align(){
  else chooseRegion(region.value)
 }
 if(view.value==='body')align()
-function setView(name:string){
- view.value=name
+function setView(name:OverviewView){
+ viewTouched=true;view.value=name
  if(name==='body')align()
- localStorage.setItem('ui.view',view.value)
 }
 watch(showMap,show=>{
- if(!show&&view.value==='body')setView('trend')
+ if(!show&&view.value==='body'){view.value='trend'}
 })
 function chooseRegion(i:number){
  region.value=i
@@ -543,7 +587,7 @@ function chooseRegion(i:number){
 }
 function animateMain(){
  const el=document.querySelector<HTMLElement>('.hero')
- if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches)animate(el,{opacity:[.52,1]},{duration:.19})
+ if(el&&!motionReduced())animate(el,{opacity:[.52,1]},{duration:.19})
 }
 watch([active,view],animateMain,{flush:'post'})
 function pick(k:Kind){
@@ -652,10 +696,11 @@ const settingsOpen=ref(false),settingsSection=ref<SettingSectionId>('general')
 const settingsCenter=ref<InstanceType<typeof SettingsCenter>>()
 const doseEditing=ref(false)
 let settingsOrigin:HTMLElement|null=null,settingsScroll=0,settingsEpoch=0
-const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value)
+const resetTarget=ref<'device'|'member'|''>('')
+const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value)
 const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
 const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
-const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','general.startPage','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -675,7 +720,7 @@ function openSettings(section:SettingSectionId='general'){
 function closeSettings(legacy=false,after?:()=>void){
  if(!settingsOpen.value||settingsBlocked.value)return
  const stamp=settingsEpoch,opener=settingsOrigin,scroll=settingsScroll
- settingsOpen.value=false;settingsOrigin=null;doseTarget.value='';doseEditing.value=false
+ settingsOpen.value=false;settingsOrigin=null;doseTarget.value='';doseEditing.value=false;resetTarget.value=''
  void nextTick(()=>{
   if(!alive||stamp!==props.readGeneration()||settingsOpen.value)return
   const stage=document.querySelector<HTMLElement>('.window-stage__body')
@@ -690,6 +735,22 @@ function closeSettings(legacy=false,after?:()=>void){
 function settingSectionChanged(section:SettingSectionId){
  if(section==='reference'&&!referenceUpdate.busy.value)void referenceUpdate.read()
 }
+function setDeviceSelection(field:'density'|'textScale'|'motion'|'startPage',event:Event){
+ const input=event.target as HTMLSelectElement
+ const value=field==='textScale'?Number(input.value):input.value
+ emit('devicePreferences',{[field]:value} as Partial<DevicePreferences>)
+ void nextTick(()=>{input.value=String(props.devicePrefs[field])})
+}
+async function chooseWorkspaceView(event:Event){
+ const input=event.target as HTMLSelectElement,value=input.value
+ if(['trend','body','activity'].includes(value))await saveWorkspacePreferences({view:value as OverviewView})
+ if(workspacePrefs.value)input.value=workspacePrefs.value.view
+}
+async function confirmPreferenceReset(){
+ const target=resetTarget.value;resetTarget.value=''
+ if(target==='device')emit('devicePreferences',{...deviceDefaults})
+ if(target==='member')await saveWorkspacePreferences({view:workspaceDefaults.view,cards:[...workspaceDefaults.cards]})
+}
 function routeSetting(id:string){
  if(settingsBlocked.value||!settingsOpen.value)return
  const destination=familyDestination(id,!!props.r3Candidate)
@@ -698,6 +759,7 @@ function routeSetting(id:string){
  else if(id==='data.memberExport')closeSettings(false,()=>go('visit'))
  else if(id==='devices.receipts')closeSettings(false,()=>{go('externalHistory');externalCollection.value='receipts'})
  else if(id==='reference.browse')closeSettings(false,showReference)
+ else if(id==='appearance.memberCards'&&workspacePrefs.value)closeSettings(false,()=>open('custom'))
 }
 function openPrivateFromSettings(target:'privateSpace'|'safetyCandidate'|'b2Candidate'){
  if(settingsBlocked.value||!settingsOpen.value)return
@@ -706,6 +768,7 @@ function openPrivateFromSettings(target:'privateSpace'|'safetyCandidate'|'b2Cand
 }
 function settingsEscape(e:KeyboardEvent){
  if(e.defaultPrevented)return
+ if(resetTarget.value){resetTarget.value='';e.preventDefault();e.stopPropagation();return}
  e.preventDefault();e.stopPropagation();closeSettings()
 }
 
@@ -719,7 +782,7 @@ function open(name:string,reminderEntry=false){
  reminderSettingsEntry.value=name==='settings'&&reminderEntry
  clearInput();error.value='';file.value=''
  if(name==='settings'){alertError.value='';void loadAlerts()}
- if(name==='custom')selection.value=cards.value.slice()
+ if(name==='custom')selection.value=(workspacePrefs.value?.cards??cards.value).slice()
  if(name==='edit')selection.value=mapped.value[region.value].slice()
  if(name==='quick'){
  draft.zone=localZone();draft.offset=undefined;draft.kind=active.value;draft.date=end.value;draft.time=new Date().toTimeString().slice(0,5)
@@ -735,7 +798,7 @@ function openWindowAction(action:'reference'|'backup'|'preferences'){
 }
 defineExpose({openWindowAction})
 function close(){
- if(busy.value)return
+ if(busy.value||prefBusy.value)return
  doseTarget.value=''
  panel.value='';error.value='';selected.value=[];editingDailyIds.clear();referenceReading.value=undefined;referenceSource.value=undefined;clearInput()
  const button=origin
@@ -776,9 +839,7 @@ async function customize(){
  if(selection.value.length<CARD_MIN||selection.value.length>CARD_MAX)return
  const checked=parseCardCache(selection.value,kinds)
  if(!checked)return
- cards.value=checked.slice() as Kind[]
- localStorage.setItem('ui.cards',JSON.stringify(cards.value))
- if(!cards.value.includes(active.value))active.value=cards.value[0]
+ if(!await saveWorkspacePreferences({cards:checked.slice() as Kind[]})||panel.value!=='custom')return
  }else{
  if(!await syncAtlas({action:'map',region:region.value,metrics:selection.value.slice()})||panel.value!=='edit')return
  }
@@ -925,7 +986,7 @@ const reminderRefresh=window.setInterval(async()=>{
 },60000)
 onUnmounted(()=>clearInterval(reminderRefresh))
 onMounted(()=>{void loadAlerts()})
-onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized);rail.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
+onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('change',resized);rail.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
 </script>
 <template>
 <div id="app" v-show="!settingsOpen" :inert="settingsOpen" :class="{fold}">
@@ -1066,9 +1127,11 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
 </div>
 <div v-if="settingsOpen" class="settings-workspace" data-test="settings-workspace" @keydown.esc="settingsEscape">
  <SettingsCenter ref="settingsCenter" :initial-section="settingsSection" :context-epoch="settingsEpoch" :capabilities="settingsCapabilities"
-  :theme="theme==='dark'||theme==='light'?theme:'system'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @section-change="settingSectionChanged" @update:theme="theme=$event">
+  :theme="theme==='dark'||theme==='light'?theme:'system'" :compact="devicePrefs.density==='compact'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @section-change="settingSectionChanged" @update:theme="theme=$event">
   <template #section-intro="{section}">
-   <p v-if="settingsBlocked" class="sc-live-advice" role="status">{{t('settingsCenterFinishEdit')}}</p>
+   <p v-if="settingsBlocked&&!resetTarget" class="sc-live-advice" role="status">{{t('settingsCenterFinishEdit')}}</p>
+   <p v-if="deviceSaveFailed&&(section==='general'||section==='appearance')" class="sc-live-advice" role="alert">{{t('settingsCenterDeviceSaveError')}}</p>
+   <div v-if="section==='appearance'&&prefError" class="sc-live-advice"><p role="alert">{{t(prefError)}}</p><button v-if="!workspacePrefs" type="button" class="sc-action" :disabled="prefBusy" @click="loadWorkspacePreferences()">{{t('reload')}}</button></div>
    <div v-if="section==='notifications'" class="sc-live-advice" :data-test="alertSettings?'alert-settings':undefined">
     <p v-if="alertError" role="alert">{{t(alertError)}}</p>
     <button v-if="alertLoadFailed" class="sc-action" type="button" :disabled="alertSaving" @click="loadAlerts()">{{t('atlasReload')}}</button>
@@ -1085,6 +1148,13 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
    <span v-else-if="row.id==='update.version'" class="sc-state">{{programVersion||t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id==='update.lastAttempt'" class="sc-state" data-test="sc-program-last">{{programLastAttempt?t(programLastAttempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied',{target:programLastAttempt.targetVersion,current:programVersion||t('settingsCenterVersionUnavailable')}):t('settingsCenterNoAttempt')}}</span>
    <span v-else-if="row.id==='about.identity'" class="sc-state" data-test="sc-about-version">HealthDesk · {{programVersion||t('settingsCenterVersionUnavailable')}}</span>
+   <select v-else-if="row.id==='general.startPage'" data-test="sc-start-page" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.startPage" :disabled="!!resetTarget" @change="setDeviceSelection('startPage',$event)"><option value="overview">{{t('overview')}}</option><option value="history">{{t('history')}}</option><option value="calendar">{{t('calendar')}}</option></select>
+   <select v-else-if="row.id==='appearance.density'" data-test="sc-density" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.density" :disabled="!!resetTarget" @change="setDeviceSelection('density',$event)"><option value="standard">{{t('settingsCenterStandard')}}</option><option value="compact">{{t('settingsCenterCompact')}}</option></select>
+   <select v-else-if="row.id==='appearance.textScale'" data-test="sc-text-scale" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.textScale" :disabled="!!resetTarget" @change="setDeviceSelection('textScale',$event)"><option v-for="n in [90,100,110,125]" :key="n" :value="n">{{n}}%</option></select>
+   <select v-else-if="row.id==='appearance.reducedMotion'" data-test="sc-motion" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.motion" :disabled="!!resetTarget" @change="setDeviceSelection('motion',$event)"><option value="system">{{t('settingsCenterTheme_system')}}</option><option value="reduce">{{t('settingsCenterReduce')}}</option></select>
+   <select v-else-if="row.id==='appearance.memberView'&&workspacePrefs" data-test="sc-member-view" class="sc-live-select" :aria-label="t(row.labelKey)" :value="workspacePrefs.view" :disabled="prefBusy||!!resetTarget" @change="chooseWorkspaceView"><option value="trend">{{t('trend')}}</option><option value="body" :disabled="!showMap">{{t('body')}}</option><option value="activity">{{t('activityOverview')}}</option></select>
+   <button v-else-if="row.id==='appearance.memberCards'&&workspacePrefs" class="sc-action" data-test="sc-member-cards" :disabled="prefBusy||!!resetTarget" type="button" @click="routeSetting('appearance.memberCards')">{{workspacePrefs.cards.length}} · {{t('settingsCenterOpen')}}</button>
+   <span v-else-if="row.id==='appearance.memberCards'||row.id==='appearance.memberView'" class="sc-state">{{t(prefBusy?'settingsCenterLoading':'settingsCenterPrefUnavailable')}}</span>
    <select v-else-if="row.id==='general.language'" class="sc-live-select" data-test="sc-language" :aria-label="t(row.labelKey)" :value="locale" @change="setLanguage"><option value="zh">简体中文</option><option value="en">English</option></select>
    <span v-else-if="row.id==='appearance.theme'" class="sc-state">{{t('settingsCenterTheme_'+(theme==='light'||theme==='dark'?theme:'system'))}}</span>
    <input v-else-if="row.id==='appearance.bodyVisible'" type="checkbox" class="sc-live-check" data-test="atlas-visible" :aria-label="t(row.labelKey)" :checked="showMap" :disabled="atlasBusy||!!atlasError" @click.prevent="syncAtlas({action:'show',visible:!showMap})"/>
@@ -1114,6 +1184,17 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
    </template>
   </template>
   <template #section-footer="{section}">
+   <div v-if="section==='general'||section==='appearance'" class="sc-live-advice sc-action-set">
+    <template v-if="resetTarget">
+     <p role="status">{{t(resetTarget==='device'?'settingsCenterResetDeviceHint':'settingsCenterResetMemberHint')}}</p>
+     <button class="sc-action" type="button" data-test="sc-reset-confirm" @click="confirmPreferenceReset">{{t('settingsCenterConfirmReset')}}</button>
+     <button class="sc-action" type="button" @click="resetTarget=''">{{t('cancel')}}</button>
+    </template>
+    <template v-else>
+     <button class="sc-action" type="button" data-test="sc-reset-device" @click="resetTarget='device'">{{t('settingsCenterResetDevice')}}</button>
+     <button v-if="section==='appearance'&&workspacePrefs" class="sc-action" data-test="sc-reset-member" type="button" :disabled="prefBusy" @click="resetTarget='member'">{{t('settingsCenterResetMember')}}</button>
+    </template>
+   </div>
    <div v-if="section==='reference'" class="sc-live-advice" data-test="sc-reference-updates">
     <MedicalReferenceUpdates expanded/>
    </div>
@@ -1231,7 +1312,9 @@ onUnmounted(()=>{++alertReadRequest;screen.removeEventListener('change',resized)
  </div>
  <div><label v-for="k in kinds" :key="k" class="item row"><input type="checkbox" :value="k" v-model="selection" :disabled="panel==='custom'&&selection.length>=cardLimit&&!selection.includes(k)"/>{{t(k)}}</label></div>
  <p v-if="atlasError&&panel==='edit'" role="alert">{{t(atlasError)}}</p>
- <button class="primary" :disabled="(panel==='edit'&&atlasBusy)||selection.length<(panel==='edit'?0:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
+ <p v-if="prefError&&panel==='custom'" role="alert">{{t(prefError)}}</p>
+ <button v-if="panel==='custom'&&!workspacePrefs" type="button" :disabled="prefBusy" @click="loadWorkspacePreferences()">{{t('reload')}}</button>
+ <button class="primary" :disabled="(panel==='edit'&&atlasBusy)||(panel==='custom'&&(!workspacePrefs||prefBusy))||selection.length<(panel==='edit'?0:CARD_MIN)||selection.length>(panel==='edit'?kinds.length:CARD_MAX)" @click="customize">{{t('apply')}}</button>
  </template>
  <template v-else-if="panel==='backup'"><strong style="overflow-wrap:anywhere">{{t('recordFor')}} · {{memberDisplayName(member)}}</strong>
  <p class="small">{{t('backupHint')}}</p>

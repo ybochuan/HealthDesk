@@ -13,14 +13,14 @@
 @media(max-width:959px){.member-switch .member-text{max-width:62px}.tools .member-switch{padding-inline:6px;gap:4px}}
 .entry{width:min(850px,96vw);display:grid;grid-template-columns:36% minmax(0,1fr);overflow:hidden}
 .welcome{position:relative;display:flex;flex-direction:column;background:var(--side);padding:30px 26px 0;border-right:1px solid var(--edge)}
-.welcome .brand{margin:4px 0 15px}.identity{display:flex;align-items:center;gap:8px;color:var(--main);font-size:13px}
+.welcome .brand{margin:4px 0 15px}.identity{display:flex;align-items:center;gap:8px;color:var(--main);font-size:calc(13px * var(--hd-text-scale,1))}
 .hills,.hills .scenery{display:flex;flex:1;overflow:hidden}.hills{margin-inline:-16px}.hills .scenery{margin:0}
 .welcome .hills{margin-inline:-26px;min-height:240px}
 .entry form{padding:34px 40px;gap:16px;min-width:0}
-.entry form h1{font-size:24px}
+.entry form h1{font-size:calc(24px * var(--hd-text-scale,1))}
 .entry .segment button{flex:1;padding-inline:7px}
 [role=alert]{color:var(--amber);background:var(--wait);padding:8px;border-radius:8px}
-.scene{width:auto;max-width:100%;padding:5px 8px;font-size:13px;background:var(--sub)}
+.scene{width:auto;max-width:100%;padding:5px 8px;font-size:calc(13px * var(--hd-text-scale,1));background:var(--sub)}
 .date .t-date-picker{width:162px}
 .t-date-picker,.t-date-picker__input{width:100%;min-width:0}
 .date .t-input{border:none;background:transparent;box-shadow:none;color:var(--ink)}
@@ -39,7 +39,7 @@
 body{overflow-wrap:break-word}
 @media(max-width:959px){
  .entry form{padding:20px}.entry{grid-template-columns:31% minmax(0,1fr)}
- .welcome{padding-inline:17px}.welcome .brand{font-size:19px}
+ .welcome{padding-inline:17px}.welcome .brand{font-size:calc(19px * var(--hd-text-scale,1))}
  .date .t-date-picker{width:145px}
  .tools .ico{padding:0}
 }

@@ -13,6 +13,7 @@ const family=ref<Family|null>(null),member=ref<Member|null>(null)
 const switching=ref(false)
 import Gate from './Gate.vue'
 import type {FamilyGateEntry,FamilySettingsTarget} from './settings-destinations'
+import {readDevicePreferences,writeDevicePreferences,type DevicePreferences} from './device-preferences'
 import {readR3Capability} from './r3-capability'
 import Desk from './Desk.vue'
 import AuthWindowBar from './AuthWindowBar.vue'
@@ -103,6 +104,18 @@ function closeProgramUpdate(){
 }
 watch(signedOut,value=>{if(!value){updateOpen.value=false;updateOpener=null}})
 
+const devicePrefs=ref(readDevicePreferences(localStorage)),deviceSaveFailed=ref(false)
+function saveDevice(patch:Partial<DevicePreferences>){
+ const next={...devicePrefs.value,...patch}
+ deviceSaveFailed.value=!writeDevicePreferences(localStorage,next)
+ if(!deviceSaveFailed.value)devicePrefs.value=next
+}
+watch(devicePrefs,value=>{
+ const html=document.documentElement
+ html.dataset.hdDensity=value.density
+ html.dataset.hdMotion=value.motion
+ html.style.setProperty('--hd-text-scale',String(value.textScale/100))
+},{immediate:true})
 const media=matchMedia('(prefers-color-scheme:dark)')
 function apply(){
  dark.value=theme.value==='dark'||theme.value==='system'&&media.matches
@@ -331,7 +344,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
  <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
- <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>

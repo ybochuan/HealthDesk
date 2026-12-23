@@ -647,3 +647,36 @@ fn d1_next_registration_cleans_only_owned_interrupted_files()->Result<()> {
     assert_eq!(a.authenticate("Family source",PW,false)?.account_id,m.account_id);
     Ok(())
 }
+
+#[test]
+fn workspace_preferences_are_member_scoped_versioned_and_replayed()->Result<()> {
+    use serde_json::json;
+    let (_tmp,mut a,m)=setup()?;
+    let m=a.add_member(&m.token,"Other workspace","child","","")?;
+    let first=a.enter(&m.token,&m.self_member_id)?.token;
+    let change=|expected,view:&str,cards:serde_json::Value|->Result<WorkspacePreferenceChange>{
+        serde_json::from_value(json!({"operation":id()?,"expected":expected,"view":view,"cards":cards})).storage()
+    };
+    let valid=json!(["bp","pulse","weight","temp"]);
+    let v=a.current()?;
+    assert!(v.workspace_preferences(&first,Some(change(0,"trend",json!(["bp","bp","weight","temp"]))?)).is_err());
+    let edit=change(0,"activity",valid.clone())?;
+    let s=serde_json::to_value(v.workspace_preferences(&first,Some(edit.clone()))?).storage()?;
+    assert_eq!(s["revision"],1);
+    assert_eq!(s["view"],"activity");
+    assert_eq!(s["cards"],valid);
+    assert_eq!(serde_json::to_value(v.workspace_preferences(&first,Some(edit))?).storage()?,s);
+    assert!(v.workspace_preferences(&first,Some(change(0,"trend",valid.clone())?)).is_err());
+    let m=a.leave(&first)?;
+    let other=a.enter(&m.token,&m.members[1].id)?.token;
+    assert!(a.current()?.workspace_preferences(&first,None).is_err());
+    assert_eq!(serde_json::to_value(a.current()?.workspace_preferences(&other,None)?).storage()?["revision"],0);
+    let m=a.leave(&other)?;
+    let pack=a.backup_family(&m.token,vec![m.self_member_id.clone()],BK)?;
+    let digest=a.preview_family_backup(&m.token,&pack,BK)?.digest;
+    a.restore_family(&m.token,&pack,BK,"Workspace family",TARGET,&digest)?;
+    let family=a.authenticate("Workspace family",TARGET,false)?;
+    let new=a.enter(&family.token,&family.self_member_id)?.token;
+    assert_eq!(serde_json::to_value(a.current()?.workspace_preferences(&new,None)?).storage()?,s);
+    Ok(())
+}

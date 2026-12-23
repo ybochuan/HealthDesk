@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {motionReduced} from './device-preferences'
 import {trendTooltipColors} from './chart-theme'
 import {computed,ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -57,7 +58,7 @@ function draw(){
  })
  })
  chart.on('click',e=>inspect(e.dataIndex))
- if(!matchMedia('(prefers-reduced-motion:reduce)').matches)animate(element.value,{opacity:[.4,1]},{duration:.19})
+ if(!motionReduced())animate(element.value,{opacity:[.4,1]},{duration:.19})
 }
 onMounted(()=>{observer=new ResizeObserver(()=>chart?.resize());observer.observe(element.value!);draw()})
 watch(()=>[props.rows,props.dark,locale.value],()=>nextTick(draw))

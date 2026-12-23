@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {motionReduced} from './device-preferences'
 import {isLockedError,errorMessageKey,isErrorCode} from './errors.ts'
 import {computed,ref,onMounted,onBeforeUnmount,watchEffect} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
@@ -95,7 +96,7 @@ function rotate(target:number){
  cancelAnimationFrame(frame)
  const now=performance.now(),from=angle.value,delta=((target-from)%360+540)%360-180
  function tick(time:number){
-  const f=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.max(0,Math.min(1,(time-now)/390))
+  const f=motionReduced()?1:Math.max(0,Math.min(1,(time-now)/390))
   angle.value=from+delta*(1-(1-f)**3)
   if(f<1)frame=requestAnimationFrame(tick)
  }

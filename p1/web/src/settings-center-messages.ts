@@ -1,5 +1,16 @@
 // Localized static UI copy. No names, records or account identifiers.
 const settingsCenterMessages:Record<string,[string,string]>={
+  settingsCenterStandard:['标准','Standard'],
+  settingsCenterCompact:['紧凑','Compact'],
+  settingsCenterReduce:['减少动效','Reduce motion'],
+  settingsCenterDeviceSaveError:['本机偏好保存未确认，界面保持原设置。','Preference save unconfirmed. Previous display retained.'],
+  settingsCenterPrefUnavailable:['成员偏好未读取，暂不可保存','Member preferences unavailable'],
+  settingsCenterPrefUnconfirmed:['成员偏好保存未确认，已尝试重新读取。请核对后重试。','Preference save unconfirmed. Review after refresh, then retry.'],
+  settingsCenterResetDevice:['恢复本机显示默认','Reset device display preferences'],
+  settingsCenterResetMember:['恢复成员首页默认','Reset member overview'],
+  settingsCenterConfirmReset:['确认恢复默认','Confirm reset'],
+  settingsCenterResetDeviceHint:['恢复标准布局、100% 字号、系统动效和总览启动页；不改主题、语言或健康数据。','Reset density, 100% text, system motion and overview startup; keep theme, language and records.'],
+  settingsCenterResetMemberHint:['仅恢复当前成员趋势首页和默认四张卡；保留人体可见性、关联、提醒与健康记录。','Reset only this member’s trend overview and four default cards; keep body visibility, links, reminders and records.'],
   settingsCenterGoFamily:['前往家庭管理','Go to family management'],
   settingsCenterOpenExport:['打开授权导出','Open authorized export'],
   settingsCenterReferenceVersion:['资料库版本 {version}','Catalog version {version}'],

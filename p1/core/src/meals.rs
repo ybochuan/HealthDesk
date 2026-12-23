@@ -279,7 +279,7 @@ impl Vault {
             .db(token)?
             .transaction_with_behavior(behavior)
             .storage()?;
-        let (_, _, _, oral, mut book, _) = member_records::read_ledger(&tx, None)?;
+        let (_, _, _, oral, mut book, _, _) = member_records::read_ledger(&tx, None)?;
         book.oral = oral.days()?;
         book.doses = medication::linked_dose_labels(&tx)?;
         book.symptoms = episode::symptom_labels(&tx)?;

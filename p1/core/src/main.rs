@@ -106,6 +106,16 @@ async fn body_links(state: State<'_>, token: String, change: Option<healthdesk::
     }).await
 }
 #[tauri::command]
+async fn workspace_preferences(state: State<'_>, token: String, change: Option<healthdesk::WorkspacePreferenceChange>) -> healthdesk::CommandResult<healthdesk::WorkspacePreferences> {
+    guarded_async("workspace_preferences", async move {
+        let mut accounts = vault(&state)?;
+        let authority = accounts.capture_member(&token)?;
+        let result = accounts.current()?.workspace_preferences(&token, change)?;
+        accounts.revalidate_member(&authority)?;
+        Ok(result)
+    }).await
+}
+#[tauri::command]
 async fn body_profile(state: State<'_>, token: String, change: Option<healthdesk::BodyProfile>) -> healthdesk::CommandResult<healthdesk::BodyProfile>{
     guarded_async("body_profile", async move {
     vault(&state)?.current()?.body_profile(&token, change)
@@ -1176,6 +1186,7 @@ fn main() {
             save_medication,
             refresh_session,
             body_links,
+            workspace_preferences,
             body_profile,
             ocr_page,
             backup,
