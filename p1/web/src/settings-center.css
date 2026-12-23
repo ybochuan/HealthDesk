@@ -118,3 +118,10 @@
 .hd-settings .sc-nav-edit-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .hd-settings .sc-nav-edit-row input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--main)}
 .hd-settings .sc-nav-edit-row .sc-action{width:34px;padding:3px;flex:none}
+.hd-settings .sc-support{display:grid;gap:10px;padding:8px 0;min-width:0}
+.hd-settings .sc-support-box{border:1px solid var(--edge);border-radius:12px;background:var(--card);padding:12px;display:grid;gap:8px;min-width:0}
+.hd-settings .sc-support-box h3,.hd-settings .sc-support-box p{margin:0}
+.hd-settings .sc-support-box p,.hd-settings .sc-support-box summary{font-size:calc(13px * var(--hd-text-scale,1));overflow-wrap:anywhere}
+.hd-settings .sc-diag-preview{display:grid;gap:8px}.hd-settings .sc-diag-preview pre{background:var(--tint);border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.hd-settings .sc-diag-preview label{display:flex;gap:6px;align-items:center}.hd-settings .sc-diag-preview input{width:16px;height:16px;accent-color:var(--main)}
+.hd-settings .sc-error-list{max-height:220px;overflow:auto;display:grid;gap:4px}.hd-settings .sc-error-list div{display:grid;gap:2px;padding:6px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}

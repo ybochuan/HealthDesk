@@ -462,6 +462,10 @@ fn checkpoint(label:&str){
 }
 #[cfg(not(test))]
 fn checkpoint(_label:&str){}
+pub(crate) fn verify_settings_backup(v:&Vault,id:&str,pass:&str,g:&OperationGuard)->Result<()>{
+    let db=input(v,id,pass)?;let tx=db.unchecked_transaction().storage()?;
+    inspect(&tx,g)?;tx.commit().storage()?;g.check()
+}
 impl Accounts{
     pub fn list_family_backups(&mut self,t:&str)->Result<Vec<String>>{
         let s=self.menu(t)?;let g=s.account_guard();list(&s.vault,&g)

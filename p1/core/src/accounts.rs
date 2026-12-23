@@ -403,6 +403,55 @@ impl Accounts {
         let (s,g,actor)=self.household(token)?;
         shared_cabinet_io::restore(&mut s.db,&s.vault,&s.identity.account_id,&g,id,pass,&actor)
     }
+    /// A published backup must remain a success even if its independent audit receipt cannot
+    /// be persisted. A missing historical receipt is never inferred from an account directory.
+    pub fn backup_member_with_receipt(&mut self,token:&str,pass:&str)->Result<String>{
+        let auth=self.capture_member(token)?;
+        let name=self.current()?.backup(token,pass)?;
+        self.revalidate_member(&auth)?;
+        let s=self.signed()?;
+        let receipt=(||->Result<()>{
+            let tx=immediate(&s.db)?;
+            audit(&tx,"member.backup",&auth.actor,Some(&auth.member),None)?;
+            auth.check()?;tx.commit().storage()
+        })();
+        if let Err(code)=receipt{
+            // Stable code only; the already-published backup is not silently duplicated or removed.
+            crate::error::log_error(&crate::error::AppError::new(code));
+        }
+        auth.check()?;Ok(name)
+    }
+    pub fn settings_last_backup(&mut self,token:&str)->Result<Option<u64>>{
+        let auth=self.capture_member(token)?;
+        let s=self.signed()?;
+        let seconds:Option<i64>=s.db.query_row(
+            "SELECT CAST(strftime('%s',created) AS INTEGER) FROM events WHERE action='member.backup' AND member_id=? ORDER BY rowid DESC LIMIT 1",
+            [&auth.member],|r|r.get::<_,Option<i64>>(0)).optional().storage()?.flatten();
+        let time=seconds.and_then(|s|u64::try_from(s).ok()).and_then(|s|s.checked_mul(1000));
+        self.revalidate_member(&auth)?;Ok(time)
+    }
+    pub fn settings_storage(&mut self, token:&str)->Result<StorageUsage>{
+        let s=self.menu(token)?;let g=s.account_guard();settings_support::storage(&s.vault.root,&g)
+    }
+    pub fn settings_backup_ids(&mut self,token:&str,kind:BackupKind)->Result<Vec<String>>{
+        let s=self.menu(token)?;let g=s.account_guard();settings_support::backup_ids(&s.vault.root,kind,&g)
+    }
+    pub fn settings_verify_backup(&mut self,token:&str,kind:BackupKind,id:&str,pass:&str)->Result<()>{
+        let s=self.menu(token)?;let g=s.account_guard();
+        let path=settings_support::backup_path(&s.vault.root,kind,id,&g)?;
+        match kind{
+            BackupKind::Member=>{let db=open(&path,pass,false,true)?;settings_support::check_db(&db,&g)?;},
+            BackupKind::Family=>family_backup::verify_settings_backup(&s.vault,id,pass,&g)?,
+            BackupKind::Cabinet=>shared_cabinet_io::verify_settings_backup(&path,pass,&g)?,
+        }
+        g.check()
+    }
+    pub fn settings_database_check(&mut self,token:&str)->Result<()>{
+        let authority=self.capture_member(token)?;
+        let v=self.current()?;let g=v.operation_guard(token)?;
+        settings_support::check_db(v.db(token)?,&g)?;
+        self.revalidate_member(&authority)
+    }
     fn menu(&mut self, token: &str) -> Result<&mut SignedIn> {
         let s = self.signed()?;
         if s.menu.as_deref() != Some(token) {

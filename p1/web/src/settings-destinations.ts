@@ -1,6 +1,6 @@
 // Navigation only. All resulting screens still require their original native tickets.
 export type FamilyGateEntry='family'|'manageMembers'|'accountSecurity'|'manageCopies'
-export type FamilySettingsTarget=FamilyGateEntry|'cabinet'|'backup'|'offlineImport'|'r3Family'
+export type FamilySettingsTarget=FamilyGateEntry|'cabinet'|'backup'|'offlineImport'|'r3Family'|'storagePanel'
 export const familySettingRoutes = Object.freeze({
  'family.accountInfo':'family',
  'family.password':'accountSecurity',
@@ -9,6 +9,8 @@ export const familySettingRoutes = Object.freeze({
  'data.familyBackup':'backup',
  'data.cabinetBackup':'cabinet',
  'data.recovery':'manageCopies',
+ 'data.storage':'storagePanel',
+ 'data.verifyBackup':'storagePanel',
  'devices.offlineImport':'offlineImport',
  'devices.bindings':'r3Family',
 } as const satisfies Record<string,FamilySettingsTarget>)

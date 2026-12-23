@@ -11,7 +11,7 @@ import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,tr
 import type {Session,Family,Member,MemberRole} from './model'
 import type {FamilyGateEntry} from './settings-destinations'
 const props=defineProps<{family:Family|null,initialMode?:FamilyGateEntry,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void,programUpdates?:boolean,installingUpdate?:boolean,updateNotice?:string}>()
-const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],'landing-used':[],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
+const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'family-storage':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],'landing-used':[],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'|'accountSecurity'>(props.family?props.initialMode??'family':'login')
 onMounted(()=>{emit('landing-used');if(props.family&&mode.value!=='family')void nextTick(()=>heading.value?.focus())})
@@ -184,6 +184,7 @@ async function signOut(){
       <UserRound/><b>{{memberDisplayName(m)}}</b><small>{{t(m.role)}}<template v-if="!m.profileAvailable"> · {{t('memberFileUnavailable')}}</template></small><ChevronRight/>
      </button>
     </div>
+    <button type="button" class="outline" data-test="family-storage-menu" :disabled="busy" @click="emit('family-storage',$event)">{{t('settingsCenterRow_data_storage')}}</button>
     <button type="button" class="outline" data-test="family-backup-menu" :disabled="busy" @click="emit('family-backup',$event)">{{t('fbTitle')}}</button>
     <button type="button" class="outline" data-test="offline-family-import-menu" :disabled="busy" @click="emit('offline-family-import',$event)">{{t('offlineFamilyImport')}}</button>
     <button v-if="r3Candidate" type="button" class="outline" data-test="r3-family-menu" :disabled="busy" @click="emit('r3-family',$event)">{{t('r3FamilyTitle')}}</button>

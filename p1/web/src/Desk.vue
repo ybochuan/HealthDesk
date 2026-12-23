@@ -2,6 +2,7 @@
 import {memberDisplayName} from './family-members'
 import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.ts'
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
+import SettingsSupportPanel from './SettingsSupportPanel.vue'
 import NotificationCenter from './NotificationCenter.vue'
 import {Smartphone,FileDown,BookOpen,Search,Bell,Package,Utensils,Smile,Droplets,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
@@ -727,10 +728,22 @@ async function saveNavigation(){
  if(draft&&await saveWorkspacePreferences({navigation:draft}))cancelNavigation()
 }
 
-const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy)
+const supportPublishing=ref(false),lastBackupAt=ref<number|null>(null),sessionBackupAt=ref<number|null>(null),backupReceiptError=ref(false)
+let backupReceiptRequest=0
+async function loadBackupReceipt(){
+ const n=++backupReceiptRequest,stamp=props.readGeneration()
+ try{
+  const time=await invoke<unknown>('settings_last_backup',{token:props.session.token})
+  if(!alive||stamp!==props.readGeneration()||n!==backupReceiptRequest)return
+  if(time!==null&&(typeof time!=='number'||!Number.isSafeInteger(time)||time<0||time>8640000000000000))throw 'app.unexpected'
+  lastBackupAt.value=time as number|null
+  backupReceiptError.value=false
+ }catch(e){if(alive&&stamp===props.readGeneration()&&n===backupReceiptRequest){if(isLockedError(e))emit('lock');else backupReceiptError.value=true}}
+}
+const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy||supportPublishing.value)
 const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
 const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
-const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -762,7 +775,15 @@ function closeSettings(legacy=false,after?:()=>void){
   else after?.()
  })
 }
+function focusSupport(id:string){
+ const panel=id.startsWith('devices.')?'sc-ocr-panel':id==='about.errors'?'sc-errors-panel':id==='about.selfTest'||id==='about.diagnostics'?'sc-diagnostics-panel':'sc-notices-panel'
+ const focusIds:Record<string,string>={'devices.ocrTest':'sc-ocr-test','about.project':'sc-project-page','about.errors':'sc-error-search','about.privacy':'sc-notice-privacy','about.terms':'sc-notice-terms','about.medical':'sc-notice-medical','about.notices':'sc-notice-licenses'}
+ const target=document.querySelector<HTMLElement>('[data-test="'+panel+'"]')
+ const focus=focusIds[id]?target?.querySelector<HTMLElement>('[data-test="'+focusIds[id]+'"]'):target?.querySelector<HTMLElement>('button,input,summary')
+ if(target){target.scrollIntoView({block:'start'});focus?.focus({preventScroll:true})}
+}
 function settingSectionChanged(section:SettingSectionId){
+ if(section==='data')void loadBackupReceipt()
  if(section==='reference'&&!referenceUpdate.busy.value)void referenceUpdate.read()
 }
 function setRestoreWindow(event:Event){const input=event.target as HTMLInputElement;emit('devicePreferences',{restoreWindow:input.checked});void nextTick(()=>{input.checked=props.devicePrefs.restoreWindow})}
@@ -903,7 +924,7 @@ async function backup(){
  if(busy.value)return
  if(secret.value!==again.value){error.value='mismatch';return}
  busy.value=true;error.value=''
- try{const id=await invoke<string>('backup',{token:props.session.token,pass:secret.value});if(alive)file.value=id+'.hdb'}
+ try{const id=await invoke<string>('backup',{token:props.session.token,pass:secret.value});if(alive){file.value=id+'.hdb';sessionBackupAt.value=Date.now();void loadBackupReceipt()}}
  catch(e){handleError(e)}finally{secret.value='';again.value='';busy.value=false}
 }
 const folder=()=>invoke('backup_folder',{token:props.session.token}).catch(handleError)
@@ -1166,6 +1187,9 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else-if="row.id==='update.version'" class="sc-state">{{programVersion||t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id==='update.lastAttempt'" class="sc-state" data-test="sc-program-last">{{programLastAttempt?t(programLastAttempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied',{target:programLastAttempt.targetVersion,current:programVersion||t('settingsCenterVersionUnavailable')}):t('settingsCenterNoAttempt')}}</span>
    <span v-else-if="row.id==='about.identity'" class="sc-state" data-test="sc-about-version">HealthDesk · {{programVersion||t('settingsCenterVersionUnavailable')}}</span>
+   <span v-else-if="row.id==='data.lastBackup'" data-test="sc-last-backup" class="sc-state">{{(sessionBackupAt??lastBackupAt)===null?t(backupReceiptError?'settingsCenterBackupReadFailed':'settingsCenterBackupUnknown'):new Date((sessionBackupAt??lastBackupAt) as number).toLocaleString(locale==='zh'?'zh-CN':'en-US')}}</span>
+   <span v-else-if="row.id==='data.clearCache'" class="sc-state" data-test="sc-cache-pending">{{t('settingsCenterCachePending')}}</span>
+   <button v-else-if="row.id.startsWith('devices.ocr')||row.id.startsWith('about.')" type="button" class="sc-action" @click="focusSupport(row.id)">{{t('settingsCenterOpen')}}</button>
    <input v-else-if="row.id==='general.restoreWindow'" type="checkbox" class="sc-live-check" data-test="sc-restore-window" :aria-label="t(row.labelKey)" :checked="devicePrefs.restoreWindow" :disabled="settingsBlocked" @change="setRestoreWindow($event)"/>
    <select v-else-if="row.id==='general.closeBehavior'&&closePolicy" ref="closePolicySelect" class="sc-live-select" data-test="sc-close-policy" :value="closePolicy" :disabled="closePolicyBusy||settingsBlocked" :aria-label="t(row.labelKey)" @change="emit('closePolicy',($event.target as HTMLSelectElement).value as 'automatic'|'alwaysTray')"><option value="automatic">{{t('settingsCenterCloseAuto')}}</option><option value="alwaysTray">{{t('settingsCenterCloseTray')}}</option></select>
    <span v-else-if="row.id==='general.closeBehavior'" class="sc-state">{{t('settingsCenterPrefUnavailable')}}</span>
@@ -1194,6 +1218,8 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
   </template>
   <template #row-extra="{row}">
+   <p v-if="row.id==='data.lastBackup'" class="sc-live-advice">{{t('settingsCenterBackupScopeHint')}}</p>
+   <p v-if="row.id==='data.clearCache'" class="sc-live-advice">{{t('settingsCenterCacheHint')}}</p>
    <p v-if="row.id==='general.restoreWindow'" class="sc-live-advice">{{t('settingsCenterMemoryHint')}}</p>
    <p v-if="row.id==='general.closeBehavior'" class="sc-live-advice">{{t('settingsCenterCloseHint')}}</p>
    <div v-if="row.id==='appearance.navOrder'&&navDraft" class="sc-nav-editor sc-live-advice" data-test="sc-nav-editor">
@@ -1234,6 +1260,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
      <button v-if="section==='appearance'&&workspacePrefs" class="sc-action" data-test="sc-reset-member" type="button" :disabled="prefBusy" @click="resetTarget='member'">{{t('settingsCenterResetMember')}}</button>
     </template>
    </div>
+   <SettingsSupportPanel v-if="section==='devices'||section==='about'" :key="section" :section="section" :token="session.token" :read-generation="readGeneration" @lock="emit('lock')" @publishing="supportPublishing=$event"/>
    <div v-if="section==='reference'" class="sc-live-advice" data-test="sc-reference-updates">
     <MedicalReferenceUpdates expanded/>
    </div>

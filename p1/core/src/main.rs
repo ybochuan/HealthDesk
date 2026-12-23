@@ -163,6 +163,87 @@ async fn ocr_page(
     }).await
 }
 #[derive(serde::Serialize)]
+struct OcrSupportStatus{loaded:bool}
+struct SupportRoot(std::path::PathBuf);
+#[tauri::command]
+fn settings_last_backup(state:State<'_>,token:String)->healthdesk::CommandResult<Option<u64>>{
+    guarded("settings_last_backup",||vault(&state)?.settings_last_backup(&token))
+}
+#[tauri::command]
+async fn settings_storage(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::StorageUsage>{
+    guarded_async("settings_storage",async move{vault(&state)?.settings_storage(&token)}).await
+}
+#[tauri::command]
+async fn settings_backup_ids(state:State<'_>,token:String,kind:healthdesk::BackupKind)->healthdesk::CommandResult<Vec<String>>{
+    guarded_async("settings_backup_ids",async move{vault(&state)?.settings_backup_ids(&token,kind)}).await
+}
+#[tauri::command]
+async fn settings_verify_backup(state:State<'_>,token:String,kind:healthdesk::BackupKind,id:String,pass:String)->healthdesk::CommandResult<()>{
+    guarded_async("settings_verify_backup",async move{
+        let pass=zeroize::Zeroizing::new(pass);
+        vault(&state)?.settings_verify_backup(&token,kind,&id,&pass)
+    }).await
+}
+#[tauri::command]
+fn settings_ocr_status(state:State<'_>,service:tauri::State<'_,Arc<Mutex<OcrService>>>,token:String)->healthdesk::CommandResult<OcrSupportStatus>{
+    guarded("settings_ocr_status",||{
+        let mut a=vault(&state)?;let auth=a.capture_member(&token)?;
+        let loaded=service.try_lock().map_err(|_|ec::INTERNAL_UNAVAILABLE)?.loaded();
+        a.revalidate_member(&auth)?;Ok(OcrSupportStatus{loaded})
+    })
+}
+#[tauri::command]
+async fn settings_ocr_test(state:State<'_>,service:tauri::State<'_,Arc<Mutex<OcrService>>>,token:String)->healthdesk::CommandResult<OcrSupportStatus>{
+    guarded_async("settings_ocr_test",async move{
+        let auth=vault(&state)?.capture_member(&token)?;
+        let service=service.inner().clone();
+        tauri::async_runtime::spawn_blocking(move||{
+            let mut ocr=service.try_lock().map_err(|_|ec::INTERNAL_UNAVAILABLE)?;
+            auth.check()?;ocr.self_test()?;auth.check()?;Ok::<_,&'static str>(auth)
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)?
+          .and_then(|auth|vault(&state)?.revalidate_member(&auth))?;
+        Ok(OcrSupportStatus{loaded:true})
+    }).await
+}
+#[tauri::command]
+async fn settings_diagnostics(state:State<'_>,service:tauri::State<'_,Arc<Mutex<OcrService>>>,token:String)->healthdesk::CommandResult<healthdesk::Diagnostics>{
+    guarded_async("settings_diagnostics",async move{
+        let mut accounts=vault(&state)?;
+        accounts.settings_database_check(&token)?;
+        let loaded=service.try_lock().map_err(|_|ec::INTERNAL_UNAVAILABLE)?.loaded();
+        Ok(healthdesk::Diagnostics::new(loaded,tauri::webview_version().ok()))
+    }).await
+}
+#[tauri::command]
+async fn settings_export_diagnostics(state:State<'_>,service:tauri::State<'_,Arc<Mutex<OcrService>>>,root:tauri::State<'_,SupportRoot>,token:String,preview:healthdesk::Diagnostics)->healthdesk::CommandResult<()>{
+    guarded_async("settings_export_diagnostics",async move{
+        let stamp=session_stamp()?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        accounts.settings_database_check(&token)?;
+        let loaded=service.try_lock().map_err(|_|ec::INTERNAL_UNAVAILABLE)?.loaded();
+        let report=healthdesk::Diagnostics::new(loaded,tauri::webview_version().ok());
+        if preview!=report{return Err(ec::RECORD_STATE_CONFLICT);}
+        accounts.revalidate_member(&authority)?;
+        healthdesk::export_diagnostics(&root.inner().0,&report,||{check_stamp(stamp)?;authority.check()})
+    }).await
+}
+#[tauri::command]
+fn settings_open_diagnostics_folder(state:State<'_>,root:tauri::State<'_,SupportRoot>,token:String)->healthdesk::CommandResult<()>{
+    guarded("settings_open_diagnostics_folder",||{
+        let stamp=session_stamp()?;let mut a=vault(&state)?;let auth=a.capture_member(&token)?;
+        let path=healthdesk::diagnostics_folder(&root.inner().0)?;a.revalidate_member(&auth)?;check_stamp(stamp)?;
+        std::process::Command::new("explorer.exe").arg(path).spawn().map_err(|_|ec::STORAGE_FAILED)?;Ok(())
+    })
+}
+#[tauri::command]
+fn settings_project_page(state:State<'_>,token:String)->healthdesk::CommandResult<()>{
+    guarded("settings_project_page",||{
+        let stamp=session_stamp()?;vault(&state)?.validate_member(&token)?;check_stamp(stamp)?;
+        std::process::Command::new("explorer.exe").arg("https://github.com/ybochuan/HealthDesk").spawn().map_err(|_|ec::APP_WINDOW_UNAVAILABLE)?;Ok(())
+    })
+}
+#[derive(serde::Serialize)]
 #[serde(rename_all="camelCase")]
 struct SavedFollow{events:Vec<FollowEvent>,reminders_synced:bool}
 #[tauri::command]
@@ -407,7 +488,8 @@ async fn add(state: State<'_>, token: String, entry: Entry) -> healthdesk::Comma
 #[tauri::command]
 async fn backup(state: State<'_>, token: String, pass: String) -> healthdesk::CommandResult<String>{
     guarded_async("backup", async move {
-    vault(&state)?.current()?.backup(&token, &pass)
+    let pass=zeroize::Zeroizing::new(pass);
+    vault(&state)?.backup_member_with_receipt(&token,&pass)
 
     }).await
 }
@@ -1078,6 +1160,7 @@ fn main() {
                 root.join("medical-reference-updates"),
                 medical_reference::Catalog::builtin().map(|catalog| catalog.version()).unwrap_or(0),
             )));
+            app.manage(SupportRoot(root.clone()));
             app.manage(Arc::new(Mutex::new(OcrService::new(root))));
             Ok(())
         })
@@ -1198,6 +1281,7 @@ fn main() {
             workspace_preferences,
             body_profile,
             ocr_page,
+            settings_last_backup,settings_storage,settings_backup_ids,settings_verify_backup,settings_ocr_status,settings_ocr_test,settings_diagnostics,settings_export_diagnostics,settings_open_diagnostics_folder,settings_project_page,
             backup,
             export_snapshot,
             prepare_export,

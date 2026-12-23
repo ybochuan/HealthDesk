@@ -60,6 +60,12 @@ fn verify_file(db:&Connection,g:&OperationGuard)->Result<(String,[u8;32])> {
     if digest.as_slice()!=fingerprint(&acct,&canonical) {return Err(ec::INPUT_INVALID);}
     g.check()?;Ok((acct,canonical))
 }
+pub(crate) fn verify_settings_backup(path:&Path,pass:&str,g:&OperationGuard)->Result<()>{
+    let meta=fs::symlink_metadata(path).storage()?;
+    if !regular_path(&meta,false)||meta.len()==0||meta.len()>96*1024*1024{return Err(ec::INPUT_INVALID);}
+    let db=encrypted_db(path,pass,false,true)?;let tx=db.unchecked_transaction().storage()?;
+    verify_file(&tx,g)?;tx.commit().storage()?;g.check()
+}
 pub(crate) fn backup(db:&Connection,v:&Vault,account:&str,g:&OperationGuard,pass:&str)->Result<String> {
     if !valid_pass(pass){return Err(ec::AUTH_PASSWORD_INVALID);}
     g.check()?;

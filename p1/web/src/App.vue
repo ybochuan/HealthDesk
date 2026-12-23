@@ -29,15 +29,16 @@ import {programUpdate} from './program-update'
 const PublicReference=defineAsyncComponent(()=>import('./MedicalReference.vue'))
 const HouseholdCabinet=defineAsyncComponent(()=>import('./HouseholdCabinet.vue'))
 const FamilyBackup=defineAsyncComponent(()=>import('./FamilyBackup.vue'))
+const FamilyStorage=defineAsyncComponent(()=>import('./FamilyStorage.vue'))
 const OfflineFamilyImport=defineAsyncComponent(()=>import('./OfflineFamilyImport.vue'))
 const R3FamilyPanel=defineAsyncComponent(()=>import('./R3FamilyPanel.vue'))
 const r3Candidate=ref(false)
-type FamilyPanel='cabinet'|'backup'|'offlineImport'|'r3Family'
+type FamilyPanel='cabinet'|'backup'|'offlineImport'|'r3Family'|'storagePanel'
 const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false),familyBackupReview=ref(false)
 const familyLanding=ref<FamilyGateEntry>('family')
 const familyPanelSelectors={
  cabinet:['household-menu','household-back'], backup:['family-backup-menu','family-backup-back'],
- offlineImport:['offline-family-import-menu','offline-family-import-back'], r3Family:['r3-family-menu','r3-family-back'],
+ offlineImport:['offline-family-import-menu','offline-family-import-back'], r3Family:['r3-family-menu','r3-family-back'], storagePanel:['family-storage-menu','family-storage-back'],
 } as const
 function openFamilyBackup(){familyBackupReview.value=false;familyPanel.value='backup'}
 async function refreshBackupScope(){
@@ -241,7 +242,7 @@ async function switchMember(target:FamilySettingsTarget='family'){
   if(stamp===generation.value&&switching.value){
    switching.value=false;authenticated(f)
    if(!family.value||locking.value)return
-   if(target==='cabinet'||target==='offlineImport'||target==='r3Family'&&r3Candidate.value)familyPanel.value=target
+   if(target==='storagePanel'||target==='cabinet'||target==='offlineImport'||target==='r3Family'&&r3Candidate.value)familyPanel.value=target
    else if(target==='backup')openFamilyBackup()
    else if(target==='accountSecurity'||target==='manageMembers'||target==='manageCopies')familyLanding.value=target
   }
@@ -369,12 +370,13 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
-  <FamilyBackup v-if="familyPanel==='backup'" :review-scope="familyBackupReview" :refresh-scope="refreshBackupScope" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
+  <FamilyStorage v-if="familyPanel==='storagePanel'" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
+  <FamilyBackup v-else-if="familyPanel==='backup'" :review-scope="familyBackupReview" :refresh-scope="refreshBackupScope" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <OfflineFamilyImport v-else-if="familyPanel==='offlineImport'" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <R3FamilyPanel v-else-if="familyPanel==='r3Family'&&r3Candidate" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <HouseholdCabinet v-else-if="familyPanel==='cabinet'" @publishing="familyPublishing=$event" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
  </div></main>
- <Gate v-else-if="!switching" :initial-mode="familyLanding" @landing-used="familyLanding='family'" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!switching" :initial-mode="familyLanding" @landing-used="familyLanding='family'" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-storage="familyPanel='storagePanel'" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
  </div></div>
  <P2Dialog v-if="updateOpen&&signedOut&&!shellPending" :visible="true" :header="t('appUpdateTitle')" :footer="false" width="min(540px,94vw)" destroy-on-close :close-on-overlay-click="false" :close-btn="updater.state.phase!=='installing'" :close-on-esc-keydown="updater.state.phase!=='installing'" @close="closeProgramUpdate">
   <ProgramUpdate :updater="updater"/>

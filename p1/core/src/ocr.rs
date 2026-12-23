@@ -44,15 +44,28 @@ impl OcrService {
         }
     }
 
+    pub fn loaded(&self)->bool { self.engine.is_some() }
+    pub fn self_test(&mut self)->Result<()>{
+        use base64::{engine::general_purpose::STANDARD,Engine};
+        let bytes=STANDARD.decode(include_str!("support_ocr_fixture.b64").trim()).map_err(|_|ec::REPORT_OCR_FAILED)?;
+        let lines=self.recognize(&bytes)?;
+        let text=lines.iter().flat_map(|l|l.text.chars()).filter(|c|c.is_ascii_alphabetic()).collect::<String>().to_ascii_uppercase();
+        if !text.contains("HEALTHDESK"){return Err(ec::REPORT_OCR_FAILED);}
+        Ok(())
+    }
     fn load(&mut self) -> Result<()> {
         if self.engine.is_some() {
             return Ok(());
         }
         fs::create_dir_all(&self.dir).storage()?;
+        if !regular_path(&fs::symlink_metadata(&self.dir).storage()?,true){return Err(ec::STORAGE_FAILED);}
         for (name, bytes) in MODEL_FILES {
             let path = self.dir.join(name);
+            if let Ok(meta)=fs::symlink_metadata(&path){
+                if !regular_path(&meta,false){return Err(ec::STORAGE_FAILED);}
+            }
             if fs::symlink_metadata(&path)
-                .is_ok_and(|m| m.is_file() && m.len() as usize == bytes.len())
+                .is_ok_and(|m| regular_path(&m,false) && m.len() as usize == bytes.len())
                 && fs::read(&path).is_ok_and(|data| data == *bytes)
             {
                 continue;
