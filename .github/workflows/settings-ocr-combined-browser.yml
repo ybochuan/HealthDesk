@@ -1,0 +1,46 @@
+name: Combined settings and OCR browser regression
+on:
+  push:
+    branches: [ci/settings-ocr-combined-browser-r2-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Build production Web
+        working-directory: p1/web
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Full synthetic Edge browser and V2 design regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $playwright = Join-Path $env:RUNNER_TEMP 'hd-combined-playwright'
+          npm install --prefix $playwright --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright setup failed' }
+          $env:HEALTHDESK_PLAYWRIGHT = Join-Path $playwright 'node_modules/playwright-core'
+          $env:HD_PLAYWRIGHT = $env:HEALTHDESK_PLAYWRIGHT
+          $failed = @()
+          $tests = @(Get-ChildItem -LiteralPath 'p1/web/tests' -Filter '*.browser.cjs' | Sort-Object Name)
+          if ($tests.Count -ne 24) { throw "Expected 24 browser suites; found $($tests.Count)" }
+          foreach ($test in $tests) {
+            & node $test.FullName
+            $code = $LASTEXITCODE
+            Write-Output "Browser suite exit=$code name=$($test.Name)"
+            if ($code -ne 0) { $failed += $test.Name }
+          }
+          & node design/v2/check.cjs
+          if ($LASTEXITCODE -ne 0) { $failed += 'design/v2/check.cjs' }
+          if ($failed.Count -gt 0) { throw ('Failed: ' + ($failed -join ', ')) }
+          Write-Output 'PASS 24 browser suites and V2 design check on combined candidate'
