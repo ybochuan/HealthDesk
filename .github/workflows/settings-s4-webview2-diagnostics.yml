@@ -1,0 +1,73 @@
+name: Settings S4 WebView2 startup diagnostics
+on:
+  push:
+    branches: [ci/settings-s4-webview2-diagnostics-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Build same S4 production Web and prepare isolated harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm run build
+          Pop-Location
+          $playwright = Join-Path $env:RUNNER_TEMP 'hd-s4-playwright'
+          npm install --prefix $playwright --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          node --check p1/ci-settings-launch-observer.cjs
+          node --check p1/smoke.cjs
+      - name: Prepare pinned OCR models and MSVC
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Compile unchanged default debug candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+      - name: Read runner WebView2 environment without changes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Output ("runnerSession=" + (Get-Process -Id $PID).SessionId)
+          $roots = @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients','HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients','HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients')
+          foreach ($root in $roots) {
+            if (Test-Path $root) {
+              Get-ChildItem -LiteralPath $root | ForEach-Object {
+                $props = Get-ItemProperty -LiteralPath $_.PSPath
+                if ($props.name -match 'WebView2') {
+                  Write-Output ("WebView2 registered name=" + $props.name + "; version=" + $props.pv)
+                }
+              }
+            }
+          }
+      - name: Reproduce actual smoke with bounded startup observations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:HD_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'hd-s4-playwright/node_modules/playwright-core'
+          $env:HEALTHDESK_SMOKE_MODE = 'settings-center'
+          $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path p1/core/Cargo.toml | ConvertFrom-Json
+          $exe = Join-Path $metadata.target_directory 'debug/healthdesk.exe'
+          if (!(Test-Path $exe)) { throw 'Missing isolated debug executable' }
+          node --require ./p1/ci-settings-launch-observer.cjs p1/smoke.cjs $exe
