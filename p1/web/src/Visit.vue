@@ -8,12 +8,12 @@ import Dialog from 'tdesign-vue-next/es/dialog'
 import {Download,Printer,FolderOpen} from 'lucide-vue-next'
 import {kinds,type Session} from './model'
 import {facts,scope,numbered,comparisons,type Category} from './visit'
-const props=defineProps<{token:string,member:string,end:string}>()
+const props=defineProps<{token:string,member:string,end:string,initial?:import("./p4-timeline").ReviewRange}>()
 const emit=defineEmits<{lock:[]}>()
 const {t,locale}=useI18n()
-const from=ref(new Date(Date.parse(props.end)-89*86400000).toISOString().slice(0,10)),to=ref(props.end)
+const from=ref(props.initial?.from??new Date(Date.parse(props.end)-89*86400000).toISOString().slice(0,10)),to=ref(props.initial?.to??props.end)
 const categories:Category[]=[...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction']
-const enabled=ref(categories.filter(kind=>kind!=='sleep'&&kind!=='activity'&&kind!=='routine'&&kind!=='episode'&&kind!=='encounter'&&kind!=='medication'&&kind!=='reaction') as Category[]),excluded=ref(new Set<string>()),notes=ref(new Set<string>())
+const enabled=ref(props.initial?.categories.slice()??categories.filter(kind=>kind!=='sleep'&&kind!=='activity'&&kind!=='routine'&&kind!=='episode'&&kind!=='encounter'&&kind!=='medication'&&kind!=='reaction') as Category[]),excluded=ref(new Set<string>()),notes=ref(new Set<string>())
 const question=ref(''),named=ref(false),format=ref<'print'|'csv'|'json'>('print')
 const snapshot=shallowRef<{session:Session,stamp:string}>()
 const error=ref(''),saved=ref(''),permit=ref(''),busy=ref(false),armed=ref(false)

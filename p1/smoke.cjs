@@ -3635,6 +3635,35 @@ async function p4RuntimeNativeFlow(){
 
 // E3b-1 actual native local preview only. A synthetic loopback listener
 // detects any unintended attempt to contact a provider; it must see zero.
+async function p4TimelineNativeFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ await launch();await signIn(true,'P4 Synthetic Timeline');await chooseMember()
+ await add()
+ await click('[data-test=p4-analysis-launch]')
+ await click('[data-test=open-timeline]')
+ await page.waitForSelector('[data-test=timeline] article')
+ const timeline=page.locator('[data-test=timeline]')
+ assert.match(await timeline.innerText(),/121 \/ 77/)
+ assert(!(await timeline.innerText()).includes('Synthetic entry'))
+ for(const width of [853,1440]){
+  await page.setViewportSize({width,height:width===853?480:900})
+  assert(await timeline.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ const end=await page.locator('[data-test=timeline-to]').inputValue()
+ await page.locator('[data-test=timeline-from]').fill(end)
+ await page.locator('[data-test=timeline-labs]').uncheck()
+ await page.locator('[data-test=timeline-sleep]').check()
+ await click('[data-test=timeline-visit]')
+ await page.waitForSelector('.visit-paper tbody tr')
+ assert(await page.locator('[data-test=scope-sleep]').isChecked())
+ assert(!(await page.locator('[data-test=scope-labs]').isChecked()))
+ assert(!(await page.locator('[data-test=scope-plans]').isChecked()))
+ assert(!(await page.locator('[data-test=visit-name]').isChecked()))
+ assert.match(await page.locator('.visit-paper tbody').innerText(),/121 \/ 77/)
+ const dates=await page.locator('.visit-page .dates input').evaluateAll(inputs=>inputs.map(i=>i.value))
+ assert(dates.length===2&&dates[0]&&dates[0]===dates[1])
+ console.log('PASS E3c local timeline, recorded values, layout, scope and date handoff')
+}
 async function p4EvidenceNativeFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
  let connections=0
@@ -3842,7 +3871,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='p4-timeline-candidate'?p4TimelineNativeFlow:mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

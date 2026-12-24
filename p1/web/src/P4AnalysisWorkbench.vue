@@ -10,10 +10,11 @@ import {presentError} from './errors'
 import {parseProfiles,type Profile} from './p4-settings'
 import {activeEvidenceReports,canPreview,confirmedLocally,makeSelection,parsePreview,previewTicket,type LocalRow,type Preview,type Scope} from './p4-analysis'
 import {evidenceCopy} from './p4-analysis-copy'
+import {timelineCopy} from './p4-timeline-copy'
 import {sendCopy} from './p4-analysis-send-copy'
 import type {Report} from './reports'
 const props=defineProps<{token:string,memberId:string,reports:Report[],readGeneration:()=>number}>()
-const emit=defineEmits<{configure:[],lock:[]}>()
+const emit=defineEmits<{configure:[],lock:[],timeline:[]}>()
 const {locale,t}=useI18n(),w=computed(()=>evidenceCopy[locale.value==='zh'?'zh':'en'])
 const choices=computed(()=>activeEvidenceReports(props.reports))
 const profiles=ref<Profile[]|null>(null),service=ref(''),first=ref(''),second=ref(''),scope=ref<Scope>('singleReport')
@@ -102,6 +103,7 @@ onBeforeUnmount(()=>{alive=false;forgetLocal();document.removeEventListener('vis
 <template>
  <section v-if="visible" class="card evidence-workbench" data-test="p4-analysis-workbench" :aria-label="w.heading">
   <header><span class="badge"><ShieldCheck aria-hidden="true"/>{{sendAvailable?sendCopy[locale==='zh'?'zh':'en'].kicker:w.kicker}}</span><h2>{{w.heading}}</h2><p>{{w.intro}}</p></header>
+  <button type="button" class="outline" data-test="open-timeline" @click="emit('timeline')">{{timelineCopy[locale==='zh'?'zh':'en'].open}}</button>
   <P4Archive v-if="sendAvailable&&visible" :key="'history'+sendEpoch" :token="token" :labels="reportLabels" :valid="sendGuard" @lock="emit('lock')"/>
   <div class="service"><label><strong>01 · {{w.services}}</strong><select v-model="service" data-test="analysis-service" :disabled="!profiles?.length"><option value="">{{w.chooseService}}</option><option v-for="p in profiles" :key="p.id" :value="p.id">{{p.draft.modelId}} · {{p.origin}}{{p.pathPrefix}}</option></select></label>
    <div class="tools"><button class="link" type="button" :disabled="reading" @click="load">{{w.refresh}}</button><button class="link" type="button" @click="emit('configure')">{{w.configure}}</button></div>

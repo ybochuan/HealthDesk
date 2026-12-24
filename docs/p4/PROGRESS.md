@@ -1,4 +1,13 @@
-# P4 独立进度
+# P4 专项进度
+
+## 2026-12-24 · 主线 9b65675 及 E3c-1 本地多维时间线
+
+- 已在 main 快进整合 P4 共 16 个提交，原候选分支保留。沿用 p4-evidence-candidate 能力。通过首页健康分析进入本地时间线，离开报告分析时卸载旧授权面板。默认构建不提供入口。
+- 日常测量及已确认体检读数默认勾选。睡眠、运动、作息、用药、反应、就诊及病程可选。复用 visit.facts 的当前有效记录和日期口径，按当地日期并列，不推断原因，不并入待核对、私密或外部采集账本。睡眠按醒来日、运动按开始日、跨期病程按范围首日标记延续。
+- 7/30/90/365 天滚动区间及自定义起止日，保留同日重复值，按类别查询最近一天、同日多类和缺测区间。报告可定位原行。就诊摘要按完整日期范围和类别重取快照，不带入问题筛选、姓名、备注勾选或导出许可。未接入自由问答或额外模型发送。
+- 证据在本机 .p0/e3c-*.log。npm test 316，npm run build，node design/v2/check.cjs，p4-analysis-workbench 和 p4-analysis-send 模拟 IPC（1440×900 中文浅色、853×480 英文深色）通过。cargo build --locked --offline --manifest-path p1/core/Cargo.toml --features p4-evidence-candidate 后以 HEALTHDESK_SMOKE_MODE=p4-timeline-candidate 执行 p1/smoke.cjs，Windows WebView2 合成注册、录入、查询、摘要日期及类别传递通过。相同程序 v2 桌面回归亦通过（.p0/e3c-v2.log）。未安装、未使用真实档案。
+- 后续补充非报告来源精确定位、日历周期对照与就诊问题整理。气象和饮食尚未汇入此时间线，真实联网与费用需另验。
+
 
 ## 2026-12-24 · P4 集成审查与主线合并准备
 

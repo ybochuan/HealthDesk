@@ -19,6 +19,7 @@ import SettingsCenter from './SettingsCenter.vue'
 import P4DevicePanel from './P4DevicePanel.vue'
 import P4WeatherWorkbench from './P4WeatherWorkbench.vue'
 import {evidenceCopy} from './p4-analysis-copy'
+const P4Timeline=defineAsyncComponent(()=>import('./P4Timeline.vue'))
 const P4AnalysisWorkbench=defineAsyncComponent(()=>import('./P4AnalysisWorkbench.vue'))
 import P4ServicesPanel from './P4ServicesPanel.vue'
 import {deviceDefaults,workspaceDefaults,decodeWorkspacePreferences,motionReduced,type DevicePreferences,type WorkspacePreferences,type OverviewView} from './device-preferences'
@@ -635,9 +636,15 @@ function imported(rows:Entry[]){
  notify()
 }
 const externalCollection=ref<'records'|'receipts'>('records')
+const timelineOpen=ref(false)
+const visitRange=ref<import('./p4-timeline').ReviewRange>()
+function timelineVisit(range:import('./p4-timeline').ReviewRange){
+ go('visit')
+ if(page.value==='visit')visitRange.value=range
+}
 function go(p:Page,point?:{id:string,index:number}){
  if(cabinetPublishing.value||p==='r3Inbox'&&!props.r3Candidate||p==='p4Weather'&&props.p4SettingsCandidate!==true||p==='p4Analysis'&&!analysisAvailable.value)return
- navQuery.value='';if(sheetSaving.value)return;externalCollection.value='records';todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';scrollWorkspaceTop()
+ navQuery.value='';if(sheetSaving.value)return;visitRange.value=undefined;externalCollection.value='records';todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';scrollWorkspaceTop()
  if(p==='overview'&&activityOrigin){
   end.value=activityOrigin.cutoff
   activityResume.value=activityOrigin.navigation
@@ -1055,6 +1062,7 @@ const reminderRefresh=window.setInterval(async()=>{
 onUnmounted(()=>clearInterval(reminderRefresh))
 onMounted(()=>{void loadAlerts()})
 onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('change',resized);rail.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
+watch([page,settingsOpen,panel],()=>{timelineOpen.value=false},{flush:'sync'})
 </script>
 <template>
 <div id="app" v-show="!settingsOpen" :inert="settingsOpen" :class="{fold}">
@@ -1154,9 +1162,12 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="returnFromRoutine" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
  <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
  <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
- <P4AnalysisWorkbench v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel" :key="session.token" :token="session.token" :member-id="member.id" :reports="reports" :read-generation="readGeneration" @configure="openSettings('ai')" @lock="emit('lock')"/>
+ <P4Timeline v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel&&timelineOpen" :key="session.token" :end="end"
+  :records="{entries:originals,changes,reports,activities:activityEvents,sleeps,routines,episodes,encounters:encounterEvents,medications:medEvents,follows:[]}"
+  @back="timelineOpen=false" @visit="timelineVisit" @report="go('reports',$event)"/>
+ <P4AnalysisWorkbench @timeline="timelineOpen=true" v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel" :key="session.token" :token="session.token" :member-id="member.id" :reports="reports" :read-generation="readGeneration" @configure="openSettings('ai')" @lock="emit('lock')"/>
  <P4WeatherWorkbench v-else-if="page==='p4Weather'&&p4SettingsCandidate===true" :key="session.token" :visible="!settingsOpen" :token="session.token" :read-generation="readGeneration" @configure="openSettings('weather')" @lock="emit('lock')"/>
- <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
+ <Visit :initial="visitRange" v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
  <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="memberDisplayName(member)" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
  <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
  <DailyGroups v-if="page==='history'&&(review.batches.size||review.duplicates.length||review.history.length)" :book="review" :busy="sheetSaving||busy" :error="reviewError" @reset="reviewError=''" @save="groupDaily"/>

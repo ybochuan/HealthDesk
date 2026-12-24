@@ -9,7 +9,8 @@ import {plans} from './follow.ts'
 import {sleeping,duration} from './sleep.ts'
 export type Category='medication'|'reaction'|'encounter'|'episode'|'routine'|'activity'|'sleep'|Kind|'labs'|'plans'
 export type Fact={offset?:number,privateFields?:{key:string,text:string}[],id:string,category:Category,date:string,time:string,metric:string,value:string,unit:string,context:string,source:string,note:string,links:string[],zone:string}
-export function facts(s:Session,t:(k:string)=>string,from='0001-01-01',to='9999-12-31'){
+export type VisitRecords=Pick<Session,'entries'|'changes'|'reports'|'activities'|'sleeps'|'routines'|'episodes'|'encounters'|'medications'|'follows'>
+export function facts(s:VisitRecords,t:(k:string)=>string,from='0001-01-01',to='9999-12-31'){
  const rows:Fact[]=[]
  const versions=new Map(s.changes.map(({edit})=>[edit.row.id,edit.expected+1]))
  for(const e of dailyState(s.entries,s.changes).active){
