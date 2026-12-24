@@ -220,6 +220,16 @@ fn parse(id: &str, raw: &str) -> Result<Report> {
     }
     Ok(r)
 }
+/// Read metadata for one explicitly selected report from the current member. Never
+/// fetch its PDF or enumerate other reports. Bound allocation before reading the TEXT.
+pub(super) fn selected_metadata(db: &Connection, id: &str) -> Result<Report> {
+    use rusqlite::OptionalExtension;
+    let raw: String = db.query_row(
+        "SELECT metadata FROM reports WHERE id=?1 AND length(CAST(metadata AS BLOB))<=?2",
+        params![id, 8 * 1024 * 1024], |r| r.get(0),
+    ).optional().storage()?.ok_or(ec::RECORD_STATE_CONFLICT)?;
+    parse(id, &raw)
+}
 pub(super) fn body_keys(db: &Connection) -> Result<Vec<String>> {
     let mut keys = Vec::new();
     for report in list(db, None)? {

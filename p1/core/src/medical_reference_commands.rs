@@ -2,7 +2,7 @@ use crate::medical_reference::Catalog;
 use crate::medical_reference_update::Updater;
 use healthdesk::error_codes as ec;
 use serde_json::Value;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, atomic::{AtomicU64,Ordering}};
 use tauri::State;
 
 type CmdResult<T> = Result<T, &'static str>;
@@ -15,6 +15,7 @@ pub struct ReferenceState(Arc<ReferenceRuntime>);
 struct ReferenceRuntime {
     updater: Updater,
     updates: Mutex<()>,
+    analysis_generation: AtomicU64,
 }
 
 impl ReferenceState {
@@ -22,13 +23,32 @@ impl ReferenceState {
         Self(Arc::new(ReferenceRuntime {
             updater,
             updates: Mutex::new(()),
+            analysis_generation: AtomicU64::new(0),
         }))
+    }
+
+    // A preview cannot accept a WebView-supplied reference version or a
+    // withdrawn pack. Do not wait for an in-flight network update while
+    // Accounts is held. In-memory generation closes install/rollback ABA.
+    pub(crate) fn analysis_reference_stamp(&self) -> CmdResult<healthdesk::AnalysisReferenceStamp> {
+        let _guard=self.0.updates.try_lock().map_err(|_| STALE)?;
+        let generation=self.0.analysis_generation.load(Ordering::SeqCst);
+        if generation%2!=0 { return Err(STALE); }
+        let version=self.read(|cat| Ok(cat.version()))?;
+        if self.0.analysis_generation.load(Ordering::SeqCst)!=generation { return Err(STALE); }
+        Ok(healthdesk::AnalysisReferenceStamp{version,generation})
     }
 
     fn update<T>(&self, work: impl FnOnce(&Updater) -> CmdResult<T>) -> CmdResult<T> {
         // Only update operations take this lock. No page query or local status waits for HTTP.
         let _guard = self.0.updates.lock().map_err(|_| UNAVAILABLE)?;
-        work(&self.0.updater)
+        let before=self.0.analysis_generation.load(Ordering::SeqCst);
+        let after=before.checked_add(2).ok_or(STALE)?;
+        self.0.analysis_generation.store(before+1,Ordering::SeqCst);
+        let _=crate::P4_ANALYSIS_PREVIEWS.invalidate();
+        let result=work(&self.0.updater);
+        self.0.analysis_generation.store(after,Ordering::SeqCst);
+        result
     }
 
     fn read<T>(&self, query: impl Fn(&Catalog) -> CmdResult<T>) -> CmdResult<T> {

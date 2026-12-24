@@ -91,3 +91,5 @@
 - P4 E2b-1/E3a3-1 native 配置在显式 p4-settings-candidate 下仅本地可用：默认 10 类66项不变，native 主窗/真实账户门控，非 Windows 禁止 Key 保存/撤销；P4 weather/location/alerts 偏好不等于 runtime 许可，pause 只保存收紧意图，实际网络仍关闭。账号级服务绑定需完整 profile/key revisions、目标不自动迁用、不继承家庭备份，先显式撤旧和处理清理；不得从 session/IPC/日志回传 Key，不能把 hasKey 元数据当真实服务已验证。UI 工作台只跳配置，连接/健康分析真实入口待独立 owner 和授权接线。详见 [P4设置配置](docs/p4/04-E2b-E3a3设置配置与权限.md)。
 
 - P4 E2b-2/E3a3-2 运行候选通过独立 p4-runtime-candidate 才由主窗提供 p4_probe_prepare/start/cancel/status；必须从原生持久化配置及真实 account/device/slot revision 捕获权限，执行前/每次 I/O/原生终态及异步 IPC 返回前重验 exact 同一 task/receipt；不能让前端提供目标/请求原文/Key，也不能自动开始网络请求。三阶段握手无 HTTP/Key、列表独立、固定合成推理单独可能计费确认；超时、取消、权限失效和证据状态各自真实，供应原文不外显。天气工作台只本机重读，真实 release 仍单独，健康证据与物理 Windows 验收不提前声明完成。详见 [P4运行层](docs/p4/05-E2b-E3a3联网运行层与阶段测试.md)。
+
+- E3b-1 独立 p4-evidence-candidate 仅当前成员显式选择的确认/有效报告证据、本地 preview/confirm/cancel；32行、1或2来源、闭集指标与确切原单位、随机alias、原精度/日期；内部ID/原件/页坐标/名称/自由备注与私密空间不在拟用JSON内，缺确定标本/方法等条件无差值；遗漏不隐瞒，任一所选来源全遗漏时无确认票。实际成员、来源 revision、配置/安装/Key/暂停/参考版本+原生代次与120s固定许可绑定和一次性消费，生命周期清除；仅返回本地核对且未联网，不是未来发送许可。模型输出只固定枚举+冻结证据引用，任意数字/文字/诊断/治疗/伪造引用拒绝，ai.evidenceRejected不返原文。真实数据外发/派生报告/真实供应源及物理验收单列，不改日用/main。详见 [E3b-1](docs/p4/06-E3b-1报告证据与本地确认.md)。

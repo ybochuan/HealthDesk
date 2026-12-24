@@ -272,6 +272,8 @@ type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 static BARRIER: std::sync::LazyLock<healthdesk::AccessBarrier> =
     std::sync::LazyLock::new(healthdesk::AccessBarrier::new);
 static OS: session_runtime::OsGate = session_runtime::OsGate::new();
+static P4_ANALYSIS_PREVIEWS: std::sync::LazyLock<Arc<healthdesk::P4AnalysisPreviews>> =
+    std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisPreviews::default()));
 
 fn session_stamp() -> Result<u64> {
     let stamp=BARRIER.generation();
@@ -297,12 +299,17 @@ async fn guarded_async<T>(command:&'static str, work:impl std::future::Future<Ou
     }).await
 }
 fn cleanup_pending(accounts:&mut Accounts) {
-    if OS.take_cleanup() { accounts.lock_current(); }
+    if OS.take_cleanup() {
+        accounts.lock_current();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+    }
+    let _=P4_ANALYSIS_PREVIEWS.prune_expired();
 }
 fn native_expired(accounts:&mut Accounts)->bool {
     if accounts.expire_if_idle() {
         BARRIER.invalidate();
         private_preview::interrupt_all();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate();
         true
     } else { false }
 }
@@ -361,6 +368,7 @@ async fn authenticate(
     guarded_async("authenticate", async move {
     private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
+    let _=P4_ANALYSIS_PREVIEWS.invalidate();
     // A new login always revokes the old anonymous queue, even if it fails.
     desktop_alert::invalidate();
     accounts.authenticate(&username,&pass,register)
@@ -379,6 +387,7 @@ async fn change_account_password(state:State<'_>,token:String,current:String,nex
 fn invalidate_member_runtime(){
     private_preview::interrupt_all();
     desktop_alert::invalidate();
+    let _=P4_ANALYSIS_PREVIEWS.invalidate();
 }
 #[tauri::command]
 async fn enter(state: State<'_>, token: String, member: String) -> healthdesk::CommandResult<Session>{
@@ -859,7 +868,7 @@ fn p4_device_settings(window:tauri::WebviewWindow,state:State<'_>,token:String,c
         require_p4_settings(&window)?;
         let changed=change.is_some();
         let result=vault(&state)?.p4_device_settings(&token,change)?;
-        if changed { let _=window.emit("p4-probe-invalidated",()); }
+        if changed { let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=window.emit("p4-probe-invalidated",()); }
         Ok(result)
     })
 }
@@ -875,6 +884,7 @@ fn p4_save_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,i
     guarded("p4_save_ai_profile",||{
         require_p4_settings(&window)?;
         let result=vault(&state)?.p4_save_ai_profile(&token,id,expected_revision,draft)?;
+        let _=P4_ANALYSIS_PREVIEWS.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -884,6 +894,7 @@ fn p4_delete_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String
     guarded("p4_delete_ai_profile",||{
         require_p4_settings(&window)?;
         vault(&state)?.p4_delete_ai_profile(&token,&id,expected_revision)?;
+        let _=P4_ANALYSIS_PREVIEWS.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(())
     })
@@ -898,6 +909,7 @@ fn p4_save_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:St
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
         let result=vault(&state)?.p4_save_ai_key(&token,&id,expected_revision,expected_key_revision,secret)?;
+        let _=P4_ANALYSIS_PREVIEWS.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -908,6 +920,7 @@ fn p4_revoke_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
         let result=vault(&state)?.p4_revoke_ai_key(&token,&id,expected_revision,expected_key_revision)?;
+        let _=P4_ANALYSIS_PREVIEWS.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -978,6 +991,41 @@ fn p4_probe_status(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::St
         require_p4_runtime(&window)?;
         drop(vault(&state)?);
         runtime.status(state.inner(),&token,&id,expected_revision)
+    })
+}
+// E3b-1: a separate local-only candidate. No raw provider input, model
+// execution, or persisted analysis is exposed over IPC.
+#[tauri::command]
+fn p4_analysis_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(feature = "p4-evidence-candidate")
+}
+fn require_p4_evidence(window:&tauri::WebviewWindow)->Result<()> {
+    require_p4_settings(window)?;
+    if !cfg!(feature = "p4-evidence-candidate") { return Err(ec::AI_PERMISSION_DENIED); }
+    Ok(())
+}
+#[tauri::command]
+fn p4_analysis_prepare(window:tauri::WebviewWindow,state:State<'_>,previews:tauri::State<'_,Arc<healthdesk::P4AnalysisPreviews>>,reference:tauri::State<'_,medical_reference_commands::ReferenceState>,token:String,service_id:String,expected_revision:u64,selection:healthdesk::p4_evidence::EvidenceSelection)->healthdesk::CommandResult<healthdesk::P4AnalysisPreview>{
+    guarded("p4_analysis_prepare",||{
+        require_p4_evidence(&window)?;
+        drop(vault(&state)?);
+        previews.prepare(state.inner(),&token,&service_id,expected_revision,selection,&||reference.analysis_reference_stamp())
+    })
+}
+#[tauri::command]
+fn p4_analysis_confirm(window:tauri::WebviewWindow,state:State<'_>,previews:tauri::State<'_,Arc<healthdesk::P4AnalysisPreviews>>,reference:tauri::State<'_,medical_reference_commands::ReferenceState>,token:String,preview_id:String,digest:String,service_id:String,expected_revision:u64,selection:healthdesk::p4_evidence::EvidenceSelection)->healthdesk::CommandResult<healthdesk::P4AnalysisConsentReceipt>{
+    guarded("p4_analysis_confirm",||{
+        require_p4_evidence(&window)?;
+        drop(vault(&state)?);
+        previews.confirm(state.inner(),&token,&preview_id,&digest,&service_id,expected_revision,&selection,&||reference.analysis_reference_stamp())
+    })
+}
+#[tauri::command]
+fn p4_analysis_cancel(window:tauri::WebviewWindow,state:State<'_>,previews:tauri::State<'_,Arc<healthdesk::P4AnalysisPreviews>>,token:String,preview_id:String)->healthdesk::CommandResult<()>{
+    guarded("p4_analysis_cancel",||{
+        require_p4_evidence(&window)?;
+        drop(vault(&state)?);
+        previews.cancel(state.inner(),&token,&preview_id)
     })
 }
 // R3 candidate UI never accepts a peer credential or arbitrary network request.
@@ -1263,6 +1311,7 @@ fn main() {
             app.manage(app_update::candidate_root(app.handle(), &root)?);
             app.manage(Mutex::new(Accounts::new_with_barrier(root.clone(),BARRIER.clone()).map_err(std::io::Error::other)?));
             app.manage(healthdesk::P4ProbeRuntime::default());
+            app.manage(Arc::clone(&P4_ANALYSIS_PREVIEWS));
             desktop_alert::install(window.clone(),test_id.is_some())?;
             desktop_alert::watch_lock(&window)?;
             let smoke_mode = std::env::var("HEALTHDESK_SMOKE_MODE").ok();
@@ -1413,6 +1462,7 @@ fn main() {
             open_family_backup_folder,
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
+            p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,
             device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
             r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,
             ingest_package_preview,

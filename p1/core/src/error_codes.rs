@@ -167,6 +167,7 @@ pub const AI_RATE_LIMITED: &str = "ai.rateLimited";
 pub const AI_QUOTA_EXCEEDED: &str = "ai.quotaExceeded";
 pub const AI_SERVICE_UNAVAILABLE: &str = "ai.serviceUnavailable";
 pub const AI_REQUEST_REJECTED: &str = "ai.requestRejected";
+pub const AI_EVIDENCE_REJECTED: &str = "ai.evidenceRejected";
 
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
@@ -273,4 +274,5 @@ pub const ALL: &[&str] = &[
     AI_QUOTA_EXCEEDED,
     AI_SERVICE_UNAVAILABLE,
     AI_REQUEST_REJECTED,
+    AI_EVIDENCE_REJECTED,
 ];

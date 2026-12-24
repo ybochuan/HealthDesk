@@ -3479,6 +3479,9 @@ async function p4SettingsNativeFlow(){
  const open=async id=>settingsUi.openSettings(page,id)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_settings_available')),candidate)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_probe_available')),false)
+ assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_analysis_available')),false)
+ const deniedAnalysis=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_analysis_cancel',{token:'synthetic-invalid-token',previewId:'0'.repeat(32)});return 'unexpected-success'}catch(e){return e?.code}})
+ assert.equal(deniedAnalysis,'ai.permissionDenied')
  const deniedProbe=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_probe_status',{token:'synthetic-invalid-token',id:'0'.repeat(32),expectedRevision:1});return 'unexpected-success'}catch(e){return e?.code}})
  assert.equal(deniedProbe,'ai.permissionDenied')
  const blocked=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_device_settings',{token:'synthetic-invalid-token',change:null});return 'unexpected-success'}catch(e){return e?.code}})
@@ -3558,6 +3561,7 @@ async function p4RuntimeNativeFlow(){
   await launch()
   const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
   assert.equal(await invoke('p4_probe_available'),true)
+  assert.equal(await invoke('p4_analysis_available'),false)
   const f=await invoke('authenticate',{username:'P4RuntimeSynthetic',pass,register:true})
   const token=f.token
   const draft={catalogVersion:1,presetId:'custom',protocol:'chatCompletions',authKind:'noKey',modelId:model,
@@ -3607,6 +3611,61 @@ async function p4RuntimeNativeFlow(){
   for(const socket of sockets)socket.destroy()
   await new Promise(resolve=>server.close(resolve))
  }
+}
+
+// E3b-1 actual native local preview only. A synthetic loopback listener
+// detects any unintended attempt to contact a provider; it must see zero.
+async function p4EvidenceNativeFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ let connections=0
+ const provider=net.createServer(s=>{connections++;s.destroy()})
+ await new Promise((resolve,reject)=>{provider.once('error',reject);provider.listen(0,'127.0.0.1',resolve)})
+ try{
+  await launch()
+  const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+  assert.equal(await invoke('p4_analysis_available'),true)
+  assert.equal(await invoke('p4_probe_available'),false)
+  let family=await invoke('authenticate',{username:'P4EvidenceSynthetic',pass,register:true})
+  family=await invoke('add_member',{token:family.token,name:'Synthetic Child',role:'child',source:'',pass:'',label:'Synthetic B'})
+  const child=family.members.find(m=>m.id!==family.selfMemberId)
+  const member=await invoke('enter',{token:family.token,member:family.selfMemberId}),token=member.token
+  const draft={catalogVersion:1,presetId:'custom',protocol:'chatCompletions',authKind:'noKey',modelId:'synthetic.v1',
+   destination:{kind:'custom',origin:'http://127.0.0.1:'+provider.address().port,prefix:'/v1',networkClass:'loopbackHttp'}}
+  const profile=await invoke('p4_save_ai_profile',{token,id:null,expectedRevision:0,draft})
+  const row={page:1,rect:[12,23,34,45],metric:'LDL-C',date:'2025-12-01',value:'3.40',unit:'mmol/L',context:'RAW_PRIVATE_SYNTHETIC',range:'RAW_RANGE_SYNTHETIC',flag:'RAW_FLAG_SYNTHETIC',confidence:0.93}
+  const excluded={...row,metric:'RAW_UNKNOWN_SYNTHETIC',value:'9.1234'}
+  const data=Buffer.from('%PDF-1.4\nRAW_PDF_SYNTHETIC '+randomUUID()+'\n%%EOF','utf8').toString('base64')
+  const report=await invoke('import_pdf',{token,name:'RAW_FILE_SYNTHETIC.pdf',pages:1,data,candidates:[row,excluded],ocrIssues:null})
+  await invoke('review',{token,id:report.id,decision:{index:0,row,skip:false}})
+  await invoke('review',{token,id:report.id,decision:{index:1,row:excluded,skip:false}})
+  const selection={scope:'singleReport',rows:[{reportId:report.id,index:0,expectedRevision:1},{reportId:report.id,index:1,expectedRevision:1}]}
+  const args={token,serviceId:profile.id,expectedRevision:profile.revision,selection}
+  const prepare=()=>invoke('p4_analysis_prepare',args)
+  const confirm=(p,overrides={})=>invoke('p4_analysis_confirm',{...args,previewId:p.previewId,digest:p.digest,...overrides})
+  const preview=await prepare()
+  assert.equal(preview.canConfirm,true);assert.equal(typeof preview.referenceVersion,'number')
+  assert.match(preview.digest,/^[a-f0-9]{64}$/)
+  const payload=JSON.parse(preview.payloadJson)
+  assert.equal(payload.facts.length,1);assert.equal(payload.facts[0].value,'3.40')
+  assert.deepEqual(payload.comparisons,[])
+  for(const leak of ['RAW_',report.id,token,'9.1234','rect','range','flag','context','reportId','memberId'])assert(!preview.payloadJson.includes(leak),'forbidden preview field')
+  assert.equal(preview.origins[0].reportId,report.id)
+  assert.equal(preview.omitted[0].reason,'unsupportedMetric')
+  const local=await confirm(preview)
+  assert.deepEqual(local,{state:'verifiedLocally',networkUsed:false})
+  await assert.rejects(()=>confirm(preview))
+  const pending=await prepare()
+  await invoke('revise',{token,id:report.id,change:{operation:randomUUID().replaceAll('-',''),index:0,expected:1,action:'correct',row:{...row,value:'3.50'},reason:'synthetic revision'}})
+  await assert.rejects(()=>confirm(pending))
+  const nextArgs={...args,selection:{scope:'singleReport',rows:[{reportId:report.id,index:0,expectedRevision:2}]}}
+  const next=await invoke('p4_analysis_prepare',nextArgs)
+  family=await invoke('leave',{token})
+  const other=await invoke('enter',{token:family.token,member:child.id})
+  await assert.rejects(()=>invoke('p4_analysis_prepare',{...nextArgs,token:other.token}))
+  await assert.rejects(()=>invoke('p4_analysis_confirm',{...nextArgs,token:other.token,previewId:next.previewId,digest:next.digest}))
+  assert.equal(connections,0);assert.deepEqual(errors,[])
+  console.log('PASS E3b local-only real IPC: confirmed evidence, payload exclusion, one-shot, revision/member fence, zero provider connections')
+ }finally{await new Promise(resolve=>provider.close(resolve))}
 }
 
 const mode=process.env.HEALTHDESK_SMOKE_MODE
@@ -3667,7 +3726,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

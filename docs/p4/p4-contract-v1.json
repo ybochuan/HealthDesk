@@ -707,5 +707,8 @@
     "ai.quotaExceeded",
     "ai.serviceUnavailable",
     "ai.requestRejected"
+  ],
+  "registeredAtE3b1": [
+    "ai.evidenceRejected"
   ]
 }

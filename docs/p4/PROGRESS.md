@@ -1,5 +1,20 @@
 # P4 独立进度
 
+## 2026-12-24 · E3b-1 AI 健康分析报告证据及本地确认（独立候选）
+
+- 基线 def8c52；6.3 Astra Ultra 实际启动仍被账户拒绝，按用户已授权自动回退 6.2 Ultra。五路 6.2 并行取证内核、输出校验、本地预览/授权、独立工作台、审查，整合独立复审。新增 `p4-evidence-candidate`（依赖设置候选，不自动启连接或健康发送），新增独立工作台和 native 主窗/真实成员 gate。仅当前成员的已确认且有效报告行，显式最多32行/1或2来源；预先绑定真实 revision，拒跨成员、候选/跳过/作废/旧版，保留零与原单位精度。不读未选报告或 PDF 原字节；22个闭集指标、准确单位、日期与原值、每次随机 alias；剔除原始名称、自由备注/context/range/flag、原件、内部 ID/页/rect 等敏感定位。日期和读数仍是敏感资料，不冒充匿名。无法确认 serum 的通称血尿酸映射收紧，闭集 ID 只是标签，并非确认采样条件。
+- 一侧全遗漏仍给本地原因、显示 canConfirm=false/无票/0期限，不许确认；现有 LabRow 缺标本/方法/人群/场景等结构化条件，两份报告只并列，comparisons 为空、不输出差量或趋势、不做医学判定；A01 真正可比+0.4 和 A03 定性/界值实际入库仍未验。原生只绑定确切活动参考库版本+本地代次，候选不传参考片段/阈值。
+- 本地准备冻结精确最小JSON SHA256，首跳/模型/账号/成员/安装/设备pause revision、目标、Key rev、证据及参考版本代次，120秒且不超真实会话。精确用户本地确认仅返回 verifiedLocally/networkUsed:false，消费一次、不能复用为出网许可；切换成员/账号、锁/过期、旧任务、配置/来源/参考改变或重复均失效。独立复查补清理与 install→rollback同版本 ABA（参考更新代次+try_lock、native invalidate/prune，锁序 accounts→slot、引用读取不持 slot、实际 OS barrier 收尾）；确认中途失效也拒绝，UI 后台/关页/改选择/配置 neutral event/迟到回执均清空。参考更新同窗口设置覆盖时卸载，外部并发变更由原生拒旧票；统一即时 analysis-invalidated 通知可在E3b-2补。真实 Windows 参考库读取交互时延待验。
+- 结构化输出内核：16KiB/32观察/16比较，严格 map-only/闭集模板与已授权证据/比较 ID；未知字段、重复键/ID、自由文、数值、诊断/治疗/工具调用、未授权比较整份拒绝；输出仅借用冻结原生事实（不能改绑当前来源），程序强制非诊断和范围限制。启用规范码 ai.evidenceRejected，无自动重发、无供应原文，用户可核对事实。当前不接实际模型输出/外发、派生分析存档/导出、真实厂商或费用；后续需重新确认实际 provider-specific bytes。
+- TDD 原生新增7取证+7输出+9本地预览（含生命周期/同版本换代、并发仅一确认、留置回环零连接）；根独立真实 Linux bundled SQLCipher 363/363（75.27s；1真实OCR排除，无 Windows 主程序/系统 WinCred 运行），前端309/309、vue-tsc/Vite 20.25s，实际 Chromium 26组（AI工作台4、天气3、连接4、设置3、shell5、集成3、医学参考4；深浅中英窄窗、存档候选、隐私及失效、零外联）。错误码注册从103→104，规范26域98文件、385非错误字面量1096次、旧65串零回退；初次固定旧计数测试失败，精确更新注册表与测试，医学参考103条合成目录误当错误码数量产生浏览器超时，恢复未改变的原始独立103目录fixture后原版4/4通过。不放宽任何判据；包装7/7、E0 85 notRun+5负控、diff与脚本检查通过。
+- 真实 Windows CI 新增独立 evidence feature/local native IPC smoke（合成会员、报告、版本与无外联监听；默认拒绝候选命令）；尚未实际运行。宿主 Windows 已只读核对 main d4f213fa干净、D约174.73GiB可用、WebView2 159.0.4402.78及所需工具链均在，尚未创建隔离构建或启动日用/候选，前置情况不等于通过。原候选 CI 分阶段追踪，main/日用无修改。
+- 详见 [报告证据与本地确认](06-E3b-1报告证据与本地确认.md) 和 [实施计划](../superpowers/plans/2026-12-24-p4-analysis-evidence.md)。下一步 E3b-2 正式特定协议请求冻结、逐次外发授权与受限传输、完整内容校验及故障回退；之后派生存档、失效/导出与实际供应商验收。D6/P5独立。
+
+## 2026-12-24 · E2a-2 修正 + E3a3-1 设置 Windows 终态补验
+
+- [Windows CI 51568326248](https://github.com/ybochuan/HealthDesk/actions/runs/51568326248) 10:59–11:06 UTC 实读：设备6/6、服务配置6/6（Windows原生合成WinCred roundtrip）、完整库335/335（含修正的 actual_native_owner_separates_handshake_list_and_confirmed_inference_and_rejects_post_io_logout 和 e3_native_windows_keyed_synthetic_loopback_does_not_reenter_accounts）、bins45/45、debug build 全通过。先前10035回环 fixture 已实际 Windows 复验通过。原 Web/contract 及 OCR准备通过。
+- 真实默认 WebView2 CDP 同前一CI ECONNREFUSED，未取得实际桌面证据，设置候选重启 smoke 被跳过，总体CI仍失败；不得标全面通过。已经由运行层 CI [51571648260](https://github.com/ybochuan/HealthDesk/actions/runs/51571648260) 分别执行 default/settings/runtime 原生与真实桌面，启动失败保留证据，不遮蔽后续 native。旧监控关闭，新运行层监控继续，不改日用。
+
 ## 2026-12-24 · E2b-2/E3a3-2 原生联网运行层及三段连接测试（独立候选）
 
 - 基线 db3fe9a，6.3 实际调用仍遭账户限制；用户明确允许不可用时自动回退 6.2 Astra Ultra。本轮四路 6.2 实施/独立审查。新增 `p4-runtime-candidate` 依赖 `p4-settings-candidate`，普通构建无 P4，设置候选不自动开放测试。工作台新增独立天气候选页，只从 native 读设置/回退焦点/暂停、城市与未发布源状态，不输出虚构数据、坐标、AQI/预警/预测，不做外联。

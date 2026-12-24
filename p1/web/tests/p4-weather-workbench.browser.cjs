@@ -23,7 +23,7 @@ function native(enabled) {
     if (!cmd.startsWith('p4_')) return base(cmd, args)
     window.weatherCalls.push({cmd, args})
     if (cmd === 'p4_settings_available') return enabled
-    if (cmd === 'p4_ai_key_available') return false
+    if (cmd === 'p4_analysis_available' || cmd === 'p4_ai_key_available') return false
     if (cmd !== 'p4_device_settings' || args.token !== 'member-0' || args.change !== null) throw {code:'app.unexpected'}
     if (window.failRead) { window.failRead = false; throw {code:'storage.failed', traceId:'fixture-secret'} }
     const result = structuredClone(window.weatherDevice)
@@ -80,7 +80,7 @@ const s = (p, id) => p.locator('[data-test="' + id + '"]')
         await s(p,'back-overview').press('Enter');await s(p,'p4-weather-launch').waitFor()
         assert.equal(await s(p,'p4-weather-launch').evaluate(e=>document.activeElement===e),true)
         const operations=await p.evaluate(()=>window.weatherCalls)
-        assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
+        assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available','p4_analysis_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
         assert.deepEqual(errors,[]);assert.deepEqual(external,[])
         console.log('PASS candidate weather workbench '+lang+' '+width+'×'+height+', fail-closed, settings return, stale read and zero external requests')
       }finally{await p.close()}

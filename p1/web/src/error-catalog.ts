@@ -117,4 +117,5 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'ai.quotaExceeded': { code: 'ai.quotaExceeded', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiQuotaExceeded' },
   'ai.serviceUnavailable': { code: 'ai.serviceUnavailable', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiServiceUnavailable' },
   'ai.requestRejected': { code: 'ai.requestRejected', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiRequestRejected' },
+  'ai.evidenceRejected': { code: 'ai.evidenceRejected', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiEvidenceRejected' },
 }

@@ -498,6 +498,7 @@ const pairs:Record<string,[string,string]>={
  errAiQuotaExceeded:['服务明确提示额度不足。请在服务商控制台核对额度和计费状态。','The service reported insufficient quota. Check quota and billing in its console.'],
  errAiServiceUnavailable:['服务暂时无法处理请求。请检查服务状态和用量；不会自动重试。','The service could not process the request. Check its status and usage; no automatic retry.'],
  errAiRequestRejected:['服务拒绝请求，具体原因未确认。请核对配置、权限和服务商控制台。','The service rejected the request; the specific reason is unconfirmed. Check configuration, permissions and the provider console.'],
+ errAiEvidenceRejected:['AI 结果未通过证据验证，未发布。请查看已选原始事实与限制，不会自动重新发送。','The AI result failed evidence validation and was not published. Review the selected facts and limitations; nothing is automatically resent.'],
  errAiPermissionDenied:['此操作未获授权。请核对所选用途、目标和权限。','This operation is not authorized. Check the selected purpose, destination, and permissions.'],
  errAiAuthorizationChanged:['原授权已失效。请核对当前成员、目标和内容后重新确认。','The previous authorization is no longer valid. Review the current member, destination, and content before confirming again.'],
  errAiTimeout:['操作超时，无法确认已完成。请先查看当前状态，再决定是否重新发起。','The operation timed out. Completion is not confirmed. Check its status before starting a new operation.'],
