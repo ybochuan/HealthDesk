@@ -37,14 +37,14 @@ test('lab tooltip shares daily trend color tokens',()=>{
   assert.match(src(file),/trendTooltipColors\(/)
 })
 
-test('navigation, settings and backup share the accessible viewport-bounded dialog',()=>{
+test('navigation and backup share the accessible viewport-bounded dialog; settings uses its own workspace',()=>{
  const view=src('Desk.vue')
  const dialog=src('P2Dialog.vue')
  const css=src('app.css')
  assert.ok(view.includes(':key="panel" :visible="true"'))
  assert.ok(view.includes('v-else-if="panel===\'edit\'||panel===\'custom\'"'))
  assert.ok(dialog.includes("watch([() => props.visible, anchor], () => void nextTick(opened), {flush:'post'})"))
- assert.ok(view.includes('data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"'))
+ assert.ok(view.includes('data-test="sc-language"'))
  assert.ok(view.includes('data-dialog-initial-field>{{t(\'passBackup\')}}'))
  assert.ok(dialog.includes("dialog.setAttribute('aria-modal', 'true')"))
  assert.ok(dialog.includes('querySelector<HTMLElement>(\'[data-dialog-initial-focus], [data-dialog-initial-field] input\')'))
@@ -60,7 +60,7 @@ test('notification settings have an initial focus target before the async read c
  const view=src('Desk.vue')
  assert.ok(view.includes("openSettings('notifications')"))
  assert.ok(view.includes("settingsCenter.value?.focusTitle()"))
- assert.ok(view.includes('<h3 tabindex="-1" :data-dialog-initial-focus="reminderSettingsEntry||undefined"'))
+ assert.ok(src('SettingsCenter.vue').includes('data-test="sc-title"'))
  assert.ok(!view.includes("querySelector<HTMLElement>('[data-test=alert-private]')?.focus()"))
 })
 

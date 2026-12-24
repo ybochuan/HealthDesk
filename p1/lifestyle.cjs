@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // Fresh synthetic member only, launched by smoke.cjs.
 const assert=require('node:assert/strict')
 module.exports=async p=>{
@@ -57,13 +58,9 @@ module.exports=async p=>{
  await click('lifestyle')
  await entries.waitFor()
  await layout()
- await click('workspace-settings')
- await click('sc-legacy')
- const options=p.locator('.t-dialog:visible select')
- await options.nth(0).selectOption('en')
- await options.nth(1).selectOption('dark')
- await p.waitForSelector('html[lang^=en][theme-mode=dark]')
- await p.keyboard.press('Escape')
+ await settingsUi.openSettings(p)
+ await settingsUi.appearance(p,'en','dark')
+ await settingsUi.closeSettings(p)
  await p.setViewportSize({width:853,height:480})
  for(const [kind,preset,value] of [['duration','sitting','30'],['state','mood','Calm'],['event','travel','Synthetic trip']]){
   await define(kind,preset)

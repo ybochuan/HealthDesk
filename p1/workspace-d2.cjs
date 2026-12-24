@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // Isolated Windows WebView2 with a fresh synthetic member.
 const assert=require('node:assert/strict')
 module.exports=async(page,clickChrome,add)=>{
@@ -78,11 +79,9 @@ module.exports=async(page,clickChrome,add)=>{
  await size(1440,900)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await size(1440,900)
-  await clickChrome('workspace-settings')
-  await dialog.locator('select').nth(0).selectOption(lang)
-  await dialog.locator('select').nth(1).selectOption(theme)
-  await dialog.locator('.primary').click()
-  await dialog.waitFor({state:'hidden'})
+  await settingsUi.openSettings(page)
+  await settingsUi.appearance(page,lang,theme)
+  await settingsUi.closeSettings(page)
   for(const [width,height] of [[1440,900],[1280,720],[1200,720],[1199,720],[960,720],[853,480]]){
    await size(width,height)
    if(width===960){
