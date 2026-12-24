@@ -122,11 +122,41 @@ impl Accounts {
             body: bodies[index].as_bytes(),
             received_at: now,
         };
-        request.finish(
+        use super::model::{AlertCoverage, Alerts, OfficialAlert};
+        let bulletin = |id: &str, withdrawn: bool, end: i64| OfficialAlert {
+            id: id.into(),
+            issued_at: now - 300,
+            starts_at: now - 120,
+            ends_at: end,
+            withdrawn,
+            supersedes: None,
+            issuer: "模拟气象台 / Demo weather office".into(),
+            description: "大风演练 / Wind drill".into(),
+        };
+        let feed = Alerts {
+            status: if beijing {
+                AlertCoverage::Unavailable
+            } else {
+                AlertCoverage::Reported
+            },
+            items: if beijing {
+                vec![]
+            } else {
+                vec![
+                    bulletin("demo-1", false, now + 600),
+                    bulletin("demo-2", true, now + 600),
+                    bulletin("demo-3", false, now - 60),
+                ]
+            },
+        };
+        let mut packet = request.finish(
             self,
             Some(response(0)),
             (!beijing).then(|| response(1)),
             Some(response(2)),
-        )
+        )?;
+        packet["alerts"] = json!({"source":"synthetic", "scope":"city-point",
+            "receivedAt":now*1000, "feed":feed});
+        Ok(packet)
     }
 }

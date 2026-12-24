@@ -22,6 +22,12 @@ window.__TAURI_INTERNALS__={invoke:async(cmd,{change})=>{
 }}
 async function readForecast(city,rev){
  const f=window.nativePacket?structuredClone(window.nativePacket):sample(city,rev,Date.now())
+ if(!window.nativePacket){
+  const time=Math.floor(Date.now()/1000)
+  f.alerts={source:'synthetic',scope:'city-point',receivedAt:time*1000,feed:{status:'reported',items:[
+   {id:'demo',issuer:'Demo',description:'Drill',issued_at:time,starts_at:time,ends_at:time+3600,withdrawn:false,supersedes:null}
+  ]}}
+ }
  if(window.mismatch)f.city='shenzhen'
  if(window.hold)await new Promise(resolve=>window.release=resolve)
  return f

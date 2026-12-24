@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-25 · E2b-10 预警状态与来源展示的隔离验证
+
+- P4Forecast 在隔离预报卡新增合成预警区，只接受 source=synthetic 的 city-point 公共参考点范围并显示来源与范围。只有来源明确报告无预警且在 15 分钟有效期内时才显示“来源明确报告无预警”；缺报、不可用、无效或过期均显示“无法确认当前预警”，不当作无预警。分别显示生效中、已撤销、已到期、尚未生效及数据已过期；撤销或替代后的旧公告不再有效，换城或重读清空旧公告。定时器在预警起止与数据过期时刷新，不自动联网。
+- 验证：npm test 330/330，node p1/web/scripts/error-codes.mjs --check，node docs/p4/check-contract.mjs；forecast-smoke 与默认前端构建；cargo test --locked --offline --manifest-path p1/core/Cargo.toml --features p4-forecast-smoke（385+45）；隔离与默认 cargo build；node design/v2/check.cjs；p4-weather-workbench.browser.cjs 与 p4-forecast.browser.mjs 四组视口。按 E2b-7 隔离步骤使用 .p0/e2b10-final-web 运行 p4-forecast-smoke，中文浅色 1440×900、英文深色 853×480 WebView2 模拟视口及真实 IPC 流程通过，覆盖深圳 active/withdrawn/ended 与切北京清空旧公告；过期状态由 p4-forecast.browser.mjs 的 16 分钟快进覆盖。默认版 p4-settings-default 和 v2 桌面回归通过。日志 .p0/e2b10-final-*.log。
+- 合成展示未开启真实天气、定位或通知，未更新日用安装。真实预警源的许可、覆盖、签发时刻和推送投递仍待独立验收；下一步仅在隔离候选用合成数据继续验证，不接入真实预警来源。
+
 ## 2026-12-24 · E2b-9 按城市日期查看逐小时预报
 
 - P4Forecast 复用原生已验证的本地零点与连续小时序列，仅支持当前 UTC+8 两城，以当日零点至次日零点的左闭右开区间筛选。无逐时产品时日期仅作文本，超出覆盖范围与缺测分开显示。显示选中日期和时段数，选中后焦点转至逐时区，单时段不执行横向翻页。重读、换城或修订改变清除选择，不跨版本填补，也不改变既有过期标记。

@@ -1,3 +1,4 @@
+import {parseAlerts} from './p4-alerts.ts'
 import type {DeviceView} from './p4-settings.ts'
 
 type City=NonNullable<DeviceView['city']>
@@ -8,6 +9,7 @@ type Hour={at:number,temperatureC:Reading,condition:typeof conditions[number]|nu
 type Day={at:number,minC:Reading,maxC:Reading,precipitationMm:Reading}
 type Product<T>={receivedAt:number,expiresAt:number,data:T}
 export type Forecast={
+ alerts?:import('./p4-alerts').Feed,
  city:City,revision:number,source:'synthetic',issuedAt:null,
  current:Product<Hour & {humidityPct:Reading,windMS:Reading}>|null,
  hourly:Product<(Hour & {precipitationMm:Reading})[]>|null,daily:Product<Day[]>|null
@@ -49,7 +51,7 @@ function daily(p:Forecast['daily'],now:number){
 export function presentForecast(f:Forecast,city:City,revision:number,now:number):Forecast|undefined{
  if(!f||f.source!=='synthetic'||f.issuedAt!==null||f.city!==city||f.revision!==revision)return
  const c=current(f.current,now),h=hourly(f.hourly,now),d=daily(f.daily,now)
- if(!c&&!h&&!d)return
+ if(!c&&!h&&!d&&!parseAlerts(f.alerts,now))return
  return {city,revision,source:f.source,issuedAt:null,current:c,hourly:h,daily:d}
 }
 export function checkForecast(f:Forecast,city:City,revision:number,now:number){

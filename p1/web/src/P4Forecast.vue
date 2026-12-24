@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed,nextTick,shallowRef,ref,watch} from 'vue'
+import {parseAlerts,alertView} from './p4-alerts'
 import {useI18n} from 'vue-i18n'
 import {Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind} from 'lucide-vue-next'
 import {conditions,presentForecast,staleAt,type Forecast,type ForecastReader} from './p4-forecast'
@@ -43,19 +44,31 @@ function navigateHours(event:KeyboardEvent){
  }
  event.preventDefault()
 }
+const feed=shallowRef<ReturnType<typeof parseAlerts>>()
+const alerts=computed(()=>alertView(feed.value,now.value))
+const labels=computed(()=>locale.value==='zh'?{
+ title:'预警演练',scope:'合成来源 · 仅限城市参考点，不代表全市',unknown:'无法确认当前预警',none:'来源明确报告无预警',active:'生效中',ended:'已到期',withdrawn:'已撤销',pending:'尚未生效',issued:'发布',period:'有效期',stale:'预警数据已过期'
+}:{
+ title:'Alert drill',scope:'Synthetic source · City reference point only, not citywide',unknown:'Current alert status unknown',none:'Source explicitly reports no alerts',active:'Active',ended:'Ended',withdrawn:'Withdrawn',pending:'Not yet active',issued:'Issued',period:'Valid',stale:'Alert data expired'
+})
 const current=computed(()=>forecast.value?.current?.data)
 const stale=computed(()=>forecast.value&&staleAt(forecast.value))
 watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,read],_,cleanup)=>{
  let active=true,timer:number|undefined
  cleanup(()=>{active=false;window.clearTimeout(timer)})
- selectedDay.value=null;forecast.value=undefined;failed.value=false
+ feed.value=undefined;selectedDay.value=null;forecast.value=undefined;failed.value=false
  try{
   const packet=await read(city,revision)
   if(!active)return
   const result=presentForecast(packet,city,revision,Date.now())
   if(!result){failed.value=true;return}
+  feed.value=parseAlerts(packet.alerts,Date.now())
   forecast.value=result
   const deadlines=Object.values(staleAt(result))
+  if(feed.value){
+   deadlines.push(feed.value.expires)
+   for(const item of feed.value.items)deadlines.push(item.starts_at*1000,item.ends_at*1000)
+  }
   function refresh(){
    now.value=Date.now()
    const next=Math.min(...deadlines.filter(v=>v>now.value))
@@ -122,11 +135,25 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
      </th><td>{{fmt(v.minC,'')}} / {{fmt(v.maxC,'')}}</td><td>{{fmt(v.precipitationMm,'')}}</td></tr></tbody>
     </table>
    </section>
+   <section class="product" data-test="fc-alerts">
+    <div class="line"><h3>{{labels.title}} · {{t('p4City_'+city)}}</h3>
+     <strong role="status">{{alerts.stale?labels.stale:alerts.count?labels.active+' · '+alerts.count:alerts.none?labels.none:labels.unknown}}</strong>
+    </div>
+    <small>{{labels.scope}} · UTC+8</small>
+    <small v-if="feed">{{w.received}} {{stamp.format(feed.received)}}</small>
+    <article v-for="item in alerts.rows" :key="item.id" class="bulletin" :data-state="item.state">
+     <div class="line"><strong>{{item.description}}</strong><b>{{labels[item.state]}}</b></div>
+     <p>{{item.issuer}} · {{item.id}} · {{labels.issued}} {{stamp.format(item.issued_at*1000)}}</p>
+     <small>{{labels.period}} {{stamp.format(item.starts_at*1000)}} – {{stamp.format(item.ends_at*1000)}}</small>
+    </article>
+   </section>
    <small>{{w.source}}</small>
   </template>
  </section>
 </template>
 <style scoped>
+.bulletin{display:grid;gap:5px;background:var(--sub);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.bulletin[data-state=active] b{color:var(--amber)}
 .brief{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 .brief strong{font-size:1.1em;color:var(--ink)}
 .brief .sample{padding:3px 7px;background:var(--tint)}
