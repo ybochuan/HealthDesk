@@ -1,8 +1,12 @@
 //! Native-only endpoint and message identity. No DNS, socket, permission or key lookup here.
 //! Only the business constructors below can create bytes consumed by the wire encoder.
+mod ai;
 pub(crate) use super::credentials::Protocol as ProbeProtocol;
 use super::grants::{Binding, Payload, Purpose, RequestStamp, Target};
 use crate::{error_codes as ec, Result};
+use ai::ProbeIdentity;
+pub(crate) use ai::ProbeStage;
+pub(super) use ai::ANTHROPIC_VERSION_HEADER;
 use sha2::{Digest, Sha256};
 use std::{
     net::{IpAddr, SocketAddr},
@@ -278,6 +282,7 @@ impl Operation {
 }
 /// Not Deserialize, Debug or Clone. No free-form URL, payload bytes, headers, or secret input.
 pub(crate) struct FrozenRequest {
+    probe: Option<ProbeIdentity>,
     endpoint: EndpointPolicy,
     operation: Operation,
     target: String,
@@ -287,6 +292,7 @@ pub(crate) struct FrozenRequest {
 impl FrozenRequest {
     /// City ID from a native public-city table (never device coordinates, member id or free text).
     /// This is the candidate grammar; mapping actual provider contracts belongs to E2.
+    #[cfg(test)]
     pub(crate) fn weather(
         ep: &EndpointPolicy,
         city_id: &str,
@@ -309,6 +315,7 @@ impl FrozenRequest {
         }
         let op = Operation::Weather;
         Ok(Self {
+            probe: None,
             endpoint: ep.clone(),
             operation: op,
             target: format!(
@@ -323,22 +330,29 @@ impl FrozenRequest {
     }
 
     /// E3a must resolve the model ID from a trusted, confirmed native profile. It is only used as JSON data.
+    #[cfg(test)]
     pub(crate) fn model_probe(
         ep: &EndpointPolicy,
         protocol: ProbeProtocol,
         model: &str,
     ) -> Result<Self> {
-        if model.is_empty()
-            || model.len() > 128
-            || !model
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'/' | b'.' | b':'))
-        {
-            return Err(ec::INPUT_INVALID);
-        }
+        Self::synthetic_inference(ep, protocol, model, None)
+    }
+    fn synthetic_inference(
+        ep: &EndpointPolicy,
+        protocol: ProbeProtocol,
+        model: &str,
+        preset: Option<&'static str>,
+    ) -> Result<Self> {
+        ai::validate_model(model)?;
         let op = Operation::Probe(protocol);
         const FIXTURE: &str = "Reply only TEST_OK.";
         let j = match protocol {
+            // OpenAI Chat deprecated max_tokens; the compatible adapters are distinct.
+            // Never retry a potentially billable probe with another token field or model.
+            ProbeProtocol::ChatCompletions if preset == Some("openai") => {
+                serde_json::json!({"model":model,"messages":[{"role":"user","content":FIXTURE}],"max_completion_tokens":32})
+            }
             ProbeProtocol::ChatCompletions => {
                 serde_json::json!({"model":model,"messages":[{"role":"user","content":FIXTURE}],"max_tokens":8})
             }
@@ -363,6 +377,7 @@ impl FrozenRequest {
         };
         let body = Zeroizing::new(serde_json::to_vec(&j).map_err(|_| ec::INPUT_INVALID)?);
         Ok(Self {
+            probe: None,
             endpoint: ep.clone(),
             operation: op,
             target: format!("{}{}", ep.prefix, op.path()),
@@ -374,6 +389,7 @@ impl FrozenRequest {
     pub(crate) fn analysis_fixture(ep: &EndpointPolicy) -> Self {
         let op = Operation::AnalysisFixture;
         Self {
+            probe: None,
             endpoint: ep.clone(),
             operation: op,
             target: format!("{}{}", ep.prefix, op.path()),
@@ -393,7 +409,11 @@ impl FrozenRequest {
         self.body.as_slice()
     }
     pub(crate) fn method(&self) -> &'static str {
-        if matches!(self.operation, Operation::Weather) {
+        if self.probe_stage() == Some(ProbeStage::Reachability) {
+            "" // transport-only: there is no HTTP method
+        } else if matches!(self.operation, Operation::Weather)
+            || self.probe_stage() == Some(ProbeStage::ListModels)
+        {
             "GET"
         } else {
             "POST"
@@ -437,6 +457,9 @@ impl FrozenRequest {
         ] {
             h.update((part.len() as u64).to_be_bytes());
             h.update(part);
+        }
+        if let Some(probe) = &self.probe {
+            probe.extend_digest(&mut h);
         }
         h.finalize().into()
     }
@@ -652,3 +675,5 @@ mod tests {
         assert!(a.stamp(&template.binding, 0, template.expires_at).is_err());
     }
 }
+
+pub(crate) mod open_meteo;

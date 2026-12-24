@@ -1,6 +1,8 @@
 //! Internal one-request HTTP/1.1 codec for an already-authorized, guarded stream.
 //! It never resolves an address, reads credentials, follows a redirect, or retries.
+mod auth;
 use super::endpoint::FrozenRequest;
+pub(crate) use auth::HeaderAuth;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use zeroize::Zeroizing;
 
@@ -45,6 +47,7 @@ fn write_frame<W: Write>(
     target: &str,
     host: &str,
     body: &[u8],
+    auth: Option<&HeaderAuth>,
 ) -> Result<(), WireError> {
     // Semantic origin, canonical authority and path/query are fixed by the endpoint
     // capability. Repeat the serialization constraints before emitting even one byte.
@@ -72,19 +75,41 @@ fn write_frame<W: Write>(
         }
         head.push_str(&format!("Content-Length: {}\r\n", body.len()));
     }
-    head.push_str("\r\n");
     write_part(w, head.as_bytes())?;
+    if let Some(auth) = auth {
+        auth.write(w)?;
+    }
+    write_part(w, b"\r\n")?;
     write_part(w, body)?;
     w.flush()?;
     Ok(())
 }
 pub(crate) fn write_request<W: Write>(w: &mut W, req: &FrozenRequest) -> Result<(), WireError> {
+    if req.requires_authorized_writer() {
+        return Err(WireError::Incompatible);
+    }
     write_frame(
         w,
         req.method(),
         req.request_target(),
         req.host_header(),
         req.body(),
+        None,
+    )
+}
+pub(crate) fn write_authorized_request<W: Write>(
+    w: &mut W,
+    req: &FrozenRequest,
+    auth: &HeaderAuth,
+) -> Result<(), WireError> {
+    auth.take(req)?;
+    write_frame(
+        w,
+        req.method(),
+        req.request_target(),
+        req.host_header(),
+        req.body(),
+        Some(auth),
     )
 }
 
@@ -305,10 +330,10 @@ mod tests {
     #[test]
     fn writes_only_fixed_request_headers_and_frozen_bytes() {
         let mut b = Vec::new();
-        write_frame(&mut b, "POST", "/v1/probe", "localhost:8080", b"{}").unwrap();
+        write_frame(&mut b, "POST", "/v1/probe", "localhost:8080", b"{}", None).unwrap();
         assert_eq!(b,b"POST /v1/probe HTTP/1.1\r\nHost: localhost:8080\r\nConnection: close\r\nAccept-Encoding: identity\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}");
         b.clear();
-        write_frame(&mut b, "GET", "/w?city=12", "[::1]:3210", b"").unwrap();
+        write_frame(&mut b, "GET", "/w?city=12", "[::1]:3210", b"", None).unwrap();
         assert_eq!(b,b"GET /w?city=12 HTTP/1.1\r\nHost: [::1]:3210\r\nConnection: close\r\nAccept-Encoding: identity\r\n\r\n");
     }
     #[test]
@@ -326,7 +351,7 @@ mod tests {
         ] {
             let mut sink = Vec::new();
             assert_eq!(
-                write_frame(&mut sink, m, t, h, b).err(),
+                write_frame(&mut sink, m, t, h, b, None).err(),
                 Some(WireError::Incompatible)
             );
             assert!(sink.is_empty());
@@ -492,7 +517,7 @@ mod tests {
     fn never_retries_interrupted_or_returns_arbitrary_error_text() {
         let key = WireError::Io(io::ErrorKind::Interrupted);
         assert_eq!(
-            write_frame(&mut Interrupted, "GET", "/", "localhost", b"").err(),
+            write_frame(&mut Interrupted, "GET", "/", "localhost", b"", None).err(),
             Some(key)
         );
         let mut r =
@@ -503,3 +528,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod probes_tests;

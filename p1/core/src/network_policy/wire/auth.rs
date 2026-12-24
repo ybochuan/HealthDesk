@@ -1,0 +1,151 @@
+//! Native-only, exact-request credential headers. No generic header or secret constructor.
+use super::{write_part, WireError};
+use crate::network_policy::{
+    credentials::SendSecret,
+    endpoint::{FrozenRequest, ProbeProtocol, ProbeStage},
+    grants::{Payload, Purpose, RequestStamp},
+};
+use crate::p4_ai_registry::{AuthKind, ServiceTarget};
+use crate::{error_codes as ec, Result};
+use std::{cell::Cell, io::Write, sync::Arc, time::Instant};
+use zeroize::Zeroizing;
+
+// Intentionally not Debug/Display/Clone/Serialize. No shared header map, no formatted copy
+// of the secret. The source bytes are consumed directly and get wiped on Drop.
+pub(crate) struct HeaderAuth {
+    digest: [u8; 32],
+    instance: Arc<()>,
+    spent: Cell<bool>,
+    expires_at: Option<Instant>,
+    protocol: ProbeProtocol,
+    form: SecretForm,
+}
+enum SecretForm {
+    None,
+    Bearer(Zeroizing<Vec<u8>>),
+    ApiKey(Zeroizing<Vec<u8>>),
+}
+
+impl HeaderAuth {
+    fn seal(
+        req: &FrozenRequest,
+        form: SecretForm,
+        expires_at: Option<Instant>,
+    ) -> std::result::Result<Self, WireError> {
+        if !matches!(
+            req.probe_stage(),
+            Some(ProbeStage::ListModels | ProbeStage::SyntheticInference)
+        ) {
+            return Err(WireError::Incompatible);
+        }
+        let instance = Arc::clone(req.probe_instance().ok_or(WireError::Incompatible)?);
+        Ok(Self {
+            digest: req.digest(),
+            instance,
+            spent: Cell::new(false),
+            expires_at,
+            protocol: req.probe_protocol().ok_or(WireError::Incompatible)?,
+            form,
+        })
+    }
+    pub(crate) fn no_key(req: &FrozenRequest) -> std::result::Result<Self, WireError> {
+        if req.probe_auth_kind() != Some(AuthKind::NoKey) {
+            return Err(WireError::Incompatible);
+        }
+        Self::seal(req, SecretForm::None, None)
+    }
+    pub(crate) fn from_secret(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        recipient: &ServiceTarget,
+        secret: SendSecret,
+    ) -> Result<Self> {
+        if stamp.expires_at <= Instant::now()
+            || stamp.payload != Payload::SyntheticProbe
+            || stamp.binding.purpose != Purpose::AiModelTest
+            || stamp.request_digest != req.digest()
+            || !req.matches_service(recipient)
+            || !matches!(
+                req.probe_stage(),
+                Some(ProbeStage::ListModels | ProbeStage::SyntheticInference)
+            )
+            || recipient.auth_kind() == AuthKind::NoKey
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Self::seal_secret(req, secret.consume_for(stamp, recipient)?, stamp.expires_at)
+    }
+    // Private, so only the checked OS-secret path above can supply bytes outside this module.
+    fn seal_secret(
+        req: &FrozenRequest,
+        secret: Zeroizing<Vec<u8>>,
+        expires_at: Instant,
+    ) -> Result<Self> {
+        if secret.is_empty() || secret.len() > 2560 || !secret.iter().all(u8::is_ascii_graphic) {
+            return Err(ec::AI_INVALID_PARAMETERS);
+        }
+        let form = match req.probe_auth_kind() {
+            Some(AuthKind::Bearer) => {
+                // RFC 6750 b64token (padding, if present, is terminal).
+                let n = secret
+                    .iter()
+                    .position(|b| *b == b'=')
+                    .unwrap_or(secret.len());
+                if n == 0
+                    || !secret[..n].iter().all(|b| {
+                        b.is_ascii_alphanumeric()
+                            || matches!(b, b'-' | b'.' | b'_' | b'~' | b'+' | b'/')
+                    })
+                    || !secret[n..].iter().all(|b| *b == b'=')
+                {
+                    return Err(ec::AI_INVALID_PARAMETERS);
+                }
+                SecretForm::Bearer(secret)
+            }
+            Some(AuthKind::AnthropicKey)
+                if req.probe_protocol() == Some(ProbeProtocol::Messages) =>
+            {
+                SecretForm::ApiKey(secret)
+            }
+            _ => return Err(ec::AI_AUTHORIZATION_CHANGED),
+        };
+        Self::seal(req, form, Some(expires_at)).map_err(|_| ec::AI_AUTHORIZATION_CHANGED)
+    }
+    pub(super) fn take(&self, req: &FrozenRequest) -> std::result::Result<(), WireError> {
+        if self.digest != req.digest()
+            || !req
+                .probe_instance()
+                .is_some_and(|instance| Arc::ptr_eq(instance, &self.instance))
+            || self
+                .expires_at
+                .is_some_and(|expires| expires <= Instant::now())
+            || self.spent.replace(true)
+        {
+            return Err(WireError::Incompatible);
+        }
+        Ok(())
+    }
+    pub(super) fn write<W: Write>(&self, w: &mut W) -> std::result::Result<(), WireError> {
+        // Pinned Messages API revision used by the stage-one validator, not "latest".
+        // https://platform.claude.com/docs/en/api/versioning
+        if self.protocol == ProbeProtocol::Messages {
+            write_part(w, crate::network_policy::endpoint::ANTHROPIC_VERSION_HEADER)?;
+        }
+        let (key_prefix, value): (&[u8], &[u8]) = match &self.form {
+            SecretForm::None => return Ok(()),
+            SecretForm::Bearer(s) => (b"Authorization: Bearer ", s),
+            SecretForm::ApiKey(s) => (b"x-api-key: ", s),
+        };
+        write_part(w, key_prefix)?;
+        write_part(w, value)?;
+        write_part(w, b"\r\n")
+    }
+    #[cfg(test)]
+    pub(super) fn synthetic(req: &FrozenRequest, secret: &[u8]) -> Result<Self> {
+        Self::seal_secret(
+            req,
+            Zeroizing::new(secret.to_vec()),
+            Instant::now() + std::time::Duration::from_secs(10),
+        )
+    }
+}

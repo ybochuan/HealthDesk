@@ -1,20 +1,25 @@
-//! E1c native-only, restricted transport. No Tauri commands, credential retrieval,
-//! external service configuration, or health-data export are introduced here.
+//! E1c/E3a-2 native-only restricted transport. User data, general HTTP proxy,
+//! and Tauri commands are not exposed. Authenticated probes are fixed synthetic tasks.
 //! The caller's live callback must capture current native authority under a short lock,
 //! returning immediately. No Accounts lock may be held while network I/O waits.
 use super::{
     dial::{self, BoundedStream},
-    endpoint::{EndpointPolicy, FrozenRequest},
-    grants::{decide, PolicySnapshot, RequestStamp, Scope},
+    endpoint::{EndpointPolicy, FrozenRequest, ProbeStage},
+    grants::{decide, Authority, PolicySnapshot, RequestStamp, Scope},
     jobs::{Attempt, AttemptFailure, Dispatch, Job, State},
-    wire::{self, BoundedResponse, WireError},
+    wire::{self, BoundedResponse, HeaderAuth, WireError},
 };
-use crate::{error_codes as ec, Result};
+use crate::{
+    accounts::AccountNetworkAuthority,
+    error_codes as ec,
+    p4_ai_registry::{AuthKind, ServiceTarget},
+    Accounts, Result,
+};
 use std::{
     cell::Cell,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc,
+        Arc, Mutex,
     },
     time::Instant,
 };
@@ -112,6 +117,8 @@ fn wire_failure(err: WireError, code: Option<&'static str>, may_have_sent: bool)
     failure(code, may_have_sent)
 }
 type AttemptResult = std::result::Result<BoundedResponse, Failure>;
+type AuthResolver<'a> =
+    dyn FnMut(&RequestStamp, &FrozenRequest, &dyn Fn() -> Result<()>) -> Result<HeaderAuth> + 'a;
 type Connector<'a> = dyn for<'g> Fn(
         &EndpointPolicy,
         Instant,
@@ -128,6 +135,7 @@ fn once(
     cancel: &CancelHandle,
     cap: &Cell<Instant>,
     connect: &Connector<'_>,
+    resolve: Option<&mut AuthResolver<'_>>,
 ) -> Result<(Attempt, AttemptResult)> {
     // The permit is consumed once, and must match the stamp recomputed from exact bytes.
     let attempt = dispatch.consume_for(actual)?;
@@ -149,7 +157,33 @@ fn once(
     if let Err(code) = stream.check() {
         return Ok((attempt, Err(failure(code, stream.may_have_sent()))));
     }
-    if let Err(error) = wire::write_request(&mut stream, request) {
+    // Credential resolution begins only after successful connect/TLS and fresh policy.
+    // The local gate cannot recurse into the Accounts mutex. The actual gate is repeated
+    // before and after resolution and by BoundedStream on every write/read.
+    let headers = if let Some(resolve) = resolve {
+        let local_gate = || {
+            cancel.check()?;
+            if Instant::now() >= cap.get().min(attempt.total_deadline()) {
+                return Err(ec::AI_TIMEOUT);
+            }
+            Ok(())
+        };
+        let auth = match resolve(actual, request, &local_gate) {
+            Ok(auth) => auth,
+            Err(code) => return Ok((attempt, Err(failure(code, false)))),
+        };
+        if let Err(code) = stream.check() {
+            return Ok((attempt, Err(failure(code, stream.may_have_sent()))));
+        }
+        Some(auth)
+    } else {
+        None
+    };
+    let sent = match headers {
+        Some(auth) => wire::write_authorized_request(&mut stream, request, &auth),
+        None => wire::write_request(&mut stream, request),
+    }; // header zeroized here before waiting for response
+    if let Err(error) = sent {
         return Ok((
             attempt,
             Err(wire_failure(
@@ -227,10 +261,57 @@ fn execute_with<T>(
     validate: impl FnOnce(BoundedResponse) -> Result<T>,
     connect: &Connector<'_>,
 ) -> Result<T> {
+    execute_with_auth(
+        job, request, approved, live, cancel, validate, connect, None,
+    )
+}
+
+#[cfg(test)]
+fn execute_authenticated<T>(
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    resolve: impl FnOnce(&RequestStamp, &FrozenRequest) -> Result<HeaderAuth>,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+) -> Result<T> {
+    let mut resolver = Some(resolve);
+    let mut once = |stamp: &RequestStamp, request: &FrozenRequest, _: &dyn Fn() -> Result<()>| {
+        resolver.take().ok_or(ec::AI_AUTHORIZATION_CHANGED)?(stamp, request)
+    };
+    execute_with_auth(
+        job,
+        request,
+        approved,
+        live,
+        cancel,
+        validate,
+        &dial::connect,
+        Some(&mut once),
+    )
+}
+
+fn execute_with_auth<T>(
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+    connect: &Connector<'_>,
+    mut resolve: Option<&mut AuthResolver<'_>>,
+) -> Result<T> {
     // An unrelated ticket cannot mutate this job. For the current job a changed
     // purpose, origin, or digest invalidates the old preview and its dispatch.
     if approved.task_id != job.id() {
         return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    if request.probe_stage() == Some(ProbeStage::Reachability)
+        || request.requires_authorized_writer() != resolve.is_some()
+    {
+        stop(job, ec::AI_PERMISSION_DENIED);
+        return Err(ec::AI_PERMISSION_DENIED);
     }
     let actual = match request.stamp(&approved.binding, approved.task_id, approved.expires_at) {
         Ok(stamp) => stamp,
@@ -253,8 +334,16 @@ fn execute_with<T>(
     };
     let mut dispatch = job.dispatch(&current, &actual)?;
     loop {
-        let (attempt, result) = match once(dispatch, request, &actual, live, cancel, &cap, connect)
-        {
+        let (attempt, result) = match once(
+            dispatch,
+            request,
+            &actual,
+            live,
+            cancel,
+            &cap,
+            connect,
+            resolve.take(),
+        ) {
             Ok(v) => v,
             Err(code) => {
                 stop(job, code);
@@ -303,6 +392,10 @@ fn execute_with<T>(
                 };
                 match job.after_failure(attempt, err.disposition, &current, &actual)? {
                     Some(next) => {
+                        if request.requires_authorized_writer() {
+                            stop(job, ec::AI_AUTHORIZATION_CHANGED);
+                            return Err(ec::AI_AUTHORIZATION_CHANGED);
+                        }
                         dispatch = next;
                     }
                     None => return Err(err.code),
@@ -310,6 +403,134 @@ fn execute_with<T>(
             }
         }
     }
+}
+
+/// E3a-2 concrete native send bridge. No external credential resolver is accepted.
+/// Each actual network gate rechecks the captured account and, for keyed requests,
+/// the exact local credential metadata. This does not retain Accounts while I/O waits.
+pub(crate) fn execute_service_probe<T>(
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    accounts: &Mutex<Accounts>,
+    authority: &AccountNetworkAuthority,
+    recipient: &ServiceTarget,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+) -> Result<T> {
+    if approved.task_id != job.id() {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    if !request.matches_service(recipient)
+        || !request.requires_authorized_writer()
+        || request.probe_stage() == Some(ProbeStage::Reachability)
+        || request.probe_auth_kind() != Some(recipient.auth_kind())
+    {
+        stop(job, ec::AI_AUTHORIZATION_CHANGED);
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let revision = match &approved.binding.actor {
+        Authority::Account {
+            policy_revision, ..
+        } => *policy_revision,
+        _ => {
+            stop(job, ec::AI_AUTHORIZATION_CHANGED);
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+    };
+    let native_live = || {
+        let mut p = live()?;
+        let mut a = accounts.lock().map_err(|_| ec::INTERNAL_UNAVAILABLE)?;
+        let (actor, deadline) = a.network_account_binding(authority, revision)?;
+        if actor != approved.binding.actor
+            || super::installation::read(a.network_root())? != Some(approved.binding.installation)
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        if recipient.auth_kind() == AuthKind::NoKey {
+            if approved.binding.secret_revision != 0 {
+                return Err(ec::AI_AUTHORIZATION_CHANGED);
+            }
+        } else {
+            a.network_credential_probe_still_current(authority, recipient, approved)?;
+        }
+        p.authority_expires_at = Some(
+            p.authority_expires_at
+                .ok_or(ec::AI_AUTHORIZATION_CHANGED)?
+                .min(deadline),
+        );
+        Ok(p)
+    };
+    let mut resolve = |stamp: &RequestStamp, req: &FrozenRequest, gate: &dyn Fn() -> Result<()>| {
+        gate()?;
+        let header = if recipient.auth_kind() == AuthKind::NoKey {
+            HeaderAuth::no_key(req).map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)?
+        } else {
+            let secret = {
+                let mut a = accounts.lock().map_err(|_| ec::INTERNAL_UNAVAILABLE)?;
+                a.network_credential_for_probe(authority, recipient, stamp, || gate())?
+            };
+            gate()?;
+            HeaderAuth::from_secret(req, stamp, recipient, secret)?
+        };
+        gate()?;
+        Ok(header)
+    };
+    execute_with_auth(
+        job,
+        request,
+        approved,
+        &native_live,
+        cancel,
+        validate,
+        &dial::connect,
+        Some(&mut resolve),
+    )
+}
+
+/// Explicit separate handshake job. No application request or credential read; success
+/// describes only the accepted TCP/TLS connection for the frozen recipient, not authentication.
+pub(crate) fn probe_reachability(
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+) -> Result<()> {
+    if approved.task_id != job.id() {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let run = (|| {
+        if request.probe_stage() != Some(ProbeStage::Reachability) {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        let actual = request.stamp(&approved.binding, approved.task_id, approved.expires_at)?;
+        if actual != *approved {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let cap = Cell::new(job.deadline().min(actual.expires_at));
+        let current = bounded_fresh(live, cancel, &actual, &cap)?;
+        let attempt = job.dispatch(&current, &actual)?.consume_for(&actual)?;
+        let guard = || actual_gate(&actual, attempt, live, cancel, &cap);
+        guard()?;
+        let mut stream = dial::connect(
+            request.endpoint(),
+            attempt.connect_deadline(),
+            attempt.total_deadline(),
+            &guard,
+        )?;
+        stream.check()?;
+        drop(stream); // no write_request, no HeaderAuth
+        let current = bounded_fresh(live, cancel, &actual, &cap)?;
+        job.begin_validation(attempt, &current)?;
+        let current = bounded_fresh(live, cancel, &actual, &cap)?;
+        job.publish(attempt, Ok(()), &current)
+    })();
+    if let Err(code) = run {
+        stop(job, code);
+    }
+    run
 }
 
 #[cfg(test)]
@@ -411,6 +632,261 @@ mod tests {
         socket
             .set_write_timeout(Some(Duration::from_secs(3)))
             .unwrap();
+    }
+
+    // E3a-2: test a real isolated loopback lifecycle, not a mocked successful connection.
+    fn service(listener: &TcpListener) -> crate::p4_ai_registry::ServiceTarget {
+        use crate::p4_ai_registry::{configure_target, AuthKind, EndpointInput, CATALOG_VERSION};
+        configure_target(
+            CATALOG_VERSION,
+            "custom",
+            ProbeProtocol::ChatCompletions,
+            AuthKind::NoKey,
+            EndpointInput::Custom {
+                origin: &format!("http://{}", listener.local_addr().unwrap()),
+                prefix: "/v1",
+                class: NetworkClass::LoopbackHttp,
+            },
+        )
+        .unwrap()
+    }
+    #[test]
+    fn e3_reachability_does_not_send_http_or_authorize_inference() {
+        use crate::network_policy::endpoint::ProbeStage;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let target = service(&listener);
+        let req =
+            FrozenRequest::service_probe(&target, ProbeStage::Reachability, "fixture").unwrap();
+        let (mut job, p, stamp) = prepared(&req);
+        let server = thread::spawn(move || {
+            let mut s = accept_bounded(&listener);
+            configure(&s);
+            let mut got = Vec::new();
+            s.read_to_end(&mut got).unwrap();
+            assert!(got.is_empty());
+        });
+        assert_eq!(
+            probe_reachability(
+                &mut job,
+                &req,
+                &stamp,
+                &|| Ok(p.clone()),
+                &CancelHandle::default()
+            ),
+            Ok(())
+        );
+        assert_eq!(job.state(), State::Completed);
+        server.join().unwrap();
+    }
+    #[test]
+    fn e3_authorized_probe_resolver_occurs_after_connect_and_old_path_refuses() {
+        use crate::network_policy::endpoint::ProbeStage;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let target = service(&listener);
+        let req = FrozenRequest::service_probe(&target, ProbeStage::SyntheticInference, "fixture")
+            .unwrap();
+        let (mut old, p, oldstamp) = prepared(&req);
+        listener.set_nonblocking(true).unwrap();
+        assert!(execute(
+            &mut old,
+            &req,
+            &oldstamp,
+            &|| Ok(p.clone()),
+            &CancelHandle::default(),
+            checked
+        )
+        .is_err());
+        assert!(matches!(listener.accept(),Err(e) if e.kind()==std::io::ErrorKind::WouldBlock));
+        let (accepted_tx, accepted_rx) = std::sync::mpsc::channel();
+        let (mut job, p, stamp) = prepared(&req);
+        let expected = {
+            let mut bytes = Vec::new();
+            let a = wire::HeaderAuth::no_key(&req).unwrap();
+            wire::write_authorized_request(&mut bytes, &req, &a).unwrap();
+            bytes
+        };
+        let server = thread::spawn(move || {
+            let mut s = accept_bounded(&listener);
+            configure(&s);
+            accepted_tx.send(()).unwrap();
+            read_expected(&mut s, &expected);
+            reply(&mut s);
+        });
+        assert_eq!(
+            execute_authenticated(
+                &mut job,
+                &req,
+                &stamp,
+                &|| Ok(p.clone()),
+                &CancelHandle::default(),
+                |actual, request| {
+                    assert!(actual == &stamp);
+                    accepted_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+                    wire::HeaderAuth::no_key(request).map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
+                },
+                checked
+            ),
+            Ok(true)
+        );
+        assert_eq!(job.state(), State::Completed);
+        server.join().unwrap();
+    }
+    #[test]
+    fn e3_revocation_after_resolver_suppresses_all_application_bytes() {
+        use crate::network_policy::endpoint::ProbeStage;
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let target = service(&listener);
+        let req = FrozenRequest::service_probe(&target, ProbeStage::SyntheticInference, "fixture")
+            .unwrap();
+        let (mut job, p, stamp) = prepared(&req);
+        let p = RefCell::new(p);
+        let server = thread::spawn(move || {
+            let mut s = accept_bounded(&listener);
+            configure(&s);
+            let mut bytes = Vec::new();
+            s.read_to_end(&mut bytes).unwrap();
+            assert!(bytes.is_empty());
+        });
+        assert_eq!(
+            execute_authenticated(
+                &mut job,
+                &req,
+                &stamp,
+                &|| Ok(p.borrow().clone()),
+                &CancelHandle::default(),
+                |_, request| {
+                    let a = wire::HeaderAuth::no_key(request)
+                        .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)?;
+                    p.borrow_mut().enabled = false;
+                    Ok(a)
+                },
+                checked
+            ),
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        );
+        server.join().unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn e3_native_windows_keyed_synthetic_loopback_does_not_reenter_accounts() -> Result<()> {
+        use crate::network_policy::{credentials::CredentialTarget, endpoint::ProbeStage};
+        use crate::p4_ai_registry::{configure_target, AuthKind, EndpointInput, CATALOG_VERSION};
+        use zeroize::Zeroizing;
+        let root = std::env::temp_dir().join(format!("hd-e3-native-probe-{}", crate::id()?));
+        struct Temp(std::path::PathBuf);
+        impl Drop for Temp {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let tmp = Temp(root);
+        let mut accounts = Accounts::new(tmp.0.clone())?;
+        let family = accounts.authenticate(
+            "Synthetic keyed loopback",
+            "Synthetic P4 owner password!",
+            true,
+        )?;
+        let authority = accounts.capture_account(&family.token)?;
+        let listener =
+            TcpListener::bind(("127.0.0.1", 0)).map_err(|_| ec::AI_NETWORK_UNAVAILABLE)?;
+        let target = configure_target(
+            CATALOG_VERSION,
+            "custom",
+            ProbeProtocol::ChatCompletions,
+            AuthKind::Bearer,
+            EndpointInput::Custom {
+                origin: &format!("http://{}", listener.local_addr().unwrap()),
+                prefix: "/v1",
+                class: NetworkClass::LoopbackHttp,
+            },
+        )?;
+        let credential_target = CredentialTarget::for_service(&target, 32)?;
+        let status = accounts.network_credential_save(
+            &authority,
+            31,
+            &credential_target,
+            0,
+            Zeroizing::new(b"synthetic-loopback-key".to_vec()),
+        )?;
+        // The test namespace is compile-time isolated. Revoke even if the probe fails/panics.
+        struct Cleanup<'a> {
+            accounts: Mutex<Accounts>,
+            authority: &'a AccountNetworkAuthority,
+            revision: u64,
+        }
+        impl Drop for Cleanup<'_> {
+            fn drop(&mut self) {
+                if let Ok(mut a) = self.accounts.lock() {
+                    let _ = a.network_credential_revoke(self.authority, 31, self.revision);
+                }
+            }
+        }
+        let owner = Cleanup {
+            accounts: Mutex::new(accounts),
+            authority: &authority,
+            revision: status.revision,
+        };
+        let req = FrozenRequest::service_probe(&target, ProbeStage::SyntheticInference, "fixture")?;
+        let mut job = JobIssuer::new()?.create(req.purpose(), Instant::now())?;
+        let (mut p, mut raw) = test_request_for(req.purpose(), job.id());
+        let (actor, deadline, installation) = {
+            let mut a = owner
+                .accounts
+                .lock()
+                .map_err(|_| ec::INTERNAL_UNAVAILABLE)?;
+            let (actor, deadline) = a.network_account_binding(&authority, 14)?;
+            let installation = super::super::installation::read(a.network_root())?
+                .ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+            (actor, deadline, installation)
+        };
+        raw.binding.actor = actor;
+        raw.binding.installation = installation;
+        raw.binding.service = 31;
+        raw.binding.endpoint_revision = 32;
+        raw.binding.secret_revision = status.revision;
+        raw.binding.target = Target::Service(target.origin().into());
+        let stamp = req.stamp(
+            &raw.binding,
+            job.id(),
+            Instant::now() + Duration::from_secs(12),
+        )?;
+        p.now = Instant::now();
+        p.binding = Some(stamp.binding.clone());
+        p.confirmed = Some(stamp.clone());
+        p.authority_expires_at = Some(deadline);
+        job.authorize(decide(&p, &stamp)?, &p)?;
+        let target_header=format!("POST {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nAccept-Encoding: identity\r\nContent-Type: application/json\r\nContent-Length: {}\r\nAuthorization: Bearer synthetic-loopback-key\r\n\r\n",req.request_target(),req.host_header(),req.body().len());
+        let mut expected = target_header.into_bytes();
+        expected.extend_from_slice(req.body());
+        let server = thread::spawn(move || {
+            let mut s = accept_bounded(&listener);
+            configure(&s);
+            read_expected(&mut s, &expected);
+            reply(&mut s);
+        });
+        let result = execute_service_probe(
+            &mut job,
+            &req,
+            &stamp,
+            &|| Ok(p.clone()),
+            &CancelHandle::default(),
+            &owner.accounts,
+            &authority,
+            &target,
+            checked,
+        );
+        // No actual provider involved; only a one-use synthetic Key in the test vault.
+        server.join().unwrap();
+        assert_eq!(result, Ok(true));
+        assert_eq!(job.state(), State::Completed);
+        let revoked = owner
+            .accounts
+            .lock()
+            .map_err(|_| ec::INTERNAL_UNAVAILABLE)?
+            .network_credential_revoke(&authority, 31, status.revision)?;
+        assert!(!revoked.has_key);
+        Ok(())
     }
 
     #[test]

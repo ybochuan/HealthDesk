@@ -48,6 +48,7 @@ mod settings_support;
 pub mod app_update_transfer;
 pub mod network_policy;
 mod p4_ai_probe;
+mod p4_ai_execution;
 mod p4_ai_registry;
 mod p4_weather;
 pub use settings_support::{BackupKind,StorageUsage,Diagnostics,export_diagnostics,diagnostics_folder};

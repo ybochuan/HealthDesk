@@ -15,6 +15,6 @@ pub(crate) mod windows_credentials;
 mod account_credentials;
 
 pub(crate) mod endpoint;
-mod wire;
+pub(crate) mod wire;
 mod dial;
 pub(crate) mod transport;

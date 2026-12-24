@@ -1,7 +1,15 @@
 //! Account SQLCipher stores scoped binding metadata and a recovery journal, never the secret.
-//! All mutation/recovery is guarded by the authenticated account owner. No network, IPC or
-//! provider-read operation is exposed here. Provider writes and deletes are local OS calls.
-use crate::{error_codes as ec, Result};
+//! All mutation/recovery is guarded by the authenticated account owner. The sole payload
+//! read is private to a native, exact-recipient, single-use synthetic-probe send boundary.
+use super::{
+    endpoint::NetworkClass,
+    grants::{Authority, Payload, Purpose, RequestStamp, Target},
+};
+use crate::{
+    error_codes as ec,
+    p4_ai_registry::{AuthKind, ServiceTarget},
+    Result,
+};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use zeroize::Zeroizing;
 
@@ -46,9 +54,13 @@ impl CredentialScope {
         [&self.account, &self.installation, &self.service]
     }
 }
+#[derive(PartialEq, Eq)]
 pub(crate) struct CredentialTarget {
     origin: String,
-    protocol: Protocol,
+    // V1 stores the bare protocol id (local administration only). V2 stores a tagged
+    // recipient tuple in the same TEXT column. No old handle gains send permission.
+    protocol_tag: String,
+    send_bound: bool,
 }
 impl CredentialTarget {
     /// Native target identity from a trusted profile. This validates canonical spelling only;
@@ -76,8 +88,41 @@ impl CredentialTarget {
         }
         Ok(Self {
             origin: origin.into(),
-            protocol,
+            protocol_tag: protocol.id().into(),
+            send_bound: false,
         })
+    }
+    /// Create only from the validated native catalog, never an untrusted URL or request header.
+    pub(crate) fn for_service(service: &ServiceTarget, endpoint_revision: u64) -> Result<Self> {
+        if endpoint_revision == 0 || service.auth_kind() == AuthKind::NoKey {
+            return Err(ec::INPUT_INVALID);
+        }
+        let auth = match service.auth_kind() {
+            AuthKind::Bearer => "bearer",
+            AuthKind::AnthropicKey => "anthropic",
+            AuthKind::NoKey => return Err(ec::INPUT_INVALID),
+        };
+        let class = match service.network_class() {
+            NetworkClass::PublicHttps => "https-public",
+            NetworkClass::LoopbackHttp => "http-loopback",
+            NetworkClass::LoopbackHttps => "https-loopback",
+        };
+        let mut target = Self::new(service.origin(), service.protocol())?;
+        // Length/unicode/separators cannot collide in this typed JSON tuple. origin (including
+        // a catalog-derived tenant) is independently matched in the SQL origin column.
+        target.protocol_tag = serde_json::to_string(&(
+            "probe-v2",
+            service.catalog_version(),
+            service.preset().id,
+            service.protocol().id(),
+            auth,
+            class,
+            service.path_prefix(),
+            endpoint_revision,
+        ))
+        .map_err(|_| ec::INTERNAL_UNAVAILABLE)?;
+        target.send_bound = true;
+        Ok(target)
     }
 }
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
@@ -252,6 +297,133 @@ pub(crate) fn recover(
     sql(tx.commit())?;
     g()
 }
+/// A handle is disclosed to the OS implementation only after native scope and active slot
+/// checks. The type cannot be constructed by a sibling, IPC, or a raw string caller.
+pub(super) struct ReadPermit<'a>(&'a str);
+impl ReadPermit<'_> {
+    pub(super) fn handle(&self) -> &str {
+        self.0
+    }
+}
+pub(super) trait SendSecretsProvider {
+    fn read_for_probe(&mut self, permit: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>>;
+}
+
+/// Never Debug, Clone, Serialize, or a command return type. Consuming it compares the
+/// complete confirmed stamp and exact credential recipient again before producing bytes.
+pub(crate) struct SendSecret {
+    stamp: RequestStamp,
+    target: CredentialTarget,
+    bytes: Zeroizing<Vec<u8>>,
+}
+impl SendSecret {
+    pub(super) fn consume_for(
+        self,
+        stamp: &RequestStamp,
+        recipient: &ServiceTarget,
+    ) -> Result<Zeroizing<Vec<u8>>> {
+        if self.stamp != *stamp
+            || stamp.expires_at <= std::time::Instant::now()
+            || self.target
+                != CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Ok(self.bytes)
+    }
+}
+
+fn header_token(bytes: &[u8]) -> bool {
+    !bytes.is_empty() && bytes.len() <= 2560 && bytes.iter().all(|b| (0x21..=0x7e).contains(b))
+}
+
+/// Evaluated from fresh autocommit state BOTH before and after a vault read. Do not hold a
+/// SQL writer transaction (or perform network I/O) while waiting for the OS credential store.
+fn active_probe_handle(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    target: &CredentialTarget,
+    stamp: &RequestStamp,
+) -> Result<String> {
+    let b = &stamp.binding;
+    let account = match b.actor {
+        Authority::Account { account, .. } => account,
+        _ => return Err(ec::AI_PERMISSION_DENIED),
+    };
+    if !target.send_bound
+        || stamp.payload != Payload::SyntheticProbe
+        || b.purpose != Purpose::AiModelTest
+        || stamp.task_id == 0
+        || stamp.request_digest == [0; 32]
+        || stamp.expires_at <= std::time::Instant::now()
+        || b.secret_revision == 0
+        || b.consent_revision == 0
+        || b.endpoint_revision == 0
+        || scope.account != format!("{account:032x}")
+        || scope.installation != format!("{:032x}", b.installation)
+        || scope.service != format!("{:032x}", b.service)
+        || !matches!(&b.target, Target::Service(o) if o == &target.origin)
+    {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let tx = sql(db.transaction())?;
+    owner(&tx, scope)?;
+    if !schema(&tx, false)? {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    validate_install(&tx, scope)?;
+    let row = slot(&tx, scope)?;
+    if row.revision != b.secret_revision
+        || row.origin.as_ref() != Some(&target.origin)
+        || row.protocol.as_ref() != Some(&target.protocol_tag)
+        || pending(&tx, scope)?
+    {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let handle = row.handle.ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+    sql(tx.commit())?;
+    Ok(handle)
+}
+
+pub(super) fn verify_probe_slot(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    recipient: &ServiceTarget,
+    stamp: &RequestStamp,
+) -> Result<()> {
+    let target = CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?;
+    active_probe_handle(db, scope, &target, stamp).map(|_| ())
+}
+
+pub(super) fn for_probe(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    recipient: &ServiceTarget,
+    stamp: &RequestStamp,
+    provider: &mut impl SendSecretsProvider,
+    gate: impl Fn() -> Result<()>,
+) -> Result<SendSecret> {
+    gate()?;
+    let target = CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?;
+    let handle = active_probe_handle(db, scope, &target, stamp)?;
+    gate()?;
+    let value = provider.read_for_probe(&ReadPermit(&handle));
+    gate()?; // even an OS error must not report for a different/past authority
+    let bytes = value?;
+    if !header_token(&bytes) {
+        return Err(ec::INPUT_INVALID);
+    }
+    if active_probe_handle(db, scope, &target, stamp)? != handle {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    gate()?;
+    Ok(SendSecret {
+        bytes,
+        target,
+        stamp: stamp.clone(),
+    })
+}
+
 pub(crate) fn status(
     db: &mut Connection,
     s: &CredentialScope,
@@ -270,7 +442,7 @@ pub(crate) fn status(
         out.cleanup_pending = pending(&tx, s)?;
         if !out.cleanup_pending
             && r.origin.as_deref() == Some(&t.origin)
-            && r.protocol.as_deref() == Some(t.protocol.id())
+            && r.protocol.as_deref() == Some(t.protocol_tag.as_str())
         {
             let h = r.handle.as_deref().ok_or(ec::STORAGE_FAILED)?;
             g()?;
@@ -295,7 +467,7 @@ pub(crate) fn save(
     g: impl Fn() -> Result<()>,
 ) -> Result<Status> {
     g()?;
-    if secret.is_empty() || secret.len() > 2560 {
+    if secret.is_empty() || secret.len() > 2560 || (t.send_bound && !header_token(&secret)) {
         return Err(ec::INPUT_INVALID);
     }
     let next = next_revision(expected)?;
@@ -360,7 +532,7 @@ pub(crate) fn save(
         }
         let changed=sql(tx.execute("INSERT INTO main.p4_credential_slots(account,installation,service,revision,origin,protocol,handle)
             VALUES (?1,?2,?3,?4,?5,?6,?7) ON CONFLICT(account,installation,service) DO UPDATE SET revision=excluded.revision,origin=excluded.origin,protocol=excluded.protocol,handle=excluded.handle WHERE revision=?8",
-            params![s.account,s.installation,s.service,next,t.origin,t.protocol.id(),h,expected]))?;
+            params![s.account,s.installation,s.service,next,t.origin,t.protocol_tag.as_str(),h,expected]))?;
         if changed != 1 {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
@@ -984,5 +1156,195 @@ mod tests {
         .is_err());
         recover(&mut d, &s, &mut p, guard).unwrap();
         assert_eq!(p.deleted, 0);
+    }
+
+    impl SendSecretsProvider for Fake {
+        fn read_for_probe(&mut self, permit: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>> {
+            self.values
+                .get(permit.handle())
+                .cloned()
+                .map(Zeroizing::new)
+                .ok_or(ec::STORAGE_FAILED)
+        }
+    }
+    fn profile(prefix: &str) -> ServiceTarget {
+        use crate::p4_ai_registry::{configure_target, EndpointInput, CATALOG_VERSION};
+        configure_target(
+            CATALOG_VERSION,
+            "custom",
+            Protocol::Responses,
+            AuthKind::Bearer,
+            EndpointInput::Custom {
+                origin: "https://one.example",
+                prefix,
+                class: NetworkClass::PublicHttps,
+            },
+        )
+        .unwrap()
+    }
+    fn synthetic_stamp(p: &ServiceTarget) -> RequestStamp {
+        let (_, mut stamp) = super::super::grants::test_request(Purpose::AiModelTest);
+        stamp.binding.actor = Authority::Account {
+            account: 2,
+            principal: 3,
+            generation: 4,
+            policy_revision: 5,
+        };
+        stamp.binding.installation = 1;
+        stamp.binding.service = 3;
+        stamp.binding.secret_revision = 1;
+        stamp.binding.endpoint_revision = 7;
+        stamp.binding.target = Target::Service(p.origin().into());
+        stamp.request_digest = p.synthetic_probe("fixture").unwrap().digest();
+        stamp
+    }
+    #[test]
+    fn send_scope_matches_every_recipient_component_and_frozen_request() {
+        let (mut db, s, _, mut p) = fixture();
+        let recipient = profile("/tenant/a");
+        let stamp = synthetic_stamp(&recipient);
+        let t = CredentialTarget::for_service(&recipient, 7).unwrap();
+        save(&mut db, &s, &t, 0, key(), &mut p, guard).unwrap();
+        let other = profile("/tenant/b");
+        assert!(for_probe(&mut db, &s, &other, &stamp, &mut p, guard).is_err());
+        let mut changed = stamp.clone();
+        changed.binding.endpoint_revision += 1;
+        assert!(for_probe(&mut db, &s, &recipient, &changed, &mut p, guard).is_err());
+        changed = stamp.clone();
+        changed.binding.service += 1;
+        assert!(for_probe(&mut db, &s, &recipient, &changed, &mut p, guard).is_err());
+        changed = stamp.clone();
+        changed.binding.secret_revision += 1;
+        assert!(for_probe(&mut db, &s, &recipient, &changed, &mut p, guard).is_err());
+        changed = stamp.clone();
+        changed.request_digest[0] ^= 1;
+        let secret = for_probe(&mut db, &s, &recipient, &stamp, &mut p, guard).unwrap();
+        assert!(secret.consume_for(&changed, &recipient).is_err());
+        let secret = for_probe(&mut db, &s, &recipient, &stamp, &mut p, guard).unwrap();
+        assert!(secret.consume_for(&stamp, &other).is_err());
+        let secret = for_probe(&mut db, &s, &recipient, &stamp, &mut p, guard).unwrap();
+        assert!(secret.consume_for(&stamp, &recipient).unwrap().as_slice() == key().as_slice());
+    }
+
+    #[test]
+    fn legacy_or_revoked_pending_or_unsafe_key_cannot_be_used_by_a_probe() {
+        let (mut db, s, legacy, mut p) = fixture();
+        let recipient = profile("/v1");
+        let mut stamp = synthetic_stamp(&recipient);
+        save(&mut db, &s, &legacy, 0, key(), &mut p, guard).unwrap();
+        assert!(for_probe(&mut db, &s, &recipient, &stamp, &mut p, guard).is_err());
+        let t = CredentialTarget::for_service(&recipient, 7).unwrap();
+        assert!(save(
+            &mut db,
+            &s,
+            &t,
+            1,
+            Zeroizing::new(b"X\r\nOther: foo".to_vec()),
+            &mut p,
+            guard
+        )
+        .is_err());
+        save(&mut db, &s, &t, 1, key(), &mut p, guard).unwrap();
+        stamp.binding.secret_revision = 2;
+        let h = fresh_handle().unwrap();
+        enqueue(&db, &s, &h, true).unwrap();
+        assert!(for_probe(&mut db, &s, &recipient, &stamp, &mut p, guard).is_err());
+        forget(&db, &s, &h).unwrap();
+        revoke(&mut db, &s, 2, &mut p, guard).unwrap();
+        stamp.binding.secret_revision = 3;
+        assert!(for_probe(&mut db, &s, &recipient, &stamp, &mut p, guard).is_err());
+    }
+    struct ProbeReader<F: FnMut() -> Result<Zeroizing<Vec<u8>>>>(F);
+    impl<F: FnMut() -> Result<Zeroizing<Vec<u8>>>> SendSecretsProvider for ProbeReader<F> {
+        fn read_for_probe(&mut self, _: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>> {
+            (self.0)()
+        }
+    }
+
+    #[test]
+    fn expiry_or_policy_change_at_os_read_withholds_bytes_and_never_echoes_upstream_data() {
+        let (mut db, s, _, mut store) = fixture();
+        let r = profile("/v1");
+        let stamp = synthetic_stamp(&r);
+        save(
+            &mut db,
+            &s,
+            &CredentialTarget::for_service(&r, 7).unwrap(),
+            0,
+            key(),
+            &mut store,
+            guard,
+        )
+        .unwrap();
+        let allowed = Cell::new(true);
+        let count = Cell::new(0);
+        let mut reader = ProbeReader(|| {
+            count.set(count.get() + 1);
+            allowed.set(false);
+            Ok(key())
+        });
+        let gate = || {
+            if allowed.get() {
+                Ok(())
+            } else {
+                Err(ec::AI_AUTHORIZATION_CHANGED)
+            }
+        };
+        assert!(matches!(
+            for_probe(&mut db, &s, &r, &stamp, &mut reader, gate),
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        ));
+        assert!(for_probe(&mut db, &s, &r, &stamp, &mut reader, gate).is_err());
+        allowed.set(true);
+        for mutation in 0..5 {
+            let mut stale = stamp.clone();
+            match mutation {
+                0 => stale.expires_at = std::time::Instant::now(),
+                1 => stale.binding.installation += 1,
+                2 => stale.binding.actor = Authority::Device,
+                3 => stale.payload = Payload::ConfirmedFacts,
+                _ => stale.binding.target = Target::Service("https://other.example".into()),
+            }
+            assert!(for_probe(&mut db, &s, &r, &stale, &mut reader, gate).is_err());
+        }
+        assert_eq!(count.get(), 1);
+        let mut invalid = ProbeReader(|| Ok(Zeroizing::new(b"x\0y".to_vec())));
+        assert!(matches!(
+            for_probe(&mut db, &s, &r, &stamp, &mut invalid, gate),
+            Err(ec::INPUT_INVALID)
+        ));
+        let mut missing = ProbeReader(|| Err(ec::STORAGE_FAILED));
+        assert!(matches!(
+            for_probe(&mut db, &s, &r, &stamp, &mut missing, gate),
+            Err(ec::STORAGE_FAILED)
+        ));
+    }
+
+    #[test]
+    fn second_sqlcipher_connection_revokes_during_os_read_and_suppresses_result() {
+        let file = std::env::temp_dir().join(format!("p4-e3a2-{}.sqlite", fresh_handle().unwrap()));
+        let mut db = Connection::open(&file).unwrap();
+        sql_fixture(&db);
+        let scope = CredentialScope::new(1, 2, 3).unwrap();
+        let recipient = profile("/v1");
+        let stamp = synthetic_stamp(&recipient);
+        let target = CredentialTarget::for_service(&recipient, 7).unwrap();
+        let mut provider = Fake::default();
+        save(&mut db, &scope, &target, 0, key(), &mut provider, guard).unwrap();
+        let mut writer = Connection::open(&file).unwrap();
+        writer
+            .execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER';")
+            .unwrap();
+        let mut reader = ProbeReader(|| {
+            revoke(&mut writer, &scope, 1, &mut provider, guard)?;
+            Ok(key())
+        });
+        assert!(matches!(
+            for_probe(&mut db, &scope, &recipient, &stamp, &mut reader, guard),
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        ));
+        drop(writer);
+        drop(db);
+        std::fs::remove_file(file).unwrap();
     }
 }

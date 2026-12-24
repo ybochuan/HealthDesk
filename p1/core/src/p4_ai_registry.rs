@@ -269,6 +269,9 @@ impl ServiceTarget {
     pub(crate) fn catalog_version(&self) -> u32 {
         self.version
     }
+    pub(crate) fn endpoint_policy(&self) -> &EndpointPolicy {
+        &self.endpoint
+    }
     pub(crate) fn origin(&self) -> &str {
         self.endpoint.origin()
     }
@@ -293,6 +296,7 @@ impl ServiceTarget {
 
     /// Profile owner supplies the exact model previously chosen by the user (manual ID, or a
     /// user-selected discovery result). Discovery is optional. Freezing isn't dispatch/consent.
+    #[cfg(test)]
     pub(crate) fn synthetic_probe(&self, selected_model: &str) -> Result<FrozenRequest> {
         FrozenRequest::model_probe(&self.endpoint, self.protocol, selected_model)
     }

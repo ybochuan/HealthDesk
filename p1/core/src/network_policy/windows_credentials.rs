@@ -1,5 +1,5 @@
-// Native P4 credential storage. There is intentionally no API to return a key.
-use super::credentials::SecretsProvider;
+// Native P4 credential storage; read is sealed to the validated synthetic probe recipient.
+use super::credentials::{ReadPermit, SecretsProvider, SendSecretsProvider};
 use crate::{error_codes as ec, Result};
 
 #[derive(Default)]
@@ -48,9 +48,18 @@ impl SecretsProvider for WindowsCredentials {
     }
 }
 
+impl SendSecretsProvider for WindowsCredentials {
+    fn read_for_probe(&mut self, permit: &ReadPermit<'_>) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+        platform::read_for_probe(&target(permit.handle())?)
+    }
+}
+
 #[cfg(not(windows))]
 mod platform {
     use super::*;
+    pub(super) fn read_for_probe(_: &[u16]) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+        Err(ec::INTERNAL_UNAVAILABLE)
+    }
     pub(super) fn write(_: &mut [u16], _: &[u8]) -> Result<()> {
         Err(ec::INTERNAL_UNAVAILABLE)
     }
@@ -112,6 +121,24 @@ mod platform {
         NonNull::new(out)
             .map(|p| Some(OwnedRecord(p)))
             .ok_or(ec::STORAGE_FAILED)
+    }
+
+    pub(super) fn read_for_probe(target: &[u16]) -> Result<Zeroizing<Vec<u8>>> {
+        let record = read(target)?.ok_or(ec::STORAGE_FAILED)?;
+        // SAFETY: the pointer and size refer to the CredReadW-owned record, valid until Drop.
+        // Reject missing/oversized blobs before allocating. Both the OS buffer and this one
+        // wipe independently on every return path.
+        let r = unsafe { record.0.as_ref() };
+        let n = r.CredentialBlobSize as usize;
+        if r.Type != CRED_TYPE_GENERIC
+            || r.CredentialBlob.is_null()
+            || !(1..=MAX_BLOB_BYTES).contains(&n)
+        {
+            return Err(ec::STORAGE_FAILED);
+        }
+        Ok(Zeroizing::new(
+            unsafe { std::slice::from_raw_parts(r.CredentialBlob, n) }.to_vec(),
+        ))
     }
 
     pub(super) fn contains(target: &[u16]) -> Result<bool> {
@@ -240,8 +267,18 @@ mod tests {
         assert!(store.contains(&id).unwrap());
         assert_eq!(store.write(&id, &[0; 4]), Err(ec::OPERATION_CONFLICT));
         assert!(platform::matches_test_blob(&target(&id).unwrap(), &key[..]).unwrap());
+        assert!(
+            platform::read_for_probe(&target(&id).unwrap())
+                .unwrap()
+                .as_slice()
+                == &key[..]
+        );
         store.delete(&id).unwrap();
         assert!(!store.contains(&id).unwrap());
+        assert!(matches!(
+            platform::read_for_probe(&target(&id).unwrap()),
+            Err(ec::STORAGE_FAILED)
+        ));
         store.delete(&id).unwrap();
     }
 }

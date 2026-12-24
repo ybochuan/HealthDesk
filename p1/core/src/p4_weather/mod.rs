@@ -6,3 +6,5 @@ pub(crate) mod cache;
 pub(crate) mod model;
 #[cfg(test)]
 mod tests;
+
+pub(crate) mod open_meteo;

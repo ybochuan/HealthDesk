@@ -1,5 +1,5 @@
 //! E1b bridge between native Accounts and the local credential store.
-//! This is not a Tauri command and does not return, request, or send a key.
+//! Native only. No command returns a key; no network I/O while Accounts is held.
 use super::{
     credentials::{self, CredentialScope, CredentialTarget, SecretsProvider, Status},
     installation,
@@ -101,6 +101,73 @@ impl Accounts {
             Some(scope) => credentials::revoke(db, &scope, expected, provider, || g.check()),
             None if expected == 0 => Ok(Status::default()),
             None => Err(ec::RECORD_REVISION_CONFLICT),
+        })
+    }
+    fn credential_probe_actor(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        stamp: &super::grants::RequestStamp,
+    ) -> Result<()> {
+        let super::grants::Authority::Account {
+            policy_revision, ..
+        } = stamp.binding.actor
+        else {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        };
+        let (actor, limit) = self.network_account_binding(auth, policy_revision)?;
+        if actor != stamp.binding.actor || std::time::Instant::now() >= limit {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Ok(())
+    }
+    fn credential_for_probe_with(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        recipient: &crate::p4_ai_registry::ServiceTarget,
+        stamp: &super::grants::RequestStamp,
+        provider: &mut impl credentials::SendSecretsProvider,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<credentials::SendSecret> {
+        gate()?;
+        self.credential_probe_actor(auth, stamp)?;
+        self.with_credential_scope(auth, stamp.binding.service, false, |db, scope, g| {
+            let scope = scope.ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+            credentials::for_probe(db, &scope, recipient, stamp, provider, || {
+                g.check()?;
+                gate()
+            })
+        })
+    }
+    /// Native send authority only, called after connection validation. The caller's live policy
+    /// guard must be nonblocking and must not acquire Accounts recursively. Never hold Accounts
+    /// while sending. Transport must still check live authority immediately before writing.
+    pub(crate) fn network_credential_for_probe(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        recipient: &crate::p4_ai_registry::ServiceTarget,
+        stamp: &super::grants::RequestStamp,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<credentials::SendSecret> {
+        self.credential_for_probe_with(auth, recipient, stamp, &mut WindowsCredentials, gate)
+    }
+    /// For the transport's final live authority: avoid a second OS read while checking
+    /// the exact active slot/revision in the current account; never initializes a store.
+    pub(crate) fn network_credential_probe_still_current(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        recipient: &crate::p4_ai_registry::ServiceTarget,
+        stamp: &super::grants::RequestStamp,
+    ) -> Result<()> {
+        self.credential_probe_actor(auth, stamp)?;
+        self.with_credential_scope(auth, stamp.binding.service, false, |db, scope, g| {
+            g.check()?;
+            credentials::verify_probe_slot(
+                db,
+                &scope.ok_or(ec::AI_AUTHORIZATION_CHANGED)?,
+                recipient,
+                stamp,
+            )?;
+            g.check()
         })
     }
     pub(crate) fn network_credential_status(
@@ -416,6 +483,77 @@ mod tests {
             Err(ec::AI_AUTHORIZATION_CHANGED)
         ));
         assert_eq!(provider.0.len(), 2);
+        Ok(())
+    }
+    impl credentials::SendSecretsProvider for FakeStore {
+        fn read_for_probe(
+            &mut self,
+            permit: &credentials::ReadPermit<'_>,
+        ) -> Result<Zeroizing<Vec<u8>>> {
+            self.0
+                .get(permit.handle())
+                .map(|v| Zeroizing::new(v.as_slice().to_vec()))
+                .ok_or(ec::STORAGE_FAILED)
+        }
+    }
+    #[test]
+    fn probe_release_requires_current_native_actor_and_metadata_gate_without_an_os_read(
+    ) -> Result<()> {
+        use crate::{
+            network_policy::{
+                endpoint::NetworkClass,
+                grants::{self, Purpose, Target},
+            },
+            p4_ai_registry::{self, AuthKind, EndpointInput, CATALOG_VERSION},
+        };
+        let (dir, mut accounts, family) = fixture()?;
+        let auth = accounts.capture_account(&family.token)?;
+        let recipient = p4_ai_registry::configure_target(
+            CATALOG_VERSION,
+            "custom",
+            credentials::Protocol::Responses,
+            AuthKind::Bearer,
+            EndpointInput::Custom {
+                origin: "https://synthetic.invalid",
+                prefix: "/tenant-a",
+                class: NetworkClass::PublicHttps,
+            },
+        )?;
+        let target = CredentialTarget::for_service(&recipient, 1)?;
+        let mut store = FakeStore::default();
+        accounts.credential_save_with(&auth, 3, &target, 0, secret(), &mut store)?;
+        let (_, mut stamp) = grants::test_request(Purpose::AiModelTest);
+        stamp.binding.actor = accounts.network_account_binding(&auth, 5)?.0;
+        stamp.binding.service = 3;
+        stamp.binding.installation = installation::read(&dir.0)?.ok_or(ec::STORAGE_FAILED)?;
+        stamp.binding.secret_revision = 1;
+        stamp.binding.endpoint_revision = 1;
+        stamp.binding.target = Target::Service(recipient.origin().into());
+        stamp.request_digest = recipient.synthetic_probe("synthetic-model")?.digest();
+        accounts.network_credential_probe_still_current(&auth, &recipient, &stamp)?;
+        let mut altered = stamp.clone();
+        if let grants::Authority::Account { principal, .. } = &mut altered.binding.actor {
+            *principal ^= 1
+        }
+        assert!(accounts
+            .credential_for_probe_with(&auth, &recipient, &altered, &mut store, || Ok(()))
+            .is_err());
+        let result =
+            accounts.credential_for_probe_with(&auth, &recipient, &stamp, &mut store, || Ok(()))?;
+        assert!(result.consume_for(&stamp, &recipient)?.as_slice() == secret().as_slice());
+        let session = accounts.enter(&family.token, &family.self_member_id)?;
+        assert!(accounts
+            .network_credential_probe_still_current(&auth, &recipient, &stamp)
+            .is_err());
+        let new_auth = accounts.capture_account(&session.token)?;
+        assert!(accounts
+            .credential_for_probe_with(&new_auth, &recipient, &stamp, &mut store, || Ok(()))
+            .is_err());
+        stamp.binding.actor = accounts.network_account_binding(&new_auth, 5)?.0;
+        accounts.credential_revoke_with(&new_auth, 3, 1, &mut store)?;
+        assert!(accounts
+            .network_credential_probe_still_current(&new_auth, &recipient, &stamp)
+            .is_err());
         Ok(())
     }
 }

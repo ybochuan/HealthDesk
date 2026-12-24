@@ -1,5 +1,15 @@
 # P4 独立进度
 
+## 2026-12-24 · E2a-2/E3a-2 天气源适配、受限凭据与三段探针（候选）
+
+- 基线 4e392bf，四路 6.2 Astra Ultra 分别天气实际协议适配、原生凭据读取、冻结请求/认证头、原生阶段 owner 和独立审查。当前无新 Tauri IPC、真实厂商调用、用户 Key、健康资料或位置外发；候选未合 main。
+- E2a-2：固定 Open-Meteo 官方请求，深圳/北京两个 GeoNames 公共城市代表点。逐时24h/逐日7d/当前模型估算，严格时区/UTC时刻/天气单位/选定列和缺测/有效期核验，拒跨城产品/错误数组、非法温湿度及过期当前值。无可信发行时刻不以接收时刻补齐，不进权威缓存；仅 transient result，release门关闭，AQI/官方预警/OS自动定位/TW等真实覆盖待后续。
+- E3a-2：原生三个独立阶段 Reachability（真实 TCP/TLS 接通，无 HTTP/Key）、ListModels（支持时固定 GET）、SyntheticInference（单独潜在计费明确确认的固定 TEST_OK）。按目标预设、origin/prefix、tenant、协议、阶段、auth、模型和精确 body 冻结摘要；Anthropic 固定版本并入摘要，OpenAI Chat 固定 bounded token 参数，不自动切协议/字段/模型。原始 E1c 合成请求构造只留测试。无任意 URL/Header 或 Key 返回。
+- Key只在 connect/TLS 与最后一刻 fresh gate 后从 native WinCred 手柄读取，完整目标/账户/安装/服务/endpoint+secret revision/冻结许可/当前会话一致并前后复核；旧元数据不可用于发送，须明确重存，原迹不删。Native credential owner 使用 Zeroizing 与一次性 HeaderAuth（精确 request 实例及摘要），固定 Bearer/x-api-key，OS buffer 擦除；持 Accounts 短锁内部仅非重入取消/截止/真实原生 guard，锁外重验，不持锁等网络。每次 I/O 复核 exact active slot metadata 和 native authority。并发撤权、无 Key 和 legacy/非法 token 拒绝。Windows实际新读及完整 keyed 回环由本轮 CI 单验。
+- 原生 owner：阶段真实状态、各自合成许可、取消按 task_id 防旧取消误伤；最终交付由短锁复核实际会话、安装、cred revision 与冻结 stamp；旧任务/退出/切换结果拒绝。真实合成账户及本机回环证明握手实际 HTTP 字节0、GET 401 准确归类、独立确认 POST 推理、退出后结果不发布。正式 UI 设置/权限持久化和 profile/owner 状态绑定仍待验，不能标正式服务可用。
+- 最终整合精确源码实跑 Linux 隔离 bundled SQLCipher 全库321/321（322项仅实际OCR runtime排除，56.62s，无GUI/Windows provider实跑），其中 network_policy95/95（含新连接/凭据/原生 TCP 与天气请求）、p4_weather27/27、p4_ai24/24（含 owner6/6）；Web290/290、Vue/Vite构建33.45s、打包7/7、103码/26域、92 Rust文件/331非错误字面量1005次、旧65串零回退，E0契约85 notRun+5负控、diff通过。新增Windows专用真实合成账号+系统凭据+回环Key注入测试尚未运行，已安排独立Windows CI。
+- 回归从红到绿：新 transport API 缺失、OpenAI Chat 参数不符、天气超时/歧义计时、旧取消等覆盖；独立审查确认当前本地 gate 不重入 Accounts，密钥与请求绑定未放松，候选无剩余已知 P0/P1 阻断。后续 E2b/E3a-3 原生配置/权限 owner 接线，及 E3b health evidence 独立。详细参见 [E2a/E3a 契约](03-E2a天气来源与E3a连接契约.md)、[本阶段计划](../superpowers/plans/2026-12-24-p4-e2a2-e3a2.md)。
+
 ## 2026-12-24 · E2a-1 天气数据/持久缓存与 E3a-1 服务预设/探针解析（独立候选）
 
 - 以 E1c dd2ad2a 为准，三路 6.2 Astra Ultra 分别实现天气域与持久缓存、AI 原生配置目录、合成探针响应校验，另一路独立核对源许可、边界及代码。无新 IPC、业务网络入口、真实位置/Key/健康信息、模型供应商请求或页面假功能。
@@ -13,6 +23,10 @@
 ## 2026-12-24 · E1b Windows 联合验证补记
 
 - [Windows CI 51557503708](https://github.com/ybochuan/HealthDesk/actions/runs/51557503708)（CI 8d5cd47，E1b产品994fd0c+单独工作流）已成功，读取实际日志：Web290/290，打包7/7，network_policy 48/48，accounts::network 5/5，库224/224、bins45/45，默认原生构建通过；Windows 系统凭据合成 round-trip `windows_synthetic_write_collision_and_idempotent_delete` 在专项与完整库均通过。与真实用户 Key/Windows 锁屏、业务网络授权分别计，不提前开放功能。
+
+## 2026-12-24 · E1c Windows 联合验证补记
+
+- [Windows CI 51559543130](https://github.com/ybochuan/HealthDesk/actions/runs/51559543130)（7a33e03，E1c dd2ad2a + 单独工作流）已成功，实际日志核对：Web290/290，包装7/7，network_policy79/79，accounts::network5/5，Rust库255/255、bins45/45，默认原生构建通过；Windows合成凭据读/写/删通过。仍非真实供应商、实机位置/锁屏等业务验收。
 
 ## 2026-12-24 · E1c 有界原生网络传输（独立候选）
 
