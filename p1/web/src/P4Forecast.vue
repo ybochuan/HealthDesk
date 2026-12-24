@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import {computed,shallowRef,ref,watch} from 'vue'
+import {computed,nextTick,shallowRef,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind} from 'lucide-vue-next'
 import {conditions,presentForecast,staleAt,type Forecast,type ForecastReader} from './p4-forecast'
 const props=defineProps<{city:Forecast['city'],revision:number,compact?:boolean,read:ForecastReader}>()
 const {locale,t}=useI18n()
 const copy={
- zh:{day:'日期',missing:'该项预报暂不可用',sample:'合成预览',wait:'正在读取预报…',failed:'预报暂不可用，请重读本机设置。',now:'当前 · 模型估算',humidity:'湿度',wind:'风速',hours:'24 小时预报',days:'7 日预报',rain:'降水量',range:'最低 / 最高',expired:'已过期',received:'接收',source:'合成数据 · Open-Meteo 格式 · 发布时间未知 · 城市时间 UTC+8 · — 表示缺测',conditions:['晴','局部多云','阴','雾','雨','雪','雨夹雪','雷暴','扬沙']},
- en:{day:'Date',missing:'This forecast is unavailable',sample:'Synthetic preview',wait:'Reading forecast…',failed:'Forecast unavailable. Reload device settings.',now:'Current · Model estimate',humidity:'Humidity',wind:'Wind',hours:'24-hour forecast',days:'7-day forecast',rain:'Precipitation',range:'Low / High',expired:'Expired',received:'Received',source:'Synthetic data · Open-Meteo format · Issue time unknown · Local time UTC+8 · — means missing',conditions:['Clear','Partly cloudy','Overcast','Fog','Rain','Snow','Sleet','Thunderstorm','Blowing dust']}
+ zh:{all:'全部 24 小时',outside:'该日期不在本次逐小时预报范围内。',choose:'选择日期查看逐小时预报',slots:'个时段',day:'日期',missing:'该项预报暂不可用',sample:'合成预览',wait:'正在读取预报…',failed:'预报暂不可用，请重读本机设置。',now:'当前 · 模型估算',humidity:'湿度',wind:'风速',hours:'24 小时预报',days:'7 日预报',rain:'降水量',range:'最低 / 最高',expired:'已过期',received:'接收',source:'合成数据 · Open-Meteo 格式 · 发布时间未知 · 城市时间 UTC+8 · — 表示缺测',conditions:['晴','局部多云','阴','雾','雨','雪','雨夹雪','雷暴','扬沙']},
+ en:{all:'All 24 hours',outside:'This date falls outside the hourly forecast window.',choose:'Select a date to view hourly forecasts',slots:'hourly slots',day:'Date',missing:'This forecast is unavailable',sample:'Synthetic preview',wait:'Reading forecast…',failed:'Forecast unavailable. Reload device settings.',now:'Current · Model estimate',humidity:'Humidity',wind:'Wind',hours:'24-hour forecast',days:'7-day forecast',rain:'Precipitation',range:'Low / High',expired:'Expired',received:'Received',source:'Synthetic data · Open-Meteo format · Issue time unknown · Local time UTC+8 · — means missing',conditions:['Clear','Partly cloudy','Overcast','Fog','Rain','Snow','Sleet','Thunderstorm','Blowing dust']}
 }
 const w=computed(()=>locale.value==='zh'?copy.zh:copy.en)
 const icons=[Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind]
@@ -16,9 +16,23 @@ const stamp=computed(()=>new Intl.DateTimeFormat(locale.value,{timeZone:'Asia/Sh
 const date=computed(()=>new Intl.DateTimeFormat(locale.value,{timeZone:'Asia/Shanghai',weekday:'short',month:'numeric',day:'numeric'}))
 const fmt=(n:number|null,unit:string)=>n===null?'—':n+unit
 const condition=(c:NonNullable<Forecast['current']>['data']['condition'])=>c?w.value.conditions[conditions.indexOf(c)]:'—'
+const selectedDay=ref<number|null>(null)
+const hourlySection=ref<HTMLElement|null>(null)
+const rows=computed(()=>{
+ const hours=forecast.value?.hourly?.data??[]
+ const start=selectedDay.value
+ // Both reviewed cities have fixed UTC+8 days validated by the adapter.
+ return start===null?hours:hours.filter(v=>v.at>=start&&v.at<start+86400000)
+})
+async function selectDay(start:number|null){
+ selectedDay.value=start
+ await nextTick()
+ hourlySection.value?.focus({preventScroll:true})
+ hourlySection.value?.scrollIntoView({block:'nearest'})
+}
 function navigateHours(event:KeyboardEvent){
  const list=event.currentTarget as HTMLOListElement
- if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return
+ if(list.children.length<2||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return
  const step=(list.children[1] as HTMLElement).offsetLeft-(list.children[0] as HTMLElement).offsetLeft
  switch(event.key){
   case 'Home':list.scrollLeft=0;break
@@ -34,7 +48,7 @@ const stale=computed(()=>forecast.value&&staleAt(forecast.value))
 watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,read],_,cleanup)=>{
  let active=true,timer:number|undefined
  cleanup(()=>{active=false;window.clearTimeout(timer)})
- forecast.value=undefined;failed.value=false
+ selectedDay.value=null;forecast.value=undefined;failed.value=false
  try{
   const packet=await read(city,revision)
   if(!active)return
@@ -84,17 +98,28 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
      <div>{{w.humidity}}<strong>{{fmt(current.humidityPct,' %')}}</strong></div>
      <div>{{w.wind}}<strong>{{fmt(current.windMS,' m/s')}}</strong></div>
     </div>
-    <ol v-else-if="key==='hourly'&&forecast.hourly" tabindex="0" :aria-label="w.hours" class="hours" @keydown="navigateHours">
-     <li v-for="v in forecast.hourly.data" :key="v.at">
+    <div v-else-if="key==='hourly'&&forecast.hourly" :ref="el=>hourlySection=el as HTMLElement|null" class="hour-window" tabindex="-1" role="group" :aria-label="w.hours">
+     <div v-if="selectedDay!==null" class="line">
+      <strong>{{date.format(selectedDay)}} · {{rows.length}} {{w.slots}}</strong>
+      <button type="button" class="outline" data-test="fc-all" @click="selectDay(null)">{{w.all}}</button>
+     </div>
+     <p v-if="!rows.length" role="status">{{w.outside}}</p>
+     <ol v-else :key="selectedDay??'all'" tabindex="0" :aria-label="w.hours" class="hours" @keydown="navigateHours">
+     <li v-for="v in rows" :key="v.at">
       <small>{{stamp.format(v.at)}}</small>
       <component v-if="v.condition" :is="icons[conditions.indexOf(v.condition)]" aria-hidden="true"/><span v-else>—</span>
       <span>{{condition(v.condition)}}</span><strong>{{fmt(v.temperatureC,' °C')}}</strong>
       <small>{{w.rain}} {{fmt(v.precipitationMm,' mm')}}</small>
      </li>
-    </ol>
+     </ol>
+    </div>
     <table v-else-if="key==='daily'&&forecast.daily" :aria-label="w.days">
+     <caption v-if="forecast.hourly">{{w.choose}}</caption>
      <thead><tr><th>{{w.day}}</th><th>{{w.range}} (°C)</th><th>{{w.rain}} (mm)</th></tr></thead>
-     <tbody><tr v-for="v in forecast.daily.data" :key="v.at"><th scope="row">{{date.format(v.at)}}</th><td>{{fmt(v.minC,'')}} / {{fmt(v.maxC,'')}}</td><td>{{fmt(v.precipitationMm,'')}}</td></tr></tbody>
+     <tbody><tr v-for="v in forecast.daily.data" :key="v.at"><th scope="row">
+      <button v-if="forecast.hourly" type="button" class="day-choice" :aria-pressed="selectedDay===v.at" @click="selectDay(v.at)">{{date.format(v.at)}}</button>
+      <template v-else>{{date.format(v.at)}}</template>
+     </th><td>{{fmt(v.minC,'')}} / {{fmt(v.maxC,'')}}</td><td>{{fmt(v.precipitationMm,'')}}</td></tr></tbody>
     </table>
    </section>
    <small>{{w.source}}</small>
@@ -118,7 +143,11 @@ small,thead,.metrics{color:var(--muted)}
 .metrics strong{color:var(--ink);font-size:1.1rem}
 .hours{overflow-x:auto;display:flex;gap:8px;padding:2px 0 10px;list-style:none;scroll-snap-type:x proximity}
 .hours li{flex:none;min-width:7rem;display:grid;justify-items:center;gap:6px;scroll-snap-align:start}
-.hours:focus-visible{outline:2px solid var(--main)}
+.hour-window{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+caption{text-align:left;color:var(--muted);padding-bottom:6px}
+.day-choice{background:transparent;color:var(--main);border:0;border-radius:10px;min-height:36px;max-width:100%;height:auto;white-space:normal;padding:4px 6px;cursor:pointer}
+.day-choice[aria-pressed=true]{background:var(--tint);font-weight:700;text-decoration:underline}
+.day-choice:focus-visible,.hour-window:focus-visible,.hours:focus-visible{outline:2px solid var(--main)}
 table{border-collapse:collapse;width:100%;table-layout:fixed}
 th,td{padding:9px 3px;text-align:right;border-bottom:1px solid var(--edge)}
 th:first-child{text-align:left}
