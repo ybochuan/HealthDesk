@@ -159,6 +159,14 @@ pub const AI_CANCELLED: &str = "ai.cancelled";
 pub const AI_NETWORK_UNAVAILABLE: &str = "ai.networkUnavailable";
 pub const AI_TLS_INVALID: &str = "ai.tlsInvalid";
 pub const AI_INCOMPATIBLE_RESPONSE: &str = "ai.incompatibleResponse";
+pub const AI_AUTHENTICATION_FAILED: &str = "ai.authenticationFailed";
+pub const AI_ENDPOINT_NOT_FOUND: &str = "ai.endpointNotFound";
+pub const AI_MODEL_UNAVAILABLE: &str = "ai.modelUnavailable";
+pub const AI_INVALID_PARAMETERS: &str = "ai.invalidParameters";
+pub const AI_RATE_LIMITED: &str = "ai.rateLimited";
+pub const AI_QUOTA_EXCEEDED: &str = "ai.quotaExceeded";
+pub const AI_SERVICE_UNAVAILABLE: &str = "ai.serviceUnavailable";
+pub const AI_REQUEST_REJECTED: &str = "ai.requestRejected";
 
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
@@ -257,4 +265,12 @@ pub const ALL: &[&str] = &[
     AI_NETWORK_UNAVAILABLE,
     AI_TLS_INVALID,
     AI_INCOMPATIBLE_RESPONSE,
+    AI_AUTHENTICATION_FAILED,
+    AI_ENDPOINT_NOT_FOUND,
+    AI_MODEL_UNAVAILABLE,
+    AI_INVALID_PARAMETERS,
+    AI_RATE_LIMITED,
+    AI_QUOTA_EXCEEDED,
+    AI_SERVICE_UNAVAILABLE,
+    AI_REQUEST_REJECTED,
 ];

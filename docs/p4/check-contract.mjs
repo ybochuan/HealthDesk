@@ -44,7 +44,10 @@ function validateContract(c,a,existing){
  const adoptedC=c.registeredAtE1c??[]
  const permittedE1a=['ai.authorizationChanged','ai.cancelled','ai.permissionDenied','ai.timeout']
  const permittedE1c=['ai.incompatibleResponse','ai.networkUnavailable','ai.tlsInvalid']
- const adopted=[...adoptedA,...adoptedC]
+ const adoptedE=c.registeredAtE3a1??[]
+ const permittedE3a1=["ai.authenticationFailed", "ai.endpointNotFound", "ai.invalidParameters", "ai.modelUnavailable", "ai.quotaExceeded", "ai.rateLimited", "ai.requestRejected", "ai.serviceUnavailable"]
+ check(adoptedE.length===0||JSON.stringify([...adoptedE].sort())===JSON.stringify(permittedE3a1),'unexpected E3a-1 registered set')
+ const adopted=[...adoptedA,...adoptedC,...adoptedE]
  unique(adopted,x=>x,'adopted errors')
  check(adoptedA.length===0||JSON.stringify([...adoptedA].sort())===JSON.stringify(permittedE1a),'unexpected E1a registered set')
  check(adoptedC.length===0||JSON.stringify([...adoptedC].sort())===JSON.stringify(permittedE1c),'unexpected E1c registered set')
@@ -66,4 +69,4 @@ bad.providers[0].base='http://bad.example/v1'
 bad.proposedErrors.push(registry.codes[0].code)
 badCases.cases[0].status='passed'
 assert.equal(validateContract(bad,badCases,registry).length,5)
-console.log('P4 design contract: '+c.purposes.length+' purposes, '+c.providers.length+' providers, '+c.job.states.length+' states, '+c.proposedErrors.length+' proposed codes ('+(c.registeredAtE1a??[]).length+' adopted at E1a, '+(c.registeredAtE1c??[]).length+' at E1c), '+a.cases.length+' cases; negative controls rejected: 5; no implementation asserted')
+console.log('P4 design contract: '+c.purposes.length+' purposes, '+c.providers.length+' providers, '+c.job.states.length+' states, '+c.proposedErrors.length+' proposed codes ('+(c.registeredAtE1a??[]).length+' adopted at E1a, '+(c.registeredAtE1c??[]).length+' at E1c, '+(c.registeredAtE3a1??[]).length+' at E3a-1), '+a.cases.length+' cases; negative controls rejected: 5; no implementation asserted')

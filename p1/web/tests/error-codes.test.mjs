@@ -34,7 +34,7 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(base.publicText, renderPublicList(r))
   expectError(run({ publicText: 'outdated' }), 'docs/15-错误码公开清单.md')
   // C 阶段基线（2026-12-21，旧字符串兼容层已移除）；后续批次变动时同步更新这些断言与 docs/14。
-  assert.equal(r.codes.length, 95)
+  assert.equal(r.codes.length, 103)
   assert.ok(base.publicText.includes(`更新于 ${r.updated}`))
   assert.ok(base.publicText.includes(`可能显示的 ${r.codes.length} 个错误码`))
   assert.equal(Object.keys(r.legacy).length, 65)
@@ -43,9 +43,9 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(r.inventory.migratedLegacyLiterals, 65)
   assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 294)
+  assert.equal(r.inventory.nonErrorLiterals.length, 325)
   // B2 schema literals and C1–C4 schema and link literals are not error codes. The legacy migration baseline stays fixed.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 925)
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 974)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -311,7 +311,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 925)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 974)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {

@@ -657,7 +657,8 @@
     "ai.timeout",
     "ai.cancelled",
     "ai.authorizationChanged",
-    "ai.evidenceRejected"
+    "ai.evidenceRejected",
+    "ai.requestRejected"
   ],
   "registeredAtE1a": [
     "ai.permissionDenied",
@@ -696,5 +697,15 @@
     "checkDnsAndConnectedPeer": true,
     "proxy": "explicit confirmed policy, never unapproved",
     "budgetStatus": "initial engineering limits, not measured"
-  }
+  },
+  "registeredAtE3a1": [
+    "ai.authenticationFailed",
+    "ai.endpointNotFound",
+    "ai.modelUnavailable",
+    "ai.invalidParameters",
+    "ai.rateLimited",
+    "ai.quotaExceeded",
+    "ai.serviceUnavailable",
+    "ai.requestRejected"
+  ]
 }

@@ -109,4 +109,12 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'ai.networkUnavailable': { code: 'ai.networkUnavailable', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiNetworkUnavailable' },
   'ai.tlsInvalid': { code: 'ai.tlsInvalid', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiTlsInvalid' },
   'ai.incompatibleResponse': { code: 'ai.incompatibleResponse', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiIncompatibleResponse' },
+  'ai.authenticationFailed': { code: 'ai.authenticationFailed', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiAuthenticationFailed' },
+  'ai.endpointNotFound': { code: 'ai.endpointNotFound', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiEndpointNotFound' },
+  'ai.modelUnavailable': { code: 'ai.modelUnavailable', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiModelUnavailable' },
+  'ai.invalidParameters': { code: 'ai.invalidParameters', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiInvalidParameters' },
+  'ai.rateLimited': { code: 'ai.rateLimited', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiRateLimited' },
+  'ai.quotaExceeded': { code: 'ai.quotaExceeded', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiQuotaExceeded' },
+  'ai.serviceUnavailable': { code: 'ai.serviceUnavailable', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiServiceUnavailable' },
+  'ai.requestRejected': { code: 'ai.requestRejected', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiRequestRejected' },
 }
