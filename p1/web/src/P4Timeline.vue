@@ -3,6 +3,7 @@ import {computed,ref,shallowRef,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {facts,type VisitRecords} from './visit'
 import {localOnly,visitCategories,type Dimension,type LocalCategory,periods,sourceOf,type Cycle,type Span,dimensions,daysInRange,review,startDate,type Question,type ReviewRange} from './p4-timeline'
+import {queryDays,relatedRows,type Rule,type MatchMode} from './p4-query'
 import {timelineCopy} from './p4-timeline-copy'
 import {kinds,newestReading} from './model'
 import {invoke} from '@tauri-apps/api/core'
@@ -15,8 +16,19 @@ const {locale,t}=useI18n()
 const w=computed(()=>timelineCopy[locale.value==='zh'?'zh':'en'])
 const to=ref(props.end),period=ref(30),from=ref(startDate(to.value,30))
 const selected=ref<Dimension[]>([...kinds,'labs'])
-const question=ref<Question>('all'),limit=ref(30)
-const questions:Question[]=['all','latest','together','gaps']
+type View=Question|'combined'
+const question=ref<View>('all'),limit=ref(30)
+const questions:View[]=['all','latest','together','gaps','combined']
+const mode=ref<MatchMode>('every')
+const rules=ref<Rule[]>([])
+const newRule=(category:Dimension):Rule=>({category,kind:'include',minimum:1})
+function resetRules(){
+ mode.value='every'
+ rules.value=selected.value.map(newRule)
+}
+watch(selected,items=>{
+ rules.value=items.map(k=>rules.value.find(r=>r.category===k)??newRule(k))
+},{immediate:true})
 const label=(k:Dimension)=>t(k==='labs'?'visitLabs':k)
 const range=computed(()=>({from:from.value,to:to.value,categories:[...selected.value]}))
 const extras=shallowRef<Partial<LocalRows>>({})
@@ -54,7 +66,15 @@ function recordsFor(span:Span){
 }
 const rows=computed(()=>daysInRange(from.value,to.value)?recordsFor(range.value):[])
 const canVisit=computed(()=>rows.value.some(r=>r.date>=from.value&&r.date<=to.value&&!localOnly(r.category)&&visitRange.value.categories.includes(r.category)))
-const data=computed(()=>review(rows.value,range.value,question.value))
+const data=computed(()=>review(rows.value,range.value,question.value==='combined'?'all':question.value))
+const answer=computed(()=>question.value==='combined'?queryDays(data.value.visible,rules.value,mode.value):null)
+const visible=computed(()=>answer.value?.evidence??data.value.visible)
+const related=computed(()=>relatedRows(visible.value))
+function daySummary(date:string){
+ const hits=answer.value?.matches.get(date)
+ return hits?[...hits].map(([k,count])=>label(k)+' × '+count).join(' · '):''
+}
+watch([rules,mode],()=>limit.value=30,{deep:true})
 const heading=ref<HTMLElement>()
 function hide(){if(document.hidden){++seq;extras.value={};emit('back')}}
 onMounted(()=>{heading.value?.focus();document.addEventListener('visibilitychange',hide)})
@@ -123,25 +143,64 @@ function inspect(span:Span){
    <div class="choices" role="group" :aria-label="w.query">
     <button v-for="q in questions" :key="q" type="button" class="outline" :data-test="'query-'+q" :aria-pressed="question===q" @click="question=q">{{w[q]}}</button>
    </div>
+   <section v-if="answer" class="builder" data-test="query-builder">
+    <div class="choices">
+     <button v-for="m in (['every','some'] as const)" :key="m" type="button" class="outline" :data-test="'match-'+m" :aria-pressed="mode===m" @click="mode=m">{{w[m]}}</button>
+     <button type="button" class="link" data-test="reset-rules" @click="resetRules">{{w.resetRules}}</button>
+    </div>
+    <p>{{w.rules}}</p>
+    <div class="rule-grid">
+     <div v-for="rule in rules" :key="rule.category" class="condition">
+      <label>{{label(rule.category)}}
+       <select v-model="rule.kind" :data-test="'rule-'+rule.category">
+        <option value="include">{{w.include}}</option>
+        <option value="exclude">{{w.exclude}}</option>
+        <option value="ignore">{{w.ignore}}</option>
+       </select>
+      </label>
+      <input v-if="rule.kind==='include'" v-model.number="rule.minimum" type="number" min="1" step="1" :aria-label="label(rule.category)+' · '+w.minimum" :data-test="'minimum-'+rule.category"/>
+     </div>
+    </div>
+    <p v-if="answer.invalid" role="alert">{{w.need}}</p>
+    <strong v-else role="status" data-test="matching-days">{{w.dayMatches}} · {{answer.matches.size}} / {{data.days}}</strong>
+   </section>
    <div v-if="question==='gaps'" data-test="timeline-gaps">
     <p>{{data.gaps.length?w.missing:w.complete}}</p>
     <p v-for="g in data.gaps.slice(0,limit)" :key="g.start">{{g.start}}{{g.end!==g.start?' – '+g.end:''}}</p>
    </div>
-   <div v-else>
-    <p role="status">{{data.visible.length?w.shown+' · '+data.visible.length:w.none}}</p>
-    <article v-for="r in data.visible.slice(0,limit)" :key="r.category+r.id+r.date">
+   <div v-else-if="!answer?.invalid">
+    <p role="status">{{visible.length?w.shown+' · '+visible.length:w.none}}</p>
+    <template v-for="(r,i) in visible.slice(0,limit)" :key="r.category+r.id+r.date">
+    <h3 v-if="answer&&visible[i-1]?.date!==r.date" class="day" data-test="day-evidence">{{r.date}} · {{w.sameDate}} · {{daySummary(r.date)}}</h3>
+    <article>
      <div>{{r.date}} {{r.time}}<small>{{r.zone}}</small></div>
      <div><b>{{r.metric}}<template v-if="r.value"> · {{r.value}} {{r.unit}}</template></b><small>{{r.context}}</small></div>
      <div>{{w.source}} · {{r.source}}<button type="button" class="link" data-test="timeline-source" @click="emit('source',sourceOf(r))">{{r.category==='labs'?w.report:r.category==='routine'?w.sleepOrigin:w.origin}}</button></div>
+     <details v-if="related.has(r)" class="relations">
+      <summary>{{w.linked}} · {{related.get(r)?.size}}</summary>
+      <button v-for="linked in related.get(r)" :key="linked.id" type="button" class="link" @click="emit('source',sourceOf(linked))">{{linked.date}} {{linked.time}} · {{label(linked.category)}} · {{linked.metric}} {{linked.value}} {{linked.unit}}</button>
+     </details>
     </article>
+    </template>
    </div>
-   <button v-if="(question==='gaps'?data.gaps:data.visible).length>limit" class="outline" type="button" @click="limit+=30">{{w.more}}</button>
-   <footer v-if="canVisit"><p>{{w.scope}}<br><b data-test="visit-categories">{{visitRange.categories.map(label).join(' · ')}}</b></p><button class="outline" data-test="timeline-visit" type="button" @click="emit('visit',visitRange)">{{w.visit}}</button></footer>
+   <button v-if="(question==='gaps'?data.gaps:visible).length>limit" class="outline" type="button" @click="limit+=30">{{w.more}}</button>
+   <footer v-if="canVisit&&!answer"><p>{{w.scope}}<br><b data-test="visit-categories">{{visitRange.categories.map(label).join(' · ')}}</b></p><button class="outline" data-test="timeline-visit" type="button" @click="emit('visit',visitRange)">{{w.visit}}</button></footer>
   </template>
  </section>
 </template>
 <style scoped>
 .timeline{display:grid;min-width:0;gap:16px;margin:16px 0;padding:clamp(10px,2vw,24px);overflow-wrap:anywhere}
+.builder,.rule-grid{display:grid;min-width:0;gap:10px}
+.rule-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.condition{display:flex;align-items:end;gap:8px;min-width:0;padding:10px;background:var(--card);border-radius:10px}
+.condition label{flex:1;min-width:0}
+.condition input,.condition select{display:block;height:36px;border-radius:10px;border:1px solid var(--edge);background:var(--card);color:inherit;padding:0 6px}
+.condition select{width:100%}
+.condition input{width:72px}
+.day{font-size:1rem;background:var(--tint);color:var(--ink);padding:10px;border-radius:10px}
+.relations{grid-column:1/-1}
+.relations summary{cursor:pointer}
+.relations button{text-align:start}
 .comparison,.periods{display:grid;gap:10px;min-width:0}
 .periods{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .period{padding:12px;background:var(--card);border-radius:10px}

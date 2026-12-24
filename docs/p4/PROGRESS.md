@@ -1,5 +1,12 @@
 # P4 专项进度
 
+## 2026-12-24 · E3c-4 组合条件与证据回查
+
+- 时间线本地结构化提问“哪些日期符合组合条件？”。先按原日期范围和类别筛选，再对每个记录日期统计。支持全部满足或任一满足，各类别可设最低条数、当天无记录或不参与。排除条件优先，至少需要一个有效的包含条件。缺测不解释成事件未发生，跨午夜生活时长仍按日分段。
+- 答案给出符合条件天数、每天达标类别与条数及对应原记录。单位、场景、日期和重复值沿用原记录。仅在当前结果中双向展示能唯一定位的既有关系，同日出现本身不会产生链接。组合视图隐藏面向完整范围的就诊摘要入口，切回全部记录可使用原流程。没有自由文本模型发送、自动写回或新存储，入口继续受原证据候选开关控制。
+- 本机 .p0/e3c4-*.log。npm test 323 项通过，npm run build 和 cargo build --locked --offline --manifest-path p1/core/Cargo.toml --features p4-evidence-candidate 通过。p4-analysis-workbench.browser.cjs 和 p4-analysis-send.browser.cjs 模拟 IPC 验证中文浅色 1440×900、英文深色 853×480，包含关联范围、组合查询及发送流程回归。Windows WebView2 p1/smoke.cjs 的 p4-local-timeline 与 p4-timeline-candidate 通过，覆盖合成饮食、口腔、生活指标、条件切换、原页回查和摘要传递。node design/v2/check.cjs 和同一调试程序的 v2 桌面回归通过。未连接真实服务或使用个人档案。
+
+
 ## 2026-12-24 · E3c-3 饮食、生活指标与口腔健康
 
 - 在 main 接入三个默认不勾选的本地类别。饮食和口腔复用 meal_calendar、oral_calendar 的事件摘要，只显示类别与时间。生活指标复用 lifestyle 和 calendarRows，保留原始精度、单位、CSV 来源与空值，排除已作废和停用项目，不保留备注及历史账本。跨午夜时长按日拆分，每段计一条，回查同一原始 ID。

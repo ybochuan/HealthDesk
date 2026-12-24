@@ -3656,7 +3656,20 @@ async function p4LocalTimelineFlow(){
   assert.equal(await at('timeline-visit').count(),0)
   await tap('timeline-source');await ready(target)
  }
- console.log('PASS E3c-3 synthetic local entries, counts, source navigation and visit exclusions')
+ await tap('overview');await tap('p4-analysis-launch');await tap('open-timeline')
+ for(const k of ['bp','weight','pulse','temp','glucose','labs','meals','lifestyle','oralHealth'])await tap('timeline-'+k)
+ await tap('query-combined')
+ await ready('day-evidence')
+ assert.equal(await page.locator('[data-test=timeline] article').count(),3)
+ await at('minimum-meals').fill('2')
+ assert.equal(await page.locator('[data-test=timeline] article').count(),0)
+ await tap('match-some')
+ assert.equal(await page.locator('[data-test=timeline] article').count(),2)
+ await at('rule-meals').selectOption('exclude')
+ assert.equal(await page.locator('[data-test=timeline] article').count(),0)
+ await tap('reset-rules');await ready('day-evidence')
+ assert.equal(await at('timeline-visit').count(),0)
+ console.log('PASS E3c-3 local source navigation and E3c-4 same-day rules, thresholds and exclusions')
 }
 async function p4TimelineNativeFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})

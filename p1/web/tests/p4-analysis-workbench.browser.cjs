@@ -31,7 +31,12 @@ function native(cap){
  window.__TAURI_INTERNALS__.invoke=async(cmd,args)=>{
   if(cmd==='plugin:event|listen'&&args?.event==='p4-probe-invalidated'){const id=++n;events.set(id,args.handler);return id}
   if(cmd==='plugin:event|unlisten')return null
-  if(cmd==='enter'){const s=await old(cmd,args);return {...s,reports:[report('1'),report('2')]}}
+  if(cmd==='enter'){const s=await old(cmd,args);return {...s,reports:[report('1'),report('2')],encounters:[
+   {at:'2026-12-10',edit:{id:id('9'),operation:id('8'),expected:0,action:'create',row:{
+    date:'2026-12-10',hospital:'Synthetic clinic',department:'Test',doctor:'',reason:'Follow-up',
+    diagnosis:'',advice:'',revisit:'',note:'NEVER_RENDER',links:['report:'+id('1')]
+   }}}
+  ]}}
   if(window.timelineFixture&&['meal_calendar','oral_calendar','lifestyle'].includes(cmd)){
    window.timelineFixture.push(cmd)
    const day={date:'2026-12-09',time:'12:00'}
@@ -108,6 +113,34 @@ if(require.main===module)(async()=>{
     assert.equal(await s(p,'visit-categories').innerText(),originalScope)
     await s(p,'query-together').click()
     assert.equal(await timeline.locator('article').count(),2)
+    await s(p,'query-combined').press('Enter')
+    for(const k of ['bp','weight','temp','pulse','glucose','labs'])await s(p,'rule-'+k).selectOption('ignore')
+    assert.equal(await timeline.locator('article').count(),2)
+    assert.equal(await s(p,'day-evidence').count(),1)
+    assert.equal(await s(p,'timeline-visit').count(),0)
+    await s(p,'minimum-meals').fill('2')
+    assert.equal(await timeline.locator('article').count(),0)
+    await s(p,'match-some').click()
+    assert.equal(await timeline.locator('article').count(),1)
+    await s(p,'rule-meals').selectOption('exclude')
+    assert.equal(await timeline.locator('article').count(),0)
+    await s(p,'rule-meals').selectOption('ignore')
+    await s(p,'minimum-lifestyle').fill('0')
+    await timeline.getByRole('alert').waitFor()
+    await s(p,'rule-lifestyle').selectOption('ignore')
+    await s(p,'rule-labs').selectOption('include')
+    await s(p,'timeline-encounter').check()
+    assert.equal(await timeline.locator('article').count(),5)
+    assert.equal(await timeline.locator('.relations').count(),3)
+    const links=timeline.locator('.relations').filter({hasText:'4.30'})
+    await links.locator('summary').click()
+    assert.equal(await links.locator('button').count(),2)
+    assert(!(await links.innerText()).includes('4.70'))
+    assert(!(await timeline.innerText()).includes('NEVER_RENDER'))
+    assert(await timeline.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+    await s(p,'timeline-encounter').uncheck()
+    assert.equal(await timeline.locator('.relations').count(),0)
+    await s(p,'reset-rules').click()
     await s(p,'query-all').click()
     await s(p,'compare-toggle').click()
     await s(p,'compare-mode').selectOption('quarter')
