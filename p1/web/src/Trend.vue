@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {motionReduced} from './device-preferences'
 import {trendTooltipColors} from './chart-theme'
+import {chartHostSize} from './chart-host'
 import {computed,ref,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {init,use,type ECharts} from 'echarts/core'
@@ -33,8 +34,9 @@ function move(step:number){
 }
 function draw(){
  chart?.dispose();chart=undefined
- if(!element.value||!last.value)return
- chart=init(element.value,undefined,{renderer:'svg'})
+ const host=element.value,dimensions=chartHostSize(host)
+ if(!host||!dimensions||!last.value)return
+ chart=init(host,undefined,{renderer:'svg',...dimensions})
  const css=(name:string)=>getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim()
  const series=props.kind==='bp'?[0,1]:[0],len=props.rows.length
  const vals=props.rows.flatMap(x=>x.records[0]?.values.map(Number)||[])
@@ -60,7 +62,13 @@ function draw(){
  chart.on('click',e=>inspect(e.dataIndex))
  if(!motionReduced())animate(element.value,{opacity:[.4,1]},{duration:.19})
 }
-onMounted(()=>{observer=new ResizeObserver(()=>chart?.resize());observer.observe(element.value!);draw()})
+function fitChart(){
+ const size=chartHostSize(element.value)
+ if(!size)return // Settings may hide the still-mounted workbench.
+ if(chart)chart.resize(size)
+ else if(last.value)draw()
+}
+onMounted(()=>{observer=new ResizeObserver(fitChart);observer.observe(element.value!);draw()})
 watch(()=>[props.rows,props.dark,locale.value],()=>nextTick(draw))
 onBeforeUnmount(()=>{observer?.disconnect();chart?.dispose()})
 </script>
@@ -74,7 +82,7 @@ onBeforeUnmount(()=>{observer?.disconnect();chart?.dispose()})
  <div v-if="kind==='bp'" class="legend"><span class="row"><i/>{{t('sys')}}</span><span class="row"><i class="second"/>{{t('dia')}}</span></div></div>
  <div id="plot" :tabindex="last?0:-1" :aria-label="t('keyboard')" @focus="move(0)" @blur="chart?.dispatchAction({type:'hideTip'})" @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)" @keydown.enter.prevent="inspect(index)">
  <!-- ECharts owns its entire host and clears it on dispose. -->
- <div ref="element" v-show="last" style="height:100%"></div>
+ <div ref="element" class="hd-chart-host" v-show="last" style="height:100%"></div>
  <div class="empty" v-if="!last"><p>{{t('emptyRange')}}</p><button class="outline" @click="emit('quick')">{{t('quick')}}</button></div>
  </div><span class="sr" aria-live="polite">{{announced}}</span>
 </section>
