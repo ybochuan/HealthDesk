@@ -87,7 +87,14 @@ module.exports=async(page,clickChrome,add)=>{
    if(width===960){
     await toggle.click()
     await expanded(true)
-    assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'expanded sidebar '+lang+' '+theme)
+    const geometry=await page.locator('main').evaluate(el=>{
+     const rect=el.getBoundingClientRect(),stage=document.querySelector('.window-stage__body')
+     return {viewport:[innerWidth,innerHeight],main:[el.scrollWidth,el.clientWidth],
+      stage:[stage.scrollWidth,stage.clientWidth],fold:document.querySelector('#app').className,
+      overflow:Array.from(el.querySelectorAll('*')).filter(n=>n.clientWidth&&(n.scrollWidth>n.clientWidth+1||n.getBoundingClientRect().right>rect.right+1)).slice(0,40).map(n=>({tag:n.tagName,cls:typeof n.className==='string'?n.className:'svg',width:n.clientWidth,scroll:n.scrollWidth,right:Math.round(n.getBoundingClientRect().right-rect.right)}))}
+    })
+    if(geometry.main[0]>geometry.main[1]+1)console.error('D2 expanded sidebar geometry',JSON.stringify(geometry))
+    assert(geometry.main[0]<=geometry.main[1]+1,'expanded sidebar '+lang+' '+theme)
     await toggle.click()
    }
    const bad=await page.evaluate(()=>{

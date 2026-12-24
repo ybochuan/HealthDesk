@@ -106,6 +106,14 @@ jobs:
             Get-ChildItem -LiteralPath $bin -File -Filter '*.dll' | Copy-Item -Destination (Join-Path $stage 'app')
             Get-ChildItem -LiteralPath 'p1' -File -Filter '*.cjs' | Copy-Item -Destination (Join-Path $stage 'p1')
             Copy-Item -LiteralPath 'p1/ci-settings-s5-medium.ps1' -Destination (Join-Path $stage 'p1')
+            # D5 smoke requires actual TypeScript projections, not the bundled UI.
+            $stagedWeb = Join-Path $stage 'p1/web'
+            New-Item -ItemType Directory -Path $stagedWeb,(Join-Path $stagedWeb 'node_modules') -Force | Out-Null
+            Copy-Item -LiteralPath 'p1/web/src','p1/web/package.json' -Destination $stagedWeb -Recurse
+            foreach ($dependency in @('papaparse','fflate')) {
+              Copy-Item -LiteralPath "p1/web/node_modules/$dependency" -Destination (Join-Path $stagedWeb 'node_modules') -Recurse
+            }
+            & node -e "require(process.argv[1]); require(process.argv[2]); console.log('S5 staged D5 projection dependencies verified')" (Join-Path $stage 'p1/p2-week.cjs') (Join-Path $stage 'p1/d5-week.cjs')
             Get-ChildItem -LiteralPath 'p0/fixtures' | Copy-Item -Destination (Join-Path $stage 'p0/fixtures') -Recurse
             Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'hd-s5-playwright/node_modules/playwright-core') -Destination (Join-Path $stage 'playwright-core') -Recurse
             $extra = if ($candidate) { @('-Candidate') } else { @() }
