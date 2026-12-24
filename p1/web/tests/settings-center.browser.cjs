@@ -1,10 +1,11 @@
 const assert=require('node:assert/strict')
 const path=require('node:path')
+const {pathToFileURL}=require('node:url')
 const fs=require('node:fs/promises')
 const root=path.resolve(__dirname,'..')
 const {chromium}=require(process.env.HEALTHDESK_PLAYWRIGHT||path.resolve('.p0/design-tools/playwright/package'))
 ;(async()=>{
- const {createServer}=await import(path.join(root,'node_modules/vite/dist/node/index.js'))
+ const {createServer}=await import(pathToFileURL(path.join(root,'node_modules/vite/dist/node/index.js')).href)
  const server=await createServer({root,server:{host:'127.0.0.1',port:0,strictPort:false}})
  await server.listen()
  const base='http://127.0.0.1:'+server.httpServer.address().port
