@@ -8,7 +8,7 @@
 - 错误注册 92 项/26 域（增加 ai.permissionDenied、ai.authorizationChanged、ai.timeout、ai.cancelled，正常中英文案、原 65 旧串全部零回退）。其余 11 个仍是 E0 计划，不冒充已支持的真实厂商错误。公开清单标题由注册表计数与日期生成；原错误语义保留。
 - 验证：授权单测 TDD 第一轮 5 红/3 绿；独立 revoke 新测试先红后绿。任务转移 TDD 红→绿，首次根集成 21/22（单调时钟夹具次序错误，未削弱守卫），最终根用 Rust 1.100.1 对实际 `network_policy/mod.rs` 与实际生成 `error_codes.rs` 独立联编 `rustc --edition=2021 --test -D warnings`，25/25（11 grants + 14 jobs）通过；独立审查补进程内 issuer 唯一、请求冻结验证、独立撤权、单一单调时间与缩短期限。Web npm test 290/290、vue-tsc/Vite 构建成功（既有打包体积警告）、打包契约7/7、错误码 --sync/--check（73 个 Rust 文件）、P4 静态 8/13/10/15（4 adopted）/85/5 负控、git diff --check 通过。
 - 25 项只证明纯内核：N01–04、N05–09、N16、N19–22、A13–14/A16/A18 的部分策略守卫由合成单测覆盖；85 条 E0 整体验收仍 notRun，N15/N17–21 实际存储、备份、默认 IPC/监听和真实权限尚未验证。完整 Windows cargo test/build 已单列 CI 待跑；本轮不改正式配置、不注册 Tauri 命令、不接真实密钥、不联网、不修改数据库/设置 UI、不覆盖日用版或触碰健康档案。
-- 下一步 E1b 原生账号/成员 authority、系统凭据安全存储、CAS 和撤权/恢复真实生命周期；E1c 受限传输与实际合成端到端检查。D6、P5 仍独立待办。
+- Windows 全量复验 [51551303031](https://github.com/ybochuan/HealthDesk/actions/runs/51551303031) 17:26 实际日志：专项 network_policy 25/25；完整 cargo --lib 196/196、--bins 45/45（0 fail）；默认原生编译、Web 290/290 及生产构建、打包 7/7、错误码和 E0 静态契约均通过。CI 产品树与 f6035bc 一致，唯一附加 Windows workflow；E1a 候选阶段通过，真实权限/传输/厂商仍另验。\n- 下一步 E1b 原生账号/成员 authority、系统凭据安全存储、CAS 和撤权/恢复真实生命周期；E1c 受限传输与实际合成端到端检查。D6、P5 仍独立待办。
 
 ## E0 历史记录
 
