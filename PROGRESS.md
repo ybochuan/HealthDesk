@@ -8,7 +8,9 @@
 
 - 用户确认推进联合主线回归；以 main d4f213f、设置 PR #7 262ea6a、OCR PR #8 e177689 为明确输入，保留两支历史及各自进度；合并仅 PROGRESS.md 有共同修改，Git 自动合并无冲突。
 - 独立验收：设置中心 Windows CI 51481716579 与 OCR Windows CI 51485747498 均通过。后者 Web 256/256、生产 Web 与原生构建、普通权限 WebView2 合成 PDF 原文定位及实际离线 OCR 流程通过；采样人员/报告日期误归属专项由合成 OCR 行测试覆盖。既有十页矩阵、本机多院样本未重跑。
-- 本轮联合验收另行执行，不能用两次独立成功替代组合树的结果。仅合成档案、默认关闭程序更新；暂不覆盖日用版、签名或启用联网更新。
+- 联合验收完成：产品候选 c6b2150（树 aea9a2a）及 Windows 测试脚本兼容性修复 eff7698（树 5b1df71）。Windows CI [51501014228](https://github.com/ybochuan/HealthDesk/actions/runs/51501014228) 实际通过 Web 284/284、Vue 类型及 Vite 生产构建、错误码 88/25、打包契约 7/7、Edge 设置入口三组、Rust 171+45/216、默认 native debug build。S4 设置及 D4 文本/扫描 OCR 两个原生 WebView2 smoke 均以非管理员 Medium (S-1-16-8192) 独立合成档案运行，构建 SHA-256 同为 C5C396AE0DF5A195DF14522B9D97E923F08B48F7DA8B157AE840E15D03F09CE5；真实设置持久化／重置、隐私、备份、禁用更新与 PDF 90°锚点、人工确认前不得进入趋势和实际 OCR 疑点标记通过。
+- 首轮全量 Windows Edge CI 51501191637 为 23/24 套通过，settings-center.browser.cjs 在执行界面断言前因 Windows 绝对路径动态 import 报 ERR_UNSUPPORTED_ESM_URL_SCHEME。eff7698 仅将测试脚本改为 pathToFileURL(...).href，产品源不变。第二轮 [51503500852](https://github.com/ybochuan/HealthDesk/actions/runs/51503500852) 24/24 套通过（设置外壳五视口、真实入口三组、权限/家庭/参考/更新/键盘等），V2 设计检查通过。两次验收的 CI harness/workflow 不进产品树，原生 CI 与最终合并候选除测试路径修复外产品源一致。
+- 按用户 11:27 指示，联合验收通过才推进 main；此记录不代表物理 Windows（DPI/多屏/锁屏/休眠/真实通知）、真实多院报告及设备、干净断网安装/备份恢复或正式签名升级通过。保留程序更新默认关闭，不覆盖本机日用版、不接触真实档案。
 
 ## 2026-12-24 · 设置中心 S4（综合审查及候选冻结）
 
