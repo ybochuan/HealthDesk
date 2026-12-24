@@ -3471,6 +3471,22 @@ async function settingsCenterNativeFlow(){
 
 // P4 local configuration only. The actual debug binary uses a random isolated account/root;
 // no real provider, Key, GPS or health records are read/sent in this smoke.
+async function assertArchiveUnavailable(){
+ const blocked=await page.evaluate(async()=>{
+  const token='synthetic-invalid-token'
+  const commands=[
+   ['save_p4_analysis',{token,taskId:'0'.repeat(32)}],
+   ['p4_analysis_history',{token,before:0}],
+   ['p4_analysis_detail',{token,seq:1,nonce:null}],
+   ['p4_analysis_detail',{token,seq:1,nonce:'0'.repeat(32)}],
+   ['delete_p4_analysis',{token,seq:1,deleteTicket:'0'.repeat(32)}]
+  ]
+  return Promise.all(commands.map(async([cmd,args])=>{
+   try{await window.__TAURI_INTERNALS__.invoke(cmd,args);return 'unexpected-success'}catch(e){return e?.code}
+  }))
+ })
+ assert.deepEqual(blocked,Array(5).fill('ai.permissionDenied'))
+}
 async function p4SettingsNativeFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
  const candidate=mode==='p4-settings-candidate'
@@ -3481,6 +3497,7 @@ async function p4SettingsNativeFlow(){
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_probe_available')),false)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_analysis_available')),false)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_analysis_send_available')),false)
+ await assertArchiveUnavailable()
  const deniedAnalysis=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_analysis_cancel',{token:'synthetic-invalid-token',previewId:'0'.repeat(32)});return 'unexpected-success'}catch(e){return e?.code}})
  assert.equal(deniedAnalysis,'ai.permissionDenied')
  const deniedProbe=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_probe_status',{token:'synthetic-invalid-token',id:'0'.repeat(32),expectedRevision:1});return 'unexpected-success'}catch(e){return e?.code}})
@@ -3562,6 +3579,7 @@ async function p4RuntimeNativeFlow(){
   await launch()
   const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
   assert.equal(await invoke('p4_probe_available'),true)
+  await assertArchiveUnavailable()
   assert.equal(await invoke('p4_analysis_available'),false)
   assert.equal(await invoke('p4_analysis_send_available'),false)
   const f=await invoke('authenticate',{username:'P4RuntimeSynthetic',pass,register:true})
@@ -3625,6 +3643,7 @@ async function p4EvidenceNativeFlow(){
  try{
   await launch()
   const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+  await assertArchiveUnavailable()
   assert.equal(await invoke('p4_analysis_available'),true)
   assert.equal(await invoke('p4_analysis_send_available'),false)
   assert.equal(await invoke('p4_probe_available'),false)
@@ -3738,7 +3757,10 @@ async function p4AnalysisTransportNativeFlow(){
   await assert.rejects(save)
   assert.equal((await invoke('p4_analysis_history',{token,before:0}))[0].seq,seq)
   const read=nonce=>invoke('p4_analysis_detail',{token,seq,nonce})
+  const retired=await read(null)
   const saved=await read(null)
+  await assert.rejects(()=>read(retired.nonce))
+  await assert.rejects(()=>invoke('delete_p4_analysis',{token,seq,deleteTicket:retired.deleteTicket}))
   assert.equal(saved.report.origins[0].reportId,report.id)
   assert.match(await read(saved.nonce),/\.json$/)
   await assert.rejects(()=>read(saved.nonce))

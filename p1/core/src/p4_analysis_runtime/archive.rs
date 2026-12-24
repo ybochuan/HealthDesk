@@ -182,10 +182,11 @@ impl P4AnalysisRuntime {
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<()> {
         let member = a.capture_member(token)?;
-        let p = lock(&self.0)?.permit.take().ok_or(CHANGED)?;
-        if p.seq != seq || key != p.deletion {
-            return Err(CHANGED);
-        }
+        // An older view cannot consume a newer view's one-shot authorization.
+        let p = lock(&self.0)?
+            .permit
+            .take_if(|p| p.seq == seq && key == p.deletion)
+            .ok_or(CHANGED)?;
         a.revalidate_member(&p.member)?;
         let tx = a.current()?.db(token)?.transaction().storage()?;
         if tx.execute("UPDATE analysis_archive SET payload=NULL,deleted=? WHERE seq=? AND deleted IS NULL",params![chrono::Utc::now().timestamp_millis(),seq]).storage()?!=1{return Err(CHANGED)}
@@ -218,13 +219,11 @@ impl P4AnalysisRuntime {
         member.check()?;
         guard()?;
         if let Some(key) = nonce {
-            let p = lock(&self.0)?.permit.take().ok_or(CHANGED)?;
-            if p.seq != seq
-                || key != p.nonce
-                || p.digest != digest
-                || !current
-                || Instant::now() >= p.expires
-            {
+            let p = lock(&self.0)?
+                .permit
+                .take_if(|p| p.seq == seq && key == p.nonce)
+                .ok_or(CHANGED)?;
+            if p.digest != digest || !current || Instant::now() >= p.expires {
                 return Err(CHANGED);
             }
             a.revalidate_member(&p.member)?;

@@ -430,6 +430,14 @@ fn member_archive_is_versioned_and_export_requires_unchanged_sources() -> Result
     let key=v["nonce"].as_str().unwrap().to_string();
     assert_eq!(v["report"]["result"]["observations"][0]["value"],"3.40");
     let export=||Some(key.clone());
+    // Late actions on an older view must never retire the current view's permit.
+    let stale=r.analysis_detail(&mut a,&f.token,1,None,&ok)?;
+    let stale_delete=stale["deleteTicket"].as_str().unwrap();
+    let latest=r.analysis_detail(&mut a,&f.token,1,None,&ok)?;
+    assert!(r.analysis_detail(&mut a,&f.token,1,export(),&ok).is_err());
+    assert!(r.delete_analysis(&mut a,&f.token,1,stale_delete,&ok).is_err());
+    let key=latest["nonce"].as_str().unwrap().to_string();
+    let export=||Some(key.clone());
     assert!(r.analysis_detail(&mut a,&f.token,1,export(),&ok)?.is_string());
     assert!(r.analysis_detail(&mut a,&f.token,1,export(),&ok).is_err());
     let key=r.analysis_detail(&mut a,&f.token,2,None,&ok)?["nonce"].as_str().unwrap().to_string();

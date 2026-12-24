@@ -1,5 +1,14 @@
 # P4 独立进度
 
+## 2026-12-24 · P4 集成审查与主线合并准备
+
+- 远端 main 27a4335 已是候选 f0ee5c9 的祖先，审查时左右独有提交数为 0 / 15。沿用 feat/p4-foundation，不改变默认入口、真实安装、外联许可和程序更新开关。
+- 原生回归先复现旧页面凭据误消耗新详情许可（integrate-red.log）。现仅匹配对应版本和动作票据时才取走许可，重验成员、过期和导出内容的既有检查保留。重复、过期和来源修订后的导出仍拒绝。分析传输候选 cargo test --lib p4_analysis_runtime 9/9，真实 WebView2 测试覆盖旧请求后新许可可用。
+- Windows 隔离目录 logs/integrate-*。cargo test --locked --offline 默认 381+45，npm test 314，node --test p1/package-updater-candidate.test.cjs 7，错误码 --check 通过。默认 cargo tree -e normal 无 tauri-plugin-updater。
+- cargo build --locked --offline 与 p1/smoke.cjs 五组均通过。默认、p4-settings-candidate、p4-runtime-candidate、p4-evidence-candidate 分别直接调用保存、列表、详情、导出和删除均拒绝。p4-analysis-transport-candidate 仅合成回环交付。日志 integrate-p4-*-build.log 和 integrate-p4-*-smoke.log。
+- 只覆盖候选集成，未实际合入主线。真实服务商、费用、物理锁屏及发行验收独立进行。下一步复核合并时的 main 和候选提交，后续按 E3c 扩展工作台。
+
+
 ## 2026-12-24 · E3b-3 成员分析报告
 
 - [实现说明](08-E3b-3成员分析报告.md)。接续 022af3e，沿用 p4-analysis-transport-candidate，未启用默认功能。修正重新冻结证据导致的随机 ID 失配。仅保存原生已交付结果，离开分析面板取消待存结果。来源修订后历史可查，拒绝导出。删除仅保留编号和时间。
