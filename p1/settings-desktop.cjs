@@ -9,6 +9,9 @@ async function category(p,id){
 }
 async function openSettings(p,id='general'){
  const target=by(p,'workspace-settings')
+ // Member entry/restore may still be applying native window chrome. Wait for
+ // either real visible action before deciding which responsive path to use.
+ await p.locator('[data-test="workspace-settings"]:visible,[data-test="chrome-more"]:visible').first().waitFor({state:'visible'})
  if(!await target.isVisible())await by(p,'chrome-more').click()
  await target.click()
  await category(p,id)
