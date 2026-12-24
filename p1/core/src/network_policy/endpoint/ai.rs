@@ -102,6 +102,7 @@ impl FrozenRequest {
                     endpoint: ep.clone(),
                     operation: Operation::Probe(protocol),
                     probe: None,
+                    analysis: None,
                     target: if stage == ProbeStage::ListModels {
                         format!("{}/models", ep.prefix)
                     } else {
@@ -135,7 +136,7 @@ impl FrozenRequest {
         self.probe.as_ref().map(|s| &s.instance)
     }
     pub(crate) fn requires_authorized_writer(&self) -> bool {
-        self.probe.is_some()
+        self.probe.is_some() || self.analysis.is_some()
     }
     pub(crate) fn matches_service(&self, target: &ServiceTarget) -> bool {
         self.probe.as_ref().is_some_and(|p| {

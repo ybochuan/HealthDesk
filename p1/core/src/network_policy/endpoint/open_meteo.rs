@@ -47,6 +47,7 @@ impl ForecastPlan {
                 endpoint,
                 operation: Operation::Weather,
                 probe: None,
+                analysis: None,
                 target,
                 body: Zeroizing::new(Vec::new()),
             },

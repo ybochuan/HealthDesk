@@ -254,6 +254,7 @@ impl WeatherProduct {
 #[derive(Clone, Copy)]
 enum Operation {
     Weather,
+    Analysis(ProbeProtocol),
     Probe(ProbeProtocol),
     #[cfg(test)]
     AnalysisFixture,
@@ -262,9 +263,14 @@ impl Operation {
     fn path(self) -> &'static str {
         match self {
             Self::Weather => "/weather",
-            Self::Probe(ProbeProtocol::ChatCompletions) => "/chat/completions",
-            Self::Probe(ProbeProtocol::Responses) => "/responses",
-            Self::Probe(ProbeProtocol::Messages) => "/messages",
+            Self::Probe(ProbeProtocol::ChatCompletions)
+            | Self::Analysis(ProbeProtocol::ChatCompletions) => "/chat/completions",
+            Self::Probe(ProbeProtocol::Responses) | Self::Analysis(ProbeProtocol::Responses) => {
+                "/responses"
+            }
+            Self::Probe(ProbeProtocol::Messages) | Self::Analysis(ProbeProtocol::Messages) => {
+                "/messages"
+            }
             #[cfg(test)]
             Self::AnalysisFixture => "/responses",
         }
@@ -272,6 +278,7 @@ impl Operation {
     fn id(self) -> u8 {
         match self {
             Self::Weather => 1,
+            Self::Analysis(_) => 6,
             Self::Probe(ProbeProtocol::ChatCompletions) => 2,
             Self::Probe(ProbeProtocol::Responses) => 3,
             Self::Probe(ProbeProtocol::Messages) => 4,
@@ -283,6 +290,7 @@ impl Operation {
 /// Not Deserialize, Debug or Clone. No free-form URL, payload bytes, headers, or secret input.
 pub(crate) struct FrozenRequest {
     probe: Option<ProbeIdentity>,
+    analysis: Option<analysis::AnalysisIdentity>,
     endpoint: EndpointPolicy,
     operation: Operation,
     target: String,
@@ -316,6 +324,7 @@ impl FrozenRequest {
         let op = Operation::Weather;
         Ok(Self {
             probe: None,
+            analysis: None,
             endpoint: ep.clone(),
             operation: op,
             target: format!(
@@ -378,6 +387,7 @@ impl FrozenRequest {
         let body = Zeroizing::new(serde_json::to_vec(&j).map_err(|_| ec::INPUT_INVALID)?);
         Ok(Self {
             probe: None,
+            analysis: None,
             endpoint: ep.clone(),
             operation: op,
             target: format!("{}{}", ep.prefix, op.path()),
@@ -390,6 +400,7 @@ impl FrozenRequest {
         let op = Operation::AnalysisFixture;
         Self {
             probe: None,
+            analysis: None,
             endpoint: ep.clone(),
             operation: op,
             target: format!("{}{}", ep.prefix, op.path()),
@@ -423,6 +434,7 @@ impl FrozenRequest {
         match self.operation {
             Operation::Weather => Purpose::WeatherQuery,
             Operation::Probe(_) => Purpose::AiModelTest,
+            Operation::Analysis(_) => Purpose::AiAnalysis,
             #[cfg(test)]
             Operation::AnalysisFixture => Purpose::AiAnalysis,
         }
@@ -431,6 +443,7 @@ impl FrozenRequest {
         match self.operation {
             Operation::Weather => Payload::PublicCity,
             Operation::Probe(_) => Payload::SyntheticProbe,
+            Operation::Analysis(_) => Payload::ConfirmedFacts,
             #[cfg(test)]
             Operation::AnalysisFixture => Payload::ConfirmedFacts,
         }
@@ -457,6 +470,9 @@ impl FrozenRequest {
         ] {
             h.update((part.len() as u64).to_be_bytes());
             h.update(part);
+        }
+        if let Some(profile) = &self.analysis {
+            profile.extend_digest(&mut h);
         }
         if let Some(probe) = &self.probe {
             probe.extend_digest(&mut h);
@@ -677,3 +693,5 @@ mod tests {
 }
 
 pub(crate) mod open_meteo;
+
+mod analysis;

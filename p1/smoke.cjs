@@ -3480,6 +3480,7 @@ async function p4SettingsNativeFlow(){
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_settings_available')),candidate)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_probe_available')),false)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_analysis_available')),false)
+ assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_analysis_send_available')),false)
  const deniedAnalysis=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_analysis_cancel',{token:'synthetic-invalid-token',previewId:'0'.repeat(32)});return 'unexpected-success'}catch(e){return e?.code}})
  assert.equal(deniedAnalysis,'ai.permissionDenied')
  const deniedProbe=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_probe_status',{token:'synthetic-invalid-token',id:'0'.repeat(32),expectedRevision:1});return 'unexpected-success'}catch(e){return e?.code}})
@@ -3562,6 +3563,7 @@ async function p4RuntimeNativeFlow(){
   const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
   assert.equal(await invoke('p4_probe_available'),true)
   assert.equal(await invoke('p4_analysis_available'),false)
+  assert.equal(await invoke('p4_analysis_send_available'),false)
   const f=await invoke('authenticate',{username:'P4RuntimeSynthetic',pass,register:true})
   const token=f.token
   const draft={catalogVersion:1,presetId:'custom',protocol:'chatCompletions',authKind:'noKey',modelId:model,
@@ -3624,6 +3626,7 @@ async function p4EvidenceNativeFlow(){
   await launch()
   const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
   assert.equal(await invoke('p4_analysis_available'),true)
+  assert.equal(await invoke('p4_analysis_send_available'),false)
   assert.equal(await invoke('p4_probe_available'),false)
   let family=await invoke('authenticate',{username:'P4EvidenceSynthetic',pass,register:true})
   family=await invoke('add_member',{token:family.token,name:'Synthetic Child',role:'child',source:'',pass:'',label:'Synthetic B'})
@@ -3666,6 +3669,79 @@ async function p4EvidenceNativeFlow(){
   assert.equal(connections,0);assert.deepEqual(errors,[])
   console.log('PASS E3b local-only real IPC: confirmed evidence, payload exclusion, one-shot, revision/member fence, zero provider connections')
  }finally{await new Promise(resolve=>provider.close(resolve))}
+}
+
+// E3b-2 actual isolated IPC with a single synthetic loopback model. No real
+// provider, credential or health archive is involved. Exact preview bytes and
+// explicit consent are checked independently from the renderer mock suite.
+async function p4AnalysisTransportNativeFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ const http=require('node:http'),requests=[],sockets=new Set(),model='fixture-model'
+ const provider=http.createServer((req,res)=>{
+  const pieces=[];req.on('data',b=>pieces.push(b))
+  req.on('end',()=>{
+   const body=Buffer.concat(pieces).toString('utf8'),parsed=JSON.parse(body)
+   requests.push({method:req.method,url:req.url,body,auth:req.headers.authorization})
+   let content='TEST_OK'
+   if(parsed.messages[0].content!=='Reply only TEST_OK.'){
+    const facts=JSON.parse(parsed.messages[1].content)
+    content=JSON.stringify({schema:'analysisObservationsV1',observations:[{template:'reportedValue',evidenceId:facts.facts[0].evidenceId}],comparisons:[],limitations:[],clinicianQuestions:['measurementConditions']})
+   }
+   const reply=JSON.stringify({object:'chat.completion',model,choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content}}]})
+   res.writeHead(200,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(reply),'Connection':'close'});res.end(reply)
+  })
+ })
+ provider.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s))})
+ await new Promise((resolve,reject)=>{provider.once('error',reject);provider.listen(0,'127.0.0.1',resolve)})
+ try{
+  await launch()
+  const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+  assert.equal(await invoke('p4_analysis_send_available'),true)
+  assert.equal(await invoke('p4_analysis_available'),true)
+  assert.equal(await invoke('p4_probe_available'),true)
+  const family=await invoke('authenticate',{username:'P4AnalysisSynthetic',pass,register:true})
+  const member=await invoke('enter',{token:family.token,member:family.selfMemberId}),token=member.token
+  const draft={catalogVersion:1,presetId:'custom',protocol:'chatCompletions',authKind:'noKey',modelId:model,
+   destination:{kind:'custom',origin:'http://127.0.0.1:'+provider.address().port,prefix:'/v1',networkClass:'loopbackHttp'}}
+  const profile=await invoke('p4_save_ai_profile',{token,id:null,expectedRevision:0,draft})
+  const row={page:1,rect:[12,23,34,45],metric:'LDL-C',date:'2025-12-01',value:'3.40',unit:'mmol/L',context:'RAW_CONTEXT_SYNTHETIC',range:'RAW_RANGE_SYNTHETIC',flag:'',confidence:0.92}
+  const report=await invoke('import_pdf',{token,name:'RAW_FILE_SYNTHETIC.pdf',pages:1,data:Buffer.from('%PDF-1.4\nRAW_PDF_SYNTHETIC '+randomUUID()+'\n%%EOF','utf8').toString('base64'),candidates:[row],ocrIssues:null})
+  await invoke('review',{token,id:report.id,decision:{index:0,row,skip:false}})
+  const selection={scope:'singleReport',rows:[{reportId:report.id,index:0,expectedRevision:1}]}
+  const args={token,serviceId:profile.id,expectedRevision:profile.revision,selection}
+  const prepare=()=>invoke('prepare_p4_analysis_send',args)
+  const start=(p,consent)=>invoke('start_p4_analysis_send',{...args,taskId:p.taskId,digest:p.digest,consent})
+  await assert.rejects(prepare);assert.equal(requests.length,0)
+  const probe=await invoke('p4_probe_prepare',{token,id:profile.id,expectedRevision:profile.revision,stage:'syntheticInference'})
+  const verified=await invoke('p4_probe_start',{token,taskId:probe.taskId,action:'confirmPotentiallyBillableInference'})
+  assert.equal(verified.stages.find(s=>s.stage==='syntheticInference').evidence,'exactSyntheticReply')
+  assert.equal(requests.length,1)
+  const local=await invoke('p4_analysis_prepare',args)
+  assert.equal(local.canConfirm,true)
+  const localReceipt=await invoke('p4_analysis_confirm',{...args,previewId:local.previewId,digest:local.digest})
+  assert.deepEqual(localReceipt,{state:'verifiedLocally',networkUsed:false})
+  assert.equal(requests.length,1)
+  const denied=await prepare()
+  assert.equal(denied.routeDisclosure,'loopbackMayForward')
+  const consent={sendSensitiveData:true,acceptPossibleCharge:true,acknowledgeForwarding:false}
+  await assert.rejects(()=>start(denied,consent));assert.equal(requests.length,1)
+  const ready=await prepare()
+  assert.equal(ready.recipient,draft.destination.origin+'/v1/chat/completions')
+  for(const leak of ['RAW_',report.id,token,'rect','reportId','memberId'])assert(!ready.payloadJson.includes(leak),'private field in proposed outbound payload')
+  const result=await start(ready,{...consent,acknowledgeForwarding:true})
+  assert.equal(requests.length,2);assert.equal(requests[1].body,ready.payloadJson);assert.equal(requests[1].auth,undefined)
+  assert.equal(result.observations[0].value,'3.40');assert.deepEqual(result.comparisons,[])
+  assert.deepEqual(result.limitations,['selectedRecordsOnly','notDiagnostic'])
+  await assert.rejects(()=>start(ready,{...consent,acknowledgeForwarding:true}))
+  const stale=await prepare()
+  await invoke('revise',{token,id:report.id,change:{operation:randomUUID().replaceAll('-',''),index:0,expected:1,action:'correct',row:{...row,value:'3.50'},reason:'synthetic correction'}})
+  await assert.rejects(()=>start(stale,{...consent,acknowledgeForwarding:true}))
+  assert.equal(requests.length,2);assert.deepEqual(errors,[])
+  console.log('PASS E3b-2 isolated actual IPC: separate TEST_OK verification, exact body, three consents, one send, source invalidation, evidence-only response')
+ }finally{
+  for(const socket of sockets)socket.destroy()
+  await new Promise(resolve=>provider.close(resolve))
+ }
 }
 
 const mode=process.env.HEALTHDESK_SMOKE_MODE
@@ -3726,7 +3802,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

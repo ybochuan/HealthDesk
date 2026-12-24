@@ -39,6 +39,21 @@ impl ReferenceState {
         Ok(healthdesk::AnalysisReferenceStamp{version,generation})
     }
 
+    // The full catalog was validated immediately before dispatch. This cheap
+    // guard checks the native active version, revocation and monotonic update
+    // generation at every I/O, without reopening/hashing the full reference
+    // pack. No reference content is included in the request. Delivery is
+    // separately preceded by another complete catalog validation.
+    pub(crate) fn analysis_reference_live_stamp(&self) -> CmdResult<healthdesk::AnalysisReferenceStamp> {
+        let _guard=self.0.updates.try_lock().map_err(|_| STALE)?;
+        let generation=self.0.analysis_generation.load(Ordering::SeqCst);
+        if generation%2!=0 { return Err(STALE); }
+        let status=self.0.updater.status()?;
+        if status.revoked { return Err(REVOKED); }
+        if status.active_version==0 || self.0.analysis_generation.load(Ordering::SeqCst)!=generation { return Err(STALE); }
+        Ok(healthdesk::AnalysisReferenceStamp{version:status.active_version,generation})
+    }
+
     fn update<T>(&self, work: impl FnOnce(&Updater) -> CmdResult<T>) -> CmdResult<T> {
         // Only update operations take this lock. No page query or local status waits for HTTP.
         let _guard = self.0.updates.lock().map_err(|_| UNAVAILABLE)?;
@@ -46,6 +61,7 @@ impl ReferenceState {
         let after=before.checked_add(2).ok_or(STALE)?;
         self.0.analysis_generation.store(before+1,Ordering::SeqCst);
         let _=crate::P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=crate::P4_ANALYSIS_RUNTIME.invalidate();
         let result=work(&self.0.updater);
         self.0.analysis_generation.store(after,Ordering::SeqCst);
         result

@@ -274,6 +274,8 @@ static BARRIER: std::sync::LazyLock<healthdesk::AccessBarrier> =
 static OS: session_runtime::OsGate = session_runtime::OsGate::new();
 static P4_ANALYSIS_PREVIEWS: std::sync::LazyLock<Arc<healthdesk::P4AnalysisPreviews>> =
     std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisPreviews::default()));
+static P4_ANALYSIS_RUNTIME: std::sync::LazyLock<Arc<healthdesk::P4AnalysisRuntime>> =
+    std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisRuntime::default()));
 
 fn session_stamp() -> Result<u64> {
     let stamp=BARRIER.generation();
@@ -301,15 +303,16 @@ async fn guarded_async<T>(command:&'static str, work:impl std::future::Future<Ou
 fn cleanup_pending(accounts:&mut Accounts) {
     if OS.take_cleanup() {
         accounts.lock_current();
-        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
     }
     let _=P4_ANALYSIS_PREVIEWS.prune_expired();
+    let _=P4_ANALYSIS_RUNTIME.prune_expired();
 }
 fn native_expired(accounts:&mut Accounts)->bool {
     if accounts.expire_if_idle() {
         BARRIER.invalidate();
         private_preview::interrupt_all();
-        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
         true
     } else { false }
 }
@@ -368,7 +371,7 @@ async fn authenticate(
     guarded_async("authenticate", async move {
     private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
-    let _=P4_ANALYSIS_PREVIEWS.invalidate();
+    let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
     // A new login always revokes the old anonymous queue, even if it fails.
     desktop_alert::invalidate();
     accounts.authenticate(&username,&pass,register)
@@ -387,7 +390,7 @@ async fn change_account_password(state:State<'_>,token:String,current:String,nex
 fn invalidate_member_runtime(){
     private_preview::interrupt_all();
     desktop_alert::invalidate();
-    let _=P4_ANALYSIS_PREVIEWS.invalidate();
+    let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
 }
 #[tauri::command]
 async fn enter(state: State<'_>, token: String, member: String) -> healthdesk::CommandResult<Session>{
@@ -868,7 +871,7 @@ fn p4_device_settings(window:tauri::WebviewWindow,state:State<'_>,token:String,c
         require_p4_settings(&window)?;
         let changed=change.is_some();
         let result=vault(&state)?.p4_device_settings(&token,change)?;
-        if changed { let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=window.emit("p4-probe-invalidated",()); }
+        if changed { let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); let _=window.emit("p4-probe-invalidated",()); }
         Ok(result)
     })
 }
@@ -884,7 +887,7 @@ fn p4_save_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,i
     guarded("p4_save_ai_profile",||{
         require_p4_settings(&window)?;
         let result=vault(&state)?.p4_save_ai_profile(&token,id,expected_revision,draft)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -894,7 +897,7 @@ fn p4_delete_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String
     guarded("p4_delete_ai_profile",||{
         require_p4_settings(&window)?;
         vault(&state)?.p4_delete_ai_profile(&token,&id,expected_revision)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(())
     })
@@ -909,7 +912,7 @@ fn p4_save_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:St
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
         let result=vault(&state)?.p4_save_ai_key(&token,&id,expected_revision,expected_key_revision,secret)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -920,7 +923,7 @@ fn p4_revoke_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
         let result=vault(&state)?.p4_revoke_ai_key(&token,&id,expected_revision,expected_key_revision)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -1026,6 +1029,92 @@ fn p4_analysis_cancel(window:tauri::WebviewWindow,state:State<'_>,previews:tauri
         require_p4_evidence(&window)?;
         drop(vault(&state)?);
         previews.cancel(state.inner(),&token,&preview_id)
+    })
+}
+// E3b-2: an independently gated actual sensitive-data dispatch. The renderer
+// only selects existing facts/profile, confirms the exact native task/digest
+// and can cancel. It cannot supply URL, body, headers, provider output or key.
+#[tauri::command]
+fn p4_analysis_send_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(feature = "p4-analysis-transport-candidate")
+}
+fn require_p4_analysis_transport(window:&tauri::WebviewWindow)->Result<()> {
+    require_p4_evidence(window)?;
+    if !cfg!(feature = "p4-analysis-transport-candidate") { return Err(ec::AI_PERMISSION_DENIED); }
+    Ok(())
+}
+#[tauri::command]
+async fn prepare_p4_analysis_send(window:tauri::WebviewWindow,state:State<'_>,token:String,service_id:String,expected_revision:u64,selection:healthdesk::p4_evidence::EvidenceSelection)->healthdesk::CommandResult<healthdesk::P4AnalysisSendPreview>{
+    guarded_async("prepare_p4_analysis_send",async move{
+        require_p4_analysis_transport(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        let app=window.app_handle().clone();
+        let work_token=token.clone();
+        let result=tauri::async_runtime::spawn_blocking(move||{
+            check_stamp(stamp)?;
+            let accounts=app.state::<Mutex<Accounts>>();
+            let probes=app.state::<healthdesk::P4ProbeRuntime>();
+            let runtime=app.state::<Arc<healthdesk::P4AnalysisRuntime>>();
+            let reference=app.state::<medical_reference_commands::ReferenceState>();
+            let result=runtime.prepare(accounts.inner(),probes.inner(),&work_token,&service_id,expected_revision,selection,&||reference.analysis_reference_stamp())?;
+            check_stamp(stamp)?;
+            Ok::<_,&'static str>(result)
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        check_stamp(stamp)?;
+        drop(vault(&state)?);
+        let probes=window.app_handle().state::<healthdesk::P4ProbeRuntime>();
+        let runtime=window.app_handle().state::<Arc<healthdesk::P4AnalysisRuntime>>();
+        let reference=window.app_handle().state::<medical_reference_commands::ReferenceState>();
+        runtime.validate_preview_delivery(state.inner(),probes.inner(),&token,&result,&||reference.analysis_reference_stamp(),&||check_stamp(stamp))?;
+        check_stamp(stamp)?;
+        Ok(result)
+    }).await
+}
+#[tauri::command]
+async fn start_p4_analysis_send(window:tauri::WebviewWindow,state:State<'_>,token:String,task_id:String,digest:String,service_id:String,expected_revision:u64,selection:healthdesk::p4_evidence::EvidenceSelection,consent:healthdesk::P4AnalysisSendConsent)->healthdesk::CommandResult<healthdesk::P4AnalysisResult>{
+    guarded_async("start_p4_analysis_send",async move{
+        require_p4_analysis_transport(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        let app=window.app_handle().clone();
+        let work_token=token.clone();
+        let work_task=task_id.clone();
+        let result=tauri::async_runtime::spawn_blocking(move||{
+            check_stamp(stamp)?;
+            let accounts=app.state::<Mutex<Accounts>>();
+            let probes=app.state::<healthdesk::P4ProbeRuntime>();
+            let runtime=app.state::<Arc<healthdesk::P4AnalysisRuntime>>();
+            let reference=app.state::<medical_reference_commands::ReferenceState>();
+            // Full native catalog validation once before network, then a cheap
+            // generation/version/revocation check at each guard. No reference
+            // fragments or thresholds are included in this evidence message.
+            let reference_at_start=reference.analysis_reference_stamp()?;
+            let live_reference=||{
+                let fresh=reference.analysis_reference_live_stamp()?;
+                if fresh!=reference_at_start {return Err(ec::REFERENCE_UPDATE_STALE);}
+                Ok(fresh)
+            };
+            let result=runtime.start(accounts.inner(),probes.inner(),&work_token,&work_task,&digest,&service_id,expected_revision,&selection,consent,&live_reference,&||check_stamp(stamp))?;
+            check_stamp(stamp)?;
+            Ok::<_,&'static str>(result)
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        check_stamp(stamp)?;
+        drop(vault(&state)?);
+        let probes=window.app_handle().state::<healthdesk::P4ProbeRuntime>();
+        let runtime=window.app_handle().state::<Arc<healthdesk::P4AnalysisRuntime>>();
+        let reference=window.app_handle().state::<medical_reference_commands::ReferenceState>();
+        runtime.validate_delivery(state.inner(),probes.inner(),&token,&task_id,&result,&||reference.analysis_reference_stamp(),&||check_stamp(stamp))?;
+        check_stamp(stamp)?;
+        Ok(result)
+    }).await
+}
+#[tauri::command]
+fn cancel_p4_analysis_send(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,Arc<healthdesk::P4AnalysisRuntime>>,token:String,task_id:String)->healthdesk::CommandResult<()>{
+    guarded("cancel_p4_analysis_send",||{
+        require_p4_analysis_transport(&window)?;
+        drop(vault(&state)?);
+        runtime.cancel(state.inner(),&token,&task_id)
     })
 }
 // R3 candidate UI never accepts a peer credential or arbitrary network request.
@@ -1312,6 +1401,7 @@ fn main() {
             app.manage(Mutex::new(Accounts::new_with_barrier(root.clone(),BARRIER.clone()).map_err(std::io::Error::other)?));
             app.manage(healthdesk::P4ProbeRuntime::default());
             app.manage(Arc::clone(&P4_ANALYSIS_PREVIEWS));
+            app.manage(Arc::clone(&P4_ANALYSIS_RUNTIME));
             desktop_alert::install(window.clone(),test_id.is_some())?;
             desktop_alert::watch_lock(&window)?;
             let smoke_mode = std::env::var("HEALTHDESK_SMOKE_MODE").ok();
@@ -1463,6 +1553,7 @@ fn main() {
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
             p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,
+            p4_analysis_send_available,prepare_p4_analysis_send,start_p4_analysis_send,cancel_p4_analysis_send,
             device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
             r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,
             ingest_package_preview,

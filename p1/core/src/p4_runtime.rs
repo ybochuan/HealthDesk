@@ -348,6 +348,38 @@ fn to_view(
 #[derive(Default)]
 pub struct P4ProbeRuntime(Mutex<Option<Active>>);
 impl P4ProbeRuntime {
+    /// The analysis coordinator already holds Accounts. The only nested lock
+    /// order is Accounts -> probe owner; this reads no Key and never dials.
+    /// A transport handshake or model list is not evidence of exact inference.
+    pub(crate) fn require_verified_analysis_model(
+        &self,
+        a: &mut Accounts,
+        auth: &AccountNetworkAuthority,
+        id: &str,
+        expected_revision: u64,
+    ) -> Result<u128> {
+        let p = a.saved_probe_profile(auth, id, expected_revision)?;
+        if p.paused || p.needs_revoke || p.key.cleanup_pending
+            || (p.target.auth_kind() != AuthKind::NoKey && !p.key.has_key) {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        let (key, deadline) = identity(a, auth, &p)?;
+        let mut current = lock(&self.0)?;
+        let active = current.as_mut().filter(|s| s.identity == key
+            && Instant::now() < s.lease_deadline).ok_or(ec::AI_PERMISSION_DENIED)?;
+        active.expire()?;
+        if active.task().is_some() {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        let states = active.owner.statuses(&snapshot(&active.identity, deadline, None))?;
+        match states[2] {
+            StageStatus::Passed { task, evidence: ProbeEvidence::ExactSyntheticReply, .. } => {
+                a.revalidate_account(auth)?;
+                Ok(task)
+            }
+            _ => Err(ec::AI_PERMISSION_DENIED),
+        }
+    }
     pub fn status(
         &self,
         accounts: &Mutex<Accounts>,

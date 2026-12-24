@@ -104,7 +104,8 @@ struct Choice<'a> {
 #[derive(Deserialize)]
 struct Message<'a> {
     role: &'a str,
-    content: &'a str,
+    #[serde(borrow)]
+    content: std::borrow::Cow<'a, str>,
     refusal: Option<IgnoredAny>,
     tool_calls: Option<IgnoredAny>,
     function_call: Option<IgnoredAny>,
@@ -114,7 +115,8 @@ struct Message<'a> {
 struct Block<'a> {
     #[serde(rename = "type")]
     kind: &'a str,
-    text: &'a str,
+    #[serde(borrow)]
+    text: std::borrow::Cow<'a, str>,
 }
 #[derive(Deserialize)]
 struct Output<'a> {
@@ -157,65 +159,87 @@ pub(crate) fn validate_inference(
     if status != 200 {
         return Err(classify(protocol, status, bytes));
     }
+    if completed_text(protocol, expected_model, bytes)?.as_ref() != "TEST_OK" {
+        return Err(ProbeFailure::Incompatible);
+    }
+    Ok(())
+}
+/// Complete provider envelope, never an SDK shortcut. The caller must validate the
+/// inner protocol before delivery. Reject mixed envelopes, tool use and truncation.
+pub(crate) fn completed_text<'a>(
+    protocol: Protocol,
+    expected_model: &str,
+    bytes: &'a [u8],
+) -> Result<std::borrow::Cow<'a, str>, ProbeFailure> {
     let a: Answer = parse(bytes)?;
     if a.error.is_some() || a.incomplete_details.is_some() {
         return Err(ProbeFailure::Incompatible);
     }
-    let good = match protocol {
-        Protocol::ChatCompletions => {
-            a.object == Some("chat.completion")
+    let text = match protocol {
+        Protocol::ChatCompletions
+            if a.object == Some("chat.completion")
                 && a.kind.is_none()
                 && a.output.is_none()
                 && a.content.is_none()
                 && a.status.is_none()
                 && a.stop_reason.is_none()
-                && a.role.is_none()
-                && a.choices.is_some_and(|[c]| {
-                    c.index == 0
-                        && c.finish_reason == "stop"
-                        && c.message.role == "assistant"
-                        && c.message.content == "TEST_OK"
-                        && c.message.refusal.is_none()
-                        && c.message.tool_calls.is_none()
-                        && c.message.function_call.is_none()
-                        && c.message.audio.is_none()
-                })
+                && a.role.is_none() =>
+        {
+            let [Object(c)] = a.choices.ok_or(ProbeFailure::Incompatible)?;
+            let m = c.message.0;
+            if c.index != 0
+                || c.finish_reason != "stop"
+                || m.role != "assistant"
+                || m.refusal.is_some()
+                || m.tool_calls.is_some()
+                || m.function_call.is_some()
+                || m.audio.is_some()
+            {
+                return Err(ProbeFailure::Incompatible);
+            }
+            m.content
         }
-        Protocol::Responses => {
-            a.object == Some("response")
+        Protocol::Responses
+            if a.object == Some("response")
                 && a.kind.is_none()
                 && a.choices.is_none()
                 && a.content.is_none()
                 && a.role.is_none()
                 && a.stop_reason.is_none()
-                && a.status == Some("completed")
-                && a.output.is_some_and(|[m]| {
-                    m.kind == "message"
-                        && m.role == "assistant"
-                        && m.status == "completed"
-                        && m.content[0].kind == "output_text"
-                        && m.content[0].text == "TEST_OK"
-                })
+                && a.status == Some("completed") =>
+        {
+            let [Object(m)] = a.output.ok_or(ProbeFailure::Incompatible)?;
+            let [Object(b)] = m.content;
+            if m.kind != "message"
+                || m.role != "assistant"
+                || m.status != "completed"
+                || b.kind != "output_text"
+            {
+                return Err(ProbeFailure::Incompatible);
+            }
+            b.text
         }
-        Protocol::Messages => {
-            a.kind == Some("message")
+        Protocol::Messages
+            if a.kind == Some("message")
                 && a.object.is_none()
                 && a.choices.is_none()
                 && a.output.is_none()
                 && a.status.is_none()
                 && a.role == Some("assistant")
-                && a.stop_reason == Some("end_turn")
-                && a.content
-                    .is_some_and(|[b]| b.kind == "text" && b.text == "TEST_OK")
+                && a.stop_reason == Some("end_turn") =>
+        {
+            let [Object(b)] = a.content.ok_or(ProbeFailure::Incompatible)?;
+            if b.kind != "text" {
+                return Err(ProbeFailure::Incompatible);
+            }
+            b.text
         }
+        _ => return Err(ProbeFailure::Incompatible),
     };
-    if !good {
-        return Err(ProbeFailure::Incompatible);
-    }
     if a.model != expected_model {
         return Err(ProbeFailure::ModelIdentityUnverified);
     }
-    Ok(())
+    Ok(text)
 }
 
 #[derive(Deserialize)]
@@ -299,6 +323,12 @@ struct ErrorTag<'a> {
 #[derive(Deserialize)]
 struct ErrorDetails<'a> {
     error_code: Option<&'a str>,
+}
+
+/// Classify a complete HTTP rejection without retaining or returning provider prose.
+/// The raw response is only inspected for bounded, structured error tags.
+pub(crate) fn classify_http_error(protocol: Protocol, status: u16, raw: &[u8]) -> &'static str {
+    classify(protocol, status, raw).code()
 }
 
 fn classify(protocol: Protocol, status: u16, bytes: &[u8]) -> ProbeFailure {

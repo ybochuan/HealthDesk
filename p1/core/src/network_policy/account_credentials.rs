@@ -11,6 +11,18 @@ use crate::{
 use rusqlite::Connection;
 use zeroize::Zeroizing;
 
+// Only this bridge can mint one, by revalidating BOTH captured authorities under Accounts.
+// A sibling with an account DB and a hand-written member stamp cannot request a vault read.
+pub(super) struct AnalysisActor<'a> {
+    stamp: &'a super::grants::RequestStamp,
+    deadline: std::time::Instant,
+}
+impl AnalysisActor<'_> {
+    pub(super) fn stamp(&self) -> &super::grants::RequestStamp {
+        self.stamp
+    }
+}
+
 fn install_scope(
     db: &Connection,
     root: &std::path::Path,
@@ -169,6 +181,118 @@ impl Accounts {
             )?;
             g.check()
         })
+    }
+    /// Account credential ownership is necessary but is not authority to send a member's facts.
+    /// Require *both* captured, still-live native leases to name the identical member session.
+    fn credential_analysis_actor<'a>(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        member: &crate::MemberAuthority,
+        stamp: &'a super::grants::RequestStamp,
+    ) -> Result<AnalysisActor<'a>> {
+        use super::grants::{Authority, Payload, Purpose};
+        let Authority::Member {
+            account,
+            principal,
+            generation,
+            policy_revision,
+            ..
+        } = stamp.binding.actor
+        else {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        };
+        if stamp.binding.purpose != Purpose::AiAnalysis || stamp.payload != Payload::ConfirmedFacts
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let (actual_member, ml) = self.network_member_binding(member, policy_revision)?;
+        let (actual_account, al) = self.network_account_binding(auth, policy_revision)?;
+        if actual_member != stamp.binding.actor
+            || actual_account
+                != (Authority::Account {
+                    account,
+                    principal,
+                    generation,
+                    policy_revision,
+                })
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Ok(AnalysisActor {
+            stamp,
+            deadline: ml.min(al),
+        })
+    }
+    /// Called with only the Accounts lock held. The gate must not acquire Accounts.
+    fn credential_for_analysis_with(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        member: &crate::MemberAuthority,
+        recipient: &crate::p4_ai_registry::ServiceTarget,
+        stamp: &super::grants::RequestStamp,
+        provider: &mut impl credentials::SendSecretsProvider,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<credentials::SendSecret> {
+        gate()?;
+        let actor = self.credential_analysis_actor(auth, member, stamp)?;
+        let secret =
+            self.with_credential_scope(auth, stamp.binding.service, false, |db, scope, g| {
+                credentials::for_analysis(
+                    db,
+                    &scope.ok_or(ec::AI_AUTHORIZATION_CHANGED)?,
+                    recipient,
+                    &actor,
+                    provider,
+                    || {
+                        member.check()?;
+                        g.check()?;
+                        gate()
+                    },
+                )
+            })?;
+        self.credential_analysis_actor(auth, member, stamp)?;
+        gate()?;
+        Ok(secret)
+    }
+    pub(super) fn network_credential_for_analysis(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        member: &crate::MemberAuthority,
+        connected: super::transport::ConnectedAnalysisKey<'_>,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<credentials::SendSecret> {
+        self.credential_for_analysis_with(
+            auth,
+            member,
+            connected.recipient(),
+            connected.stamp(),
+            &mut WindowsCredentials,
+            gate,
+        )
+    }
+    pub(super) fn analysis_send_current(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        member: &crate::MemberAuthority,
+        recipient: &crate::p4_ai_registry::ServiceTarget,
+        stamp: &super::grants::RequestStamp,
+        slot_revision: u64,
+    ) -> Result<std::time::Instant> {
+        let actor = self.credential_analysis_actor(auth, member, stamp)?;
+        self.with_credential_scope(auth, stamp.binding.service, false, |db, scope, g| {
+            member.check()?;
+            g.check()?;
+            credentials::verify_analysis_slot(
+                db,
+                &scope.ok_or(ec::AI_AUTHORIZATION_CHANGED)?,
+                recipient,
+                &actor,
+                slot_revision,
+            )?;
+            member.check()?;
+            g.check()
+        })?;
+        Ok(actor.deadline)
     }
     pub(crate) fn network_credential_status(
         &mut self,
@@ -486,7 +610,7 @@ mod tests {
         Ok(())
     }
     impl credentials::SendSecretsProvider for FakeStore {
-        fn read_for_probe(
+        fn read_authorized(
             &mut self,
             permit: &credentials::ReadPermit<'_>,
         ) -> Result<Zeroizing<Vec<u8>>> {
@@ -553,6 +677,111 @@ mod tests {
         accounts.credential_revoke_with(&new_auth, 3, 1, &mut store)?;
         assert!(accounts
             .network_credential_probe_still_current(&new_auth, &recipient, &stamp)
+            .is_err());
+        Ok(())
+    }
+    #[test]
+    fn member_analysis_separates_probe_and_keyless_authority_and_rechecks_live_slot() -> Result<()>
+    {
+        use crate::{
+            network_policy::{
+                endpoint::NetworkClass,
+                grants::{self, Payload, Purpose, Target},
+            },
+            p4_ai_registry::{self, AuthKind, EndpointInput, CATALOG_VERSION},
+        };
+        let (dir, mut a, family) = fixture()?;
+        let target = |kind| {
+            p4_ai_registry::configure_target(
+                CATALOG_VERSION,
+                "custom",
+                credentials::Protocol::ChatCompletions,
+                kind,
+                EndpointInput::Custom {
+                    origin: "http://127.0.0.1:18602",
+                    prefix: "/v1",
+                    class: NetworkClass::LoopbackHttp,
+                },
+            )
+        };
+        let keyed = target(AuthKind::Bearer)?;
+        let keyless = target(AuthKind::NoKey)?;
+        let menu = a.capture_account(&family.token)?;
+        let mut store = FakeStore::default();
+        a.credential_save_with(
+            &menu,
+            3,
+            &CredentialTarget::for_service(&keyed, 1)?,
+            0,
+            secret(),
+            &mut store,
+        )?;
+        let session = a.enter(&family.token, &family.self_member_id)?;
+        let member = a.capture_member(&session.token)?;
+        let account = a.capture_account(&session.token)?;
+        let (_, mut stamp) = grants::test_request(Purpose::AiAnalysis);
+        stamp.binding.actor = a.network_member_binding(&member, 5)?.0;
+        stamp.binding.installation = installation::read(&dir.0)?.ok_or(ec::STORAGE_FAILED)?;
+        stamp.binding.service = 3;
+        stamp.binding.endpoint_revision = 1;
+        stamp.binding.secret_revision = 1;
+        stamp.binding.target = Target::Service(keyed.origin().into());
+        assert!(a
+            .analysis_send_current(&menu, &member, &keyed, &stamp, 1)
+            .is_err());
+        a.analysis_send_current(&account, &member, &keyed, &stamp, 1)?;
+        assert!(a
+            .analysis_send_current(&account, &member, &keyed, &stamp, 2)
+            .is_err());
+        assert!(a
+            .credential_for_probe_with(&account, &keyed, &stamp, &mut store, || Ok(()))
+            .is_err());
+        let mut wrong = stamp.clone();
+        wrong.payload = Payload::SyntheticProbe;
+        wrong.binding.purpose = Purpose::AiModelTest;
+        assert!(a
+            .analysis_send_current(&account, &member, &keyed, &wrong, 1)
+            .is_err());
+        wrong = stamp.clone();
+        if let grants::Authority::Member { member, .. } = &mut wrong.binding.actor {
+            *member ^= 1
+        };
+        assert!(a
+            .credential_for_analysis_with(&account, &member, &keyed, &wrong, &mut store, || Ok(()))
+            .is_err());
+        let one =
+            a.credential_for_analysis_with(&account, &member, &keyed, &stamp, &mut store, || {
+                Ok(())
+            })?;
+        wrong = stamp.clone();
+        wrong.request_digest[0] ^= 1;
+        assert!(one.consume_for(&wrong, &keyed).is_err());
+        let one =
+            a.credential_for_analysis_with(&account, &member, &keyed, &stamp, &mut store, || {
+                Ok(())
+            })?;
+        assert!(one.consume_for(&stamp, &keyed)?.as_slice() == secret().as_slice());
+        let mut zero = stamp.clone();
+        zero.binding.secret_revision = 0;
+        assert!(a
+            .analysis_send_current(&account, &member, &keyless, &zero, 1)
+            .is_err());
+        a.credential_revoke_with(&account, 3, 1, &mut store)?;
+        assert!(a
+            .analysis_send_current(&account, &member, &keyed, &stamp, 1)
+            .is_err());
+        a.analysis_send_current(&account, &member, &keyless, &zero, 2)?;
+        assert!(a
+            .analysis_send_current(&account, &member, &keyless, &zero, 0)
+            .is_err());
+        assert!(a
+            .credential_for_analysis_with(&account, &member, &keyless, &zero, &mut store, || Ok(()))
+            .is_err());
+        let menu = a.leave(&session.token)?;
+        let next = a.enter(&menu.token, &family.self_member_id)?;
+        let new_account = a.capture_account(&next.token)?;
+        assert!(a
+            .analysis_send_current(&new_account, &member, &keyless, &zero, 2)
             .is_err());
         Ok(())
     }

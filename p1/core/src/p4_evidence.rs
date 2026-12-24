@@ -304,6 +304,10 @@ const METRICS: &[(&str, &str, &[&str])] = &[
         &["HCT", "血细胞比容", "红细胞压积", "Hematocrit"],
     ),
 ];
+/// Exact native catalog projection, not a fuzzy metric lookup or free-form label.
+pub(crate) fn analysis_metric_unit(code: &str, unit: &str) -> bool {
+    METRICS.iter().any(|(c, u, _)| code == *c && unit == *u)
+}
 impl Accounts {
     pub fn collect_p4_evidence(
         &mut self,

@@ -3,11 +3,13 @@ import {computed,ref,watch,onBeforeUnmount,onMounted,nextTick} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {listen,type UnlistenFn} from '@tauri-apps/api/event'
 import {useI18n} from 'vue-i18n'
+import P4AnalysisSendPanel from './P4AnalysisSendPanel.vue'
 import {Files,ShieldCheck} from 'lucide-vue-next'
 import {presentError} from './errors'
 import {parseProfiles,type Profile} from './p4-settings'
 import {activeEvidenceReports,canPreview,confirmedLocally,makeSelection,parsePreview,previewTicket,type LocalRow,type Preview,type Scope} from './p4-analysis'
 import {evidenceCopy} from './p4-analysis-copy'
+import {sendCopy} from './p4-analysis-send-copy'
 import type {Report} from './reports'
 const props=defineProps<{token:string,memberId:string,reports:Report[],readGeneration:()=>number}>()
 const emit=defineEmits<{configure:[],lock:[]}>()
@@ -22,6 +24,9 @@ const panels=computed(()=>[choices.value.find(r=>r.id===first.value),...(scope.v
 const eligible=computed(()=>!!profile.value&&canPreview(scope.value,picked.value))
 const reading=ref(false),busy=ref(false),error=ref(''),reviewHeading=ref<HTMLElement>(),prepareButton=ref<HTMLButtonElement>()
 const token=props.token,member=props.memberId,generation=props.readGeneration()
+const sendAvailable=ref(false),sendEpoch=ref(0)
+// Synchronous invalidation even during the gap before Vue removes a stale child.
+const sendGuard=computed(()=>{const epoch=sendEpoch.value;return ()=>authorized()&&sendEpoch.value===epoch})
 const visible=ref(!document.hidden)
 let alive=true,seq=0,readSeq=0,timer=0,unlisten:UnlistenFn|null=null
 const release=(f:UnlistenFn)=>{void Promise.resolve().then(f).catch(()=>{})}
@@ -31,16 +36,16 @@ function retire(id:string|null|undefined){if(id)void invoke('p4_analysis_cancel'
 function invalidate(){
  ++seq;window.clearTimeout(timer);retire(preview.value?.previewId);preview.value=null;consent.value=false;verified.value=false;expired.value=false;busy.value=false;error.value=''
 }
-function reset(){invalidate();picked.value=[];first.value='';second.value=''}
+function reset(){++sendEpoch.value;invalidate();picked.value=[];first.value='';second.value=''}
 watch(scope,reset,{flush:'sync'})
-watch([first,second],()=>{invalidate();picked.value=[]},{flush:'sync'})
-watch(service,invalidate,{flush:'sync'})
+watch([first,second],()=>{++sendEpoch.value;invalidate();picked.value=[]},{flush:'sync'})
+watch(service,()=>{++sendEpoch.value;invalidate()},{flush:'sync'})
 // Report replacement, edits, voids and member transitions discard frozen locators, even before the next click.
 watch(()=>props.reports,reset,{deep:true,flush:'sync'})
 watch(()=>[props.token,props.memberId,props.readGeneration()],()=>{++readSeq;reading.value=false;service.value='';profiles.value=null;reset()},{flush:'sync'})
 function chosen(r:LocalRow){return picked.value.some(v=>v.reportId===r.reportId&&v.index===r.index)}
 function toggle(r:LocalRow){
- invalidate()
+ ++sendEpoch.value;invalidate()
  if(chosen(r))picked.value=picked.value.filter(v=>v.reportId!==r.reportId||v.index!==r.index)
  else if(picked.value.length<32)picked.value=[...picked.value,r]
 }
@@ -88,14 +93,14 @@ onMounted(async()=>{
  try{
   const remove=await listen('p4-probe-invalidated',()=>{if(alive){forgetLocal();if(authorized()&&unlisten)void load()}})
   if(!alive){release(remove);return}
-  unlisten=remove;if(authorized())void load()
+  unlisten=remove;if(authorized()){void load();void invoke<unknown>('p4_analysis_send_available').then(v=>{if(alive)sendAvailable.value=v===true}).catch(()=>{})}
  }catch(e){if(authorized())fail(e)}
 })
 onBeforeUnmount(()=>{alive=false;forgetLocal();document.removeEventListener('visibilitychange',visibility);if(unlisten)release(unlisten)})
 </script>
 <template>
  <section v-if="visible" class="card evidence-workbench" data-test="p4-analysis-workbench" :aria-label="w.heading">
-  <header><span class="badge"><ShieldCheck aria-hidden="true"/>{{w.kicker}}</span><h2>{{w.heading}}</h2><p>{{w.intro}}</p></header>
+  <header><span class="badge"><ShieldCheck aria-hidden="true"/>{{sendAvailable?sendCopy[locale==='zh'?'zh':'en'].kicker:w.kicker}}</span><h2>{{w.heading}}</h2><p>{{w.intro}}</p></header>
   <div class="service"><label><strong>01 · {{w.services}}</strong><select v-model="service" data-test="analysis-service" :disabled="!profiles?.length"><option value="">{{w.chooseService}}</option><option v-for="p in profiles" :key="p.id" :value="p.id">{{p.draft.modelId}} · {{p.origin}}{{p.pathPrefix}}</option></select></label>
    <div class="tools"><button class="link" type="button" :disabled="reading" @click="load">{{w.refresh}}</button><button class="link" type="button" @click="emit('configure')">{{w.configure}}</button></div>
    <p v-if="reading" role="status">{{w.loading}}</p><p v-if="profiles?.length===0">{{w.emptyServices}}</p></div>
@@ -126,6 +131,7 @@ onBeforeUnmount(()=>{alive=false;forgetLocal();document.removeEventListener('vis
    <label v-else class="accept"><input v-model="consent" type="checkbox" data-test="analysis-consent"/>{{w.consent}}</label>
    <button v-if="preview.canConfirm" class="outline" type="button" :disabled="!consent||busy" data-test="analysis-confirm" @click="verify">{{w.confirm}}</button>
   </section>
+  <P4AnalysisSendPanel v-if="sendAvailable&&profile&&eligible" :key="sendEpoch" :token="token" :profile="profile" :scope="scope" :picked="picked" :labels="reportLabels" :valid="sendGuard" @configure="emit('configure')" @lock="emit('lock')"/>
  </section>
 </template>
 <style scoped>

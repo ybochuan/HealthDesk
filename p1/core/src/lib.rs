@@ -57,6 +57,8 @@ mod p4_runtime;
 pub mod p4_evidence;
 mod p4_analysis_output;
 mod p4_analysis_preview;
+mod p4_analysis_runtime;
+pub use p4_analysis_runtime::{P4AnalysisRuntime,P4AnalysisSendPreview,P4AnalysisSendConsent,P4AnalysisResult};
 pub use p4_analysis_preview::{P4AnalysisPreviews,P4AnalysisPreview,P4AnalysisConsentReceipt,AnalysisReferenceStamp};
 pub use p4_runtime::{P4ProbeRuntime,P4ProbeStage,P4ProbeAction,P4ProbePreview,P4ProbeStatus};
 pub use p4_device_settings::{P4DeviceSettings,P4DeviceSettingsChange};

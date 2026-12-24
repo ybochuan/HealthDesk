@@ -509,3 +509,56 @@ fn windows_wincred_runtime_key_sent_only_for_explicit_saved_model_list() -> Resu
     assert_eq!(outcome?, (true, true, true, true, true, true));
     Ok(())
 }
+
+#[test]
+fn health_analysis_requires_exact_current_synthetic_stage_receipt() -> Result<()> {
+    let listener=TcpListener::bind(("127.0.0.1",0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let f=Fixture::create(format!("http://{}",listener.local_addr().unwrap()))?;
+    let rt=P4ProbeRuntime::default();
+    let eligible=||{
+        let mut a=f.a.lock().unwrap();
+        let auth=a.capture_account(&f.token)?;
+        rt.require_verified_analysis_model(&mut a,&auth,&f.id,1)
+    };
+    assert!(eligible().is_err());
+    let ready=rt.prepare(&f.a,&f.token,&f.id,1,P4ProbeStage::Reachability)?;
+    rt.start(&f.a,&f.token,&ready.task_id,P4ProbeAction::CheckTransport,&||Ok(()))?;
+    let (mut s,_)=listener.accept().unwrap();
+    s.set_nonblocking(false).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    assert_eq!(s.read(&mut [0]).unwrap(),0);
+    drop(s);
+    assert!(eligible().is_err(),"transport success alone cannot authorize analysis");
+    let server=thread::spawn(move||{
+        let until=Instant::now()+Duration::from_secs(8);
+        let mut peer=loop{
+            match listener.accept(){
+                Ok((s,_))=>break s,
+                Err(e) if e.kind()==std::io::ErrorKind::WouldBlock && Instant::now()<until=>thread::sleep(Duration::from_millis(5)),
+                Err(e)=>panic!("synthetic test listener: {e}")
+            }
+        };
+        peer.set_nonblocking(false).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut headers=Vec::new();let mut c=[0u8];
+        while !headers.ends_with(b"\r\n\r\n"){assert!(headers.len()<8192);peer.read_exact(&mut c).unwrap();headers.push(c[0]);}
+        let text=String::from_utf8(headers).unwrap();
+        assert!(text.starts_with("POST /v1/chat/completions HTTP/1.1\r\n"));
+        let n=text.lines().find_map(|l|l.split_once(':').filter(|(k,_)|k.eq_ignore_ascii_case("content-length")).map(|(_,v)|v.trim().parse::<usize>().unwrap())).unwrap();
+        assert!(n<4096);
+        let mut body=vec![0;n];peer.read_exact(&mut body).unwrap();
+        assert_eq!(serde_json::from_slice::<Value>(&body).unwrap()["messages"][0]["content"],"Reply only TEST_OK.");
+        let reply=r#"{"object":"chat.completion","model":"synthetic.v1","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"TEST_OK"}}]}"#;
+        write!(peer,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",reply.len()).unwrap();
+    });
+    let ready=rt.prepare(&f.a,&f.token,&f.id,1,P4ProbeStage::SyntheticInference)?;
+    assert!(eligible().is_err());
+    let status=rt.start(&f.a,&f.token,&ready.task_id,P4ProbeAction::ConfirmPotentiallyBillableInference,&||Ok(()))?;
+    server.join().unwrap();
+    assert_eq!(view(status)["stages"][2]["evidence"],"exactSyntheticReply");
+    assert_eq!(eligible()?,parse_task(&ready.task_id)?);
+    f.pause(0,true)?;f.pause(1,false)?;
+    assert!(eligible().is_err(),"device pause ABA must retire prior verified receipt");
+    Ok(())
+}

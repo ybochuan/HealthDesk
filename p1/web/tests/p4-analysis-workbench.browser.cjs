@@ -35,6 +35,7 @@ function native(cap){
   if(!cmd.startsWith('p4_'))return old(cmd,args)
   calls.push({cmd,args:structuredClone(args)})
   if(cmd==='p4_settings_available')return true
+  if(cmd==='p4_analysis_send_available')return false
   if(cmd==='p4_analysis_available')return cap
   if(cmd==='p4_ai_key_available')return false
   if(cmd==='p4_list_ai_profiles')return profiles
@@ -53,7 +54,8 @@ function native(cap){
  }
 }
 const s=(page,id)=>page.locator('[data-test="'+id+'"]'),id=c=>c.repeat(32)
-;(async()=>{
+module.exports.nativeEvidenceFixture=native
+if(require.main===module)(async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const home='http://127.0.0.1:'+server.address().port
  let browser;try{
   browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,headless:true,args:['--no-sandbox']}:{channel:'msedge',headless:true})
@@ -112,7 +114,7 @@ const s=(page,id)=>page.locator('[data-test="'+id+'"]'),id=c=>c.repeat(32)
     assert.equal(await p.evaluate(()=>window.evidenceCalls.filter(c=>c.cmd==='p4_analysis_prepare').length),before)
     assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await s(p,'back-overview').press('Enter');await s(p,'p4-analysis-launch').waitFor();assert(await s(p,'p4-analysis-launch').evaluate(e=>e===document.activeElement))
     await p.waitForFunction(()=>window.analysisListeners()===0)
-    const commands=await p.evaluate(()=>window.evidenceCalls.map(x=>x.cmd));assert(commands.every(c=>['p4_settings_available','p4_analysis_available','p4_ai_key_available','p4_list_ai_profiles','p4_analysis_prepare','p4_analysis_confirm','p4_analysis_cancel'].includes(c)))
+    const commands=await p.evaluate(()=>window.evidenceCalls.map(x=>x.cmd));assert(commands.every(c=>['p4_settings_available','p4_analysis_available','p4_analysis_send_available','p4_ai_key_available','p4_list_ai_profiles','p4_analysis_prepare','p4_analysis_confirm','p4_analysis_cancel'].includes(c)))
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS local evidence scope/review/expiry protection/cancel/confirmation only; compare, omissions, refusal and return',lang,width,height)
    }finally{await p.close()}
   }

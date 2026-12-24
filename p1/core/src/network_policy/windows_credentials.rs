@@ -1,4 +1,4 @@
-// Native P4 credential storage; read is sealed to the validated synthetic probe recipient.
+// Native P4 credential storage; read is sealed to the validated, exact probe or member-analysis recipient.
 use super::credentials::{ReadPermit, SecretsProvider, SendSecretsProvider};
 use crate::{error_codes as ec, Result};
 
@@ -49,15 +49,15 @@ impl SecretsProvider for WindowsCredentials {
 }
 
 impl SendSecretsProvider for WindowsCredentials {
-    fn read_for_probe(&mut self, permit: &ReadPermit<'_>) -> Result<zeroize::Zeroizing<Vec<u8>>> {
-        platform::read_for_probe(&target(permit.handle())?)
+    fn read_authorized(&mut self, permit: &ReadPermit<'_>) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+        platform::read_authorized(&target(permit.handle())?)
     }
 }
 
 #[cfg(not(windows))]
 mod platform {
     use super::*;
-    pub(super) fn read_for_probe(_: &[u16]) -> Result<zeroize::Zeroizing<Vec<u8>>> {
+    pub(super) fn read_authorized(_: &[u16]) -> Result<zeroize::Zeroizing<Vec<u8>>> {
         Err(ec::INTERNAL_UNAVAILABLE)
     }
     pub(super) fn write(_: &mut [u16], _: &[u8]) -> Result<()> {
@@ -123,7 +123,7 @@ mod platform {
             .ok_or(ec::STORAGE_FAILED)
     }
 
-    pub(super) fn read_for_probe(target: &[u16]) -> Result<Zeroizing<Vec<u8>>> {
+    pub(super) fn read_authorized(target: &[u16]) -> Result<Zeroizing<Vec<u8>>> {
         let record = read(target)?.ok_or(ec::STORAGE_FAILED)?;
         // SAFETY: the pointer and size refer to the CredReadW-owned record, valid until Drop.
         // Reject missing/oversized blobs before allocating. Both the OS buffer and this one
@@ -268,7 +268,7 @@ mod tests {
         assert_eq!(store.write(&id, &[0; 4]), Err(ec::OPERATION_CONFLICT));
         assert!(platform::matches_test_blob(&target(&id).unwrap(), &key[..]).unwrap());
         assert!(
-            platform::read_for_probe(&target(&id).unwrap())
+            platform::read_authorized(&target(&id).unwrap())
                 .unwrap()
                 .as_slice()
                 == &key[..]
@@ -276,7 +276,7 @@ mod tests {
         store.delete(&id).unwrap();
         assert!(!store.contains(&id).unwrap());
         assert!(matches!(
-            platform::read_for_probe(&target(&id).unwrap()),
+            platform::read_authorized(&target(&id).unwrap()),
             Err(ec::STORAGE_FAILED)
         ));
         store.delete(&id).unwrap();

@@ -13,6 +13,7 @@ safety-card-candidate=[]
 p4-settings-candidate=[] # Local P4 configuration only, never enables live providers
 p4-runtime-candidate=["p4-settings-candidate"] # Explicit model-test actions only; health evidence/forecast providers remain separate
 p4-evidence-candidate=["p4-settings-candidate"] # Local evidence preview/consent only, no analysis transport
+p4-analysis-transport-candidate=["p4-evidence-candidate","p4-runtime-candidate"] # Explicit, single-request analysis transport; default off
 app-updater = [] # Packaging injects Windows-only dependencies into the isolated staging copy.
 [dependencies]
 httparse="=1.10.1"

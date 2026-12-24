@@ -424,7 +424,10 @@ pub(crate) fn execute_service_probe<T>(
     }
     if !request.matches_service(recipient)
         || !request.requires_authorized_writer()
-        || request.probe_stage() == Some(ProbeStage::Reachability)
+        || !matches!(
+            request.probe_stage(),
+            Some(ProbeStage::ListModels | ProbeStage::SyntheticInference)
+        )
         || request.probe_auth_kind() != Some(recipient.auth_kind())
     {
         stop(job, ec::AI_AUTHORIZATION_CHANGED);
@@ -473,6 +476,98 @@ pub(crate) fn execute_service_probe<T>(
             };
             gate()?;
             HeaderAuth::from_secret(req, stamp, recipient, secret)?
+        };
+        gate()?;
+        Ok(header)
+    };
+    execute_with_auth(
+        job,
+        request,
+        approved,
+        &native_live,
+        cancel,
+        validate,
+        &dial::connect,
+        Some(&mut resolve),
+    )
+}
+
+/// Only the restricted connector's post-connect resolver can construct this read capability.
+/// It is neither a confirmed preview nor a public way to read credential bytes.
+pub(super) struct ConnectedAnalysisKey<'a> {
+    stamp: &'a RequestStamp,
+    recipient: &'a ServiceTarget,
+}
+impl ConnectedAnalysisKey<'_> {
+    pub(super) fn stamp(&self) -> &RequestStamp {
+        self.stamp
+    }
+    pub(super) fn recipient(&self) -> &ServiceTarget {
+        self.recipient
+    }
+}
+
+/// A separate, member-authorized send operation. A model-test authorization cannot enter
+/// this path, even if origin, model, slot and exact timestamps otherwise match.
+pub(crate) fn execute_service_analysis<T>(
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    accounts: &Mutex<Accounts>,
+    account: &AccountNetworkAuthority,
+    member: &crate::MemberAuthority,
+    recipient: &ServiceTarget,
+    slot_revision: u64,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+) -> Result<T> {
+    use super::grants::{Payload, Purpose};
+    if approved.task_id != job.id() {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    if !request.is_analysis_for(recipient)
+        || !request.requires_authorized_writer()
+        || approved.binding.purpose != Purpose::AiAnalysis
+        || approved.payload != Payload::ConfirmedFacts
+        || !matches!(approved.binding.actor, Authority::Member { .. })
+    {
+        stop(job, ec::AI_AUTHORIZATION_CHANGED);
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    // The owner (settings, evidence, consent, job, reference) and the captured native session
+    // must both still be current. Each owner internally drops its lock; never call live or
+    // block on network I/O from inside the Accounts lock. No web-supplied credential resolver.
+    let native_live = || {
+        let mut policy = live()?;
+        let native = accounts
+            .lock()
+            .map_err(|_| ec::INTERNAL_UNAVAILABLE)?
+            .analysis_send_current(account, member, recipient, approved, slot_revision)?;
+        policy.authority_expires_at = Some(
+            policy
+                .authority_expires_at
+                .ok_or(ec::AI_AUTHORIZATION_CHANGED)?
+                .min(native),
+        );
+        Ok(policy)
+    };
+    let mut resolve = |stamp: &RequestStamp, req: &FrozenRequest, gate: &dyn Fn() -> Result<()>| {
+        gate()?;
+        let header = if recipient.auth_kind() == AuthKind::NoKey {
+            HeaderAuth::analysis_no_key(req, stamp, recipient)?
+        } else {
+            let key = accounts
+                .lock()
+                .map_err(|_| ec::INTERNAL_UNAVAILABLE)?
+                .network_credential_for_analysis(
+                    account,
+                    member,
+                    ConnectedAnalysisKey { stamp, recipient },
+                    gate,
+                )?;
+            gate()?;
+            HeaderAuth::analysis_from_secret(req, stamp, recipient, key)?
         };
         gate()?;
         Ok(header)
@@ -767,6 +862,170 @@ mod tests {
         server.join().unwrap();
     }
 
+    // Exercise the concrete path, including the real Accounts/SQLCipher gates before every
+    // network operation and again after local decoding. No real account, vendor or report.
+    fn analysis_loopback(kind: AuthKind, invalidate_before_publish: bool) -> Result<()> {
+        use crate::{
+            network_policy::installation,
+            p4_ai_registry::{configure_target, EndpointInput, CATALOG_VERSION},
+            p4_evidence::*,
+        };
+        struct Temp(std::path::PathBuf);
+        impl Drop for Temp {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let root = Temp(std::env::temp_dir().join(format!("hd-member-analysis-{}", crate::id()?)));
+        let mut a = Accounts::new(root.0.clone())?;
+        let family = a.authenticate(
+            "Synthetic member transport",
+            "Synthetic-only account credential!",
+            true,
+        )?;
+        let session = a.enter(&family.token, &family.self_member_id)?;
+        let member = a.capture_member(&session.token)?;
+        let account = a.capture_account(&session.token)?;
+        let listener =
+            TcpListener::bind(("127.0.0.1", 0)).map_err(|_| ec::AI_NETWORK_UNAVAILABLE)?;
+        let recipient = configure_target(
+            CATALOG_VERSION,
+            "custom",
+            ProbeProtocol::ChatCompletions,
+            kind,
+            EndpointInput::Custom {
+                origin: &format!("http://{}", listener.local_addr().unwrap()),
+                prefix: "/v1",
+                class: NetworkClass::LoopbackHttp,
+            },
+        )?;
+        let installation = installation::initialize(a.network_root())?;
+        let (actor, deadline) = a.network_member_binding(&member, 8)?;
+        struct Owner<'a> {
+            a: Mutex<Accounts>,
+            account: &'a AccountNetworkAuthority,
+            key_revision: u64,
+        }
+        impl Drop for Owner<'_> {
+            fn drop(&mut self) {
+                if self.key_revision != 0 {
+                    if let Ok(a) = self.a.get_mut() {
+                        let _ = a.network_credential_revoke(self.account, 31, self.key_revision);
+                    }
+                }
+            }
+        }
+        let key_revision = match kind {
+            AuthKind::NoKey => 0,
+            #[cfg(windows)]
+            AuthKind::Bearer => {
+                a.network_credential_save(
+                    &account,
+                    31,
+                    &crate::network_policy::credentials::CredentialTarget::for_service(
+                        &recipient, 32,
+                    )?,
+                    0,
+                    zeroize::Zeroizing::new(b"synthetic-member-bridge-key".to_vec()),
+                )?
+                .revision
+            }
+            _ => return Err(ec::INPUT_INVALID),
+        };
+        let owner = Owner {
+            a: Mutex::new(a),
+            account: &account,
+            key_revision,
+        };
+        let source = "a".repeat(32);
+        let facts = FactBundleV1 {
+            schema: 1,
+            scope: EvidenceScope::SingleReport,
+            sources: vec![EvidenceSource {
+                source_alias: source.clone(),
+            }],
+            facts: vec![EvidenceFact {
+                evidence_id: "b".repeat(32),
+                source_alias: source,
+                metric_code: "ldl-c".into(),
+                date: "2026-01-01".into(),
+                value: "2.30".into(),
+                unit: "mmol/L".into(),
+            }],
+            comparisons: vec![],
+        };
+        let request = FrozenRequest::service_analysis(&recipient, "test-model", &facts)?;
+        let mut job = JobIssuer::new()?.create(request.purpose(), Instant::now())?;
+        let (mut policy, mut raw) = test_request_for(request.purpose(), job.id());
+        raw.binding.actor = actor;
+        raw.binding.installation = installation;
+        raw.binding.secret_revision = key_revision;
+        raw.binding.target = Target::Service(recipient.origin().into());
+        let stamp = request.stamp(
+            &raw.binding,
+            job.id(),
+            Instant::now() + Duration::from_secs(12),
+        )?;
+        policy.binding = Some(stamp.binding.clone());
+        policy.confirmed = Some(stamp.clone());
+        policy.authority_expires_at = Some(deadline);
+        job.authorize(decide(&policy, &stamp)?, &policy)?;
+        let key_header = if kind == AuthKind::Bearer {
+            "Authorization: Bearer synthetic-member-bridge-key\r\n"
+        } else {
+            ""
+        };
+        let mut expected=format!("POST {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nAccept-Encoding: identity\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{}\r\n", request.request_target(), request.host_header(),request.body().len(),key_header).into_bytes();
+        expected.extend_from_slice(request.body());
+        let server = thread::spawn(move || {
+            let mut stream = accept_bounded(&listener);
+            configure(&stream);
+            read_expected(&mut stream, &expected);
+            reply(&mut stream);
+        });
+        let delivered = execute_service_analysis(
+            &mut job,
+            &request,
+            &stamp,
+            &|| Ok(policy.clone()),
+            &CancelHandle::default(),
+            &owner.a,
+            &account,
+            &member,
+            &recipient,
+            key_revision,
+            |response| {
+                if invalidate_before_publish {
+                    owner
+                        .a
+                        .lock()
+                        .map_err(|_| ec::INTERNAL_UNAVAILABLE)?
+                        .leave(&session.token)?;
+                }
+                checked(response)
+            },
+        );
+        server.join().unwrap();
+        if invalidate_before_publish {
+            assert_eq!(delivered, Err(ec::AI_AUTHORIZATION_CHANGED));
+            assert_ne!(job.state(), State::Completed);
+        } else {
+            assert_eq!(delivered, Ok(true));
+            assert_eq!(job.state(), State::Completed);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn member_analysis_no_key_actual_loopback_and_withhold_after_member_exit() -> Result<()> {
+        analysis_loopback(AuthKind::NoKey, false)?;
+        analysis_loopback(AuthKind::NoKey, true)
+    }
+    #[cfg(windows)]
+    #[test]
+    fn member_analysis_actual_windows_test_credential_on_loopback() -> Result<()> {
+        analysis_loopback(AuthKind::Bearer, false)
+    }
     #[cfg(windows)]
     #[test]
     fn e3_native_windows_keyed_synthetic_loopback_does_not_reenter_accounts() -> Result<()> {

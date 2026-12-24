@@ -3,7 +3,7 @@ use super::{write_part, WireError};
 use crate::network_policy::{
     credentials::SendSecret,
     endpoint::{FrozenRequest, ProbeProtocol, ProbeStage},
-    grants::{Payload, Purpose, RequestStamp},
+    grants::{Authority, Payload, Purpose, RequestStamp},
 };
 use crate::p4_ai_registry::{AuthKind, ServiceTarget};
 use crate::{error_codes as ec, Result};
@@ -32,19 +32,26 @@ impl HeaderAuth {
         form: SecretForm,
         expires_at: Option<Instant>,
     ) -> std::result::Result<Self, WireError> {
-        if !matches!(
-            req.probe_stage(),
-            Some(ProbeStage::ListModels | ProbeStage::SyntheticInference)
-        ) {
-            return Err(WireError::Incompatible);
-        }
-        let instance = Arc::clone(req.probe_instance().ok_or(WireError::Incompatible)?);
+        let (protocol, instance) = match req.analysis_auth() {
+            Some((_, protocol, instance)) => (protocol, instance),
+            None if matches!(
+                req.probe_stage(),
+                Some(ProbeStage::ListModels | ProbeStage::SyntheticInference)
+            ) =>
+            {
+                (
+                    req.probe_protocol().ok_or(WireError::Incompatible)?,
+                    req.probe_instance().ok_or(WireError::Incompatible)?,
+                )
+            }
+            None => return Err(WireError::Incompatible),
+        };
         Ok(Self {
             digest: req.digest(),
-            instance,
+            instance: Arc::clone(instance),
             spent: Cell::new(false),
             expires_at,
-            protocol: req.probe_protocol().ok_or(WireError::Incompatible)?,
+            protocol,
             form,
         })
     }
@@ -75,6 +82,47 @@ impl HeaderAuth {
         }
         Self::seal_secret(req, secret.consume_for(stamp, recipient)?, stamp.expires_at)
     }
+    fn exact_analysis(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        recipient: &ServiceTarget,
+    ) -> Result<()> {
+        if !req.is_analysis_for(recipient)
+            || stamp.binding.purpose != Purpose::AiAnalysis
+            || !matches!(stamp.binding.actor, Authority::Member { .. })
+            || stamp.payload != Payload::ConfirmedFacts
+            || stamp.expires_at <= Instant::now()
+            || req.stamp(&stamp.binding, stamp.task_id, stamp.expires_at)? != *stamp
+        {
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        } else {
+            Ok(())
+        }
+    }
+    pub(crate) fn analysis_no_key(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        recipient: &ServiceTarget,
+    ) -> Result<Self> {
+        Self::exact_analysis(req, stamp, recipient)?;
+        if recipient.auth_kind() != AuthKind::NoKey {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Self::seal(req, SecretForm::None, Some(stamp.expires_at))
+            .map_err(|_| ec::AI_AUTHORIZATION_CHANGED)
+    }
+    pub(crate) fn analysis_from_secret(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        recipient: &ServiceTarget,
+        secret: SendSecret,
+    ) -> Result<Self> {
+        Self::exact_analysis(req, stamp, recipient)?;
+        if recipient.auth_kind() == AuthKind::NoKey {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Self::seal_secret(req, secret.consume_for(stamp, recipient)?, stamp.expires_at)
+    }
     // Private, so only the checked OS-secret path above can supply bytes outside this module.
     fn seal_secret(
         req: &FrozenRequest,
@@ -84,7 +132,11 @@ impl HeaderAuth {
         if secret.is_empty() || secret.len() > 2560 || !secret.iter().all(u8::is_ascii_graphic) {
             return Err(ec::AI_INVALID_PARAMETERS);
         }
-        let form = match req.probe_auth_kind() {
+        let form = match req
+            .analysis_auth()
+            .map(|a| a.0)
+            .or_else(|| req.probe_auth_kind())
+        {
             Some(AuthKind::Bearer) => {
                 // RFC 6750 b64token (padding, if present, is terminal).
                 let n = secret
@@ -103,7 +155,11 @@ impl HeaderAuth {
                 SecretForm::Bearer(secret)
             }
             Some(AuthKind::AnthropicKey)
-                if req.probe_protocol() == Some(ProbeProtocol::Messages) =>
+                if req
+                    .analysis_auth()
+                    .map(|a| a.1)
+                    .or_else(|| req.probe_protocol())
+                    == Some(ProbeProtocol::Messages) =>
             {
                 SecretForm::ApiKey(secret)
             }
@@ -115,6 +171,7 @@ impl HeaderAuth {
         if self.digest != req.digest()
             || !req
                 .probe_instance()
+                .or_else(|| req.analysis_auth().map(|a| a.2))
                 .is_some_and(|instance| Arc::ptr_eq(instance, &self.instance))
             || self
                 .expires_at

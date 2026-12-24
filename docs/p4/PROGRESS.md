@@ -1,5 +1,20 @@
 # P4 独立进度
 
+## 2026-12-24 · E3b-2 实际模型请求、逐次授权和受限传输（独立候选）
+
+- 基线 6c09a49；6.3 Astra Ultra 实际启动仍被账户拒绝，按用户长期允许自动回退五路6.2 Ultra（wire/成员凭据与transport/运行owner/实际发送UI/独立审查）。独立 p4-analysis-transport-candidate 依赖 evidence+runtime candidates，默认及设置/连接/本地预览单独候选不自动开启实际分析。先原生确认同一当前 profile 的独立 TEST_OK 精确成功任务；握手/列表、上轮 local receipt 或前端自报通过不得代替。模型/Key/目标/设备暂停ABA/会话变化或另一次验证使旧分析绑定无效。
+- 三协议原生真实精确 grammar（ChatCompletions/Responses/Messages），固定 system schema、最小事实包于 user/input、无任意 prompt/role/header/URL/附件/工具/流式、2048输出tokens、48KiB请求体、1MiB transport响应/16KiB内部结构化验证。官方 OpenAI store:false 不代表零留存。实际 body/destination/path/method/model/digest、Key auth policy、明确潜在费用及敏感日期读数呈现，只在一次确认后发；未知公网自定义/聚合上游阻断，NamedService HTTPS 和明确可能转发的回环候选；HTTP回环无TLS，不能保证最终接收方。本阶段仅合成回环，无真实厂商/健康资料/用量。
+- 真实 MemberAuthority + 同一 account/install / 真实 Key slot revision，独立成员发送 permit 不复用账号 probe。DNS/TLS/每次有界 I/O 和原生输出门均再核真实来源/版本、device、reference 代次、profile与槽位；已建立连接/TLS且fresh后才能读取独立 Key，NoKey不读系统；单次绑定 exact sealed header，无自动重发/重定向、失败/取消不能认定未送达。Accounts/slot短锁，不在等待网络时持锁；原生准备/执行 worker 和 await 返回前 exact preview/terminal receipt再验证。生命周期取消、过期/锁/切档/参考/配置撤权，含用户切换页面和UI任务代次；实际参考库起终完整检查，每次I/O只验证native version/generation/revocation状态、try_lock，不重复16MiB全包校验；不外发参考内容。独立审查发现429误判（quota→rateLimit）合成RED后用已有安全分类器GREEN；未发现候选新的已知P0/P1阻断。
+- 输出仅 strict 完成态服务响应 wrapper、同一模型、同一冻结事实包的 enum/evidenceId 校验，拒工具/混合/截断/重复键/原文/伪证据和自由诊断或数值；native 还原程序事实、范围限制与固定就诊问题。UX 独立发送组件，明确敏感/费用/转发三项，过期/取消/隐藏、原生失效抑制迟到结果，失败安全码/trace与本机事实，预览证据拒绝明确未发送、运行错误未知送达不重试。旧UI诊断负例无代码/trace RED，整合GREEN；不生成派生报告存档/导出。
+- 根独立 Linux bundled SQLCipher全库377/377（66.24秒，1真实OCR排除，无Windows/Tauri构建运行），新增精确模型门1、wire矩阵3、member bridge真实回环2、原生owner8；wire原探针11/11、wire17/17、bridge network_policy100/100、owner8/8亦实际独立通过。涉及唯一证据、原生真实成员、原文/Key排除、无请求至确认、撤权与迟到IPC、拒不合规输出、429 quota/rate/unknown；其中Windows member credential合成新桥用例仅代码、待Windows运行。Web314/314、vue-tsc/Vite 19.44s、Chromium 30组（新增send4、local evidence4、weather3、probe4、settings3、shell5、S4集成3、医学参考4；深浅/中英/窄窗、取消/过期/精确同意/拒绝/零真实外联）；打包7/7、104码26域100文件、385非错误字面量1109次，旧65串0，E0 85 notRun+5负控，脚本及diff检查过。
+- 新增 actual Windows WebView2 合成 IPC smoke（模型合成确认、精确真实POST、敏感/费用/回环转发三项、不可复用local receipt、来源revision撤权、只返回原生证据），本轮独立CI待验。上一运行层Windows原生342+45、settings/runtime各71、三构建/合成WinCred实际通过，但三实桌面CDP未启动。用户19:38明确同意今晚在本机D盘建独立候选验收目录（约25–35GiB），不动主目录、main、日用与真实健康数据；本机前置已只读确认，实测正在准备，不标通过。
+- 详见 [真实请求与逐次授权](07-E3b-2模型请求与实际发送授权.md)、[实施计划](../superpowers/plans/2026-12-24-p4-analysis-transport.md)。E3b-3 派生分析独立存档/版本与源修订过期/回看证据/授权导出、真实厂商、费用和物理验收分别推进。D6/P5与正式启用不在本轮。
+
+## 2026-12-24 · E2b-2/E3a3-2 运行层 Windows 终态
+
+- [CI 51571648260](https://github.com/ybochuan/HealthDesk/actions/runs/51571648260) 实读：前端/Edge/contract绿；真实 Windows 默认为342/342、bins45/45，设置-only与 runtime candidate 各71/71，三次build通过。新增 windows_wincred_runtime_key_sent_only_for_explicit_saved_model_list 在三轮均实际通过，证明合成真实Key只在独立确认GET发送；原profile系统Key roundtrip亦通过。
+- 三个独立实际WebView2步骤都报“Desktop CDP not ready in 40s”，诊断 runner session2/UserInteractive true；childExit null、isolatedRoot/isolatedWebView true、stdout/stderr 0。未获 GUI 验收证据，workflow总体failure，不虚报通过，也不再把 GUI 启动失败挡住原生阶段。真实物理机环境前置已只读核实；本机候选/日用/真实档案尚未修改，待独立验收。旧监控关闭，E3b CI另行追踪。
+
 ## 2026-12-24 · E3b-1 AI 健康分析报告证据及本地确认（独立候选）
 
 - 基线 def8c52；6.3 Astra Ultra 实际启动仍被账户拒绝，按用户已授权自动回退 6.2 Ultra。五路 6.2 并行取证内核、输出校验、本地预览/授权、独立工作台、审查，整合独立复审。新增 `p4-evidence-candidate`（依赖设置候选，不自动启连接或健康发送），新增独立工作台和 native 主窗/真实成员 gate。仅当前成员的已确认且有效报告行，显式最多32行/1或2来源；预先绑定真实 revision，拒跨成员、候选/跳过/作废/旧版，保留零与原单位精度。不读未选报告或 PDF 原字节；22个闭集指标、准确单位、日期与原值、每次随机 alias；剔除原始名称、自由备注/context/range/flag、原件、内部 ID/页/rect 等敏感定位。日期和读数仍是敏感资料，不冒充匿名。无法确认 serum 的通称血尿酸映射收紧，闭集 ID 只是标签，并非确认采样条件。

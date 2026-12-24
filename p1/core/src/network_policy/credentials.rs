@@ -1,6 +1,6 @@
 //! Account SQLCipher stores scoped binding metadata and a recovery journal, never the secret.
 //! All mutation/recovery is guarded by the authenticated account owner. The sole payload
-//! read is private to a native, exact-recipient, single-use synthetic-probe send boundary.
+//! read is private to a native, exact-recipient, single-use probe or confirmed member analysis send boundary.
 use super::{
     endpoint::NetworkClass,
     grants::{Authority, Payload, Purpose, RequestStamp, Target},
@@ -334,7 +334,7 @@ impl ReadPermit<'_> {
     }
 }
 pub(super) trait SendSecretsProvider {
-    fn read_for_probe(&mut self, permit: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>>;
+    fn read_authorized(&mut self, permit: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>>;
 }
 
 /// Never Debug, Clone, Serialize, or a command return type. Consuming it compares the
@@ -367,31 +367,59 @@ fn header_token(bytes: &[u8]) -> bool {
 
 /// Evaluated from fresh autocommit state BOTH before and after a vault read. Do not hold a
 /// SQL writer transaction (or perform network I/O) while waiting for the OS credential store.
-fn active_probe_handle(
-    db: &mut Connection,
+#[derive(Clone, Copy)]
+enum SendUse {
+    AccountProbe,
+    MemberAnalysis,
+}
+
+fn validate_send_scope(
+    use_case: SendUse,
     scope: &CredentialScope,
-    target: &CredentialTarget,
+    origin: &str,
     stamp: &RequestStamp,
-) -> Result<String> {
+) -> Result<()> {
     let b = &stamp.binding;
-    let account = match b.actor {
-        Authority::Account { account, .. } => account,
+    let account = match (use_case, &b.actor, b.purpose, stamp.payload) {
+        (
+            SendUse::AccountProbe,
+            Authority::Account { account, .. },
+            Purpose::AiModelTest,
+            Payload::SyntheticProbe,
+        ) => *account,
+        (
+            SendUse::MemberAnalysis,
+            Authority::Member { account, .. },
+            Purpose::AiAnalysis,
+            Payload::ConfirmedFacts,
+        ) => *account,
         _ => return Err(ec::AI_PERMISSION_DENIED),
     };
-    if !target.send_bound
-        || stamp.payload != Payload::SyntheticProbe
-        || b.purpose != Purpose::AiModelTest
-        || stamp.task_id == 0
+    if stamp.task_id == 0
         || stamp.request_digest == [0; 32]
         || stamp.expires_at <= std::time::Instant::now()
-        || b.secret_revision == 0
         || b.consent_revision == 0
         || b.endpoint_revision == 0
         || scope.account != format!("{account:032x}")
         || scope.installation != format!("{:032x}", b.installation)
         || scope.service != format!("{:032x}", b.service)
-        || !matches!(&b.target, Target::Service(o) if o == &target.origin)
+        || !matches!(&b.target, Target::Service(o) if o == origin)
     {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    Ok(())
+}
+
+fn active_send_handle(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    target: &CredentialTarget,
+    stamp: &RequestStamp,
+    use_case: SendUse,
+) -> Result<String> {
+    let b = &stamp.binding;
+    validate_send_scope(use_case, scope, &target.origin, stamp)?;
+    if !target.send_bound || b.secret_revision == 0 {
         return Err(ec::AI_AUTHORIZATION_CHANGED);
     }
     let tx = sql(db.transaction())?;
@@ -420,7 +448,36 @@ pub(super) fn verify_probe_slot(
     stamp: &RequestStamp,
 ) -> Result<()> {
     let target = CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?;
-    active_probe_handle(db, scope, &target, stamp).map(|_| ())
+    active_send_handle(db, scope, &target, stamp, SendUse::AccountProbe).map(|_| ())
+}
+
+/// NoKey still checks an exact, unoccupied slot revision, including revoke tombstones.
+/// Metadata only: this path has no OS-reader argument and does not create a schema or slot.
+pub(super) fn verify_analysis_slot(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    recipient: &ServiceTarget,
+    actor: &super::account_credentials::AnalysisActor<'_>,
+    slot_revision: u64,
+) -> Result<()> {
+    let stamp = actor.stamp();
+    if recipient.auth_kind() == AuthKind::NoKey {
+        validate_send_scope(SendUse::MemberAnalysis, scope, recipient.origin(), stamp)?;
+        if stamp.binding.secret_revision != 0 {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let tx = sql(db.transaction())?;
+        let (status, occupied, _) = profile_slot(&tx, scope, None)?;
+        if occupied || status.revision != slot_revision {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        return sql(tx.commit());
+    }
+    if slot_revision != stamp.binding.secret_revision {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let target = CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?;
+    active_send_handle(db, scope, &target, stamp, SendUse::MemberAnalysis).map(|_| ())
 }
 
 pub(super) fn for_probe(
@@ -431,17 +488,56 @@ pub(super) fn for_probe(
     provider: &mut impl SendSecretsProvider,
     gate: impl Fn() -> Result<()>,
 ) -> Result<SendSecret> {
+    for_authorized_send(
+        db,
+        scope,
+        recipient,
+        stamp,
+        provider,
+        gate,
+        SendUse::AccountProbe,
+    )
+}
+
+pub(super) fn for_analysis(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    recipient: &ServiceTarget,
+    actor: &super::account_credentials::AnalysisActor<'_>,
+    provider: &mut impl SendSecretsProvider,
+    gate: impl Fn() -> Result<()>,
+) -> Result<SendSecret> {
+    for_authorized_send(
+        db,
+        scope,
+        recipient,
+        actor.stamp(),
+        provider,
+        gate,
+        SendUse::MemberAnalysis,
+    )
+}
+
+fn for_authorized_send(
+    db: &mut Connection,
+    scope: &CredentialScope,
+    recipient: &ServiceTarget,
+    stamp: &RequestStamp,
+    provider: &mut impl SendSecretsProvider,
+    gate: impl Fn() -> Result<()>,
+    use_case: SendUse,
+) -> Result<SendSecret> {
     gate()?;
     let target = CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?;
-    let handle = active_probe_handle(db, scope, &target, stamp)?;
+    let handle = active_send_handle(db, scope, &target, stamp, use_case)?;
     gate()?;
-    let value = provider.read_for_probe(&ReadPermit(&handle));
+    let value = provider.read_authorized(&ReadPermit(&handle));
     gate()?; // even an OS error must not report for a different/past authority
     let bytes = value?;
     if !header_token(&bytes) {
         return Err(ec::INPUT_INVALID);
     }
-    if active_probe_handle(db, scope, &target, stamp)? != handle {
+    if active_send_handle(db, scope, &target, stamp, use_case)? != handle {
         return Err(ec::AI_AUTHORIZATION_CHANGED);
     }
     gate()?;
@@ -1213,7 +1309,7 @@ mod tests {
     }
 
     impl SendSecretsProvider for Fake {
-        fn read_for_probe(&mut self, permit: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>> {
+        fn read_authorized(&mut self, permit: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>> {
             self.values
                 .get(permit.handle())
                 .cloned()
@@ -1310,7 +1406,7 @@ mod tests {
     }
     struct ProbeReader<F: FnMut() -> Result<Zeroizing<Vec<u8>>>>(F);
     impl<F: FnMut() -> Result<Zeroizing<Vec<u8>>>> SendSecretsProvider for ProbeReader<F> {
-        fn read_for_probe(&mut self, _: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>> {
+        fn read_authorized(&mut self, _: &ReadPermit<'_>) -> Result<Zeroizing<Vec<u8>>> {
             (self.0)()
         }
     }
