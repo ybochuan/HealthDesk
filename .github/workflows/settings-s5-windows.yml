@@ -116,10 +116,15 @@ jobs:
             & node -e "require(process.argv[1]); require(process.argv[2]); console.log('S5 staged D5 projection dependencies verified')" (Join-Path $stage 'p1/p2-week.cjs') (Join-Path $stage 'p1/d5-week.cjs')
             Get-ChildItem -LiteralPath 'p0/fixtures' | Copy-Item -Destination (Join-Path $stage 'p0/fixtures') -Recurse
             Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'hd-s5-playwright/node_modules/playwright-core') -Destination (Join-Path $stage 'playwright-core') -Recurse
-            $extra = if ($candidate) { @('-Candidate') } else { @() }
-            & $gsudo --integrity Medium -d $pwsh -NoProfile -NonInteractive -File (Join-Path $stage 'p1/ci-settings-s5-medium.ps1') -ExpectedAppSha256 $hash @extra
+            # Carry the dispatch mode in the isolated stage, not through a native switch splat.
+            $mode = if ($candidate) { 'candidate' } else { 'default' }
+            Set-Content -LiteralPath (Join-Path $stage 'p1/ci-s5-mode.txt') -Value $mode -Encoding ascii -NoNewline
+            Write-Output "S5 parent stage mode=$mode SHA256=$hash"
+            & $gsudo --integrity Medium -d $pwsh -NoProfile -NonInteractive -File (Join-Path $stage 'p1/ci-settings-s5-medium.ps1') -ExpectedAppSha256 $hash
             if ($LASTEXITCODE -ne 0) { throw 'S5 smoke failure' }
           }
-          Invoke-S5Stage $false
+          $stageFailures = @()
+          try { Invoke-S5Stage $false } catch { $stageFailures += "default: $($_.Exception.Message)" }
           cargo build --locked --manifest-path p1/core/Cargo.toml --features 'sexual-health-candidate,safety-card-candidate'
-          Invoke-S5Stage $true
+          try { Invoke-S5Stage $true } catch { $stageFailures += "candidate: $($_.Exception.Message)" }
+          if ($stageFailures.Count) { throw ($stageFailures -join '; ') }

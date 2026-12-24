@@ -1,5 +1,5 @@
 # CI only: verified Medium integrity; isolated synthetic smoke processes.
-param([string]$ExpectedAppSha256,[switch]$Candidate)
+param([string]$ExpectedAppSha256)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 Set-Location -LiteralPath $PSScriptRoot
@@ -13,7 +13,10 @@ if (!$ExpectedAppSha256 -or (Get-FileHash -LiteralPath $exe -Algorithm SHA256).H
 Write-Output "S5 executable SHA256=$ExpectedAppSha256"
 $env:HD_PLAYWRIGHT = Join-Path $PSScriptRoot '../playwright-core'
 New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot 'out') -Force | Out-Null
-$cases = if ($Candidate) {
+$mode = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'ci-s5-mode.txt') -Raw
+if ($mode -cnotin @('default','candidate')) { throw 'Invalid or missing explicit S5 stage mode' }
+Write-Output "S5 child stage mode=$mode SHA256=$ExpectedAppSha256"
+$cases = if ($mode -ceq 'candidate') {
   @(@{name='authorized-b2';mode='b2';flags=@{}},@{name='authorized-safety';mode='safety-card';flags=@{}})
 } else {
   @(
@@ -32,6 +35,8 @@ $cases = if ($Candidate) {
     @{name='disabled-b2';mode='b2';flags=@{HEALTHDESK_B2_DEFAULT='1'}}
   )
 }
+$expectedCases = if ($mode -ceq 'candidate') { 2 } else { 13 }
+if ($cases.Count -ne $expectedCases) { throw 'S5 stage case count mismatch' }
 $failed=@()
 foreach ($case in $cases) {
  $env:HEALTHDESK_SMOKE_MODE=$case.mode
@@ -43,4 +48,4 @@ foreach ($case in $cases) {
  if ($code -ne 0) { $failed += $case.name }
 }
 if ($failed.Count) { throw ('Native smoke failures: '+($failed -join ', ')) }
-Write-Output "PASS S5 native $($cases.Count) isolated smoke cases"
+Write-Output "PASS S5 native mode=$mode $($cases.Count) isolated smoke cases"
