@@ -21,7 +21,7 @@ window.__TAURI_INTERNALS__={invoke:async(cmd,{change})=>{
  return structuredClone(device)
 }}
 async function readForecast(city,rev){
- const f=sample(city,rev,Date.now())
+ const f=window.nativePacket?structuredClone(window.nativePacket):sample(city,rev,Date.now())
  if(window.mismatch)f.city='shenzhen'
  if(window.hold)await new Promise(resolve=>window.release=resolve)
  return f

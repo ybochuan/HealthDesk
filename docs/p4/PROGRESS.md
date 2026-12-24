@@ -1,5 +1,13 @@
 # P4 专项进度
 
+## 2026-12-24 · E2b-6 原生预报解析到界面的隔离验证
+
+- p4_weather/preview.rs 仅 cfg(test) 编译。通过原生账户票据读取已确认城市及设置修订，交付前再次核验。暂停、切换后恢复原城市、换票和锁定均拒交旧结果。无新增 Tauri 命令，未从前端接收源响应或授权信息。
+- 每种产品独立解码，秒转毫秒，UTC+8 当地日期还原为城市午夜，保留原始缺测、零值和小数。预报卡使用原生天气枚举，新增逐小时降水量。来源、城市或修订不符整组拒收，单项无效仅显示该项不可用。新增 12 个预报非错误标识，已同步盘点，未改错误码语义。
+- 在本机 Rust 环境运行 node p1/web/tests/p4-forecast.browser.mjs --native，子进程仅输出指定测试的合成包供浏览器使用。四组中英文、浅深及宽窄视口均通过完整包、错误降水单位导致的逐时缺失、修订失效验证。另跑 p4-weather-workbench.browser.cjs、node design/v2/check.cjs、node docs/p4/check-contract.mjs、错误码 --check、npm test 327/327、npm run build 均通过。
+- cargo test 和 cargo build 均用 --locked --offline --manifest-path p1/core/Cargo.toml --features p4-settings-candidate，385+45 项通过。Windows 调试程序 p1/smoke.cjs 的 v2 和 p4-settings-candidate 通过，覆盖既有窗口和设置。跨层预报走独立浏览器测试，未经 WebView2 IPC。证据 .p0/e2b6-*.log，未联网调用天气服务、未安装日用版或操作真实档案。
+- 下一步 E2b-7 在隔离调试环境验证 WebView2 内的预报卡和工作台交互，日常构建保持无合成数据、无测试命令。
+
 ## 2026-12-24 · E2b-5 隔离合成预报卡
 
 - P4WeatherWorkbench 仅向可选读取器提供确认过的城市和设备修订。天气关闭、暂停、无城市或未提供读取器时不加载卡片。仅 tests/forecast-entry.mjs 提供读取器，使用 Vite 内存构建和拦截页面，未接入 Desk、真实供应商、IPC 预报命令或持久缓存。

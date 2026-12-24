@@ -381,11 +381,11 @@ pub(crate) fn decode(
     })
 }
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use serde_json::{json, Value};
-    const T: i64 = 1798041600; // 2026-12-24 midnight in Asia/Shanghai (synthetic clock)
-    fn doc(p: ForecastProduct) -> Value {
+    pub(crate) const T: i64 = 1798041600; // 2026-12-24 midnight in Asia/Shanghai (synthetic clock)
+    pub(crate) fn doc(p: ForecastProduct) -> Value {
         let mut v = json!({"latitude":22.55,"longitude":114.0625,"generationtime_ms":0.01,"utc_offset_seconds":28800,
             "timezone":"Asia/Shanghai","timezone_abbreviation":"GMT+8","elevation":9.0});
         match p {

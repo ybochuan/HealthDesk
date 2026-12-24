@@ -8,3 +8,5 @@ pub(crate) mod model;
 mod tests;
 
 pub(crate) mod open_meteo;
+#[cfg(test)]
+pub(crate) mod preview;

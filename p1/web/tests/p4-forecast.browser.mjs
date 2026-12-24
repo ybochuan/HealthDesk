@@ -1,10 +1,22 @@
 // Build an isolated test entry in memory. No test reader or fixture in the app entry.
 import {build} from 'vite'
+import {execFileSync} from 'node:child_process'
 import vue from '@vitejs/plugin-vue'
 import {createRequire} from 'node:module'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 const {chromium}=createRequire(import.meta.url)(process.env.HEALTHDESK_PLAYWRIGHT||path.resolve('.p0/design-tools/playwright/package'))
+// In the local Rust build environment, --native consumes a fresh projection
+// from the real decoder, with no fixture files or test commands in the app.
+function nativePackets(){
+ const output=execFileSync('cargo',['test','--locked','--offline','--manifest-path','p1/core/Cargo.toml',
+  '--features','p4-settings-candidate','--lib','preview_tests::synthetic_card_packet','--','--nocapture'],
+  {encoding:'utf8',env:{...process.env,HEALTHDESK_FORECAST_FIXTURE:'1'}})
+ const line=output.split(/\r?\n/).find(row=>row.startsWith('HD_FORECAST='))
+ assert.ok(line,'missing Rust forecast packet')
+ return JSON.parse(line.slice('HD_FORECAST='.length))
+}
+const packets=process.argv.includes('--native')?nativePackets():null
 const bundle=await build({root:path.resolve('p1/web'),configFile:false,plugins:[vue()],logLevel:'error',
  build:{write:false,rollupOptions:{input:path.resolve('p1/web/tests/forecast-entry.mjs')}}})
 const entry=bundle.output.find(v=>v.isEntry)
@@ -65,7 +77,35 @@ try{
   assert.equal(await card.locator('li').count(),0)
   await p.evaluate(()=>window.device.networkPaused=true);await reload.click()
   assert.equal(await card.count(),0)
-  await p.evaluate(()=>{window.mismatch=false;window.device.networkPaused=false;window.hold=true})
+  if(packets){
+   const [full,partial]=packets
+   await p.evaluate(packet=>{
+    window.mismatch=false
+    Object.assign(window.device,{city:'shenzhen',revision:1,networkPaused:false})
+    window.nativePacket=packet
+   },full)
+   await reload.click()
+   await el('fc-current').waitFor()
+   assert.match(await el('fc-current').innerText(),/0 %/)
+   assert.match(await el('fc-current').innerText(),/0\.5 m\/s/)
+   assert.match(await el('fc-current').innerText(),/00:05/)
+   assert.match(await el('fc-current').innerText(),/00:00/)
+   assert.match(await card.locator('li').first().innerText(),/0\.125 mm/)
+   assert.match(await card.locator('li').first().innerText(),/局部多云|Partly cloudy/)
+   assert.equal(await card.locator('tbody tr').count(),7)
+   await p.evaluate(packet=>window.nativePacket=packet,partial)
+   await reload.click()
+   await el('fc-hourly').getByRole('status').filter({hasText:/暂不可用|unavailable/}).waitFor()
+   assert.equal(await card.locator('li').count(),0)
+   assert.equal(await card.locator('tbody tr').count(),7)
+   assert.match(await el('fc-current').innerText(),/0 %/)
+   await p.evaluate(()=>{window.device.revision++})
+   await reload.click()
+   await card.getByRole('status').filter({hasText:/不可用|unavailable/}).waitFor()
+   assert.equal(await card.locator('tbody tr').count(),0)
+   console.log('PASS Rust decoder to Vue, independent failure, stale revision',width,locale)
+  }
+  await p.evaluate(()=>{window.nativePacket=null;window.mismatch=false;window.device.networkPaused=false;window.hold=true})
   await reload.click();await p.waitForFunction(()=>!!window.release)
   await p.evaluate(()=>{window.lock();window.release()})
   await card.waitFor({state:'detached'})

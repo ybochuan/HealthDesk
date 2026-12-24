@@ -102,6 +102,16 @@ pub struct P4DeviceSettings {
     location_runtime_available: bool,
     alert_runtime_available: bool,
 }
+#[cfg(test)]
+impl P4DeviceSettings {
+    pub(crate) fn preview_scope(&self) -> Option<(City, u64)> {
+        let p = &self.preferences;
+        if !p.weather_enabled || p.network_paused {
+            return None;
+        }
+        Some((p.city?, self.revision))
+    }
+}
 // Format and revision are durable; runtime flags are intentionally never deserialized from disk.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -398,6 +408,9 @@ fn sync(
 }
 #[cfg(test)]
 mod tests {
+    mod preview_tests {
+        include!("p4_weather/preview_tests.rs");
+    }
     use super::*;
     use serde_json::json;
     use std::path::PathBuf;
