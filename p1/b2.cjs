@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 module.exports=async(p,account,{dir,add})=>{
@@ -9,9 +10,9 @@ module.exports=async(p,account,{dir,add})=>{
  const longNote=note+'测'.repeat(1000-note.length)
  const panel=by('b2-candidate')
  const layout=async()=>assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
- await by('workspace-settings').click();await by('sc-legacy').click()
+ await settingsUi.openSettings(p,'privacy')
  if(process.env.HEALTHDESK_B2_DEFAULT==='1'){
-  await p.locator('.t-dialog:visible select').first().waitFor()
+  await by('sc-section-privacy').waitFor()
   assert.equal(await by('b2-open').count(),0)
   assert.equal(await p.evaluate(()=>window.__TAURI_INTERNALS__.invoke('b2_candidate_enabled')),false)
   console.log('PASS B2 hidden by default')
@@ -127,11 +128,8 @@ module.exports=async(p,account,{dir,add})=>{
  assert(!await panel.evaluate((el,n)=>el.textContent.includes(n),note))
  await p.keyboard.press('Escape')
  await panel.waitFor({state:'detached'})
- await by('workspace-settings').click();await by('sc-legacy').click()
- const options=p.locator('.t-dialog:visible select')
- await options.nth(0).selectOption('en')
- await options.nth(1).selectOption('dark')
- await p.waitForSelector('html[lang^=en][theme-mode=dark]')
+ await settingsUi.openSettings(p,'privacy')
+ await settingsUi.appearance(p,'en','dark','privacy')
  await push('open')
  await p.setViewportSize({width:853,height:480})
  await fill('secret',pass)
@@ -155,7 +153,7 @@ module.exports=async(p,account,{dir,add})=>{
   await panel.waitFor({state:'detached'})
  }
  const open=async()=>{
-  await by('workspace-settings').click();await by('sc-legacy').click()
+  await settingsUi.openSettings(p,'privacy')
   await push('open')
  }
  await close()

@@ -61,6 +61,38 @@ const whiteContrast=rgb=>{
     await p.locator('aside .nav-empty button').click()
     assert.equal(await query.inputValue(),'')
    }
+   // A stale ECharts SVG must not push the main surface horizontally while
+   // the ResizeObserver catches up; the actual SVG must then fit the host.
+   if(width>=960){
+    await p.locator('.metrics .metric').nth(2).click()
+    await p.locator('#plot svg').waitFor()
+    await p.emulateMedia({reducedMotion:'reduce'})
+    await p.setViewportSize({width:960,height:720})
+    const toggle=p.locator('[data-test=workspace-nav-toggle]')
+    await p.waitForFunction(()=>document.querySelector('#app')?.classList.contains('fold'))
+    await toggle.click()
+    await p.waitForFunction(()=>!document.querySelector('#app')?.classList.contains('fold')&&document.querySelector('main').clientWidth<730)
+    const transient=await p.locator('#plot').evaluate(el=>{
+     const host=el.firstElementChild,svg=host.querySelector('svg'),surface=svg?.parentElement,main=el.closest('main')
+     if(!svg||!surface||!host.clientWidth)throw Error('chart test has no generated visible SVG')
+     const oldWidth=surface.style.width,oldSvg=svg.getAttribute('width')
+     const stale=host.clientWidth+180
+     try{
+      surface.style.width=stale+'px';svg.setAttribute('width',String(stale))
+      return {host:host.clientWidth,svg:svg.getBoundingClientRect().width,scroll:main.scrollWidth,client:main.clientWidth}
+     }finally{
+      surface.style.width=oldWidth
+      if(oldSvg===null)svg.removeAttribute('width');else svg.setAttribute('width',oldSvg)
+     }
+    })
+    assert(transient.svg>transient.host+100,'stale SVG reproduction must actually enlarge the inner chart')
+    assert(transient.scroll<=transient.client+1,'stale chart must not enlarge the workbench '+JSON.stringify(transient))
+    const fit=()=>p.waitForFunction(()=>{const host=document.querySelector('#plot .hd-chart-host'),svg=host?.querySelector('svg');return !!host?.clientWidth&&!!svg&&Math.abs(svg.getBoundingClientRect().width-host.clientWidth)<=1})
+    await fit()
+    await p.setViewportSize({width,height})
+    await fit()
+    await p.emulateMedia({reducedMotion})
+   }
    const detail=p.locator('main button.event').first()
    await detail.click()
    const dialog=p.getByRole('dialog').last()

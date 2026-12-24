@@ -4,7 +4,7 @@ import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.t
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import SettingsSupportPanel from './SettingsSupportPanel.vue'
 import NotificationCenter from './NotificationCenter.vue'
-import {Smartphone,FileDown,BookOpen,Search,Bell,Package,Utensils,Smile,Droplets,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
+import {Smartphone,FileDown,Search,Bell,Package,Utensils,Smile,Droplets,CalendarRange,CalendarDays,Pill,Stethoscope,ListTree,AlarmClock,Dumbbell,Moon,ClipboardList,FileText,UsersRound} from 'lucide-vue-next'
 import type {Member} from './model'
 import type {ReferenceReading} from './medical-reference-view'
 import {pending,type LabPoint,type LabRow,type Report} from './reports'
@@ -27,7 +27,7 @@ const Reports=defineAsyncComponent(()=>import('./Reports.vue'))
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {animate} from 'motion'
-import {LayoutGrid,NotebookText,LockKeyhole,Settings2,PanelLeft,Plus,HeartPulse,Activity,Scale,Droplet,Thermometer,PersonStanding,ChartSpline,DatabaseBackup,ChevronRight,SlidersHorizontal,ArrowLeft,Check,FolderOpen,Menu} from 'lucide-vue-next'
+import {LayoutGrid,NotebookText,Settings2,PanelLeft,Plus,HeartPulse,Activity,Scale,Droplet,Thermometer,PersonStanding,ChartSpline,DatabaseBackup,ChevronRight,SlidersHorizontal,ArrowLeft,Check,FolderOpen,Menu} from 'lucide-vue-next'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import Drawer from 'tdesign-vue-next/es/drawer'
 import {keepModalTab} from './modal-focus'
@@ -700,7 +700,6 @@ watch(quickMetric,(select,_,cleanup)=>{
 function keepQuickFocus(event:KeyboardEvent){
  if(panel.value==='quick'&&event.currentTarget instanceof HTMLElement)keepModalTab(event.currentTarget,event)
 }
-const reminderSettingsEntry=ref(false)
 const settingsOpen=ref(false),settingsSection=ref<SettingSectionId>('general')
 const settingsCenter=ref<InstanceType<typeof SettingsCenter>>()
 const doseEditing=ref(false)
@@ -760,7 +759,7 @@ function openSettings(section:SettingSectionId='general'){
  void nextTick(()=>{if(alive&&settingsOpen.value&&settingsEpoch===props.readGeneration())settingsCenter.value?.focusTitle()})
  return true
 }
-function closeSettings(legacy=false,after?:()=>void){
+function closeSettings(after?:()=>void){
  if(!settingsOpen.value||settingsBlocked.value)return
  const stamp=settingsEpoch,opener=settingsOrigin,scroll=settingsScroll
  settingsOpen.value=false;settingsOrigin=null;doseTarget.value='';doseEditing.value=false;resetTarget.value=''
@@ -771,8 +770,7 @@ function closeSettings(legacy=false,after?:()=>void){
   if(opener?.isConnected&&opener.getClientRects().length)opener.focus({preventScroll:true})
   else document.querySelector<HTMLElement>('[data-test=chrome-more]')?.focus({preventScroll:true})
   if(!opener||document.activeElement!==opener&&document.activeElement?.getAttribute('data-test')!=='chrome-more')navToggle.value?.focus({preventScroll:true})
-  if(legacy)open('settings')
-  else after?.()
+  after?.()
  })
 }
 function focusSupport(id:string){
@@ -806,17 +804,17 @@ async function confirmPreferenceReset(){
 function routeSetting(id:string){
  if(settingsBlocked.value||!settingsOpen.value)return
  const destination=familyDestination(id,!!props.r3Candidate)
- if(destination){closeSettings(false,()=>emit('family',destination));return}
- if(id==='data.memberBackup')closeSettings(false,()=>open('backup'))
- else if(id==='data.memberExport')closeSettings(false,()=>go('visit'))
- else if(id==='devices.receipts')closeSettings(false,()=>{go('externalHistory');externalCollection.value='receipts'})
- else if(id==='reference.browse')closeSettings(false,showReference)
- else if(id==='appearance.memberCards'&&workspacePrefs.value)closeSettings(false,()=>open('custom'))
+ if(destination){closeSettings(()=>emit('family',destination));return}
+ if(id==='data.memberBackup')closeSettings(()=>open('backup'))
+ else if(id==='data.memberExport')closeSettings(()=>go('visit'))
+ else if(id==='devices.receipts')closeSettings(()=>{go('externalHistory');externalCollection.value='receipts'})
+ else if(id==='reference.browse')closeSettings(showReference)
+ else if(id==='appearance.memberCards'&&workspacePrefs.value)closeSettings(()=>open('custom'))
 }
 function openPrivateFromSettings(target:'privateSpace'|'safetyCandidate'|'b2Candidate'){
  if(settingsBlocked.value||!settingsOpen.value)return
  const allowed=target==='privateSpace'?privatePreview.value:target==='safetyCandidate'?safetyCandidateEnabled.value:b2Enabled.value
- if(allowed)closeSettings(false,()=>open(target))
+ if(allowed)closeSettings(()=>open(target))
 }
 function settingsEscape(e:KeyboardEvent){
  if(e.defaultPrevented)return
@@ -829,12 +827,10 @@ const secret=ref(''),again=ref(''),file=ref('')
 let origin:HTMLElement|null=null,alive=true,timeout=0
 const draft=reactive({zone:localZone(),offset:undefined as number|undefined,kind:'bp' as Kind,first:'',second:'',date:'',time:'',note:'',context:''})
 function clearInput(){draft.first='';draft.second='';draft.note='';secret.value='';again.value=''}
-function open(name:string,reminderEntry=false){
+function open(name:string){
  if(settingsOpen.value||sheetSaving.value||cabinetPublishing.value)return
  if(!panel.value)origin=document.activeElement as HTMLElement
- reminderSettingsEntry.value=name==='settings'&&reminderEntry
  clearInput();error.value='';file.value=''
- if(name==='settings'){alertError.value='';void loadAlerts()}
  if(name==='navigation')showAllMobile.value=false
  if(name==='custom')selection.value=(workspacePrefs.value?.cards??cards.value).slice()
  if(name==='edit')selection.value=mapped.value[region.value].slice()
@@ -1253,9 +1249,9 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
     </div>
    </div>
    <div v-if="row.id==='privacy.privateCredentials'" class="sc-live-advice sc-action-set">
-    <button v-if="b2Enabled" data-test="b2-open" type="button" class="sc-action" @click="openPrivateFromSettings('b2Candidate')">{{t('b2Candidate')}}</button>
-    <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" type="button" class="sc-action" @click="openPrivateFromSettings('safetyCandidate')">{{t('safetyCandidate')}}</button>
-    <button v-if="privatePreview" data-test="private-open" type="button" class="sc-action" @click="openPrivateFromSettings('privateSpace')">{{t('privateSpace')}}</button>
+    <button v-if="b2Enabled" data-test="b2-open" type="button" class="sc-action" :disabled="settingsBlocked" @click="openPrivateFromSettings('b2Candidate')">{{t('b2Candidate')}}</button>
+    <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" type="button" class="sc-action" :disabled="settingsBlocked" @click="openPrivateFromSettings('safetyCandidate')">{{t('safetyCandidate')}}</button>
+    <button v-if="privatePreview" data-test="private-open" type="button" class="sc-action" :disabled="settingsBlocked" @click="openPrivateFromSettings('privateSpace')">{{t('privateSpace')}}</button>
    </div>
    <div v-if="row.id==='appearance.bodyVisible'&&atlasError" class="sc-live-advice"><button class="sc-action" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button></div>
    <template v-if="alertSettings">
@@ -1283,9 +1279,8 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    </div>
    <div v-if="section==='update'" class="sc-live-advice"><button type="button" class="sc-action" data-test="sc-program-reload" :disabled="settingsBlocked" @click="emit('reloadProgramInfo')">{{t('settingsCenterReloadLocalVersion')}}</button><p>{{t('settingsCenterLocalVersionHint')}}</p></div>
    <div v-if="section==='update'&&programUpdates" class="sc-live-advice">
-    <p>{{t('appUpdateSignOutHint')}}</p><button class="sc-action" type="button" data-test="sc-update-family" :disabled="settingsBlocked" @click="closeSettings(false,()=>emit('family','family'))">{{t('settingsCenterGoFamily')}}</button>
+    <p>{{t('appUpdateSignOutHint')}}</p><button class="sc-action" type="button" data-test="sc-update-family" :disabled="settingsBlocked" @click="closeSettings(()=>emit('family','family'))">{{t('settingsCenterGoFamily')}}</button>
    </div>
-   <div v-if="section==='general'" class="sc-live-advice"><button type="button" class="sc-action" data-test="sc-legacy" @click="closeSettings(true)">{{t('settingsCenterLegacy')}}</button><p>{{t('settingsCenterLegacyHint')}}</p></div>
   </template>
  </SettingsCenter>
 </div>
@@ -1332,47 +1327,6 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <button v-if="navigation.hidden.some(id=>id!=='r3Inbox'||r3Candidate)" class="link" type="button" data-test="show-all-nav" :aria-pressed="showAllMobile" @click="showAllMobile=!showAllMobile">{{t(showAllMobile?'settingsCenterNavConfigured':'settingsCenterNavAll')}}</button>
  </nav>
  </template>
- <template v-else-if="panel==='settings'">
- <label class="field">{{t('lang')}}<select :data-dialog-initial-focus="!reminderSettingsEntry||undefined" v-model="locale"><option value="zh">简体中文</option><option value="en">English</option></select></label>
- <label class="field">{{t('theme')}}<select v-model="theme"><option v-for="opt in ['system','light','dark']" :key="opt" :value="opt">{{t(opt==='light'?'v2Light':opt==='dark'?'v2Dark':opt)}}</option></select></label>
- <label class="row"><input type="checkbox" :checked="showMap" data-test="atlas-visible" :disabled="atlasBusy" @click.prevent="syncAtlas({action:'show',visible:!showMap})"/>{{t('body')}}</label>
- <button v-if="atlasError" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button>
- <button v-if="b2Enabled" data-test="b2-open" class="outline" @click="open('b2Candidate')"><LockKeyhole/>{{t('b2Candidate')}}</button>
- <button v-if="safetyCandidateEnabled" data-test="safety-candidate-open" class="outline" @click="open('safetyCandidate')"><LockKeyhole/>{{t('safetyCandidate')}}</button>
- <button v-if="privatePreview" data-test="private-open" class="outline" @click="open('privateSpace')"><LockKeyhole/>{{t('privateSpace')}}</button>
- <button type="button" class="outline" @click="showReference"><BookOpen/>{{referenceTitle}}</button>
- <details v-if="programUpdates" class="program-update-help" data-test="program-update-help">
-  <summary>{{t('appUpdateTitle')}}</summary>
-  <p class="small">{{t('appUpdateSignOutHint')}}</p>
- </details>
- <small>{{t('local')}}</small>
- <section class="alert-settings" :data-test="alertSettings?'alert-settings':undefined">
- <h3 tabindex="-1" :data-dialog-initial-focus="reminderSettingsEntry||undefined" data-test="alert-settings-title">{{t('alertSettings')}}</h3>
- <template v-if="alertSettings">
- <label class="row"><input type="checkbox" data-test="alert-enabled" :checked="alertSettings.enabled" :disabled="alertSaving" @change="setAlert('enabled',$event)"/>{{t('alertEnabled')}}</label>
- <b>{{t('alertPrivacy')}}</b>
- <label class="row"><input type="checkbox" data-test="alert-private" :checked="alertSettings.inAppOnly" :disabled="alertSaving" @change="setAlert('inAppOnly',$event)"/>{{t('inAppOnly')}}</label>
- <p class="small">{{t(alertSettings.inAppOnly?'inAppHint':'alertLocked')}}</p>
- <label class="row"><input type="checkbox" data-test="alert-follow" :checked="alertSettings.follow" :disabled="alertSaving" @change="setAlert('follow',$event)"/>{{t('alertFollow')}}</label>
- <p class="small">{{t('alertDaily')}}</p>
- <label class="row">{{t('time')}}<input type="time" data-test="alert-clock" :value="alertSettings.clock" :disabled="alertSaving" @change="setClock($event)"/></label>
- <p class="small">{{t('alertWindow')}}</p>
- <label class="row"><input type="checkbox" data-test="alert-routine" :checked="alertSettings.routine" :disabled="alertSaving" @change="setAlert('routine',$event)"/>{{t('routineAlerts')}}</label>
- <template v-if="alertSettings.routine">
- <div class="row wrap" role="radiogroup" :aria-label="t('routineAlerts')">
- <label v-for="mode in routineModes" :key="mode" class="row"><input type="radio" name="routineMode" :data-test="'alert-routine-'+mode" :value="mode" :checked="alertSettings.routineMode===mode" :disabled="alertSaving" @change="setRoutineMode(mode,$event)"/>{{t(mode==='both'?'routineBoth':mode==='bed'?'routineBed':'routineWake')}}</label>
- </div>
- <p v-if="!routines.some(e=>e.edit.rule.kind==='plan'&&(e.edit.rule.weekday||e.edit.rule.weekend))" class="small" data-test="routine-no-plan">{{t('routineNoSchedule')}}</p>
- <p class="small">{{t('routineNotice')}} {{t('routineWindow')}}</p>
- </template>
- <DoseReminders :target="doseTarget" :settings="alertSettings" :busy="alertSaving" :save="saveAlerts"/>
- <button class="outline" data-test="alert-preview" :disabled="alertSaving||alertSettings.inAppOnly" @click="previewAlert">{{t('alertPreview')}}</button>
- <div v-if="alertSyncFailed" class="row wrap"><p role="status">{{t('alertSyncWarning')}}</p><button type="button" class="outline" :disabled="alertSaving" @click="retryAlertSync">{{t('routineSyncRetry')}}</button></div>
- </template>
- <p v-if="alertError" role="alert">{{t(alertError)}}</p>
- </section>
- <button class="primary" @click="close">{{t('close')}}</button>
- </template>
  <template v-else-if="panel==='edit'||panel==='custom'">
  <div v-if="panel==='custom'" class="spread wrap card-range" role="status" data-test="card-range">
   <span>{{t('choose',{min:CARD_MIN,max:cardLimit})}}</span>
@@ -1418,10 +1372,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
 .snooze-options{flex-basis:100%;padding:6px 12px}
 .snooze-options button{min-height:34px;margin-right:16px}
 .alert-inbox{padding:12px 20px;margin-bottom:14px}
-.program-update-help{border:1px solid var(--edge);border-radius:10px;padding:9px 12px}
-.program-update-help summary{cursor:pointer;font-weight:600}
-.program-update-help p{margin:8px 0 0;color:var(--muted);line-height:1.5}
-.alert-inbox .small,.alert-settings .small{color:var(--muted)}
+.alert-inbox .small{color:var(--muted)}
 .alert-inbox .pending-review{margin-top:4px;grid-template-columns:24px minmax(0,1fr) auto max-content}
 .alert-inbox .pending-review>svg{display:none}
 .alert-inbox .ack{white-space:nowrap;color:var(--main)}
@@ -1430,9 +1381,4 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  .alert-inbox .count{grid-column:2;grid-row:2;justify-self:start}
  .alert-inbox .ack{grid-column:3;grid-row:1/3}
 }
-.alert-settings{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--edge);padding-top:12px}
-.alert-settings .row{gap:8px}
-.alert-settings input[type=radio]{width:17px;height:17px;flex:none;accent-color:var(--main);padding:0}
-.alert-settings [role=radiogroup] label{white-space:nowrap;min-height:30px}
-.alert-settings input[type=time]{flex:1;width:auto}
 </style>
