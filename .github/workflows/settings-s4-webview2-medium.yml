@@ -1,0 +1,103 @@
+name: Settings S4 WebView2 Medium integrity verification
+on:
+  push:
+    branches: [ci/settings-s4-webview2-medium-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Build same S4 production Web and prepare isolated harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm run build
+          Pop-Location
+          $playwright = Join-Path $env:RUNNER_TEMP 'hd-s4-playwright'
+          npm install --prefix $playwright --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          node --check p1/ci-settings-launch-observer.cjs
+          node --check p1/smoke.cjs
+          $tokens = $null; $parseErrors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'p1/ci-settings-medium-smoke.ps1').Path, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors.Count) { throw 'Invalid Medium smoke PowerShell wrapper.' }
+      - name: Prepare pinned OCR models and MSVC
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Compile unchanged default debug candidate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+      - name: Read runner WebView2 environment without changes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Output ("runnerSession=" + (Get-Process -Id $PID).SessionId)
+          $roots = @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients','HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients','HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients')
+          foreach ($root in $roots) {
+            if (Test-Path $root) {
+              Get-ChildItem -LiteralPath $root | ForEach-Object {
+                $props = Get-ItemProperty -LiteralPath $_.PSPath
+                if ($props.name -match 'WebView2') {
+                  Write-Output ("WebView2 registered name=" + $props.name + "; version=" + $props.pv)
+                }
+              }
+            }
+          }
+      - name: Confirm runner integrity and stage unchanged app for Medium user
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $parentIds = @((& whoami.exe /groups /fo csv /nh) | ForEach-Object { [regex]::Matches($_, 'S-1-16-\d+') | ForEach-Object Value } | Sort-Object -Unique)
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+          Write-Output ("S4 runner integrity=" + ($parentIds -join ',') + "; elevated=" + $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
+          # Only the disposable, randomly named staging root gets an explicit ACL
+          # for the runner's own SID. Never grant Everyone access to the repository.
+          $stage = Join-Path $env:RUNNER_TEMP ('hd-s4-medium-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path (Join-Path $stage 'app') -Force | Out-Null
+          $grant = '*' + $identity.User.Value + ':(OI)(CI)M'
+          & icacls.exe $stage /grant $grant
+          $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path p1/core/Cargo.toml | ConvertFrom-Json
+          $bin = Join-Path $metadata.target_directory 'debug'
+          $exe = Join-Path $bin 'healthdesk.exe'
+          if (!(Test-Path -LiteralPath $exe)) { throw 'Missing isolated debug executable' }
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'app/healthdesk.exe')
+          Get-ChildItem -LiteralPath $bin -File -Filter '*.dll' | Copy-Item -Destination (Join-Path $stage 'app')
+          Copy-Item -LiteralPath 'p1/smoke.cjs','p1/ci-settings-launch-observer.cjs','p1/ci-settings-medium-smoke.ps1' -Destination $stage
+          Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'hd-s4-playwright/node_modules/playwright-core') -Destination (Join-Path $stage 'playwright-core') -Recurse
+          if ((Get-FileHash -LiteralPath (Join-Path $stage 'app/healthdesk.exe') -Algorithm SHA256).Hash -ne $hash) { throw 'Copy hash mismatch' }
+          # Portable release pinned to the publisher's listed SHA256; no install,
+          # global policy changes, broad ACL, credential cache, or production flag.
+          $tools = Join-Path $env:RUNNER_TEMP ('hd-s4-gsudo-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $tools | Out-Null
+          $zip = Join-Path $tools 'gsudo.portable.zip'
+          Invoke-WebRequest -Uri 'https://github.com/gerardog/gsudo/releases/download/v2.6.1/gsudo.portable.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '21130bf178d7b9891207f00bff56f05b6b363ce9cec7b2d084e45fb12ee51f44') { throw 'Pinned gsudo archive digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $tools 'unpacked')
+          $gsudo = Join-Path $tools 'unpacked/x64/gsudo.exe'
+          if (!(Test-Path -LiteralPath $gsudo)) { throw 'Pinned x64 portable gsudo missing' }
+          $pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
+          & $gsudo --integrity Medium -d $pwsh -NoProfile -NonInteractive -File (Join-Path $stage 'ci-settings-medium-smoke.ps1') -ExpectedAppSha256 $hash
+          if ($LASTEXITCODE -ne 0) { throw "Medium smoke failed with exit $LASTEXITCODE" }
