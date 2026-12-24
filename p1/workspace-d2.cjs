@@ -95,6 +95,7 @@ module.exports=async(page,clickChrome,add)=>{
     })
     if(geometry.main[0]>geometry.main[1]+1)console.error('D2 expanded sidebar geometry',JSON.stringify(geometry))
     assert(geometry.main[0]<=geometry.main[1]+1,'expanded sidebar '+lang+' '+theme)
+    await page.waitForFunction(()=>{const host=document.querySelector('#plot .hd-chart-host'),svg=host?.querySelector('svg');return !!host?.clientWidth&&!!svg&&Math.abs(svg.getBoundingClientRect().width-host.clientWidth)<=1},null,{timeout:5000})
     await toggle.click()
    }
    const bad=await page.evaluate(()=>{
