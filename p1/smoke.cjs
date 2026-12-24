@@ -3509,7 +3509,15 @@ async function p4ForecastFlow(){
  await at('p4-save-device').click()
  await page.waitForFunction(()=>document.querySelector('[data-test=p4-weather] [role=status]')?.textContent.match(/已确认|Saved/))
  await settingsUi.closeSettings(page)
- await at('p4-weather-launch').click()
+ const summary=at('forecast-summary')
+ async function checkHome(pattern){
+  await summary.filter({hasText:pattern}).waitFor()
+  assert.equal(await card.count(),0)
+  assert(await summary.evaluate(e=>e.getBoundingClientRect().right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1))
+  await at('p4-weather-launch').press('Enter')
+  await summary.waitFor({state:'detached'})
+ }
+ await checkHome(/23 °C/)
  for(const [lang,theme,width,height] of [['zh','light',1440,900],['en','dark',853,480]]){
   await clickChrome('workspace-settings')
   await settingsUi.appearance(page,lang,theme)
@@ -3538,6 +3546,8 @@ async function p4ForecastFlow(){
  assert.match(await at('fc-current').innerText(),/-4 °C/)
  assert.equal(await card.locator('li').count(),0)
  assert.equal(await card.locator('tbody tr').count(),7)
+ await at('back-overview').click()
+ await checkHome(/Beijing.*-4 °C/)
  await at('wb-quick-shenzhen').click()
  await at('wb-save').click()
  await card.locator('li').first().waitFor()
@@ -3551,7 +3561,14 @@ async function p4ForecastFlow(){
   if(paused){
    await page.waitForSelector('[data-test=p4-wb-status][data-state=paused]')
    assert.equal(await card.count(),0)
-  }else await card.locator('li').first().waitFor()
+   await at('back-overview').click()
+   await checkHome(/paused/)
+  }else{
+   await card.locator('li').first().waitFor()
+   await at('back-overview').click()
+   await checkHome(/Shenzhen.*23 °C/)
+   await at('fc-current').waitFor()
+  }
  }
  // Delay only delivery of the real native result, never replace the command or its input.
  await page.evaluate(()=>{

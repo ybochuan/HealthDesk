@@ -3,7 +3,7 @@ import {computed,shallowRef,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind} from 'lucide-vue-next'
 import {conditions,presentForecast,staleAt,type Forecast,type ForecastReader} from './p4-forecast'
-const props=defineProps<{city:Forecast['city'],revision:number,read:ForecastReader}>()
+const props=defineProps<{city:Forecast['city'],revision:number,compact?:boolean,read:ForecastReader}>()
 const {locale,t}=useI18n()
 const copy={
  zh:{day:'日期',missing:'该项预报暂不可用',sample:'合成预览',wait:'正在读取预报…',failed:'预报暂不可用，请重读本机设置。',now:'当前 · 模型估算',humidity:'湿度',wind:'风速',hours:'24 小时预报',days:'7 日预报',rain:'降水量',range:'最低 / 最高',expired:'已过期',received:'接收',source:'合成数据 · Open-Meteo 格式 · 发布时间未知 · 城市时间 UTC+8 · — 表示缺测',conditions:['晴','局部多云','阴','雾','雨','雪','雨夹雪','雷暴','扬沙']},
@@ -52,7 +52,22 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
 },{immediate:true,flush:'sync'})
 </script>
 <template>
- <section class="forecast" data-test="forecast" :aria-label="w.sample">
+ <span v-if="compact" class="brief">
+  <strong>{{t('p4City_'+city)}}</strong>
+  <b class="sample">{{w.sample}}</b>
+  <span v-if="!forecast">{{failed?w.failed:w.wait}}</span>
+  <span v-else-if="!current">{{w.missing}}</span>
+  <template v-else-if="stale">
+   <b v-if="now>=stale.current" class="expired">{{w.expired}}</b>
+   <template v-else>
+    <component v-if="current.condition" :is="icons[conditions.indexOf(current.condition)]" aria-hidden="true"/>
+    <strong>{{fmt(current.temperatureC,' °C')}}</strong>
+    <span>{{condition(current.condition)}}</span>
+   </template>
+   <span>{{w.now}} · {{stamp.format(current.at)}}</span>
+  </template>
+ </span>
+ <section v-else class="forecast" data-test="forecast" :aria-label="w.sample">
   <div class="line"><strong>{{t('p4City_'+city)}}</strong><b class="sample">{{w.sample}}</b></div>
   <p v-if="!forecast" role="status">{{failed?w.failed:w.wait}}</p>
   <template v-else-if="stale">
@@ -87,6 +102,9 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
  </section>
 </template>
 <style scoped>
+.brief{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.brief strong{font-size:1.1em;color:var(--ink)}
+.brief .sample{padding:3px 7px;background:var(--tint)}
 .forecast,.product{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
 .product{background:var(--card);padding:14px;border-radius:10px}
 .line{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;justify-content:space-between}

@@ -8,7 +8,7 @@ import P4Forecast from './P4Forecast.vue'
 import type {Forecast,ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
 
-const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,readForecast?:ForecastReader}>()
+const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,compact?:boolean,readForecast?:ForecastReader}>()
 const emit=defineEmits<{configure:[],lock:[]}>()
 const {locale,t}=useI18n()
 const copy={
@@ -93,7 +93,13 @@ watch(()=>[props.visible,props.token,props.readGeneration()] as const,()=>{clear
 onBeforeUnmount(()=>{alive=false;clear()})
 </script>
 <template>
- <section class="card p4-weather-workbench" data-test="p4-weather-workbench" :aria-label="words.label">
+ <span v-if="compact" data-test="forecast-summary" class="home-weather">
+  <P4Forecast v-if="preview&&snapshot&&reader" compact :city="preview" :revision="snapshot.revision" :read="reader"/>
+  <span v-else-if="busy">{{words.pending}}</span>
+  <span v-else-if="err">{{t(err)}}</span>
+  <span v-else-if="state">{{state==='unreleased'&&!snapshot?.city?t('p4NoCity'):words[state]}}</span>
+ </span>
+ <section v-else class="card p4-weather-workbench" data-test="p4-weather-workbench" :aria-label="words.label">
   <div class="weather-kicker"><Cloud aria-hidden="true"/><span>{{words.local}}</span></div>
   <div aria-live="polite" class="weather-summary">
    <p v-if="busy" role="status">{{saving?t('p4Busy'):words.pending}}</p>
@@ -138,6 +144,7 @@ onBeforeUnmount(()=>{alive=false;clear()})
  </section>
 </template>
 <style scoped>
+.home-weather{color:var(--muted);white-space:normal;text-align:start;overflow-wrap:anywhere}
 .city-picker,.city-picker form{display:grid;gap:12px;min-width:0}
 .city-picker h3,.city-picker p{margin:0}
 .city-picker p{color:var(--muted);line-height:1.5}

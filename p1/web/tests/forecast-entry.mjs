@@ -26,5 +26,7 @@ async function readForecast(city,rev){
  if(window.hold)await new Promise(resolve=>window.release=resolve)
  return f
 }
-createApp({render:()=>h(Workbench,{visible:true,token:'fixture',readGeneration:()=>generation.value,readForecast})})
+const compact=ref(false)
+window.showSummary=()=>compact.value=true
+createApp({render:()=>h(Workbench,{compact:compact.value,visible:true,token:'fixture',readGeneration:()=>generation.value,readForecast})})
  .use(createI18n({legacy:false,messages,locale:document.documentElement.lang})).mount('#root')

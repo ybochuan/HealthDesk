@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-24 · E2b-8 首页天气摘要与工作台联动
+
+- 仅 forecast-smoke 模式在首页天气按钮内使用 P4WeatherWorkbench 和 P4Forecast 的紧凑视图，复用原生设置重读、会话代次检查与各产品时效。摘要明确显示合成标识、城市、模型估算有效时刻和天气，过期不显示温度与天气状况。离开首页、打开设置时卸载，返回重新读取，未新增持久存储或原生命令。
+- 按 E2b-7 步骤构建到独立的 .p0/e2b8-web，运行 p4-forecast-smoke。WebView2 验证回车进入详情、北京缺报、深圳收藏切回、暂停和恢复后的首页重读，以及锁定后迟到结果。覆盖 1440×900 中文浅色和 853×480 英文深色模拟视口。测试只用合成资料，未安装日用版。
+- npm test 327/327、P4 契约、默认和隔离构建、node design/v2/check.cjs、默认版 p4-settings-default 和 v2 桌面回归通过。p4-forecast.browser.mjs 四组视口验证首页过期与锁定清理，p4-weather-workbench.browser.cjs 验证普通设置候选没有预报读取器。证据 .p0/e2b8-*.log。下一步 E2b-9 做逐日选中与逐小时段联动，明确 24 小时覆盖外的空态。
+
 ## 2026-12-24 · E2b-7 隔离 Windows WebView2 预报验证
 
 - 前端 forecast-smoke 模式加载调试读取器，原生 p4-forecast-smoke 功能只在 debug 注册 p4_forecast_smoke。启动须同时具备有效的 HEALTHDESK_TEST_ID 和对应冒烟模式，缺少条件即退出，不能回退到日用数据根。实测提供隔离 ID 但使用其他模式时，程序在创建账户目录前退出。
