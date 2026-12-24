@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import {computed,shallowRef,ref,watch} from 'vue'
+import {useI18n} from 'vue-i18n'
+import {Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind} from 'lucide-vue-next'
+import {conditions,checkForecast,staleAt,type Forecast,type ForecastReader} from './p4-forecast'
+const props=defineProps<{city:Forecast['city'],revision:number,read:ForecastReader}>()
+const {locale,t}=useI18n()
+const copy={
+ zh:{sample:'合成预览',wait:'正在读取预报…',failed:'预报暂不可用，请重读本机设置。',now:'当前 · 模型估算',humidity:'湿度',wind:'风速',hours:'24 小时预报',days:'7 日预报',rain:'降水量',range:'最低 / 最高',expired:'已过期',received:'接收',source:'合成数据 · Open-Meteo 格式 · 发布时间未知 · 城市时间 UTC+8 · — 表示缺测',conditions:['晴','局部多云','阴','雾','雨','雪','雨夹雪','雷暴','扬沙']},
+ en:{sample:'Synthetic preview',wait:'Reading forecast…',failed:'Forecast unavailable. Reload device settings.',now:'Current · Model estimate',humidity:'Humidity',wind:'Wind',hours:'24-hour forecast',days:'7-day forecast',rain:'Precipitation',range:'Low / High',expired:'Expired',received:'Received',source:'Synthetic data · Open-Meteo format · Issue time unknown · Local time UTC+8 · — means missing',conditions:['Clear','Partly cloudy','Overcast','Fog','Rain','Snow','Sleet','Thunderstorm','Blowing dust']}
+}
+const w=computed(()=>locale.value==='zh'?copy.zh:copy.en)
+const icons=[Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind]
+const forecast=shallowRef<Forecast>(),failed=ref(false),now=ref(Date.now())
+const stamp=computed(()=>new Intl.DateTimeFormat(locale.value,{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}))
+const date=computed(()=>new Intl.DateTimeFormat(locale.value,{timeZone:'Asia/Shanghai',weekday:'short',month:'numeric',day:'numeric'}))
+const fmt=(n:number|null,unit:string)=>n===null?'—':n+unit
+const condition=(c:Forecast['current']['data']['condition'])=>c?w.value.conditions[conditions.indexOf(c)]:'—'
+function navigateHours(event:KeyboardEvent){
+ const list=event.currentTarget as HTMLOListElement
+ if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return
+ const step=(list.children[1] as HTMLElement).offsetLeft-(list.children[0] as HTMLElement).offsetLeft
+ switch(event.key){
+  case 'Home':list.scrollLeft=0;break
+  case 'End':list.scrollLeft=list.scrollWidth;break
+  case 'ArrowRight':list.scrollLeft+=step;break
+  case 'ArrowLeft':list.scrollLeft-=step;break
+  default:return
+ }
+ event.preventDefault()
+}
+const current=computed(()=>forecast.value?.current.data)
+const stale=computed(()=>forecast.value&&staleAt(forecast.value))
+watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,read],_,cleanup)=>{
+ let active=true,timer:number|undefined
+ cleanup(()=>{active=false;window.clearTimeout(timer)})
+ forecast.value=undefined;failed.value=false
+ try{
+  const result=await read(city,revision)
+  if(!active)return
+  if(!checkForecast(result,city,revision,Date.now())){failed.value=true;return}
+  forecast.value=result
+  const deadlines=Object.values(staleAt(result))
+  function refresh(){
+   now.value=Date.now()
+   const next=Math.min(...deadlines.filter(v=>v>now.value))
+   if(Number.isFinite(next))timer=window.setTimeout(refresh,next-now.value)
+  }
+  refresh()
+ }catch{if(active)failed.value=true}
+},{immediate:true,flush:'sync'})
+</script>
+<template>
+ <section class="forecast" data-test="forecast" :aria-label="w.sample">
+  <div class="line"><strong>{{t('p4City_'+city)}}</strong><b class="sample">{{w.sample}}</b></div>
+  <p v-if="!forecast" role="status">{{failed?w.failed:w.wait}}</p>
+  <template v-else-if="current&&stale">
+   <section v-for="key in (['current','hourly','daily'] as const)" :key="key" :data-test="'fc-'+key" class="product">
+    <div class="line">
+     <h3>{{key==='current'?w.now:key==='hourly'?w.hours:w.days}}</h3>
+     <strong v-if="now>=stale[key]" class="expired" role="status">{{w.expired}}</strong>
+     <small>{{w.received}} {{stamp.format(forecast[key].receivedAt)}}</small>
+    </div>
+    <div v-if="key==='current'" class="line metrics">
+     <div><b class="temp">{{fmt(current.temperatureC,' °C')}}</b><div>{{stamp.format(current.at)}}</div></div>
+     <div><component v-if="current.condition" :is="icons[conditions.indexOf(current.condition)]" aria-hidden="true"/>{{condition(current.condition)}}</div>
+     <div>{{w.humidity}}<strong>{{fmt(current.humidityPct,' %')}}</strong></div>
+     <div>{{w.wind}}<strong>{{fmt(current.windMS,' m/s')}}</strong></div>
+    </div>
+    <ol v-else-if="key==='hourly'" tabindex="0" :aria-label="w.hours" class="hours" @keydown="navigateHours">
+     <li v-for="v in forecast.hourly.data" :key="v.at">
+      <small>{{stamp.format(v.at)}}</small>
+      <component v-if="v.condition" :is="icons[conditions.indexOf(v.condition)]" aria-hidden="true"/><span v-else>—</span>
+      <span>{{condition(v.condition)}}</span><strong>{{fmt(v.temperatureC,' °C')}}</strong>
+     </li>
+    </ol>
+    <table v-else :aria-label="w.days">
+     <thead><tr><th>{{w.days}}</th><th>{{w.range}} (°C)</th><th>{{w.rain}} (mm)</th></tr></thead>
+     <tbody><tr v-for="v in forecast.daily.data" :key="v.at"><th scope="row">{{date.format(v.at)}}</th><td>{{fmt(v.minC,'')}} / {{fmt(v.maxC,'')}}</td><td>{{fmt(v.precipitationMm,'')}}</td></tr></tbody>
+    </table>
+   </section>
+   <small>{{w.source}}</small>
+  </template>
+ </section>
+</template>
+<style scoped>
+.forecast,.product{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+.product{background:var(--card);padding:14px;border-radius:10px}
+.line{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;justify-content:space-between}
+h3,p,.hours{margin:0}
+small,thead,.metrics{color:var(--muted)}
+.sample,.hours li{background:var(--sub);border-radius:10px;padding:8px 12px}
+.sample,.temp,svg{color:var(--main)}
+.expired{color:var(--amber)}
+.temp{font-size:clamp(1.6rem,3vw,2.4rem)}
+.metrics>div{display:grid;gap:5px}
+.metrics strong{color:var(--ink);font-size:1.1rem}
+.hours{overflow-x:auto;display:flex;gap:8px;padding:2px 0 10px;list-style:none;scroll-snap-type:x proximity}
+.hours li{flex:none;min-width:7rem;display:grid;justify-items:center;gap:6px;scroll-snap-align:start}
+.hours:focus-visible{outline:2px solid var(--main)}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{padding:9px 3px;text-align:right;border-bottom:1px solid var(--edge)}
+th:first-child{text-align:left}
+</style>

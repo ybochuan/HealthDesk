@@ -1,5 +1,13 @@
 # P4 专项进度
 
+## 2026-12-24 · E2b-5 隔离合成预报卡
+
+- P4WeatherWorkbench 仅向可选读取器提供确认过的城市和设备修订。天气关闭、暂停、无城市或未提供读取器时不加载卡片。仅 tests/forecast-entry.mjs 提供读取器，使用 Vite 内存构建和拦截页面，未接入 Desk、真实供应商、IPC 预报命令或持久缓存。
+- P4Forecast 展示模型估算、24 小时横向列表、七日最低最高温与降水。区分零值和缺测，显示接收时刻、合成来源及未知发布时间。按 UTC+8 检查时段连续性，过期分别标记，逐日跨本地午夜即失效。方向键、Home、End 控制列表。草稿不切换预报，修订或城市不符拒绝，切换及会话失效清除旧视图和定时器。
+- 本机 .p0/e2b5-*.log。npm test 325 项，npm run build、错误码与 P4 契约、node design/v2/check.cjs 通过。node p1/web/tests/p4-forecast.browser.mjs 在中文浅色 1440×900、中文深色和英文深色 853×480、英文浅色 360×640 通过，覆盖跨日、迟到响应、暂停、代次失效、键盘和零外联。node p1/web/tests/p4-weather-workbench.browser.cjs 通过，常规入口隐藏，设置候选无真实预报。
+- cargo build --locked --offline --manifest-path p1/core/Cargo.toml --features p4-settings-candidate 通过。本轮 debug 程序运行 p1/smoke.cjs 的 v2、p4-settings-candidate 均通过。Windows WebView2 覆盖既有登录、布局及设置，合成预报卡仅在独立浏览器中验证。未安装或访问真实档案。
+- 下一步 E2b-6 用隔离合成响应验证原生适配器到卡片的字段映射、时间单位、产品独立失败和授权失效。真实联网与留存仍受 [E2b-4](09-E2b-4天气数据源选型与许可核对.md) 限制。
+
 ## 2026-12-24 · E2b-4 天气来源选型与许可核对
 
 - [选型记录](09-E2b-4天气数据源选型与许可核对.md)列明五类产品、署名、时效、用量及接入条件。Open-Meteo 优先做模型预报合成展示，和风天气保留为预警候选。未取得可靠发布时间，不写真实预报快照。和风开发者协议全文未读到，长期留存和导出待核实。

@@ -4,9 +4,11 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {Cloud, MapPin, RefreshCw, Settings2} from 'lucide-vue-next'
 import {cities,deviceChange,parseDevice, type DeviceView} from './p4-settings'
+import P4Forecast from './P4Forecast.vue'
+import type {ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
 
-const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean}>()
+const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,readForecast?:ForecastReader}>()
 const emit=defineEmits<{configure:[],lock:[]}>()
 const {locale,t}=useI18n()
 const copy={
@@ -15,7 +17,8 @@ const copy={
 }
 const words=computed(()=>locale.value==='zh'?copy.zh:copy.en)
 const snapshot=ref<DeviceView|null>(null),busy=ref(false),err=ref('')
-const state=computed(()=>!snapshot.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
+const preview=computed(()=>props.readForecast&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&snapshot.value.city)
+const state=computed(()=>!snapshot.value||preview.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
 const draft=ref<Pick<DeviceView,'city'|'favorites'>|null>(null)
 const saved=ref(false),saving=ref(false)
 function edit(city?:DeviceView['city']){
@@ -79,6 +82,7 @@ onBeforeUnmount(()=>{alive=false;clear()})
    <h2 v-if="state" data-test="p4-wb-status" :data-state="state">{{words[state]}}</h2>
    <p v-if="state">{{words.explain}}</p>
   </div>
+  <P4Forecast v-if="preview&&snapshot&&readForecast" :city="preview" :revision="snapshot.revision" :read="readForecast"/>
   <dl v-if="snapshot" class="weather-facts">
    <div><dt><MapPin aria-hidden="true"/>{{words.city}}</dt><dd data-test="p4-wb-city">{{snapshot.city?t('p4City_'+snapshot.city):t('p4NoCity')}}</dd></div>
    <div><dt>{{words.frequency}}</dt><dd>{{t('p4Refresh_'+snapshot.refresh)}}</dd></div>
@@ -120,7 +124,7 @@ onBeforeUnmount(()=>{alive=false;clear()})
 .city-picker fieldset{display:flex;gap:8px 18px;flex-wrap:wrap;min-width:0;margin:0;border:1px solid var(--edge);border-radius:10px}
 .city-picker label{display:flex;align-items:center;gap:6px;min-height:36px}
 .city-picker input{width:16px;height:16px;accent-color:var(--main)}
-.p4-weather-workbench{margin-block:1rem;padding:clamp(16px,2.4vw,30px);display:grid;gap:18px;max-inline-size:56rem;overflow-wrap:anywhere;align-content:start}
+.p4-weather-workbench{margin-block:1rem;padding:clamp(16px,2.4vw,30px);display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:18px;max-inline-size:56rem;overflow-wrap:anywhere;align-content:start}
 .weather-kicker,.weather-facts dt,.weather-tools{display:flex;align-items:center;gap:.5rem}
 .weather-kicker{color:var(--main);font-weight:650;font-size:.82rem}.weather-kicker svg{width:1.2rem;height:1.2rem}
 .weather-summary h2,.weather-scope h3,.weather-facts dd,.weather-summary p,.weather-scope p,.weather-facts{margin:0}
