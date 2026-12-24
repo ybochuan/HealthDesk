@@ -11,7 +11,7 @@ const server=http.createServer(async (req,res)=>{
 })
 ;(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r))
- const browser=await chromium.launch({headless:true,channel:'msedge'})
+ const browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{headless:true,executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
  try{
  for(const [width,height,lang,theme] of ([700,853,1440].flatMap(w=>['zh','en'].flatMap(l=>['light','dark'].map(t=>[w,w===700?400:w===853?480:900,l,t])))).slice(0,process.env.HEALTHDESK_MODAL_QUICK?1:12)){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:theme==='dark'?'reduce':'no-preference'})
@@ -21,7 +21,7 @@ const server=http.createServer(async (req,res)=>{
    const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
    session.profile='demo';session.token='demo';session.member=member
    window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async cmd=>({
-    authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},enter:session,preview_enabled:false,read_alerts:{version:1,enabled:true,desktop:true,locked:true,inAppOnly:false,follow:true,medication:true,routine:true,routineMode:'both',clock:'09:00',rules:[],marks:{}},dose_labels:{},pending_alerts:[],reminder_agenda:[]
+    authenticate:{token:'demo',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},enter:session,preview_enabled:false,workspace_preferences:{revision:0,view:'trend',cards:['bp','pulse','weight','glucose'],navigation:{order:['overview','history','externalHistory','r3Inbox','reports','calendar','sleep','routine','episode','encounter','medLog','familyCabinet','womenHealth','lifestyle','oralHealth','meals','activity','visit'],hidden:[]}},read_alerts:{version:1,enabled:true,desktop:true,locked:true,inAppOnly:false,follow:true,medication:true,routine:true,routineMode:'both',clock:'09:00',rules:[],marks:{}},dose_labels:{},pending_alerts:[],reminder_agenda:[]
    })[cmd]}
   },{lang,theme})
   const base='http://127.0.0.1:'+server.address().port

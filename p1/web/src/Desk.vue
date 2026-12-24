@@ -741,9 +741,9 @@ async function loadBackupReceipt(){
  }catch(e){if(alive&&stamp===props.readGeneration()&&n===backupReceiptRequest){if(isLockedError(e))emit('lock');else backupReceiptError.value=true}}
 }
 const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy||supportPublishing.value)
-const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
+const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true,referenceRollbackAvailable:referenceUpdate.status.value?.rollbackVersion!=null}))
 const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
-const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.channel','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','privacy.autoLock','privacy.osLock','privacy.privatePolicy','privacy.networkOverview','reference.status','reference.check','reference.install','reference.rollback','update.version','update.channel','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrAccel','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -784,7 +784,7 @@ function focusSupport(id:string){
 }
 function settingSectionChanged(section:SettingSectionId){
  if(section==='data')void loadBackupReceipt()
- if(section==='reference'&&!referenceUpdate.busy.value)void referenceUpdate.read()
+ if((section==='reference'||section==='privacy')&&!referenceUpdate.busy.value)void referenceUpdate.read()
 }
 function setRestoreWindow(event:Event){const input=event.target as HTMLInputElement;emit('devicePreferences',{restoreWindow:input.checked});void nextTick(()=>{input.checked=props.devicePrefs.restoreWindow})}
 function setDeviceSelection(field:'density'|'textScale'|'motion'|'startPage',event:Event){
@@ -1179,9 +1179,14 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    </div>
   </template>
   <template #row-control="{row}">
-   <button v-if="familyDestination(row.id,!!r3Candidate)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" @click="routeSetting(row.id)">{{t('settingsCenterGoFamily')}}</button>
-   <button v-else-if="memberSettingRoutes.includes(row.id)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" @click="routeSetting(row.id)">{{t(row.id==='data.memberExport'?'settingsCenterOpenExport':'settingsCenterOpen')}}</button>
+   <button v-if="familyDestination(row.id,!!r3Candidate)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" @click="routeSetting(row.id)">{{t('settingsCenterGoFamily')}}</button>
+   <button v-else-if="memberSettingRoutes.includes(row.id)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" @click="routeSetting(row.id)">{{t(row.id==='data.memberExport'?'settingsCenterOpenExport':'settingsCenterOpen')}}</button>
    <span v-else-if="row.id==='privacy.privateCredentials'" class="sc-state">{{t('settingsCenterSeparateAuth')}}</span>
+   <span v-else-if="row.id==='privacy.autoLock'" class="sc-state">{{t('settingsCenterLockFixed')}}</span>
+   <span v-else-if="row.id==='privacy.osLock'" class="sc-state">{{t('settingsCenterOsLockFixed')}}</span>
+   <span v-else-if="row.id==='privacy.privatePolicy'" class="sc-state">{{t('settingsCenterPrivateFixed')}}</span>
+   <span v-else-if="row.id==='privacy.networkOverview'" class="sc-state" data-test="sc-network-status">{{t('settingsCenterNetworkManual')}}</span>
+   <span v-else-if="row.id==='devices.ocrAccel'" class="sc-state" data-test="sc-ocr-cpu">{{t('settingsCenterOcrCpuFixed')}}</span>
    <span v-else-if="row.id==='reference.status'" class="sc-state" data-test="sc-reference-version">{{referenceUpdate.status.value?t('settingsCenterReferenceVersion',{version:referenceUpdate.status.value.activeVersion}):t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id.startsWith('reference.')" class="sc-state">{{t('settingsCenterReferenceBelow')}}</span>
    <span v-else-if="row.id==='update.version'" class="sc-state">{{programVersion||t('settingsCenterVersionUnavailable')}}</span>
@@ -1190,19 +1195,19 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else-if="row.id==='about.identity'" class="sc-state" data-test="sc-about-version">HealthDesk · {{programVersion||t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id==='data.lastBackup'" data-test="sc-last-backup" class="sc-state">{{(sessionBackupAt??lastBackupAt)===null?t(backupReceiptError?'settingsCenterBackupReadFailed':'settingsCenterBackupUnknown'):new Date((sessionBackupAt??lastBackupAt) as number).toLocaleString(locale==='zh'?'zh-CN':'en-US')}}</span>
    <span v-else-if="row.id==='data.clearCache'" class="sc-state" data-test="sc-cache-pending">{{t('settingsCenterCachePending')}}</span>
-   <button v-else-if="row.id.startsWith('devices.ocr')||row.id.startsWith('about.')" type="button" class="sc-action" @click="focusSupport(row.id)">{{t('settingsCenterOpen')}}</button>
+   <button v-else-if="row.id.startsWith('devices.ocr')||row.id.startsWith('about.')" type="button" class="sc-action" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" @click="focusSupport(row.id)">{{t('settingsCenterOpen')}}</button>
    <input v-else-if="row.id==='general.restoreWindow'" type="checkbox" class="sc-live-check" data-test="sc-restore-window" :aria-label="t(row.labelKey)" :checked="devicePrefs.restoreWindow" :disabled="settingsBlocked" @change="setRestoreWindow($event)"/>
    <select v-else-if="row.id==='general.closeBehavior'&&closePolicy" ref="closePolicySelect" class="sc-live-select" data-test="sc-close-policy" :value="closePolicy" :disabled="closePolicyBusy||settingsBlocked" :aria-label="t(row.labelKey)" @change="emit('closePolicy',($event.target as HTMLSelectElement).value as 'automatic'|'alwaysTray')"><option value="automatic">{{t('settingsCenterCloseAuto')}}</option><option value="alwaysTray">{{t('settingsCenterCloseTray')}}</option></select>
    <span v-else-if="row.id==='general.closeBehavior'" class="sc-state">{{t('settingsCenterPrefUnavailable')}}</span>
    <span v-else-if="row.id==='general.autoStart'" class="sc-state" data-test="sc-autostart-status">{{t('settingsCenterAutostartPending')}}</span>
-   <button v-else-if="row.id==='appearance.navOrder'&&workspacePrefs?.navigation" data-test="sc-edit-navigation" type="button" class="sc-action" :disabled="settingsBlocked" @click="editNavigation">{{t('settingsCenterOpen')}}</button>
+   <button v-else-if="row.id==='appearance.navOrder'&&workspacePrefs?.navigation" data-test="sc-edit-navigation" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" type="button" class="sc-action" :disabled="settingsBlocked" @click="editNavigation">{{t('settingsCenterOpen')}}</button>
    <span v-else-if="row.id==='appearance.navOrder'" class="sc-state">{{t('settingsCenterPrefUnavailable')}}</span>
    <select v-else-if="row.id==='general.startPage'" data-test="sc-start-page" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.startPage" :disabled="!!resetTarget" @change="setDeviceSelection('startPage',$event)"><option value="overview">{{t('overview')}}</option><option value="history">{{t('history')}}</option><option value="calendar">{{t('calendar')}}</option></select>
    <select v-else-if="row.id==='appearance.density'" data-test="sc-density" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.density" :disabled="!!resetTarget" @change="setDeviceSelection('density',$event)"><option value="standard">{{t('settingsCenterStandard')}}</option><option value="compact">{{t('settingsCenterCompact')}}</option></select>
    <select v-else-if="row.id==='appearance.textScale'" data-test="sc-text-scale" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.textScale" :disabled="!!resetTarget" @change="setDeviceSelection('textScale',$event)"><option v-for="n in [90,100,110,125]" :key="n" :value="n">{{n}}%</option></select>
    <select v-else-if="row.id==='appearance.reducedMotion'" data-test="sc-motion" class="sc-live-select" :aria-label="t(row.labelKey)" :value="devicePrefs.motion" :disabled="!!resetTarget" @change="setDeviceSelection('motion',$event)"><option value="system">{{t('settingsCenterTheme_system')}}</option><option value="reduce">{{t('settingsCenterReduce')}}</option></select>
    <select v-else-if="row.id==='appearance.memberView'&&workspacePrefs" data-test="sc-member-view" class="sc-live-select" :aria-label="t(row.labelKey)" :value="workspacePrefs.view" :disabled="prefBusy||!!resetTarget" @change="chooseWorkspaceView"><option value="trend">{{t('trend')}}</option><option value="body" :disabled="!showMap">{{t('body')}}</option><option value="activity">{{t('activityOverview')}}</option></select>
-   <button v-else-if="row.id==='appearance.memberCards'&&workspacePrefs" class="sc-action" data-test="sc-member-cards" :disabled="prefBusy||!!resetTarget" type="button" @click="routeSetting('appearance.memberCards')">{{workspacePrefs.cards.length}} · {{t('settingsCenterOpen')}}</button>
+   <button v-else-if="row.id==='appearance.memberCards'&&workspacePrefs" class="sc-action" data-test="sc-member-cards" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" :disabled="prefBusy||!!resetTarget" type="button" @click="routeSetting('appearance.memberCards')">{{workspacePrefs.cards.length}} · {{t('settingsCenterOpen')}}</button>
    <span v-else-if="row.id==='appearance.memberCards'||row.id==='appearance.memberView'" class="sc-state">{{t(prefBusy?'settingsCenterLoading':'settingsCenterPrefUnavailable')}}</span>
    <select v-else-if="row.id==='general.language'" class="sc-live-select" data-test="sc-language" :aria-label="t(row.labelKey)" :value="locale" @change="setLanguage"><option value="zh">简体中文</option><option value="en">English</option></select>
    <span v-else-if="row.id==='appearance.theme'" class="sc-state">{{t('settingsCenterTheme_'+(theme==='light'||theme==='dark'?theme:'system'))}}</span>
@@ -1219,6 +1224,17 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
   </template>
   <template #row-extra="{row}">
+   <div v-if="row.id==='privacy.networkOverview'" class="sc-live-advice sc-network-summary" data-test="sc-network-summary">
+    <dl>
+     <div><dt>{{t('settingsCenterNetworkProgram')}}</dt><dd>{{t(!programVersion?'settingsCenterNetworkUnknown':programUpdates?'settingsCenterUpdateEnabled':'settingsCenterUpdateDisabled')}}</dd></div>
+     <div><dt>{{t('settingsCenterNetworkReference')}}</dt><dd>{{t(!referenceUpdate.status.value?'settingsCenterNetworkUnknown':referenceUpdate.status.value.configured?'settingsCenterNetworkConfigured':'settingsCenterNetworkUnconfigured')}}</dd></div>
+     <div><dt>{{t('settingsCenterNetworkMobile')}}</dt><dd>{{t(r3Candidate?'settingsCenterNetworkCandidate':'settingsCenterNetworkUnavailable')}}</dd></div>
+     <div><dt>{{t('settingsCenterNetworkOcr')}}</dt><dd>{{t('settingsCenterNetworkOffline')}}</dd></div>
+    </dl>
+    <p>{{t('settingsCenterNetworkHint')}}</p>
+   </div>
+   <p v-if="row.id==='privacy.osLock'" class="sc-live-advice">{{t('settingsCenterOsLockHint')}}</p>
+   <p v-if="row.id==='data.lastBackup'&&backupReceiptError" class="sc-live-advice" role="alert" data-test="sc-last-backup-error">{{t('settingsCenterBackupReceiptWarning')}}</p>
    <p v-if="row.id==='data.lastBackup'" class="sc-live-advice">{{t('settingsCenterBackupScopeHint')}}</p>
    <p v-if="row.id==='data.clearCache'" class="sc-live-advice">{{t('settingsCenterCacheHint')}}</p>
    <p v-if="row.id==='general.restoreWindow'" class="sc-live-advice">{{t('settingsCenterMemoryHint')}}</p>

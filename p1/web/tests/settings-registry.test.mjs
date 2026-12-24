@@ -83,6 +83,28 @@ test('setting translations use a unique namespace and preserve safety card copy'
 test('static projection stays aligned with the S0 design registry',async()=>{
  const {readFile}=await import('node:fs/promises')
  const design=JSON.parse(await readFile(new URL('../../../docs/settings-registry.json',import.meta.url),'utf8'))
- const project=row=>[row.id,row.section,row.scope,row.status,row.control,row.gate,row.aliases]
+ const project=row=>[row.id,row.section,row.scope,row.status,row.deliveryState,row.control,row.gate,row.aliases]
  assert.deepEqual(visibleSettings(all).map(project),design.items.map(project))
+})
+
+test('offline local rollback stays discoverable without configuring a network source',()=>{
+ const local={...member,referenceRollbackAvailable:true}
+ assert.ok(ids(visibleSettings(local)).includes('reference.rollback'))
+ assert.ok(ids(findSettings('回滚','zh',local)).includes('reference.rollback'))
+ assert.ok(!ids(visibleSettings(local)).includes('reference.check'))
+ assert.ok(!ids(visibleSettings(local)).includes('reference.install'))
+})
+test('S4 registry records actual defaults, reset boundaries and all 66 delivery states',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {deviceDefaults,workspaceDefaults}=await import('../src/device-preferences.ts')
+ const d=JSON.parse(await readFile(new URL('../../../docs/settings-registry.json',import.meta.url),'utf8'))
+ const by=id=>d.items.find(x=>x.id===id)
+ assert.equal(d.items.length,66)
+ assert.equal(by('general.startPage').defaultValue,deviceDefaults.startPage)
+ assert.equal(by('general.restoreWindow').defaultValue,deviceDefaults.restoreWindow)
+ assert.equal(by('general.restoreWindow').reset,'manual-only')
+ assert.equal(by('appearance.memberView').defaultValue,workspaceDefaults.view)
+ assert.deepEqual(by('appearance.memberCards').defaultValue,workspaceDefaults.cards)
+ assert.ok(d.items.every(x=>['connected','policy','candidate','deferred','draft'].includes(x.deliveryState)))
+ assert.deepEqual(d.items.filter(x=>x.deliveryState==='deferred').map(x=>x.id),['general.autoStart','data.clearCache','devices.ocrAccel'])
 })

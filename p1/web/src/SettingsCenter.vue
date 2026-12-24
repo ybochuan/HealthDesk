@@ -73,10 +73,18 @@ function choose(row:SettingDescriptor){if(props.navigationBlocked||!rows.value.i
 function enterSearch(){const first=matches.value[0];if(first)choose(first)}
 function resetContext(){query.value='';highlight.value='';active.value=props.initialSection;void nextTick(()=>content.value?.scrollTo({top:0}))}
 watch(()=>props.contextEpoch,resetContext,{flush:'sync'})
-watch(()=>[props.capabilities.signedIn,props.capabilities.familyReady,props.capabilities.privateEntry,props.capabilities.r3Candidate,props.capabilities.programUpdates],(now,before)=>{
- if(now.some((value,index)=>value!==before[index])&&(!props.navigationBlocked||!props.capabilities.signedIn))resetContext()
+watch(()=>[props.capabilities.signedIn,props.capabilities.familyReady],(now,before)=>{
+ if(now.some((value,index)=>value!==before[index]))resetContext()
 },{flush:'sync'})
-watch([active,searching],([id,search])=>{if(!search)emit('section-change',id)},{flush:'post'})
+// A local capability refresh is not an account transition. Keep the active
+// section (especially an update-status read failure), but never retain a
+// now-unauthorized highlighted result or focus target.
+watch(rows,next=>{
+ if(highlight.value&&!next.some(r=>r.id===highlight.value)){
+  highlight.value='';void nextTick(()=>title.value?.focus({preventScroll:true}))
+ }
+},{flush:'sync'})
+watch([active,searching],([id,search])=>{if(!search)emit('section-change',id)},{flush:'post',immediate:true})
 watch(()=>props.initialSection,id=>select(id),{flush:'post'})
 defineExpose({focusTitle:()=>title.value?.focus({preventScroll:true})})
 </script>

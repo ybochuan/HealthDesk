@@ -3472,6 +3472,38 @@ async function v2Flow(){
  assert.deepEqual(errors,[])
  console.log('PASS V2 gate, registration, encrypted dimensions, active step tracks, modules and layouts')
 }
+// Real Windows WebView2 smoke, with a fresh synthetic account only.
+async function settingsCenterNativeFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ await launch();await signIn(true,'S4 Synthetic');await chooseMember()
+ const at=id=>page.locator('[data-test="'+id+'"]')
+ const open=async()=>{const button=at('workspace-settings');if(!await button.isVisible())await click('[data-test=chrome-more]');await button.click();await at('settings-center').waitFor()}
+ const category=async id=>{if(await at('sc-mobile-category').isVisible())await at('sc-mobile-category').selectOption(id);else await at('sc-nav-'+id).click();await at('sc-section-'+id).waitFor()}
+ await open()
+ await category('general')
+ assert.equal(await at('sc-start-page').inputValue(),'overview')
+ assert.equal(await at('sc-restore-window').isChecked(),false)
+ await category('privacy');await at('sc-network-summary').waitFor()
+ await category('appearance');await at('sc-member-view').waitFor()
+ await at('sc-density').selectOption('compact')
+ await at('sc-back').click();await at('settings-center').waitFor({state:'hidden'})
+ await open();await category('appearance')
+ assert.equal(await at('sc-density').inputValue(),'compact')
+ await at('sc-reset-device').click();await at('sc-reset-confirm').click()
+ await page.waitForFunction(()=>document.querySelector('[data-test=sc-density]')?.value==='standard')
+ await category('devices');await at('sc-ocr-cpu').waitFor()
+ await category('data');await at('sc-last-backup').waitFor()
+ await category('update');await at('sc-update-status').waitFor()
+ await at('sc-program-reload').click()
+ assert.equal(await at('sc-update-status').getAttribute('data-enabled'),'false')
+ assert.equal(await at('sc-row-update.install').count(),0)
+ await category('about');await at('sc-section-about').waitFor()
+ await shot('settings-center-native')
+ await at('sc-back').click();await at('settings-center').waitFor({state:'hidden'})
+ assert.deepEqual(errors,[])
+ console.log('PASS S4 isolated native WebView2 settings: default scope, preference persistence/reset, privacy, OCR, backup and disabled updater')
+}
+
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
 async function b2Flow(){
@@ -3530,7 +3562,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

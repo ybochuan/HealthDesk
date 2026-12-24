@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baseline": "d4f213fa3de46582f83ad4eeb704564a1ead57db",
-  "purpose": "设计注册表（不是产品权限定义或可写接口）；新能力、预留能力不可暴露为可用。defaultValue:null 表示必须读实际状态、无安全默认或不适用。",
+  "purpose": "S0 design classification retained; S4 deliveryState, defaults, authority and visibility reconcile actual candidate behavior (Windows/D6 gates separately).",
   "sections": [
     {
       "id": "general",
@@ -98,7 +98,7 @@
       "defaultValue": "zh",
       "authority": "App.vue lang/locale + localStorage",
       "gate": "none",
-      "reset": "preference",
+      "reset": "manual-only",
       "aliases": [
         "语言",
         "中文",
@@ -106,7 +106,8 @@
         "language",
         "locale"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "general.startPage",
@@ -118,8 +119,8 @@
       "scope": "local",
       "status": "new",
       "control": "select",
-      "defaultValue": "trend",
-      "authority": "new validated local preferences; applies after authentication",
+      "defaultValue": "overview",
+      "authority": "device-preferences.ts v2; applies after member entry",
       "gate": "none",
       "reset": "preference",
       "aliases": [
@@ -128,7 +129,8 @@
         "start",
         "landing"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "general.restoreWindow",
@@ -140,17 +142,18 @@
       "scope": "local",
       "status": "new",
       "control": "switch",
-      "defaultValue": true,
-      "authority": "new native workspace bounds only",
+      "defaultValue": false,
+      "authority": "device-preferences.ts opt-in + window-memory.ts validated normal workspace bounds; no auth/max/min",
       "gate": "none",
-      "reset": "preference",
+      "reset": "manual-only",
       "aliases": [
         "窗口",
         "尺寸",
         "window",
         "bounds"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "general.autoStart",
@@ -163,7 +166,7 @@
       "status": "new",
       "control": "switch",
       "defaultValue": false,
-      "authority": "new current-user native registration; verify actual Windows state",
+      "authority": "deferred until Windows installer/uninstall ownership and physical verification; no registry writes",
       "gate": "explicit",
       "reset": "never-enable",
       "aliases": [
@@ -171,7 +174,8 @@
         "自启动",
         "autostart"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "status-only-no-action",
+      "deliveryState": "deferred"
     },
     {
       "id": "general.closeBehavior",
@@ -183,8 +187,8 @@
       "scope": "local",
       "status": "new",
       "control": "select",
-      "defaultValue": "preserve-native",
-      "authority": "new native close policy; existing tray and lock remain authoritative",
+      "defaultValue": "automatic",
+      "authority": "DesktopClosePolicy native marker; automatic respects reminders, alwaysTray locks first",
       "gate": "explicit",
       "reset": "preserve-native",
       "aliases": [
@@ -193,7 +197,8 @@
         "tray",
         "close"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.theme",
@@ -208,7 +213,7 @@
       "defaultValue": "system",
       "authority": "App.vue theme + localStorage; system media query",
       "gate": "none",
-      "reset": "preference",
+      "reset": "manual-only",
       "aliases": [
         "主题",
         "浅色",
@@ -217,7 +222,8 @@
         "dark",
         "light"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.density",
@@ -230,7 +236,7 @@
       "status": "new",
       "control": "select",
       "defaultValue": "standard",
-      "authority": "new local display preference; compact shell baseline",
+      "authority": "device-preferences.ts v2; compact rows and layout",
       "gate": "none",
       "reset": "preference",
       "aliases": [
@@ -238,7 +244,8 @@
         "紧凑",
         "density"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.textScale",
@@ -251,7 +258,7 @@
       "status": "new",
       "control": "select",
       "defaultValue": 100,
-      "authority": "new local preference; no font/CDN; 90/100/110/125",
+      "authority": "device-preferences.ts v2; 90/100/110/125; no font/CDN",
       "gate": "none",
       "reset": "preference",
       "aliases": [
@@ -261,7 +268,8 @@
         "font",
         "scale"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.reducedMotion",
@@ -274,7 +282,7 @@
       "status": "new",
       "control": "select",
       "defaultValue": "system",
-      "authority": "new local preference; OS reduced-motion always wins",
+      "authority": "device-preferences.ts v2; system reduced motion always wins",
       "gate": "none",
       "reset": "preference",
       "aliases": [
@@ -282,7 +290,8 @@
         "动画",
         "motion"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.memberView",
@@ -295,7 +304,7 @@
       "status": "existing-rework",
       "control": "select",
       "defaultValue": "trend",
-      "authority": "Desk.vue ui.view currently device cache; new authorized member preference",
+      "authority": "workspace_preferences native member event, revision and operation ID; no global view cache",
       "gate": "member",
       "reset": "preference",
       "aliases": [
@@ -304,7 +313,8 @@
         "活动",
         "overview"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.memberCards",
@@ -322,7 +332,7 @@
         "weight",
         "glucose"
       ],
-      "authority": "Desk.vue ui.cards currently device cache; reuse parseCardCache and CARD_MIN/MAX",
+      "authority": "workspace_preferences native member event and exact 4–6 distinct metric ids; no global cards cache",
       "gate": "member",
       "reset": "preference",
       "aliases": [
@@ -330,7 +340,8 @@
         "指标",
         "card"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.bodyVisible",
@@ -345,13 +356,14 @@
       "defaultValue": true,
       "authority": "body_links visible; only change visibility, not links/mappings",
       "gate": "member",
-      "reset": "preference",
+      "reset": "manual-only",
       "aliases": [
         "人体",
         "身体",
         "body"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "appearance.navOrder",
@@ -364,15 +376,16 @@
       "status": "new",
       "control": "action",
       "defaultValue": "built-in",
-      "authority": "new member preference; cannot hide settings, safety/recovery or disable data",
+      "authority": "workspace_preferences native member navigation; overview always visible, settings chrome independent, hidden routes recoverable",
       "gate": "member",
-      "reset": "preference",
+      "reset": "navigation-only",
       "aliases": [
         "导航",
         "排序",
         "navigation"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "family.accountInfo",
@@ -393,7 +406,8 @@
         "账号",
         "account"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "family.password",
@@ -414,7 +428,8 @@
         "口令",
         "password"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "family.members",
@@ -435,7 +450,8 @@
         "家庭",
         "member"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "family.cabinet",
@@ -456,7 +472,8 @@
         "药箱",
         "cabinet"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "privacy.autoLock",
@@ -478,7 +495,8 @@
         "lock",
         "idle"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "status-only-no-action",
+      "deliveryState": "policy"
     },
     {
       "id": "privacy.osLock",
@@ -500,7 +518,8 @@
         "sleep",
         "lock"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "status-only-no-action",
+      "deliveryState": "policy"
     },
     {
       "id": "privacy.privatePolicy",
@@ -521,7 +540,8 @@
         "权限",
         "private"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "status-only-no-action",
+      "deliveryState": "policy"
     },
     {
       "id": "privacy.privateCredentials",
@@ -542,7 +562,8 @@
         "恢复码",
         "credential"
       ],
-      "visibility": "requires-native-capability"
+      "visibility": "requires-native-capability",
+      "deliveryState": "candidate"
     },
     {
       "id": "privacy.networkOverview",
@@ -555,7 +576,7 @@
       "status": "new",
       "control": "status",
       "defaultValue": "off-by-default",
-      "authority": "new aggregate of existing capability flags; not universal toggle",
+      "authority": "read-only policy and existing native capability/status projections; no universal toggle",
       "gate": "none",
       "reset": "none",
       "aliases": [
@@ -563,7 +584,8 @@
         "隐私",
         "network"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "status-only-no-action",
+      "deliveryState": "policy"
     },
     {
       "id": "notifications.master",
@@ -578,13 +600,14 @@
       "defaultValue": false,
       "authority": "read_alerts/save_alerts version; sync result",
       "gate": "member",
-      "reset": "disable",
+      "reset": "manual-only",
       "aliases": [
         "提醒",
         "通知",
         "reminder"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.inAppOnly",
@@ -605,7 +628,8 @@
         "隐私",
         "banner"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.follow",
@@ -620,12 +644,13 @@
       "defaultValue": false,
       "authority": "Alerts.follow + existing plan; master gate",
       "gate": "member",
-      "reset": "disable",
+      "reset": "manual-only",
       "aliases": [
         "复查",
         "follow"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.followTime",
@@ -640,12 +665,13 @@
       "defaultValue": "09:00",
       "authority": "Alerts.clock; native validated HH:mm",
       "gate": "member",
-      "reset": "preference",
+      "reset": "manual-only",
       "aliases": [
         "时间",
         "clock"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.routine",
@@ -660,12 +686,13 @@
       "defaultValue": false,
       "authority": "Alerts.routine, no plan explanatory state",
       "gate": "member",
-      "reset": "disable",
+      "reset": "manual-only",
       "aliases": [
         "作息",
         "routine"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.routineMode",
@@ -680,13 +707,14 @@
       "defaultValue": "both",
       "authority": "Alerts.routineMode both/bed/wake; preserve native validation",
       "gate": "member",
-      "reset": "preference",
+      "reset": "manual-only",
       "aliases": [
         "起床",
         "就寝",
         "sleep"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.doseRules",
@@ -707,7 +735,8 @@
         "服药",
         "dose"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.preview",
@@ -728,7 +757,8 @@
         "通知",
         "test"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "notifications.retry",
@@ -749,7 +779,8 @@
         "调度",
         "sync"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.memberBackup",
@@ -769,7 +800,8 @@
         "备份",
         "backup"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.memberExport",
@@ -789,7 +821,8 @@
         "导出",
         "export"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.familyBackup",
@@ -810,7 +843,8 @@
         "恢复",
         "family backup"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.cabinetBackup",
@@ -830,7 +864,8 @@
         "药箱",
         "cabinet backup"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.recovery",
@@ -851,7 +886,8 @@
         "副本",
         "restore"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.storage",
@@ -864,7 +900,7 @@
       "status": "new",
       "control": "status",
       "defaultValue": null,
-      "authority": "new native aggregate; do not enumerate private module sizes/names",
+      "authority": "settings_storage with family-menu token; aggregate known nonempty regular files, no private enumeration",
       "gate": "family-menu",
       "reset": "none",
       "aliases": [
@@ -872,7 +908,8 @@
         "空间",
         "storage"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.lastBackup",
@@ -885,14 +922,15 @@
       "status": "new",
       "control": "status",
       "defaultValue": null,
-      "authority": "new verified metadata; distinguish account vs member; no fake timestamp",
+      "authority": "settings_last_backup current member encrypted receipt; unknown historical source not guessed",
       "gate": "member",
       "reset": "none",
       "aliases": [
         "备份时间",
         "last backup"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.verifyBackup",
@@ -905,14 +943,15 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "new wrapper for authorized checks; lock verification distinct from unlocked byte comparison",
+      "authority": "settings_verify_backup native family-menu token and backup password; read-only, independent private byte comparison separate",
       "gate": "family-menu+backup-password",
       "reset": "none",
       "aliases": [
         "完整性",
         "verify"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "data.clearCache",
@@ -925,14 +964,15 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "new explicit allowlist, no recursive user paths; review before change",
+      "authority": "deferred until a validated safe temporary-cache allowlist; never deletes models, catalogs, archives or backups",
       "gate": "explicit",
       "reset": "none",
       "aliases": [
         "缓存",
         "cache"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "status-only-no-action",
+      "deliveryState": "deferred"
     },
     {
       "id": "devices.offlineImport",
@@ -953,7 +993,8 @@
         "hdi",
         "import"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "devices.receipts",
@@ -974,7 +1015,8 @@
         "收据",
         "receipt"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "devices.bindings",
@@ -996,7 +1038,8 @@
         "绑定",
         "device"
       ],
-      "visibility": "requires-native-capability"
+      "visibility": "requires-native-capability",
+      "deliveryState": "candidate"
     },
     {
       "id": "devices.ocrStatus",
@@ -1009,7 +1052,7 @@
       "status": "new",
       "control": "status",
       "defaultValue": null,
-      "authority": "new native safe metadata from OcrService, no health data",
+      "authority": "settings_ocr_status actual loaded state, fixed CPU/embedded models",
       "gate": "none",
       "reset": "none",
       "aliases": [
@@ -1017,7 +1060,8 @@
         "识别",
         "模型"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "devices.ocrAccel",
@@ -1029,8 +1073,8 @@
       "scope": "local",
       "status": "reserved",
       "control": "select",
-      "defaultValue": "automatic",
-      "authority": "no real native switching yet; unavailable",
+      "defaultValue": "cpu",
+      "authority": "fixed CPU; GPU/auto selection deferred",
       "gate": "explicit",
       "reset": "never-enable",
       "aliases": [
@@ -1039,7 +1083,8 @@
         "加速",
         "acceleration"
       ],
-      "visibility": "status-only-no-action"
+      "visibility": "status-only-no-action",
+      "deliveryState": "deferred"
     },
     {
       "id": "devices.ocrTest",
@@ -1052,7 +1097,7 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "new synthetic fixed fixture only; native capability status",
+      "authority": "settings_ocr_test fixed repository synthetic fixture; no report creation",
       "gate": "explicit",
       "reset": "none",
       "aliases": [
@@ -1060,7 +1105,8 @@
         "自检",
         "OCR"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "reference.browse",
@@ -1081,7 +1127,8 @@
         "资料",
         "reference"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "reference.status",
@@ -1102,7 +1149,8 @@
         "版本",
         "reference version"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "reference.check",
@@ -1122,7 +1170,8 @@
         "参考更新",
         "reference update"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "reference.install",
@@ -1142,7 +1191,8 @@
         "安装资料",
         "reference install"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "reference.rollback",
@@ -1155,14 +1205,15 @@
       "status": "existing",
       "control": "action",
       "defaultValue": null,
-      "authority": "medical_update_rollback; verified retained version; explicit confirm",
+      "authority": "medical_update_rollback offline; native transaction checks exact active and rollback versions; independent of network configuration",
       "gate": "explicit",
       "reset": "none",
       "aliases": [
         "回滚",
         "rollback"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "update.version",
@@ -1183,7 +1234,8 @@
         "版本",
         "version"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "update.check",
@@ -1205,7 +1257,8 @@
         "update",
         "check"
       ],
-      "visibility": "requires-native-capability"
+      "visibility": "requires-native-capability",
+      "deliveryState": "candidate"
     },
     {
       "id": "update.download",
@@ -1218,14 +1271,15 @@
       "status": "candidate",
       "control": "action",
       "defaultValue": null,
-      "authority": "app_update_download; exact offer and signedOut verified",
+      "authority": "app_update_download native signed-out, bounded bytes, exact transfer id, signature verification; cancel before publication",
       "gate": "signed-out+explicit",
       "reset": "none",
       "aliases": [
         "下载更新",
         "download"
       ],
-      "visibility": "requires-native-capability"
+      "visibility": "requires-native-capability",
+      "deliveryState": "candidate"
     },
     {
       "id": "update.install",
@@ -1238,7 +1292,7 @@
       "status": "candidate",
       "control": "action",
       "defaultValue": null,
-      "authority": "app_update_install; downloaded verified package, signedOut; no auto logout",
+      "authority": "app_update_install exact verified offer and signed-out + explicit confirmation; rechecks manifest and OS epoch",
       "gate": "signed-out+confirm",
       "reset": "none",
       "aliases": [
@@ -1247,7 +1301,8 @@
         "重启",
         "install"
       ],
-      "visibility": "requires-native-capability"
+      "visibility": "requires-native-capability",
+      "deliveryState": "candidate"
     },
     {
       "id": "update.lastAttempt",
@@ -1260,7 +1315,7 @@
       "status": "existing",
       "control": "status",
       "defaultValue": null,
-      "authority": "app_update_info lastAttempt; startup actual current version; no fake success",
+      "authority": "app_update_info applied/previous/unknown from running version; not an installer success claim",
       "gate": "none",
       "reset": "none",
       "aliases": [
@@ -1268,7 +1323,8 @@
         "失败",
         "history"
       ],
-      "visibility": "active-when-authorized"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "update.channel",
@@ -1281,7 +1337,7 @@
       "status": "reserved",
       "control": "status",
       "defaultValue": "manual",
-      "authority": "no configured production feed/auto check; no arbitrary URL",
+      "authority": "read-only native enabled capability; isolated candidate or disabled/unknown, no channel switch",
       "gate": "none",
       "reset": "none",
       "aliases": [
@@ -1289,7 +1345,8 @@
         "频率",
         "channel"
       ],
-      "visibility": "status-only-no-action"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "about.identity",
@@ -1302,7 +1359,7 @@
       "status": "new",
       "control": "status",
       "defaultValue": null,
-      "authority": "BrandMark; app_update_info version; build identity injected by build",
+      "authority": "app_update_info package version; architecture/WebView via settings_diagnostics; build number unavailable if no native source",
       "gate": "none",
       "reset": "none",
       "aliases": [
@@ -1310,7 +1367,8 @@
         "版本",
         "build"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "about.project",
@@ -1323,7 +1381,7 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "explicit external https project link; no auto navigation",
+      "authority": "settings_project_page fixed project URL, explicit click only",
       "gate": "explicit",
       "reset": "none",
       "aliases": [
@@ -1331,7 +1389,8 @@
         "主页",
         "project"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "about.privacy",
@@ -1344,14 +1403,15 @@
       "status": "reserved",
       "control": "action",
       "defaultValue": null,
-      "authority": "local bilingual finalized legal resource; draft label before approval",
+      "authority": "local bilingual draft; not legally approved",
       "gate": "none",
       "reset": "none",
       "aliases": [
         "隐私声明",
         "privacy"
       ],
-      "visibility": "status-only-no-action"
+      "visibility": "draft-read-only",
+      "deliveryState": "draft"
     },
     {
       "id": "about.terms",
@@ -1364,14 +1424,15 @@
       "status": "reserved",
       "control": "action",
       "defaultValue": null,
-      "authority": "local approved license/terms; do not invent license",
+      "authority": "local bilingual draft; formal terms/license pending",
       "gate": "none",
       "reset": "none",
       "aliases": [
         "协议",
         "license"
       ],
-      "visibility": "status-only-no-action"
+      "visibility": "draft-read-only",
+      "deliveryState": "draft"
     },
     {
       "id": "about.medical",
@@ -1391,7 +1452,8 @@
         "医疗声明",
         "disclaimer"
       ],
-      "visibility": "status-only-no-action"
+      "visibility": "draft-read-only",
+      "deliveryState": "draft"
     },
     {
       "id": "about.notices",
@@ -1404,7 +1466,7 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "derive actual Cargo/npm/assets; verify licenses; no guessed attribution",
+      "authority": "known Kaushan and Lucide source licenses; full distribution inventory pending release",
       "gate": "none",
       "reset": "none",
       "aliases": [
@@ -1412,7 +1474,8 @@
         "开源",
         "license"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "draft-read-only",
+      "deliveryState": "draft"
     },
     {
       "id": "about.selfTest",
@@ -1425,7 +1488,7 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "native safe aggregate only; no paths or private module detail",
+      "authority": "settings_diagnostics native unlocked member DB quick/cipher checks, WebView version and OCR loaded state",
       "gate": "explicit",
       "reset": "none",
       "aliases": [
@@ -1433,7 +1496,8 @@
         "WebView2",
         "diagnostics"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "about.errors",
@@ -1446,14 +1510,15 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "docs/error-codes.json and generated public table; safe code + traceId",
+      "authority": "generated error catalog; known code and strict 32-hex trace id, no raw errors",
       "gate": "none",
       "reset": "none",
       "aliases": [
         "错误码",
         "error"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     },
     {
       "id": "about.diagnostics",
@@ -1466,7 +1531,7 @@
       "status": "new",
       "control": "action",
       "defaultValue": null,
-      "authority": "new allowlisted preview; never health values, tokens, paths, photos, IDs or raw errors",
+      "authority": "settings_export_diagnostics exact five-field native preview and revalidation; local fixed folder, no health values or paths",
       "gate": "explicit-confirm",
       "reset": "none",
       "aliases": [
@@ -1474,7 +1539,8 @@
         "诊断",
         "diagnostic"
       ],
-      "visibility": "pending-implementation"
+      "visibility": "active-when-authorized",
+      "deliveryState": "connected"
     }
   ]
 }

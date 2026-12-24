@@ -217,3 +217,14 @@ test('loss of signed-out access drops old transfer result even after becoming si
  finish(true);await old
  assert.equal(u.state.phase,'idle');assert.equal(u.state.release,null);assert.equal(u.state.transfer,null)
 })
+
+test('startup receipt cannot claim applied while running another version or carry arbitrary data',async()=>{
+ let response={...info,lastAttempt:{targetVersion:'0.2.0',applied:true}}
+ const u=await make(async()=>response,()=>true)
+ await u.loadInfo()
+ assert.equal(u.state.info,null)
+ response={...info,lastAttempt:{targetVersion:'0.2.0',applied:null,token:'never-store'}}
+ await u.loadInfo()
+ assert.deepEqual(u.state.info.lastAttempt,{targetVersion:'0.2.0',applied:null})
+ assert.equal(JSON.stringify(u.state).includes('never-store'),false)
+})

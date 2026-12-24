@@ -12,14 +12,14 @@ const versionNumber=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeI
 function decodeStatus(v:unknown):Status{
  if(!v||typeof v!=='object')throw 'app.unexpected'
  const s=v as Status
- if(typeof s.configured!=='boolean'||typeof s.revoked!=='boolean'||!versionNumber(s.activeVersion)||(s.rollbackVersion!==null&&(!versionNumber(s.rollbackVersion)||s.rollbackVersion===s.activeVersion)))throw 'app.unexpected'
- return {...s}
+ if(typeof s.configured!=='boolean'||typeof s.revoked!=='boolean'||!versionNumber(s.activeVersion)||(s.rollbackVersion!==null&&(!versionNumber(s.rollbackVersion)||s.rollbackVersion>=s.activeVersion)))throw 'app.unexpected'
+ return {configured:s.configured,activeVersion:s.activeVersion,rollbackVersion:s.rollbackVersion,revoked:s.revoked}
 }
 function decodeCheck(v:unknown):Check{
  if(!v||typeof v!=='object')throw 'app.unexpected'
  const c=v as Check
  if(!versionNumber(c.version)||typeof c.available!=='boolean'||typeof c.summaryZh!=='string'||typeof c.summaryEn!=='string')throw 'app.unexpected'
- return {...c}
+ return {version:c.version,available:c.available,summaryZh:c.summaryZh,summaryEn:c.summaryEn}
 }
 // One update operation per app window, not per dialog. Only public catalog metadata lives here.
 const status=ref<Status|null>(null),candidate=ref<number|null>(null)

@@ -17,12 +17,12 @@ defineExpose({focusSearch:()=>search.value?.focus({preventScroll:true})})
  <div class="sc-sidebar">
   <button type="button" class="sc-back" data-test="sc-back" :disabled="blocked" @click="emit('back')"><ArrowLeft :size="16" aria-hidden="true"/>{{t('settingsCenterBack')}}</button>
   <div class="sc-nav-title">{{t('settingsCenterTitle')}}</div>
-  <label class="sc-search">
+  <div class="sc-search">
    <Search :size="16" aria-hidden="true"/>
    <input ref="search" type="search" data-test="sc-search" :disabled="blocked" autocomplete="off" :aria-label="t('settingsCenterSearch')" :placeholder="t('settingsCenterSearch')" :value="query"
     @input="emit('update:query',($event.target as HTMLInputElement).value)" @keydown.esc.stop.prevent="clear" @keydown.enter.prevent="emit('search-enter')">
    <button v-if="query" :disabled="blocked" class="sc-clear" type="button" :aria-label="t('settingsCenterClear')" :title="t('settingsCenterClear')" @click="clear"><X :size="15" aria-hidden="true"/></button>
-  </label>
+  </div>
   <select class="sc-mobile-category" data-test="sc-mobile-category" :disabled="blocked" :aria-label="t('settingsCenterCategory')" :value="active" @change="select">
    <option v-for="section in settingsSections" :key="section.id" :value="section.id">{{t(section.labelKey)}}</option>
   </select>

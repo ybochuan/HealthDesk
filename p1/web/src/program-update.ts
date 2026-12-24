@@ -31,7 +31,8 @@ function infoValue(v:unknown):UpdateInfo|null{
  const p=v as UpdateInfo
  if(typeof p.enabled!=='boolean'||!validVersion(p.currentVersion))return null
  if(p.lastAttempt!=null&&(!validVersion(p.lastAttempt.targetVersion)||(p.lastAttempt.applied!==null&&typeof p.lastAttempt.applied!=='boolean')))return null
- return {enabled:p.enabled,currentVersion:p.currentVersion,lastAttempt:p.lastAttempt?{...p.lastAttempt}:null}
+ if(p.lastAttempt&&p.lastAttempt.applied!==null&&p.lastAttempt.applied!==(p.lastAttempt.targetVersion===p.currentVersion))return null
+ return {enabled:p.enabled,currentVersion:p.currentVersion,lastAttempt:p.lastAttempt?{targetVersion:p.lastAttempt.targetVersion,applied:p.lastAttempt.applied}:null}
 }
 function releaseValue(v:unknown):Release|null{
  if(v===null)return null
