@@ -102,7 +102,8 @@ fn version_binding_revocation_and_local_rollback_survive_restart() {
     r.publish(2, 3, &[]);
     r.check(&u).unwrap();
     r.install(&u, 3).unwrap();
-    assert_eq!(u.rollback(2).unwrap().active_version, 2);
+    assert!(u.rollback_expected(1,2).is_err());
+    assert_eq!(u.rollback_expected(3,2).unwrap().active_version, 2);
     let replay = r.run(&dir);
     r.publish(1, 2, &[]);
     assert!(r.check(&replay).is_err());

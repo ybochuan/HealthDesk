@@ -24,6 +24,7 @@ test('manual check, download and install are separate and version-bound',async()
   calls.push([command,args])
   if(command==='app_update_info')return info
   if(command==='app_update_check')return release
+  if(command==='app_update_download')return true
  },()=>true)
  assert.deepEqual(calls,[])
  await updater.loadInfo()
@@ -35,7 +36,9 @@ test('manual check, download and install are separate and version-bound',async()
  assert.deepEqual(updater.state.release,release)
  await updater.download()
  assert.equal(updater.state.phase,'downloaded')
- assert.deepEqual(calls.at(-1),['app_update_download',{expectedVersion:'0.2.0'}])
+ assert.equal(calls.at(-1)[0],'app_update_download')
+ assert.equal(calls.at(-1)[1].expectedVersion,'0.2.0')
+ assert.match(calls.at(-1)[1].transferId,/^[a-f0-9]{32}$/)
  await updater.install()
  assert.deepEqual(calls.at(-1),['app_update_install',{expectedVersion:'0.2.0'}])
  assert.equal(updater.state.phase,'installing')
@@ -91,6 +94,7 @@ test('checking again preserves a verified download on network failure and unchan
    if(next instanceof Error)throw next
    return next
   }
+  if(command==='app_update_download')return true
  },()=>true)
  await updater.loadInfo()
  await updater.check()
@@ -114,6 +118,7 @@ test('installation recheck blocks a changed offer and distinguishes temporary ne
  const updater=await make(async command=>{
   if(command==='app_update_info')return info
   if(command==='app_update_check')return release
+  if(command==='app_update_download')return true
   if(command==='app_update_install')throw error
  },()=>true)
  await updater.loadInfo()
@@ -140,6 +145,8 @@ test('startup receipt is local-only and exposes only the version result',async()
  assert.deepEqual(calls,['app_update_info'])
  updater.state.info={...info,currentVersion:'0.2.0',lastAttempt:{targetVersion:'0.2.0',applied:true}}
  assert.equal(updater.lastResult(), 'appUpdatePreviousApplied')
+ updater.state.info={...info,currentVersion:'0.3.0',lastAttempt:{targetVersion:'0.2.0',applied:null}}
+ assert.equal(updater.lastResult(), 'appUpdatePreviousUnknown')
 })
 
 test('invalid package has its own safe error and cannot be installed',async()=>{
@@ -155,4 +162,58 @@ test('invalid package has its own safe error and cannot be installed',async()=>{
  await updater.install()
  assert.equal(updater.state.phase,'available')
  assert.equal(updater.state.error,'appUpdateUnverifiedPackage')
+})
+
+test('download progress is version and attempt bound and cancellation waits for native completion',async()=>{
+ const calls=[];let finish
+ const key='a'.repeat(32)
+ const updater=await make(async (command,args)=>{
+  calls.push([command,args])
+  if(command==='app_update_info')return info
+  if(command==='app_update_check')return release
+  if(command==='app_update_download')return new Promise(resolve=>{finish=resolve})
+  if(command==='app_update_transfer_status')return {transferId:key,version:release.version,received:30,total:100,phase:'receiving',cancelled:false}
+  if(command==='app_update_cancel_download')return true
+ },()=>true,undefined,()=>key)
+ await updater.loadInfo();await updater.check()
+ const operation=updater.download()
+ await updater.readTransfer()
+ assert.equal(updater.state.transfer.received,30)
+ await updater.cancelDownload()
+ assert.equal(updater.state.phase,'downloading')
+ assert.equal(updater.state.cancelRequested,true)
+ finish(false);await operation
+ assert.equal(updater.state.phase,'available')
+ assert.equal(updater.state.cancelRequested,false)
+ assert.equal(updater.state.cancelled,true)
+ assert(calls.some(([cmd,args])=>cmd==='app_update_cancel_download'&&args.transferId===key))
+})
+
+test('malformed/mismatched progress and stale response never arm install',async()=>{
+ let finish
+ const updater=await make(async(command)=>{
+  if(command==='app_update_info')return info
+  if(command==='app_update_check')return release
+  if(command==='app_update_download')return new Promise(resolve=>{finish=resolve})
+  if(command==='app_update_transfer_status')return {transferId:'b'.repeat(32),version:release.version,received:4,total:2,phase:'receiving',cancelled:false}
+ },()=>true,undefined,()=> 'a'.repeat(32))
+ await updater.loadInfo();await updater.check()
+ const operation=updater.download()
+ await updater.readTransfer();assert.equal(updater.state.transfer,null)
+ finish({unverified:true});await operation
+ assert.equal(updater.state.phase,'available')
+ assert.equal(updater.state.error,'appUpdateDownloadError')
+})
+
+test('loss of signed-out access drops old transfer result even after becoming signed out again',async()=>{
+ let finish,signedOut=true
+ const u=await make(async cmd=>{
+  if(cmd==='app_update_info')return info
+  if(cmd==='app_update_check')return release
+  if(cmd==='app_update_download')return new Promise(resolve=>{finish=resolve})
+ },()=>signedOut,undefined,()=> 'a'.repeat(32))
+ await u.loadInfo();await u.check();const old=u.download()
+ signedOut=false;u.resetAccess();signedOut=true
+ finish(true);await old
+ assert.equal(u.state.phase,'idle');assert.equal(u.state.release,null);assert.equal(u.state.transfer,null)
 })

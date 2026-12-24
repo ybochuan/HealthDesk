@@ -22,7 +22,7 @@ use healthdesk::{SleepChange, SleepEvent};
 use std::sync::{Arc, Mutex};
 use tauri::{Manager};
 #[tauri::command]
-fn desktop_close_policy(window:tauri::WebviewWindow,state:State<'_,Arc<healthdesk::DesktopClosePolicy>>,mode:Option<healthdesk::CloseMode>)->healthdesk::CommandResult<healthdesk::CloseMode>{
+fn desktop_close_policy(window:tauri::WebviewWindow,state:tauri::State<'_,Arc<healthdesk::DesktopClosePolicy>>,mode:Option<healthdesk::CloseMode>)->healthdesk::CommandResult<healthdesk::CloseMode>{
     let result=if window.label()!=MAIN_WINDOW{Err(ec::APP_WINDOW_UNAVAILABLE)}
         else if !OS.available(){Err(ec::SESSION_LOCKED)}
         else if let Some(mode)=mode{state.save(mode)}else{state.read()};
@@ -1166,7 +1166,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             window_chrome::set_window_surface,desktop_close_policy,
-            app_update::app_update_info, app_update::app_update_check, app_update::app_update_download, app_update::app_update_install,
+            app_update::app_update_info, app_update::app_update_check, app_update::app_update_download, app_update::app_update_install, app_update::app_update_transfer_status, app_update::app_update_cancel_download,
             medical_reference_commands::medical_reference_info, medical_reference_commands::medical_reference_search, medical_reference_commands::medical_reference_detail,
             medical_reference_commands::medical_update_status, medical_reference_commands::medical_update_check, medical_reference_commands::medical_update_install, medical_reference_commands::medical_update_rollback,
             private_preview::b2_candidate_enabled,

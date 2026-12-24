@@ -520,12 +520,20 @@ impl Updater {
             &super::medical_reference::Catalog::validate,
         )
     }
-    pub fn rollback(&self, expected: u32) -> R<Status> {
+    pub fn rollback_expected(&self, expected_active:u32, expected:u32)->R<Status>{
+        self.rollback_inner(Some(expected_active),expected)
+    }
+    #[cfg(test)]
+    pub fn rollback(&self, expected:u32)->R<Status>{
+        self.rollback_inner(None,expected)
+    }
+    fn rollback_inner(&self, expected_active:Option<u32>,expected: u32) -> R<Status> {
         let mut db = self.db()?;
         let tx = db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|_| STORE)?;
-        if self.state(&tx)?.rollback_version != Some(expected) {
+        let current=self.state(&tx)?;
+        if current.rollback_version != Some(expected)||expected_active.is_some_and(|active|active!=current.active_version) {
             return Err(OLD);
         }
         self.path_for(&tx, expected)?;

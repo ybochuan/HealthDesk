@@ -169,11 +169,12 @@ pub async fn medical_update_install(
 pub async fn medical_update_rollback(
     state: State<'_, ReferenceState>,
     expected_version: u32,
+    expected_active_version:u32,
 ) -> healthdesk::CommandResult<Value> {
     healthdesk::command_result_async("medical_update_rollback", async move {
         blocking(state, move |s| {
             s.update(|updater| {
-                serde_json::to_value(updater.rollback(expected_version)?).map_err(|_| UNAVAILABLE)
+                serde_json::to_value(updater.rollback_expected(expected_active_version,expected_version)?).map_err(|_| UNAVAILABLE)
             })
         })
         .await

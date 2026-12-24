@@ -17,6 +17,7 @@ const props=withDefaults(defineProps<{
  compact?:boolean
  theme?:'system'|'light'|'dark'
  currentVersion?:string
+ programLastCheck?:import('./program-update').CheckReceipt|null
  connectedTargets?:readonly string[]
  controlledRows?:readonly string[]
  navigationBlocked?:boolean
@@ -102,8 +103,9 @@ defineExpose({focusTitle:()=>title.value?.focus({preventScroll:true})})
       <div v-if="section.id==='update'" class="sc-update-card" data-test="sc-update-status" :data-enabled="capabilities.programUpdates">
        <span class="sc-update-icon"><RefreshCw :size="22" aria-hidden="true"/></span>
        <div class="sc-update-copy"><small>{{t('settingsCenterCurrentVersion')}}</small><strong>{{currentVersion||t('settingsCenterVersionUnavailable')}}</strong>
-        <p>{{t(!capabilities.programUpdates?'settingsCenterUpdateDisabledNote':capabilities.signedIn||capabilities.familyReady?'settingsCenterUpdateSignOutNote':'settingsCenterUpdateReadyNote')}}</p></div>
-       <span class="sc-update-badge">{{t(capabilities.programUpdates?'settingsCenterUpdateEnabled':'settingsCenterUpdateDisabled')}}</span>
+        <p>{{t(!currentVersion?'settingsCenterUpdateUnknownNote':!capabilities.programUpdates?'settingsCenterUpdateDisabledNote':capabilities.signedIn||capabilities.familyReady?'settingsCenterUpdateSignOutNote':'settingsCenterUpdateReadyNote')}}</p>
+        <p v-if="programLastCheck" class="sc-update-meta" data-test="sc-program-last-check">{{t('appUpdateCheckThisRun')}} · {{new Date(programLastCheck.at).toLocaleString(locale==='zh'?'zh-CN':'en-US')}} · {{t('appUpdateCheckOutcome_'+programLastCheck.outcome)}}</p></div>
+       <span class="sc-update-badge">{{t(!currentVersion?'settingsCenterVersionUnavailable':capabilities.programUpdates?'settingsCenterUpdateEnabled':'settingsCenterUpdateDisabled')}}</span>
       </div>
       <SettingsGroup v-for="group in groups" :key="group.key" :title="t(group.title)" :scope="group.scope">
        <template v-for="row in group.rows" :key="row.id">

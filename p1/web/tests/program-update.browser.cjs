@@ -20,10 +20,19 @@ function mock({lang,theme,enabled}){
  const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
  session.token='fixture';session.profile='fixture';session.member=member
  window.updateCalls=[]
- window.updateMode='normal'
+ window.updateMode='normal';window.transfer=null;window.downloadCount=0
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,args)=>{
   if(cmd.startsWith('app_update_'))window.updateCalls.push([cmd,args??{}])
-  if(cmd==='app_update_download')return new Promise(resolve=>{window.finishDownload=resolve})
+  if(cmd==='app_update_download'){
+   const n=++window.downloadCount
+   window.transfer={transferId:args.transferId,version:args.expectedVersion,received:512*1024,total:n===1?1024*1024:null,phase:'receiving',cancelled:false}
+   return new Promise(resolve=>{window.finishDownload=completed=>{window.transfer=null;resolve(completed)}})
+  }
+  if(cmd==='app_update_transfer_status')return window.transfer
+  if(cmd==='app_update_cancel_download'){
+   if(args.transferId!==window.transfer?.transferId)return false
+   window.transfer.cancelled=true;return true
+  }
   if(cmd==='app_update_check'&&window.updateMode==='offline')throw 'appUpdate.network'
   if(cmd==='app_update_install'&&window.updateMode==='withdrawn')throw 'appUpdate.changed'
   return ({authenticate:family,enter:session,leave:family,preview_enabled:false,pending_alerts:[],reminder_agenda:[],
@@ -46,7 +55,7 @@ function mock({lang,theme,enabled}){
    await page.addInitScript(mock,{lang,theme,enabled});await page.goto(url)
    const at=id=>page.locator(`[data-test="${id}"]`)
    const opener=at('program-update-open')
-   const reads=()=>page.evaluate(()=>window.updateCalls.map(([cmd])=>cmd))
+   const reads=()=>page.evaluate(()=>window.updateCalls.map(([cmd])=>cmd).filter(cmd=>cmd!=='app_update_transfer_status'))
    await page.waitForFunction(()=>window.updateCalls.length===1)
    if(enabled){
     await opener.waitFor()
@@ -98,15 +107,25 @@ function mock({lang,theme,enabled}){
     assert.equal(await at('program-update-install').getAttribute('aria-disabled'),'true')
     assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+3),'dialog must not overflow horizontally')
     await at('program-update-download').click()
+    await page.waitForFunction(()=>document.querySelector('[data-test=program-update-bytes]')?.textContent?.includes('50%'))
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'hidden'})
     await page.waitForFunction(()=>document.activeElement?.getAttribute('data-test')==='program-update-open')
+    assert(await page.locator('.gate button[type=submit]').isDisabled(),'authentication is blocked during transfer')
     await opener.press('Enter')
     await dialog.waitFor()
     assert.equal(await at('program-update-download').getAttribute('aria-disabled'),'true')
-    await page.evaluate(()=>window.finishDownload())
+    await at('program-update-cancel').click()
+    await at('program-update-cancelling').waitFor()
+    assert.equal(await at('program-update-install').getAttribute('aria-disabled'),'true')
+    await page.evaluate(()=>window.finishDownload(false))
+    await at('program-update-cancelled').waitFor()
+    await at('program-update-download').click()
+    await page.waitForFunction(()=>window.downloadCount===2)
+    await page.waitForFunction(()=>document.querySelector('[data-test=program-update-transfer] progress')&&!document.querySelector('[data-test=program-update-transfer] progress').hasAttribute('value'))
+    await page.evaluate(()=>window.finishDownload(true))
     await page.waitForFunction(()=>document.querySelector('[data-test=program-update-install]')?.getAttribute('aria-disabled')==='false')
-    assert.deepEqual(await reads(),['app_update_info','app_update_check','app_update_download'])
+    assert.deepEqual(await reads(),['app_update_info','app_update_check','app_update_download','app_update_cancel_download','app_update_download'])
     await page.evaluate(()=>{window.updateMode='offline'})
     await at('program-update-check').click()
     const error=dialog.getByRole('alert')
@@ -115,6 +134,9 @@ function mock({lang,theme,enabled}){
     assert.equal(await at('program-update-install').getAttribute('aria-disabled'),'false')
     await page.evaluate(()=>{window.updateMode='withdrawn'})
     await at('program-update-install').click()
+    await at('program-update-confirmation').waitFor()
+    assert.equal((await reads()).includes('app_update_install'),false)
+    await at('program-update-install-confirm').click()
     await at('program-update-install').waitFor({state:'detached'})
     assert((await error.innerText()).includes(lang==='zh'?'撤下':'withdrawn'))
     assert.deepEqual(await page.evaluate(()=>window.updateCalls.slice(-2)),[['app_update_check',{}],['app_update_install',{expectedVersion:'0.2.0'}]])

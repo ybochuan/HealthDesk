@@ -1,5 +1,8 @@
 // Localized static UI copy. No names, records or account identifiers.
 const settingsCenterMessages:Record<string,[string,string]>={
+  settingsCenterUpdateUnknownNote:["尚未取得原生版本与更新能力，不推定已启用。", "Native version and update capability unavailable; not assumed enabled."],
+  settingsCenterReloadLocalVersion:["重新读取本机版本", "Reload local version"],
+  settingsCenterLocalVersionHint:["仅读取本机程序信息，不检查远端版本。", "Reads local program information only; does not contact the update server."],
   settingsCenterStorageHint:["仅统计当前家庭的已知加密库和备份文件；不递归扫描、未包括日志、临时文件或其他账号。", "Known encrypted archive and backup files in this household only. Excludes logs, temporary files and other accounts."],
   settingsCenterStorageArchive:["档案数据库合计", "Archive database total"],
   settingsCenterBackup_member:["成员备份（家庭目录）", "Member backups (household folder)"],

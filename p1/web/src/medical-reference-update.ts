@@ -5,19 +5,39 @@ import {errorMessageKey} from './errors.ts'
 type Status={configured:boolean;activeVersion:number;rollbackVersion:number|null;revoked:boolean}
 type Check={version:number;available:boolean;summaryZh:string;summaryEn:string}
 export type UpdateAction='check'|'install'|'rollback'
-
+export type RollbackTarget={activeVersion:number,rollbackVersion:number}
+type CheckReceipt={at:number,outcome:'available'|'current'|'failed'|'revoked'}
+type ChangeReceipt={kind:'install'|'rollback',from:number,to:number,at:number}
+const versionNumber=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0&&v<=4294967295
+function decodeStatus(v:unknown):Status{
+ if(!v||typeof v!=='object')throw 'app.unexpected'
+ const s=v as Status
+ if(typeof s.configured!=='boolean'||typeof s.revoked!=='boolean'||!versionNumber(s.activeVersion)||(s.rollbackVersion!==null&&(!versionNumber(s.rollbackVersion)||s.rollbackVersion===s.activeVersion)))throw 'app.unexpected'
+ return {...s}
+}
+function decodeCheck(v:unknown):Check{
+ if(!v||typeof v!=='object')throw 'app.unexpected'
+ const c=v as Check
+ if(!versionNumber(c.version)||typeof c.available!=='boolean'||typeof c.summaryZh!=='string'||typeof c.summaryEn!=='string')throw 'app.unexpected'
+ return {...c}
+}
 // One update operation per app window, not per dialog. Only public catalog metadata lives here.
 const status=ref<Status|null>(null),candidate=ref<number|null>(null)
 const busy=ref<UpdateAction|'status'|null>(null),note=ref('')
 const releaseNote=ref<{zh:string,en:string}|null>(null)
+const lastCheck=ref<CheckReceipt|null>(null),lastChange=ref<ChangeReceipt|null>(null)
 const uncertain=ref(false)
 const availability=computed(()=>uncertain.value?'uncertain':status.value?.revoked?'revoked':'ready')
 const version=computed(()=>status.value?.activeVersion)
-const localStatus=()=>invoke<Status>('medical_update_status')
+const localStatus=async()=>decodeStatus(await invoke('medical_update_status'))
 let pollTimer:ReturnType<typeof setTimeout>|undefined,pollEpoch=0
-
-function accept(s:Status){status.value=s;uncertain.value=false}
-function unknown(){status.value=null;uncertain.value=true}
+function clearOffer(){candidate.value=null;releaseNote.value=null}
+function accept(s:Status){
+ if(!s.configured||status.value&&status.value.activeVersion!==s.activeVersion||
+    status.value&&status.value.revoked!==s.revoked)clearOffer()
+ status.value=s;uncertain.value=false
+}
+function unknown(){status.value=null;uncertain.value=true;clearOffer()}
 async function read(){
  if(busy.value)return
  busy.value='status';note.value=''
@@ -38,33 +58,39 @@ function watchWithdrawal(){
  }
  pollTimer=setTimeout(poll,500)
 }
-async function run(kind:UpdateAction){
+async function run(kind:UpdateAction,rollback?:RollbackTarget){
  if(busy.value||!status.value)return
- const next=candidate.value,last=status.value.rollbackVersion
- if((kind==='install'&&next===null)||(kind==='rollback'&&last===null))return
- busy.value=kind;note.value='';candidate.value=null;releaseNote.value=null
+ const before=status.value,next=candidate.value,last=before.rollbackVersion
+ if((kind==='check'||kind==='install')&&!before.configured)return
+ if(kind==='install'&&next===null)return
+ if(kind==='rollback'&&(last===null||rollback?.activeVersion!==before.activeVersion||rollback.rollbackVersion!==last))return
+ busy.value=kind;note.value='';clearOffer()
  if(kind!=='rollback')watchWithdrawal()
  try{
   if(kind==='check'){
-   const found=await invoke<Check>('medical_update_check',{consent:true})
+   const found=decodeCheck(await invoke('medical_update_check',{consent:true}))
    stopPoll()
    const current=await localStatus()
    accept(current)
-   candidate.value=found.available?found.version:null
-   releaseNote.value=found.available?{zh:found.summaryZh,en:found.summaryEn}:null
-   note.value=found.available?'available':current.revoked?'':'current'
+   if(found.available&&current.configured){candidate.value=found.version;releaseNote.value={zh:found.summaryZh,en:found.summaryEn}}
+   lastCheck.value={at:Date.now(),outcome:candidate.value!==null?'available':current.revoked?'revoked':'current'}
+   note.value=candidate.value!==null?'available':current.revoked?'':'current'
   }else{
-   const s=kind==='install'
-    ?await invoke<Status>('medical_update_install',{consent:true,expectedVersion:next})
-    :await invoke<Status>('medical_update_rollback',{expectedVersion:last})
-   stopPoll();accept(s);note.value='changed'
+   const expected=kind==='install'?next:last
+   const s=decodeStatus(kind==='install'
+    ?await invoke('medical_update_install',{consent:true,expectedVersion:expected})
+    :await invoke('medical_update_rollback',{expectedVersion:expected,expectedActiveVersion:before.activeVersion}))
+   stopPoll();accept(s)
+   if(s.activeVersion!==expected||s.revoked){note.value='errUpdate';return}
+   lastChange.value={kind,from:before.activeVersion,to:s.activeVersion,at:Date.now()}
+   note.value='changed'
   }
  }catch(e){
   stopPoll()
   try{accept(await localStatus())}
   catch{unknown()}
+  if(kind==='check')lastCheck.value={at:Date.now(),outcome:'failed'}
   note.value=errorMessageKey(e)
  }finally{busy.value=null}
 }
-
-export const referenceUpdate={status,candidate,busy,note,releaseNote,availability,version,read,run}
+export const referenceUpdate={status,candidate,busy,note,releaseNote,availability,version,lastCheck,lastChange,read,run}

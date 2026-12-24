@@ -537,7 +537,7 @@ fn ocr_reads_synthetic_scan_and_keeps_coordinates() -> Result<()> {
         .all(|w| (w[0].rect[1], w[0].rect[0]) <= (w[1].rect[1], w[1].rect[0])));
     assert_eq!(fs::read_dir(dir.0.join("ocr-models")).storage()?.count(), 4);
     assert!(ocr.loaded());
-    ocr.self_test()?;
+    ocr.self_test().expect("fixed synthetic OCR support self-test must match the known header and date");
     assert_eq!(ocr.recognize(b"not an image").err(), Some(crate::error_codes::REPORT_OCR_INPUT_INVALID));
     Ok(())
 }

@@ -10,7 +10,7 @@ import {isLockedError,presentError} from './errors.ts'
 import {editableRoles,nameIssue,originKey,memberDisplayName,sameMenu,editArgs,transitionArgs,sessionMember} from './family-members'
 import type {Session,Family,Member,MemberRole} from './model'
 import type {FamilyGateEntry} from './settings-destinations'
-const props=defineProps<{family:Family|null,initialMode?:FamilyGateEntry,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void,programUpdates?:boolean,installingUpdate?:boolean,updateNotice?:string}>()
+const props=defineProps<{family:Family|null,initialMode?:FamilyGateEntry,r3Candidate?:boolean,readGeneration:()=>number,beginMenuTransition:()=>()=>void,programUpdates?:boolean,installingUpdate?:boolean,updateBusy?:boolean,updateNotice?:string}>()
 const emit=defineEmits<{'r3-family':[event:MouseEvent],'offline-family-import':[event:MouseEvent],'family-backup':[event:MouseEvent],'family-storage':[event:MouseEvent],'household-cabinet':[event:MouseEvent],'medical-reference':[event:MouseEvent],'program-update':[event:MouseEvent],'landing-used':[],authenticated:[family:Family],opened:[session:Session,member:Member],lock:[],signedout:[]}>()
 const {t,locale}=useI18n()
 const mode=ref<'login'|'register'|'family'|'addMember'|'manageCopies'|'manageMembers'|'editMember'|'memberArchive'|'memberRestore'|'accountSecurity'>(props.family?props.initialMode??'family':'login')
@@ -106,7 +106,7 @@ async function reviewLatest(){
 }
 function keepDraft(){if(!latest.value)return;original.value=latest.value;latest.value=null;needsReview.value=false;error.value=''}
 async function submit(){
- if(props.installingUpdate)return
+ if(props.installingUpdate||props.updateBusy)return
  const f=props.family
  if(!f){
   if(!username.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
@@ -241,9 +241,10 @@ async function signOut(){
     </template>
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
-   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||installingUpdate||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='accountSecurity'?'accountChange':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
+   <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||installingUpdate||updateBusy||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='accountSecurity'?'accountChange':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
    <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
    <button v-if="programUpdates&&!family" type="button" class="link" aria-haspopup="dialog" data-test="program-update-open" :disabled="busy||installingUpdate" @click="emit('program-update',$event)"><RefreshCw :size="16" aria-hidden="true"/>{{t('appUpdateTitle')}}</button>
+   <small v-if="programUpdates&&updateBusy" role="status">{{t('appUpdateBusyLogin')}}</small>
    <small v-if="programUpdates&&updateNotice" class="update-notice" role="status" data-test="program-update-startup-notice">{{updateNotice}}</small>
   </form>
  </section>

@@ -125,3 +125,4 @@
 .hd-settings .sc-diag-preview{display:grid;gap:8px}.hd-settings .sc-diag-preview pre{background:var(--tint);border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .hd-settings .sc-diag-preview label{display:flex;gap:6px;align-items:center}.hd-settings .sc-diag-preview input{width:16px;height:16px;accent-color:var(--main)}
 .hd-settings .sc-error-list{max-height:220px;overflow:auto;display:grid;gap:4px}.hd-settings .sc-error-list div{display:grid;gap:2px;padding:6px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.hd-settings .sc-update-meta{width:100%;font-size:calc(12px * var(--hd-text-scale,1));color:var(--muted);overflow-wrap:anywhere;margin:0}

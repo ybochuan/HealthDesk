@@ -100,3 +100,29 @@ for(const withdraw of [false,true])test('reopen during install: '+(withdraw?'wit
   reopened.app.unmount();catalog.app.unmount()
  }
 })
+
+test('catalog refresh removes stale offers; rollback is bound to the previewed versions',async()=>{
+ let status={configured:false,activeVersion:2,rollbackVersion:1,revoked:false}
+ let fail=false,calls=[]
+ const bundle={exports:{}}
+ const invoke=async(cmd,args)=>{
+  calls.push([cmd,args])
+  if(cmd==='medical_update_status'){if(fail)throw Error('unavailable');return {...status}}
+  if(cmd==='medical_update_check')return {version:3,available:true,summaryZh:'合成',summaryEn:'Synthetic'}
+  if(cmd==='medical_update_rollback'){status={...status,activeVersion:args.expectedVersion,rollbackVersion:null};return {...status}}
+ }
+ new Function('module','exports','require',updateCode)(bundle,bundle.exports,name=>{
+  if(name==='vue')return vue
+  if(name==='@tauri-apps/api/core')return {invoke}
+  if(name==='./errors.ts')return {errorMessageKey:()=> 'errUpdate'}
+  throw Error(name)
+ })
+ const u=bundle.exports.referenceUpdate
+ await u.read();await u.run('check');assert.equal(calls.filter(([cmd])=>cmd==='medical_update_check').length,0)
+ status.configured=true;await u.read();await u.run('check');assert.equal(u.candidate.value,3)
+ status.activeVersion=4;status.rollbackVersion=2;await u.read();assert.equal(u.candidate.value,null)
+ await u.run('rollback',{activeVersion:2,rollbackVersion:1});assert.equal(calls.filter(([cmd])=>cmd==='medical_update_rollback').length,0)
+ await u.run('rollback',{activeVersion:4,rollbackVersion:2});assert.equal(u.status.value.activeVersion,2);assert.deepEqual(calls.find(([cmd])=>cmd==='medical_update_rollback')[1],{expectedVersion:2,expectedActiveVersion:4})
+ await u.run('check');assert.equal(u.candidate.value,3)
+ fail=true;await u.read();assert.equal(u.candidate.value,null);assert.equal(u.availability.value,'uncertain')
+})

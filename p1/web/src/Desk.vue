@@ -40,9 +40,9 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean}|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
+const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean|null}|null,programLastCheck?:import('./program-update').CheckReceipt|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
 const theme=defineModel<string>('theme',{required:true})
-const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],closePolicy:[mode:'automatic'|'alwaysTray'],reloadClosePolicy:[],ack:[key:string],refreshAlerts:[]}>()
+const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],closePolicy:[mode:'automatic'|'alwaysTray'],reloadClosePolicy:[],reloadProgramInfo:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
 const privatePreview=ref(false),privateV15=ref(false),safetyCandidateEnabled=ref(false)
 const b2Enabled=ref(false)
@@ -743,7 +743,7 @@ async function loadBackupReceipt(){
 const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy||supportPublishing.value)
 const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true}))
 const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
-const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','reference.status','reference.check','reference.install','reference.rollback','update.version','update.channel','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -1164,7 +1164,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
 </div>
 <div v-if="settingsOpen" class="settings-workspace" data-test="settings-workspace" @keydown.esc="settingsEscape">
  <SettingsCenter ref="settingsCenter" :initial-section="settingsSection" :context-epoch="settingsEpoch" :capabilities="settingsCapabilities"
-  :theme="theme==='dark'||theme==='light'?theme:'system'" :compact="devicePrefs.density==='compact'" interactive-theme :current-version="programVersion" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @section-change="settingSectionChanged" @update:theme="theme=$event">
+  :theme="theme==='dark'||theme==='light'?theme:'system'" :compact="devicePrefs.density==='compact'" interactive-theme :current-version="programVersion" :program-last-check="programLastCheck" :controlled-rows="controlledSettings" :navigation-blocked="settingsBlocked" @back="closeSettings()" @section-change="settingSectionChanged" @update:theme="theme=$event">
   <template #section-intro="{section}">
    <p v-if="settingsBlocked&&!resetTarget" class="sc-live-advice" role="status">{{t('settingsCenterFinishEdit')}}</p>
    <p v-if="section==='general'&&windowMemoryError" class="sc-live-advice" role="alert">{{t('settingsCenterMemoryError')}}</p>
@@ -1185,7 +1185,8 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else-if="row.id==='reference.status'" class="sc-state" data-test="sc-reference-version">{{referenceUpdate.status.value?t('settingsCenterReferenceVersion',{version:referenceUpdate.status.value.activeVersion}):t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id.startsWith('reference.')" class="sc-state">{{t('settingsCenterReferenceBelow')}}</span>
    <span v-else-if="row.id==='update.version'" class="sc-state">{{programVersion||t('settingsCenterVersionUnavailable')}}</span>
-   <span v-else-if="row.id==='update.lastAttempt'" class="sc-state" data-test="sc-program-last">{{programLastAttempt?t(programLastAttempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied',{target:programLastAttempt.targetVersion,current:programVersion||t('settingsCenterVersionUnavailable')}):t('settingsCenterNoAttempt')}}</span>
+   <span v-else-if="row.id==='update.channel'" class="sc-state" data-test="sc-program-channel">{{t(!programVersion?'settingsCenterVersionUnavailable':programUpdates?'appUpdateCandidateChannel':'settingsCenterUpdateDisabled')}}</span>
+   <span v-else-if="row.id==='update.lastAttempt'" class="sc-state" data-test="sc-program-last">{{!programVersion?t('settingsCenterVersionUnavailable'):programLastAttempt?t(programLastAttempt.applied===null?'appUpdatePreviousUnknown':programLastAttempt.applied?'appUpdatePreviousApplied':'appUpdatePreviousNotApplied',{target:programLastAttempt.targetVersion,current:programVersion||t('settingsCenterVersionUnavailable')}):t('settingsCenterNoAttempt')}}</span>
    <span v-else-if="row.id==='about.identity'" class="sc-state" data-test="sc-about-version">HealthDesk · {{programVersion||t('settingsCenterVersionUnavailable')}}</span>
    <span v-else-if="row.id==='data.lastBackup'" data-test="sc-last-backup" class="sc-state">{{(sessionBackupAt??lastBackupAt)===null?t(backupReceiptError?'settingsCenterBackupReadFailed':'settingsCenterBackupUnknown'):new Date((sessionBackupAt??lastBackupAt) as number).toLocaleString(locale==='zh'?'zh-CN':'en-US')}}</span>
    <span v-else-if="row.id==='data.clearCache'" class="sc-state" data-test="sc-cache-pending">{{t('settingsCenterCachePending')}}</span>
@@ -1264,6 +1265,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <div v-if="section==='reference'" class="sc-live-advice" data-test="sc-reference-updates">
     <MedicalReferenceUpdates expanded/>
    </div>
+   <div v-if="section==='update'" class="sc-live-advice"><button type="button" class="sc-action" data-test="sc-program-reload" :disabled="settingsBlocked" @click="emit('reloadProgramInfo')">{{t('settingsCenterReloadLocalVersion')}}</button><p>{{t('settingsCenterLocalVersionHint')}}</p></div>
    <div v-if="section==='update'&&programUpdates" class="sc-live-advice">
     <p>{{t('appUpdateSignOutHint')}}</p><button class="sc-action" type="button" data-test="sc-update-family" :disabled="settingsBlocked" @click="closeSettings(false,()=>emit('family','family'))">{{t('settingsCenterGoFamily')}}</button>
    </div>

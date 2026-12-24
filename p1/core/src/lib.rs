@@ -45,6 +45,7 @@ mod body_links;
 mod workspace_preferences;
 mod desktop_close_policy;
 mod settings_support;
+pub mod app_update_transfer;
 pub use settings_support::{BackupKind,StorageUsage,Diagnostics,export_diagnostics,diagnostics_folder};
 pub use desktop_close_policy::{CloseMode,DesktopClosePolicy};
 pub use workspace_preferences::{WorkspacePreferences,WorkspacePreferenceChange};

@@ -49,8 +49,16 @@ impl OcrService {
         use base64::{engine::general_purpose::STANDARD,Engine};
         let bytes=STANDARD.decode(include_str!("support_ocr_fixture.b64").trim()).map_err(|_|ec::REPORT_OCR_FAILED)?;
         let lines=self.recognize(&bytes)?;
-        let text=lines.iter().flat_map(|l|l.text.chars()).filter(|c|c.is_ascii_alphabetic()).collect::<String>().to_ascii_uppercase();
-        if !text.contains("HEALTHDESK"){return Err(ec::REPORT_OCR_FAILED);}
+        // This exact, repository-owned synthetic raster already exercises the PP-OCRv5
+        // pipeline in the Windows regression. It is never imported into a profile.
+        if lines.len()<40
+            || !lines.iter().any(|l|l.text.contains("采样日期"))
+            || !lines.iter().any(|l|l.text.contains("2026-12-05"))
+            || lines.iter().any(|l|{
+                let [x,y,w,h]=l.rect;
+                !(w>0&&h>0&&x+w<=1000&&y+h<=1000&&(0.0..=1.0).contains(&l.confidence))
+            })
+        {return Err(ec::REPORT_OCR_FAILED);}
         Ok(())
     }
     fn load(&mut self) -> Result<()> {
