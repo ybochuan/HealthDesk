@@ -643,6 +643,7 @@ function timelineSource(source:ReturnType<typeof import('./p4-timeline').sourceO
  if(!id||page.value!=='p4Analysis'||!timelineOpen.value||!analysisAvailable.value)return
  switch(type){
   case 'labs':if('index' in source&&source.index!==undefined)go('reports',{id,index:source.index});break
+  case 'meals':case 'lifestyle':case 'oralHealth':go(type,{id,index:0});break
   case 'sleep':openSleep(id);break
   case 'activity':openActivity(id);break
   case 'medication':case 'reaction':openMedication(id);break
@@ -1180,6 +1181,7 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
  <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
  <P4Timeline v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&(!panel||panel==='detail')&&timelineOpen" :key="session.token" :end="end"
+  :token="session.token" :read-generation="readGeneration" @lock="emit('lock')"
   :records="{entries:originals,changes,reports,activities:activityEvents,sleeps,routines,episodes,encounters:encounterEvents,medications:medEvents,follows:[]}"
   @back="timelineOpen=false" @visit="timelineVisit" @source="timelineSource"/>
  <P4AnalysisWorkbench @timeline="timelineOpen=true" v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel" :key="session.token" :token="session.token" :member-id="member.id" :reports="reports" :read-generation="readGeneration" @configure="openSettings('ai')" @lock="emit('lock')"/>

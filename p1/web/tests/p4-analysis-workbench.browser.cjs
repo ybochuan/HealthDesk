@@ -32,6 +32,14 @@ function native(cap){
   if(cmd==='plugin:event|listen'&&args?.event==='p4-probe-invalidated'){const id=++n;events.set(id,args.handler);return id}
   if(cmd==='plugin:event|unlisten')return null
   if(cmd==='enter'){const s=await old(cmd,args);return {...s,reports:[report('1'),report('2')]}}
+  if(window.timelineFixture&&['meal_calendar','oral_calendar','lifestyle'].includes(cmd)){
+   window.timelineFixture.push(cmd)
+   const day={date:'2026-12-09',time:'12:00'}
+   if(cmd==='oral_calendar')return new Promise(resolve=>{window.finishOral=()=>resolve([{...day,id:id('b'),kind:'brush'}])})
+   if(cmd==='meal_calendar')return [{...day,id:id('a'),kind:'lunch'}]
+   if(window.failLife)throw 'input.invalid'
+   return {templates:{test:{name:'Local water',kind:'quantity',unit:'mL',enabled:true}},entries:{water:{metric:'test',reading:{...day,value:'0.00',note:'NEVER_RENDER'},voided:false}}}
+  }
   if(!cmd.startsWith('p4_'))return old(cmd,args)
   calls.push({cmd,args:structuredClone(args)})
   if(cmd==='p4_settings_available')return true
@@ -70,6 +78,7 @@ if(require.main===module)(async()=>{
     await p.waitForFunction(()=>window.evidenceCalls.some(x=>x.cmd==='p4_analysis_available'))
     if(cap!==true){assert.equal(await s(p,'p4-analysis-launch').count(),0);assert.equal(await p.evaluate(()=>window.evidenceCalls.filter(x=>x.cmd.startsWith('p4_analysis_')&&x.cmd!=='p4_analysis_available').length),0);console.log('PASS strict unavailable capability',JSON.stringify(cap));continue}
     await s(p,'p4-analysis-launch').press('Enter');const panel=s(p,'p4-analysis-workbench');await panel.waitFor()
+    await p.evaluate(()=>window.timelineFixture=[])
     await s(p,'open-timeline').press('Enter')
     const timeline=s(p,'timeline')
     await timeline.waitFor()
@@ -78,12 +87,36 @@ if(require.main===module)(async()=>{
     assert((await timeline.innerText()).includes('4.30'))
     assert(!(await timeline.innerText()).includes('voided'))
     assert.equal(await timeline.locator('article').count(),4)
+    assert.deepEqual(await p.evaluate(()=>window.timelineFixture),[])
+    const originalScope=await s(p,'visit-categories').innerText()
+    await s(p,'timeline-oralHealth').check()
+    await p.waitForFunction(()=>typeof window.finishOral==='function')
+    await s(p,'timeline-oralHealth').uncheck()
+    await s(p,'timeline-meals').check()
+    await p.evaluate(()=>window.finishOral())
+    assert.equal(await s(p,'timeline-count').innerText(),'5')
+    await p.evaluate(()=>window.failLife=true)
+    await s(p,'timeline-lifestyle').check()
+    await timeline.getByRole('alert').waitFor()
+    assert.equal(await s(p,'timeline-count').count(),0)
+    await p.evaluate(()=>window.failLife=false)
+    await timeline.getByRole('alert').locator('button').click()
+    await timeline.getByText(/Local water/).waitFor()
+    assert((await timeline.innerText()).includes('0.00 mL'))
+    assert(!(await timeline.innerText()).includes('NEVER_RENDER'))
+    assert.equal(await s(p,'timeline-count').innerText(),'6')
+    assert.equal(await s(p,'visit-categories').innerText(),originalScope)
+    await s(p,'query-together').click()
+    assert.equal(await timeline.locator('article').count(),2)
+    await s(p,'query-all').click()
     await s(p,'compare-toggle').click()
     await s(p,'compare-mode').selectOption('quarter')
     assert((await s(p,'period-current').innerText()).includes('2026-07-01'))
     assert(await timeline.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
     await s(p,'compare-mode').selectOption('range')
     assert((await s(p,'period-previous').innerText()).includes('2026-12-07'))
+    await s(p,'timeline-lifestyle').uncheck()
+    await s(p,'timeline-meals').uncheck()
     await s(p,'query-gaps').click()
     assert((await s(p,'timeline-gaps').innerText()).includes('2026-12-09'))
     await s(p,'timeline-labs').uncheck()

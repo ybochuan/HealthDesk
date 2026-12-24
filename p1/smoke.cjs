@@ -3635,6 +3635,29 @@ async function p4RuntimeNativeFlow(){
 
 // E3b-1 actual native local preview only. A synthetic loopback listener
 // detects any unintended attempt to contact a provider; it must see zero.
+async function p4LocalTimelineFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ await launch();await signIn(true,'P4 Local Records');await chooseMember()
+ await page.setViewportSize({width:1440,height:900})
+ const at=k=>page.locator('[data-test="'+k+'"]').first()
+ const tap=k=>at(k).click({timeout:6000})
+ const ready=k=>at(k).waitFor({timeout:6000})
+ await tap('meals');await tap('meal-add')
+ await at('meal-name').fill('Synthetic food')
+ await tap('meal-save');await ready('meal-row')
+ await tap('oralHealth');await tap('oral-add');await tap('oral-save');await ready('oral-row')
+ await tap('lifestyle');await tap('life-define');await tap('preset-water');await tap('life-save')
+ await tap('life-add');await at('life-value').fill('120.50');await tap('life-save');await ready('life-entry')
+ for(const [category,target] of [['lifestyle','life-entry'],['meals','meal-row'],['oralHealth','oral-row']]){
+  await tap('overview');await tap('p4-analysis-launch');await tap('open-timeline')
+  await tap('timeline-'+category);await ready('timeline-source')
+  assert.equal(await at('timeline-count').innerText(),'1')
+  if(category==='lifestyle')assert.match(await at('timeline').innerText(),/120\.50/)
+  assert.equal(await at('timeline-visit').count(),0)
+  await tap('timeline-source');await ready(target)
+ }
+ console.log('PASS E3c-3 synthetic local entries, counts, source navigation and visit exclusions')
+}
 async function p4TimelineNativeFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
  await launch();await signIn(true,'P4 Synthetic Timeline');await chooseMember()
@@ -3886,7 +3909,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='p4-timeline-candidate'?p4TimelineNativeFlow:mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='p4-local-timeline'?p4LocalTimelineFlow:mode==='p4-timeline-candidate'?p4TimelineNativeFlow:mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

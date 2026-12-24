@@ -1,7 +1,17 @@
 import {kinds} from './model.ts'
 import type {Category,Fact} from './visit.ts'
 
-export const dimensions:Category[]=[...kinds,'labs','sleep','activity','routine','medication','reaction','encounter','episode']
+export const localCategories=['meals','lifestyle','oralHealth'] as const
+export type LocalCategory=typeof localCategories[number]
+export type Dimension=Category|LocalCategory
+export type TimelineRow=Pick<Fact,'id'|'date'|'time'|'metric'|'value'|'unit'|'zone'|'context'|'source'|'links'|'offset'>&{category:Dimension}
+export function localOnly(k:Dimension):k is LocalCategory{
+ return k==='meals'||k==='lifestyle'||k==='oralHealth'
+}
+export function visitCategories(selected:Dimension[]){
+ return selected.filter((k):k is Category=>!localOnly(k))
+}
+export const dimensions:Dimension[]=[...kinds,'labs','sleep','activity','routine','medication','reaction','encounter','episode',...localCategories]
 export type ReviewRange={from:string,to:string,categories:Category[]}
 export type Question='all'|'latest'|'together'|'gaps'
 export function daysInRange(from:string,to:string){
@@ -36,7 +46,7 @@ export function periods(range:Span,mode:Cycle):{current:Span,previous:Span}|null
  return daysInRange(previous.from,previous.to)&&daysInRange(current.from,current.to)?{current,previous}:null
 }
 
-export function sourceOf(row:Pick<Fact,'id'|'category'|'links'>){
+export function sourceOf(row:Pick<TimelineRow,'id'|'category'|'links'>){
  const [id,index]=row.id.split('@')[0].split(':')
  if(row.category==='labs')return {type:'labs' as const,id,index:Number(index)}
  if(row.category==='routine')return {type:'sleep' as const,id:row.links[0]}
@@ -51,15 +61,15 @@ export function addPrompt(text:string,prompt:string){
 }
 
 // Fact order is the visit module's recorded local date order. Keep all readings on a date.
-export function review(rows:Fact[],range:ReviewRange,question:Question){
+export function review(rows:TimelineRow[],range:Span&{categories:Dimension[]},question:Question){
  const {from,to,categories}=range
  const days=daysInRange(from,to)
- const dates=new Map<string,Set<Category>>()
- const counts=new Map<Category,number>()
- const latest=new Map<Category,string>()
+ const dates=new Map<string,Set<Dimension>>()
+ const counts=new Map<Dimension,number>()
+ const latest=new Map<Dimension,string>()
  const selected=rows.filter(r=>days&&r.date>=from&&r.date<=to&&dimensions.includes(r.category)&&categories.includes(r.category))
  for(const r of selected){
-  const group=dates.get(r.date)??new Set<Category>()
+  const group=dates.get(r.date)??new Set<Dimension>()
   group.add(r.category);dates.set(r.date,group)
   counts.set(r.category,(counts.get(r.category)??0)+1)
   if((latest.get(r.category)??'')<r.date)latest.set(r.category,r.date)

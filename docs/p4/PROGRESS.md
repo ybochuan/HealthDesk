@@ -1,5 +1,14 @@
 # P4 专项进度
 
+## 2026-12-24 · E3c-3 饮食、生活指标与口腔健康
+
+- 在 main 接入三个默认不勾选的本地类别。饮食和口腔复用 meal_calendar、oral_calendar 的事件摘要，只显示类别与时间。生活指标复用 lifestyle 和 calendarRows，保留原始精度、单位、CSV 来源与空值，排除已作废和停用项目，不保留备注及历史账本。跨午夜时长按日拆分，每段计一条，回查同一原始 ID。
+- 按当前成员票据、前台状态、代次及选择序列接收结果。等待或失败时不展示不完整的总数、缺测及对比，支持重试。原页定位由各模块重读。三类记录不加入模型证据或就诊摘要，混选时列明可带入的类别。
+- 前端 npm test 320 项通过，npm run build 通过。p4-analysis-workbench.browser.cjs 在中文浅色 1440×900 和英文深色 853×480 验证勾选读取、撤销后迟到响应、失败重试、零值、备注隔离、多类同日统计及摘要范围。见本机 .p0/e3c3-{test,web,browser}.log。
+
+
+- node design/v2/check.cjs 两组通过。cargo build --locked --offline --manifest-path p1/core/Cargo.toml --features p4-evidence-candidate 后执行 p1/smoke.cjs 的 p4-local-timeline、p4-timeline-candidate 和 v2 模式均通过。Windows 合成注册、三模块分别新增记录、计数与回查、摘要排除、原时间线和 V2 回归见 .p0/e3c3-{design,build,timeline,base-timeline,v2}.log。没有安装或访问实际档案。下一步可扩展本地受限查询。
+
 ## 2026-12-24 · E3c-2 本地周期对比、来源和就诊问题
 
 - 默认对比所选范围与紧邻的等长前期。自然月、季度、年模式使用结束日期所在周期之前的两个完整周期，按每期单独重建病程事实。只比较覆盖天数和条数，不对测量值作跨场景推断。点击任一期可带回时间线。
