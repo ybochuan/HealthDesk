@@ -47,11 +47,12 @@ Interfaces: `capture_account(token: &str) -> Result<AccountNetworkAuthority>`、
 - [ ] Windows 原生专项及全量、真实合成 WinCred roundtrip、默认构建 CI。不能以 Linux mock 代替。
 
 ### Task 3: E1c 受限传输与取消
-Files proposed: network_policy/transport.rs + tests; 复用锁定 ureq/rustls。
+Files: network_policy/{endpoint,wire,dial,transport,jobs}.rs + tests；复用锁定 rustls 并明确直接拨号 mio、现有 webpki-roots，拒绝通用 client 的 proxy/redirect 及二次解析。
 Interfaces: `send(VerifiedGrant, FrozenRequest, CancelHandle) -> Result<BoundedResponse>`，caller 不提供任意 network URL/body；限定 DTO，传输派生 origin/path。
 - [ ] N10–14/N22: mock HTTP/TLS 证书失败、跳转、DNS/peer 变化、私网/任意 scheme、无效 URL、超限/超时/取消、未知交付；断言不外发、不会自动重发、无半份发布。TLS 测试证书只用于合成夹具。
-- [ ] 红 → 最小传输实现（deadline + bounded decoder + cancellation + pre/post checks）→ 绿；真实 Windows TLS 与目标 peer 验证单列。
-- [ ] 复跑默认构建、现有医学参考/程序 updater、全库与错误码门禁；保留失败证据再提交。
+- [x] 红 → 最小传输实现（冻结、deadline + bounded decoder + cancellation + pre/post checks）→ 根 80/80 专项绿，真实合成回环 TCP/TLS；实际 Windows TLS 与 provider 独立验。
+- [x] 最终 Linux 隔离全库255/255（实SQLCipher、仅排除一个OCR runtime、无GUI）、Web290/290/构建、打包7/7、95码门禁；保留原回归。
+- [ ] Windows 全量专项真实回环、lib/bins/build CI 待结果；真实 provider/健康数据/物理系统权限独立验。
 
 ### 后续独立计划（不自动开放配置）
 - E2：天气 adapter/cache → 授权定位/cache 与成员日期联动 → UI/真实源；W01–14。先落实真实来源许可、费率和覆盖评审。

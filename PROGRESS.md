@@ -4,6 +4,10 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-24 · P4 E1c 独立候选
+
+- E1c 受限原生 TCP/TLS 与 HTTP 有界传输完成候选，真实合成回环、冻结请求、权限门与取消专项80/80；无生产 IPC/真实数据联网。详细证据、当前测试与 CI 待验见 [P4 独立进度](docs/p4/PROGRESS.md)。
+
 ## 2026-12-24 · P4 E1b 独立候选
 
 - E1a Windows 完整 196+45、Web290 已通过；E1b 原生账户权限与账号 SQLCipher 元数据/Windows 凭据安全存储完成候选，合成家庭恢复隔离、并发撤权和 key revision 复核已验，Windows 系统凭据实跑及完整 CI 单列。见 [P4 独立进度](docs/p4/PROGRESS.md)。

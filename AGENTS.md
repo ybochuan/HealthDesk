@@ -79,4 +79,7 @@
 
 - 按 [P4 独立方案](docs/p4/01-P4智能扩展与联网安全技术方案.md)、[E0 契约](docs/p4/02-E0数据接口与权限契约.md) 和 [P4 进度](docs/p4/PROGRESS.md) 执行 E1a（纯策略）、E1b（账号/成员授权与本机凭据）、E1c（受限传输）后才开放候选业务。真实状态只由原生 Accounts/数据源/明确用户授权形成；不可由 WebView 自报 actor、目的或任意 URL/HTTP body。P5、D6 保持独立、默认不开放。
 - P4 API Key 存储仅由当前原生会话在明确配置操作下进入 Windows 用户作用域的 Credentials Store，账号 SQLCipher 只保存安装/账号/service/目标协议/revision/随机不可复用句柄与回收事务；绝不保存明文密钥、在 IPC/日志/诊断返回 Key 或随成员/家庭备份继承授权。新句柄先落持久 intent，再受锁与 CAS 检查发布，旧句柄入回收；未确认或失败保持可见的明确状态，非 Windows 不回退明文。安装标记缺失/变化且存在绑定时拒绝，不偷偷另建/复用/删除未知凭据。
-- 原生捕获与再验证使用固定会话期和独立换代，不能由轮询续期。实际发送前以及结果/事务交付前必须验证新 authority、原始冻结请求、revocation 与预算；同一 origin 内路径前缀、区域、workspace 或协议配置变化亦要重新授权（真实 transport 阶段实施），不自动转移 Key、不跟随重定向、不自动重发未知送达。当前 E1b 不注册新 Tauri IPC，不启出站，不开放任何读取明文 Key 的 API。用合成数据验证、Windows 系统凭据实际 round-trip 与物理锁屏/休眠分开验收。
+- 原生捕获与再验证使用固定会话期和独立换代，不能由轮询续期。实际发送前以及结果/事务交付前必须验证新 authority、原始冻结请求、revocation 与预算；同一 origin 内路径前缀、区域、workspace 或协议配置变化亦要重新授权（真实 transport 阶段实施），不自动转移 Key、不跟随重定向、不自动重发未知送达。E1c 底座仅合成受限出站测试，未注册新 Tauri IPC、无生产联网入口、不开放读取明文 Key 的 API。用合成数据验证、Windows 系统凭据实际 round-trip 与物理锁屏/休眠分开验收。
+
+
+- E1c 受限 transport 采用现有 rustls 结合锁内 mio/webpki-roots，理由是必须明确固定 DNS 数字地址并核 actual peer，且可取消连接/限制帧边界；不得用通用 ureq 代理/自动重定向代替此门槛。业务调用只能消费匹配实际冻结字段的非 Clone Dispatch；本轮无真实请求 DTO/Key/业务 validator 公开，E2/E3 接线须单验实际 owner 与 IPC 页面接收代次。

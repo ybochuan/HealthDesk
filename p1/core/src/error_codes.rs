@@ -156,6 +156,9 @@ pub const AI_PERMISSION_DENIED: &str = "ai.permissionDenied";
 pub const AI_AUTHORIZATION_CHANGED: &str = "ai.authorizationChanged";
 pub const AI_TIMEOUT: &str = "ai.timeout";
 pub const AI_CANCELLED: &str = "ai.cancelled";
+pub const AI_NETWORK_UNAVAILABLE: &str = "ai.networkUnavailable";
+pub const AI_TLS_INVALID: &str = "ai.tlsInvalid";
+pub const AI_INCOMPATIBLE_RESPONSE: &str = "ai.incompatibleResponse";
 
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
@@ -251,4 +254,7 @@ pub const ALL: &[&str] = &[
     AI_AUTHORIZATION_CHANGED,
     AI_TIMEOUT,
     AI_CANCELLED,
+    AI_NETWORK_UNAVAILABLE,
+    AI_TLS_INVALID,
+    AI_INCOMPATIBLE_RESPONSE,
 ];

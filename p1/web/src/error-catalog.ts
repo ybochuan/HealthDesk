@@ -106,4 +106,7 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'ai.authorizationChanged': { code: 'ai.authorizationChanged', domain: 'ai', ui: 'clear', retryable: false, messageKey: 'errAiAuthorizationChanged' },
   'ai.timeout': { code: 'ai.timeout', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiTimeout' },
   'ai.cancelled': { code: 'ai.cancelled', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiCancelled' },
+  'ai.networkUnavailable': { code: 'ai.networkUnavailable', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiNetworkUnavailable' },
+  'ai.tlsInvalid': { code: 'ai.tlsInvalid', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiTlsInvalid' },
+  'ai.incompatibleResponse': { code: 'ai.incompatibleResponse', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiIncompatibleResponse' },
 }

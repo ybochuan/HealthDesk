@@ -1,5 +1,17 @@
 # P4 独立进度
 
+## 2026-12-24 · E1c 有界原生网络传输（独立候选）
+
+- 以 E1b 候选 994fd0c 为基线，E1b Windows CI 51557503708 独立进行，不能用本轮合成传输代替真实 Windows 凭据验证。本轮三路 6.2 Astra Ultra 实现 endpoint/frozen message、strict HTTP wire、原生拨号 TLS，第四路独立安全审查。
+- `EndpointPolicy` 仅规范化公网 HTTPS 和明确授权的回环 HTTP/HTTPS；拒绝 path traversal、凭据、重定向配置、非 canonical origin、任意协议/地址、歧义端口。公网整组 DNS 答案须通过公网地址分类、上限32、连接固定数字 IP 且 actual peer 精确匹配；不重新解析主机、不使用 ambient proxy，localhost 固定回环而非 DNS 搜索。LAN 暂未提供可用 trust/binding，不冒充已支持。
+- `FrozenRequest` 仅固定 weather public city ID/产品和合成 model probe（Chat/Responses/Messages），不接受任意 header、URL、自由 body 或现成 WebView 数据；模型 ID 及城市合法业务目录仍待 E2/E3。目标类、用途、协议、canonical origin/Host、method、精确路径/查询和 body 长度分帧 SHA-256，绑定 E1a RequestStamp；非 Clone Dispatch 只允许匹配实际冻结内容后消费一次。生产不提供真实 health analysis constructor，测试 fixture 仅合成，未读取 Key。Responses 接口通过类型化 DTO 表达 input 字段，非旧错误码，注册表门禁未放宽。
+- 拨号：用既有锁定 rustls 0.23.49，锁内 mio 1.2.6 和 webpki-roots 1.0.12 作为显式依赖（无升级），不用 ureq 默认连接/代理路径。DNS worker 最多4个、等待受限、取消后迟到响应丢弃；OS resolver 自身不能保证即时取消，但不携带 Key/payload 或在迟到后继续连接。mio 单连接 75ms 可取消轮询，单地址实际获得完整剩余连接期，多地址共享，不在一个地址上无限重连。严格 Mozilla CA/主机或 IP 验证、无降级、无 TLS 证书例外；测试 CA 注入只在 cfg(test)。10s 连接/120s 总任务取原确认、当前会话和所有已观察期限的最短值；每次 DNS、拨号、TLS、I/O、结果校验前后复核，锁外等待。两个旧时钟与错误票据不能复活或误撤其他任务；已开始写入的传输不能承诺召回。
+- HTTP/1.1 仅固定 GET/POST 与必要头，Connection close 一次连接。16 KiB/64头、256 KiB 请求正文、1 MiB 响应正文、64 KiB chunk 元数据；Content-Length 或严格 chunked，另支持明确 close-delimited；拒绝歧义长度、无效/截断报文、压缩、重定向、扩展 chunk/未支持 trailer、中间响应及已读到的尾随字节，不复用连接。不披露服务商返回的原始头、错误或内容；响应持有 Zeroizing 缓冲，但未声称所有 TLS/HTTP 瞬态缓冲完全擦除。真实业务响应语义白名单、协议兼容/认证头/Key 安全注入另由 E2/E3 完成。
+- 真实合成回环：固定一次请求、冻结不符/撤权连接前请求0，TCP 已建立而权限撤回时实际 HTTP 字节0（不声称 TCP 包0）；TLS 合成可信 CA/主机名，错误 CA/身份拒绝；在途取消及 native validator 期间撤权结果不交付；安全预算只紧不松；未知送达不重发，明确天气发送前失败最多两次额外尝试，AI含分析fixture永不自动重发。无真实外网调用、真实位置、健康资料、Provider Key 或生产 IPC；E2/E3 接线必须用原生 owner 生成短锁快照且在实际落盘/IPC/页面交付再次绑定 job/generation，不能声称已完成真实 UI 竞态验证。
+- 95个规范码/26域（E1c 新增 ai.networkUnavailable、ai.tlsInvalid、ai.incompatibleResponse，准确中英提示不将远端送达状态冒充已知），原65旧串均零回退。E0 15拟登记项中 7 已启用，剩8仅规划。82个Rust文件、294非错误字面量/925次，静态契约8/13/10/15，85 notRun、5负控，差异检查通过。
+- 实测：端点4项红→绿，HTTP 11项离线红→绿；拨号专用组合20/20（其中拨号5项含真实回环 TLS、DNS晚到、阻塞读及连接撤权）；Dispatch 错摘要单测红→绿，纯 grants/jobs 26/26。完整 root 专项首次编译发现测试 connector 生命周期推断不匹配，显式函数签名后实际 80/80 network_policy（新增31项），独立安全复核无阻断。最终复制同一源并运行 Linux 真 SQLCipher 隔离全库255/255（256项中排除1项真实 OCR runtime、60.96秒，不含 GUI；其中80项 network_policy 及5项真实账户 bridge）。前端290/290、Vue类型/Vite构建（既有体积告警）、打包契约7/7均通过。Windows 全量及原生 TLS/系统凭据 CI 单列待验。E0 85 用例保留 notRun，不将底座专项计为整套业务验收。
+- 下一步 E2a 天气源许可/地区覆盖、缓存/城市字典与 E3a 模型预设及受限连接测试，可按既定架构独立推进，尚不开放真实供应服务。D6、P5 仍独立。
+
 ## 2026-12-24 · E1b 原生账号与本机凭据（独立候选）
 
 - E1a Windows 全绿并补证据 a8789f0，E1b 从该提交开始。四路 6.2 Astra Ultra：账户生命周期、凭据 CAS 与恢复、Windows 系统库、独立审查。原有 main 27a4335、日用版、正式权限及真实健康资料不变。

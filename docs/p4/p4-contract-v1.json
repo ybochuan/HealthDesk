@@ -665,6 +665,11 @@
     "ai.cancelled",
     "ai.authorizationChanged"
   ],
+  "registeredAtE1c": [
+    "ai.networkUnavailable",
+    "ai.tlsInvalid",
+    "ai.incompatibleResponse"
+  ],
   "quality": {
     "requires": [
       "contractReview",

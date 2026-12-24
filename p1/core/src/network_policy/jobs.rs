@@ -98,11 +98,28 @@ pub(crate) struct Attempt {
 
 /// Non-cloneable one-attempt permit. A future native transport consumes the
 /// permit and keeps only its correlation receipt; never dispatch from Attempt.
-#[derive(Debug)]
-pub(crate) struct Dispatch(Attempt);
+pub(crate) struct Dispatch {
+    attempt: Attempt,
+    stamp: RequestStamp,
+}
+// Never write frozen business request identity to debug logs.
+impl std::fmt::Debug for Dispatch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Dispatch(redacted)")
+    }
+}
 impl Dispatch {
+    /// Only a matching actual frozen request can redeem this one-use permit.
+    pub(crate) fn consume_for(self, actual: &RequestStamp) -> Result<Attempt> {
+        if self.stamp != *actual {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Ok(self.attempt)
+    }
+
+    #[cfg(test)]
     pub(crate) fn into_attempt(self) -> Attempt {
-        self.0
+        self.attempt
     }
 }
 
@@ -268,7 +285,10 @@ impl Job {
         ) {
             return Err(ec::AI_PERMISSION_DENIED);
         }
-        self.start(current, actual).map(Dispatch)
+        self.start(current, actual).map(|attempt| Dispatch {
+            attempt,
+            stamp: actual.clone(),
+        })
     }
     /// OS location/notification permission is NOT a network dispatch capability.
     pub(crate) fn start_local(
@@ -308,7 +328,13 @@ impl Job {
         {
             self.guard_request(current, actual)?;
             self.serial += 1;
-            return self.attempt(current.now).map(Dispatch).map(Some);
+            return self
+                .attempt(current.now)
+                .map(|attempt| Dispatch {
+                    attempt,
+                    stamp: actual.clone(),
+                })
+                .map(Some);
         }
         self.move_to(State::Failed)?;
         Ok(None)
@@ -422,6 +448,18 @@ mod tests {
         job.authorize(decide(&policy, &stamp).unwrap(), &policy)
             .unwrap();
         (job, policy, stamp)
+    }
+    #[test]
+    fn transport_dispatch_cannot_be_used_for_a_different_frozen_stamp() {
+        let now = Instant::now();
+        let (mut job, p, approved) = ready(Purpose::AiModelTest, now);
+        let d = job.dispatch(&p, &approved).unwrap();
+        let mut changed = approved.clone();
+        changed.request_digest[0] ^= 1;
+        assert_eq!(d.consume_for(&changed), Err(ec::AI_AUTHORIZATION_CHANGED));
+        let (mut job2, p2, approved2) = ready(Purpose::AiModelTest, now);
+        let d2 = job2.dispatch(&p2, &approved2).unwrap();
+        assert!(d2.consume_for(&approved2).is_ok());
     }
     #[test]
     fn replay_cannot_create_a_second_send_or_cross_task_or_purpose() {

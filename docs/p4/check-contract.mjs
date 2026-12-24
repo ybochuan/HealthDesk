@@ -40,10 +40,14 @@ function validateContract(c,a,existing){
  const registryCodes=new Set(existing.codes.map(x=>x.code))
  const pattern=new RegExp(existing.conventions.codePattern)
  unique(c.proposedErrors,x=>x,'proposed errors')
- const adopted=c.registeredAtE1a??[]
+ const adoptedA=c.registeredAtE1a??[]
+ const adoptedC=c.registeredAtE1c??[]
  const permittedE1a=['ai.authorizationChanged','ai.cancelled','ai.permissionDenied','ai.timeout']
+ const permittedE1c=['ai.incompatibleResponse','ai.networkUnavailable','ai.tlsInvalid']
+ const adopted=[...adoptedA,...adoptedC]
  unique(adopted,x=>x,'adopted errors')
- check(adopted.length===0||JSON.stringify([...adopted].sort())===JSON.stringify(permittedE1a),'unexpected E1a registered set')
+ check(adoptedA.length===0||JSON.stringify([...adoptedA].sort())===JSON.stringify(permittedE1a),'unexpected E1a registered set')
+ check(adoptedC.length===0||JSON.stringify([...adoptedC].sort())===JSON.stringify(permittedE1c),'unexpected E1c registered set')
  adopted.forEach(x=>check(c.proposedErrors.includes(x)&&registryCodes.has(x),'adopted error missing from registry '+x))
  c.proposedErrors.forEach(x=>{check(pattern.test(x),'invalid error '+x);check(!registryCodes.has(x)||adopted.includes(x),'existing error must not be repurposed '+x)})
  unique(a.cases,x=>x.id,'case ID');unique(a.cases,x=>x.slug,'case slug')
@@ -62,4 +66,4 @@ bad.providers[0].base='http://bad.example/v1'
 bad.proposedErrors.push(registry.codes[0].code)
 badCases.cases[0].status='passed'
 assert.equal(validateContract(bad,badCases,registry).length,5)
-console.log('P4 design contract: '+c.purposes.length+' purposes, '+c.providers.length+' providers, '+c.job.states.length+' states, '+c.proposedErrors.length+' proposed codes ('+(c.registeredAtE1a??[]).length+' adopted at E1a), '+a.cases.length+' cases; negative controls rejected: 5; no implementation asserted')
+console.log('P4 design contract: '+c.purposes.length+' purposes, '+c.providers.length+' providers, '+c.job.states.length+' states, '+c.proposedErrors.length+' proposed codes ('+(c.registeredAtE1a??[]).length+' adopted at E1a, '+(c.registeredAtE1c??[]).length+' at E1c), '+a.cases.length+' cases; negative controls rejected: 5; no implementation asserted')
