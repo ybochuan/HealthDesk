@@ -14,6 +14,42 @@ export function startDate(to:string,days:number){
  return new Date(Date.parse(to)-(days-1)*86400000).toISOString().slice(0,10)
 }
 
+export type Cycle='range'|'month'|'quarter'|'year'
+export type Span=Pick<ReviewRange,'from'|'to'>
+
+// Calendar cycles end before the cycle containing the selected cutoff.
+export function periods(range:Span,mode:Cycle):{current:Span,previous:Span}|null{
+ const days=daysInRange(range.from,range.to)
+ if(!days)return null
+ const before=(start:string)=>startDate(start,2)
+ if(mode==='range'){
+  const to=before(range.from)
+  const from=startDate(to,days)
+  return daysInRange(from,to)===days?{current:{from:range.from,to:range.to},previous:{from,to}}:null
+ }
+ const size=mode==='month'?1:mode==='quarter'?3:12
+ const anchor=new Date(range.to+'T00:00:00Z')
+ const first=anchor.getUTCMonth()-anchor.getUTCMonth()%size
+ const boundary=(offset:number)=>new Date(Date.UTC(anchor.getUTCFullYear(),first-offset*size,1)).toISOString().slice(0,10)
+ const current={from:boundary(1),to:before(boundary(0))}
+ const previous={from:boundary(2),to:before(boundary(1))}
+ return daysInRange(previous.from,previous.to)&&daysInRange(current.from,current.to)?{current,previous}:null
+}
+
+export function sourceOf(row:Pick<Fact,'id'|'category'|'links'>){
+ const [id,index]=row.id.split('@')[0].split(':')
+ if(row.category==='labs')return {type:'labs' as const,id,index:Number(index)}
+ if(row.category==='routine')return {type:'sleep' as const,id:row.links[0]}
+ if(row.category==='episode'&&row.links.length)return {type:'symptom' as const,id}
+ return {type:row.category,id}
+}
+
+export function addPrompt(text:string,prompt:string){
+ if(text.split('\n').includes(prompt))return text
+ const next=text?text+'\n'+prompt:prompt
+ return next.length<=240?next:text
+}
+
 // Fact order is the visit module's recorded local date order. Keep all readings on a date.
 export function review(rows:Fact[],range:ReviewRange,question:Question){
  const {from,to,categories}=range

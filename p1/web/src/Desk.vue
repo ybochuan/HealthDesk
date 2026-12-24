@@ -638,6 +638,23 @@ function imported(rows:Entry[]){
 const externalCollection=ref<'records'|'receipts'>('records')
 const timelineOpen=ref(false)
 const visitRange=ref<import('./p4-timeline').ReviewRange>()
+function timelineSource(source:ReturnType<typeof import('./p4-timeline').sourceOf>){
+ const {id,type}=source
+ if(!id||page.value!=='p4Analysis'||!timelineOpen.value||!analysisAvailable.value)return
+ switch(type){
+  case 'labs':if('index' in source&&source.index!==undefined)go('reports',{id,index:source.index});break
+  case 'sleep':openSleep(id);break
+  case 'activity':openActivity(id);break
+  case 'medication':case 'reaction':openMedication(id);break
+  case 'encounter':openEncounter(id);break
+  case 'episode':openEpisode(id);break
+  case 'symptom':openMealLink('symptom:'+id);break
+  default:{
+   const entry=entries.value.find(e=>e.id===id&&e.kind===type)
+   if(entry)detail([entry])
+  }
+ }
+}
 function timelineVisit(range:import('./p4-timeline').ReviewRange){
  go('visit')
  if(page.value==='visit')visitRange.value=range
@@ -1062,7 +1079,7 @@ const reminderRefresh=window.setInterval(async()=>{
 onUnmounted(()=>clearInterval(reminderRefresh))
 onMounted(()=>{void loadAlerts()})
 onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('change',resized);rail.removeEventListener('change',resized);alive=false;clearTimeout(timeout);clearInput();originals.value=[];changes.value=[];selected.value=[]})
-watch([page,settingsOpen,panel],()=>{timelineOpen.value=false},{flush:'sync'})
+watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.value||(panel.value&&panel.value!=='detail'))timelineOpen.value=false},{flush:'sync'})
 </script>
 <template>
 <div id="app" v-show="!settingsOpen" :inert="settingsOpen" :class="{fold}">
@@ -1162,9 +1179,9 @@ watch([page,settingsOpen,panel],()=>{timelineOpen.value=false},{flush:'sync'})
  <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="returnFromRoutine" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
  <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
  <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
- <P4Timeline v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel&&timelineOpen" :key="session.token" :end="end"
+ <P4Timeline v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&(!panel||panel==='detail')&&timelineOpen" :key="session.token" :end="end"
   :records="{entries:originals,changes,reports,activities:activityEvents,sleeps,routines,episodes,encounters:encounterEvents,medications:medEvents,follows:[]}"
-  @back="timelineOpen=false" @visit="timelineVisit" @report="go('reports',$event)"/>
+  @back="timelineOpen=false" @visit="timelineVisit" @source="timelineSource"/>
  <P4AnalysisWorkbench @timeline="timelineOpen=true" v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel" :key="session.token" :token="session.token" :member-id="member.id" :reports="reports" :read-generation="readGeneration" @configure="openSettings('ai')" @lock="emit('lock')"/>
  <P4WeatherWorkbench v-else-if="page==='p4Weather'&&p4SettingsCandidate===true" :key="session.token" :visible="!settingsOpen" :token="session.token" :read-generation="readGeneration" @configure="openSettings('weather')" @lock="emit('lock')"/>
  <Visit :initial="visitRange" v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>

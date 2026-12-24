@@ -2,11 +2,11 @@
 import {computed,ref,watch,onMounted,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {facts,type Category,type VisitRecords} from './visit'
-import {dimensions,daysInRange,review,startDate,type Question,type ReviewRange} from './p4-timeline'
+import {periods,sourceOf,type Cycle,type Span,dimensions,daysInRange,review,startDate,type Question,type ReviewRange} from './p4-timeline'
 import {timelineCopy} from './p4-timeline-copy'
 import {kinds} from './model'
 const props=defineProps<{records:VisitRecords,end:string}>()
-const emit=defineEmits<{back:[],visit:[ReviewRange],report:[{id:string,index:number}]}>()
+const emit=defineEmits<{back:[],visit:[ReviewRange],source:[ReturnType<typeof sourceOf>]}>()
 const {locale,t}=useI18n()
 const w=computed(()=>timelineCopy[locale.value==='zh'?'zh':'en'])
 const to=ref(props.end),period=ref(30),from=ref(startDate(to.value,30))
@@ -23,9 +23,24 @@ onMounted(()=>{heading.value?.focus();document.addEventListener('visibilitychang
 onBeforeUnmount(()=>document.removeEventListener('visibilitychange',hide))
 watch([to,period],()=>{if(period.value)from.value=startDate(to.value,period.value)})
 watch([range,question],()=>limit.value=30)
-function report(key:string){
- const [id,index]=key.split('@')[0].split(':')
- if(props.records.reports.some(r=>r.id===id))emit('report',{id,index:Number(index)})
+const comparing=ref(false),cycle=ref<Cycle>('range')
+const modes:Cycle[]=['range','month','quarter','year']
+const comparison=computed(()=>{
+ if(!comparing.value)return null
+ const pair=periods(range.value,cycle.value)
+ if(!pair)return null
+ return (['previous','current'] as const).map(key=>{
+  const span=pair[key]
+  // Rebuild each span separately so ongoing episodes are clipped to its own start.
+  const records=facts(props.records,t,span.from,span.to)
+  const {covered,days,counts,total}=review(records,{...span,categories:selected.value},'all')
+  return {key,span,covered,days,counts,total}
+ })
+})
+function inspect(span:Span){
+ period.value=0;from.value=span.from;to.value=span.to
+ comparing.value=false;question.value='all';limit.value=30
+ heading.value?.focus()
 }
 </script>
 <template>
@@ -47,6 +62,23 @@ function report(key:string){
     <div>{{w.count}}<strong data-test="timeline-count">{{data.total}}</strong></div>
     <div>{{w.overlap}}<strong>{{data.together}}</strong></div>
    </div>
+   <button type="button" class="outline" :aria-expanded="comparing" data-test="compare-toggle" @click="comparing=!comparing">{{w.compare}}</button>
+   <section v-if="comparing" class="comparison" data-test="comparison">
+    <select v-model="cycle" :aria-label="w.compare" data-test="compare-mode">
+     <option v-for="mode in modes" :key="mode" :value="mode">{{w[mode]}}</option>
+    </select>
+    <p>{{w.basis}}</p>
+    <p v-if="!comparison" role="status">{{w.outside}}</p>
+    <div v-else class="periods">
+     <div v-for="c in comparison" :key="c.key" class="period" :data-test="'period-'+c.key">
+      <b>{{w[c.key]}} · {{c.span.from}} – {{c.span.to}}</b>
+      <p>{{w.coverage}} · {{c.covered}} / {{c.days}}</p>
+      <p>{{w.count}} · {{c.total}}</p>
+      <dl><div v-for="k in selected" :key="k"><dt>{{label(k)}}</dt><dd>{{c.counts.get(k)??0}}</dd></div></dl>
+      <button type="button" class="outline" @click="inspect(c.span)">{{w.inspect}}</button>
+     </div>
+    </div>
+   </section>
    <div class="choices" role="group" :aria-label="w.query">
     <button v-for="q in questions" :key="q" type="button" class="outline" :data-test="'query-'+q" :aria-pressed="question===q" @click="question=q">{{w[q]}}</button>
    </div>
@@ -59,7 +91,7 @@ function report(key:string){
     <article v-for="r in data.visible.slice(0,limit)" :key="r.category+r.id">
      <div>{{r.date}} {{r.time}}<small>{{r.zone}}</small></div>
      <div><b>{{r.metric}} · {{r.value}} {{r.unit}}</b><small>{{r.context}}</small></div>
-     <div>{{w.source}} · {{r.source}}<button v-if="r.category==='labs'" type="button" class="link" @click="report(r.id)">{{w.report}}</button></div>
+     <div>{{w.source}} · {{r.source}}<button type="button" class="link" data-test="timeline-source" @click="emit('source',sourceOf(r))">{{r.category==='labs'?w.report:r.category==='routine'?w.sleepOrigin:w.origin}}</button></div>
     </article>
    </div>
    <button v-if="(question==='gaps'?data.gaps:data.visible).length>limit" class="outline" type="button" @click="limit+=30">{{w.more}}</button>
@@ -69,6 +101,11 @@ function report(key:string){
 </template>
 <style scoped>
 .timeline{display:grid;min-width:0;gap:16px;margin:16px 0;padding:clamp(10px,2vw,24px);overflow-wrap:anywhere}
+.comparison,.periods{display:grid;gap:10px;min-width:0}
+.periods{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.period{padding:12px;background:var(--card);border-radius:10px}
+.period dl div{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding:5px 0}
+.comparison select{min-width:0;max-width:100%;min-height:36px;background:var(--card);color:inherit;border:1px solid var(--edge);border-radius:10px}
 header,.controls,.choices,fieldset,footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}
 header,footer{justify-content:space-between}
 h2,p{margin:0}

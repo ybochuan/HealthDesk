@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {daysInRange,startDate,review} from '../src/p4-timeline.ts'
+import {periods,sourceOf,addPrompt,daysInRange,startDate,review} from '../src/p4-timeline.ts'
 import {facts} from '../src/visit.ts'
 
 test('timeline preserves local dates, leap days and inclusive custom ranges',()=>{
@@ -26,4 +26,28 @@ test('multi-category queries keep duplicate readings, exclude voids, and disting
   {start:'2024-02-27',end:'2024-02-27'},{start:'2024-02-29',end:'2024-02-29'},{start:'2024-03-02',end:'2024-03-03'}])
  assert.deepEqual(review([],range,'gaps').gaps,[{start:range.from,end:range.to}])
  assert.equal(review(rows,{...range,categories:['sleep']},'together').visible.length,0)
+})
+
+test('calendar pairs exclude the anchor cycle and span leap and year boundaries',()=>{
+ const r={from:'2024-02-28',to:'2024-03-01'}
+ assert.deepEqual(periods(r,'range'),{previous:{from:'2024-02-25',to:'2024-02-27'},current:r})
+ assert.deepEqual(periods(r,'month'),{previous:{from:'2024-01-01',to:'2024-01-31'},current:{from:'2024-02-01',to:'2024-02-29'}})
+ assert.deepEqual(periods(r,'quarter'),{previous:{from:'2023-07-01',to:'2023-09-30'},current:{from:'2023-10-01',to:'2023-12-31'}})
+ assert.deepEqual(periods(r,'year').current,{from:'2023-01-01',to:'2023-12-31'})
+ assert.equal(periods({from:'1000-01-01',to:'1000-01-01'},'range'),null)
+ assert.equal(periods({from:r.to,to:r.from},'month'),null)
+})
+test('source navigation follows exact records and the underlying sleep for routines',()=>{
+ const link=(category,id,links=[])=>sourceOf({category,id,links})
+ assert.deepEqual(link('labs','abc:7@3'),{type:'labs',id:'abc',index:7})
+ assert.deepEqual(link('routine','routine-2024-03-01',['night']),{type:'sleep',id:'night'})
+ assert.deepEqual(link('episode','point@1',['parent@2']),{type:'symptom',id:'point'})
+ for(const type of ['bp','sleep','reaction','medication','episode','activity','encounter'])
+  assert.deepEqual(link(type,'abc@4'),{type,id:'abc'})
+})
+test('visit prompts preserve edits, reject duplicates and never truncate a question',()=>{
+ assert.equal(addPrompt('edited','second'),'edited\nsecond')
+ assert.equal(addPrompt('edited\nsecond','second'),'edited\nsecond')
+ const text='a'.repeat(239)
+ assert.equal(addPrompt(text,'b'),text)
 })

@@ -7,6 +7,8 @@ import DatePicker from 'tdesign-vue-next/es/date-picker'
 import Dialog from 'tdesign-vue-next/es/dialog'
 import {Download,Printer,FolderOpen} from 'lucide-vue-next'
 import {kinds,type Session} from './model'
+import {addPrompt} from './p4-timeline'
+import {timelineCopy} from './p4-timeline-copy'
 import {facts,scope,numbered,comparisons,type Category} from './visit'
 const props=defineProps<{token:string,member:string,end:string,initial?:import("./p4-timeline").ReviewRange}>()
 const emit=defineEmits<{lock:[]}>()
@@ -14,6 +16,7 @@ const {t,locale}=useI18n()
 const from=ref(props.initial?.from??new Date(Date.parse(props.end)-89*86400000).toISOString().slice(0,10)),to=ref(props.initial?.to??props.end)
 const categories:Category[]=[...kinds,'labs','plans','sleep','activity','routine','episode','encounter','medication','reaction']
 const enabled=ref(props.initial?.categories.slice()??categories.filter(kind=>kind!=='sleep'&&kind!=='activity'&&kind!=='routine'&&kind!=='episode'&&kind!=='encounter'&&kind!=='medication'&&kind!=='reaction') as Category[]),excluded=ref(new Set<string>()),notes=ref(new Set<string>())
+const prompts=computed(()=>timelineCopy[locale.value==='zh'?'zh':'en'])
 const question=ref(''),named=ref(false),format=ref<'print'|'csv'|'json'>('print')
 const snapshot=shallowRef<{session:Session,stamp:string}>()
 const error=ref(''),saved=ref(''),permit=ref(''),busy=ref(false),armed=ref(false)
@@ -124,6 +127,10 @@ const folder=()=>invoke('export_folder',{token:props.token}).catch(fail)
  <label class="row" v-for="k in categories" :key="k"><input type="checkbox" :data-test="'scope-'+k" v-model="enabled" :value="k">{{t(k==='labs'?'visitLabs':k==='plans'?'followTitle':k)}}</label>
  </div>
  <small>{{t('visitRule')}}</small>
+ <details v-if="initial&&print" class="prompts" data-test="visit-prompts">
+  <summary>{{prompts.prompts}}</summary><p>{{prompts.promptHint}}</p>
+  <button v-for="q in prompts.questions" :key="q" type="button" class="outline" :disabled="addPrompt(question,q)===question" @click="question=addPrompt(question,q)">{{q}}</button>
+ </details>
  <label class="field" v-if="print">{{t('visitQuestion')}}<textarea rows="2" maxlength="240" v-model="question" data-test="visit-question"/></label>
  <label class="row"><input type="checkbox" v-model="named" data-test="visit-name">{{t('visitName')}} · {{member}}</label>
  <small>{{t('visitPrivacy')}}</small>
@@ -180,6 +187,7 @@ const folder=()=>invoke('export_folder',{token:props.token}).catch(fail)
 </section>
 </template>
 <style scoped>
+.prompts button{display:block;min-height:36px;height:auto;max-width:100%;white-space:normal;margin-block:6px;text-align:start}
 .visit-page{display:grid;grid-template-columns:minmax(340px,32%) minmax(0,1fr);gap:var(--gap);align-items:start;overflow-wrap:anywhere}
 .controls,.toolbar{padding:18px;gap:12px;grid-template-columns:minmax(0,1fr)}
 .dates,.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
