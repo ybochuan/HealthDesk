@@ -1,5 +1,10 @@
 # P4 独立进度
 
+## 2026-12-24 · E2a-2/E3a-2 Windows 复验发现的合成 fixture 修复
+
+- [Windows CI 51564069322](https://github.com/ybochuan/HealthDesk/actions/runs/51564069322) 实读：Web290、包装7、network_policy95/95（两轮均真实系统合成 Key + native keyed loopback 通过）、p4_weather27/27、p4_ai24/24、accounts::network5/5。完整库为321/322，`actual_native_owner_separates_handshake_list_and_confirmed_inference_and_rejects_post_io_logout` 中合成监听器的 accepted socket 在 Winsock 可能继承非阻塞，server `read_exact` 报 WSAEWOULDBLOCK 10035，随后阶段断言失败；不是发送安全门失败，不能标完整 Windows 通过。
+- 仅修改 `#[cfg(test)]` 的 synthetic server fixture：accepted socket 显式恢复阻塞，保持原3秒有界读并补写超时，GET401、POST固定TEST_OK、握手0字节及迟到撤权断言不変。新增在 Linux 强制 nonblocking + 延迟分段正文的真实回环负控，旧行为 EAGAIN 红（0/1），修复后7/7 owner 专项绿；结合设置候选的 Linux 真 SQLCipher 完整复跑334/334（唯一实际 OCR 排除，57.63秒）。不改变生产代码、拨号、权限或安全预算。基于当前设置候选再开独立 Windows CI，旧失败保留。
+
 ## 2026-12-24 · E2b-1/E3a3-1 设置与权限持久化（独立候选）
 
 - 基线 88a99b6；按用户当轮授权四路 6.2 Astra Ultra 并行（6.3 长期偏好，当前账户实际不可执行）完成设备配置、账号服务配置、设置中心和独立审查。普通构建 10 类66项不变；显式 native capability 才显示12类及3候选注册项。真实配置跳转在工作台，不提供假的天气、定位、连接测试或健康分析按钮。

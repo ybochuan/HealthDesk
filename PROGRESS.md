@@ -4,6 +4,10 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-24 · P4 Windows 合成探针 fixture 兼容修复
+
+- E2a-2 Windows 专项及真实合成 WinCred keyed 回环通过，完整321/322因 synthetic server 的 accepted socket 继承非阻塞（10035）失败。仅测试 fixture 显式转阻塞；Linux模拟红后 owner 7/7绿，当前候选全库334/334重验通过。详见 [P4进度](docs/p4/PROGRESS.md)。
+
 ## 2026-12-24 · P4 E2b-1/E3a3-1 独立候选
 
 - 天气/隐私设备偏好与账号级 AI 配置、Key 原生保存撤销及候选设置接线；工作台配置入口、默认10类66项不变，真实联网仍关闭。Linux隔离原生333/333、Web296/296、Chromium新增3+既有8通过，Windows待验。详见 [P4进度](docs/p4/PROGRESS.md)。

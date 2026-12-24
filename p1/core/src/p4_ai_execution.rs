@@ -636,6 +636,33 @@ mod tests {
             )
             .is_err());
     }
+    fn configure_fixture_socket(s: &std::net::TcpStream) -> std::io::Result<()> {
+        // Winsock accept may inherit listener nonblocking; the test server uses
+        // bounded blocking reads, independent of the native client poller.
+        s.set_nonblocking(false)?;
+        s.set_read_timeout(Some(Duration::from_secs(3)))?;
+        s.set_write_timeout(Some(Duration::from_secs(3)))
+    }
+
+    #[test]
+    fn synthetic_fixture_accept_resets_inherited_nonblocking_before_split_body() {
+        use std::{io::{Read, Write}, net::{TcpListener, TcpStream}, thread};
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (mut server, _) = listener.accept().unwrap();
+        // Force Winsock-style inheritance on every host. Body is deliberately delayed.
+        server.set_nonblocking(true).unwrap();
+        configure_fixture_socket(&server).unwrap();
+        let writer = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(80));
+            client.write_all(b"BODY").unwrap();
+        });
+        let mut buf = [0; 4];
+        let result = server.read_exact(&mut buf);
+        writer.join().unwrap();
+        result.unwrap();
+        assert_eq!(&buf, b"BODY");
+    }
     #[test]
     fn actual_native_owner_separates_handshake_list_and_confirmed_inference_and_rejects_post_io_logout(
     ) -> Result<()> {
@@ -701,7 +728,7 @@ mod tests {
                         Err(e) => panic!("synthetic fixture accept failed: {e}"),
                     }
                 };
-                s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+                configure_fixture_socket(&s).unwrap();
                 let mut r = BufReader::new(&s);
                 if matches!(i, 0 | 3) {
                     assert_eq!(
