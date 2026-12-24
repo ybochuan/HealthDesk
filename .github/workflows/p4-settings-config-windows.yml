@@ -1,0 +1,74 @@
+name: P4 settings configuration and native Windows regression
+on:
+  push:
+    branches: [ci/p4-settings-config-windows-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Web and contract regressions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node docs/p4/check-contract.mjs
+          node p1/web/scripts/error-codes.mjs --check
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          Pop-Location
+          node --test p1/package-updater-candidate.test.cjs
+          node --check p1/smoke.cjs
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-p4-playwright'
+          npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
+          $env:HEALTHDESK_PLAYWRIGHT = Join-Path $pw 'node_modules/playwright'
+          node p1/web/tests/p4-settings.browser.cjs
+          node p1/web/tests/settings-center.browser.cjs
+          node p1/web/tests/settings-integration.browser.cjs
+      - name: Prepare pinned OCR models and MSVC
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Native default regression and real isolated WebView2 gate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml p4_device_settings --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml p4_service_settings --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+          $env:HD_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'hd-p4-playwright/node_modules/playwright'
+          $env:HEALTHDESK_SMOKE_MODE = 'p4-settings-default'
+          node p1/smoke.cjs (Resolve-Path p1/core/target/debug/healthdesk.exe)
+      - name: Candidate real isolated WebView2 settings restart regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features p4-settings-candidate p4_ --lib
+          cargo build --locked --manifest-path p1/core/Cargo.toml --features p4-settings-candidate
+          $env:HD_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'hd-p4-playwright/node_modules/playwright'
+          $env:HEALTHDESK_SMOKE_MODE = 'p4-settings-candidate'
+          node p1/smoke.cjs (Resolve-Path p1/core/target/debug/healthdesk.exe)
