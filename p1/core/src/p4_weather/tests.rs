@@ -505,3 +505,85 @@ fn selected_native_city_zone_and_attribution_bound_even_when_date_and_notice_mat
         .unwrap();
     assert!(c.read(&k, T).unwrap().is_none());
 }
+
+#[test]
+fn forecast_day_uses_local_midnight_and_keeps_products_and_gaps_separate() {
+    let mut c = cache();
+    let mut hourly = payload(Product::Hourly);
+    hourly["valid_from"] = json!(T + 23 * 3600);
+    hourly["valid_until"] = json!(T + 30 * 3600);
+    hourly["data"] = json!({"hourly":[
+        {"at":T+23*3600,"values":{"temperature_c":0.0}},
+        {"at":T+24*3600,"values":{"temperature_c":null}},
+        {"at":T+26*3600,"values":{"temperature_c":1.0}}
+    ]});
+    put(&mut c, Product::Hourly, &hourly).unwrap();
+    let mut daily = payload(Product::Daily);
+    daily["valid_until"] = json!(T + 3 * 86400);
+    daily["data"] = json!({"daily":[{"local_day":"2026-12-24","min_c":0.0},{"local_day":"2026-12-25","max_c":2.0}]});
+    put(&mut c, Product::Daily, &daily).unwrap();
+    let first = c.forecast_day("2026-12-24", T).unwrap().hourly.unwrap();
+    assert_eq!(first.indices, vec![0]);
+    let day = c.forecast_day("2026-12-25", T + 3600).unwrap();
+    let hourly = day.hourly.unwrap();
+    assert_eq!(hourly.indices, vec![1, 2]);
+    assert_eq!(hourly.view.freshness, Freshness::Stale);
+    assert_eq!(hourly.view.attribution, "Synthetic weather feed");
+    let Data::Hourly(rows) = hourly.view.snapshot.data() else {
+        panic!()
+    };
+    assert_eq!(rows[1].values.temperature_c, None);
+    let daily = day.daily.unwrap();
+    assert_eq!(daily.indices, vec![1]);
+    assert_eq!(daily.view.freshness, Freshness::Fresh);
+    assert!(c.forecast_day("2026-12-26", T).unwrap().daily.is_none());
+    assert!(c.forecast_day("2026-02-29", T).is_err());
+    c.select("fixture", "102", "Asia/Shanghai", policy(86400), T)
+        .unwrap();
+    let other = c.forecast_day("2026-12-25", T).unwrap();
+    assert!(other.daily.is_none() && other.hourly.is_none());
+    c.select("fixture", "101", "Asia/Shanghai", policy(86400), T)
+        .unwrap();
+    let gone = c.forecast_day("2026-12-25", T + 86400).unwrap();
+    assert!(gone.daily.is_none() && gone.hourly.is_none());
+    c.select("fixture", "101", "Asia/Shanghai", policy(0), T + 86400)
+        .unwrap();
+    assert!(matches!(
+        c.forecast_day("2026-12-25", T + 86400),
+        Err(WeatherError::Revoked)
+    ));
+}
+
+#[test]
+fn forecast_day_never_merges_incompatible_editions() {
+    let mut c = cache();
+    let mut early = payload(Product::Daily);
+    early["valid_until"] = json!(T + 2 * 86400);
+    early["data"] = json!({"daily":[{"local_day":"2026-12-25","min_c":1.0}]});
+    put(&mut c, Product::Daily, &early).unwrap();
+    let k = CacheKey::new("fixture", "101", Product::Daily, "2026-12-25").unwrap();
+    let mut late = early;
+    late["valid_from"] = json!(T + 86400);
+    late["source_at"] = json!(T + 30);
+    late["source_revision"] = json!("r2");
+    late["data"] = json!({"daily":[{"local_day":"2026-12-25","max_c":8.0}]});
+    let ticket = c.begin(&k).unwrap();
+    c.publish(
+        ticket,
+        Snapshot::decode(&k, &serde_json::to_vec(&late).unwrap(), T + 30).unwrap(),
+        || true,
+    )
+    .unwrap();
+    let edition = c.forecast_day("2026-12-25", T + 60).unwrap().daily.unwrap();
+    assert_eq!(edition.view.snapshot.source_revision(), "r2");
+    let Data::Daily(rows) = edition.view.snapshot.data() else {
+        panic!()
+    };
+    assert_eq!(rows[0].min_c, None);
+    c.clear().unwrap();
+    assert!(c
+        .forecast_day("2026-12-25", T + 61)
+        .unwrap()
+        .daily
+        .is_none());
+}

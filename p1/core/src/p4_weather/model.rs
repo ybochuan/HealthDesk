@@ -28,7 +28,7 @@ pub(super) fn token(s: &str, max: usize) -> bool {
 pub(super) fn text(s: &str, max: usize) -> bool {
     !s.trim().is_empty() && s.len() <= max && !s.chars().any(char::is_control)
 }
-fn date(s: &str) -> Result<NaiveDate, WeatherError> {
+pub(super) fn date(s: &str) -> Result<NaiveDate, WeatherError> {
     let d = NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| WeatherError::Invalid)?;
     valid(s.len() == 10 && d.to_string() == s)?;
     Ok(d)
@@ -285,7 +285,7 @@ pub(crate) struct CacheView {
     pub freshness: Freshness,
     pub attribution: String,
 }
-fn day_at(zone: &tz::TimeZone, t: i64) -> Result<NaiveDate, WeatherError> {
+pub(super) fn day_at(zone: &tz::TimeZone, t: i64) -> Result<NaiveDate, WeatherError> {
     let delta = zone
         .find_local_time_type(t)
         .map_err(|_| WeatherError::Invalid)?

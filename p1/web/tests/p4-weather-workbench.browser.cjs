@@ -24,7 +24,14 @@ function native(enabled) {
     window.weatherCalls.push({cmd, args})
     if (cmd === 'p4_settings_available') return enabled
     if (cmd === 'p4_analysis_available' || cmd === 'p4_ai_key_available') return false
-    if (cmd !== 'p4_device_settings' || args.token !== 'member-0' || args.change !== null) throw {code:'app.unexpected'}
+    if (cmd !== 'p4_device_settings' || args.token !== 'member-0') throw {code:'app.unexpected'}
+    if (args.change!==null) {
+      if(!window.allowCityWrite)throw {code:'app.unexpected'}
+      const {expectedRevision,...update}=args.change
+      if(expectedRevision!==window.weatherDevice.revision)throw {code:'record.revisionConflict'}
+      window.weatherDevice={...window.weatherDevice,...update,revision:expectedRevision+1}
+      return structuredClone(window.weatherDevice)
+    }
     if (window.failRead) { window.failRead = false; throw {code:'storage.failed', traceId:'fixture-secret'} }
     const result = structuredClone(window.weatherDevice)
     if(window.holdRead) {window.holdRead=false;await new Promise(ok=>window.finishWeatherRead=ok)}
@@ -81,6 +88,30 @@ const s = (p, id) => p.locator('[data-test="' + id + '"]')
         assert.equal(await s(p,'p4-weather-launch').evaluate(e=>document.activeElement===e),true)
         const operations=await p.evaluate(()=>window.weatherCalls)
         assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available','p4_analysis_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
+        await s(p,'p4-weather-launch').click()
+        await s(p,'wb-edit').click()
+        await s(p,'wb-city-beijing').check()
+        await s(p,'wb-star-shenzhen').check()
+        await s(p,'wb-discard').click()
+        assert.equal(await p.evaluate(()=>window.weatherCalls.filter(v=>v.cmd==='p4_device_settings'&&v.args.change).length),0)
+        const before=await p.evaluate(()=>{window.allowCityWrite=true;return window.weatherDevice})
+        await s(p,'wb-edit').click()
+        await s(p,'wb-city-beijing').check()
+        await s(p,'wb-star-shenzhen').check()
+        assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+        await s(p,'wb-save').press('Enter')
+        await s(p,'p4-wb-saved').waitFor()
+        assert.deepEqual(await p.evaluate(()=>window.weatherDevice),{...before,revision:before.revision+1,city:'beijing',favorites:['shenzhen']})
+        await s(p,'wb-quick-shenzhen').click()
+        assert(await s(p,'wb-city-shenzhen').isChecked())
+        await p.evaluate(()=>{window.weatherDevice.revision++;window.weatherDevice.networkPaused=true})
+        await s(p,'wb-save').click()
+        await panel.getByRole('alert').waitFor()
+        assert.equal(await s(p,'p4-wb-city').count(),0)
+        await reload.click()
+        await s(p,'p4-wb-city').filter({hasText:/北京|Beijing/}).waitFor()
+        assert.equal(await s(p,'p4-wb-status').getAttribute('data-state'),'paused')
+        assert.equal(await p.evaluate(()=>window.weatherCalls.filter(v=>v.cmd==='p4_device_settings'&&v.args.change).length),2)
         assert.deepEqual(errors,[]);assert.deepEqual(external,[])
         console.log('PASS candidate weather workbench '+lang+' '+width+'×'+height+', fail-closed, settings return, stale read and zero external requests')
       }finally{await p.close()}

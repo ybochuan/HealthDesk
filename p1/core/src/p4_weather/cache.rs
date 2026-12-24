@@ -246,9 +246,20 @@ impl WeatherCache {
             params![now, k.provider, now - policy.retention_secs],
         )
         .stored()?;
+        let view = Self::lookup(&tx, k, &zone, &policy, now);
+        tx.commit().stored()?;
+        view
+    }
+
+    fn lookup(
+        tx: &Connection,
+        k: &CacheKey,
+        zone: &str,
+        policy: &SourcePolicy,
+        now: i64,
+    ) -> Result<Option<CacheView>, WeatherError> {
         let row=tx.query_row("SELECT source_at,fetched,length(body),CASE WHEN length(body) BETWEEN 1 AND 131072 THEN body END FROM weather_v1 WHERE provider=?1 AND city=?2 AND product=?3 AND basis=?4 AND day=?5 AND notice=?6 AND attribution=?7",
           params![k.provider,k.city,k.product.id(),k.basis_id(),k.day,policy.notice,policy.attribution],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?,r.get::<_,i64>(2)?,r.get::<_,Option<Vec<u8>>>(3)?))).optional().stored()?;
-        tx.commit().stored()?;
         row.map(|(source_at, fetched, len, body)| {
             let body = body
                 .filter(|v| v.len() as i64 == len)
@@ -262,9 +273,98 @@ impl WeatherCache {
             Ok(CacheView {
                 snapshot,
                 freshness,
-                attribution: policy.attribution,
+                attribution: policy.attribution.clone(),
             })
         })
         .transpose()
+    }
+}
+
+/// Indexes reference a single immutable, validated source edition per product.
+/// Never patch a missing hour with another edition or a model estimate.
+pub(crate) struct ForecastSlice {
+    pub view: CacheView,
+    pub indices: Vec<usize>,
+}
+pub(crate) struct ForecastDay {
+    pub hourly: Option<ForecastSlice>,
+    pub daily: Option<ForecastSlice>,
+}
+impl WeatherCache {
+    /// The key is the start date of a bundle, not necessarily the requested day.
+    /// Read overlapping bundles under one policy and one SQLite snapshot.
+    pub(crate) fn forecast_day(
+        &mut self,
+        local_day: &str,
+        now: i64,
+    ) -> Result<ForecastDay, WeatherError> {
+        valid(supported(now))?;
+        let day = date(local_day)?;
+        let (provider, city, zone, policy) = self.selected.as_ref().ok_or(WeatherError::Revoked)?;
+        if policy.retention_secs == 0 {
+            return Err(WeatherError::Revoked);
+        }
+        let (_, bytes) = jiff_tzdb::get(zone).ok_or(WeatherError::Invalid)?;
+        let tz = tz::TimeZone::from_tz_data(bytes).map_err(|_| WeatherError::Invalid)?;
+        let tx = self.db.transaction().stored()?;
+        tx.execute(
+            "DELETE FROM weather_v1 WHERE retain_until<=?1 OR (provider=?2 AND fetched<=?3)",
+            params![now, provider, now - policy.retention_secs],
+        )
+        .stored()?;
+        let pick = |product: Product| -> Result<Option<ForecastSlice>, WeatherError> {
+            let mut best: Option<ForecastSlice> = None;
+            for offset in 0..=6 {
+                let start = day
+                    .checked_sub_days(chrono::Days::new(offset))
+                    .ok_or(WeatherError::Invalid)?;
+                let key = CacheKey::new(provider, city, product, &start.to_string())?;
+                let Some(view) = Self::lookup(&tx, &key, zone, policy, now)? else {
+                    continue;
+                };
+                let mut indices = Vec::new();
+                match view.snapshot.data() {
+                    Data::Hourly(rows) => {
+                        for (i, row) in rows.iter().enumerate() {
+                            if day_at(&tz, row.at)? == day {
+                                indices.push(i)
+                            }
+                        }
+                    }
+                    Data::Daily(rows) => {
+                        indices.extend(
+                            rows.iter()
+                                .enumerate()
+                                .filter(|(_, row)| row.local_day == local_day)
+                                .map(|(i, _)| i),
+                        );
+                    }
+                    _ => return Err(WeatherError::Storage),
+                }
+                if indices.is_empty() {
+                    continue;
+                }
+                let rank = |v: &CacheView| {
+                    (
+                        v.freshness == Freshness::Fresh,
+                        v.snapshot.source_at(),
+                        v.snapshot.fetched_at(),
+                    )
+                };
+                if best
+                    .as_ref()
+                    .is_none_or(|old| rank(&view) > rank(&old.view))
+                {
+                    best = Some(ForecastSlice { view, indices });
+                }
+            }
+            Ok(best)
+        };
+        let result = ForecastDay {
+            hourly: pick(Product::Hourly)?,
+            daily: pick(Product::Daily)?,
+        };
+        tx.commit().stored()?;
+        Ok(result)
     }
 }
