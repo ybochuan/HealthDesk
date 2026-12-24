@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // D5 actual desktop views. Only smoke.cjs may invoke this against an isolated synthetic WebView2.
 const assert=require('node:assert/strict')
 const week=Array.from({length:7},(_,i)=>'2026-12-'+(14+i))
@@ -25,7 +26,7 @@ async function selectWeek(p,date=sun){
  await by(p,'cal-kind').selectOption('all')
  await by(p,'cal-source').selectOption('all')
 }
-const closeSettings=async p=>{if(await by(p,'sc-back').isVisible())await by(p,'sc-back').click();else await p.locator('.t-dialog:visible .primary').last().click()}
+const closeSettings=settingsUi.closeSettings
 async function returnToToday(p){
  await p.locator('aside nav button').first().click()
  await by(p,'today-calendar').click()
@@ -82,10 +83,7 @@ async function locateReminder(p){
  // Existing weekly rule is in the past on most hosts. Add only a temporary in-app synthetic rule
  // so navigation is exercised against a native agenda row on any date, without awaiting a banner.
  const name='D5 read-only source check'
- const settings=by(p,'workspace-settings')
- if(!await settings.isVisible())await by(p,'chrome-more').click()
- await settings.click()
- await by(p,'sc-legacy').click()
+ await settingsUi.openSettings(p,'notifications')
  assert.equal(await by(p,'alert-private').isChecked(),true)
  assert.equal(await by(p,'alert-medication').isChecked(),true)
  await by(p,'dose-add').click()

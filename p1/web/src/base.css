@@ -63,6 +63,10 @@ header{min-height:96px;gap:10px}.heading{gap:16px}.heading h1{white-space:nowrap
 .legend i:after{content:'';position:absolute;top:-5px;left:9px;width:6px;height:6px;border-radius:50%;background:var(--card);border:2px solid var(--main)}
 .legend .second{border-top:2px dashed var(--blue)}.legend .second:after{border-color:var(--blue);border-radius:2px}
 #plot{height:clamp(219px,28vh,350px);width:100%;border-radius:6px;touch-action:pan-y}
+/* SVG rendering is asynchronous when the sidebar or settings surface changes.
+   Contain only the chart host so a stale surface cannot enlarge the workbench;
+   ResizeObserver resizes the actual chart to the current visible host. */
+.hd-chart-host{width:100%;min-width:0;contain:inline-size;overflow:hidden}
 .full #plot{height:max(240px,calc(100dvh - 310px))}
 .section-line{margin:18px 0 10px}.section-line button{padding:0 4px;color:var(--muted);font-size:calc(13px * var(--hd-text-scale,1))}
 .metrics{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:15px}

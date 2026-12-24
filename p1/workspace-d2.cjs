@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // Isolated Windows WebView2 with a fresh synthetic member.
 const assert=require('node:assert/strict')
 module.exports=async(page,clickChrome,add)=>{
@@ -78,17 +79,23 @@ module.exports=async(page,clickChrome,add)=>{
  await size(1440,900)
  for(const lang of ['zh','en'])for(const theme of ['light','dark']){
   await size(1440,900)
-  await clickChrome('workspace-settings')
-  await dialog.locator('select').nth(0).selectOption(lang)
-  await dialog.locator('select').nth(1).selectOption(theme)
-  await dialog.locator('.primary').click()
-  await dialog.waitFor({state:'hidden'})
+  await settingsUi.openSettings(page)
+  await settingsUi.appearance(page,lang,theme)
+  await settingsUi.closeSettings(page)
   for(const [width,height] of [[1440,900],[1280,720],[1200,720],[1199,720],[960,720],[853,480]]){
    await size(width,height)
    if(width===960){
     await toggle.click()
     await expanded(true)
-    assert(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'expanded sidebar '+lang+' '+theme)
+    const geometry=await page.locator('main').evaluate(el=>{
+     const rect=el.getBoundingClientRect(),stage=document.querySelector('.window-stage__body')
+     return {viewport:[innerWidth,innerHeight],main:[el.scrollWidth,el.clientWidth],
+      stage:[stage.scrollWidth,stage.clientWidth],fold:document.querySelector('#app').className,
+      overflow:Array.from(el.querySelectorAll('*')).filter(n=>n.clientWidth&&(n.scrollWidth>n.clientWidth+1||n.getBoundingClientRect().right>rect.right+1)).slice(0,40).map(n=>({tag:n.tagName,cls:typeof n.className==='string'?n.className:'svg',width:n.clientWidth,scroll:n.scrollWidth,right:Math.round(n.getBoundingClientRect().right-rect.right)}))}
+    })
+    if(geometry.main[0]>geometry.main[1]+1)console.error('D2 expanded sidebar geometry',JSON.stringify(geometry))
+    assert(geometry.main[0]<=geometry.main[1]+1,'expanded sidebar '+lang+' '+theme)
+    await page.waitForFunction(()=>{const host=document.querySelector('#plot .hd-chart-host'),svg=host?.querySelector('svg');return !!host?.clientWidth&&!!svg&&Math.abs(svg.getBoundingClientRect().width-host.clientWidth)<=1},null,{timeout:5000})
     await toggle.click()
    }
    const bad=await page.evaluate(()=>{

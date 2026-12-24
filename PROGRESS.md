@@ -4,6 +4,19 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-24 · 设置中心 S5 旧入口收口（候选）
+
+- 基于已联合验收的 main 681f409。10 类 66 项登记、原生权限、既有候选和延期项保持不变；移除 Desk 旧设置弹窗及兼容按钮、重复文案和样式。语言/主题、人体、提醒与规则、候选私密、公共参考、程序更新说明均已在设置中心接通；保留其独立业务对话框，不改原生 IPC、库、签名或默认联网策略。
+- 原有桌面回归脚本中依赖旧弹窗的选择器迁入真实 SettingsCenter 分类与控件。保留用药规则/写入拒绝回读、提醒定位、锁定、候选门、主题及焦点恢复断言；真实工作台隐藏时不测试其几何。新增唯一设置入口的结构回归，先红后绿；不使用生产测试后门。
+- 云端前端 286/286、类型检查与 Vite 生产构建、打包契约 7/7、错误码 88/25、脚本语法及 diff 检查通过。
+- Windows CI [51506556741](https://github.com/ybochuan/HealthDesk/actions/runs/51506556741) Edge 24 套/V2、Rust 171+45、普通 WebView2 10/13；D2 960px 展开侧栏溢出断言失败，D5 两组因 CI 隔离目录漏复制 TS 投影与依赖在入口前终止。第二轮 [51510581050](https://github.com/ybochuan/HealthDesk/actions/runs/51510581050) 补齐 CI staging 并加几何诊断，普通 13/13（D2 通过），候选编译通过却误分发默认隐藏门测试，原授权场景未执行。
+- 第三轮 [51514724784](https://github.com/ybochuan/HealthDesk/actions/runs/51514724784) 修正 CI 模式分流、两阶段真实 Medium 非管理员运行。Edge 24/24 + V2、Web 286/286、Rust 171+45、默认构建 13/13（D2 连续通过、D4、D5、提醒和 B2 隐藏均通过；SHA256 1FD231CE4EC41F266CC8AFFEDD2306D41EB19DA629901F32FF6BADAC149CBE34）。显式候选构建 SHA256 B75A0C93BAF14438636B6D63170BF155237047CE56E07165A24B33CC3C7DB363，安全卡授权 1/1 通过；B2 已通过禁用期间隐私、普通导出、重新授权与内容清除，但后续重新进入成员时设置入口脚本等待 chrome-more 超时，整个 B2 场景未通过。
+- 复核 App 的原生窗口调整期间 member-actions=false，宽窗此时 workspace-settings 与 chrome-more 均未创建；原 helper 在两者未就绪时直接依据 isVisible=false 点击仅窄窗存在的 chrome-more。修复仅真实桌面测试 helper：等待真实可见的两个设置入口之一再判响应式路径。合成延迟窗口夹具在旧 helper 宽/窄均重现失败，修改后两种路径均通过；新增两个回归测试，Windows 全量复验待结果。未改产品、原生授权和任何原有业务断言。
+- 第四轮 [51519195963](https://github.com/ybochuan/HealthDesk/actions/runs/51519195963) Web 288/288、Rust 171+45、Edge 24/24 + V2、编译与打包契约通过。普通 12/13，D2 首次间歇错误复现：960×720 展开侧栏，main 826/681、chart host 611 而 SVG 791（超宽180px）。其余普通场景通过；显式私密候选 B2 与安全卡均 exit0（2/2，普通权限 Medium），证明重新进入成员后 helper 时序补丁有效。D2 问题不能按已通过处理。
+- D2 根因证据：SVG 仍持有折叠侧栏时宽度，Vue 布局先变化，ECharts ResizeObserver 未完成实际 resize。Trend/LabTrends 共用可见正尺寸辅助，隐藏期间不以零尺寸初始化/resize，恢复后重绘或显式按当前 host 尺寸 resize；仅图表渲染宿主局部 contain:inline-size + overflow:hidden 限定过渡帧，不隐藏工作台溢出、不裁切整个页面，保持焦点与证据。新增 2 条尺寸单元、V2 浏览器确定性过宽 SVG 注入（必须实际比 host 宽180，assert main 无溢出；恢复后等待真实 SVG 与 host 相符）、D2 保留即时原断言 + 验实际图形尺寸。第五轮完整 CI 待结果。
+- 第五轮 Windows CI [51523817722](https://github.com/ybochuan/HealthDesk/actions/runs/51523817722) 两项 job 均成功，实际日志复核：Web 290/290、Rust 171+45/216、错误码 88/25、打包契约 7/7、生产 Web 构建、Edge 24 套及 V2 设计检查均通过；普通原生 13/13（含 D2 原即时溢出断言及实际图表尺寸、D4、两组 D5、提醒、剂量及默认 B2 隐藏），显式授权候选 2/2（B2、安全卡）。两阶段均 Medium 非管理员 S-1-16-8192，默认构建 SHA256 `29B0AEEB396B00BC644B50A6FE32784F6B739B313A78391227B20BDDAD7B2054`，候选构建 SHA256 `61A863FA91DB2D98DA239E3893F98FF364609009DA3873FA0C81B4EF11A67D55`。CI head `4b3ffd7e4dea54dbad7b44af5a5853a726ec7ce7` 与产品 head `3a97d6152ac7216aed68d5601b3db369aa0935af` 相比仅新增专用 workflow 和 Medium harness，不包含产品差异。D2 最终完整回归通过，不将此前失败抹去。S5 达到候选合并评审门槛，等待用户明确批准。
+- 物理窗口、锁屏休眠、真实通知、干净安装与 D6 签名门槛不变，未合入 main、不覆盖日用版。
+
 ## 2026-12-24 · 设置中心与 OCR 修复联合候选
 
 - 用户确认推进联合主线回归；以 main d4f213f、设置 PR #7 262ea6a、OCR PR #8 e177689 为明确输入，保留两支历史及各自进度；合并仅 PROGRESS.md 有共同修改，Git 自动合并无冲突。

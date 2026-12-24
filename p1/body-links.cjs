@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // C4, isolated synthetic member.
 const assert=require('node:assert/strict')
 module.exports=async page=>{
@@ -45,12 +46,11 @@ module.exports=async page=>{
  await click('atlas-unlink')
  await by('atlas-open').waitFor({state:'detached'})
  assert(await by('body-sources').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
- if(!await by('workspace-settings').isVisible())await click('chrome-more')
- await click('workspace-settings')
- await click('sc-legacy')
+ await settingsUi.openSettings(page,'appearance')
  await click('atlas-visible')
  await by('body-view').waitFor({state:'detached'})
  await click('atlas-visible')
  await by('body-view').waitFor({state:'attached'})
+ await settingsUi.closeSettings(page)
  console.log('C4 member region, symptom, visibility, source and metric edit OK')
 }

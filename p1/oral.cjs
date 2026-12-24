@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // Fresh synthetic account only. Run via HEALTHDESK_C2=1 in b-line mode.
 const assert=require('node:assert/strict')
 module.exports=async page=>{
@@ -60,13 +61,9 @@ module.exports=async page=>{
  await click('familyCabinet')
  assert.equal((await page.locator('[data-test=lot-balance]:visible').innerText()).trim(),'10 box')
  await click('oralHealth')
- await click('workspace-settings')
- await click('sc-legacy')
- const options=page.locator('.t-dialog:visible select')
- await options.nth(0).selectOption('en')
- await options.nth(1).selectOption('dark')
- await page.waitForSelector('html[lang^=en][theme-mode=dark]')
- await page.keyboard.press('Escape')
+ await settingsUi.openSettings(page)
+ await settingsUi.appearance(page,'en','dark')
+ await settingsUi.closeSettings(page)
  await page.setViewportSize({width:853,height:480})
  await click('oral-primary')
  await click('tooth-55')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {trendTooltipColors} from './chart-theme'
+import {chartHostSize} from './chart-host'
 import {ref,computed,onMounted,onBeforeUnmount,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileText,ChevronRight} from 'lucide-vue-next'
@@ -33,10 +34,11 @@ function step(delta:number){const total=points.value.length;if(!total)return;con
 function openPoint(p:{id:string,index:number}|undefined=activePoint.value){if(p)emit('open',{id:p.id,index:p.index})}
 function draw(){
  chart?.dispose();chart=undefined
- if(!plot.value||!points.value.length)return
+ const host=plot.value,size=chartHostSize(host)
+ if(!host||!size||!points.value.length)return
  const css=getComputedStyle(document.documentElement)
  const color=(key:string)=>css.getPropertyValue('--'+key).trim()
- chart=init(plot.value,undefined,{renderer:'svg'})
+ chart=init(host,undefined,{renderer:'svg',...size})
  const ticks=points.value.map(p=>Date.parse(p.date+'T12:00:00Z'))
  const pad=Math.max(86400000,(ticks.at(-1)!-ticks[0])*.06)
  chart.setOption({animation:false,textStyle:{fontFamily:color('font-ui')},grid:{left:60,right:50,top:12,bottom:32},
@@ -49,8 +51,14 @@ function draw(){
  })
  chart.on('click',e=>emit('open',points.value[e.dataIndex]))
 }
+function fitChart(){
+ const size=chartHostSize(plot.value)
+ if(!size)return
+ if(chart)chart.resize(size)
+ else if(points.value.length)draw()
+}
 onMounted(()=>{
- observer=new ResizeObserver(()=>chart?.resize())
+ observer=new ResizeObserver(fitChart)
  if(plot.value)observer.observe(plot.value)
  theme=new MutationObserver(draw);theme.observe(document.documentElement,{attributes:true,attributeFilter:['theme-mode']})
  draw()
@@ -66,7 +74,7 @@ onBeforeUnmount(()=>{theme.disconnect();observer.disconnect();chart?.dispose()})
   <button class="link" @click="emit('open')"><FileText/>{{t('reports')}}<span v-if="count" class="badge">{{count}} {{t('labPending')}}</span><ChevronRight/></button>
  </div>
  <p class="small">{{points.length?t('labAll',{date:end})+' · '+t('labPick'):t('labEmpty')}}</p>
- <div v-show="points.length" ref="plot" style="height:160px" tabindex="0" :aria-label="t('labKeyboard')" @focus="pick(points.length-1)" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)" @keydown.enter.prevent="openPoint()"></div>
+ <div v-show="points.length" ref="plot" class="hd-chart-host" style="height:160px" tabindex="0" :aria-label="t('labKeyboard')" @focus="pick(points.length-1)" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)" @keydown.enter.prevent="openPoint()"></div>
  <div v-if="activePoint" class="lab-detail" data-test="lab-detail" :aria-label="t('labReadingDetail')" aria-live="polite">
   <span class="lab-detail-title">{{t('labReadingDetail')}}</span>
   <span class="lab-detail-head"><strong>{{activePoint.metric}} · {{activePoint.value}} {{activePoint.unit}}</strong><small>{{activePoint.date}} · P{{activePoint.page}}<template v-if="activePoint.context"> · {{activePoint.context}}</template></small></span>

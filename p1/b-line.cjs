@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // Called by smoke.cjs after a fresh isolated registration.
 const assert=require('node:assert/strict')
 module.exports=async(page,chooseMember)=>{
@@ -202,13 +203,9 @@ module.exports=async(page,chooseMember)=>{
  await by('med-detail').filter({hasText:'SyntheticPersonalDose'}).waitFor()
  await by('dose-manage-lots').waitFor()
  assert.equal(await by('dose-open-lot').count(),0)
- await click('workspace-settings')
- await click('sc-legacy')
- const options=page.locator('.t-dialog:visible select')
- await options.nth(0).selectOption('en')
- await options.nth(1).selectOption('dark')
- await page.waitForSelector('html[lang^=en][theme-mode=dark]')
- await page.keyboard.press('Escape')
+ await settingsUi.openSettings(page)
+ await settingsUi.appearance(page,'en','dark')
+ await settingsUi.closeSettings(page)
  await page.locator('.t-dialog:visible').waitFor({state:'hidden'})
  await click('familyCabinet')
  await click('ds-toggle')

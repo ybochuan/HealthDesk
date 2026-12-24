@@ -53,6 +53,9 @@ function sel(p,id){return p.locator('[data-test='+id+']')}
    await sel(p,'workspace-settings').click()
    await sel(p,'settings-center').waitFor()
    assert.equal(await p.locator('#app').isVisible(),false)
+   assert.equal(await sel(p,'sc-legacy').count(),0)
+   assert.equal(await p.locator('.t-dialog:visible').count(),0)
+   await p.waitForFunction(()=>document.activeElement?.getAttribute('data-test')==='sc-title')
    await sel(p,'sc-language').selectOption(lang==='zh'?'en':'zh')
    assert.equal(await p.locator('html').getAttribute('lang'),lang==='zh'?'en-US':'zh-CN')
    const category=async id=>{if(await sel(p,'sc-mobile-category').isVisible())await sel(p,'sc-mobile-category').selectOption(id);else await sel(p,'sc-nav-'+id).click()}

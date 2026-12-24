@@ -95,8 +95,6 @@ const settingsCenterMessages:Record<string,[string,string]>={
   settingsCenterFinishEdit:['正在保存或编辑，请先完成或取消。','Finish or cancel the edit before navigating.'],
   settingsCenterLoading:['尚未读取设置','Settings not loaded'],
   settingsCenterNotRequired:['无需操作','Not needed'],
-  settingsCenterLegacy:['原有设置（兼容入口）','Previous settings (compatibility)'],
-  settingsCenterLegacyHint:['尚未迁移的原有入口暂在此处，保留其原权限和行为。','Unmigrated entries retain their original access and behavior here.'],
   "settingsCenterTitle": [
     "设置中心",
     "Settings"

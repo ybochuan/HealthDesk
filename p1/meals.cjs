@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // C3, fresh isolated member and synthetic data only.
 const assert=require('node:assert/strict')
 module.exports=async page=>{
@@ -92,13 +93,9 @@ module.exports=async page=>{
  await save('Synthetic void')
  await rows.first().locator('[data-test=meal-toggle]').click()
  await save('Synthetic restore')
- await click('workspace-settings')
- await click('sc-legacy')
- const options=page.locator('.t-dialog:visible select')
- await options.nth(0).selectOption('en')
- await options.nth(1).selectOption('dark')
- await page.waitForSelector('html[lang^=en][theme-mode=dark]')
- await page.keyboard.press('Escape')
+ await settingsUi.openSettings(page)
+ await settingsUi.appearance(page,'en','dark')
+ await settingsUi.closeSettings(page)
  await page.setViewportSize({width:853,height:480})
  await layout()
  await click('meal-add')

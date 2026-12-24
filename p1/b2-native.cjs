@@ -1,3 +1,4 @@
+const settingsUi=require('./settings-desktop.cjs')
 // Inject Windows notifications only into our own random-namespace debug child.
 // Does not lock the workstation, suspend the OS or change the display settings.
 const assert=require('node:assert/strict')
@@ -13,9 +14,7 @@ module.exports=async(p,account,pid)=>{
  const click=k=>by(k).click()
  const pass='Synthetic-independent-2026!'
  const open=async()=>{
-  if(!await by('workspace-settings').isVisible())await click('chrome-more')
-  await click('workspace-settings')
-  await click('sc-legacy')
+  await settingsUi.openSettings(p,'privacy')
   await click('b2-open')
  }
  await open()

@@ -17,9 +17,12 @@ const view=Vue.createRenderer({
  setText(node,text){node.text=text},setElementText(node,text){node.text=text},parentNode:n=>n.parent,nextSibling:()=>null,
 })
 function mount(testId,mode){
- const markup=src.match(testId==='mode'?/<input[^>]+name="routineMode"[^>]*>/:new RegExp('<input[^>]+data-test="'+testId+'"[^>]*>'))?.[0]
+ const controls=stripTypeScriptTypes(src.slice(src.indexOf('const alertControlFields='),src.indexOf('function saveSettingsDose')))
+ const {alertControlFields,alertControlTests}=new Function(controls+';return {alertControlFields,alertControlTests}')()
+ const rowId=Object.keys(alertControlTests).find(id=>alertControlTests[id]===testId)
+ const markup=src.match(rowId?/<input[^>]+:data-test="alertControlTests\[row.id\]"[^>]*>/:testId==='mode'?/<input[^>]+name="routineMode"[^>]*>/:new RegExp('<input[^>]+data-test="'+testId+'"[^>]*>'))?.[0]
  assert.ok(markup)
- const render=new Function('Vue',compile(markup,{mode:'function',prefixIdentifiers:true}).code)(Vue)
+ const render=new Function('Vue',compile(markup.replace('v-else-if=','v-if='),{mode:'function',prefixIdentifiers:true}).code)(Vue)
  let stored={...initial},requested=null
  async function invoke(name,{value}){
   if(name==='save_alerts'){
@@ -32,9 +35,9 @@ function mount(testId,mode){
   if(name==='read_alerts')return {...stored}
   throw new Error(name)
  }
- const setup=new Function('ref','invoke','props','emit','presentError',logic+'\nalertSettings.value='+JSON.stringify(initial)+';return {t:key=>key,row:{labelKey:"time"},doseEditing:false,alertSettings,alertSaving,alertError,saveAlerts,setAlert,setClock,mode:\"wake\", ...(typeof setRoutineMode===\"function\"?{setRoutineMode}:{})}')
+ const setup=new Function('ref','invoke','props','emit','presentError','rowId','controls',logic+'\nalertSettings.value='+JSON.stringify(initial)+';return {t:key=>key,row:{id:rowId,labelKey:"time"},...controls,doseEditing:false,alertSettings,alertSaving,alertError,saveAlerts,setAlert,setClock,mode:\"wake\", ...(typeof setRoutineMode===\"function\"?{setRoutineMode}:{})}')
  const root=element('root')
- const app=view.createApp({setup:()=>setup(Vue.ref,invoke,{session:{token:'synthetic'}},()=>{},presentError),render})
+ const app=view.createApp({setup:()=>setup(Vue.ref,invoke,{session:{token:'synthetic'}},()=>{},presentError,rowId,{alertControlFields,alertControlTests,isAlertToggle:id=>Object.hasOwn(alertControlFields,id)}),render})
  const vm=app.mount(root)
  const input=root.children[0]
  return {vm,input,get requested(){return requested},close:()=>app.unmount()}
