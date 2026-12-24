@@ -35,15 +35,16 @@ Interfaces: `Purpose`、`Scope`、`PolicySnapshot`、`RequestStamp`、`JobState`
 - [x] Rust 独立合成 TDD 红灯已实际运行（不等于 Windows Cargo）。
 - [x] 纯策略、显式 transition 与四个现有体系错误码、双语生成器完成；没有 Tauri IPC／实际传输。
 - [x] 实际纯 Rust 联编 25/25；Web 290/290、build、错误码 --check、静态契约、打包 7/7、diff --check。
-- [ ] Windows 原生 cargo test（专项及全量）/build CI 待结果；E0 整体验收仍 notRun。
-- [ ] 提交独立 E1a 纯内核，不加 Tauri IPC/UI。
+- [x] Windows CI 51551303031：专项 25，Rust 196+45，全量 Web 构建及打包全绿；E0 整体验收仍 notRun。
+- [x] E1a 独立实现 f6035bc，Windows 证据 a8789f0；不加 Tauri IPC/UI。
 
 ### Task 2: E1b 账号授权与凭据事务
-Files proposed: `accounts_network.rs`, network_policy/{credentials.rs,grants.rs}, existing Accounts hooks + DB tests。
+Files: `accounts_network.rs`, network_policy/{credentials.rs,installation.rs,windows_credentials.rs,account_credentials.rs}, existing Accounts/SessionLease hooks + SQLCipher integration tests。
 Interfaces: `capture_account(token: &str) -> Result<AccountNetworkAuthority>`、`revalidate_account(&AccountNetworkAuthority)`、`SecretsProvider::{write,delete,contains}`（native fetch only for actual authorized transport）；复用 `Accounts::capture_member` / `revalidate_member`。
 - [ ] N05–09, N15–19 用两个固定屏障验证切人、锁定、退出、休眠、超时与读/发布顺序；跨账号 list/get/cancel 拒绝；fixture secret 在前端、审计、备份、诊断均 0 命中；目标变更旧 Key 不转移；新句柄写失败、CAS 失败、旧清理失败均保留明确状态；恢复无凭据/许可复活。
-- [ ] 对应专项 cargo test 红；实现账号级 CAS、系统凭据 provider 抽象、恢复/撤权钩子（Windows 实际提供器另作验证）。
-- [ ] 绿 + 现有 Accounts、IA、恢复全库回归；单独记录系统凭据保护实测。若不可用，不回退明文保存。提交。
+- [x] 对应授权、并发撤权、身份、更换与碰撞回归先红再绿；实现账号级 CAS、Windows provider、恢复/撤权事务。
+- [x] Linux 隔离原生全库 224/224（实 SQLCipher，排除 Tauri GUI/1 个真实 OCR runtime）、前端290/290、构建及注册表/打包通过。Windows provider 交叉类型检查通过；真实凭据实跑仍待 Windows CI。
+- [ ] Windows 原生专项及全量、真实合成 WinCred roundtrip、默认构建 CI。不能以 Linux mock 代替。
 
 ### Task 3: E1c 受限传输与取消
 Files proposed: network_policy/transport.rs + tests; 复用锁定 ureq/rustls。

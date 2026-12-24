@@ -4,6 +4,10 @@
 
 [协作指南](AGENTS.md) · [验收矩阵](docs/03-实施与验收矩阵.md) · [设计审阅](design/v2/index.html) · [P0 验证](docs/05-P0技术验证报告.md)
 
+## 2026-12-24 · P4 E1b 独立候选
+
+- E1a Windows 完整 196+45、Web290 已通过；E1b 原生账户权限与账号 SQLCipher 元数据/Windows 凭据安全存储完成候选，合成家庭恢复隔离、并发撤权和 key revision 复核已验，Windows 系统凭据实跑及完整 CI 单列。见 [P4 独立进度](docs/p4/PROGRESS.md)。
+
 ## 2026-12-24 · P4 E1a 独立候选
 
 - S5 已合入 main 27a4335；P4 分支同步。联网权限与任务状态内核纯逻辑 25/25、Web 290/290，92 码/26 域检查成功；未注册 IPC、未触发真实联网。完整 Windows CI 待验，具体实现与证据见 [P4 独立进度](docs/p4/PROGRESS.md)。

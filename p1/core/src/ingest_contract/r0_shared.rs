@@ -367,7 +367,7 @@ fn stamp(s: &Value) -> Result<Stamp> {
         .map(|offset| {
             let t = utc.naive_utc() + chrono::TimeDelta::seconds(i64::from(offset));
             require((1..=9999).contains(&t.year()), "TIME")?;
-            Ok(t)
+            Ok::<NaiveDateTime, &'static str>(t)
         })
         .transpose()?;
     Ok(Stamp { utc, local })

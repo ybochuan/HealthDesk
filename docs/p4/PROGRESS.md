@@ -1,5 +1,17 @@
 # P4 独立进度
 
+## 2026-12-24 · E1b 原生账号与本机凭据（独立候选）
+
+- E1a Windows 全绿并补证据 a8789f0，E1b 从该提交开始。四路 6.2 Astra Ultra：账户生命周期、凭据 CAS 与恢复、Windows 系统库、独立审查。原有 main 27a4335、日用版、正式权限及真实健康资料不变。
+- Accounts 原生 `capture_account/revalidate_account` 兼容合法家庭菜单与当前成员票据，复用 `capture_member/revalidate_member`，固定原始最早到期；SessionLease 新增进程唯一序号，切成员、菜单更新、同一成员重入、切号、超时、OS barrier 失效都令旧权威不可复用。原生 account/member binding 生成 E1a Authority 和截止点，背景核对不延长时限；局部 `with_network_account` 验证前后、事务提交前再查，不把账户锁带入 HTTP。
+- `network-installation-v1` 为 root-local 随机 128 bit 标记，只显式设置凭据才创建，普通状态只读；错格式、链接/重解析点拒绝，写入同步、不静默重建。已有账号 metadata 而标记丢失或不一致时，状态/撤销/恢复/设置失败关闭，不伪装未配置；另一账号合法新建标记后也不读取或删除原安装绑定。
+- 账号 SQLCipher 严格新增 `p4_credential_slots`（account/installation/service/revision/canonical origin/protocol/random handle）及 `p4_credential_gc`（handle/scope/intent）。只在明确保存中创建表，严格 schema 校验。凭据 1–2560 字节只以 Zeroizing 原生输入交付系统库。先持久 intent，再带 IMMEDIATE writer lock 确认 intent 与 CAS；系统写未知时保持可恢复状态，不因不确定提交删除活跃句柄。逻辑撤权和旧柄回收在同事务、允许旧系统删除失败而 tombstone 仍然有效；状态显示 cleanup_pending，不显示可用 Key。写入前被其他连接撤销时推进 revision 废止 intent；已知碰撞从 journal 取消归属，哪怕授权随后失效亦不把他人条目递给 GC。任一目标或协议变化要求新 Key/revision，不转移原值。真实网络同源路径/工作区变更需在 E1c/E3a 另绑定 revision 和重授权。
+- Windows 采用 user-scope Generic Credential Manager，专属 HealthDesk namespace、随机句柄、CRED_PERSIST_LOCAL_MACHINE（同 Windows 用户/同机，不防同用户其它进程），现有 windows-sys 0.61.2 仅加 Credentials feature；不漫游，写副本与 CredRead 分配区擦除后释放。不开放返回 Key 的方法；非 Windows 明确不可用而不降级明文。Windows 测试 namespace 与正式 namespace 分离，合成 round-trip 等待真实 Windows CI；Linux 3 个 adapter 用例及 Windows 目标的类型检查（含合成 test）已实际通过。
+- 通过真实 Accounts→SQLCipher→合成 provider 验证账户隔离、同账号成员共享配置但旧会话失效、目标/凭据 revision 更新拒绝 E1a 原许可；解密 metadata 字段正向对照并扫描哨兵无明文，家庭备份恢复新 account 后无凭据表记录，源账号仍保留且可显式撤销。个人备份仍只操作成员 Vault，家庭备份显式选成员/柜，不复制整个 account.db；无恢复授权复活。光凭密文扫描不作安全证据。
+- TDD：安装标记 3 红→3 绿；凭据并发首次撤权、安装不匹配、碰撞换代问题均以明确红例修复。凭据专项 15/15（包括真实 SQLCipher 文件、双连接、重开），账号/成员专项5/5（含旧 E1a Grant），原会话既有生命周期8/8；首次整体纯原生专项48/48、Linux 隔离全库223/223（排除真实 OCR 一个），最终复制碰撞补丁后完整 Linux 隔离库 224/224（其中 network_policy 49、accounts::network 5，1 个实际 OCR runtime 单独排除，57.64 秒）实际通过。独立审查无内核阻断，发现问题已补。暂用真正 bundled SQLCipher 的隔离 Linux 核心（排除 Tauri GUI 和一个 OCR 真实 runtime 用例），并非物理 Windows。
+- Web290/290、类型检查及 Vite 构建（体积警告）、错误码92/26（78 个 Rust 文件，276 非错误字面量/887 次，原旧错误串零回退）、打包7/7、E0静态 8/13/10/15（4个 adopted）、85 notRun、5负控、git diff --check 通过。URL 校验直接依赖锁内 url=2.5.9（不升级依赖），隔离编译暴露 R0 Result 类型歧义，显式标注既有错误类型，不变 R0 解析行为，完整回归保持。
+- 暂未注册新 Tauri IPC、没有可调用的 Key 读取或真实联网、没有业务页/设置新入口；OS 锁/休眠的物理操作、Windows 真凭据读写、实际传输/取消/Key 防外发、浏览器诊断/导出和真实厂商另验。85 条 E0 验收不改成已通过。CI 专项及完整 Windows lib/bins/build 待本轮运行。下一阶段 E1c 受限传输与冻结实际业务字节验证。
+
 ## 2026-12-24 · E1a 原生纯联网权限与任务内核（候选）
 
 - S5 PR #9 已按用户批准合入 main `27a4335`，P4 自 `b18e4cc` 无冲突同步至 `3f9b4ef`，原 7 份 E0 文件保留。三路 6.2 Astra Ultra 分别实现权限、任务状态与错误契约；第四路独立安全复核。仅 P4 独立分支推进。
@@ -8,7 +20,8 @@
 - 错误注册 92 项/26 域（增加 ai.permissionDenied、ai.authorizationChanged、ai.timeout、ai.cancelled，正常中英文案、原 65 旧串全部零回退）。其余 11 个仍是 E0 计划，不冒充已支持的真实厂商错误。公开清单标题由注册表计数与日期生成；原错误语义保留。
 - 验证：授权单测 TDD 第一轮 5 红/3 绿；独立 revoke 新测试先红后绿。任务转移 TDD 红→绿，首次根集成 21/22（单调时钟夹具次序错误，未削弱守卫），最终根用 Rust 1.100.1 对实际 `network_policy/mod.rs` 与实际生成 `error_codes.rs` 独立联编 `rustc --edition=2021 --test -D warnings`，25/25（11 grants + 14 jobs）通过；独立审查补进程内 issuer 唯一、请求冻结验证、独立撤权、单一单调时间与缩短期限。Web npm test 290/290、vue-tsc/Vite 构建成功（既有打包体积警告）、打包契约7/7、错误码 --sync/--check（73 个 Rust 文件）、P4 静态 8/13/10/15（4 adopted）/85/5 负控、git diff --check 通过。
 - 25 项只证明纯内核：N01–04、N05–09、N16、N19–22、A13–14/A16/A18 的部分策略守卫由合成单测覆盖；85 条 E0 整体验收仍 notRun，N15/N17–21 实际存储、备份、默认 IPC/监听和真实权限尚未验证。完整 Windows cargo test/build 已单列 CI 待跑；本轮不改正式配置、不注册 Tauri 命令、不接真实密钥、不联网、不修改数据库/设置 UI、不覆盖日用版或触碰健康档案。
-- Windows 全量复验 [51551303031](https://github.com/ybochuan/HealthDesk/actions/runs/51551303031) 17:26 实际日志：专项 network_policy 25/25；完整 cargo --lib 196/196、--bins 45/45（0 fail）；默认原生编译、Web 290/290 及生产构建、打包 7/7、错误码和 E0 静态契约均通过。CI 产品树与 f6035bc 一致，唯一附加 Windows workflow；E1a 候选阶段通过，真实权限/传输/厂商仍另验。\n- 下一步 E1b 原生账号/成员 authority、系统凭据安全存储、CAS 和撤权/恢复真实生命周期；E1c 受限传输与实际合成端到端检查。D6、P5 仍独立待办。
+- Windows 全量复验 [51551303031](https://github.com/ybochuan/HealthDesk/actions/runs/51551303031) 17:26 实际日志：专项 network_policy 25/25；完整 cargo --lib 196/196、--bins 45/45（0 fail）；默认原生编译、Web 290/290 及生产构建、打包 7/7、错误码和 E0 静态契约均通过。CI 产品树与 f6035bc 一致，唯一附加 Windows workflow；E1a 候选阶段通过，真实权限/传输/厂商仍另验。
+- 下一步 E1b 原生账号/成员 authority、系统凭据安全存储、CAS 和撤权/恢复真实生命周期；E1c 受限传输与实际合成端到端检查。D6、P5 仍独立待办。
 
 ## E0 历史记录
 

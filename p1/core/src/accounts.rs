@@ -1,5 +1,8 @@
 use super::*;
 use crate::error_codes as ec;
+#[path = "accounts_network.rs"]
+mod network;
+pub(crate) use network::AccountNetworkAuthority;
 use sha2::{Digest, Sha256};
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior};
 

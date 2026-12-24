@@ -14,17 +14,29 @@ impl AccessBarrier {
 }
 /// Only the open native vault owns a strong reference. Dropping or replacing it
 /// invalidates all outstanding guards, even after re-entering the same profile.
-pub(crate) struct SessionLease(Arc<()>);
-pub(crate) fn live_session()->SessionLease {SessionLease(Arc::new(()))}
+pub(crate) struct SessionLease(Arc<u64>);
+// The OS barrier identifies an OS transition, not a particular login or menu ticket.
+// Give each lease a process-local serial. On exhaustion deny network stamps rather
+// than wrap to a previously issued identity; all original guard checks still apply.
+pub(crate) fn live_session()->SessionLease {
+    static NEXT:AtomicU64=AtomicU64::new(1);
+    let serial=NEXT.fetch_update(Ordering::Relaxed,Ordering::Relaxed,|n|n.checked_add(1)).unwrap_or(0);
+    SessionLease(Arc::new(serial))
+}
 impl SessionLease {
     pub(crate) fn guard(&self,barrier:AccessBarrier,generation:u64,deadline:Instant)->OperationGuard {
         OperationGuard{live:Arc::downgrade(&self.0),barrier,generation,deadline}
     }
 }
 pub struct OperationGuard {
-    live:Weak<()>,barrier:AccessBarrier,generation:u64,deadline:Instant,
+    live:Weak<u64>,barrier:AccessBarrier,generation:u64,deadline:Instant,
 }
 impl OperationGuard {
+    pub(crate) fn network_stamp(&self)->Result<(u64,Instant)> {
+        self.check()?;
+        let serial=self.live.upgrade().map(|s|*s).filter(|n|*n!=0).ok_or(ec::SESSION_LOCKED)?;
+        Ok((serial,self.deadline))
+    }
     pub fn check(&self)->Result<()> {
         if self.live.strong_count()==0 || self.generation!=self.barrier.generation() || Instant::now()>=self.deadline {
             return Err(ec::SESSION_LOCKED);

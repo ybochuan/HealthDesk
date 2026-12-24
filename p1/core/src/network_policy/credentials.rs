@@ -1,0 +1,988 @@
+//! Account SQLCipher stores scoped binding metadata and a recovery journal, never the secret.
+//! All mutation/recovery is guarded by the authenticated account owner. No network, IPC or
+//! provider-read operation is exposed here. Provider writes and deletes are local OS calls.
+use crate::{error_codes as ec, Result};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use zeroize::Zeroizing;
+
+pub(crate) trait SecretsProvider {
+    fn write(&mut self, handle: &str, secret: &[u8]) -> Result<()>;
+    /// Idempotent: not found is already deleted.
+    fn delete(&mut self, handle: &str) -> Result<()>;
+    fn contains(&mut self, handle: &str) -> Result<bool>;
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Protocol {
+    ChatCompletions,
+    Responses,
+    Messages,
+}
+impl Protocol {
+    fn id(self) -> &'static str {
+        match self {
+            Self::ChatCompletions => "chat",
+            Self::Responses => "responses",
+            Self::Messages => "messages",
+        }
+    }
+}
+pub(crate) struct CredentialScope {
+    installation: String,
+    account: String,
+    service: String,
+}
+impl CredentialScope {
+    pub(crate) fn new(installation: u128, account: u128, service: u128) -> Result<Self> {
+        if [installation, account, service].contains(&0) {
+            return Err(ec::INPUT_INVALID);
+        }
+        Ok(Self {
+            installation: format!("{installation:032x}"),
+            account: format!("{account:032x}"),
+            service: format!("{service:032x}"),
+        })
+    }
+    fn params(&self) -> [&str; 3] {
+        [&self.account, &self.installation, &self.service]
+    }
+}
+pub(crate) struct CredentialTarget {
+    origin: String,
+    protocol: Protocol,
+}
+impl CredentialTarget {
+    /// Native target identity from a trusted profile. This validates canonical spelling only;
+    /// network/DNS/peer/path-prefix allowlists belong to the separate transport gate.
+    pub(crate) fn new(origin: &str, protocol: Protocol) -> Result<Self> {
+        if origin.len() > 512 {
+            return Err(ec::INPUT_INVALID);
+        }
+        let url = url::Url::parse(origin).map_err(|_| ec::INPUT_INVALID)?;
+        let host = url.host_str().ok_or(ec::INPUT_INVALID)?;
+        let loopback = host == "localhost"
+            || host
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback());
+        if !(url.scheme() == "https" || (url.scheme() == "http" && loopback))
+            || url.origin().ascii_serialization() != origin
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.query().is_some()
+            || url.fragment().is_some()
+            || url.path() != "/"
+        {
+            return Err(ec::INPUT_INVALID);
+        }
+        Ok(Self {
+            origin: origin.into(),
+            protocol,
+        })
+    }
+}
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Status {
+    pub(crate) revision: u64,
+    pub(crate) has_key: bool,
+    pub(crate) cleanup_pending: bool,
+}
+const SLOTS:&str="CREATE TABLE p4_credential_slots(account TEXT NOT NULL,installation TEXT NOT NULL,service TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),origin TEXT,protocol TEXT,handle TEXT UNIQUE,CHECK((handle IS NULL AND origin IS NULL AND protocol IS NULL) OR (handle IS NOT NULL AND origin IS NOT NULL AND protocol IS NOT NULL)),PRIMARY KEY(account,installation,service)) STRICT";
+const GC:&str="CREATE TABLE p4_credential_gc(handle TEXT PRIMARY KEY NOT NULL,account TEXT NOT NULL,installation TEXT NOT NULL,service TEXT NOT NULL,intent INTEGER NOT NULL CHECK(intent IN (0,1))) STRICT";
+fn sql<T>(v: rusqlite::Result<T>) -> Result<T> {
+    v.map_err(|_| ec::STORAGE_FAILED)
+}
+fn schema(db: &Connection, create: bool) -> Result<bool> {
+    let mut present = 0;
+    for (name, ddl) in [("p4_credential_slots", SLOTS), ("p4_credential_gc", GC)] {
+        let stored: Option<String> = sql(db
+            .query_row(
+                "SELECT sql FROM main.sqlite_schema WHERE name=?1 COLLATE NOCASE",
+                [name],
+                |r| r.get(0),
+            )
+            .optional())?;
+        match stored {
+            None => {}
+            Some(v) if v == ddl => present += 1,
+            _ => return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED),
+        }
+        let extras:bool=sql(db.query_row("SELECT EXISTS(SELECT 1 FROM main.sqlite_schema WHERE tbl_name=?1 AND (type='trigger' OR (type='index' AND sql IS NOT NULL))) OR EXISTS(SELECT 1 FROM temp.sqlite_schema WHERE name=?1 COLLATE NOCASE OR tbl_name=?1 COLLATE NOCASE)",[name],|r|r.get(0)))?;
+        if extras {
+            return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED);
+        }
+    }
+    match present {
+        0 if create => {
+            sql(db.execute_batch(SLOTS))?;
+            sql(db.execute_batch(GC))?;
+            Ok(true)
+        }
+        0 => Ok(false),
+        2 => Ok(true),
+        _ => Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED),
+    }
+}
+pub(crate) fn has_metadata(db: &Connection) -> Result<bool> {
+    if !schema(db, false)? {
+        return Ok(false);
+    }
+    sql(db.query_row("SELECT EXISTS(SELECT 1 FROM main.p4_credential_slots) OR EXISTS(SELECT 1 FROM main.p4_credential_gc)",[],|r|r.get(0)))
+}
+fn owner(db: &Connection, s: &CredentialScope) -> Result<()> {
+    let id: String = sql(db.query_row(
+        "SELECT account_id FROM main.account_meta WHERE singleton=1",
+        [],
+        |r| r.get(0),
+    ))?;
+    if id != s.account {
+        return Err(ec::AI_PERMISSION_DENIED);
+    }
+    Ok(())
+}
+/// Null handle is a durable tombstone. Absence of a row is revision zero.
+#[derive(Default)]
+struct Slot {
+    revision: u64,
+    origin: Option<String>,
+    protocol: Option<String>,
+    handle: Option<String>,
+}
+fn valid_handle(s: &str) -> bool {
+    s.len() == 32
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+        && s.bytes().any(|b| b != b'0')
+}
+fn fresh_handle() -> Result<String> {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).map_err(|_| ec::INTERNAL_UNAVAILABLE)?;
+    let n = u128::from_be_bytes(b);
+    if n == 0 {
+        return Err(ec::INTERNAL_UNAVAILABLE);
+    }
+    Ok(format!("{n:032x}"))
+}
+fn slot(db: &Connection, s: &CredentialScope) -> Result<Slot> {
+    let row=sql(db.query_row("SELECT revision,origin,protocol,handle FROM main.p4_credential_slots WHERE account=?1 AND installation=?2 AND service=?3",s.params(),|r|Ok(Slot{revision:r.get(0)?,origin:r.get(1)?,protocol:r.get(2)?,handle:r.get(3)?})).optional())?;
+    if row
+        .as_ref()
+        .is_some_and(|r| r.revision == 0 || r.handle.as_ref().is_some_and(|h| !valid_handle(h)))
+    {
+        return Err(ec::STORAGE_FAILED);
+    }
+    Ok(row.unwrap_or_default())
+}
+fn pending(db: &Connection, s: &CredentialScope) -> Result<bool> {
+    sql(db.query_row("SELECT EXISTS(SELECT 1 FROM main.p4_credential_gc WHERE account=?1 AND installation=?2 AND service=?3)",s.params(),|r|r.get(0)))
+}
+fn validate_install(db: &Connection, s: &CredentialScope) -> Result<()> {
+    let foreign:bool=sql(db.query_row("SELECT EXISTS(SELECT 1 FROM main.p4_credential_slots WHERE account!=?1 OR installation!=?2) OR EXISTS(SELECT 1 FROM main.p4_credential_gc WHERE account!=?1 OR installation!=?2)",[s.account.as_str(),s.installation.as_str()],|r|r.get(0)))?;
+    if foreign {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    Ok(())
+}
+fn same_revision(r: &Slot, expected: u64) -> Result<()> {
+    if r.revision != expected {
+        Err(ec::RECORD_REVISION_CONFLICT)
+    } else {
+        Ok(())
+    }
+}
+fn next_revision(v: u64) -> Result<u64> {
+    v.checked_add(1)
+        .filter(|v| *v <= i64::MAX as u64)
+        .ok_or(ec::RECORD_REVISION_CONFLICT)
+}
+fn enqueue(db: &Connection, s: &CredentialScope, h: &str, intent: bool) -> Result<()> {
+    if !valid_handle(h) {
+        return Err(ec::STORAGE_FAILED);
+    }
+    sql(db.execute("INSERT INTO main.p4_credential_gc(handle,account,installation,service,intent) VALUES(?4,?1,?2,?3,?5)",params![s.account,s.installation,s.service,h,intent]))?;
+    Ok(())
+}
+fn in_use(db: &Connection, h: &str) -> Result<bool> {
+    sql(db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM main.p4_credential_slots WHERE handle=?1)",
+        [h],
+        |r| r.get(0),
+    ))
+}
+/// Called only with a SQLite IMMEDIATE write lock. Never remove a referenced key, even if
+/// the journal itself is inconsistent. Journal rows are removed only after OS confirmation.
+fn drain(
+    db: &Connection,
+    s: &CredentialScope,
+    p: &mut impl SecretsProvider,
+    g: &impl Fn() -> Result<()>,
+) -> Result<()> {
+    let mut q=sql(db.prepare("SELECT handle FROM main.p4_credential_gc WHERE account=?1 AND installation=?2 AND service=?3 ORDER BY handle LIMIT 5"))?;
+    let handles = sql(sql(q.query_map(s.params(), |r| r.get::<_, String>(0)))?
+        .collect::<rusqlite::Result<Vec<_>>>())?;
+    // An operation only creates one intent while its scope is otherwise quiescent. Also
+    // tolerate an interrupted revoke; a large journal is corrupt, never bulk-delete.
+    if handles.len() > 4 {
+        return Err(ec::STORAGE_FAILED);
+    }
+    for h in handles {
+        g()?;
+        if !valid_handle(&h) || in_use(db, &h)? {
+            return Err(ec::STORAGE_FAILED);
+        }
+        p.delete(&h)?;
+        g()?;
+        sql(db.execute("DELETE FROM main.p4_credential_gc WHERE handle=?4 AND account=?1 AND installation=?2 AND service=?3",params![s.account,s.installation,s.service,h]))?;
+    }
+    Ok(())
+}
+pub(crate) fn recover(
+    db: &mut Connection,
+    s: &CredentialScope,
+    p: &mut impl SecretsProvider,
+    g: impl Fn() -> Result<()>,
+) -> Result<()> {
+    g()?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    owner(&tx, s)?;
+    if schema(&tx, false)? {
+        validate_install(&tx, s)?;
+        drain(&tx, s, p, &g)?
+    }
+    g()?;
+    sql(tx.commit())?;
+    g()
+}
+pub(crate) fn status(
+    db: &mut Connection,
+    s: &CredentialScope,
+    t: &CredentialTarget,
+    p: &mut impl SecretsProvider,
+    g: impl Fn() -> Result<()>,
+) -> Result<Status> {
+    g()?;
+    let tx = sql(db.transaction())?;
+    owner(&tx, s)?;
+    let mut out = Status::default();
+    if schema(&tx, false)? {
+        validate_install(&tx, s)?;
+        let r = slot(&tx, s)?;
+        out.revision = r.revision;
+        out.cleanup_pending = pending(&tx, s)?;
+        if !out.cleanup_pending
+            && r.origin.as_deref() == Some(&t.origin)
+            && r.protocol.as_deref() == Some(t.protocol.id())
+        {
+            let h = r.handle.as_deref().ok_or(ec::STORAGE_FAILED)?;
+            g()?;
+            if !p.contains(h)? {
+                return Err(ec::STORAGE_FAILED);
+            }
+            out.has_key = true;
+        }
+    }
+    sql(tx.commit())?;
+    g()?;
+    Ok(out)
+}
+
+pub(crate) fn save(
+    db: &mut Connection,
+    s: &CredentialScope,
+    t: &CredentialTarget,
+    expected: u64,
+    secret: Zeroizing<Vec<u8>>,
+    p: &mut impl SecretsProvider,
+    g: impl Fn() -> Result<()>,
+) -> Result<Status> {
+    g()?;
+    if secret.is_empty() || secret.len() > 2560 {
+        return Err(ec::INPUT_INVALID);
+    }
+    let next = next_revision(expected)?;
+    let h = fresh_handle()?;
+    // Persist an unreferenced intent before any OS write. A second real SQLite connection
+    // can reap it in the gap; the writer *must* regain the DB lease and verify its intent.
+    {
+        let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+        owner(&tx, s)?;
+        schema(&tx, true)?;
+        validate_install(&tx, s)?;
+        same_revision(&slot(&tx, s)?, expected)?;
+        drain(&tx, s, p, &g)?;
+        g()?;
+        if in_use(&tx, &h)? || p.contains(&h)? {
+            return Err(ec::OPERATION_CONFLICT);
+        }
+        enqueue(&tx, s, &h, true)?;
+        g()?;
+        sql(tx.commit())?;
+    }
+    g()?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    owner(&tx, s)?;
+    if !schema(&tx, false)? {
+        return Err(ec::STORAGE_FAILED);
+    }
+    validate_install(&tx, s)?;
+    let previous = slot(&tx, s)?;
+    same_revision(&previous, expected)?;
+    let owns:bool=sql(tx.query_row("SELECT EXISTS(SELECT 1 FROM main.p4_credential_gc WHERE handle=?4 AND account=?1 AND installation=?2 AND service=?3 AND intent=1)",params![s.account,s.installation,s.service,h],|r|r.get(0)))?;
+    if !owns {
+        return Err(ec::OPERATION_CONFLICT);
+    }
+    if in_use(&tx, &h)? {
+        return Err(ec::STORAGE_FAILED);
+    }
+    if p.contains(&h)? {
+        // Never overwrite/delete an existing OS item if this writer hasn't created it.
+        forget(&tx, s, &h)?;
+        sql(tx.commit())?;
+        g()?;
+        return Err(ec::OPERATION_CONFLICT);
+    }
+    g()?;
+    // OS writes may succeed while reporting an error. Leave the intent durable if cleanup
+    // is not confirmed. Never eagerly delete a new item after an ambiguous database commit.
+    let wrote = p.write(&h, &secret);
+    drop(secret);
+    if wrote == Err(ec::OPERATION_CONFLICT) {
+        // Provider observed a pre-existing target and did NOT write: do not delete it.
+        forget(&tx, s, &h)?;
+        sql(tx.commit())?;
+        g()?;
+        return Err(ec::OPERATION_CONFLICT);
+    }
+    let publication = (|| {
+        wrote?;
+        g()?;
+        if !p.contains(&h)? {
+            return Err(ec::STORAGE_FAILED);
+        }
+        let changed=sql(tx.execute("INSERT INTO main.p4_credential_slots(account,installation,service,revision,origin,protocol,handle)
+            VALUES (?1,?2,?3,?4,?5,?6,?7) ON CONFLICT(account,installation,service) DO UPDATE SET revision=excluded.revision,origin=excluded.origin,protocol=excluded.protocol,handle=excluded.handle WHERE revision=?8",
+            params![s.account,s.installation,s.service,next,t.origin,t.protocol.id(),h,expected]))?;
+        if changed != 1 {
+            return Err(ec::RECORD_REVISION_CONFLICT);
+        }
+        if let Some(old) = previous.handle.as_deref() {
+            enqueue(&tx, s, old, false)?
+        }
+        forget(&tx, s, &h)?;
+        g()
+    })();
+    if let Err(e) = publication {
+        // An explicit successful rollback proves that publication didn't happen.
+        if tx.rollback().is_ok() {
+            let _ = recover(db, s, p, &g);
+        }
+        return Err(e);
+    }
+    sql(tx.commit())?;
+    finish(db, s, Some(t), next, p, &g)
+}
+fn forget(db: &Connection, s: &CredentialScope, h: &str) -> Result<()> {
+    let n=sql(db.execute("DELETE FROM main.p4_credential_gc WHERE account=?1 AND installation=?2 AND service=?3 AND handle=?4",params![s.account,s.installation,s.service,h]))?;
+    if n != 1 {
+        return Err(ec::OPERATION_CONFLICT);
+    }
+    Ok(())
+}
+/// Revoke is not conditional on OS deletion succeeding. First commit the tombstone and
+/// its cleanup marker atomically; rejected or unavailable OS deletion cannot resurrect it.
+pub(crate) fn revoke(
+    db: &mut Connection,
+    s: &CredentialScope,
+    expected: u64,
+    p: &mut impl SecretsProvider,
+    g: impl Fn() -> Result<()>,
+) -> Result<Status> {
+    g()?;
+    let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
+    owner(&tx, s)?;
+    let mut rev = expected;
+    if schema(&tx, false)? {
+        validate_install(&tx, s)?;
+        let r = slot(&tx, s)?;
+        same_revision(&r, expected)?;
+        // Cancel a live, not-yet-published save atomically with the revision change.
+        // Recovery after this commit may fail, but that writer can no longer activate it.
+        let intents=sql(tx.execute("UPDATE main.p4_credential_gc SET intent=0 WHERE account=?1 AND installation=?2 AND service=?3 AND intent=1", s.params()))?;
+        if r.handle.is_some() || intents > 0 {
+            rev = next_revision(expected)?;
+            let n=sql(tx.execute("INSERT INTO main.p4_credential_slots(account,installation,service,revision) VALUES(?1,?2,?3,?4)
+               ON CONFLICT(account,installation,service) DO UPDATE SET revision=excluded.revision,origin=NULL,protocol=NULL,handle=NULL WHERE revision=?5",params![s.account,s.installation,s.service,rev,expected]))?;
+            if n != 1 {
+                return Err(ec::RECORD_REVISION_CONFLICT);
+            }
+            if let Some(h) = r.handle {
+                enqueue(&tx, s, &h, false)?
+            }
+        }
+    } else if expected != 0 {
+        return Err(ec::RECORD_REVISION_CONFLICT);
+    }
+    g()?;
+    sql(tx.commit())?;
+    finish(db, s, None, rev, p, &g)
+}
+fn finish(
+    db: &mut Connection,
+    s: &CredentialScope,
+    t: Option<&CredentialTarget>,
+    rev: u64,
+    p: &mut impl SecretsProvider,
+    g: &impl Fn() -> Result<()>,
+) -> Result<Status> {
+    g()?;
+    // Committed metadata is not rolled back when OS cleanup fails. Report the pending
+    // state, never a key ready for use; a failed guard is always surfaced on delivery.
+    let cleanup = recover(db, s, p, g);
+    g()?;
+    let out = if let Some(t) = t {
+        status(db, s, t, p, g)?
+    } else {
+        let tx = sql(db.transaction())?;
+        owner(&tx, s)?;
+        let out = if schema(&tx, false)? {
+            validate_install(&tx, s)?;
+            Status {
+                revision: slot(&tx, s)?.revision,
+                cleanup_pending: pending(&tx, s)?,
+                has_key: false,
+            }
+        } else {
+            Status::default()
+        };
+        sql(tx.commit())?;
+        out
+    };
+    if out.revision != rev {
+        return Err(ec::RECORD_REVISION_CONFLICT);
+    }
+    if !out.cleanup_pending {
+        cleanup?
+    }
+    g()?;
+    Ok(out)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::Cell, collections::BTreeMap, rc::Rc};
+
+    #[derive(Default)]
+    struct Fake {
+        values: BTreeMap<String, Vec<u8>>,
+        writes: Rc<Cell<usize>>,
+        fail_delete: bool,
+        fail_write_after_store: bool,
+    }
+    impl SecretsProvider for Fake {
+        fn write(&mut self, h: &str, v: &[u8]) -> Result<()> {
+            assert!(valid_handle(h) && !self.values.contains_key(h));
+            self.values.insert(h.to_string(), v.to_vec());
+            self.writes.set(self.writes.get() + 1);
+            if self.fail_write_after_store {
+                Err(ec::STORAGE_FAILED)
+            } else {
+                Ok(())
+            }
+        }
+        fn delete(&mut self, h: &str) -> Result<()> {
+            if self.fail_delete {
+                return Err(ec::STORAGE_FAILED);
+            }
+            self.values.remove(h);
+            Ok(())
+        }
+        fn contains(&mut self, h: &str) -> Result<bool> {
+            Ok(self.values.contains_key(h))
+        }
+    }
+    fn sql_fixture(db: &Connection) {
+        db.execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER'; CREATE TABLE account_meta(singleton INTEGER PRIMARY KEY, account_id TEXT NOT NULL); INSERT INTO account_meta VALUES (1,'00000000000000000000000000000002');").unwrap();
+        assert!(!db
+            .query_row("PRAGMA cipher_version", [], |r| r.get::<_, String>(0))
+            .unwrap()
+            .is_empty());
+    }
+    fn fixture() -> (Connection, CredentialScope, CredentialTarget, Fake) {
+        let db = Connection::open_in_memory().unwrap();
+        sql_fixture(&db);
+        (
+            db,
+            CredentialScope::new(1, 2, 3).unwrap(),
+            tar("https://one.example"),
+            Fake::default(),
+        )
+    }
+    fn tar(s: &str) -> CredentialTarget {
+        CredentialTarget::new(s, Protocol::Responses).unwrap()
+    }
+    fn guard() -> Result<()> {
+        Ok(())
+    }
+    fn key() -> Zeroizing<Vec<u8>> {
+        Zeroizing::new(b"SYNTHETIC-API-SENTINEL".to_vec())
+    }
+
+    #[test]
+    fn status_does_not_create_schema_and_checks_account() {
+        let (mut d, s, t, mut p) = fixture();
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status::default()
+        );
+        let count: i64 = d
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'p4_credential_%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0);
+        let other = CredentialScope::new(1, 9, 3).unwrap();
+        assert!(save(&mut d, &other, &t, 0, key(), &mut p, guard).is_err());
+        assert_eq!(p.writes.get(), 0);
+    }
+    #[test]
+    fn immutable_handle_and_target_change_use_revision_cas() {
+        let (mut d, s, t, mut p) = fixture();
+        assert_eq!(
+            save(&mut d, &s, &t, 0, key(), &mut p, guard)
+                .unwrap()
+                .revision,
+            1
+        );
+        let old = p.values.keys().next().unwrap().clone();
+        let b = tar("https://two.example");
+        assert!(!status(&mut d, &s, &b, &mut p, guard).unwrap().has_key);
+        assert!(save(&mut d, &s, &b, 0, key(), &mut p, guard).is_err());
+        assert_eq!(p.writes.get(), 1);
+        let replaced = save(&mut d, &s, &b, 1, key(), &mut p, guard).unwrap();
+        assert!(replaced.has_key && !replaced.cleanup_pending && replaced.revision == 2);
+        assert_eq!(p.values.len(), 1);
+        assert!(!p.values.contains_key(&old));
+        assert!(!status(&mut d, &s, &t, &mut p, guard).unwrap().has_key);
+        let same_origin = CredentialTarget::new("https://two.example", Protocol::Messages).unwrap();
+        assert!(
+            !status(&mut d, &s, &same_origin, &mut p, guard)
+                .unwrap()
+                .has_key
+        );
+        let other_install = CredentialScope::new(9, 2, 3).unwrap();
+        assert_eq!(
+            status(&mut d, &other_install, &b, &mut p, guard),
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        );
+        assert_eq!(
+            recover(&mut d, &other_install, &mut p, guard),
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        );
+        let other_service = CredentialScope::new(1, 2, 5).unwrap();
+        assert!(
+            !status(&mut d, &other_service, &b, &mut p, guard)
+                .unwrap()
+                .has_key
+        );
+    }
+    #[test]
+    fn delete_failure_stays_revoked_even_after_restart() {
+        let (mut d, s, t, mut p) = fixture();
+        save(&mut d, &s, &t, 0, key(), &mut p, guard).unwrap();
+        p.fail_delete = true;
+        let out = revoke(&mut d, &s, 1, &mut p, guard).unwrap();
+        assert_eq!(
+            out,
+            Status {
+                revision: 2,
+                has_key: false,
+                cleanup_pending: true
+            }
+        );
+        assert!(!status(&mut d, &s, &t, &mut p, guard).unwrap().has_key);
+        assert!(save(&mut d, &s, &t, 1, key(), &mut p, guard).is_err());
+        assert!(recover(&mut d, &s, &mut p, guard).is_err());
+        p.fail_delete = false;
+        recover(&mut d, &s, &mut p, guard).unwrap();
+        assert!(p.values.is_empty());
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status {
+                revision: 2,
+                ..Status::default()
+            }
+        );
+        assert!(save(&mut d, &s, &t, 0, key(), &mut p, guard).is_err());
+    }
+    #[test]
+    fn failed_provider_write_is_recovered_and_previous_revision_unmodified() {
+        let (mut d, s, t, mut p) = fixture();
+        save(&mut d, &s, &t, 0, key(), &mut p, guard).unwrap();
+        p.fail_write_after_store = true;
+        p.fail_delete = true;
+        assert!(save(&mut d, &s, &t, 1, key(), &mut p, guard).is_err());
+        let state = status(&mut d, &s, &t, &mut p, guard).unwrap();
+        assert_eq!(
+            state,
+            Status {
+                revision: 1,
+                has_key: false,
+                cleanup_pending: true
+            }
+        );
+        assert_eq!(p.values.len(), 2);
+        p.fail_delete = false;
+        recover(&mut d, &s, &mut p, guard).unwrap();
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status {
+                revision: 1,
+                has_key: true,
+                cleanup_pending: false
+            }
+        );
+        assert_eq!(p.values.len(), 1);
+    }
+    #[test]
+    fn revoke_during_write_prevents_publication_and_recovery_is_scoped() {
+        let (mut d, s, t, mut p) = fixture();
+        let n = p.writes.clone();
+        assert!(save(&mut d, &s, &t, 0, key(), &mut p, || if n.get() == 0 {
+            Ok(())
+        } else {
+            Err(ec::SESSION_LOCKED)
+        })
+        .is_err());
+        let other = CredentialScope::new(1, 2, 4).unwrap();
+        let num = p.values.len();
+        recover(&mut d, &other, &mut p, guard).unwrap();
+        assert_eq!(p.values.len(), num);
+        recover(&mut d, &s, &mut p, guard).unwrap();
+        assert!(p.values.is_empty());
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status::default()
+        );
+    }
+    #[test]
+    fn schema_drift_and_noncanonical_targets_fail_closed() {
+        let (mut d, s, t, mut p) = fixture();
+        d.execute_batch("CREATE TABLE p4_credential_slots(dummy TEXT)")
+            .unwrap();
+        assert!(save(&mut d, &s, &t, 0, key(), &mut p, guard).is_err());
+        assert_eq!(p.writes.get(), 0);
+        for wrong in [
+            "https://name:secret@one.example",
+            "https://one.example/v1",
+            "https://ONE.example",
+            "https://one.example:443",
+            "https://one.example?q=1",
+            "http://lan.example",
+            "file:///a",
+            "https://one.example/",
+        ] {
+            assert!(CredentialTarget::new(wrong, Protocol::Responses).is_err());
+        }
+        assert!(CredentialTarget::new("http://127.0.0.1:1234", Protocol::ChatCompletions).is_ok());
+    }
+
+    #[test]
+    fn encrypted_file_reopens_with_tombstone_and_never_stores_secret_in_metadata() {
+        let id = fresh_handle().unwrap();
+        let file = std::env::temp_dir().join(format!("healthdesk-e1b-fixture-{id}.db"));
+        let mut d = Connection::open(&file).unwrap();
+        sql_fixture(&d);
+        let s = CredentialScope::new(1, 2, 3).unwrap();
+        let t = tar("https://one.example");
+        let mut p = Fake::default();
+        save(&mut d, &s, &t, 0, key(), &mut p, guard).unwrap();
+        let rows:String=d.query_row("SELECT account||installation||service||revision||origin||protocol||handle FROM p4_credential_slots",[],|r|r.get(0)).unwrap();
+        assert!(!rows.contains("SYNTHETIC-API-SENTINEL"));
+        p.fail_delete = true;
+        revoke(&mut d, &s, 1, &mut p, guard).unwrap();
+        drop(d);
+        let bytes = std::fs::read(&file).unwrap();
+        assert!(!bytes.starts_with(b"SQLite format 3"));
+        let mut reopened = Connection::open(&file).unwrap();
+        reopened
+            .execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER'")
+            .unwrap();
+        assert_eq!(
+            status(&mut reopened, &s, &t, &mut p, guard).unwrap(),
+            Status {
+                revision: 2,
+                has_key: false,
+                cleanup_pending: true
+            }
+        );
+        p.fail_delete = false;
+        recover(&mut reopened, &s, &mut p, guard).unwrap();
+        assert!(p.values.is_empty());
+        drop(reopened);
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn collisions_leave_preexisting_provider_target_intact() {
+        let (mut d, s, t, _) = fixture();
+        #[derive(Default)]
+        struct Collision {
+            existing: Option<String>,
+            deleted: usize,
+        }
+        impl SecretsProvider for Collision {
+            fn contains(&mut self, h: &str) -> Result<bool> {
+                Ok(self.existing.as_deref() == Some(h))
+            }
+            fn write(&mut self, h: &str, _: &[u8]) -> Result<()> {
+                self.existing = Some(h.to_owned());
+                Err(ec::OPERATION_CONFLICT)
+            }
+            fn delete(&mut self, _: &str) -> Result<()> {
+                self.deleted += 1;
+                Ok(())
+            }
+        }
+        let mut p = Collision::default();
+        assert_eq!(
+            save(&mut d, &s, &t, 0, key(), &mut p, guard),
+            Err(ec::OPERATION_CONFLICT)
+        );
+        assert_eq!(p.deleted, 0);
+        assert!(p.existing.is_some());
+        recover(&mut d, &s, &mut p, guard).unwrap();
+        assert_eq!(p.deleted, 0);
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status::default()
+        );
+    }
+    #[test]
+    fn recovery_never_deletes_any_active_handle_or_another_services_pending_handle() {
+        let (mut d, s, t, mut p) = fixture();
+        save(&mut d, &s, &t, 0, key(), &mut p, guard).unwrap();
+        let h = p.values.keys().next().unwrap().clone();
+        let other = CredentialScope::new(1, 2, 8).unwrap();
+        // Synthetic inconsistency: cannot convert another service's active handle to a delete target.
+        enqueue(&d, &other, &h, false).unwrap();
+        assert_eq!(
+            recover(&mut d, &other, &mut p, guard),
+            Err(ec::STORAGE_FAILED)
+        );
+        assert!(p.values.contains_key(&h));
+        let orphan = fresh_handle().unwrap();
+        p.write(&orphan, b"SYNTHETIC-ORPHAN").unwrap();
+        enqueue(&d, &other, &orphan, true).unwrap();
+        recover(&mut d, &s, &mut p, guard).unwrap();
+        assert!(p.values.contains_key(&orphan));
+    }
+    #[test]
+    fn crashed_initial_write_revoked_before_publish_advances_a_tombstone() {
+        let (mut d, s, t, mut p) = fixture();
+        assert!(!has_metadata(&d).unwrap());
+        // Persist the same two durable crash cut points as save: intent, then provider write.
+        let h = fresh_handle().unwrap();
+        {
+            let tx = d.transaction().unwrap();
+            schema(&tx, true).unwrap();
+            enqueue(&tx, &s, &h, true).unwrap();
+            tx.commit().unwrap();
+        }
+        assert!(has_metadata(&d).unwrap());
+        p.write(&h, &key()).unwrap();
+        let out = revoke(&mut d, &s, 0, &mut p, guard).unwrap();
+        assert_eq!(
+            out,
+            Status {
+                revision: 1,
+                has_key: false,
+                cleanup_pending: false
+            }
+        );
+        assert!(p.values.is_empty());
+        assert_eq!(
+            save(&mut d, &s, &t, 0, key(), &mut p, guard),
+            Err(ec::RECORD_REVISION_CONFLICT)
+        );
+        assert!(has_metadata(&d).unwrap());
+    }
+    #[test]
+    fn live_writer_cannot_write_if_second_connection_reaped_its_durable_intent() {
+        let id = fresh_handle().unwrap();
+        let file = std::env::temp_dir().join(format!("healthdesk-e1b-race-{id}.db"));
+        let mut d = Connection::open(&file).unwrap();
+        sql_fixture(&d);
+        let peer = std::cell::RefCell::new(Connection::open(&file).unwrap());
+        peer.borrow()
+            .execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER'")
+            .unwrap();
+        peer.borrow()
+            .busy_timeout(std::time::Duration::ZERO)
+            .unwrap();
+        let reaped = Cell::new(false);
+        let s = CredentialScope::new(1, 2, 3).unwrap();
+        let t = tar("https://one.example");
+        let mut p = Fake::default();
+        let res = save(&mut d, &s, &t, 0, key(), &mut p, || {
+            if !reaped.get() && pending(&peer.borrow(), &s).unwrap_or(false) {
+                recover(&mut peer.borrow_mut(), &s, &mut Fake::default(), guard).unwrap();
+                reaped.set(true);
+            }
+            Ok(())
+        });
+        assert!(reaped.get());
+        assert_eq!(res, Err(ec::OPERATION_CONFLICT));
+        assert_eq!(p.writes.get(), 0);
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status::default()
+        );
+        drop(peer);
+        drop(d);
+        std::fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn second_connection_cannot_reap_during_provider_write_and_postcommit_lock_withholds_receipt() {
+        let id = fresh_handle().unwrap();
+        let file = std::env::temp_dir().join(format!("healthdesk-e1b-guard-{id}.db"));
+        let mut d = Connection::open(&file).unwrap();
+        sql_fixture(&d);
+        let peer = std::cell::RefCell::new(Connection::open(&file).unwrap());
+        peer.borrow()
+            .execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER'")
+            .unwrap();
+        peer.borrow()
+            .busy_timeout(std::time::Duration::ZERO)
+            .unwrap();
+        let s = CredentialScope::new(1, 2, 3).unwrap();
+        let t = tar("https://one.example");
+        let mut p = Fake::default();
+        let n = p.writes.clone();
+        let contended = Cell::new(false);
+        let res = save(&mut d, &s, &t, 0, key(), &mut p, || {
+            if n.get() > 0 && slot(&peer.borrow(), &s).is_ok_and(|r| r.revision == 1) {
+                return Err(ec::SESSION_LOCKED);
+            }
+            if n.get() > 0 && !contended.get() {
+                let got = recover(&mut peer.borrow_mut(), &s, &mut Fake::default(), guard);
+                assert_eq!(got, Err(ec::STORAGE_FAILED));
+                contended.set(true);
+            }
+            Ok(())
+        });
+        assert!(contended.get());
+        assert_eq!(res, Err(ec::SESSION_LOCKED));
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard).unwrap(),
+            Status {
+                revision: 1,
+                has_key: true,
+                cleanup_pending: false
+            }
+        );
+        assert_eq!(p.values.len(), 1);
+        drop(peer);
+        drop(d);
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn second_connection_revokes_staged_first_save_before_publication() {
+        let file = std::env::temp_dir().join(format!(
+            "healthdesk-e1b-revoke-{}.db",
+            fresh_handle().unwrap()
+        ));
+        let mut d = Connection::open(&file).unwrap();
+        sql_fixture(&d);
+        let peer = std::cell::RefCell::new(Connection::open(&file).unwrap());
+        peer.borrow()
+            .execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER'")
+            .unwrap();
+        peer.borrow()
+            .busy_timeout(std::time::Duration::ZERO)
+            .unwrap();
+        let revoked = Cell::new(false);
+        let s = CredentialScope::new(1, 2, 3).unwrap();
+        let t = tar("https://one.example");
+        let mut p = Fake::default();
+        let res = save(&mut d, &s, &t, 0, key(), &mut p, || {
+            if !revoked.get() && pending(&peer.borrow(), &s).unwrap_or(false) {
+                let mut unavailable = Fake {
+                    fail_delete: true,
+                    ..Fake::default()
+                };
+                let out = revoke(&mut peer.borrow_mut(), &s, 0, &mut unavailable, guard).unwrap();
+                assert!(out.revision == 1 && out.cleanup_pending && !out.has_key);
+                revoked.set(true);
+            }
+            Ok(())
+        });
+        assert!(revoked.get());
+        assert_eq!(res, Err(ec::RECORD_REVISION_CONFLICT));
+        assert_eq!(p.writes.get(), 0);
+        let out = revoke(&mut d, &s, 1, &mut p, guard).unwrap();
+        assert_eq!(out.revision, 1);
+        assert!(!out.cleanup_pending);
+        drop(peer);
+        drop(d);
+        std::fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn precondition_and_missing_physical_key_never_masquerade_as_saved() {
+        let (mut d, s, t, mut p) = fixture();
+        assert_eq!(
+            save(&mut d, &s, &t, 0, key(), &mut p, || Err(ec::SESSION_LOCKED)),
+            Err(ec::SESSION_LOCKED)
+        );
+        assert!(!has_metadata(&d).unwrap());
+        assert_eq!(p.writes.get(), 0);
+        for n in [0, 2561] {
+            assert_eq!(
+                save(&mut d, &s, &t, 0, Zeroizing::new(vec![1; n]), &mut p, guard),
+                Err(ec::INPUT_INVALID)
+            );
+        }
+        save(&mut d, &s, &t, 0, key(), &mut p, guard).unwrap();
+        p.values.clear();
+        assert_eq!(
+            status(&mut d, &s, &t, &mut p, guard),
+            Err(ec::STORAGE_FAILED)
+        );
+    }
+
+    #[test]
+    fn second_preflight_collision_retires_the_intent_even_if_grant_expires() {
+        let (mut d, s, t, _) = fixture();
+        struct Race {
+            checks: Rc<Cell<u8>>,
+            deleted: usize,
+        }
+        impl SecretsProvider for Race {
+            fn contains(&mut self, _: &str) -> Result<bool> {
+                self.checks.set(self.checks.get() + 1);
+                Ok(self.checks.get() > 1)
+            }
+            fn write(&mut self, _: &str, _: &[u8]) -> Result<()> {
+                unreachable!()
+            }
+            fn delete(&mut self, _: &str) -> Result<()> {
+                self.deleted += 1;
+                Ok(())
+            }
+        }
+        let n = Rc::new(Cell::new(0));
+        let mut p = Race {
+            checks: n.clone(),
+            deleted: 0,
+        };
+        assert!(save(&mut d, &s, &t, 0, key(), &mut p, || if n.get() > 1 {
+            Err(ec::SESSION_LOCKED)
+        } else {
+            Ok(())
+        })
+        .is_err());
+        recover(&mut d, &s, &mut p, guard).unwrap();
+        assert_eq!(p.deleted, 0);
+    }
+}

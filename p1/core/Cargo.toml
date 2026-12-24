@@ -18,8 +18,9 @@ rustls-webpki={version="=0.103.17",default-features=false,features=["std","ring"
 argon2={version="0.5.3",default-features=false,features=["alloc","zeroize"]}
 ring="0.17.14"
 ureq={version="3",default-features=false,features=["rustls"]}
+url="=2.5.9"
 zeroize="1.9"
-windows-sys={version="=0.61.2",features=["Win32_Graphics_Dwm","Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_Foundation","Win32_Storage_FileSystem","Win32_System_RemoteDesktop","Win32_System_LibraryLoader"]}
+windows-sys={version="=0.61.2",features=["Win32_Graphics_Dwm","Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_Foundation","Win32_Security_Credentials","Win32_Storage_FileSystem","Win32_System_RemoteDesktop","Win32_System_LibraryLoader"]}
 sha2="0.11"
 base64="0.21"
 rusqlite={version="0.37",features=["bundled-sqlcipher-vendored-openssl","serialize"]}
