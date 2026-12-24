@@ -659,6 +659,12 @@
     "ai.authorizationChanged",
     "ai.evidenceRejected"
   ],
+  "registeredAtE1a": [
+    "ai.permissionDenied",
+    "ai.timeout",
+    "ai.cancelled",
+    "ai.authorizationChanged"
+  ],
   "quality": {
     "requires": [
       "contractReview",

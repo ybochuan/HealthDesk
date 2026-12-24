@@ -102,4 +102,8 @@ export const errorCatalog: Record<string, ErrorEntry> = {
   'appUpdate.signOut': { code: 'appUpdate.signOut', domain: 'appUpdate', ui: 'inline', retryable: false, messageKey: 'errAppUpdateSignOut' },
   'appUpdate.install': { code: 'appUpdate.install', domain: 'appUpdate', ui: 'dialog', retryable: true, messageKey: 'errAppUpdateInstall' },
   'appUpdate.changed': { code: 'appUpdate.changed', domain: 'appUpdate', ui: 'reload', retryable: true, messageKey: 'errAppUpdateChanged' },
+  'ai.permissionDenied': { code: 'ai.permissionDenied', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiPermissionDenied' },
+  'ai.authorizationChanged': { code: 'ai.authorizationChanged', domain: 'ai', ui: 'clear', retryable: false, messageKey: 'errAiAuthorizationChanged' },
+  'ai.timeout': { code: 'ai.timeout', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiTimeout' },
+  'ai.cancelled': { code: 'ai.cancelled', domain: 'ai', ui: 'inline', retryable: false, messageKey: 'errAiCancelled' },
 }

@@ -360,9 +360,9 @@ export function renderPublicList(registry) {
   const lines = []
   lines.push('# 15 · 错误码公开清单')
   lines.push('')
-  lines.push('更新于 2026-12-21 · [错误码与错误处理方案](14-错误码与错误处理方案.md) v1.1 的公开版本。机器可读源：[error-codes.json](error-codes.json)。')
+  lines.push(`更新于 ${registry.updated} · [错误码与错误处理方案](14-错误码与错误处理方案.md) v${registry.version} 的公开版本。机器可读源：[error-codes.json](error-codes.json)。`)
   lines.push('')
-  lines.push('本清单列出 HealthDesk 桌面端可能显示的 59 个错误码。错误码说明失败类别；处理时以界面提示为准，按“建议操作”操作即可。若界面显示追踪号，可在反馈时一并提供；请勿附健康记录原文、口令或恢复码。')
+  lines.push(`本清单列出 HealthDesk 桌面端可能显示的 ${registry.codes.length} 个错误码。错误码说明失败类别；处理时以界面提示为准，按“建议操作”操作即可。若界面显示追踪号，可在反馈时一并提供；请勿附健康记录原文、口令或恢复码。`)
   lines.push('')
   lines.push('| 错误码 | 含义 | 建议操作 | 可重试 |')
   lines.push('|---|---|---|---|')

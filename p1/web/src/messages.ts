@@ -487,6 +487,10 @@ const pairs:Record<string,[string,string]>={
  errAppUpdateSignOut:['请先退出登录，再在登录页打开程序更新。','Sign out first, then open Program updates on the sign-in screen.'],
  errAppUpdateInstall:['程序更新安装无法启动，请重试或重新检查更新。','The update installer could not start. Try again or check for updates again.'],
  errAppUpdateChanged:['该下载与当前发布不一致或已撤回，请重新检查更新。','This download no longer matches the current release or was withdrawn. Check for updates again.'],
+ errAiPermissionDenied:['此操作未获授权。请核对所选用途、目标和权限。','This operation is not authorized. Check the selected purpose, destination, and permissions.'],
+ errAiAuthorizationChanged:['原授权已失效。请核对当前成员、目标和内容后重新确认。','The previous authorization is no longer valid. Review the current member, destination, and content before confirming again.'],
+ errAiTimeout:['操作超时，无法确认已完成。请先查看当前状态，再决定是否重新发起。','The operation timed out. Completion is not confirmed. Check its status before starting a new operation.'],
+ errAiCancelled:['此任务已取消，不再显示其结果。取消不会撤回已发出的请求。','This task was cancelled. Its results will not be shown. Cancellation does not recall a request already sent.'],
  errAppUnexpected:['操作未完成，请稍后重试。','The action did not complete. Try again.'],
 // error-codes:end
 

@@ -26,15 +26,16 @@ Files: docs/p4/{01-P4智能扩展与联网安全技术方案.md,02-E0数据接�
 - [x] 用户决议写入独立技术方案并提交设计基线。
 - [x] 四路并行只读审查，整合数据/API/授权/预设/边界与验收。
 - [x] 执行 `node docs/p4/check-contract.mjs`，应报 8 purposes、13 providers、10 states、15 proposed errors、85 cases；负向夹具必须拒绝默认开启、终态复活、非 HTTPS 公网、旧码复用、虚假通过。实际 Node v24.24.0 退出 0，8 purposes / 13 providers / 10 states / 15 proposed codes / 85 cases / 5 negative controls rejected；只验证静态契约。
-- [ ] GitHub compare E0 与 main，只允许 docs/p4 和本 plan。确认 main 和 S5 不动，提交独立候选并交审；本轮不声称应用实现。
+- [x] GitHub compare E0 与 main：只新增 7 份 docs/p4 与本 plan；E0 已推送 b18e4cc。S5 合并后已同步至 3f9b4ef，main 27a4335。
 
 ### Task 1: E1a 原生纯策略与错误契约 
 Files proposed: `p1/core/src/network_policy/{mod.rs,grants.rs,jobs.rs}`, `p1/core/src/lib.rs`, `p1/core/src/network_policy/tests.rs`, error registry/生成文件。
 Interfaces: `Purpose`、`Scope`、`PolicySnapshot`、`RequestStamp`、`JobState`、`PolicyDecision` 精确以 p4-contract-v1.json 为准；`decide(&PolicySnapshot, &RequestStamp) -> Result<Grant>`、`check_stamp(&Grant, &PolicySnapshot) -> Result<()>`、`transition(job, next_state) -> Result<...>`。不透传前端 actor。
 - [ ] N01–04/N19–22: 构造 fake transport counter，初装=0，weather-only AI=0，pause=0，resume 仅原授权，P5 无监听，未知送达 AI retries=0。终态→running 必须 Err；风控失败不改现有公开更新策略。
-- [ ] 运行 `cargo test --locked --manifest-path p1/core/Cargo.toml network_policy`，在实现前红。
-- [ ] 只实现纯策略、显式 transition 与候选错误常量；将所需错误码登记到现有表/双语生成器，不额外错误信封。
-- [ ] 同命令绿；`node p1/web/scripts/error-codes.mjs --check`、`cargo test --locked`（在 Windows 环境从 repo 根按实际 manifest）、`git diff --check`。
+- [x] Rust 独立合成 TDD 红灯已实际运行（不等于 Windows Cargo）。
+- [x] 纯策略、显式 transition 与四个现有体系错误码、双语生成器完成；没有 Tauri IPC／实际传输。
+- [x] 实际纯 Rust 联编 25/25；Web 290/290、build、错误码 --check、静态契约、打包 7/7、diff --check。
+- [ ] Windows 原生 cargo test（专项及全量）/build CI 待结果；E0 整体验收仍 notRun。
 - [ ] 提交独立 E1a 纯内核，不加 Tauri IPC/UI。
 
 ### Task 2: E1b 账号授权与凭据事务

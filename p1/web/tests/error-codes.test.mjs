@@ -34,7 +34,9 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(base.publicText, renderPublicList(r))
   expectError(run({ publicText: 'outdated' }), 'docs/15-错误码公开清单.md')
   // C 阶段基线（2026-12-21，旧字符串兼容层已移除）；后续批次变动时同步更新这些断言与 docs/14。
-  assert.equal(r.codes.length, 88)
+  assert.equal(r.codes.length, 92)
+  assert.ok(base.publicText.includes(`更新于 ${r.updated}`))
+  assert.ok(base.publicText.includes(`可能显示的 ${r.codes.length} 个错误码`))
   assert.equal(Object.keys(r.legacy).length, 65)
   assert.equal(r.inventory.filesScanned, base.scan.filesScanned)
   assert.equal(r.inventory.legacyLiteralOccurrences, 0)

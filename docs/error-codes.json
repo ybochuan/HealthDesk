@@ -1,6 +1,6 @@
 {
   "version": "1.1",
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "spec": "docs/14-错误码与错误处理方案.md",
   "conventions": {
     "codePattern": "^[a-z][a-zA-Z]*\\.[a-z][a-zA-Z]*$",
@@ -32,7 +32,8 @@
     "reference",
     "account",
     "device",
-    "appUpdate"
+    "appUpdate",
+    "ai"
   ],
   "fallbackCodes": [
     "app.unexpected"
@@ -917,6 +918,46 @@
       "ui": "reload",
       "retryable": true,
       "messageKey": "errAppUpdateChanged"
+    },
+    {
+      "code": "ai.permissionDenied",
+      "domain": "ai",
+      "title": "操作未获授权",
+      "meaning": "所选用途或目标当前不允许此操作。此码不区分密钥、计费或网络故障。",
+      "userAction": "核对当前用途、目标和权限后再决定是否继续。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAiPermissionDenied"
+    },
+    {
+      "code": "ai.authorizationChanged",
+      "domain": "ai",
+      "title": "原授权已失效",
+      "meaning": "原授权不再适用于当前成员、会话、用途或目标，不能用它继续或交付结果。",
+      "userAction": "回到当前成员，核对目标和内容后重新确认。",
+      "ui": "clear",
+      "retryable": false,
+      "messageKey": "errAiAuthorizationChanged"
+    },
+    {
+      "code": "ai.timeout",
+      "domain": "ai",
+      "title": "操作超时",
+      "meaning": "操作未在有效时限内完成；超时不等于远端未收到请求。",
+      "userAction": "先查看当前状态；如仍需执行，请另行发起。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAiTimeout"
+    },
+    {
+      "code": "ai.cancelled",
+      "domain": "ai",
+      "title": "操作已取消",
+      "meaning": "此任务已在本机取消，不再交付结果；取消不撤回已经发出的请求或数据。",
+      "userAction": "无需处理；如仍需要，请重新发起。",
+      "ui": "inline",
+      "retryable": false,
+      "messageKey": "errAiCancelled"
     }
   ],
   "legacy": {
@@ -1650,7 +1691,7 @@
     "scannedAt": "2026-12-21",
     "baseCommit": "b17f73a",
     "scope": "p1/core/src/**/*.rs，排除 *tests.rs 与 #[cfg(test)] 标注的项或语句",
-    "filesScanned": 70,
+    "filesScanned": 73,
     "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
     "nonErrorLiteralOccurrences": 881,

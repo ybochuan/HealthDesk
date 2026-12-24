@@ -151,6 +151,12 @@ pub const APP_UPDATE_SIGN_OUT: &str = "appUpdate.signOut";
 pub const APP_UPDATE_INSTALL: &str = "appUpdate.install";
 pub const APP_UPDATE_CHANGED: &str = "appUpdate.changed";
 
+// ai
+pub const AI_PERMISSION_DENIED: &str = "ai.permissionDenied";
+pub const AI_AUTHORIZATION_CHANGED: &str = "ai.authorizationChanged";
+pub const AI_TIMEOUT: &str = "ai.timeout";
+pub const AI_CANCELLED: &str = "ai.cancelled";
+
 /// 注册表登记的全部规范码（顺序与 docs/error-codes.json 的 `codes` 一致）。
 pub const ALL: &[&str] = &[
     SESSION_LOCKED,
@@ -241,4 +247,8 @@ pub const ALL: &[&str] = &[
     APP_UPDATE_SIGN_OUT,
     APP_UPDATE_INSTALL,
     APP_UPDATE_CHANGED,
+    AI_PERMISSION_DENIED,
+    AI_AUTHORIZATION_CHANGED,
+    AI_TIMEOUT,
+    AI_CANCELLED,
 ];

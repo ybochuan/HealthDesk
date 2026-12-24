@@ -1,4 +1,4 @@
-// E0 only. This checks design artifacts, not production behavior or provider availability.
+// Checks the E0 design plus explicitly adopted E1a error contracts, not product/transport/provider behavior.
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const read=(name)=>JSON.parse(readFileSync(new URL(name,import.meta.url),'utf8'))
@@ -40,7 +40,12 @@ function validateContract(c,a,existing){
  const registryCodes=new Set(existing.codes.map(x=>x.code))
  const pattern=new RegExp(existing.conventions.codePattern)
  unique(c.proposedErrors,x=>x,'proposed errors')
- c.proposedErrors.forEach(x=>{check(pattern.test(x),'invalid error '+x);check(!registryCodes.has(x),'existing error must not be repurposed '+x)})
+ const adopted=c.registeredAtE1a??[]
+ const permittedE1a=['ai.authorizationChanged','ai.cancelled','ai.permissionDenied','ai.timeout']
+ unique(adopted,x=>x,'adopted errors')
+ check(adopted.length===0||JSON.stringify([...adopted].sort())===JSON.stringify(permittedE1a),'unexpected E1a registered set')
+ adopted.forEach(x=>check(c.proposedErrors.includes(x)&&registryCodes.has(x),'adopted error missing from registry '+x))
+ c.proposedErrors.forEach(x=>{check(pattern.test(x),'invalid error '+x);check(!registryCodes.has(x)||adopted.includes(x),'existing error must not be repurposed '+x)})
  unique(a.cases,x=>x.id,'case ID');unique(a.cases,x=>x.slug,'case slug')
  const counts={N:22,W:14,M:16,A:23,U:6,I:4}
  for(const [prefix,count] of Object.entries(counts))for(let n=1;n<=count;n++){const id=prefix+String(n).padStart(2,'0');check(a.cases.some(x=>x.id===id),'missing '+id)}
@@ -57,4 +62,4 @@ bad.providers[0].base='http://bad.example/v1'
 bad.proposedErrors.push(registry.codes[0].code)
 badCases.cases[0].status='passed'
 assert.equal(validateContract(bad,badCases,registry).length,5)
-console.log('E0 contract: '+c.purposes.length+' purposes, '+c.providers.length+' providers, '+c.job.states.length+' states, '+c.proposedErrors.length+' proposed codes, '+a.cases.length+' cases; negative controls rejected: 5; no implementation asserted')
+console.log('P4 design contract: '+c.purposes.length+' purposes, '+c.providers.length+' providers, '+c.job.states.length+' states, '+c.proposedErrors.length+' proposed codes ('+(c.registeredAtE1a??[]).length+' adopted at E1a), '+a.cases.length+' cases; negative controls rejected: 5; no implementation asserted')
