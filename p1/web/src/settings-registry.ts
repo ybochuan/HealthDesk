@@ -1,11 +1,14 @@
 import copy from './settings-center-messages.ts'
 
 export const settingsSections = [{"id":"general","labelKey":"settingsCenterSection_general","group":"application"},{"id":"appearance","labelKey":"settingsCenterSection_appearance","group":"application"},{"id":"family","labelKey":"settingsCenterSection_family","group":"account"},{"id":"privacy","labelKey":"settingsCenterSection_privacy","group":"account"},{"id":"notifications","labelKey":"settingsCenterSection_notifications","group":"account"},{"id":"data","labelKey":"settingsCenterSection_data","group":"data"},{"id":"devices","labelKey":"settingsCenterSection_devices","group":"data"},{"id":"reference","labelKey":"settingsCenterSection_reference","group":"data"},{"id":"update","labelKey":"settingsCenterSection_update","group":"support"},{"id":"about","labelKey":"settingsCenterSection_about","group":"support"}] as const
-export type SettingSectionId = typeof settingsSections[number]['id']
+const p4Sections = [{"id":"weather","labelKey":"settingsCenterSection_weather","group":"application"},{"id":"ai","labelKey":"settingsCenterSection_ai","group":"account"}] as const
+export type SettingsSection = typeof settingsSections[number] | typeof p4Sections[number]
+export type SettingSectionId = SettingsSection['id']
+export function availableSettingsSections(c:SettingCapability):readonly SettingsSection[]{return c.signedIn && c.p4SettingsCandidate===true ? [...settingsSections.slice(0,5),...p4Sections,...settingsSections.slice(5)] : settingsSections}
 export type SettingScope = 'local'|'account'|'member'|'private'
 export type SettingDelivery = 'connected'|'policy'|'candidate'|'deferred'|'draft'
 type SettingStatus = 'existing'|'existing-rework'|'new'|'policy'|'candidate'|'reserved'
-export type SettingCapability = {signedIn:boolean,familyReady:boolean,privateEntry:boolean,r3Candidate:boolean,programUpdates:boolean,referenceConfigured:boolean,referenceRollbackAvailable?:boolean}
+export type SettingCapability = {signedIn:boolean,familyReady:boolean,privateEntry:boolean,r3Candidate:boolean,programUpdates:boolean,referenceConfigured:boolean,p4SettingsCandidate?:boolean,referenceRollbackAvailable?:boolean}
 export type SettingDescriptor = Readonly<{id:string,section:SettingSectionId,scope:SettingScope,status:SettingStatus,deliveryState:SettingDelivery,control:string,labelKey:string,aliases:readonly string[],gate:string}>
 
 // Reviewed, static projection of docs/settings-registry.json. The registry is descriptive;
@@ -79,7 +82,8 @@ const descriptors:readonly SettingDescriptor[] = [
   {"id":"about.diagnostics","section":"about","scope":"local","status":"new","control":"action","labelKey":"settingsCenterRow_about_diagnostics","aliases":["日志","诊断","diagnostic"],"gate":"explicit-confirm","deliveryState":"connected"}
 ]
 
-for(const row of descriptors){Object.freeze(row.aliases);Object.freeze(row)}
+const p4Rows:readonly SettingDescriptor[]=[{"id":"weather.preferences","section":"weather","scope":"local","status":"candidate","deliveryState":"candidate","control":"editor","labelKey":"settingsCenterRow_weather_preferences","aliases":["天气","环境","城市","定位","预警","weather","city","location","alert"],"gate":"p4-config"},{"id":"ai.services","section":"ai","scope":"account","status":"candidate","deliveryState":"candidate","control":"editor","labelKey":"settingsCenterRow_ai_services","aliases":["模型","服务","密钥","model","API","key","AI","preset"],"gate":"p4-config"},{"id":"privacy.p4Pause","section":"privacy","scope":"local","status":"candidate","deliveryState":"candidate","control":"editor","labelKey":"settingsCenterRow_privacy_p4Pause","aliases":["联网","暂停","隐私","pause","network","P4"],"gate":"p4-config"}]
+for(const row of [...descriptors,...p4Rows]){Object.freeze(row.aliases);Object.freeze(row)}
 Object.freeze(descriptors)
 
 function allowed(d:SettingDescriptor,c:SettingCapability):boolean{
@@ -94,7 +98,7 @@ function allowed(d:SettingDescriptor,c:SettingCapability):boolean{
  return true
 }
 export function visibleSettings(caps:SettingCapability):readonly SettingDescriptor[]{
- return descriptors.filter(d=>allowed(d,caps))
+ return (caps.signedIn && caps.p4SettingsCandidate===true ? [...descriptors,...p4Rows] : descriptors).filter(d=>allowed(d,caps))
 }
 export function normalizeSettingsQuery(query:string):string{
  return query.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ')

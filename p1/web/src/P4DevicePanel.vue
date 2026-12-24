@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import {ref,onMounted,computed} from 'vue'
+import {invoke} from '@tauri-apps/api/core'
+import {useI18n} from 'vue-i18n'
+import {cities,refreshes,parseDevice,deviceChange,type DeviceView} from './p4-settings'
+import {useP4Panel} from './p4-panel-state'
+import './p4-settings.css'
+const props=defineProps<{mode:'weather'|'privacy',token:string,readGeneration:()=>number}>()
+const emit=defineEmits<{lock:[],publishing:[value:boolean]}>()
+const {t}=useI18n(),{busy,error,saved,needsRead,fresh,run,clearNotice}=useP4Panel(props,emit)
+const state=ref<DeviceView|null>(null),source=ref<DeviceView|null>(null)
+const same=(a:DeviceView,b:DeviceView)=>a.weatherEnabled===b.weatherEnabled&&a.autoLocate===b.autoLocate&&a.notifyAlerts===b.notifyAlerts&&a.networkPaused===b.networkPaused&&a.city===b.city&&a.refresh===b.refresh&&a.favorites.length===b.favorites.length&&a.favorites.every(c=>b.favorites.includes(c))
+const dirty=computed(()=>!!state.value&&!!source.value&&!same(state.value,source.value))
+function accept(v:DeviceView){state.value={...v,favorites:[...v.favorites]};source.value=v}
+function load(){void run(false,async n=>{const raw=await invoke('p4_device_settings',{token:props.token,change:null});if(fresh(n))accept(parseDevice(raw))})}
+function save(){if(!state.value||!dirty.value)return
+ const expected={...state.value,favorites:[...state.value.favorites]}
+ void run(true,async n=>{
+  const raw=await invoke('p4_device_settings',{token:props.token,change:deviceChange(expected)});if(!fresh(n))return
+  const value=parseDevice(raw);if(value.revision!==expected.revision+1||!same(value,expected))throw 'app.unexpected'
+  accept(value)
+ })}
+onMounted(load)
+</script>
+<template>
+ <section class="p4-panel" :data-test="'p4-'+mode" :aria-label="t(mode==='weather'?'settingsCenterRow_weather_preferences':'settingsCenterRow_privacy_p4Pause')">
+  <p class="p4-note">{{t(mode==='weather'?'p4WeatherNote':'p4PauseNote')}}</p>
+  <form v-if="state" @submit.prevent="save" @change="clearNotice">
+   <fieldset class="p4-fields" :disabled="busy||needsRead">
+    <template v-if="mode==='weather'">
+     <label class="p4-toggle"><span>{{t('p4WeatherEnabled')}}</span><input v-model="state.weatherEnabled" type="checkbox" data-test="p4-weather-enabled"></label>
+     <label>{{t('p4City')}}<select v-model="state.city" data-test="p4-city"><option :value="null">{{t('p4NoCity')}}</option><option v-for="c in cities" :key="c" :value="c">{{t('p4City_'+c)}}</option></select></label>
+     <div class="p4-inline" role="group" :aria-label="t('p4Favorites')"><span>{{t('p4Favorites')}}</span><label v-for="c in cities" :key="c"><input v-model="state.favorites" type="checkbox" :value="c"> {{t('p4City_'+c)}}</label></div>
+     <label>{{t('p4Frequency')}}<select v-model="state.refresh"><option v-for="r in refreshes" :key="r" :value="r">{{t('p4Refresh_'+r)}}</option></select></label>
+     <label class="p4-toggle"><span>{{t('p4Locate')}}</span><input v-model="state.autoLocate" type="checkbox"></label>
+     <label class="p4-toggle"><span>{{t('p4Alerts')}}</span><input v-model="state.notifyAlerts" type="checkbox"></label>
+    </template>
+    <label v-else class="p4-toggle"><span>{{t('settingsCenterRow_privacy_p4Pause')}}</span><input v-model="state.networkPaused" data-test="p4-pause" type="checkbox"></label>
+   </fieldset>
+   <div class="p4-actions"><button class="sc-action" type="submit" data-test="p4-save-device" :disabled="!dirty||busy||needsRead">{{t('p4SaveLocal')}}</button><button v-if="dirty&&!needsRead" class="sc-action" type="button" :disabled="busy" @click="source&&accept(source);clearNotice()">{{t('p4Discard')}}</button></div>
+  </form>
+  <p v-if="busy||saved" role="status">{{t(busy?'p4Busy':'p4Saved')}}</p>
+  <p v-if="error" role="alert">{{t(error)}} {{t('p4Reconcile')}}</p>
+  <button v-if="needsRead" type="button" class="sc-action" :disabled="busy" data-test="p4-reload" @click="load">{{t('reload')}}</button>
+ </section>
+</template>

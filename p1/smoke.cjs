@@ -3461,6 +3461,67 @@ async function settingsCenterNativeFlow(){
  console.log('PASS S4 isolated native WebView2 settings: default scope, preference persistence/reset, privacy, OCR, backup and disabled updater')
 }
 
+// P4 local configuration only. The actual debug binary uses a random isolated account/root;
+// no real provider, Key, GPS or health records are read/sent in this smoke.
+async function p4SettingsNativeFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ const candidate=mode==='p4-settings-candidate'
+ await launch();await signIn(true,'P4 Synthetic Config');await chooseMember()
+ const at=id=>page.locator('[data-test="'+id+'"]')
+ const open=async id=>settingsUi.openSettings(page,id)
+ assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_settings_available')),candidate)
+ const blocked=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_device_settings',{token:'synthetic-invalid-token',change:null});return 'unexpected-success'}catch(e){return e?.code}})
+ assert.equal(blocked,candidate?'session.locked':'ai.permissionDenied')
+ if(!candidate){
+  await open('general')
+  assert.equal(await at('sc-mobile-category').locator('option').count(),10)
+  await settingsUi.category(page,'privacy')
+  assert.equal(await at('sc-row-privacy.p4Pause').count(),0)
+  assert.equal(await at('p4-pause').count(),0)
+  assert.equal(await at('sc-nav-weather').count(),0)
+  assert.equal(await at('sc-nav-ai').count(),0)
+  await settingsUi.closeSettings(page)
+  assert.equal(await at('p4-open-weather').count(),0)
+  assert.equal(await at('p4-open-services').count(),0)
+  console.log('PASS default P4 capability hidden')
+  assert.deepEqual(errors,[]);return
+ }
+ await at('p4-open-weather').click()
+ await at('p4-city').waitFor();await at('p4-city').selectOption('shenzhen')
+ await at('p4-weather-enabled').check()
+ await at('p4-save-device').click()
+ await page.waitForFunction(()=>document.querySelector('[data-test=p4-weather] [role=status]')?.textContent.match(/已确认|Saved/))
+ // Reopen after native write: control must read persisted value rather than merely
+ // retaining the unsaved local draft. Backend unit coverage tests restart/CAS independently.
+ await settingsUi.closeSettings(page)
+ await at('p4-open-weather').click();await at('p4-city').waitFor()
+ assert.equal(await at('p4-city').inputValue(),'shenzhen')
+ assert.equal(await at('p4-weather-enabled').isChecked(),true)
+ await settingsUi.category(page,'privacy')
+ await at('p4-pause').check();await at('p4-save-device').click()
+ await page.waitForFunction(()=>document.querySelector('[data-test=p4-privacy] [role=status]')?.textContent.match(/已确认|Saved/))
+ await settingsUi.closeSettings(page)
+ await at('p4-open-services').click();await at('p4-picker').waitFor()
+ await at('p4-picker').selectOption('');await at('p4-preset').selectOption('ollama')
+ await at('p4-model').fill('synthetic.v1');await at('p4-save-service').click()
+ await at('p4-saved-target').waitFor()
+ const profile=await at('p4-picker').inputValue()
+ assert.match(profile,/^[a-f0-9]{32}$/)
+ await settingsUi.closeSettings(page)
+ await stop();await launch();await signIn(false,'P4 Synthetic Config');await chooseMember()
+ await at('p4-open-weather').click();await at('p4-city').waitFor()
+ assert.equal(await at('p4-city').inputValue(),'shenzhen')
+ assert.equal(await at('p4-weather-enabled').isChecked(),true)
+ await settingsUi.category(page,'privacy');await at('p4-pause').waitFor()
+ assert.equal(await at('p4-pause').isChecked(),true)
+ await settingsUi.closeSettings(page);await at('p4-open-services').click()
+ await at('p4-picker').waitFor()
+ await at('p4-picker').selectOption(profile)
+ assert.equal(await at('p4-model').inputValue(),'synthetic.v1')
+ assert.deepEqual(errors,[])
+ console.log('PASS P4 local device preferences, P4 pause, synthetic no-key profile, restart retention')
+}
+
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
 async function b2Flow(){
@@ -3519,7 +3580,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

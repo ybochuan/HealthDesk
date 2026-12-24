@@ -16,6 +16,8 @@ import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
+import P4DevicePanel from './P4DevicePanel.vue'
+import P4ServicesPanel from './P4ServicesPanel.vue'
 import {deviceDefaults,workspaceDefaults,decodeWorkspacePreferences,motionReduced,type DevicePreferences,type WorkspacePreferences,type OverviewView} from './device-preferences'
 import {defaultNavigation,visibleNavigation,moveNavPage,setNavVisible,decodeNavigation,type NavigationPage,type NavigationPreferences} from './navigation-preferences'
 import MedicalReferenceUpdates from './MedicalReferenceUpdates.vue'
@@ -40,7 +42,7 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean|null}|null,programLastCheck?:import('./program-update').CheckReceipt|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
+const props=defineProps<{session:Session,member:Member,p4SettingsCandidate?:boolean,p4KeyAvailable?:boolean,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean|null}|null,programLastCheck?:import('./program-update').CheckReceipt|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
 const theme=defineModel<string>('theme',{required:true})
 const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],closePolicy:[mode:'automatic'|'alwaysTray'],reloadClosePolicy:[],reloadProgramInfo:[],ack:[key:string],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
@@ -739,10 +741,11 @@ async function loadBackupReceipt(){
   backupReceiptError.value=false
  }catch(e){if(alive&&stamp===props.readGeneration()&&n===backupReceiptRequest){if(isLockedError(e))emit('lock');else backupReceiptError.value=true}}
 }
-const settingsBlocked=computed(()=>alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy||supportPublishing.value)
-const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true,referenceRollbackAvailable:referenceUpdate.status.value?.rollbackVersion!=null}))
+const p4Publishing=ref(false)
+const settingsBlocked=computed(()=>p4Publishing.value||alertSaving.value||doseEditing.value||atlasBusy.value||prefBusy.value||!!resetTarget.value||!!navDraft.value||props.closePolicyBusy||supportPublishing.value)
+const settingsCapabilities=computed(()=>({signedIn:true,familyReady:false,p4SettingsCandidate:props.p4SettingsCandidate===true,privateEntry:privatePreview.value||safetyCandidateEnabled.value||b2Enabled.value,r3Candidate:!!props.r3Candidate,programUpdates:!!props.programUpdates,referenceConfigured:referenceUpdate.status.value?.configured===true,referenceRollbackAvailable:referenceUpdate.status.value?.rollbackVersion!=null}))
 const memberSettingRoutes=['data.memberBackup','data.memberExport','devices.receipts','reference.browse']
-const controlledSettings=[...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','privacy.autoLock','privacy.osLock','privacy.privatePolicy','privacy.networkOverview','reference.status','reference.check','reference.install','reference.rollback','update.version','update.channel','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrAccel','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
+const controlledSettings=['weather.preferences','ai.services','privacy.p4Pause',...Object.keys(familySettingRoutes),...memberSettingRoutes,'privacy.privateCredentials','privacy.autoLock','privacy.osLock','privacy.privatePolicy','privacy.networkOverview','reference.status','reference.check','reference.install','reference.rollback','update.version','update.channel','update.lastAttempt','about.identity','data.lastBackup','data.clearCache','devices.ocrStatus','devices.ocrAccel','devices.ocrTest','about.project','about.privacy','about.terms','about.medical','about.notices','about.selfTest','about.errors','about.diagnostics','general.startPage','general.restoreWindow','general.closeBehavior','general.autoStart','appearance.navOrder','appearance.density','appearance.textScale','appearance.reducedMotion','appearance.memberView','appearance.memberCards','general.language','appearance.theme','appearance.bodyVisible','notifications.master','notifications.inAppOnly','notifications.follow','notifications.followTime','notifications.routine','notifications.routineMode','notifications.doseRules','notifications.preview','notifications.retry']
 const alertControlFields={ 'notifications.master':'enabled','notifications.inAppOnly':'inAppOnly','notifications.follow':'follow','notifications.routine':'routine' } as const
 const alertControlTests={ 'notifications.master':'alert-enabled','notifications.inAppOnly':'alert-private','notifications.follow':'alert-follow','notifications.routine':'alert-routine' } as const
 function isAlertToggle(id:string):id is keyof typeof alertControlFields{return Object.hasOwn(alertControlFields,id)}
@@ -1061,6 +1064,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <button v-if="narrow||fold" :disabled="cabinetPublishing" class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
+ <div v-if="page==='overview'&&p4SettingsCandidate===true" class="p4-launch" data-test="p4-workbench-config"><small>{{t('p4HomeNote')}}</small><button class="outline" type="button" data-test="p4-open-weather" @click="openSettings('weather')">{{t('p4HomeWeather')}}</button><button class="outline" type="button" data-test="p4-open-services" @click="openSettings('ai')">{{t('p4HomeAi')}}</button></div>
  <FollowUps ref="sourcePlan" @created="oralPage?.attachPlan($event)" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
  <button :id="'item-'+p.key" class="pending-review" data-test="alert-source" :data-kind="p.kind" :aria-busy="locating" @click="locateReminder(p)"><span class="event-icon"><Pill v-if="p.kind==='medication'"/><AlarmClock v-else/></span><span class="event-name">{{t(reminderTitles[p.kind])}}<template v-if="doseLabels[p.key]"> · {{doseLabels[p.key]}}</template></span><span class="count">{{p.until?t('snoozeUntil',{time:alertTime(p.until)}):alertTime(p.at)}}</span><span class="ack">{{t('openReminder')}}</span><ChevronRight/></button>
@@ -1177,6 +1181,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
   <template #row-control="{row}">
    <button v-if="familyDestination(row.id,!!r3Candidate)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" @click="routeSetting(row.id)">{{t('settingsCenterGoFamily')}}</button>
    <button v-else-if="memberSettingRoutes.includes(row.id)" class="sc-action" type="button" :disabled="settingsBlocked" :data-test="'sc-route-'+row.id" :aria-label="t(row.labelKey)+' · '+t('settingsCenterOpen')" @click="routeSetting(row.id)">{{t(row.id==='data.memberExport'?'settingsCenterOpenExport':'settingsCenterOpen')}}</button>
+   <span v-else-if="row.gate==='p4-config'" class="sc-state">{{t('p4LocalConfig')}}</span>
    <span v-else-if="row.id==='privacy.privateCredentials'" class="sc-state">{{t('settingsCenterSeparateAuth')}}</span>
    <span v-else-if="row.id==='privacy.autoLock'" class="sc-state">{{t('settingsCenterLockFixed')}}</span>
    <span v-else-if="row.id==='privacy.osLock'" class="sc-state">{{t('settingsCenterOsLockFixed')}}</span>
@@ -1220,6 +1225,8 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
    <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
   </template>
   <template #row-extra="{row}">
+   <P4DevicePanel v-if="props.p4SettingsCandidate===true&&(row.id==='weather.preferences'||row.id==='privacy.p4Pause')" :key="session.token+row.id" :mode="row.id==='weather.preferences'?'weather':'privacy'" :token="session.token" :read-generation="readGeneration" @lock="emit('lock')" @publishing="p4Publishing=$event"/>
+   <P4ServicesPanel v-if="props.p4SettingsCandidate===true&&row.id==='ai.services'" :key="session.token+row.id" :token="session.token" :key-available="props.p4KeyAvailable===true" :read-generation="readGeneration" @lock="emit('lock')" @publishing="p4Publishing=$event"/>
    <div v-if="row.id==='privacy.networkOverview'" class="sc-live-advice sc-network-summary" data-test="sc-network-summary">
     <dl>
      <div><dt>{{t('settingsCenterNetworkProgram')}}</dt><dd>{{t(!programVersion?'settingsCenterNetworkUnknown':programUpdates?'settingsCenterUpdateEnabled':'settingsCenterUpdateDisabled')}}</dd></div>

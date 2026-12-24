@@ -173,6 +173,34 @@ pub(crate) fn has_metadata(db: &Connection) -> Result<bool> {
     }
     sql(db.query_row("SELECT EXISTS(SELECT 1 FROM main.p4_credential_slots) OR EXISTS(SELECT 1 FROM main.p4_credential_gc)",[],|r|r.get(0)))
 }
+/// Metadata only; never reads an OS credential. `occupied` also includes legacy/unbound
+/// handles. Call inside the caller's read snapshot or its IMMEDIATE mutation transaction.
+pub(crate) fn profile_slot(
+    db: &Connection,
+    scope: &CredentialScope,
+    target: Option<&CredentialTarget>,
+) -> Result<(Status, bool, bool)> {
+    owner(db, scope)?;
+    if !schema(db, false)? {
+        return Ok((Status::default(), false, false));
+    }
+    validate_install(db, scope)?;
+    let row = slot(db, scope)?;
+    let cleanup = pending(db, scope)?;
+    let bound = row.handle.is_some()
+        && target.is_some_and(|t| {
+            row.origin.as_ref() == Some(&t.origin) && row.protocol.as_ref() == Some(&t.protocol_tag)
+        });
+    Ok((
+        Status {
+            revision: row.revision,
+            has_key: bound && !cleanup,
+            cleanup_pending: cleanup,
+        },
+        row.handle.is_some() || cleanup,
+        row.handle.is_some() && !bound,
+    ))
+}
 fn owner(db: &Connection, s: &CredentialScope) -> Result<()> {
     let id: String = sql(db.query_row(
         "SELECT account_id FROM main.account_meta WHERE singleton=1",
@@ -466,6 +494,19 @@ pub(crate) fn save(
     p: &mut impl SecretsProvider,
     g: impl Fn() -> Result<()>,
 ) -> Result<Status> {
+    save_checked(db, s, t, expected, secret, p, g, |_| Ok(()))
+}
+
+pub(crate) fn save_checked(
+    db: &mut Connection,
+    s: &CredentialScope,
+    t: &CredentialTarget,
+    expected: u64,
+    secret: Zeroizing<Vec<u8>>,
+    p: &mut impl SecretsProvider,
+    g: impl Fn() -> Result<()>,
+    profile: impl Fn(&Connection) -> Result<()>,
+) -> Result<Status> {
     g()?;
     if secret.is_empty() || secret.len() > 2560 || (t.send_bound && !header_token(&secret)) {
         return Err(ec::INPUT_INVALID);
@@ -477,6 +518,7 @@ pub(crate) fn save(
     {
         let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
         owner(&tx, s)?;
+        profile(&tx)?;
         schema(&tx, true)?;
         validate_install(&tx, s)?;
         same_revision(&slot(&tx, s)?, expected)?;
@@ -492,6 +534,7 @@ pub(crate) fn save(
     g()?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
     owner(&tx, s)?;
+    profile(&tx)?;
     if !schema(&tx, false)? {
         return Err(ec::STORAGE_FAILED);
     }
@@ -568,9 +611,20 @@ pub(crate) fn revoke(
     p: &mut impl SecretsProvider,
     g: impl Fn() -> Result<()>,
 ) -> Result<Status> {
+    revoke_checked(db, s, expected, p, g, |_| Ok(()))
+}
+pub(crate) fn revoke_checked(
+    db: &mut Connection,
+    s: &CredentialScope,
+    expected: u64,
+    p: &mut impl SecretsProvider,
+    g: impl Fn() -> Result<()>,
+    profile: impl Fn(&Connection) -> Result<()>,
+) -> Result<Status> {
     g()?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
     owner(&tx, s)?;
+    profile(&tx)?;
     let mut rev = expected;
     if schema(&tx, false)? {
         validate_install(&tx, s)?;

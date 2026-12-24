@@ -7,7 +7,7 @@ import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsThemePreview from './SettingsThemePreview.vue'
 import copy from './settings-center-messages.ts'
-import {settingsSections,visibleSettings,findSettings,canOpenExisting,normalizeSettingsQuery,type SettingSectionId,type SettingDescriptor,type SettingCapability,type SettingScope} from './settings-registry'
+import {availableSettingsSections,visibleSettings,findSettings,canOpenExisting,normalizeSettingsQuery,type SettingSectionId,type SettingDescriptor,type SettingCapability,type SettingScope} from './settings-registry'
 import './settings-center.css'
 
 const props=withDefaults(defineProps<{
@@ -30,17 +30,20 @@ const content=ref<HTMLElement>(),title=ref<HTMLElement>(),nav=ref<InstanceType<t
 const rows=computed(()=>visibleSettings(props.capabilities))
 const matches=computed(()=>findSettings(query.value,locale.value==='en'?'en':'zh',props.capabilities))
 const searching=computed(()=>normalizeSettingsQuery(query.value)!=='')
-const section=computed(()=>settingsSections.find(s=>s.id===active.value)??settingsSections[0])
+const sections=computed(()=>availableSettingsSections(props.capabilities))
+const section=computed(()=>sections.value.find(s=>s.id===active.value)??sections.value[0])
 const groupDefs:Record<SettingSectionId,readonly [string,SettingScope,readonly string[]][]>={
  general:[['basic','local',['language','startPage']],['window','local',['restoreWindow','autoStart','closeBehavior']]],
  appearance:[['theme','local',['theme']],['display','local',['density','textScale','reducedMotion']],['workspace','member',['memberView','memberCards','bodyVisible','navOrder']]],
  family:[['account','account',['accountInfo','password']],['household','account',['members','cabinet']]],
- privacy:[['lock','local',['autoLock','osLock']],['private','private',['privatePolicy','privateCredentials']],['network','local',['networkOverview']]],
+ privacy:[['lock','local',['autoLock','osLock']],['private','private',['privatePolicy','privateCredentials']],['network','local',['networkOverview','p4Pause']]],
  notifications:[['delivery','member',['master','inAppOnly']],['reminders','member',['follow','followTime','routine','routineMode','doseRules']],['reminderStatus','member',['preview','retry']]],
  data:[['memberData','member',['memberBackup','memberExport','lastBackup']],['familyData','account',['familyBackup','cabinetBackup','recovery','storage','verifyBackup']],['storage','local',['clearCache']]],
  devices:[['importing','account',['offlineImport','bindings']],['importing','member',['receipts']],['ocr','local',['ocrStatus','ocrAccel','ocrTest']]],
  reference:[['referenceInfo','local',['browse','status']],['referenceUpdate','local',['check','install','rollback']]],
  update:[['programInfo','local',['version','channel','lastAttempt']],['programActions','local',['check','download','install']]],
+ weather:[['publicWeather','local',['preferences']]],
+ ai:[['modelConfig','account',['services']]],
  about:[['identity','local',['identity','project']],['notice','local',['privacy','terms','medical','notices']],['diagnostics','local',['selfTest','errors','diagnostics']]],
 }
 const groups=computed(()=>groupDefs[active.value].map(([key,scope,suffixes],index)=>({
@@ -59,7 +62,7 @@ function status(row:SettingDescriptor){
 }
 function open(id:string){const target=rows.value.find(r=>r.id===id);if(target&&actionable(target))emit('open-existing',id)}
 function changeQuery(value:string){if(props.navigationBlocked)return;query.value=value;highlight.value='';if(value.trim())content.value?.scrollTo({top:0})}
-function select(id:SettingSectionId){if(props.navigationBlocked)return;active.value=id;query.value='';highlight.value='';void nextTick(()=>{content.value?.scrollTo({top:0});title.value?.focus({preventScroll:true})})}
+function select(id:SettingSectionId){if(props.navigationBlocked||!sections.value.some(s=>s.id===id))return;active.value=id;query.value='';highlight.value='';void nextTick(()=>{content.value?.scrollTo({top:0});title.value?.focus({preventScroll:true})})}
 function choose(row:SettingDescriptor){if(props.navigationBlocked||!rows.value.includes(row))return
  active.value=row.section;query.value='';highlight.value=row.id
  void nextTick(()=>{
@@ -80,6 +83,7 @@ watch(()=>[props.capabilities.signedIn,props.capabilities.familyReady],(now,befo
 // section (especially an update-status read failure), but never retain a
 // now-unauthorized highlighted result or focus target.
 watch(rows,next=>{
+ if(!sections.value.some(s=>s.id===active.value))active.value='general'
  if(highlight.value&&!next.some(r=>r.id===highlight.value)){
   highlight.value='';void nextTick(()=>title.value?.focus({preventScroll:true}))
  }
@@ -91,7 +95,7 @@ defineExpose({focusTitle:()=>title.value?.focus({preventScroll:true})})
 <template>
  <section class="hd-settings" :class="{'sc-compact':compact}" data-test="settings-center" :aria-label="t('settingsCenterTitle')">
   <div class="sc-layout">
-   <SettingsNav ref="nav" :active="active" :query="query" :blocked="navigationBlocked" @back="emit('back')" @select="select" @update:query="changeQuery" @search-enter="enterSearch"/>
+   <SettingsNav ref="nav" :sections="sections" :active="active" :query="query" :blocked="navigationBlocked" @back="emit('back')" @select="select" @update:query="changeQuery" @search-enter="enterSearch"/>
    <div ref="content" class="sc-scroll" data-test="sc-content" role="region" :aria-label="t('settingsCenterTitle')">
     <div class="sc-page">
      <template v-if="searching">

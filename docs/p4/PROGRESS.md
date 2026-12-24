@@ -1,5 +1,17 @@
 # P4 独立进度
 
+## 2026-12-24 · E2b-1/E3a3-1 设置与权限持久化（独立候选）
+
+- 基线 88a99b6；按用户当轮授权四路 6.2 Astra Ultra 并行（6.3 长期偏好，当前账户实际不可执行）完成设备配置、账号服务配置、设置中心和独立审查。普通构建 10 类66项不变；显式 native capability 才显示12类及3候选注册项。真实配置跳转在工作台，不提供假的天气、定位、连接测试或健康分析按钮。
+- 原生设备固定文件/跨进程 CAS/原子发布、无坐标/成员，保存当前天气与自动定位/预警偏好、白名单城市、刷新和 P4 pause（只收紧意图，实际源、定位及预警 runtime 全部 false）。账号 SQLCipher 13预设/自定义、模型手选/16服务、配置和目标独立 revision；WinCred Key 操作增加 profile fence，过期、切档和双连接目标变化拒绝，遗留槽 needsRevoke；新目标要求先明确撤旧，不自动迁用。系统 Key 不进入数据库、DTO、前端持久缓存或日志，真实服务仍未开放。备份恢复新账号无服务绑定。
+- Vue 实际设置中心支持中英文、浅深色、默认关闭、保存/冲突/待清理/真实回读、迟到版次拦截和密钥清空；旧设置矩阵保持正常。候选 workbench 入口只跳配置，普通版本无入口。原生 feature+主窗+账户及 Windows Key Gate，外部调用和健康资料不触达。
+- 设备专项7/7（空实现红0/5、符号链接副作用修复）、账号配置5/5（真实合成 SQLCipher、跨连接 CAS、恢复隔离）、既有凭据专项26/26。根原生 P4 63/63（含前序）、Linux 真 bundled SQLCipher 隔离库333/333（唯一真实 OCR runtime 排除，无 GUI/系统 WinCred 实跑），Web296/296、前端生产构建28.37s、真实 Chromium 合成 IPC 新3/3、既有设置 shell5/5+S4集成3/3，包含390宽/853×480、中英/深浅、冲突/迟到与Key输入清除、无外联。103规范码26域、94文件/343非错误字面量1032次、旧65串零回退。显式 p4-settings-candidate 第一次全库并行为332/333，旧 IA1 member lease 测试一次 MEMBER_IN_USE（账户实现/测试未改）；独立目标1+7次均过，完整同参数原样复跑333/333（57.44s）。独立审查证明 Linux flock 在同期 fork 的继承 FD 至 exec 前可能短暂维持锁，属可能机制，非确证此次根因；保留失败记录，不放宽权限或掩盖，若复发另做 syscall trace 与定向修复。新增 Windows-only profile 真实合成 WinCred 测试，以及默认/候选 WebView2 随机隔离账号无Key重启 smoke，尚待实际 Windows CI；严禁把其脚本当执行通过。
+- 详见 [E2b/E3a3配置](04-E2b-E3a3设置配置与权限.md) 与 [实施计划](../superpowers/plans/2026-12-24-p4-settings-config.md)。下一步配置与实际原生 owner/权限快照、阶段测试入口、安全联网授权、真实供应源许可，以及 E3b 证据接口，当前 main及日用不改，D6/P5独立。
+
+## 2026-12-24 · E2a-1/E3a-1 Windows 复验补记
+
+- [Windows CI 51561740687](https://github.com/ybochuan/HealthDesk/actions/runs/51561740687)（产品 4e392bf + 仅独立 CI workflow）成功，实读日志核对：Web290/290、包装7/7、network_policy79/79、p4_weather20/20、p4_ai18/18、accounts::network5/5、完整库293/293、bins45/45、默认构建通过；实系统合成 Windows 凭据读/写/删通过。真实厂商与物理 Windows 位置/锁屏仍未验。
+
 ## 2026-12-24 · E2a-2/E3a-2 天气源适配、受限凭据与三段探针（候选）
 
 - 基线 4e392bf，四路 6.2 Astra Ultra 分别天气实际协议适配、原生凭据读取、冻结请求/认证头、原生阶段 owner 和独立审查。当前无新 Tauri IPC、真实厂商调用、用户 Key、健康资料或位置外发；候选未合 main。

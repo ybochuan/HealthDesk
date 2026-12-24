@@ -32,7 +32,7 @@ const FamilyBackup=defineAsyncComponent(()=>import('./FamilyBackup.vue'))
 const FamilyStorage=defineAsyncComponent(()=>import('./FamilyStorage.vue'))
 const OfflineFamilyImport=defineAsyncComponent(()=>import('./OfflineFamilyImport.vue'))
 const R3FamilyPanel=defineAsyncComponent(()=>import('./R3FamilyPanel.vue'))
-const r3Candidate=ref(false)
+const r3Candidate=ref(false),p4SettingsCandidate=ref(false),p4KeyAvailable=ref(false)
 type FamilyPanel='cabinet'|'backup'|'offlineImport'|'r3Family'|'storagePanel'
 const familyPanel=ref<FamilyPanel|null>(null),familyPublishing=ref(false),familyBackupReview=ref(false)
 const familyLanding=ref<FamilyGateEntry>('family')
@@ -337,6 +337,7 @@ function activity(event:Event){
 }
 let pendingTimer=0,clockTimer=0
 onMounted(()=>{
+ void invoke('p4_settings_available').then(v=>{if(v===true){p4SettingsCandidate.value=true;void invoke('p4_ai_key_available').then(k=>{p4KeyAvailable.value=k===true}).catch(()=>{})}}).catch(()=>{})
  void readR3Capability(name=>invoke(name)).then(available=>{r3Candidate.value=available})
  void updater.loadInfo()
  media.addEventListener('change',apply)
@@ -366,7 +367,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
  <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
- <Desk ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :program-last-check="updater.state.lastCheck" @reload-program-info="updater.loadInfo" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" :window-memory-error="windowController.memoryError.value" :close-policy="closePolicy" :close-policy-busy="closePolicyBusy" :close-policy-error="closePolicyError" @close-policy="saveClosePolicy" @reload-close-policy="readClosePolicy" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk :p4-settings-candidate="p4SettingsCandidate" :p4-key-available="p4KeyAvailable" ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :program-last-check="updater.state.lastCheck" @reload-program-info="updater.loadInfo" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" :window-memory-error="windowController.memoryError.value" :close-policy="closePolicy" :close-policy-busy="closePolicyBusy" :close-policy-error="closePolicyError" @close-policy="saveClosePolicy" @reload-close-policy="readClosePolicy" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
  <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>

@@ -47,7 +47,7 @@ fn install_scope(
 }
 
 impl Accounts {
-    fn with_credential_scope<T>(
+    pub(crate) fn with_credential_scope<T>(
         &mut self,
         auth: &AccountNetworkAuthority,
         service: u128,

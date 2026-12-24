@@ -81,7 +81,8 @@ function sel(p,id){return p.locator('[data-test="'+id+'"]')}
 
 
 
-;(async()=>{
+module.exports={mock}
+if(require.main===module)(async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  let browser
  try{

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Search, X, Settings2, Palette, UsersRound, ShieldCheck, Bell, DatabaseBackup, Smartphone, BookOpen, RefreshCw, Info } from 'lucide-vue-next'
-import { settingsSections,type SettingSectionId } from './settings-registry'
-defineProps<{active:SettingSectionId,query:string;blocked?:boolean}>()
+import { ArrowLeft, Search, X, Settings2, Palette, UsersRound, ShieldCheck, Bell, DatabaseBackup, Smartphone, BookOpen, RefreshCw, Info, CloudSun, Cpu } from 'lucide-vue-next'
+import { type SettingsSection,type SettingSectionId } from './settings-registry'
+const props=defineProps<{sections:readonly SettingsSection[];active:SettingSectionId,query:string;blocked?:boolean}>()
 const emit=defineEmits<{back:[]; select:[id:SettingSectionId]; 'update:query':[query:string]; 'search-enter':[]}>()
 const {t}=useI18n()
 const search=ref<HTMLInputElement>()
-const icons={general:Settings2,appearance:Palette,family:UsersRound,privacy:ShieldCheck,notifications:Bell,data:DatabaseBackup,devices:Smartphone,reference:BookOpen,update:RefreshCw,about:Info}
-const groups=computed(()=>['application','account','data','support'].map(group=>({group,sections:settingsSections.filter(s=>s.group===group)})))
+const icons={general:Settings2,appearance:Palette,family:UsersRound,privacy:ShieldCheck,notifications:Bell,data:DatabaseBackup,devices:Smartphone,reference:BookOpen,update:RefreshCw,about:Info,weather:CloudSun,ai:Cpu}
+const groups=computed(()=>['application','account','data','support'].map(group=>({group,sections:props.sections.filter(s=>s.group===group)})))
 function clear(){emit('update:query','');search.value?.focus()}
-function select(e:Event){const id=(e.target as HTMLSelectElement).value;const match=settingsSections.find(s=>s.id===id);if(match)emit('select',match.id)}
+function select(e:Event){const id=(e.target as HTMLSelectElement).value;const match=props.sections.find(s=>s.id===id);if(match)emit('select',match.id)}
 defineExpose({focusSearch:()=>search.value?.focus({preventScroll:true})})
 </script>
 <template>
@@ -24,7 +24,7 @@ defineExpose({focusSearch:()=>search.value?.focus({preventScroll:true})})
    <button v-if="query" :disabled="blocked" class="sc-clear" type="button" :aria-label="t('settingsCenterClear')" :title="t('settingsCenterClear')" @click="clear"><X :size="15" aria-hidden="true"/></button>
   </div>
   <select class="sc-mobile-category" data-test="sc-mobile-category" :disabled="blocked" :aria-label="t('settingsCenterCategory')" :value="active" @change="select">
-   <option v-for="section in settingsSections" :key="section.id" :value="section.id">{{t(section.labelKey)}}</option>
+   <option v-for="section in sections" :key="section.id" :value="section.id">{{t(section.labelKey)}}</option>
   </select>
   <nav class="sc-nav" :aria-label="t('settingsCenterSettingsNav')">
    <template v-for="group in groups" :key="group.group">

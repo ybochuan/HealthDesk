@@ -1,0 +1,11 @@
+.p4-panel{display:grid;gap:10px;min-width:0;padding:8px 14px 14px;color:var(--ink);font-size:calc(14px * var(--hd-text-scale,1))}
+.p4-panel p,.p4-launch p{margin:0;overflow-wrap:anywhere}.p4-note,.p4-bound small,.p4-launch small{font-size:.9em;color:var(--muted);line-height:1.5}
+.p4-panel form,.p4-bound{display:grid;min-width:0;gap:10px}
+.p4-fields{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+.p4-panel label,.p4-inline{display:grid;grid-template-columns:minmax(8rem,.7fr) minmax(8rem,1fr);align-items:center;gap:8px;min-width:0}
+.p4-panel .p4-toggle{display:flex;justify-content:space-between;min-height:32px}.p4-panel input[type=checkbox]{width:17px;height:17px;accent-color:var(--main)}
+.p4-panel select,.p4-panel input:not([type=checkbox]){width:100%;min-width:0;min-height:34px;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:8px;padding:4px 7px;box-sizing:border-box}
+.p4-inline{display:flex;flex-wrap:wrap}.p4-inline label{display:inline-flex;align-items:center}.p4-actions,.p4-launch{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.p4-panel .sc-action{justify-self:start}.p4-bound,.p4-confirm{border-top:1px solid var(--rule);padding-top:10px;overflow-wrap:anywhere}.p4-panel [role=alert]{border-inline-start:2px solid var(--main);padding-inline-start:8px}
+.p4-launch{margin:0 0 12px;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink)}.p4-launch small{flex:1 1 11rem}.p4-launch .outline{font-size:.88em}
+@container hd-settings (max-width:650px){.p4-panel label:not(.p4-toggle),.p4-picker{grid-template-columns:minmax(0,1fr);gap:3px}.p4-panel{padding:8px 10px 12px}}

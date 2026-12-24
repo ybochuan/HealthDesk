@@ -833,6 +833,74 @@ async fn ingest_history(state:State<'_>,token:String,before:Option<i64>,limit:u3
 async fn ingest_receipts(state:State<'_>,token:String,before:Option<i64>,limit:u32)->healthdesk::CommandResult<Vec<healthdesk::IngestReceiptRow>>{
     guarded_async("ingest_receipts",async move{vault(&state)?.ingest_receipts(&token,before,limit)}).await
 }
+// P4 candidate: local preferences and account profile/WinCred management only.
+// Register capability discovery even in normal builds, but all business commands reject
+// unless this build opted into the fixture-reviewed candidate feature.
+#[tauri::command]
+fn p4_settings_available(window: tauri::WebviewWindow) -> bool {
+    window.label() == MAIN_WINDOW && cfg!(feature = "p4-settings-candidate")
+}
+#[tauri::command]
+fn p4_ai_key_available(window: tauri::WebviewWindow) -> bool {
+    p4_settings_available(window) && cfg!(windows)
+}
+fn require_p4_settings(window: &tauri::WebviewWindow) -> Result<()> {
+    if window.label() != MAIN_WINDOW {
+        return Err(ec::APP_WINDOW_UNAVAILABLE);
+    }
+    if !cfg!(feature = "p4-settings-candidate") {
+        return Err(ec::AI_PERMISSION_DENIED);
+    }
+    Ok(())
+}
+#[tauri::command]
+fn p4_device_settings(window:tauri::WebviewWindow,state:State<'_>,token:String,change:Option<healthdesk::P4DeviceSettingsChange>)->healthdesk::CommandResult<healthdesk::P4DeviceSettings>{
+    guarded("p4_device_settings",||{
+        require_p4_settings(&window)?;
+        vault(&state)?.p4_device_settings(&token,change)
+    })
+}
+#[tauri::command]
+fn p4_list_ai_profiles(window:tauri::WebviewWindow,state:State<'_>,token:String)->healthdesk::CommandResult<Vec<healthdesk::AiProfile>>{
+    guarded("p4_list_ai_profiles",||{
+        require_p4_settings(&window)?;
+        vault(&state)?.p4_list_ai_profiles(&token)
+    })
+}
+#[tauri::command]
+fn p4_save_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,id:Option<String>,expected_revision:u64,draft:healthdesk::AiProfileDraft)->healthdesk::CommandResult<healthdesk::AiProfile>{
+    guarded("p4_save_ai_profile",||{
+        require_p4_settings(&window)?;
+        vault(&state)?.p4_save_ai_profile(&token,id,expected_revision,draft)
+    })
+}
+#[tauri::command]
+fn p4_delete_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,id:String,expected_revision:u64)->healthdesk::CommandResult<()>{
+    guarded("p4_delete_ai_profile",||{
+        require_p4_settings(&window)?;
+        vault(&state)?.p4_delete_ai_profile(&token,&id,expected_revision)
+    })
+}
+#[tauri::command]
+fn p4_save_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:String,expected_revision:u64,expected_key_revision:u64,key:String)->healthdesk::CommandResult<healthdesk::AiProfile>{
+    // Consume the incoming UTF-8 allocation immediately. Do not put it in props,
+    // DB, logs, diagnostics, or a returned DTO. Tauri IPC/OS transient buffers are not
+    // claimed to be completely wiped.
+    let secret = zeroize::Zeroizing::new(key.into_bytes());
+    guarded("p4_save_ai_key",||{
+        require_p4_settings(&window)?;
+        if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
+        vault(&state)?.p4_save_ai_key(&token,&id,expected_revision,expected_key_revision,secret)
+    })
+}
+#[tauri::command]
+fn p4_revoke_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:String,expected_revision:u64,expected_key_revision:u64)->healthdesk::CommandResult<healthdesk::AiProfile>{
+    guarded("p4_revoke_ai_key",||{
+        require_p4_settings(&window)?;
+        if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
+        vault(&state)?.p4_revoke_ai_key(&token,&id,expected_revision,expected_key_revision)
+    })
+}
 // R3 candidate UI never accepts a peer credential or arbitrary network request.
 #[tauri::command]
 fn device_candidate_enabled()->bool { cfg!(feature="mobile-r3-candidate") }
@@ -1263,6 +1331,7 @@ fn main() {
             preview_family_backup,
             restore_family,
             open_family_backup_folder,
+            p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
             r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,
             ingest_package_preview,

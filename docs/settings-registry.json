@@ -1542,5 +1542,84 @@
       "visibility": "active-when-authorized",
       "deliveryState": "connected"
     }
-  ]
+  ],
+  "candidateExtensions": {
+    "p4": {
+      "nativeCapability": "p4_settings_available",
+      "scope": "signed-in settings only; local configuration does not authorize runtime",
+      "sections": [
+        {
+          "id": "weather",
+          "labelKey": "settingsCenterSection_weather",
+          "group": "application"
+        },
+        {
+          "id": "ai",
+          "labelKey": "settingsCenterSection_ai",
+          "group": "account"
+        }
+      ],
+      "items": [
+        {
+          "id": "weather.preferences",
+          "section": "weather",
+          "scope": "local",
+          "status": "candidate",
+          "deliveryState": "candidate",
+          "control": "editor",
+          "labelKey": "settingsCenterRow_weather_preferences",
+          "aliases": [
+            "天气",
+            "环境",
+            "城市",
+            "定位",
+            "预警",
+            "weather",
+            "city",
+            "location",
+            "alert"
+          ],
+          "gate": "p4-config"
+        },
+        {
+          "id": "ai.services",
+          "section": "ai",
+          "scope": "account",
+          "status": "candidate",
+          "deliveryState": "candidate",
+          "control": "editor",
+          "labelKey": "settingsCenterRow_ai_services",
+          "aliases": [
+            "模型",
+            "服务",
+            "密钥",
+            "model",
+            "API",
+            "key",
+            "AI",
+            "preset"
+          ],
+          "gate": "p4-config"
+        },
+        {
+          "id": "privacy.p4Pause",
+          "section": "privacy",
+          "scope": "local",
+          "status": "candidate",
+          "deliveryState": "candidate",
+          "control": "editor",
+          "labelKey": "settingsCenterRow_privacy_p4Pause",
+          "aliases": [
+            "联网",
+            "暂停",
+            "隐私",
+            "pause",
+            "network",
+            "P4"
+          ],
+          "gate": "p4-config"
+        }
+      ]
+    }
+  }
 }
