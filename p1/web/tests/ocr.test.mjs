@@ -31,6 +31,41 @@ test('sampling date is read only when explicit and unambiguous',()=>{
  assert.equal(ocrDate([line('采样日期 2026-02-30',60,120,200)]),'')
  assert.equal(ocrRows([line('采样日期 2026-12-01',60,120,200),...header,...row('血糖','5.2','mmol/L')],2)[0].date,'2026-12-01')
 })
+test('sampling personnel, instructions and report-date tails never supply a sample date',()=>{
+ for(const caption of [
+  '采样人员：测试员　报告日期：2026-12-02',
+  '采集时间说明：报告日期 2026-12-02',
+  '留样记录 打印日期 2026-12-03',
+  'collection date note: report date 2026-12-02',
+  '采样日期：2026-12-01 报告日期 2026-12-02',
+  '采样日期：2026-12-01 报告日期 2026-12-01',
+  '采样日期：2026-12-01x',
+ ]){
+  assert.equal(ocrDate([line(caption,60,120,360)]),'',caption)
+ }
+ assert.equal(ocrDate([line('采集人员',60,120,100),line('2026-12-02',180,120,120)]),'')
+ assert.equal(ocrDate([line('采样日期 2026-12-01',60,120,200),line('采样人员：测试员　报告日期：2026-12-02',400,120,360)]),'2026-12-01')
+ assert.equal(ocrDate([line('采样日期',60,120,100),line('报告日期',180,120,100),line('2026-12-02',290,120,110)]),'')
+ assert.equal(ocrDate([line('采样日期',60,120,100),line('2026-12-01',180,120,120),line('2026-12-02',310,120,120)]),'')
+ const candidates=ocrRows([line('采样人员：测试员　报告日期：2026-12-02',60,120,360),...header,...row('血糖','5.2','mmol/L')],1)
+ assert.equal(candidates.length,1)
+ assert.equal(candidates[0].date,'')
+})
+test('explicit sample labels support dates and time suffixes, reject conflict or malformed evidence',()=>{
+ for(const caption of [
+  '采样日期：2026年12月01日 08:15:23',
+  '采集时间2026/12/01 08:15',
+  '标本采集日期：2026-12-01',
+  'specimen collection date: 2026-12-01T08:15:23',
+ ]){
+  assert.equal(ocrDate([line(caption,60,120,360)]),'2026-12-01',caption)
+ }
+ assert.equal(ocrDate([line('采样日期',60,120,100),line('2026-12-01 08:15',180,120,150)]),'2026-12-01')
+ assert.equal(ocrDate([line('采样日期 2026-12-01',60,120,200),line('报告日期 2026-12-02',400,120,200)]),'2026-12-01')
+ assert.equal(ocrDate([line('采样日期 2026-12-01',60,120,200),line('采集日期 2026-12-02',400,120,200)]),'')
+ assert.equal(ocrDate([line('采样日期 2026-12-01',60,120,200),line('采集日期 2026-02-30',400,120,200)]),'')
+ assert.equal(ocrDate([line('采样日期 2026-12-01 25:99',60,120,260)]),'')
+})
 test('tilted headers within the text-height band still map the table',()=>{
  const tilted=[line('检验项目',64,227,118),line('本次结果',583,219,120),line('上次结果',763,221,120),line('单位',937,226,75)]
  const body=[line('低密度脂蛋白',60,300,160),line('3.05',610,300,70),line('mmol/L',935,300,90),line('2.72',765,300,70)]
