@@ -287,6 +287,8 @@ fn consent_binds_exact_http_bytes_locators_stay_local_and_publication_once() -> 
         .validate_delivery(&f.a, &probe, &f.token, &p.task_id, &result, &r1, &|| Ok(()))
         .is_err());
     assert!(f.start_job(&r, &probe, &p, yes()).is_err());
+    r.cancel(&f.a,&f.token,&p.task_id)?;
+    assert!(r.save_analysis(&mut f.a.lock().unwrap(),&probe,&f.token,&p.task_id,&r1,&||Ok(())).is_err());
     f.no_http();
     Ok(())
 }
@@ -404,6 +406,59 @@ fn provider_prose_rejected_and_inflight_cancel_never_delivers_or_retries() -> Re
     Ok(())
 }
 
+#[test]
+fn member_archive_is_versioned_and_export_requires_unchanged_sources() -> Result<()> {
+    let f = Fx::make()?;
+    let probe = P4ProbeRuntime::default();
+    let r = P4AnalysisRuntime::default();
+    verified(&f,&probe)?;
+    let ok=||Ok(());
+    for seq in 1..=2 {
+        let p=f.prep(&r,&probe)?;
+        let server=serve(&f.listener,facts_reply(&p),||{});
+        let result=f.start_job(&r,&probe,&p,yes())?;
+        server.join().unwrap();
+        r.validate_delivery(&f.a,&probe,&f.token,&p.task_id,&result,&r1,&ok)?;
+        let mut a=f.a.lock().unwrap();
+        assert!(r.save_analysis(&mut a,&probe,&f.token,&p.task_id,&r1,&||Err(CHANGED)).is_err());
+        assert_eq!(r.save_analysis(&mut a,&probe,&f.token,&p.task_id,&r1,&ok)?,seq);
+        assert!(r.save_analysis(&mut a,&probe,&f.token,&p.task_id,&r1,&ok).is_err());
+    }
+    let mut a=f.a.lock().unwrap();
+    assert_eq!(r.analysis_history(&mut a,&f.token,2)?[0]["seq"],1);
+    let v=r.analysis_detail(&mut a,&f.token,1,None,&ok)?;
+    let key=v["nonce"].as_str().unwrap().to_string();
+    assert_eq!(v["report"]["result"]["observations"][0]["value"],"3.40");
+    let export=||Some(key.clone());
+    assert!(r.analysis_detail(&mut a,&f.token,1,export(),&ok)?.is_string());
+    assert!(r.analysis_detail(&mut a,&f.token,1,export(),&ok).is_err());
+    let key=r.analysis_detail(&mut a,&f.token,2,None,&ok)?["nonce"].as_str().unwrap().to_string();
+    drop(a);
+    change_report(&f)?;
+    let mut a=f.a.lock().unwrap();
+    assert!(r.analysis_detail(&mut a,&f.token,2,Some(key),&ok).is_err());
+    let v=r.analysis_detail(&mut a,&f.token,2,None,&ok)?;
+    assert!(v["nonce"].is_null());
+    assert_eq!(v["report"]["sourcesCurrent"],false);
+    let ticket=v["deleteTicket"].as_str().unwrap();
+    r.delete_analysis(&mut a,&f.token,2,ticket,&ok)?;
+    assert!(r.delete_analysis(&mut a,&f.token,2,ticket,&ok).is_err());
+    assert_eq!(r.analysis_history(&mut a,&f.token,0)?.as_array().unwrap().len(),1);
+    let name=a.backup_member_with_receipt(&f.token,PASS)?;
+    let family=a.leave(&f.token)?;
+    let family=a.add_member(&family.token,"Synthetic sibling","child","","")?;
+    let child=family.members.iter().find(|m|m.id!=f.member).unwrap();
+    let token=a.enter(&family.token,&child.id)?.token;
+    assert_eq!(r.analysis_history(&mut a,&token,0)?,json!([]));
+    assert!(r.analysis_detail(&mut a,&f.token,1,None,&ok).is_err());
+    let vault=a.current()?;
+    vault.lock();
+    let restored=vault.restore(&name,PASS,PASS)?;
+    let session=vault.unlock(Some(restored),PASS)?;
+    let counts:(i64,i64)=vault.db(&session.token)?.query_row("SELECT count(payload),count(deleted) FROM analysis_archive",[],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!(counts,(1,1));
+    Ok(())
+}
 fn change_report(f: &Fx) -> Result<()> {
     let new_row:LabRow=serde_json::from_value(json!({"page":1,"rect":[1,2,3,4],"metric":"LDL-C","date":"2025-01-01","value":"3.41","unit":"mmol/L","context":"","range":"","flag":""})).unwrap();
     f.a.lock().unwrap().current()?.revise(

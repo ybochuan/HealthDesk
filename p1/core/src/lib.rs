@@ -479,6 +479,7 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     gate()?;
     let activities = activity::list(source, Some(&tx))?;
     gate()?;
+    p4_analysis_runtime::archive::copy(source,&tx,&gate)?;
     let sizes = body_profile::history(source, Some(&tx))?;
     gate()?;
     let routines = routine::list(source, Some(&tx))?;

@@ -1110,6 +1110,51 @@ async fn start_p4_analysis_send(window:tauri::WebviewWindow,state:State<'_>,toke
     }).await
 }
 #[tauri::command]
+fn save_p4_analysis(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,Arc<healthdesk::P4AnalysisRuntime>>,token:String,task_id:String)->healthdesk::CommandResult<i64>{
+    guarded("save_p4_analysis",||{
+        require_p4_analysis_transport(&window)?;
+        let stamp=session_stamp()?;
+        let probes=window.app_handle().state::<healthdesk::P4ProbeRuntime>();
+        let reference=window.app_handle().state::<medical_reference_commands::ReferenceState>();
+        let mut a=vault(&state)?;
+        let seq=runtime.save_analysis(&mut a,probes.inner(),&token,&task_id,&||reference.analysis_reference_live_stamp(),&||check_stamp(stamp))?;
+        a.validate_member(&token)?;
+        check_stamp(stamp)?;
+        Ok(seq)
+    })
+}
+#[tauri::command]
+fn delete_p4_analysis(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,Arc<healthdesk::P4AnalysisRuntime>>,token:String,seq:i64,delete_ticket:String)->healthdesk::CommandResult<()>{
+    guarded("delete_p4_analysis",||{
+        require_p4_analysis_transport(&window)?;
+        let stamp=session_stamp()?;
+        let mut a=vault(&state)?;
+        runtime.delete_analysis(&mut a,&token,seq,&delete_ticket,&||check_stamp(stamp))?;
+        a.validate_member(&token)?;
+        check_stamp(stamp)
+    })
+}
+#[tauri::command]
+fn p4_analysis_history(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,Arc<healthdesk::P4AnalysisRuntime>>,token:String,before:i64)->healthdesk::CommandResult<serde_json::Value>{
+    guarded("p4_analysis_history",||{
+        require_p4_analysis_transport(&window)?;
+        let stamp=session_stamp()?;
+        let mut a=vault(&state)?;
+        let list=runtime.analysis_history(&mut a,&token,before)?;
+        check_stamp(stamp)?;
+        Ok(list)
+    })
+}
+#[tauri::command]
+fn p4_analysis_detail(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,Arc<healthdesk::P4AnalysisRuntime>>,token:String,seq:i64,nonce:Option<String>)->healthdesk::CommandResult<serde_json::Value>{
+    guarded("p4_analysis_detail",||{
+        require_p4_analysis_transport(&window)?;
+        let stamp=session_stamp()?;
+        let mut a=vault(&state)?;
+        runtime.analysis_detail(&mut a,&token,seq,nonce,&||check_stamp(stamp))
+    })
+}
+#[tauri::command]
 fn cancel_p4_analysis_send(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,Arc<healthdesk::P4AnalysisRuntime>>,token:String,task_id:String)->healthdesk::CommandResult<()>{
     guarded("cancel_p4_analysis_send",||{
         require_p4_analysis_transport(&window)?;
@@ -1553,6 +1598,7 @@ fn main() {
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
             p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,
+            save_p4_analysis,delete_p4_analysis,p4_analysis_history,p4_analysis_detail,
             p4_analysis_send_available,prepare_p4_analysis_send,start_p4_analysis_send,cancel_p4_analysis_send,
             device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
             r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,

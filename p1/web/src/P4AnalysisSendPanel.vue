@@ -22,7 +22,20 @@ const token=props.token
 let live=true,seq=0,timer=0,ticket:string|null=null,deadline=0
 const owns=(n:number)=>live&&props.valid()&&n===seq&&!document.hidden
 function retire(id:string|null){if(id)void invoke('cancel_p4_analysis_send',{token,taskId:id}).catch(()=>{})}
+const saving=ref(false),saved=ref(0)
+async function save(){
+ const n=seq,taskId=snapshot.value?.taskId
+ if(!owns(n)||!taskId||saving.value||saved.value||!result.value)return
+ saving.value=true
+ try{
+  const version=await invoke<number>('save_p4_analysis',{token,taskId})
+  if(owns(n))saved.value=version
+ }catch(e){if(owns(n))fail(e)}
+ finally{if(owns(n))saving.value=false}
+}
 function clear(){
+ if(result.value&&!saved.value&&snapshot.value)retire(snapshot.value.taskId)
+ saving.value=false;saved.value=0
  ++seq;window.clearTimeout(timer);retire(ticket);ticket=null;deadline=0
  snapshot.value=null;result.value=null;error.value='';errorCode.value='';errorTrace.value='';prepareRejected.value=false;hint.value=false;sensitive.value=false;cost.value=false;forward.value=false;phase.value='idle';note.value=''
 }
@@ -88,6 +101,8 @@ onBeforeUnmount(()=>{live=false;clear()})
    </div>
    <div v-if="phase==='done'&&result" data-test="send-result">
     <h4 ref="resultHeading" tabindex="-1">{{w.result}}</h4><p>{{w.limited}}</p>
+    <p role="status" v-if="saved">{{w.saved}} #{{saved}}</p>
+    <button v-else type="button" data-test="archive-save" class="outline" :disabled="saving" @click="save">{{w.save}}</button>
     <ul><li v-for="id in result.observationIds" :key="id">{{w.observation}}: <template v-for="o in local.filter(x=>x.id===id)" :key="o.id">{{o.row?.metric}} · {{o.row?.value}} {{o.row?.unit}} · {{o.row?.date}} <button type="button" class="link" data-test="send-evidence-link" @click="focusFact(id)">{{w.jump}}</button></template></li></ul>
     <p v-for="question in result.questions" :key="question">{{w[question]}}</p>
    </div>

@@ -1,5 +1,13 @@
 # P4 独立进度
 
+## 2026-12-24 · E3b-3 成员分析报告
+
+- [实现说明](08-E3b-3成员分析报告.md)。接续 022af3e，沿用 p4-analysis-transport-candidate，未启用默认功能。修正重新冻结证据导致的随机 ID 失配。仅保存原生已交付结果，离开分析面板取消待存结果。来源修订后历史可查，拒绝导出。删除仅保留编号和时间。
+- 隔离 Windows 合成测试。npm test 314/314，npm run build 成功，错误码 --check 104 码 26 域，新增 8 个非错误字段。cargo test --offline --locked --manifest-path p1/core/Cargo.toml --features p4-analysis-transport-candidate 381+45 全通过，cargo build 同参数成功。中途并发重链测试程序遇 LNK1104，全套退出后已重新验证通过。
+- p4-analysis-send.browser.cjs 中英浅深、1440×900 与 853×480 模拟 IPC 通过。HEALTHDESK_SMOKE_MODE=p4-analysis-transport-candidate 下 node p1/smoke.cjs 真实 WebView2 与合成回环通过，含重复保存、导出、来源失效与删除重放拒绝。隔离目录 logs/e3b3-final-{npm,web,full,build,browser,smoke}.log。debug EXE SHA256 D0A0E30A94E12CED942FE8A90CF5213E7C44A77442B5ADBA65111BEDC78B7BD6。
+- 下一步独立复核候选与主线整合。未验真实供应商、计费、物理缩放和正式发行。未接触日用安装或真实档案。
+
+
 ## 2026-12-24 · E3b-2 实际模型请求、逐次授权和受限传输（独立候选）
 
 - 基线 6c09a49；6.3 Astra Ultra 实际启动仍被账户拒绝，按用户长期允许自动回退五路6.2 Ultra（wire/成员凭据与transport/运行owner/实际发送UI/独立审查）。独立 p4-analysis-transport-candidate 依赖 evidence+runtime candidates，默认及设置/连接/本地预览单独候选不自动开启实际分析。先原生确认同一当前 profile 的独立 TEST_OK 精确成功任务；握手/列表、上轮 local receipt 或前端自报通过不得代替。模型/Key/目标/设备暂停ABA/会话变化或另一次验证使旧分析绑定无效。

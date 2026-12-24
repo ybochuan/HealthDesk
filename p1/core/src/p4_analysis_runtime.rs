@@ -108,21 +108,23 @@ pub struct P4AnalysisSendConsent {
     accept_possible_charge: bool,
     acknowledge_forwarding: bool,
 }
-#[derive(Serialize)]
+pub(crate) mod archive;
+#[derive(Clone,Deserialize,Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct AnalysisPair {
     from: EvidenceFact,
     to: EvidenceFact,
 }
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone,Deserialize,Serialize)]
+#[serde(rename_all = "camelCase",deny_unknown_fields)]
 pub struct P4AnalysisResult {
     task_id: String,
     #[serde(skip)]
     receipt: String,
     observations: Vec<EvidenceFact>,
     comparisons: Vec<AnalysisPair>,
-    limitations: Vec<&'static str>,
-    clinician_questions: Vec<&'static str>,
+    limitations: Vec<String>,
+    clinician_questions: Vec<String>,
 }
 impl P4AnalysisResult {
     fn from_validated(task: u128, validated: ValidatedAnalysis<'_>) -> Result<Self> {
@@ -156,7 +158,7 @@ impl P4AnalysisResult {
                 .map(|v| match v {
                     Limitation::SelectedRecordsOnly => "selectedRecordsOnly",
                     Limitation::NotDiagnostic => "notDiagnostic",
-                })
+                }).map(String::from)
                 .collect(),
             clinician_questions: validated
                 .clinician_questions
@@ -164,13 +166,14 @@ impl P4AnalysisResult {
                 .map(|v| match v {
                     ClinicianQuestion::MeasurementConditions => "measurementConditions",
                     ClinicianQuestion::ReferenceApplicability => "referenceApplicability",
-                })
+                }).map(String::from)
                 .collect(),
         })
     }
 }
 // Immutable registered receipt with the actual member authority and selected rows, not caller claims.
 struct Context {
+    origins: Vec<EvidenceOrigin>,
     auth: AccountNetworkAuthority,
     member: MemberAuthority,
     service_id: String,
@@ -207,16 +210,19 @@ impl Drop for Slot {
 }
 #[derive(Default)]
 struct Inner {
+    pending: Option<(Arc<Context>,P4AnalysisResult)>,
+    permit: Option<archive::Permit>,
     generation: u64,
     active: Option<Slot>,
 }
-/// Only the one pending exact request holds the payload; after run the slot contains no health values.
+/// Retain one validated result only until save, replacement, expiry or invalidation.
 #[derive(Default)]
 pub struct P4AnalysisRuntime(Mutex<Inner>);
 impl P4AnalysisRuntime {
     pub fn invalidate(&self) -> Result<()> {
         let mut s = lock(&self.0)?;
         s.active = None;
+        s.pending=None; s.permit=None;
         s.generation = s.generation.saturating_add(1);
         if s.generation == u64::MAX {
             Err(ec::INTERNAL_UNAVAILABLE)
@@ -226,6 +232,8 @@ impl P4AnalysisRuntime {
     }
     pub fn prune_expired(&self) -> Result<()> {
         let mut s = lock(&self.0)?;
+        if s.permit.as_ref().is_some_and(|p|Instant::now()>=p.expires){s.permit=None;}
+        s.pending=s.pending.take().filter(|(c,_)| Instant::now()<c.stamp.expires_at);
         if s.active
             .as_ref()
             .is_some_and(|p| Instant::now() >= p.ctx.stamp.expires_at)
@@ -323,6 +331,7 @@ impl P4AnalysisRuntime {
         let generation = {
             let mut s = lock(&self.0)?;
             s.active = None;
+            s.pending=None;
             if s.generation == u64::MAX {
                 return Err(CHANGED);
             }
@@ -346,6 +355,7 @@ impl P4AnalysisRuntime {
         let expires = job.deadline().min(deadline).min(now + TTL);
         let stamp = req.stamp(&binding, job.id(), expires)?;
         let ctx = Arc::new(Context {
+            origins: frozen.origins.clone(),
             auth,
             member,
             service_id: service_id.to_owned(),
@@ -562,11 +572,22 @@ impl P4AnalysisRuntime {
             return Err(CHANGED);
         }
         guard()?;
+        s.pending=Some((c,result.clone()));
         s.active = None;
         Ok(())
     }
     pub fn cancel(&self, accounts: &Mutex<Accounts>, token: &str, task_id: &str) -> Result<()> {
         let mut a = lock(accounts)?;
+        a.validate_member(token)?;
+        let pending=lock(&self.0)?.pending.as_ref()
+            .filter(|(_,r)|r.task_id==task_id).map(|(c,_)|Arc::clone(c));
+        if let Some(c)=pending {
+            a.revalidate_member(&c.member)?;
+            let mut s=lock(&self.0)?;
+            if !s.pending.as_ref().is_some_and(|(ctx,_)|Arc::ptr_eq(ctx,&c)){return Err(CHANGED)}
+            s.pending=None;
+            return Ok(())
+        }
         let c = self.active(task_id)?;
         let caller = a.capture_member(token)?;
         if a.network_member_binding(&caller, c.revision)?.0 != c.stamp.binding.actor {

@@ -11,7 +11,7 @@ pub enum EvidenceScope {
     SingleReport,
     CompareReports,
 }
-#[derive(Clone, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EvidenceSelection {
     pub scope: EvidenceScope,
@@ -124,8 +124,8 @@ pub struct CollectedEvidence {
     rows: Vec<BoundRow>,
 }
 
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EvidenceFact {
     pub evidence_id: String,
     pub source_alias: String,
@@ -157,8 +157,8 @@ pub struct FactBundleV1 {
     pub comparisons: Vec<EvidenceComparison>,
 }
 /// Local preview/locator only, deliberately not embedded in FactBundleV1.
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EvidenceOrigin {
     pub evidence_id: String,
     pub report_id: String,

@@ -3,6 +3,7 @@ import {computed,ref,watch,onBeforeUnmount,onMounted,nextTick} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {listen,type UnlistenFn} from '@tauri-apps/api/event'
 import {useI18n} from 'vue-i18n'
+import P4Archive from './P4Archive.vue'
 import P4AnalysisSendPanel from './P4AnalysisSendPanel.vue'
 import {Files,ShieldCheck} from 'lucide-vue-next'
 import {presentError} from './errors'
@@ -101,6 +102,7 @@ onBeforeUnmount(()=>{alive=false;forgetLocal();document.removeEventListener('vis
 <template>
  <section v-if="visible" class="card evidence-workbench" data-test="p4-analysis-workbench" :aria-label="w.heading">
   <header><span class="badge"><ShieldCheck aria-hidden="true"/>{{sendAvailable?sendCopy[locale==='zh'?'zh':'en'].kicker:w.kicker}}</span><h2>{{w.heading}}</h2><p>{{w.intro}}</p></header>
+  <P4Archive v-if="sendAvailable&&visible" :key="'history'+sendEpoch" :token="token" :labels="reportLabels" :valid="sendGuard" @lock="emit('lock')"/>
   <div class="service"><label><strong>01 · {{w.services}}</strong><select v-model="service" data-test="analysis-service" :disabled="!profiles?.length"><option value="">{{w.chooseService}}</option><option v-for="p in profiles" :key="p.id" :value="p.id">{{p.draft.modelId}} · {{p.origin}}{{p.pathPrefix}}</option></select></label>
    <div class="tools"><button class="link" type="button" :disabled="reading" @click="load">{{w.refresh}}</button><button class="link" type="button" @click="emit('configure')">{{w.configure}}</button></div>
    <p v-if="reading" role="status">{{w.loading}}</p><p v-if="profiles?.length===0">{{w.emptyServices}}</p></div>
