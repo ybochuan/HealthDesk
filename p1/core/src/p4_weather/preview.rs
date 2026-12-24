@@ -95,3 +95,38 @@ impl<'a> PreviewRequest<'a> {
         Some(json!({"receivedAt":received*1000,"expiresAt":(received+ttl)*1000,"data":data}))
     }
 }
+
+// This method is absent in regular builds. Source, clock and scenario are
+// native-only. Beijing deliberately lacks hourly coverage in this scenario.
+#[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
+impl Accounts {
+    pub fn p4_forecast_smoke(&mut self, token: &str) -> Result<Value> {
+        use super::open_meteo::fixtures::synthetic_document;
+        let request = PreviewRequest::capture(self, token)?;
+        let now = chrono::Utc::now().timestamp();
+        let beijing = request.city == City::Beijing;
+        let mut current = synthetic_document(ForecastProduct::Current, now);
+        let mut hourly = synthetic_document(ForecastProduct::Hourly24, now);
+        let mut daily = synthetic_document(ForecastProduct::Daily7, now);
+        current["current"]["temperature_2m"] = json!(if beijing { -4 } else { 23 });
+        hourly["hourly"]["precipitation"][0] = json!(0.125);
+        hourly["hourly"]["temperature_2m"][1] = Value::Null;
+        if beijing {
+            for doc in [&mut current, &mut daily] {
+                doc["latitude"] = json!(39.91);
+                doc["longitude"] = json!(116.40);
+            }
+        }
+        let bodies = [current, hourly, daily].map(|doc| doc.to_string());
+        let response = |index: usize| Response {
+            body: bodies[index].as_bytes(),
+            received_at: now,
+        };
+        request.finish(
+            self,
+            Some(response(0)),
+            (!beijing).then(|| response(1)),
+            Some(response(2)),
+        )
+    }
+}

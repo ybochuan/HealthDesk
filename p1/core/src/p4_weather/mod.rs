@@ -8,5 +8,5 @@ pub(crate) mod model;
 mod tests;
 
 pub(crate) mod open_meteo;
-#[cfg(test)]
+#[cfg(any(test, all(debug_assertions, feature = "p4-forecast-smoke")))]
 pub(crate) mod preview;

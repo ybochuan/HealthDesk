@@ -1396,6 +1396,17 @@ fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
 
     })())
 }
+#[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
+#[tauri::command]
+fn p4_forecast_smoke(window: tauri::WebviewWindow, state: State<'_>, token: String)
+    -> healthdesk::CommandResult<serde_json::Value>
+{
+    guarded("p4_forecast_smoke", || {
+        require_p4_settings(&window)?;
+        vault(&state)?.p4_forecast_smoke(&token)
+    })
+}
+
 fn main() {
     let builder = tauri::Builder::default();
     #[cfg(all(windows, feature = "app-updater"))]
@@ -1405,6 +1416,11 @@ fn main() {
             let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
+            // A smoke executable must never fall back to the daily data root.
+            #[cfg(feature = "p4-forecast-smoke")]
+            if test_id.is_none() || std::env::var("HEALTHDESK_SMOKE_MODE").as_deref() != Ok("p4-forecast-smoke") {
+                return Err(std::io::Error::other("Forecast smoke requires an isolated debug run").into());
+            }
             let window=app.get_webview_window(MAIN_WINDOW).ok_or(ec::APP_WINDOW_UNAVAILABLE)?;
             #[cfg(windows)]
             {
@@ -1595,6 +1611,8 @@ fn main() {
             preview_family_backup,
             restore_family,
             open_family_backup_folder,
+            #[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
+            p4_forecast_smoke,
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
             p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,

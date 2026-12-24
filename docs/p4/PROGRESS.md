@@ -1,5 +1,14 @@
 # P4 专项进度
 
+## 2026-12-24 · E2b-7 隔离 Windows WebView2 预报验证
+
+- 前端 forecast-smoke 模式加载调试读取器，原生 p4-forecast-smoke 功能只在 debug 注册 p4_forecast_smoke。启动须同时具备有效的 HEALTHDESK_TEST_ID 和对应冒烟模式，缺少条件即退出，不能回退到日用数据根。实测提供隔离 ID 但使用其他模式时，程序在创建账户目录前退出。
+- IPC 只接收原生会话票据，城市、修订、当前时间及样例均由 Rust 决定。测试使用深圳三类完整产品、北京逐时缺报，经原生解析和交付前权限复核返回。没有天气网络请求、设备定位、历史快照、预警推送或真实档案操作。合成字段的四个非错误标识已同步盘点。
+- 实机运行 p1/smoke.cjs，WebView2 模拟中文浅色 1440×900 和英文深色 853×480 逻辑视口。通过无效票据拒绝、读数与单位、缺测、横向键盘滚动、草稿与收藏切换、缺报不串城、暂停与恢复、锁定清屏。第一次通过替换 invoke 延迟交付的尝试未生效，改在隔离前端收到原生结果后等待，锁定再放行，复跑通过。非 Windows 原生 DPI 或系统休眠验收。
+- 复现时使用独立 PowerShell 会话及 Windows 构建环境。前端在 p1/web 运行 npm run build -- --mode forecast-smoke --outDir ../../.p0/e2b7-web。回根目录设置 $env:TAURI_CONFIG='{"build":{"frontendDist":"../../.p0/e2b7-web"}}'，运行 cargo build --locked --offline --manifest-path p1/core/Cargo.toml --features p4-forecast-smoke。设置 $env:HEALTHDESK_SMOKE_MODE='p4-forecast-smoke'，运行 node p1/smoke.cjs 并传本轮 debug 程序路径。测试脚本生成随机隔离 ID。不要将该构建用于日常启动。
+- 另起无上述变量的构建会话重新构建普通前端和默认 debug 程序，产物检查未见调试命令，p4-settings-default 和 v2 通过。npm test 327 项、cargo test --locked --offline --manifest-path p1/core/Cargo.toml --features p4-forecast-smoke 385+45 项、P4 契约和错误码检查、node design/v2/check.cjs、p4-weather-workbench.browser.cjs 与 p4-forecast.browser.mjs --native 四组跨层验证通过。验证日志见 .p0/e2b7-*.log。未替换日用安装版。
+- 下一步 E2b-8 在隔离候选中接入首页天气摘要与工作台联动，继续遵守 E2b-4 的来源、署名及留存条件。
+
 ## 2026-12-24 · E2b-6 原生预报解析到界面的隔离验证
 
 - p4_weather/preview.rs 仅 cfg(test) 编译。通过原生账户票据读取已确认城市及设置修订，交付前再次核验。暂停、切换后恢复原城市、换票和锁定均拒交旧结果。无新增 Tauri 命令，未从前端接收源响应或授权信息。

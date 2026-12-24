@@ -3487,6 +3487,92 @@ async function assertArchiveUnavailable(){
  })
  assert.deepEqual(blocked,Array(5).fill('ai.permissionDenied'))
 }
+async function p4ForecastFlow(){
+ await launch()
+ await signIn(true,'Forecast Synthetic')
+ await chooseMember()
+ const at=id=>page.locator('[data-test="'+id+'"]')
+ const card=at('forecast')
+ const external=[]
+ page.on('request',request=>{
+  const url=new URL(request.url())
+  if(['https:','http:'].includes(url.protocol)&&!['tauri.localhost','ipc.localhost'].includes(url.hostname))external.push(url.hostname)
+ })
+ const denied=await page.evaluate(async()=>{
+  try{await window.__TAURI_INTERNALS__.invoke('p4_forecast_smoke',{token:'invalid'});return false}
+  catch(e){return e?.code==='session.locked'}
+ })
+ assert.equal(denied,true)
+ await at('p4-open-weather').click()
+ await at('p4-city').selectOption('shenzhen')
+ await at('p4-weather-enabled').check()
+ await at('p4-save-device').click()
+ await page.waitForFunction(()=>document.querySelector('[data-test=p4-weather] [role=status]')?.textContent.match(/已确认|Saved/))
+ await settingsUi.closeSettings(page)
+ await at('p4-weather-launch').click()
+ for(const [lang,theme,width,height] of [['zh','light',1440,900],['en','dark',853,480]]){
+  await clickChrome('workspace-settings')
+  await settingsUi.appearance(page,lang,theme)
+  assert.equal(await card.count(),0)
+  await settingsUi.closeSettings(page)
+  await page.setViewportSize({width,height})
+  await at('fc-current').waitFor()
+  assert.match(await card.innerText(),lang==='zh'?/合成预览/:/Synthetic preview/)
+  assert.match(await at('fc-current').innerText(),/23 °C/)
+  assert.equal(await card.locator('li').count(),24)
+  assert.match(await card.locator('li').first().innerText(),/0\.125 mm/)
+  assert.match(await card.locator('li').nth(1).innerText(),/—/)
+  assert.equal(await card.locator('tbody tr').count(),7)
+  assert(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth+1))
+  await card.locator('ol').press('End')
+  await page.waitForFunction(()=>document.querySelector('.forecast ol').scrollLeft>0)
+  console.log('PASS WebView2 forecast',lang,theme,width,height)
+ }
+ await at('wb-edit').click()
+ await at('wb-city-beijing').check()
+ await at('wb-star-shenzhen').check()
+ assert.match(await card.innerText(),/Shenzhen/)
+ await at('wb-save').click()
+ await at('fc-hourly').getByRole('status').filter({hasText:/unavailable/}).waitFor()
+ assert.match(await card.innerText(),/Beijing/)
+ assert.match(await at('fc-current').innerText(),/-4 °C/)
+ assert.equal(await card.locator('li').count(),0)
+ assert.equal(await card.locator('tbody tr').count(),7)
+ await at('wb-quick-shenzhen').click()
+ await at('wb-save').click()
+ await card.locator('li').first().waitFor()
+ for(const paused of [true,false]){
+  await at('p4-wb-configure').click()
+  await settingsUi.category(page,'privacy')
+  await at('p4-pause').setChecked(paused)
+  await at('p4-save-device').click()
+  await page.waitForFunction(()=>document.querySelector('[data-test=p4-privacy] [role=status]')?.textContent.match(/已确认|Saved/))
+  await settingsUi.closeSettings(page)
+  if(paused){
+   await page.waitForSelector('[data-test=p4-wb-status][data-state=paused]')
+   assert.equal(await card.count(),0)
+  }else await card.locator('li').first().waitFor()
+ }
+ // Delay only delivery of the real native result, never replace the command or its input.
+ await page.evaluate(()=>{
+  document.documentElement.setAttribute('data-hold-forecast','')
+  window.addEventListener('forecast-held',()=>window.forecastHeld=true,{once:true})
+ })
+ await at('p4-wb-reread').click()
+ await page.waitForFunction(()=>window.forecastHeld===true)
+ await clickChrome('workspace-lock')
+ await page.waitForSelector('.gate')
+ await page.evaluate(async()=>{
+  window.dispatchEvent(new Event('forecast-release'))
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+ })
+ assert.equal(await card.count(),0)
+ assert.equal(await at('p4-wb-city').count(),0)
+ assert.deepEqual(external,[])
+ assert.deepEqual(errors,[])
+ console.log('PASS real forecast IPC, draft and favorites, partial response, pause, lock and late delivery')
+}
+
 async function p4SettingsNativeFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
  const candidate=mode==='p4-settings-candidate'
@@ -3938,7 +4024,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='p4-local-timeline'?p4LocalTimelineFlow:mode==='p4-timeline-candidate'?p4TimelineNativeFlow:mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='p4-forecast-smoke'?p4ForecastFlow:mode==='p4-local-timeline'?p4LocalTimelineFlow:mode==='p4-timeline-candidate'?p4TimelineNativeFlow:mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

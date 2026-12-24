@@ -380,29 +380,40 @@ pub(crate) fn decode(
         data,
     })
 }
+#[cfg(any(test, all(debug_assertions, feature = "p4-forecast-smoke")))]
+pub(crate) mod fixtures {
+    use super::{ForecastProduct, LOCAL_OFFSET};
+    use serde_json::{json, Value};
+    pub(crate) fn synthetic_document(p: ForecastProduct, received: i64) -> Value {
+        let hour = received - received.rem_euclid(3600);
+        let day = received - (received + LOCAL_OFFSET).rem_euclid(86400);
+        let mut v = json!({"latitude":22.55,"longitude":114.0625,"generationtime_ms":0.01,"utc_offset_seconds":28800,
+            "timezone":"Asia/Shanghai","timezone_abbreviation":"GMT+8","elevation":9.0});
+        match p {
+            ForecastProduct::Current => {
+                v["current_units"] = json!({"time":"unixtime","interval":"seconds","temperature_2m":"°C","relative_humidity_2m":"%","wind_speed_10m":"m/s","weather_code":"wmo code"});
+                v["current"] = json!({"time":received-received.rem_euclid(900),"interval":900,"temperature_2m":null,"relative_humidity_2m":0,"wind_speed_10m":0.5,"weather_code":0});
+            }
+            ForecastProduct::Hourly24 => {
+                v["hourly_units"] = json!({"time":"unixtime","temperature_2m":"°C","precipitation":"mm","weather_code":"wmo code"});
+                v["hourly"] = json!({"time":(0..24).map(|i|hour+i*3600).collect::<Vec<_>>(),"temperature_2m":vec![Some(5.);24],"precipitation":vec![None::<f32>;24],"weather_code":vec![None::<u8>;24]});
+            }
+            ForecastProduct::Daily7 => {
+                v["daily_units"] = json!({"time":"unixtime","temperature_2m_min":"°C","temperature_2m_max":"°C","precipitation_sum":"mm"});
+                v["daily"] = json!({"time":(0..7).map(|i|day+i*86400).collect::<Vec<_>>(),"temperature_2m_min":vec![-1;7],"temperature_2m_max":vec![5;7],"precipitation_sum":vec![0;7]});
+            }
+        }
+        v
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use serde_json::{json, Value};
     pub(crate) const T: i64 = 1798041600; // 2026-12-24 midnight in Asia/Shanghai (synthetic clock)
     pub(crate) fn doc(p: ForecastProduct) -> Value {
-        let mut v = json!({"latitude":22.55,"longitude":114.0625,"generationtime_ms":0.01,"utc_offset_seconds":28800,
-            "timezone":"Asia/Shanghai","timezone_abbreviation":"GMT+8","elevation":9.0});
-        match p {
-            ForecastProduct::Current => {
-                v["current_units"] = json!({"time":"unixtime","interval":"seconds","temperature_2m":"°C","relative_humidity_2m":"%","wind_speed_10m":"m/s","weather_code":"wmo code"});
-                v["current"] = json!({"time":T,"interval":900,"temperature_2m":null,"relative_humidity_2m":0,"wind_speed_10m":0.5,"weather_code":0});
-            }
-            ForecastProduct::Hourly24 => {
-                v["hourly_units"] = json!({"time":"unixtime","temperature_2m":"°C","precipitation":"mm","weather_code":"wmo code"});
-                v["hourly"] = json!({"time":(0..24).map(|i|T+i*3600).collect::<Vec<_>>(),"temperature_2m":vec![Some(5.);24],"precipitation":vec![None::<f32>;24],"weather_code":vec![None::<u8>;24]});
-            }
-            ForecastProduct::Daily7 => {
-                v["daily_units"] = json!({"time":"unixtime","temperature_2m_min":"°C","temperature_2m_max":"°C","precipitation_sum":"mm"});
-                v["daily"] = json!({"time":(0..7).map(|i|T+i*86400).collect::<Vec<_>>(),"temperature_2m_min":vec![-1;7],"temperature_2m_max":vec![5;7],"precipitation_sum":vec![0;7]});
-            }
-        }
-        v
+        super::fixtures::synthetic_document(p, T)
     }
     fn parse(p: ForecastProduct, v: &Value) -> Result<TransientForecast, WeatherError> {
         decode(

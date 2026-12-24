@@ -102,7 +102,7 @@ pub struct P4DeviceSettings {
     location_runtime_available: bool,
     alert_runtime_available: bool,
 }
-#[cfg(test)]
+#[cfg(any(test, all(debug_assertions, feature = "p4-forecast-smoke")))]
 impl P4DeviceSettings {
     pub(crate) fn preview_scope(&self) -> Option<(City, u64)> {
         let p = &self.preferences;

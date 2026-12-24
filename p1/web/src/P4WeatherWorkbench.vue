@@ -5,7 +5,7 @@ import {invoke} from '@tauri-apps/api/core'
 import {Cloud, MapPin, RefreshCw, Settings2} from 'lucide-vue-next'
 import {cities,deviceChange,parseDevice, type DeviceView} from './p4-settings'
 import P4Forecast from './P4Forecast.vue'
-import type {ForecastReader} from './p4-forecast'
+import type {Forecast,ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
 
 const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,readForecast?:ForecastReader}>()
@@ -17,7 +17,27 @@ const copy={
 }
 const words=computed(()=>locale.value==='zh'?copy.zh:copy.en)
 const snapshot=ref<DeviceView|null>(null),busy=ref(false),err=ref('')
-const preview=computed(()=>props.readForecast&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&snapshot.value.city)
+// Vite removes the isolated reader from all regular app builds.
+const smokeReader:ForecastReader|undefined=import.meta.env.MODE==='forecast-smoke'?async()=>{
+ if(!authorized())throw 'session.locked'
+ try{
+  const packet=await invoke<Forecast>('p4_forecast_smoke',{token:originalToken})
+  // Only the isolated bundle can pause a completed IPC response for a lock race.
+  if(document.documentElement.hasAttribute('data-hold-forecast')){
+   await new Promise<void>(resolve=>{
+    window.addEventListener('forecast-release',()=>resolve(),{once:true})
+    window.dispatchEvent(new Event('forecast-held'))
+   })
+  }
+  if(!authorized())throw 'session.locked'
+  return packet
+ }catch(e){
+  if(authorized()&&presentError(e).ui==='lock')emit('lock')
+  throw e
+ }
+}:undefined
+const reader=computed(()=>props.readForecast??smokeReader)
+const preview=computed(()=>reader.value&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&snapshot.value.city)
 const state=computed(()=>!snapshot.value||preview.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
 const draft=ref<Pick<DeviceView,'city'|'favorites'>|null>(null)
 const saved=ref(false),saving=ref(false)
@@ -82,7 +102,7 @@ onBeforeUnmount(()=>{alive=false;clear()})
    <h2 v-if="state" data-test="p4-wb-status" :data-state="state">{{words[state]}}</h2>
    <p v-if="state">{{words.explain}}</p>
   </div>
-  <P4Forecast v-if="preview&&snapshot&&readForecast" :city="preview" :revision="snapshot.revision" :read="readForecast"/>
+  <P4Forecast v-if="preview&&snapshot&&reader" :city="preview" :revision="snapshot.revision" :read="reader"/>
   <dl v-if="snapshot" class="weather-facts">
    <div><dt><MapPin aria-hidden="true"/>{{words.city}}</dt><dd data-test="p4-wb-city">{{snapshot.city?t('p4City_'+snapshot.city):t('p4NoCity')}}</dd></div>
    <div><dt>{{words.frequency}}</dt><dd>{{t('p4Refresh_'+snapshot.refresh)}}</dd></div>
