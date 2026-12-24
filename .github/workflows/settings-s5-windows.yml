@@ -1,0 +1,117 @@
+name: S5 legacy settings closure browser regression
+on:
+  push:
+    branches: [ci/settings-s5-windows-20261224]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Build production Web
+        working-directory: p1/web
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Full synthetic Edge browser and V2 design regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $playwright = Join-Path $env:RUNNER_TEMP 'hd-combined-playwright'
+          npm install --prefix $playwright --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright setup failed' }
+          $env:HEALTHDESK_PLAYWRIGHT = Join-Path $playwright 'node_modules/playwright-core'
+          $env:HD_PLAYWRIGHT = $env:HEALTHDESK_PLAYWRIGHT
+          $failed = @()
+          $tests = @(Get-ChildItem -LiteralPath 'p1/web/tests' -Filter '*.browser.cjs' | Sort-Object Name)
+          if ($tests.Count -ne 24) { throw "Expected 24 browser suites; found $($tests.Count)" }
+          foreach ($test in $tests) {
+            & node $test.FullName
+            $code = $LASTEXITCODE
+            Write-Output "Browser suite exit=$code name=$($test.Name)"
+            if ($code -ne 0) { $failed += $test.Name }
+          }
+          & node design/v2/check.cjs
+          if ($LASTEXITCODE -ne 0) { $failed += 'design/v2/check.cjs' }
+          if ($failed.Count -gt 0) { throw ('Failed: ' + ($failed -join ', ')) }
+          Write-Output 'PASS 24 browser suites and V2 design check on S5 candidate'
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Build and unit regressions
+        working-directory: p1/web
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          node scripts/error-codes.mjs --check
+          node --test ../package-updater-candidate.test.cjs
+          Get-ChildItem ../ -Filter '*.cjs' | ForEach-Object { node --check $_.FullName }
+      - name: Prepare pinned OCR models and CI tools
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-s5-playwright'
+          npm install --prefix $pw --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          $tools = Join-Path $env:RUNNER_TEMP 'hd-s5-gsudo'
+          New-Item -ItemType Directory -Path $tools | Out-Null
+          $zip = Join-Path $tools 'gsudo.portable.zip'
+          Invoke-WebRequest -Uri 'https://github.com/gerardog/gsudo/releases/download/v2.6.1/gsudo.portable.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '21130bf178d7b9891207f00bff56f05b6b363ce9cec7b2d084e45fb12ee51f44') { throw 'Pinned gsudo digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $tools 'unpacked')
+      - name: Native build and full regression of default and explicit private candidates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+          $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path p1/core/Cargo.toml | ConvertFrom-Json
+          $bin = Join-Path $metadata.target_directory 'debug'
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $gsudo = Join-Path $env:RUNNER_TEMP 'hd-s5-gsudo/unpacked/x64/gsudo.exe'
+          $pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
+          function Invoke-S5Stage([bool]$candidate) {
+            $stage = Join-Path $env:RUNNER_TEMP ('hd-s5-medium-' + [guid]::NewGuid().ToString('N'))
+            New-Item -ItemType Directory -Path (Join-Path $stage 'app'),(Join-Path $stage 'p1'),(Join-Path $stage 'p0/fixtures') -Force | Out-Null
+            & icacls.exe $stage /grant ('*'+$identity.User.Value+':(OI)(CI)M')
+            $exe = Join-Path $bin 'healthdesk.exe'
+            $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+            Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'app/healthdesk.exe')
+            Get-ChildItem -LiteralPath $bin -File -Filter '*.dll' | Copy-Item -Destination (Join-Path $stage 'app')
+            Get-ChildItem -LiteralPath 'p1' -File -Filter '*.cjs' | Copy-Item -Destination (Join-Path $stage 'p1')
+            Copy-Item -LiteralPath 'p1/ci-settings-s5-medium.ps1' -Destination (Join-Path $stage 'p1')
+            Get-ChildItem -LiteralPath 'p0/fixtures' | Copy-Item -Destination (Join-Path $stage 'p0/fixtures') -Recurse
+            Copy-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'hd-s5-playwright/node_modules/playwright-core') -Destination (Join-Path $stage 'playwright-core') -Recurse
+            $extra = if ($candidate) { @('-Candidate') } else { @() }
+            & $gsudo --integrity Medium -d $pwsh -NoProfile -NonInteractive -File (Join-Path $stage 'p1/ci-settings-s5-medium.ps1') -ExpectedAppSha256 $hash @extra
+            if ($LASTEXITCODE -ne 0) { throw 'S5 smoke failure' }
+          }
+          Invoke-S5Stage $false
+          cargo build --locked --manifest-path p1/core/Cargo.toml --features 'sexual-health-candidate,safety-card-candidate'
+          Invoke-S5Stage $true
