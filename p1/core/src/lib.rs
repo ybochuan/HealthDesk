@@ -53,6 +53,8 @@ mod p4_ai_registry;
 mod p4_weather;
 mod p4_device_settings;
 mod p4_service_settings;
+mod p4_runtime;
+pub use p4_runtime::{P4ProbeRuntime,P4ProbeStage,P4ProbeAction,P4ProbePreview,P4ProbeStatus};
 pub use p4_device_settings::{P4DeviceSettings,P4DeviceSettingsChange};
 pub use p4_service_settings::{AiProfile,AiProfileDraft};
 pub use settings_support::{BackupKind,StorageUsage,Diagnostics,export_diagnostics,diagnostics_folder};

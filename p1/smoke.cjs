@@ -32,12 +32,20 @@ async function launch(){
  const port=server.address().port
  await new Promise(resolve=>server.close(resolve))
  processHandle=spawn(app,[],{windowsHide:true,env:{...process.env,HEALTHDESK_TEST_ID:id,WEBVIEW2_USER_DATA_FOLDER:dir+'-wv',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port+' --disable-background-timer-throttling --disable-renderer-backgrounding'}})
- let address='http://127.0.0.1:'+port
+ // Read both child pipes even on GUI-only Windows builds; do not leak their
+ // contents. A CDP readiness failure is not an application acceptance pass.
+ let launchError=null,stdoutBytes=0,stderrBytes=0
+ processHandle.once('error',e=>{launchError=e.code??'spawn-error'})
+ processHandle.stdout?.on('data',b=>{stdoutBytes+=b.length})
+ processHandle.stderr?.on('data',b=>{stderrBytes+=b.length})
+ let address='http://127.0.0.1:'+port,ready=false
  for(let i=0;i<160;i++){
+ if(launchError)throw Error('Desktop spawn failed: '+launchError)
  if(processHandle.exitCode!==null)throw Error('Desktop exited '+processHandle.exitCode)
- try{if((await fetch(address+'/json/version')).ok)break}catch{}
+ try{if((await fetch(address+'/json/version')).ok){ready=true;break}}catch{}
  await delay(250)
  }
+ if(!ready)throw Error('Desktop CDP not ready in 40s; bounded synthetic startup evidence: '+JSON.stringify({childExit:processHandle.exitCode,isolatedRoot:fs.existsSync(dir),isolatedWebView:fs.existsSync(dir+'-wv'),stdoutBytes,stderrBytes}))
  browser=await chromium.connectOverCDP(address,{timeout:15000})
  for(let i=0;i<100;i++){
  page=browser.contexts()[0]?.pages().find(p=>p.url().startsWith('http://tauri.localhost/')||p.url().startsWith('https://tauri.localhost/'))
@@ -3470,6 +3478,9 @@ async function p4SettingsNativeFlow(){
  const at=id=>page.locator('[data-test="'+id+'"]')
  const open=async id=>settingsUi.openSettings(page,id)
  assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_settings_available')),candidate)
+ assert.equal(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('p4_probe_available')),false)
+ const deniedProbe=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_probe_status',{token:'synthetic-invalid-token',id:'0'.repeat(32),expectedRevision:1});return 'unexpected-success'}catch(e){return e?.code}})
+ assert.equal(deniedProbe,'ai.permissionDenied')
  const blocked=await page.evaluate(async()=>{try{await window.__TAURI_INTERNALS__.invoke('p4_device_settings',{token:'synthetic-invalid-token',change:null});return 'unexpected-success'}catch(e){return e?.code}})
  assert.equal(blocked,candidate?'session.locked':'ai.permissionDenied')
  if(!candidate){
@@ -3520,6 +3531,82 @@ async function p4SettingsNativeFlow(){
  assert.equal(await at('p4-model').inputValue(),'synthetic.v1')
  assert.deepEqual(errors,[])
  console.log('PASS P4 local device preferences, P4 pause, synthetic no-key profile, restart retention')
+}
+
+// Actual Tauri commands in an isolated debug account. Only a local synthetic
+// provider is used; the transport must send nothing before an explicit action.
+async function p4RuntimeNativeFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ const http=require('node:http'),requests=[],sockets=new Set()
+ const model='fixture-model'
+ const server=http.createServer((req,res)=>{
+  const pieces=[]
+  req.on('data',v=>pieces.push(v))
+  req.on('end',()=>{
+   const body=Buffer.concat(pieces).toString('utf8')
+   requests.push({method:req.method,url:req.url,body,authorization:req.headers.authorization,apiKey:req.headers['x-api-key']})
+   const list={object:'list',data:[{object:'model',id:model}]}
+   const reply={object:'chat.completion',model,choices:[{index:0,finish_reason:'stop',message:{role:'assistant',content:'TEST_OK'}}]}
+   const out=JSON.stringify(req.method==='GET'?list:reply)
+   res.writeHead(200,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(out),'Connection':'close'})
+   res.end(out)
+  })
+ })
+ server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s))})
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)})
+ try{
+  await launch()
+  const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+  assert.equal(await invoke('p4_probe_available'),true)
+  const f=await invoke('authenticate',{username:'P4RuntimeSynthetic',pass,register:true})
+  const token=f.token
+  const draft={catalogVersion:1,presetId:'custom',protocol:'chatCompletions',authKind:'noKey',modelId:model,
+   destination:{kind:'custom',origin:'http://127.0.0.1:'+server.address().port,prefix:'/v1',networkClass:'loopbackHttp'}}
+  const profile=await invoke('p4_save_ai_profile',{token,id:null,expectedRevision:0,draft})
+  const args={token,id:profile.id,expectedRevision:profile.revision}
+  const prepare=stage=>invoke('p4_probe_prepare',{...args,stage})
+  const start=(p,action)=>invoke('p4_probe_start',{token,taskId:p.taskId,action})
+  const stageRow=(s,name)=>s.stages.find(r=>r.stage===name)
+  assert.deepEqual(requests,[])
+  const cancelled=await prepare('syntheticInference')
+  assert.equal(cancelled.mayCharge,true);assert.equal(cancelled.usesKey,false)
+  assert.match(cancelled.taskId,/^[0-9a-f]{32}$/)
+  await invoke('p4_probe_cancel',{token,taskId:cancelled.taskId})
+  await assert.rejects(()=>start(cancelled,'confirmPotentiallyBillableInference'))
+  assert.deepEqual(requests,[])
+  const reachable=await prepare('reachability')
+  assert.equal(reachable.mayCharge,false);assert.equal(reachable.usesKey,false)
+  const reach=stageRow(await start(reachable,'checkTransport'),'reachability')
+  assert.equal(reach.state,'passed');assert.equal(reach.evidence,'transportReached')
+  assert.deepEqual(requests,[],'reachability must send zero HTTP requests')
+  const list=stageRow(await start(await prepare('listModels'),'checkModels'),'listModels')
+  assert.equal(list.state,'passed');assert.equal(list.evidence,'selectedOnPage')
+  assert.deepEqual(requests,[{method:'GET',url:'/v1/models',body:'',authorization:undefined,apiKey:undefined}])
+  const inference=await prepare('syntheticInference')
+  assert.equal(inference.mayCharge,true);assert.equal(inference.usesKey,false)
+  const result=stageRow(await start(inference,'confirmPotentiallyBillableInference'),'syntheticInference')
+  assert.equal(result.state,'passed');assert.equal(result.evidence,'exactSyntheticReply')
+  assert.equal(requests.length,2);assert.equal(requests[1].method,'POST');assert.equal(requests[1].url,'/v1/chat/completions')
+  assert.equal(requests[1].authorization,undefined);assert.equal(requests[1].apiKey,undefined)
+  assert.deepEqual(JSON.parse(requests[1].body),{model,max_tokens:8,messages:[{role:'user',content:'Reply only TEST_OK.'}]})
+  const old=await prepare('reachability')
+  const preferences=await invoke('p4_device_settings',{token,change:null})
+  const change={expectedRevision:preferences.revision,weatherEnabled:preferences.weatherEnabled,autoLocate:preferences.autoLocate,notifyAlerts:preferences.notifyAlerts,networkPaused:true,city:preferences.city,favorites:preferences.favorites,refresh:preferences.refresh}
+  const paused=await invoke('p4_device_settings',{token,change})
+  await assert.rejects(()=>start(old,'checkTransport'))
+  await assert.rejects(()=>prepare('reachability'))
+  await invoke('p4_device_settings',{token,change:{...change,expectedRevision:paused.revision,networkPaused:false}})
+  await assert.rejects(()=>start(old,'checkTransport'))
+  const late=await prepare('reachability')
+  await invoke('logout')
+  await assert.rejects(()=>start(late,'checkTransport'))
+  assert.equal(requests.length,2)
+  assert.deepEqual(errors,[])
+  console.log('PASS P4 runtime real isolated IPC: explicit confirmation, transport zero HTTP, bounded GET/TEST_OK, pause and logout rejection')
+ }finally{
+  for(const socket of sockets)socket.destroy()
+  await new Promise(resolve=>server.close(resolve))
+ }
 }
 
 const mode=process.env.HEALTHDESK_SMOKE_MODE
@@ -3580,7 +3667,7 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
+const execute=mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'

@@ -89,3 +89,5 @@
 - E2a-2 正式天气请求 grammar 只允许受审公共城市与产品，不允许前端 URL、设备坐标或任意字段。Open-Meteo 候选 release 关闭，无签发时刻只能 transient，不冒充实测或写权威缓存。E3a-2 连接、可选模型列表和可能计费合成推理各自冻结/授权；Reachability 不写 HTTP 且不读 Key；Key 读取只用于候选 synthetic probe、绑定全部凭据目标 revision 与实际账户安装。原生账户短锁内部不得调用会递归取锁的 live 回调；实际发送前后和状态交付都检查真实会话、安装、权限、凭据、任务/阶段，迟到关闭不能取消新任务。禁止旧 Key 自动迁用、任意 header、重定向、已送达不明重发。没有真实供应服务验收的候选不能展示为生产可用。
 
 - P4 E2b-1/E3a3-1 native 配置在显式 p4-settings-candidate 下仅本地可用：默认 10 类66项不变，native 主窗/真实账户门控，非 Windows 禁止 Key 保存/撤销；P4 weather/location/alerts 偏好不等于 runtime 许可，pause 只保存收紧意图，实际网络仍关闭。账号级服务绑定需完整 profile/key revisions、目标不自动迁用、不继承家庭备份，先显式撤旧和处理清理；不得从 session/IPC/日志回传 Key，不能把 hasKey 元数据当真实服务已验证。UI 工作台只跳配置，连接/健康分析真实入口待独立 owner 和授权接线。详见 [P4设置配置](docs/p4/04-E2b-E3a3设置配置与权限.md)。
+
+- P4 E2b-2/E3a3-2 运行候选通过独立 p4-runtime-candidate 才由主窗提供 p4_probe_prepare/start/cancel/status；必须从原生持久化配置及真实 account/device/slot revision 捕获权限，执行前/每次 I/O/原生终态及异步 IPC 返回前重验 exact 同一 task/receipt；不能让前端提供目标/请求原文/Key，也不能自动开始网络请求。三阶段握手无 HTTP/Key、列表独立、固定合成推理单独可能计费确认；超时、取消、权限失效和证据状态各自真实，供应原文不外显。天气工作台只本机重读，真实 release 仍单独，健康证据与物理 Windows 验收不提前声明完成。详见 [P4运行层](docs/p4/05-E2b-E3a3联网运行层与阶段测试.md)。

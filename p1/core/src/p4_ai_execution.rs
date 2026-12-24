@@ -306,6 +306,24 @@ impl ProbeOwner {
         self.cancel_current();
         Ok(())
     }
+    /// Native deadline receipt, not a cancellation or acceptance of a late service response.
+    /// The caller must have verified an unchanged live authority and the exact expired stamp.
+    pub(crate) fn timeout_running(&mut self, task: u128, now: Instant) -> Result<()> {
+        let s = self
+            .active
+            .as_ref()
+            .filter(|s| s.task == task && !self.retired)
+            .ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+        let start = s.started.ok_or(ec::RECORD_STATE_CONFLICT)?;
+        s.cancel.cancel();
+        self.states[index(s.stage)] = StageStatus::Failed {
+            task,
+            elapsed_ms: millis(start, now),
+            code: ec::AI_TIMEOUT,
+        };
+        self.active = None;
+        Ok(())
+    }
     fn cancel_current(&mut self) {
         if let Some(s) = self.active.take() {
             s.cancel.cancel();
@@ -364,7 +382,17 @@ impl ProbeOwner {
         let start = s.started.ok_or(ec::RECORD_STATE_CONFLICT)?;
         let mut fresh = current.clone();
         fresh.now = fresh.now.max(Instant::now());
-        if fresh.now < start || fresh.now >= d.initial_expiry || decide(&fresh, &d.stamp).is_err() {
+        let decision = decide(&fresh, &d.stamp);
+        // Clock may cross the explicit job deadline between the coordinator's sweep and this
+        // final gate. Only a still-live, matching policy may observe a local timeout receipt.
+        if fresh.now >= start
+            && fresh.now >= d.stamp.expires_at
+            && fresh.authority_expires_at.is_some_and(|t| t > fresh.now)
+            && matches!(decision, Err(ec::AI_TIMEOUT))
+        {
+            return self.timeout_running(d.stamp.task_id, fresh.now);
+        }
+        if fresh.now < start || fresh.now >= d.initial_expiry || decision.is_err() {
             self.invalidate();
             return Err(if fresh.now >= d.initial_expiry {
                 ec::AI_TIMEOUT

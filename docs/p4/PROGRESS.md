@@ -1,5 +1,15 @@
 # P4 独立进度
 
+## 2026-12-24 · E2b-2/E3a3-2 原生联网运行层及三段连接测试（独立候选）
+
+- 基线 db3fe9a，6.3 实际调用仍遭账户限制；用户明确允许不可用时自动回退 6.2 Astra Ultra。本轮四路 6.2 实施/独立审查。新增 `p4-runtime-candidate` 依赖 `p4-settings-candidate`，普通构建无 P4，设置候选不自动开放测试。工作台新增独立天气候选页，只从 native 读设置/回退焦点/暂停、城市与未发布源状态，不输出虚构数据、坐标、AQI/预警/预测，不做外联。
+- 真实原生 owner：已存 profile/device/安装/Key-revision/账户权限绑定，显式一次性 prepare/start/cancel/status IPC，默认、主窗、OS barrier 及实际 account 逐次检查；短锁 Accounts→owner，I/O 无持锁、每次重新核验，修改模型/暂停恢复/凭据撤回/换档和旧取消拒绝旧动作。三阶段独立，握手零 HTTP、列表仅当前页、合成推理固定 TEST_OK 独立可能计费确认。真实 WinCred 只在受许可发送边界读取，状态只有证据/耗时/安全规范码/traceId，不透传 Key/服务原文。首次仅显式准备可创建未绑定安装身份，读状态从不创建。
+- 独立审查闭环：真实超时曾误成 notRun/取消，原生回环 RED→GREEN 后保留已授权阶段失败、稳定 trace 和耗时，拒迟到内容；worker 完成后等待 IPC 的时隙新增 exact receipt 原生再验证，切成员、重新登录同账号、改模型均禁止旧交付。无新增已知 P0/P1 阻断；Windows/Tauri 实编译待 CI。UI 失效事件、close/switch/hidden 取消精确任务，过期/重放回执丢弃，页面恢复只本地重读；无模型或网关真伪过度宣称，错误码和追踪号脱敏复制。
+- 根独立 Linux 隔离 bundled SQLCipher：中间 338/338、最终 340/340（99.20s；唯一真实 OCR 排除；原生 6 新专项含真实合成回环、暂停 ABA、延迟 GET 改配置、401 与稳定 trace、总时限、迟到 IPC；不含 Windows 主程序/WebView2/WinCred）。Worker 首轮旧四项版本同时重链接时 335/338，三个自启动进程恢复用例 storage.failed（export_partial_after_process_exit_is_recovered、damaged_pending_member_cannot_block_original_or_publish、recovery_after_process_exit_at_three_boundaries）；并发重链接为可能机制非确证。三项固定同一二进制独立复跑3/3，worker 最终全套340/340（127.44s），根同样完整通过；无修改 IA/恢复生产逻辑。新增 cfg(windows) 合成 WinCred+配置→真实回环组合测试（准备零发包/握手0字节、仅确认GET带精确Bearer、状态无Key、先撤销后删除；Linux临时去cfg只编译成功，不当成Windows执行）。
+- Web 首次整合 300/302 因固定错误码白名单出现次数仍1032，按真实盘点更新1039，未放松验证；最终302/302，vue-tsc/Vite 37.15s，实际 Chromium 合成 IPC 18组（天气3、探针4、设置3、shell5、集成3，含1440×900/853×480/390窄窗、中英浅深、权限/计费/缺Key/取消/迟到、零外联），包装7/7，103码26域95文件、343非错误字面量1039次，旧65串零回退，E0设计85 notRun+5负控，diff及脚本语法通过。
+- 上一配置版本 Windows CI [51567696833](https://github.com/ybochuan/HealthDesk/actions/runs/51567696833) 原生实际334/334、bins45/45，真实合成 WinCred profile 用例两轮均过、Windows debug build 通过；实际 WebView2 默认 gate 未启动 CDP（ECONNREFUSED），因此总体失败，并未进入 settings candidate smoke。加固本轮 smoke 明确40s启动边界、消费子进程输出但仅报合成状态计数，不吞失败；本轮 CI 把 default/setting/runtime native 与实桌面分离执行，任意 GUI 启动失败不遮住后续 native 检查，仍保留真实失败。前一修正重验51568326248仍在跑。
+- 详见 [运行层与阶段测试](05-E2b-E3a3联网运行层与阶段测试.md) 与 [实施计划](../superpowers/plans/2026-12-24-p4-runtime-owner.md)。已新增真实 Windows 隔离 IPC smoke（合成本机回环），待 CI 运行。真实供应商、真实花费、OS定位、健康证据授权、P4天气源 release、实际物理锁屏/休眠各自独立，main/日用不动。
+
 ## 2026-12-24 · E2a-2/E3a-2 Windows 复验发现的合成 fixture 修复
 
 - [Windows CI 51564069322](https://github.com/ybochuan/HealthDesk/actions/runs/51564069322) 实读：Web290、包装7、network_policy95/95（两轮均真实系统合成 Key + native keyed loopback 通过）、p4_weather27/27、p4_ai24/24、accounts::network5/5。完整库为321/322，`actual_native_owner_separates_handshake_list_and_confirmed_inference_and_rejects_post_io_logout` 中合成监听器的 accepted socket 在 Winsock 可能继承非阻塞，server `read_exact` 报 WSAEWOULDBLOCK 10035，随后阶段断言失败；不是发送安全门失败，不能标完整 Windows 通过。

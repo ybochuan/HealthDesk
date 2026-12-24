@@ -4,6 +4,7 @@ import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
 import {presets,regions,classes,authOptions,defaultDraft,validDraft,parseProfiles,sameDraft,profileReceipt,keyReceipt,type Profile,type Draft} from './p4-settings'
 import {useP4Panel} from './p4-panel-state'
+import P4ProbePanel from './P4ProbePanel.vue'
 import './p4-settings.css'
 const props=defineProps<{token:string,readGeneration:()=>number,keyAvailable:boolean}>()
 const emit=defineEmits<{lock:[],publishing:[v:boolean]}>()
@@ -83,6 +84,7 @@ onMounted(load);onBeforeUnmount(clearSecret)
     </div>
     <div v-else class="p4-confirm"><p>{{t(confirm==='delete'?'p4ConfirmDelete':'p4ConfirmRevoke')}}</p><button type="button" data-test="p4-confirm" class="sc-action" :disabled="busy||needsRead" @click="confirm==='delete'?del():keyAction(true)">{{t('p4Confirm')}}</button> <button type="button" class="sc-action" :disabled="busy" @click="confirm=''">{{t('p4Cancel')}}</button></div>
    </div>
+   <P4ProbePanel v-if="current&&!dirty&&!busy&&!needsRead&&!confirm" :key="token+':'+current.id+':'+current.revision+':'+current.keyRevision" :token="token" :profile="current" :key-available="props.keyAvailable" :read-generation="readGeneration" @lock="emit('lock')"/>
   </template>
   <p v-if="busy||saved" role="status">{{t(busy?'p4Busy':current?.cleanupPending?'p4Cleanup':'p4Saved')}}</p><p v-if="error" role="alert">{{t(error)}} <span v-if="needsRead">{{t('p4Reconcile')}}</span></p>
   <button v-if="needsRead" class="sc-action" type="button" :disabled="busy" data-test="p4-reload" @click="load">{{t('reload')}}</button>

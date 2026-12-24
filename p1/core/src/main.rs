@@ -20,7 +20,7 @@ use healthdesk::{MedicationChange, MedicationEvent};
 use healthdesk::{RoutineChange, RoutineEvent};
 use healthdesk::{SleepChange, SleepEvent};
 use std::sync::{Arc, Mutex};
-use tauri::{Manager};
+use tauri::{Emitter, Manager};
 #[tauri::command]
 fn desktop_close_policy(window:tauri::WebviewWindow,state:tauri::State<'_,Arc<healthdesk::DesktopClosePolicy>>,mode:Option<healthdesk::CloseMode>)->healthdesk::CommandResult<healthdesk::CloseMode>{
     let result=if window.label()!=MAIN_WINDOW{Err(ec::APP_WINDOW_UNAVAILABLE)}
@@ -857,7 +857,10 @@ fn require_p4_settings(window: &tauri::WebviewWindow) -> Result<()> {
 fn p4_device_settings(window:tauri::WebviewWindow,state:State<'_>,token:String,change:Option<healthdesk::P4DeviceSettingsChange>)->healthdesk::CommandResult<healthdesk::P4DeviceSettings>{
     guarded("p4_device_settings",||{
         require_p4_settings(&window)?;
-        vault(&state)?.p4_device_settings(&token,change)
+        let changed=change.is_some();
+        let result=vault(&state)?.p4_device_settings(&token,change)?;
+        if changed { let _=window.emit("p4-probe-invalidated",()); }
+        Ok(result)
     })
 }
 #[tauri::command]
@@ -871,14 +874,18 @@ fn p4_list_ai_profiles(window:tauri::WebviewWindow,state:State<'_>,token:String)
 fn p4_save_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,id:Option<String>,expected_revision:u64,draft:healthdesk::AiProfileDraft)->healthdesk::CommandResult<healthdesk::AiProfile>{
     guarded("p4_save_ai_profile",||{
         require_p4_settings(&window)?;
-        vault(&state)?.p4_save_ai_profile(&token,id,expected_revision,draft)
+        let result=vault(&state)?.p4_save_ai_profile(&token,id,expected_revision,draft)?;
+        let _=window.emit("p4-probe-invalidated",());
+        Ok(result)
     })
 }
 #[tauri::command]
 fn p4_delete_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,id:String,expected_revision:u64)->healthdesk::CommandResult<()>{
     guarded("p4_delete_ai_profile",||{
         require_p4_settings(&window)?;
-        vault(&state)?.p4_delete_ai_profile(&token,&id,expected_revision)
+        vault(&state)?.p4_delete_ai_profile(&token,&id,expected_revision)?;
+        let _=window.emit("p4-probe-invalidated",());
+        Ok(())
     })
 }
 #[tauri::command]
@@ -890,7 +897,9 @@ fn p4_save_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:St
     guarded("p4_save_ai_key",||{
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
-        vault(&state)?.p4_save_ai_key(&token,&id,expected_revision,expected_key_revision,secret)
+        let result=vault(&state)?.p4_save_ai_key(&token,&id,expected_revision,expected_key_revision,secret)?;
+        let _=window.emit("p4-probe-invalidated",());
+        Ok(result)
     })
 }
 #[tauri::command]
@@ -898,7 +907,77 @@ fn p4_revoke_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:
     guarded("p4_revoke_ai_key",||{
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
-        vault(&state)?.p4_revoke_ai_key(&token,&id,expected_revision,expected_key_revision)
+        let result=vault(&state)?.p4_revoke_ai_key(&token,&id,expected_revision,expected_key_revision)?;
+        let _=window.emit("p4-probe-invalidated",());
+        Ok(result)
+    })
+}
+// P4 connection testing has an independent opt-in. The renderer can name a
+// saved profile and a fixed stage, never an endpoint, request or credential.
+// The native runtime owns preparation, one-use confirmation, and all delivery.
+#[tauri::command]
+fn p4_probe_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(feature = "p4-runtime-candidate")
+}
+fn require_p4_runtime(window:&tauri::WebviewWindow)->Result<()> {
+    require_p4_settings(window)?;
+    if !cfg!(feature = "p4-runtime-candidate") { return Err(ec::AI_PERMISSION_DENIED); }
+    Ok(())
+}
+#[tauri::command]
+fn p4_probe_prepare(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,healthdesk::P4ProbeRuntime>,token:String,id:String,expected_revision:u64,stage:healthdesk::P4ProbeStage)->healthdesk::CommandResult<healthdesk::P4ProbePreview>{
+    guarded("p4_probe_prepare",||{
+        require_p4_runtime(&window)?;
+        // Run the native OS cleanup/expiry gate, then release Accounts before
+        // calling the runtime, which takes its own short, ordered locks.
+        drop(vault(&state)?);
+        runtime.prepare(state.inner(),&token,&id,expected_revision,stage)
+    })
+}
+#[tauri::command]
+async fn p4_probe_start(window:tauri::WebviewWindow,state:State<'_>,token:String,task_id:String,action:healthdesk::P4ProbeAction)->healthdesk::CommandResult<healthdesk::P4ProbeStatus>{
+    guarded_async("p4_probe_start",async move{
+        require_p4_runtime(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        let app=window.app_handle().clone();
+        let work_token=token.clone();
+        let work_task_id=task_id.clone();
+        let result=tauri::async_runtime::spawn_blocking(move||{
+            check_stamp(stamp)?;
+            let accounts=app.state::<Mutex<Accounts>>();
+            let runtime=app.state::<healthdesk::P4ProbeRuntime>();
+            // This callback is safe even at the credential-read boundary:
+            // it does not re-enter Accounts or take the runtime owner lock.
+            let result=runtime.start(accounts.inner(),&work_token,&work_task_id,action,&||check_stamp(stamp))?;
+            check_stamp(stamp)?;
+            Ok::<_,&'static str>(result)
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        // Member switches/foreign account edits can happen while the async
+        // worker completion queues for IPC. Revalidate the exact receipt and
+        // real token after the await, not a replacement stage or a stale view.
+        check_stamp(stamp)?;
+        drop(vault(&state)?);
+        let runtime=window.app_handle().state::<healthdesk::P4ProbeRuntime>();
+        runtime.validate_delivery(state.inner(),&token,&task_id,&result)?;
+        check_stamp(stamp)?;
+        Ok(result)
+    }).await
+}
+#[tauri::command]
+fn p4_probe_cancel(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,healthdesk::P4ProbeRuntime>,token:String,task_id:String)->healthdesk::CommandResult<()>{
+    guarded("p4_probe_cancel",||{
+        require_p4_runtime(&window)?;
+        drop(vault(&state)?);
+        runtime.cancel(state.inner(),&token,&task_id)
+    })
+}
+#[tauri::command]
+fn p4_probe_status(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri::State<'_,healthdesk::P4ProbeRuntime>,token:String,id:String,expected_revision:u64)->healthdesk::CommandResult<healthdesk::P4ProbeStatus>{
+    guarded("p4_probe_status",||{
+        require_p4_runtime(&window)?;
+        drop(vault(&state)?);
+        runtime.status(state.inner(),&token,&id,expected_revision)
     })
 }
 // R3 candidate UI never accepts a peer credential or arbitrary network request.
@@ -1183,6 +1262,7 @@ fn main() {
             #[cfg(all(windows, feature = "app-updater"))]
             app.manage(app_update::candidate_root(app.handle(), &root)?);
             app.manage(Mutex::new(Accounts::new_with_barrier(root.clone(),BARRIER.clone()).map_err(std::io::Error::other)?));
+            app.manage(healthdesk::P4ProbeRuntime::default());
             desktop_alert::install(window.clone(),test_id.is_some())?;
             desktop_alert::watch_lock(&window)?;
             let smoke_mode = std::env::var("HEALTHDESK_SMOKE_MODE").ok();
@@ -1332,6 +1412,7 @@ fn main() {
             restore_family,
             open_family_backup_folder,
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
+            p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
             device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
             r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,
             ingest_package_preview,

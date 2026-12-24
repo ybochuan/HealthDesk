@@ -1,0 +1,89 @@
+// Production Vue entry, synthetic Tauri IPC and loopback-only static assets. No provider calls.
+const assert = require('node:assert/strict')
+const fs = require('node:fs/promises')
+const http = require('node:http')
+const path = require('node:path')
+const { mock } = require('./settings-integration.browser.cjs')
+const { chromium } = require(process.env.HEALTHDESK_PLAYWRIGHT || path.resolve('.p0/design-tools/playwright/package'))
+const root = path.resolve('p1/web/dist')
+const server = http.createServer(async (req, res) => {
+  const route = new URL(req.url, 'http://local').pathname
+  const file = path.resolve(root, '.' + (route === '/' ? '/index.html' : route))
+  if (!file.startsWith(root + path.sep)) return res.writeHead(404).end()
+  try {
+    const buf = await fs.readFile(file)
+    res.writeHead(200, { 'content-type': ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' })[path.extname(file)] || 'application/octet-stream' }).end(buf)
+  } catch { res.writeHead(404).end() }
+})
+function native(enabled) {
+  const base = window.__TAURI_INTERNALS__.invoke
+  window.weatherCalls = []
+  window.weatherDevice = { revision: 1, weatherEnabled: true, city: 'shenzhen', autoLocate: true, notifyAlerts: true, refresh: 'm60', networkPaused: false, favorites: [], weatherRuntimeAvailable: false, locationRuntimeAvailable: false, alertRuntimeAvailable: false }
+  window.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+    if (!cmd.startsWith('p4_')) return base(cmd, args)
+    window.weatherCalls.push({cmd, args})
+    if (cmd === 'p4_settings_available') return enabled
+    if (cmd === 'p4_ai_key_available') return false
+    if (cmd !== 'p4_device_settings' || args.token !== 'member-0' || args.change !== null) throw {code:'app.unexpected'}
+    if (window.failRead) { window.failRead = false; throw {code:'storage.failed', traceId:'fixture-secret'} }
+    const result = structuredClone(window.weatherDevice)
+    if(window.holdRead) {window.holdRead=false;await new Promise(ok=>window.finishWeatherRead=ok)}
+    return result
+  }
+}
+const s = (p, id) => p.locator('[data-test="' + id + '"]')
+;(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  const origin='http://127.0.0.1:'+server.address().port
+  let browser
+  try {
+    browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH ? {headless:true,executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']} : {headless:true,channel:'msedge'})
+    for(const [enabled,width,height,lang,theme] of [[false,1440,900,'zh','light'],[true,1440,900,'zh','light'],[true,853,480,'en','dark']]){
+      const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
+      try {
+        p.setDefaultTimeout(7000)
+        const errors=[],external=[]
+        p.on('pageerror',e=>errors.push(e.message))
+        await p.route('**/*',r=> new URL(r.request().url()).origin===origin ? r.continue() : (external.push(r.request().url()),r.abort()))
+        await p.addInitScript({content:';('+mock.toString()+')('+JSON.stringify({lang,theme,candidate:false})+');('+native.toString()+')('+JSON.stringify(enabled)+')'})
+        await p.goto(origin)
+        await s(p,'username').locator('input').fill('Demo');await p.locator('.gate input[type=password]').first().fill('Synthetic-password')
+        await p.locator('.gate button[type=submit]').click();await p.locator('.person').first().click();await s(p,'workspace-nav-toggle').waitFor()
+        assert.equal(await p.evaluate(()=>window.weatherCalls.filter(v=>v.cmd==='p4_device_settings').length),0)
+        if(!enabled){assert.equal(await s(p,'p4-weather-launch').count(),0);console.log('PASS standard build hides weather workbench');continue}
+        await s(p,'p4-weather-launch').press('Enter')
+        await s(p,'p4-wb-city').filter({hasText:/深圳|Shenzhen/}).waitFor()
+        assert.equal(await s(p,'p4-wb-status').getAttribute('data-state'),'unreleased')
+        assert.equal(await p.locator('main header .date').count(),0)
+        assert.equal(await s(p,'quick').count(),0)
+        assert.equal(await s(p,'p4-weather-workbench').locator('[role=img],canvas').count(),0)
+        assert.equal(await p.locator('main h1').evaluate(e=>document.activeElement===e),true)
+        const reload=s(p,'p4-wb-reread'), panel=s(p,'p4-weather-workbench')
+        await p.evaluate(()=>{window.weatherDevice.networkPaused=true;window.weatherDevice.city='beijing';window.weatherDevice.revision++})
+        await reload.click()
+        await s(p,'p4-wb-city').filter({hasText:/北京|Beijing/}).waitFor()
+        assert.equal(await s(p,'p4-wb-status').getAttribute('data-state'),'paused')
+        await p.evaluate(()=>{window.failRead=true})
+        await reload.click();await panel.locator('[role=alert]').waitFor()
+        assert.equal(await s(p,'p4-wb-city').count(),0);assert(!(await panel.innerText()).includes('fixture-secret'))
+        await p.evaluate(()=>window.weatherDevice.weatherRuntimeAvailable=true)
+        await reload.click();await panel.locator('[role=alert]').waitFor()
+        assert.equal(await s(p,'p4-wb-city').count(),0)
+        await p.evaluate(()=>{window.weatherDevice.weatherRuntimeAvailable=false;window.weatherDevice.networkPaused=false;window.holdRead=true})
+        await reload.click();await p.waitForFunction(()=>typeof window.finishWeatherRead==='function')
+        await s(p,'p4-wb-configure').click();await s(p,'p4-city').waitFor()
+        await p.evaluate(()=>{window.weatherDevice.city='shenzhen';window.weatherDevice.weatherEnabled=false;window.weatherDevice.revision++})
+        await s(p,'sc-back').click();await s(p,'p4-wb-city').filter({hasText:/深圳|Shenzhen/}).waitFor()
+        await p.evaluate(()=>window.finishWeatherRead());await p.waitForFunction(()=>document.querySelector('[data-test=p4-wb-status]')?.dataset.state==='off')
+        assert.equal(await s(p,'p4-wb-configure').evaluate(e=>document.activeElement===e),true)
+        assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+        await s(p,'back-overview').press('Enter');await s(p,'p4-weather-launch').waitFor()
+        assert.equal(await s(p,'p4-weather-launch').evaluate(e=>document.activeElement===e),true)
+        const operations=await p.evaluate(()=>window.weatherCalls)
+        assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
+        assert.deepEqual(errors,[]);assert.deepEqual(external,[])
+        console.log('PASS candidate weather workbench '+lang+' '+width+'×'+height+', fail-closed, settings return, stale read and zero external requests')
+      }finally{await p.close()}
+    }
+  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
+})().catch(e=>{console.error(e);process.exitCode=1})

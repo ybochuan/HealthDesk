@@ -122,6 +122,12 @@ impl Accounts {
         self.with_network_account(&auth, |_, _, guard| sync(&root, change, || guard.check()))
     }
 }
+/// Native runtime reads the durable revision even when pause has toggled back to false.
+/// Reuse the exact fixed-file/layout/guard checks used by the settings panel; never creates files.
+pub(crate) fn probe_policy(root: &Path, guard: impl Fn() -> Result<()>) -> Result<(u64, bool)> {
+    let view = sync(root, None, guard)?;
+    Ok((view.revision, view.preferences.network_paused))
+}
 fn checked_root(root: &Path) -> Result<()> {
     if !root.is_absolute()
         || root

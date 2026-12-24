@@ -30,7 +30,7 @@ const settingsCenterMessages:Record<string,[string,string]>={
   p4Busy:["正在处理本机配置…", "Reading or saving local configuration…"],
   p4Saved:["本机已确认保存。", "Saved on this device."],
   p4Reconcile:["请重新读取当前配置再操作，不会自动重试提交。", "Reload the current configuration before editing. No change will be submitted again automatically."],
-  p4AiNote:["配置保存在本机。不会测试连接、调用模型或发送健康数据。模型 ID 请按供应商或本机部署填写。", "Configuration stays on this device. No connection test, inference or health-data transfer runs. Enter the model ID from your provider or local deployment."],
+  p4AiNote:["配置保存在本机。保存不会自动联网、调用模型或发送健康数据。模型 ID 请按供应商或本机部署填写。", "Configuration stays on this device. Saving does not connect, call a model or send health data. Enter the model ID from your provider or local deployment."],
   p4ChooseService:["已保存服务", "Saved services"],
   p4NewService:["＋ 新建服务", "＋ New service"],
   p4Preset:["服务预设", "Service preset"],

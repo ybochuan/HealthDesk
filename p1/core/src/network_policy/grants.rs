@@ -104,6 +104,10 @@ pub(crate) struct PauseGate {
     epoch: u64,
 }
 impl PauseGate {
+    pub(crate) fn from_native_revision(paused: bool, epoch: u64) -> Self {
+        Self { paused, epoch }
+    }
+
     pub(crate) fn epoch(&self) -> u64 {
         self.epoch
     }

@@ -50,7 +50,7 @@ pub(crate) fn read(root: &Path) -> Result<Option<u128>> {
     parse(&bytes).map(Some)
 }
 
-/// Called only during a guarded explicit configuration save, under the normal root lease.
+/// Called only during a guarded explicit configuration save or explicit model-test setup, under the normal root lease.
 /// An interrupted or corrupt identity is rejected rather than silently replaced.
 pub(crate) fn initialize(root: &Path) -> Result<u128> {
     if let Some(id) = read(root)? {

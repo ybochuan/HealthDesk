@@ -11,6 +11,7 @@ sexual-health-candidate=[]
 mobile-r3-candidate=[]
 safety-card-candidate=[]
 p4-settings-candidate=[] # Local P4 configuration only, never enables live providers
+p4-runtime-candidate=["p4-settings-candidate"] # Explicit model-test actions only; health evidence/forecast providers remain separate
 app-updater = [] # Packaging injects Windows-only dependencies into the isolated staging copy.
 [dependencies]
 httparse="=1.10.1"

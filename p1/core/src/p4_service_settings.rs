@@ -276,7 +276,50 @@ fn key_fence(
     }
     Ok(())
 }
+/// Narrow native read model. Neither deserializable nor exposed over IPC.
+pub(crate) struct ProbeProfile {
+    pub target: ServiceTarget,
+    pub model: String,
+    pub revision: u64,
+    pub endpoint_revision: u64,
+    pub service: u128,
+    pub installation: Option<u128>,
+    pub key: Status,
+    pub needs_revoke: bool,
+    pub device_revision: u64,
+    pub paused: bool,
+}
 impl Accounts {
+    pub(crate) fn saved_probe_profile(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        id: &str,
+        rev: u64,
+    ) -> Result<ProbeProfile> {
+        let root = self.network_root().to_owned();
+        self.with_network_account(auth, |db, account, guard| {
+            let tx = db.transaction().storage()?;
+            let row = expected(&tx, account, id, rev)?;
+            let (key, _, needs_revoke) =
+                slot(&tx, &root, account, id, row.credential_target()?.as_ref())?;
+            let installation = installation::read(&root)?;
+            let (device_revision, paused) =
+                crate::p4_device_settings::probe_policy(&root, || guard.check())?;
+            tx.commit().storage()?;
+            Ok(ProbeProfile {
+                target: row.target,
+                model: row.draft.model_id,
+                revision: row.revision,
+                endpoint_revision: row.endpoint_revision,
+                service: service(id)?,
+                installation,
+                key,
+                needs_revoke,
+                device_revision,
+                paused,
+            })
+        })
+    }
     pub fn p4_list_ai_profiles(&mut self, token: &str) -> Result<Vec<AiProfile>> {
         let auth = self.capture_account(token)?;
         let root = self.network_root().to_owned();

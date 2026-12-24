@@ -17,6 +17,7 @@ import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
 import P4DevicePanel from './P4DevicePanel.vue'
+import P4WeatherWorkbench from './P4WeatherWorkbench.vue'
 import P4ServicesPanel from './P4ServicesPanel.vue'
 import {deviceDefaults,workspaceDefaults,decodeWorkspacePreferences,motionReduced,type DevicePreferences,type WorkspacePreferences,type OverviewView} from './device-preferences'
 import {defaultNavigation,visibleNavigation,moveNavPage,setNavVisible,decodeNavigation,type NavigationPage,type NavigationPreferences} from './navigation-preferences'
@@ -471,8 +472,11 @@ const labRestore=ref<{id:string,index:number}>()
 const calendarPlans=ref<InstanceType<typeof FollowUps>>()
 const fromCalendar=ref(false)
 const calendarRestore=ref<{id:string,index:number}|null>()
-type Page='overview'|'history'|'externalHistory'|'r3Inbox'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'|'lifestyle'|'oralHealth'|'meals'
+type Page='p4Weather'|'overview'|'history'|'externalHistory'|'r3Inbox'|'reports'|'visit'|'calendar'|'sleep'|'activity'|'routine'|'episode'|'encounter'|'medLog'|'familyCabinet'|'womenHealth'|'lifestyle'|'oralHealth'|'meals'
 const page=ref<Page>(props.devicePrefs.startPage),cabinetPublishing=ref(false)
+const weatherLauncher=ref<HTMLButtonElement>()
+function openWeatherWorkbench(){if(props.p4SettingsCandidate===true)navigateFromMenu(()=>go('p4Weather'))}
+watch(()=>props.p4SettingsCandidate,available=>{if(available!==true&&page.value==='p4Weather')go('overview')})
 watch(page,p=>{if(p!=='routine')routineTarget.value=undefined})
 const follows=ref(props.session.follows)
 const reports=ref<Report[]>(props.session.reports)
@@ -623,7 +627,7 @@ function imported(rows:Entry[]){
 }
 const externalCollection=ref<'records'|'receipts'>('records')
 function go(p:Page,point?:{id:string,index:number}){
- if(cabinetPublishing.value||p==='r3Inbox'&&!props.r3Candidate)return
+ if(cabinetPublishing.value||p==='r3Inbox'&&!props.r3Candidate||p==='p4Weather'&&props.p4SettingsCandidate!==true)return
  navQuery.value='';if(sheetSaving.value)return;externalCollection.value='records';todayOrigin=undefined;calendarReminderFocus.value=undefined;if(p!=='routine')routineCalendarOrigin.value=undefined;calendarRestore.value=p==='calendar'&&fromCalendar.value?(target.value??null):undefined;fromCalendar.value=p==='reports'&&page.value==='calendar';importing.value=false;target.value=point;page.value=p;historyFilter.value='all';panel.value='';scrollWorkspaceTop()
  if(p==='overview'&&activityOrigin){
   end.value=activityOrigin.cutoff
@@ -968,8 +972,9 @@ const todayAgendaState=computed(()=>{
 })
 function backToOverview(){
  if(cabinetPublishing.value)return
- const origin=page.value==='calendar'?todayOrigin:undefined
+ const fromWeather=page.value==='p4Weather',origin=page.value==='calendar'?todayOrigin:undefined
  go('overview')
+ if(fromWeather)void nextTick(()=>weatherLauncher.value?.focus({preventScroll:true}))
  if(!origin)return
  const {date,...filters}=origin
  end.value=date
@@ -1056,15 +1061,15 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <main>
  <header class="spread wrap">
  <div class="heading"><button ref="navToggle" class="ico" data-test="workspace-nav-toggle" :disabled="cabinetPublishing" :title="t('switchNav')" :aria-label="t('switchNav')" :aria-haspopup="narrow?'dialog':undefined" :aria-expanded="narrow?panel==='navigation':!fold" @click="narrow?open('navigation'):toggleSidebar()"><Menu v-if="narrow"/><PanelLeft v-else/></button>
- <h1 ref="pageTitle" tabindex="-1">{{t(page)}}</h1>
- <div v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='familyCabinet'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
+ <h1 ref="pageTitle" tabindex="-1">{{t(page==='p4Weather'?'settingsCenterSection_weather':page)}}</h1>
+ <div v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='familyCabinet'&&page!=='p4Weather'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button v-if="showMap" data-test="body-view" :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button><button data-test="activity-view" :class="{on:view==='activity'}" :aria-pressed="view==='activity'" @click="setView('activity')"><Activity/>{{t('activityOverview')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" :disabled="cabinetPublishing" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" :disabled="cabinetPublishing" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
  <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
  <button v-if="narrow||fold" :disabled="cabinetPublishing" class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
- <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
+ <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'&&page!=='p4Weather'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
- <div v-if="page==='overview'&&p4SettingsCandidate===true" class="p4-launch" data-test="p4-workbench-config"><small>{{t('p4HomeNote')}}</small><button class="outline" type="button" data-test="p4-open-weather" @click="openSettings('weather')">{{t('p4HomeWeather')}}</button><button class="outline" type="button" data-test="p4-open-services" @click="openSettings('ai')">{{t('p4HomeAi')}}</button></div>
+ <div v-if="page==='overview'&&p4SettingsCandidate===true" class="p4-launch" data-test="p4-workbench-config"><small>{{locale==='zh'?'联网扩展':'Connected extensions'}}</small><button ref="weatherLauncher" class="outline" type="button" data-test="p4-weather-launch" @click="openWeatherWorkbench">{{t('settingsCenterSection_weather')}}</button><button class="outline" type="button" data-test="p4-open-weather" @click="openSettings('weather')">{{t('p4HomeWeather')}}</button><button class="outline" type="button" data-test="p4-open-services" @click="openSettings('ai')">{{t('p4HomeAi')}}</button></div>
  <FollowUps ref="sourcePlan" @created="oralPage?.attachPlan($event)" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
  <button :id="'item-'+p.key" class="pending-review" data-test="alert-source" :data-kind="p.kind" :aria-busy="locating" @click="locateReminder(p)"><span class="event-icon"><Pill v-if="p.kind==='medication'"/><AlarmClock v-else/></span><span class="event-name">{{t(reminderTitles[p.kind])}}<template v-if="doseLabels[p.key]"> · {{doseLabels[p.key]}}</template></span><span class="count">{{p.until?t('snoozeUntil',{time:alertTime(p.until)}):alertTime(p.at)}}</span><span class="ack">{{t('openReminder')}}</span><ChevronRight/></button>
@@ -1139,6 +1144,7 @@ onUnmounted(()=>{++alertReadRequest;++prefRevision;screen.removeEventListener('c
  <RoutinePage v-else-if="page==='routine'" :events="routines" :sleeps="sleeps" :date="headerDate" :alert-kind="routineTarget?.kind" :member="memberDisplayName(member)" :token="session.token" :refresh="refreshSession" :from-calendar="routineCalendar" @calendar="returnFromRoutine" @sleep="(date,id)=>{end=date;openSleep(id)}" @effective="headerDate=$event" @update="routines=$event;notify()" @lock="emit('lock')"/>
  <SleepPage :new-night="routineSleep&&!sleepTarget" @routine="openRoutine()" v-else-if="page==='sleep'" :events="sleeps" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="sleepTarget" :from-calendar="sleepFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @update="sleeps=$event;notify()" @lock="emit('lock')"/>
  <ActivityPage v-else-if="page==='activity'" :events="activityEvents" :date="end" :token="session.token" :member="memberDisplayName(member)" :target="activityTarget" :from-calendar="activityFromCalendar" :refresh="refreshSession" @calendar="go('calendar')" @day="end=$event;calendarFilters.category='activity';calendarFilters.source='all';calendarFilters.mode='day';go('calendar')" @update="activityEvents=$event;notify()" @lock="emit('lock')"/>
+ <P4WeatherWorkbench v-else-if="page==='p4Weather'&&p4SettingsCandidate===true" :key="session.token" :visible="!settingsOpen" :token="session.token" :read-generation="readGeneration" @configure="openSettings('weather')" @lock="emit('lock')"/>
  <Visit v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
  <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="memberDisplayName(member)" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
  <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
