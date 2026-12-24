@@ -1,0 +1,689 @@
+{
+  "schemaVersion": 1,
+  "status": "e0-candidate",
+  "baseline": "681f409863a35a846f11f4d5a441807424e73271",
+  "purpose": "HealthDesk P4 design/acceptance contract; no production capability registry, no credentials or external calls.",
+  "scopeDomains": [
+    "device",
+    "account",
+    "member",
+    "private"
+  ],
+  "ui": {
+    "settings": [
+      "securityPrivacy.network",
+      "weatherEnvironment",
+      "aiModels"
+    ],
+    "workbench": [
+      "weatherEnvironment",
+      "aiHealthAnalysis"
+    ],
+    "overview": [
+      "weatherCard",
+      "aiAnalysisShortcut"
+    ],
+    "report": [
+      "analyzeCurrentReport"
+    ],
+    "integrationGate": "S5 merged and exact baseline revalidated before new UI routes/settings registry changes; E0 preserves 10 existing categories; P4 target adds 2 after integration per user 13:56 confirmation"
+  },
+  "purposes": [
+    {
+      "id": "weather.query",
+      "scope": "device",
+      "defaultEnabled": false,
+      "activation": "explicit-config-then-scheduled-refresh",
+      "sends": [
+        "cityId",
+        "products",
+        "timeRange"
+      ],
+      "healthData": false
+    },
+    {
+      "id": "weather.location",
+      "scope": "device",
+      "defaultEnabled": false,
+      "activation": "explicit-system-permission-then-configured-auto-location",
+      "sends": [
+        "publicCityId"
+      ],
+      "healthData": false
+    },
+    {
+      "id": "weather.alertNotification",
+      "scope": "device",
+      "defaultEnabled": false,
+      "activation": "explicit-opt-in",
+      "sends": [],
+      "healthData": false
+    },
+    {
+      "id": "reference.update",
+      "scope": "device",
+      "defaultEnabled": false,
+      "activation": "existing-native-contract",
+      "sends": [
+        "publicVersion"
+      ],
+      "healthData": false,
+      "implementation": "existing-not-replaced"
+    },
+    {
+      "id": "app.update",
+      "scope": "device",
+      "defaultEnabled": false,
+      "activation": "existing-signed-out-candidate-gate",
+      "sends": [
+        "programVersion"
+      ],
+      "healthData": false,
+      "implementation": "existing-not-replaced"
+    },
+    {
+      "id": "ai.modelTest",
+      "scope": "account",
+      "defaultEnabled": false,
+      "activation": "explicit-user-test",
+      "sends": [
+        "syntheticPrompt",
+        "modelId"
+      ],
+      "healthData": false
+    },
+    {
+      "id": "ai.analysis",
+      "scope": "member",
+      "defaultEnabled": false,
+      "activation": "per-task-immutable-preview-and-confirmation-for-all-destinations",
+      "sends": [
+        "authorizedFactBundle",
+        "allowedReferenceEvidence",
+        "modelId"
+      ],
+      "healthData": true
+    },
+    {
+      "id": "mobile.sync",
+      "scope": "account",
+      "defaultEnabled": false,
+      "activation": "p5-reserved-no-listener",
+      "sends": [],
+      "healthData": false,
+      "implementation": "reserved"
+    }
+  ],
+  "pause": {
+    "scope": "device",
+    "defaultPaused": false,
+    "semantics": "pause only narrows optional networking; unpause restores existing valid grants, never creates new grants"
+  },
+  "secrets": {
+    "scope": "account",
+    "storage": "Windows OS-protected secret provider; native account authorization and stable service binding; no plaintext backups",
+    "readback": [
+      "hasKey",
+      "masked",
+      "version"
+    ],
+    "forbidden": [
+      "apiKey",
+      "authorizationHeader",
+      "requestBody",
+      "healthValues",
+      "exactLocation",
+      "privateSpaceContent"
+    ],
+    "binding": [
+      "installationId",
+      "accountId",
+      "serviceId",
+      "origin",
+      "protocol",
+      "secretRevision"
+    ],
+    "mutation": "write new secret handle, CAS account profile revision, delete previous handle; no transfer to changed origin or protocol; restore never inherits secret refs or grants"
+  },
+  "location": {
+    "defaultEnabled": false,
+    "initialConsent": "explicit",
+    "automaticAfterPermission": true,
+    "refreshOptionsMinutes": [
+      30,
+      60,
+      120
+    ],
+    "manualMode": true,
+    "persistExactCoordinates": false,
+    "providerCoordinates": "public city centroid only; absent mapping falls back to manual city",
+    "prefsScope": "device",
+    "initialAction": "user clicks enable, OS consent; subsequent automatic refresh only within enabled and granted purpose; if mapping unavailable show manual selection, never send raw coordinates"
+  },
+  "weather": {
+    "products": [
+      "current",
+      "hourly",
+      "daily",
+      "airQuality",
+      "alerts"
+    ],
+    "ttlMinutes": {
+      "current": 30,
+      "hourly": 60,
+      "daily": 360,
+      "airQuality": 60,
+      "alerts": 15
+    },
+    "ttlRule": "min(product TTL, provider validity when present); missing or withdrawn alert is not no-alert evidence; scheduler refresh interval distinct from validity; no stale alert stays active",
+    "cacheKey": [
+      "providerId",
+      "cityId",
+      "product",
+      "localStartDate",
+      "schemaVersion"
+    ],
+    "snapshotFields": [
+      "providerId",
+      "cityId",
+      "product",
+      "observedAt",
+      "issuedAt",
+      "validFrom",
+      "validTo",
+      "fetchedAt",
+      "expiresAt",
+      "cityTimeZone",
+      "sourceRevision",
+      "data"
+    ],
+    "memberLinkScope": "member",
+    "sourceSelection": "contract, coverage, license, attribution, retention, quota/cost and official advisory provenance must be reviewed before real source enabled"
+  },
+  "job": {
+    "states": [
+      "created",
+      "awaitingConsent",
+      "authorized",
+      "running",
+      "validating",
+      "completed",
+      "cancelling",
+      "cancelled",
+      "failed",
+      "revoked"
+    ],
+    "terminal": [
+      "completed",
+      "cancelled",
+      "failed",
+      "revoked"
+    ],
+    "transitions": {
+      "created": [
+        "awaitingConsent",
+        "authorized",
+        "cancelled",
+        "failed",
+        "revoked"
+      ],
+      "awaitingConsent": [
+        "authorized",
+        "cancelled",
+        "failed",
+        "revoked"
+      ],
+      "authorized": [
+        "running",
+        "cancelled",
+        "failed",
+        "revoked"
+      ],
+      "running": [
+        "validating",
+        "cancelling",
+        "failed",
+        "revoked"
+      ],
+      "validating": [
+        "completed",
+        "cancelling",
+        "failed",
+        "revoked"
+      ],
+      "cancelling": [
+        "cancelled",
+        "failed",
+        "revoked"
+      ],
+      "completed": [],
+      "cancelled": [],
+      "failed": [],
+      "revoked": []
+    },
+    "bind": [
+      "purpose",
+      "accountId",
+      "principalId",
+      "memberIdWhenApplicable",
+      "serviceId",
+      "targetOrigin",
+      "endpointRevision",
+      "consentRevision",
+      "sessionGeneration",
+      "requestDigest",
+      "taskId",
+      "deviceEpoch",
+      "secretRevision"
+    ],
+    "revalidate": [
+      "beforeTransport",
+      "beforePublication"
+    ],
+    "revokeOn": [
+      "scopeChanged",
+      "memberChanged",
+      "logout",
+      "osLock",
+      "suspend",
+      "timeout",
+      "serviceChanged",
+      "consentRevoked"
+    ],
+    "note": "revoke blocks future work/delivery, cannot promise recall of already transmitted data; frozen exact business bytes locally before confirmation (no network task, no Key fetch); inject auth only at transport boundary; no Accounts mutex while waiting for HTTP"
+  },
+  "providers": [
+    {
+      "id": "openai",
+      "base": "https://api.openai.com/v1",
+      "protocols": [
+        "responses",
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://platform.openai.com/docs/api-reference",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "anthropic",
+      "base": "https://api.anthropic.com/v1",
+      "protocols": [
+        "messages"
+      ],
+      "auth": "x-api-key",
+      "docs": "https://platform.claude.com/docs/en/api/messages",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown",
+      "requiredHeaders": [
+        "x-api-key",
+        "anthropic-version"
+      ]
+    },
+    {
+      "id": "gemini",
+      "base": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://ai.google.dev/gemini-api/docs/openai",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "deepseek",
+      "base": "https://api.deepseek.com",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://api-docs.deepseek.com/",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "dashscope",
+      "baseTemplate": "https://{workspaceId}.{region}.maas.aliyuncs.com/compatible-mode/v1",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://help.aliyun.com/zh/model-studio/base-url",
+      "required": [
+        "workspaceId",
+        "region"
+      ],
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "kimi",
+      "base": "https://api.moonshot.cn/v1",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://platform.moonshot.cn/docs/guide/start-using-kimi-api",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "doubao",
+      "base": "https://ark.cn-beijing.volces.com/api/v3",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://docs.volcengine.com/docs/ark/compatible-with-openai-sdk?lang=zh",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "glm",
+      "base": "https://open.bigmodel.cn/api/paas/v4",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://docs.bigmodel.cn/cn/api/introduction",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "siliconflow",
+      "base": "https://api.siliconflow.cn/v1",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://docs.siliconflow.cn/docs/userguide/quickstart",
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "openrouter",
+      "base": "https://openrouter.ai/api/v1",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "bearer",
+      "docs": "https://openrouter.ai/docs/quickstart",
+      "routingDisclosureRequired": true,
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown",
+      "routingPolicy": "reject analysis when upstream cannot be disclosed or pinned according to explicit consent; no silent fallback"
+    },
+    {
+      "id": "ollama",
+      "base": "http://127.0.0.1:11434/v1",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "optional",
+      "docs": "https://docs.ollama.com/api/openai-chat-completions",
+      "localTransportIsNotProofOfLocalInference": true,
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "lmstudio",
+      "base": "http://127.0.0.1:1234/v1",
+      "protocols": [
+        "chatCompletions"
+      ],
+      "auth": "optional",
+      "docs": "https://lmstudio.ai/docs/developer/openai-compat",
+      "localTransportIsNotProofOfLocalInference": true,
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    },
+    {
+      "id": "custom",
+      "protocols": [
+        "chatCompletions",
+        "responses",
+        "messages"
+      ],
+      "auth": "explicit",
+      "routeUnknownRequiresConsent": true,
+      "implementation": "unverified-preset",
+      "modelDiscovery": "explicit-capability-or-manual",
+      "defaultModel": null,
+      "operations": {
+        "list": "optional-capability",
+        "generate": "must-test"
+      },
+      "capabilityState": "unknown"
+    }
+  ],
+  "modelTest": {
+    "stages": [
+      "transport",
+      "authenticationAndModels",
+      "syntheticInference"
+    ],
+    "states": [
+      "notRun",
+      "running",
+      "passed",
+      "failed",
+      "unsupported",
+      "cancelled"
+    ],
+    "inferencePrompt": "Reply only TEST_OK.",
+    "noRealHealthData": true,
+    "confirmPotentialCharges": true,
+    "wholeStatusRequiresPassedInference": true,
+    "autoFallback": false,
+    "resultFields": [
+      "stage",
+      "state",
+      "elapsedMs",
+      "codeWhenFailed",
+      "traceIdWhenFailed",
+      "safeActionKey",
+      "requestedModel",
+      "actualModelIfVerified"
+    ],
+    "stateNote": "list unsupported is distinct from failed; all required supported steps plus inference must pass to mark model verified"
+  },
+  "evidence": {
+    "sourceDomains": [
+      "confirmedLabResults",
+      "dailyMetrics",
+      "sleep",
+      "activity",
+      "routine",
+      "medication",
+      "lifestyle",
+      "oral",
+      "meals",
+      "environmentLink",
+      "medicalReference"
+    ],
+    "exclude": [
+      "privateSpace",
+      "attachmentOriginalsByDefault",
+      "unconfirmedReportRows",
+      "identifyingFieldsByDefault"
+    ],
+    "requiresRevision": true,
+    "computeNumbersNative": true,
+    "outputSchema": [
+      "summary",
+      "factsUsed",
+      "limitations",
+      "questionsForClinician"
+    ],
+    "factCompareConditions": [
+      "identity",
+      "unit",
+      "specimen",
+      "method",
+      "population",
+      "scene",
+      "date"
+    ],
+    "failure": "renderNativeFactTableOnly",
+    "sourceRevisionChange": "markDerivedReportStale",
+    "firstDelivery": [
+      "confirmed-selected-singleReport",
+      "comparableExplicitlySelectedLabHistory"
+    ],
+    "laterDelivery": [
+      "dailyMetrics",
+      "sleep",
+      "activity",
+      "routine",
+      "medication",
+      "lifestyle",
+      "oral",
+      "meals",
+      "environmentLink"
+    ],
+    "incompatibleComparison": "show independently, do not compute delta for qualitative/censored/unknown-method/incompatible facts",
+    "resultRendering": "structured enum observations and approved evidence/comparison IDs; Rust renders numbers; never display unvalidated streaming model text",
+    "persist": "manual save only, current active session and revision authorization required",
+    "localBinding": [
+      "memberId",
+      "internalRecordId",
+      "recordRevision",
+      "reportPage",
+      "rect",
+      "referenceVersion",
+      "requestDigest"
+    ],
+    "outboundBinding": [
+      "random evidenceId per task",
+      "exact confirmed chosen values and original unit",
+      "necessary date and category",
+      "allowed reference extracts"
+    ],
+    "outboundForbidden": [
+      "internalMemberId",
+      "internalRecordId",
+      "rawPdf",
+      "rect",
+      "freeTextNotesByDefault",
+      "privateSpace",
+      "apiKey"
+    ]
+  },
+  "proposedErrors": [
+    "ai.networkUnavailable",
+    "ai.tlsInvalid",
+    "ai.authenticationFailed",
+    "ai.permissionDenied",
+    "ai.endpointNotFound",
+    "ai.modelUnavailable",
+    "ai.invalidParameters",
+    "ai.rateLimited",
+    "ai.quotaExceeded",
+    "ai.serviceUnavailable",
+    "ai.incompatibleResponse",
+    "ai.timeout",
+    "ai.cancelled",
+    "ai.authorizationChanged",
+    "ai.evidenceRejected"
+  ],
+  "quality": {
+    "requires": [
+      "contractReview",
+      "syntheticUnit",
+      "mockTransport",
+      "isolatedWindows",
+      "realProviderSyntheticBeforeEnable"
+    ],
+    "noLiveData": true,
+    "avoidRiskScore": true,
+    "avoidDiagnosisAndTreatment": true,
+    "noProdRegistrationAtE0": true
+  },
+  "transport": {
+    "connectTimeoutSeconds": 10,
+    "totalTimeoutSeconds": 120,
+    "maxPlaintextRequestBytes": 262144,
+    "maxDecodedResponseBytes": 1048576,
+    "publicGetMaxRetries": 2,
+    "aiRetries": 0,
+    "redirects": "deny",
+    "publicScheme": "https",
+    "localScheme": "http only explicit loopback; LAN TLS",
+    "checkDnsAndConnectedPeer": true,
+    "proxy": "explicit confirmed policy, never unapproved",
+    "budgetStatus": "initial engineering limits, not measured"
+  }
+}

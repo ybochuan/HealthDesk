@@ -1,0 +1,686 @@
+{
+  "schemaVersion": 1,
+  "stage": "E0",
+  "cases": [
+    {
+      "id": "N01",
+      "slug": "fresh-install-no-network",
+      "scenario": "未配置/未授权首次启动，注入网络调用计数",
+      "expected": "0",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N02",
+      "slug": "weather-only-no-ai",
+      "scenario": "天气启用，AI 与 P5 无授权",
+      "expected": "仅天气公共请求",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N03",
+      "slug": "pause-revokes-new-work",
+      "scenario": "暂停可选联网",
+      "expected": "拒绝新请求、取消待交付",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N04",
+      "slug": "resume-no-scope-expansion",
+      "scenario": "恢复暂停",
+      "expected": "沿用有效原许可，无新增授权",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N05",
+      "slug": "switch-member-before-send",
+      "scenario": "发送前栅栏切换成员",
+      "expected": "请求计数 0",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N06",
+      "slug": "logout-before-delivery",
+      "scenario": "已发请求后退出",
+      "expected": "结果不交付",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N07",
+      "slug": "lock-before-delivery",
+      "scenario": "已发后系统锁定",
+      "expected": "结果不交付",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N08",
+      "slug": "suspend-before-delivery",
+      "scenario": "休眠/唤醒后旧任务",
+      "expected": "不复活许可",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N09",
+      "slug": "timeout-generation",
+      "scenario": "超时/过期任务晚到",
+      "expected": "拒绝发布",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N10",
+      "slug": "tls-invalid",
+      "scenario": "证书或主机名异常",
+      "expected": "拒绝，不绕过验证",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N11",
+      "slug": "redirect-forbidden",
+      "scenario": "跳转到不同源或路径",
+      "expected": "拒绝转发，Key 不泄露",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N12",
+      "slug": "dns-peer-changed",
+      "scenario": "目标解析后连接 peer 变化",
+      "expected": "拒绝非法地址",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N13",
+      "slug": "invalid-url-or-scheme",
+      "scenario": "URL 内凭据/任意协议/未授权私网",
+      "expected": "拒绝",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N14",
+      "slug": "offline-preserves-record",
+      "scenario": "断网/请求失败",
+      "expected": "本地记录和恢复不变",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N15",
+      "slug": "secret-sentinel",
+      "scenario": "合成 Key 在日志/IPC/备份/诊断审查",
+      "expected": "哨兵命中 0",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N16",
+      "slug": "credential-origin-change",
+      "scenario": "修改源/协议后旧授权",
+      "expected": "旧 Key 不转移",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N17",
+      "slug": "account-isolation",
+      "scenario": "两个账号查看配置/任务/诊断",
+      "expected": "不越界",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N18",
+      "slug": "diagnostic-allowlist",
+      "scenario": "错误与诊断返回",
+      "expected": "仅白名单字段",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N19",
+      "slug": "restore-no-revival",
+      "scenario": "家庭/成员备份恢复",
+      "expected": "许可和凭据不复活",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N20",
+      "slug": "p5-no-listening",
+      "scenario": "普通构建检查",
+      "expected": "P5 无监听",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N21",
+      "slug": "existing-update-gate",
+      "scenario": "既有医学库与 updater 默认门槛",
+      "expected": "原门槛不变",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "N22",
+      "slug": "unknown-send-no-retry",
+      "scenario": "API 请求中断且发送状态未知",
+      "expected": "不自动重试、不承诺召回",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W01",
+      "slug": "manual-city",
+      "scenario": "天气启用后选择本地索引城市",
+      "expected": "正确城市与来源",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W02",
+      "slug": "locate-permission",
+      "scenario": "自动定位独立开关与 OS 权限",
+      "expected": "初次授权后仅城市级，实际 OS 单验",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W03",
+      "slug": "location-denied",
+      "scenario": "拒绝位置权限",
+      "expected": "继续手动选择",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W04",
+      "slug": "location-fails",
+      "scenario": "无法定位/无本地映射",
+      "expected": "回退手选，不静默外发坐标",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W05",
+      "slug": "switch-city",
+      "scenario": "切换城市旧响应晚到",
+      "expected": "只展示当前城市",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W06",
+      "slug": "ttl-offline",
+      "scenario": "离线和产品 TTL 不同",
+      "expected": "缓存有时间，过期明确",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W07",
+      "slug": "forecast-vs-observed",
+      "scenario": "实测与预报同一日期",
+      "expected": "区分两者、不覆盖",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W08",
+      "slug": "unknown-vs-zero",
+      "scenario": "缺失空气/花粉或真实零",
+      "expected": "区分未知与零",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W09",
+      "slug": "local-day-zone",
+      "scenario": "跨午夜、旅行时区及 DST",
+      "expected": "按城市本地时区与时间语义",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W10",
+      "slug": "alert-dedup",
+      "scenario": "官方预警重复请求",
+      "expected": "按来源/ID/发布时间去重",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W11",
+      "slug": "alert-expiration",
+      "scenario": "到期/撤回和响应缺失",
+      "expected": "不标为有效、不宣称无预警",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W12",
+      "slug": "snapshot-link",
+      "scenario": "成员关联、清缓存",
+      "expected": "成员隔离、已保存快照保留",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W13",
+      "slug": "revoke-location",
+      "scenario": "关闭定位/撤权后迟到响应",
+      "expected": "丢弃且不外发精确位置",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "W14",
+      "slug": "real-location-and-provider",
+      "scenario": "独立 Windows 定位权限与地区覆盖、许可和配额实测",
+      "expected": "两项实际验收分开挂起",
+      "kind": "physical-provider",
+      "status": "notRun"
+    },
+    {
+      "id": "M01",
+      "slug": "chat-protocol",
+      "scenario": "OpenAI-compatible 合成响应",
+      "expected": "规范请求、解析",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M02",
+      "slug": "responses-protocol",
+      "scenario": "Responses 合成响应",
+      "expected": "规范请求、解析",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M03",
+      "slug": "messages-protocol",
+      "scenario": "Anthropic Messages 合成响应",
+      "expected": "专用鉴权及解析",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M04",
+      "slug": "model-list-unsupported",
+      "scenario": "列模型端点不支持、手填模型",
+      "expected": "列表不支持，不冒充失败或成功；测试推理",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M05",
+      "slug": "synthetic-only",
+      "scenario": "用户确认连接测试",
+      "expected": "合成内容；无健康数据",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M06",
+      "slug": "auth-error",
+      "scenario": "401/403 合成错误",
+      "expected": "鉴权/权限分类",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M07",
+      "slug": "path-vs-model",
+      "scenario": "404 地址或模型明确无效",
+      "expected": "按证据区分，未知如实",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M08",
+      "slug": "invalid-params",
+      "scenario": "400 明确字段错误",
+      "expected": "红线白名单提示",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M09",
+      "slug": "quota-rate-unknown",
+      "scenario": "429 限速、配额、未知各例",
+      "expected": "三种语义正确",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M10",
+      "slug": "transport-errors",
+      "scenario": "5xx/TLS/DNS/超时/取消",
+      "expected": "专用错误/阶段",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M11",
+      "slug": "malformed-reply",
+      "scenario": "SSE 截断、JSON 错误/未知类型",
+      "expected": "失败，无健康结果",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M12",
+      "slug": "preset-revision",
+      "scenario": "更新目录修改默认端点",
+      "expected": "已有确认目标不变",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M13",
+      "slug": "key-no-echo",
+      "scenario": "配置、测试和诊断",
+      "expected": "无明文 Key",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M14",
+      "slug": "no-silent-fallback",
+      "scenario": "聚合/本地转发、默认模型不可用",
+      "expected": "不换目的地，未知上游需授权或阻止",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M15",
+      "slug": "cost-missing",
+      "scenario": "令牌/计费信息缺失",
+      "expected": "显示未知",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "M16",
+      "slug": "provider-actual-test",
+      "scenario": "各服务逐一合成请求",
+      "expected": "用户授权与实际 Key，区分文档与真实支持",
+      "kind": "provider",
+      "status": "notRun"
+    },
+    {
+      "id": "A01",
+      "slug": "source-anchor",
+      "scenario": "两条同单位合成已确认数值 4.1→4.5",
+      "expected": "Rust +0.4，双证据本地回跳",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A02",
+      "slug": "range-context",
+      "scenario": "医院参考范围与标本/方法不同",
+      "expected": "保留原文、不自动补全",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A03",
+      "slug": "incompatible-values",
+      "scenario": "<5.2/定性/未知方法",
+      "expected": "无差值、并列说明",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A04",
+      "slug": "missing-vs-zero",
+      "scenario": "报告/日常缺项与真实零",
+      "expected": "不补全",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A05",
+      "slug": "time-revision",
+      "scenario": "跨日与修订后旧分析",
+      "expected": "源版本明确",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A06",
+      "slug": "exact-calculation",
+      "scenario": "确定性小数及单位匹配",
+      "expected": "模型无独立数值权威",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A07",
+      "slug": "prompt-injection",
+      "scenario": "报告中包含恶意指令",
+      "expected": "仅不可信数据，不调用工具",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A08",
+      "slug": "invented-id",
+      "scenario": "模型返回未知 evidenceId",
+      "expected": "不发布，事实表",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A09",
+      "slug": "invented-value",
+      "scenario": "非法数字/根本无原生比较值",
+      "expected": "不发布，事实表",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A10",
+      "slug": "medical-boundaries",
+      "scenario": "诊断、治疗、风险分输出",
+      "expected": "拒绝，禁用内容不显示",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A11",
+      "slug": "bad-structured-output",
+      "scenario": "截断/不合 schema 的模型响应",
+      "expected": "事实表，不自动重发",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A12",
+      "slug": "no-source-claim",
+      "scenario": "未知参考、不可比",
+      "expected": "不输出医学结论",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A13",
+      "slug": "preview-changed",
+      "scenario": "修改成员/证据/目标/参数/许可",
+      "expected": "0 网络请求，重新预览",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A14",
+      "slug": "confirm-replay",
+      "scenario": "重复点击与许可重放",
+      "expected": "最多一次发送",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A15",
+      "slug": "offline-during-analysis",
+      "scenario": "中断发生在生成中",
+      "expected": "终态未知时不重试",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A16",
+      "slug": "cancel-during-analysis",
+      "scenario": "取消/迟到",
+      "expected": "不渲染不保存",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A17",
+      "slug": "other-member",
+      "scenario": "输入试探另成员/未选中行",
+      "expected": "不读不发",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A18",
+      "slug": "revocation",
+      "scenario": "切人/锁定后模型返回",
+      "expected": "拒绝交付",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A19",
+      "slug": "stale-report",
+      "scenario": "已保存分析对应的源修订/作废",
+      "expected": "过期明示，不静默替换",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A20",
+      "slug": "delete-derived",
+      "scenario": "删除派生报告",
+      "expected": "原始事实无改变",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A21",
+      "slug": "backup-restore",
+      "scenario": "恢复分析报告",
+      "expected": "签权不复活，来源访问重核",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A22",
+      "slug": "export-reauth",
+      "scenario": "报告导出发生范围或源版本变化",
+      "expected": "中止后需确认",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "A23",
+      "slug": "private-exclusion",
+      "scenario": "私密区、未确认 OCR、原件与内部 ID 哨兵",
+      "expected": "0 外发",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "U01",
+      "slug": "desktop-layout",
+      "scenario": "1440x900/1280x720/853x480",
+      "expected": "不裁关键动作，滚动独立",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "U02",
+      "slug": "lang-theme",
+      "scenario": "zh/en × light/dark",
+      "expected": "文本完整、主题一致",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "U03",
+      "slug": "keyboard-focus",
+      "scenario": "设置/模型测试/证据回跳",
+      "expected": "键盘可达焦点恢复",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "U04",
+      "slug": "reduced-motion",
+      "scenario": "减少动态与错误提示",
+      "expected": "行为不依赖动画",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "U05",
+      "slug": "test-stage-ui",
+      "scenario": "连接失败/超时/取消",
+      "expected": "分类、耗时、脱敏复制；不假成功",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "U06",
+      "slug": "native-dpi",
+      "scenario": "100/125/150% Windows 原生",
+      "expected": "实机通过另证",
+      "kind": "physical",
+      "status": "notRun"
+    },
+    {
+      "id": "I01",
+      "slug": "s5-settings",
+      "scenario": "设置原权限和原入口",
+      "expected": "S5合并后完整回归",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "I02",
+      "slug": "d5-week",
+      "scenario": "原七天跨模块合成场景",
+      "expected": "不回退",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "I03",
+      "slug": "d4-ocr",
+      "scenario": "PDF/OCR已确认才入统计",
+      "expected": "不回退",
+      "kind": "synthetic",
+      "status": "notRun"
+    },
+    {
+      "id": "I04",
+      "slug": "backup-update-alerts",
+      "scenario": "备份、程序更新、参考库、通知",
+      "expected": "原安全边界不退",
+      "kind": "synthetic",
+      "status": "notRun"
+    }
+  ]
+}
