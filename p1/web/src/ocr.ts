@@ -42,7 +42,7 @@ export function textLayerUsable(cells:{text:string}[]){
  return text.length>=TEXT_LAYER_MIN && /\d/.test(text) && /[\p{L}]/u.test(text)
 }
 
-import {columnLabel,genericResult,type LabColumn as Kind} from './labHeaders.ts'
+import {columnLabel,genericResult,ocrSampleField,samplingDay,type LabColumn as Kind} from './labHeaders.ts'
 function kindOf(text:string):Kind|undefined{
  return columnLabel(text)??(genericResult(text)?'current':undefined)
 }
@@ -52,33 +52,35 @@ const cx=(c:Cell)=>c.x+c.w/2
 const cy=(c:Cell)=>c.y+c.h/2
 const median=(xs:number[])=>{const s=[...xs].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0}
 
-function datesIn(text:string){
- const out:string[]=[],re=/(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?/g
- let m:RegExpExecArray|null
- while((m=re.exec(text))){
-  const y=+m[1],mo=+m[2],d=+m[3]
-  if(y<1900||y>2100)continue
-  const t=new Date(Date.UTC(y,mo-1,d))
-  if(t.getUTCFullYear()!==y||t.getUTCMonth()!==mo-1||t.getUTCDate()!==d)continue
-  out.push(`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`)
- }
- return out
+// Validate the entire OCR date value, not an arbitrary date occurring inside
+// the line. A timestamp may follow an explicit sampling date/time field.
+function ocrSamplingDay(raw:string){
+ const m=/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})(?:\s*日)?(?:(?:T|\s+)(?:[01]?\d|2[0-3])[:：][0-5]\d(?:[:：][0-5]\d)?)?$/i.exec(raw.trim())
+ if(!m||+m[1]<1900||+m[1]>2100)return ''
+ return samplingDay(`${m[1]}-${m[2]}-${m[3]}`)
 }
 /** Use an explicit sampling date on the page; ambiguous pages leave the date empty for manual entry. */
 export function ocrDate(lines:OcrLine[]){
  const sampled=new Set<string>()
  for(const l of lines){
-  if(!/采样|采集|留样|^(?:sample date|collection date|specimen collection date)\b/i.test(l.text))continue
-  const ds=datesIn(l.text)
-  if(ds.length){for(const d of ds)sampled.add(d);continue}
+  const field=ocrSampleField(l.text)
+  if(field===null)continue
+  if(field){
+   const date=ocrSamplingDay(field)
+   if(!date)return ''
+   sampled.add(date);continue
+  }
   const [x,y,w,h]=l.rect
-  const right=lines.filter(r=>r.rect[0]>=x+w-5&&Math.abs(r.rect[1]+r.rect[3]/2-y-h/2)<Math.max(h,r.rect[3])*.55).sort((a,b)=>a.rect[0]-b.rect[0])
+  const right=lines.filter(r=>r!==l&&r.rect[0]>=x+w-5&&Math.abs(r.rect[1]+r.rect[3]/2-y-h/2)<Math.max(h,r.rect[3])*.55).sort((a,b)=>a.rect[0]-b.rect[0])
   const next=right[0]
-  if(next&&next.rect[0]-x-w<260&&/^\s*\d{4}/.test(next.text))
-   for(const d of datesIn(next.text))sampled.add(d)
+  // Only the immediate right-hand value is attributable to this exact label.
+  // Two adjacent date values without an intervening label are ambiguous.
+  if(!next||next.rect[0]-x-w>=260)return ''
+  const date=ocrSamplingDay(next.text)
+  if(!date||(right[1]&&ocrSamplingDay(right[1].text)))return ''
+  sampled.add(date)
  }
- if(sampled.size===1)return [...sampled][0]
- return ''
+ return sampled.size===1?[...sampled][0]:''
 }
 
 /**

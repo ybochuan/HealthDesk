@@ -13,7 +13,17 @@ const lookup=new Map<string,LabColumn>()
 for(const k of Object.keys(names) as LabColumn[])for(const name of names[k])lookup.set(norm(name),k)
 export const columnLabel=(text:string)=>lookup.get(norm(text))
 export const genericResult=(text:string)=>['结果','结果值','测定结果','result','results'].includes(norm(text))
-export const sampleLabel=(s:string)=>/^(?:采样日期|采集日期|留样日期|sample date|collection date|specimen collection date)\s*[:：]?$/i.test(s.trim())
+const sampleDateNames='采样日期|采集日期|留样日期|sample date|collection date|specimen collection date'
+const sampleLabelPattern=new RegExp('^(?:'+sampleDateNames+')\\s*[:：]?$','i')
+export const sampleLabel=(s:string)=>sampleLabelPattern.test(s.trim())
+// OCR may combine the explicit label and value in a single line. Date/time
+// variants must still be exact field names, never personnel or instructions.
+const ocrSamplePattern=new RegExp('^(?:'+sampleDateNames+
+ '|采样时间|采集时间|留样时间|样本采集日期|样本采集时间|标本采集日期|标本采集时间|sample time|collection time|specimen collection time)(?=[\\s:：0-9]|$)\\s*[:：]?\\s*','i')
+export function ocrSampleField(raw:string):string|null{
+ const text=raw.trim(),match=ocrSamplePattern.exec(text)
+ return match?text.slice(match[0].length):null
+}
 export function samplingDay(raw:string){
  const m=/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/.exec(raw)
  if(!m)return ''
