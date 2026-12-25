@@ -4,13 +4,19 @@ import {parseAlerts,alertView} from './p4-alerts'
 import {useI18n} from 'vue-i18n'
 import {Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind} from 'lucide-vue-next'
 import {conditions,presentForecast,staleAt,type Forecast,type ForecastReader} from './p4-forecast'
-const props=defineProps<{city:Forecast['city'],revision:number,compact?:boolean,read:ForecastReader}>()
+const props=defineProps<{city:Forecast['city'],revision:number,compact?:boolean,source?:Forecast['source'],read:ForecastReader}>()
 const {locale,t}=useI18n()
 const copy={
  zh:{all:'全部 24 小时',outside:'该日期不在本次逐小时预报范围内。',choose:'选择日期查看逐小时预报',slots:'个时段',day:'日期',missing:'该项预报暂不可用',sample:'合成预览',wait:'正在读取预报…',failed:'预报暂不可用，请重读本机设置。',now:'当前 · 模型估算',humidity:'湿度',wind:'风速',hours:'24 小时预报',days:'7 日预报',rain:'降水量',range:'最低 / 最高',expired:'已过期',received:'接收',source:'合成数据 · Open-Meteo 格式 · 发布时间未知 · 城市时间 UTC+8 · — 表示缺测',conditions:['晴','局部多云','阴','雾','雨','雪','雨夹雪','雷暴','扬沙']},
  en:{all:'All 24 hours',outside:'This date falls outside the hourly forecast window.',choose:'Select a date to view hourly forecasts',slots:'hourly slots',day:'Date',missing:'This forecast is unavailable',sample:'Synthetic preview',wait:'Reading forecast…',failed:'Forecast unavailable. Reload device settings.',now:'Current · Model estimate',humidity:'Humidity',wind:'Wind',hours:'24-hour forecast',days:'7-day forecast',rain:'Precipitation',range:'Low / High',expired:'Expired',received:'Received',source:'Synthetic data · Open-Meteo format · Issue time unknown · Local time UTC+8 · — means missing',conditions:['Clear','Partly cloudy','Overcast','Fog','Rain','Snow','Sleet','Thunderstorm','Blowing dust']}
 }
 const w=computed(()=>locale.value==='zh'?copy.zh:copy.en)
+const live=computed(()=>props.source==='open-meteo')
+const legend=computed(()=>locale.value==='zh'?{
+ label:'Open-Meteo · 本次预报',geo:'GeoNames 城市公开点（已取整）',changes:'按城市时区 UTC+8 展示，逐时按当地日期分组；发布时间未知，— 表示缺测。',unknown:'未接入官方预警，无法确认当前预警。'
+}:{
+ label:'Open-Meteo · This request',geo:'GeoNames public city point (rounded)',changes:'Displayed in UTC+8; hourly values grouped by local date. Issue time unknown; — means missing.',unknown:'No official alert source connected. Current alerts unknown.'
+})
 const icons=[Sun,CloudSun,Cloud,CloudFog,CloudRain,Snowflake,CloudSnow,CloudLightning,Wind]
 const forecast=shallowRef<Forecast>(),failed=ref(false),now=ref(Date.now())
 const stamp=computed(()=>new Intl.DateTimeFormat(locale.value,{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}))
@@ -53,16 +59,16 @@ const labels=computed(()=>locale.value==='zh'?{
 })
 const current=computed(()=>forecast.value?.current?.data)
 const stale=computed(()=>forecast.value&&staleAt(forecast.value))
-watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,read],_,cleanup)=>{
+watch(()=>[props.city,props.revision,props.read,props.source] as const,async([city,revision,read],_,cleanup)=>{
  let active=true,timer:number|undefined
  cleanup(()=>{active=false;window.clearTimeout(timer)})
  feed.value=undefined;selectedDay.value=null;forecast.value=undefined;failed.value=false
  try{
   const packet=await read(city,revision)
   if(!active)return
-  const result=presentForecast(packet,city,revision,Date.now())
+  const result=presentForecast(packet,city,revision,Date.now(),props.source)
   if(!result){failed.value=true;return}
-  feed.value=parseAlerts(packet.alerts,Date.now())
+  feed.value=!live.value?parseAlerts(packet.alerts,Date.now()):undefined
   forecast.value=result
   const deadlines=Object.values(staleAt(result))
   if(feed.value){
@@ -87,7 +93,7 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
 <template>
  <span v-if="compact" class="brief">
   <strong>{{t('p4City_'+city)}}</strong>
-  <b class="sample">{{w.sample}}</b>
+  <b class="sample">{{live?legend.label:w.sample}}</b>
   <span v-if="!forecast">{{failed?w.failed:w.wait}}</span>
   <span v-else-if="!current">{{w.missing}}</span>
   <template v-else-if="stale">
@@ -100,8 +106,8 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
    <span>{{w.now}} · {{stamp.format(current.at)}}</span>
   </template>
  </span>
- <section v-else class="forecast" data-test="forecast" :aria-label="w.sample">
-  <div class="line"><strong>{{t('p4City_'+city)}}</strong><b class="sample">{{w.sample}}</b></div>
+ <section v-else class="forecast" data-test="forecast" :aria-label="live?legend.label:w.sample">
+  <div class="line"><strong>{{t('p4City_'+city)}}</strong><b class="sample">{{live?legend.label:w.sample}}</b></div>
   <p v-if="!forecast" role="status">{{failed?w.failed:w.wait}}</p>
   <template v-else-if="stale">
    <section v-for="key in (['current','hourly','daily'] as const)" :key="key" :data-test="'fc-'+key" class="product">
@@ -140,8 +146,14 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
       <template v-else>{{date.format(v.at)}}</template>
      </th><td>{{fmt(v.minC,'')}} / {{fmt(v.maxC,'')}}</td><td>{{fmt(v.precipitationMm,'')}}</td></tr></tbody>
     </table>
+    <small v-if="live" class="credit" :data-test="'live-credit-'+key">
+     <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open-Meteo</a> ·
+     <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">CC BY 4.0</a> ·
+     <a :href="city==='shenzhen'?'https://www.geonames.org/1795565':'https://www.geonames.org/1816670'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{legend.geo}}</a> · {{legend.changes}}
+    </small>
    </section>
-   <section class="product" data-test="fc-alerts">
+   <p v-if="live" data-test="live-no-alerts">{{legend.unknown}}</p>
+   <section v-else class="product" data-test="fc-alerts">
     <div class="line"><h3>{{labels.title}} · {{t('p4City_'+city)}}</h3>
      <strong role="status">{{alerts.stale?labels.stale:alerts.count?labels.active+' · '+alerts.count:alerts.none?labels.none:labels.unknown}}</strong>
     </div>
@@ -153,7 +165,7 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
      <small>{{labels.period}} {{stamp.format(item.starts_at*1000)}} – {{stamp.format(item.ends_at*1000)}}</small>
     </article>
    </section>
-   <small>{{w.source}}</small>
+   <small v-if="!live">{{w.source}}</small>
   </template>
  </section>
 </template>

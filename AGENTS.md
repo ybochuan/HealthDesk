@@ -97,3 +97,5 @@
 - E3b-2 独立 p4-analysis-transport-candidate 依赖 evidence+runtime 候选，默认无实际分析送出。只允许原生已确认成员事实+当前原生已通过精确 TEST_OK profile、固定三协议非流式、真实完整body/recipient/method/digest与敏感/费用/回环可能转发逐次明确同意；公网未知代理/聚合阻断，回环可能转发明示。成员级凭据查验与账号探针许可分离，在verified connect/TLS后才读Key；每次I/O与终态/异步IPC exact receipt校验真实member/account/source/profile/install/key/pause/reference/任务，快速参考代次门+起终完整验，锁定/撤权/取消/未知送达不重试、不回显provider/prose。输出仅原生事实/固定模板，无诊断/自动回写/派生保存；真实厂商/费用/物理验收仍待，主线/日用不改。[E3b-2](docs/p4/07-E3b-2模型请求与实际发送授权.md)。
 
 - E4 以 [独立验收账本](docs/p4/10-E4整合验收账本.md) 对照冻结的 85 项 E0 模板，禁止将历史或合成通过当作真实 OS/供应商/正式发布通过。作用域/来源/参考版本、导出许可重新校验，旧快照离线可读但失效不导出；预警超长计时器应限制浏览器最大延迟。桌面 smoke 未知非空模式必须失败，独立成功标记仅在实际指定流程和清理完成后写出；不要用默认流程冒充专项。
+
+- E2b-11 真实公共天气仅独立 debug p4-forecast-live-candidate，个人非商业来源候选，普通 Release 和 synthetic smoke 不开放。已保存公开点/原生账户和设备修订、时间与一次性票必须匹配，明确同意首跳后最多三条固定 GET，禁止任意位置/URL/凭据/健康数据/自动重试。每次 I/O 和 IPC 交付重验 OS、账号、暂停、切城/代次；临时模型估算无发布时间不能持久历史或冒充实测，官方预警未接只能未知。见 [E2b-11](docs/p4/11-E2b-11真实公共天气候选.md)。

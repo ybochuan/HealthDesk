@@ -276,6 +276,19 @@ static P4_ANALYSIS_PREVIEWS: std::sync::LazyLock<Arc<healthdesk::P4AnalysisPrevi
     std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisPreviews::default()));
 static P4_ANALYSIS_RUNTIME: std::sync::LazyLock<Arc<healthdesk::P4AnalysisRuntime>> =
     std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisRuntime::default()));
+#[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+static P4_FORECAST_LIVE: std::sync::LazyLock<healthdesk::P4ForecastLive> =
+    std::sync::LazyLock::new(healthdesk::P4ForecastLive::default);
+
+fn invalidate_forecast_live() {
+    #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+    P4_FORECAST_LIVE.invalidate();
+}
+fn prune_forecast_live() {
+    #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+    P4_FORECAST_LIVE.prune_expired();
+}
+
 
 fn session_stamp() -> Result<u64> {
     let stamp=BARRIER.generation();
@@ -303,16 +316,16 @@ async fn guarded_async<T>(command:&'static str, work:impl std::future::Future<Ou
 fn cleanup_pending(accounts:&mut Accounts) {
     if OS.take_cleanup() {
         accounts.lock_current();
-        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
     }
     let _=P4_ANALYSIS_PREVIEWS.prune_expired();
-    let _=P4_ANALYSIS_RUNTIME.prune_expired();
+    let _=P4_ANALYSIS_RUNTIME.prune_expired(); prune_forecast_live();
 }
 fn native_expired(accounts:&mut Accounts)->bool {
     if accounts.expire_if_idle() {
         BARRIER.invalidate();
         private_preview::interrupt_all();
-        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
         true
     } else { false }
 }
@@ -371,7 +384,7 @@ async fn authenticate(
     guarded_async("authenticate", async move {
     private_preview::interrupt_all();
     let mut accounts=vault(&state)?;
-    let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+    let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
     // A new login always revokes the old anonymous queue, even if it fails.
     desktop_alert::invalidate();
     accounts.authenticate(&username,&pass,register)
@@ -390,7 +403,7 @@ async fn change_account_password(state:State<'_>,token:String,current:String,nex
 fn invalidate_member_runtime(){
     private_preview::interrupt_all();
     desktop_alert::invalidate();
-    let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+    let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
 }
 #[tauri::command]
 async fn enter(state: State<'_>, token: String, member: String) -> healthdesk::CommandResult<Session>{
@@ -871,7 +884,7 @@ fn p4_device_settings(window:tauri::WebviewWindow,state:State<'_>,token:String,c
         require_p4_settings(&window)?;
         let changed=change.is_some();
         let result=vault(&state)?.p4_device_settings(&token,change)?;
-        if changed { let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); let _=window.emit("p4-probe-invalidated",()); }
+        if changed { let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live(); let _=window.emit("p4-probe-invalidated",()); }
         Ok(result)
     })
 }
@@ -887,7 +900,7 @@ fn p4_save_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String,i
     guarded("p4_save_ai_profile",||{
         require_p4_settings(&window)?;
         let result=vault(&state)?.p4_save_ai_profile(&token,id,expected_revision,draft)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -897,7 +910,7 @@ fn p4_delete_ai_profile(window:tauri::WebviewWindow,state:State<'_>,token:String
     guarded("p4_delete_ai_profile",||{
         require_p4_settings(&window)?;
         vault(&state)?.p4_delete_ai_profile(&token,&id,expected_revision)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
         let _=window.emit("p4-probe-invalidated",());
         Ok(())
     })
@@ -912,7 +925,7 @@ fn p4_save_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:St
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
         let result=vault(&state)?.p4_save_ai_key(&token,&id,expected_revision,expected_key_revision,secret)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -923,7 +936,7 @@ fn p4_revoke_ai_key(window:tauri::WebviewWindow,state:State<'_>,token:String,id:
         require_p4_settings(&window)?;
         if !cfg!(windows) { return Err(ec::INTERNAL_UNAVAILABLE); }
         let result=vault(&state)?.p4_revoke_ai_key(&token,&id,expected_revision,expected_key_revision)?;
-        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate();
+        let _=P4_ANALYSIS_PREVIEWS.invalidate(); let _=P4_ANALYSIS_RUNTIME.invalidate(); invalidate_forecast_live();
         let _=window.emit("p4-probe-invalidated",());
         Ok(result)
     })
@@ -1404,6 +1417,53 @@ fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
 
     })())
 }
+// Public transient weather is opt-in debug only. Capability is a compile gate,
+// not a network permission. No IPC can supply arbitrary geography or endpoint.
+#[tauri::command]
+fn p4_weather_live_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-forecast-live-candidate"))
+}
+#[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+#[tauri::command]
+fn prepare_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64)->healthdesk::CommandResult<serde_json::Value> {
+    guarded("prepare_p4_weather_live",||{
+        require_p4_settings(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        P4_FORECAST_LIVE.prepare(state.inner(),&token,expected_revision,&||check_stamp(stamp))
+    })
+}
+#[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+#[tauri::command]
+async fn start_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<serde_json::Value> {
+    guarded_async("start_p4_weather_live",async move{
+        require_p4_settings(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        let app=window.app_handle().clone();
+        let run_token=token.clone();
+        let run_ticket=ticket.clone();
+        let result=tauri::async_runtime::spawn_blocking(move||{
+            check_stamp(stamp)?;
+            let accounts=app.state::<Mutex<Accounts>>();
+            P4_FORECAST_LIVE.start(accounts.inner(),&run_token,&run_ticket,confirmed,&||check_stamp(stamp))
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        check_stamp(stamp)?;
+        drop(vault(&state)?);
+        P4_FORECAST_LIVE.validate_delivery(state.inner(),&token,&ticket,&||check_stamp(stamp))?;
+        Ok(result)
+    }).await
+}
+#[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+#[tauri::command]
+fn cancel_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String)->healthdesk::CommandResult<()> {
+    guarded("cancel_p4_weather_live",||{
+        require_p4_settings(&window)?;
+        drop(vault(&state)?);
+        P4_FORECAST_LIVE.cancel(state.inner(),&token,&ticket)
+    })
+}
+
 #[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
 #[tauri::command]
 fn p4_forecast_smoke(window: tauri::WebviewWindow, state: State<'_>, token: String)
@@ -1414,6 +1474,9 @@ fn p4_forecast_smoke(window: tauri::WebviewWindow, state: State<'_>, token: Stri
         vault(&state)?.p4_forecast_smoke(&token)
     })
 }
+
+#[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate", feature = "p4-forecast-smoke"))]
+compile_error!("Build live weather and synthetic weather smoke separately");
 
 fn main() {
     let builder = tauri::Builder::default();
@@ -1621,6 +1684,13 @@ fn main() {
             open_family_backup_folder,
             #[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
             p4_forecast_smoke,
+            p4_weather_live_available,
+            #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+            prepare_p4_weather_live,
+            #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+            start_p4_weather_live,
+            #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
+            cancel_p4_weather_live,
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
             p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,

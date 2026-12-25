@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-25 · E2b-11 公共天气真实源开发候选
+
+- 继承 E4 独立修复 1f7befb，增加独立 debug-only p4-forecast-live-candidate。深圳/北京公开参考点（不是设备位置），三条固定 HTTPS GET 逐次明确同意，原生授权期限/暂停/切档/切城、精确 native task 与交付重验；禁自动网络、重试、真实 Key、健康数据、持久历史。Open-Meteo 非商业开发用途并完整署名，当前模型估计不可冒充实况；未知官方预警不显示无警。[说明与许可](11-E2b-11真实公共天气候选.md)。
+- 直接匿名公共深圳三产品真实响应成功，1/24/7 及单位/时区正确，原生 decoder 离线 replay 1/1 通过；真实源与受限 transport 端到端独立验收。新原生 5/5（冻结 HTTP 实际回环、无多余 headers、单次、ABA/锁、缺报/取消/迟到），合并 Linux SQLCipher 389/389（1 OCR 过滤、1 真实样本 replay ignored；后者单独1/1），Web337/337，Vue/ Vite build39.27s，Chromium 16 组（live3、weather3、synthetic4、settings3及settings-integration3），错误码104/26域/103文件/416非错误标识，E0 85 notRun+5负控。此轮未运行真实 Windows/Tauri/OS 定位或真实成员外发，未修改 main/日用。公开天气原生实接补验另记。
+- 下一步空气质量独立候选（CAMS global，US-AQI，花粉中国缺测）、Windows 定位、官方预警及通知、许可历史快照；并行完成预研不等于真实源已启用。保持 E4 CI 独立。
+
 ## 2026-12-25 · E4 第一轮集成审查（独立候选）
 
 - 基线 aec0da5，用户明确同意继续 E4；按其许可 6.3 Astra Ultra 实际启动被账户拒，回退三路 6.2 Ultra（天气、AI/网络、跨模块）与主任务整合。逐项独立 [85 项验收账本](10-E4整合验收账本.md) 保留 E0 notRun：56 项合成覆盖、23 部分、6 待实现/实机/供应商，非正式验收百分比。[执行计划](../superpowers/plans/2026-12-25-p4-e4-integration.md)。

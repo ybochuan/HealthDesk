@@ -1,0 +1,23 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const read = path => readFileSync(new URL(path,import.meta.url),'utf8')
+const main=read('../../core/src/main.rs'),owner=read('../../core/src/p4_weather_live.rs'),cargo=read('../../core/Cargo.toml')
+test('public manual forecast lives in independent debug candidate only',()=>{
+ assert.match(cargo,/^p4-forecast-live-candidate=\["p4-settings-candidate"\]/m)
+ assert.doesNotMatch(cargo,/^default\s*=.*p4-forecast-live-candidate/m)
+ assert.match(main,/fn p4_weather_live_available\(.*\)[^{]*\{\s*window\.label\(\) == MAIN_WINDOW && cfg!\(all\(debug_assertions, feature = "p4-forecast-live-candidate"\)\)/)
+ for(const name of ['prepare_p4_weather_live','start_p4_weather_live','cancel_p4_weather_live']){
+  assert.match(main,new RegExp('#\\[cfg\\(all\\(debug_assertions, feature = "p4-forecast-live-candidate"\\)\\)\\]\\s*#\\[tauri::command\\]\\s*(?:async )?fn '+name+'\\('))
+  assert.match(main,new RegExp('#\\[cfg\\(all\\(debug_assertions, feature = "p4-forecast-live-candidate"\\)\\)\\]\\s*'+name+','))
+ }
+ assert.match(main,/compile_error!\("Build live weather and synthetic weather smoke separately"\)/)
+})
+test('native traffic uses only scoped frozen plans, one confirmation and revalidated delivery',()=>{
+ assert.match(owner,/if !confirmed/)
+ assert.match(owner,/job\.disable_retries\(\)/)
+ assert.match(owner,/slots\.clear\(\); \/\/ single definitive IPC publication/)
+ assert.match(main,/P4_FORECAST_LIVE\.validate_delivery\(state\.inner\(\),&token,&ticket,&\|\|check_stamp\(stamp\)\)\?/)
+ assert.match(main,/P4_FORECAST_LIVE\.start\(accounts\.inner\(\),&run_token,&run_ticket,confirmed,&\|\|check_stamp\(stamp\)\)/)
+ assert.doesNotMatch(owner,/ureq::|reqwest::|Command::new\(/)
+})

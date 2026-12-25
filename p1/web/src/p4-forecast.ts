@@ -10,7 +10,7 @@ type Day={at:number,minC:Reading,maxC:Reading,precipitationMm:Reading}
 type Product<T>={receivedAt:number,expiresAt:number,data:T}
 export type Forecast={
  alerts?:import('./p4-alerts').Feed,
- city:City,revision:number,source:'synthetic',issuedAt:null,
+ city:City,revision:number,source:'synthetic'|'open-meteo',issuedAt:null,
  current:Product<Hour & {humidityPct:Reading,windMS:Reading}>|null,
  hourly:Product<(Hour & {precipitationMm:Reading})[]>|null,daily:Product<Day[]>|null
 }
@@ -48,8 +48,8 @@ function daily(p:Forecast['daily'],now:number){
 }
 // Scope errors discard the whole response. A missing or invalid product never
 // borrows values from an earlier edition or hides a valid sibling.
-export function presentForecast(f:Forecast,city:City,revision:number,now:number):Forecast|undefined{
- if(!f||f.source!=='synthetic'||f.issuedAt!==null||f.city!==city||f.revision!==revision)return
+export function presentForecast(f:Forecast,city:City,revision:number,now:number,expected:Forecast['source']='synthetic'):Forecast|undefined{
+ if(!f||f.source!==expected||(expected==='open-meteo'&&f.alerts!==undefined)||f.issuedAt!==null||f.city!==city||f.revision!==revision)return
  const c=current(f.current,now),h=hourly(f.hourly,now),d=daily(f.daily,now)
  if(!c&&!h&&!d&&!parseAlerts(f.alerts,now))return
  return {city,revision,source:f.source,issuedAt:null,current:c,hourly:h,daily:d}

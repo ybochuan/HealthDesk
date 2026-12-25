@@ -23,7 +23,7 @@ function native(enabled) {
     if (!cmd.startsWith('p4_')) return base(cmd, args)
     window.weatherCalls.push({cmd, args})
     if (cmd === 'p4_settings_available') return enabled
-    if (cmd === 'p4_analysis_available' || cmd === 'p4_ai_key_available') return false
+    if (cmd === 'p4_weather_live_available' || cmd === 'p4_analysis_available' || cmd === 'p4_ai_key_available') return false
     if (cmd !== 'p4_device_settings' || args.token !== 'member-0') throw {code:'app.unexpected'}
     if (args.change!==null) {
       if(!window.allowCityWrite)throw {code:'app.unexpected'}
@@ -73,6 +73,7 @@ const s = (p, id) => p.locator('[data-test="' + id + '"]')
         await p.evaluate(()=>{window.failRead=true})
         await reload.click();await panel.locator('[role=alert]').waitFor()
         assert.equal(await s(p,'p4-wb-city').count(),0);assert(!(await panel.innerText()).includes('fixture-secret'))
+        assert.equal(await p.evaluate(()=>window.weatherCalls.filter(v=>v.cmd==='p4_weather_live_available').length),0)
         await p.evaluate(()=>window.weatherDevice.weatherRuntimeAvailable=true)
         await reload.click();await panel.locator('[role=alert]').waitFor()
         assert.equal(await s(p,'p4-wb-city').count(),0)
@@ -87,7 +88,8 @@ const s = (p, id) => p.locator('[data-test="' + id + '"]')
         await s(p,'back-overview').press('Enter');await s(p,'p4-weather-launch').waitFor()
         assert.equal(await s(p,'p4-weather-launch').evaluate(e=>document.activeElement===e),true)
         const operations=await p.evaluate(()=>window.weatherCalls)
-        assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available','p4_analysis_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
+        assert.equal(operations.filter(v=>v.cmd==='p4_weather_live_available').length,1,'only the deliberately inconsistent snapshot triggers a native capability check')
+        assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available','p4_analysis_available','p4_weather_live_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
         await s(p,'p4-weather-launch').click()
         await s(p,'wb-edit').click()
         await s(p,'wb-city-beijing').check()

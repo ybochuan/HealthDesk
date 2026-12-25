@@ -59,8 +59,14 @@ impl<'a> PreviewRequest<'a> {
         };
         let response = response?;
         let result = decode(city, kind, response.body, response.received_at).ok()?;
-        let received = result.received_at;
-        let (data, ttl) = match result.data {
+        project(result)
+    }
+}
+
+pub(crate) fn project(result: super::open_meteo::TransientForecast) -> Option<Value> {
+    let received = result.received_at;
+    let (data, ttl) =
+        match result.data {
             ForecastData::Current { valid_at, estimate } => {
                 let v = estimate.values;
                 (
@@ -92,8 +98,7 @@ impl<'a> PreviewRequest<'a> {
                 (Value::Array(days), 21600)
             }
         };
-        Some(json!({"receivedAt":received*1000,"expiresAt":(received+ttl)*1000,"data":data}))
-    }
+    Some(json!({"receivedAt":received*1000,"expiresAt":(received+ttl)*1000,"data":data}))
 }
 
 // This method is absent in regular builds. Source, clock and scenario are

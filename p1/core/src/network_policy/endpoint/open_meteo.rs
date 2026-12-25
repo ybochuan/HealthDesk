@@ -12,7 +12,7 @@ use crate::{error_codes as ec, Result};
 use std::time::Instant;
 use zeroize::Zeroizing;
 
-const ORIGIN: &str = "https://api.open-meteo.com";
+pub(crate) const ORIGIN: &str = "https://api.open-meteo.com";
 const PROVIDER_RELEASED: bool = false;
 
 // Combining request grammar and decoder makes a cross-city/product response swap impossible
@@ -30,7 +30,7 @@ impl ForecastPlan {
         }
         Self::candidate(city, product)
     }
-    fn candidate(city: PublicCity, product: ForecastProduct) -> Result<Self> {
+    pub(crate) fn candidate(city: PublicCity, product: ForecastProduct) -> Result<Self> {
         let endpoint = EndpointPolicy::new(ORIGIN, "/v1", NetworkClass::PublicHttps)?;
         let (lat, lon) = city.rounded_hundredths();
         let coord = |n: u16| format!("{}.{:02}", n / 100, n % 100);
@@ -71,18 +71,59 @@ impl ForecastPlan {
         if !PROVIDER_RELEASED {
             return Err(ec::AI_PERMISSION_DENIED);
         }
-        transport::execute(job, &self.request, approved, live, cancel, |response| {
-            if response.status != 200 {
-                return Err(ec::AI_REQUEST_REJECTED);
-            }
-            // A local reception timestamp labels collection only, not source issuance.
-            decode(
-                self.city,
-                self.product,
-                &response.body,
-                chrono::Utc::now().timestamp(),
-            )
-            .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
+        self.execute_manual(job, approved, live, cancel)
+    }
+    pub(crate) fn target(&self) -> &str {
+        self.request.request_target()
+    }
+    // Only the separately compiled, user-confirmed personal development owner invokes this.
+    pub(crate) fn execute_manual(
+        &self,
+        job: &mut Job,
+        approved: &RequestStamp,
+        live: &dyn Fn() -> Result<PolicySnapshot>,
+        cancel: &CancelHandle,
+    ) -> Result<TransientForecast> {
+        if !cfg!(all(
+            debug_assertions,
+            feature = "p4-forecast-live-candidate"
+        )) {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        job.disable_retries();
+        transport::execute(job, &self.request, approved, live, cancel, |r| {
+            self.decoded(r)
+        })
+    }
+    fn decoded(
+        &self,
+        response: crate::network_policy::wire::BoundedResponse,
+    ) -> Result<TransientForecast> {
+        if response.status == 429 {
+            return Err(ec::AI_RATE_LIMITED);
+        }
+        if response.status != 200 {
+            return Err(ec::AI_REQUEST_REJECTED);
+        }
+        decode(
+            self.city,
+            self.product,
+            &response.body,
+            chrono::Utc::now().timestamp(),
+        )
+        .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
+    }
+    #[cfg(test)]
+    pub(crate) fn on_loopback(
+        &self,
+        addr: std::net::SocketAddr,
+        job: &mut Job,
+        approved: &RequestStamp,
+        live: &dyn Fn() -> Result<PolicySnapshot>,
+        cancel: &CancelHandle,
+    ) -> Result<TransientForecast> {
+        transport::forecast_loopback(addr, job, &self.request, approved, live, cancel, |r| {
+            self.decoded(r)
         })
     }
 }

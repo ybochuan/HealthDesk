@@ -82,6 +82,7 @@ impl JobIssuer {
             revoke_code: ec::AI_AUTHORIZATION_CHANGED,
             grant: None,
             serial: 0,
+            max_retries: MAX_PUBLIC_RETRIES,
         })
     }
 }
@@ -148,9 +149,14 @@ pub(crate) struct Job {
     revoke_code: &'static str,
     grant: Option<Grant>,
     serial: u8,
+    max_retries: u8,
 }
 
 impl Job {
+    /// A manual consent covers one attempt, not automatic reconnects.
+    pub(crate) fn disable_retries(&mut self) {
+        self.max_retries = 0;
+    }
     pub(crate) fn id(&self) -> u128 {
         self.id
     }
@@ -324,7 +330,7 @@ impl Job {
         self.guard(current)?;
         if matches!(self.purpose, Purpose::WeatherQuery)
             && matches!(reason, AttemptFailure::TransientBeforeSend)
-            && self.serial <= MAX_PUBLIC_RETRIES
+            && self.serial <= self.max_retries
         {
             self.guard_request(current, actual)?;
             self.serial += 1;

@@ -92,7 +92,7 @@ impl Preferences {
             && (self.favorites.len() != 2 || self.favorites[0] != self.favorites[1])
     }
 }
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct P4DeviceSettings {
     revision: u64,
@@ -102,7 +102,27 @@ pub struct P4DeviceSettings {
     location_runtime_available: bool,
     alert_runtime_available: bool,
 }
-#[cfg(any(test, all(debug_assertions, feature = "p4-forecast-smoke")))]
+impl Default for P4DeviceSettings {
+    fn default() -> Self {
+        Self {
+            revision: 0,
+            preferences: Preferences::default(),
+            weather_runtime_available: cfg!(all(
+                debug_assertions,
+                feature = "p4-forecast-live-candidate"
+            )),
+            location_runtime_available: false,
+            alert_runtime_available: false,
+        }
+    }
+}
+#[cfg(any(
+    test,
+    all(
+        debug_assertions,
+        any(feature = "p4-forecast-smoke", feature = "p4-forecast-live-candidate")
+    )
+))]
 impl P4DeviceSettings {
     pub(crate) fn preview_scope(&self) -> Option<(City, u64)> {
         let p = &self.preferences;
@@ -445,14 +465,18 @@ mod tests {
             serde_json::to_value(empty).unwrap(),
             json!({"revision":0,"weatherEnabled":false,
             "autoLocate":false,"notifyAlerts":false,"networkPaused":false,"city":null,"favorites":[],
-            "refresh":"manual","weatherRuntimeAvailable":false,"locationRuntimeAvailable":false,
+            "refresh":"manual","weatherRuntimeAvailable":cfg!(all(debug_assertions,feature="p4-forecast-live-candidate")),"locationRuntimeAvailable":false,
             "alertRuntimeAvailable":false})
         );
         assert!(!d.0.join(STATE).exists() && !d.0.join(LOCK).exists());
         let saved = a.p4_device_settings(&first.token, Some(change(0)))?;
         assert_eq!(saved.revision, 1);
         assert!(
-            !saved.weather_runtime_available
+            saved.weather_runtime_available
+                == cfg!(all(
+                    debug_assertions,
+                    feature = "p4-forecast-live-candidate"
+                ))
                 && !saved.location_runtime_available
                 && !saved.alert_runtime_available
         );

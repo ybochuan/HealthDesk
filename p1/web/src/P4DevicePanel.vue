@@ -2,7 +2,7 @@
 import {ref,onMounted,computed} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
-import {cities,refreshes,parseDevice,deviceChange,type DeviceView} from './p4-settings'
+import {cities,refreshes,readDeviceView,deviceChange,type DeviceView} from './p4-settings'
 import {useP4Panel} from './p4-panel-state'
 import './p4-settings.css'
 const props=defineProps<{mode:'weather'|'privacy',token:string,readGeneration:()=>number}>()
@@ -12,19 +12,20 @@ const state=ref<DeviceView|null>(null),source=ref<DeviceView|null>(null)
 const same=(a:DeviceView,b:DeviceView)=>a.weatherEnabled===b.weatherEnabled&&a.autoLocate===b.autoLocate&&a.notifyAlerts===b.notifyAlerts&&a.networkPaused===b.networkPaused&&a.city===b.city&&a.refresh===b.refresh&&a.favorites.length===b.favorites.length&&a.favorites.every(c=>b.favorites.includes(c))
 const dirty=computed(()=>!!state.value&&!!source.value&&!same(state.value,source.value))
 function accept(v:DeviceView){state.value={...v,favorites:[...v.favorites]};source.value=v}
-function load(){void run(false,async n=>{const raw=await invoke('p4_device_settings',{token:props.token,change:null});if(fresh(n))accept(parseDevice(raw))})}
+const readDevice=(raw:unknown)=>readDeviceView(raw,()=>invoke('p4_weather_live_available'))
+function load(){void run(false,async n=>{const raw=await invoke('p4_device_settings',{token:props.token,change:null});if(!fresh(n))return;const value=await readDevice(raw);if(fresh(n))accept(value)})}
 function save(){if(!state.value||!dirty.value)return
  const expected={...state.value,favorites:[...state.value.favorites]}
  void run(true,async n=>{
   const raw=await invoke('p4_device_settings',{token:props.token,change:deviceChange(expected)});if(!fresh(n))return
-  const value=parseDevice(raw);if(value.revision!==expected.revision+1||!same(value,expected))throw 'app.unexpected'
+  const value=await readDevice(raw);if(!fresh(n))return;if(value.revision!==expected.revision+1||!same(value,expected))throw 'app.unexpected'
   accept(value)
  })}
 onMounted(load)
 </script>
 <template>
  <section class="p4-panel" :data-test="'p4-'+mode" :aria-label="t(mode==='weather'?'settingsCenterRow_weather_preferences':'settingsCenterRow_privacy_p4Pause')">
-  <p class="p4-note">{{t(mode==='weather'?'p4WeatherNote':'p4PauseNote')}}</p>
+  <p class="p4-note">{{t(mode==='weather'?(state?.weatherRuntimeAvailable?'p4LiveWeatherNote':'p4WeatherNote'):'p4PauseNote')}}</p>
   <form v-if="state" @submit.prevent="save" @change="clearNotice">
    <fieldset class="p4-fields" :disabled="busy||needsRead">
     <template v-if="mode==='weather'">

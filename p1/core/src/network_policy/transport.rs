@@ -252,6 +252,34 @@ pub(crate) fn execute<T>(
     )
 }
 
+/// Test seam: freeze/authorize the real public request; substitute only localhost dialing.
+/// No proxy/host override is compiled into the application.
+#[cfg(test)]
+pub(crate) fn forecast_loopback<T>(
+    addr: std::net::SocketAddr,
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+) -> Result<T> {
+    use super::endpoint::NetworkClass;
+    if !addr.ip().is_loopback() || request.purpose() != super::grants::Purpose::WeatherQuery {
+        return Err(ec::AI_PERMISSION_DENIED);
+    }
+    let ep = EndpointPolicy::new(&format!("http://{addr}"), "/v1", NetworkClass::LoopbackHttp)?;
+    execute_with(
+        job,
+        request,
+        approved,
+        live,
+        cancel,
+        validate,
+        &|_, c, t, g| dial::connect(&ep, c, t, g),
+    )
+}
+
 fn execute_with<T>(
     job: &mut Job,
     request: &FrozenRequest,

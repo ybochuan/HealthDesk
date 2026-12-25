@@ -10,6 +10,7 @@ const settingsCenterMessages:Record<string,[string,string]>={
   settingsCenterRow_ai_services:["模型服务与凭据", "Model services and credentials"],
   settingsCenterRow_privacy_p4Pause:["暂停 P4 联网", "Pause P4 networking"],
   p4LocalConfig:["本地配置", "Local configuration"],
+  p4LiveWeatherNote:["这里只保存本机偏好。开发候选版可在天气工作台逐次确认后查询公共城市；不会自动联网、定位或发送预警。","Settings on this device do not fetch forecasts. In this development candidate, confirm each public-city request in the weather workbench. No automatic fetches, location or alerts."],
   p4WeatherNote:["此候选版只保存偏好，不联网取天气、不请求系统定位、不发送预警。", "This candidate saves preferences only. It does not fetch weather, request OS location or send alerts."],
   p4PauseNote:["暂停只限制 P4 天气和模型联网，不影响程序更新、医学参考或手机采集。取消暂停不会授予联网权限。", "Pause applies only to P4 weather and model requests. It does not affect program updates, medical references or mobile ingestion. Resuming grants no permission."],
   p4WeatherEnabled:["启用天气偏好", "Enable weather preference"],
