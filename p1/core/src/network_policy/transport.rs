@@ -542,7 +542,7 @@ fn execute_weatherapi_with(
         &dyn Fn() -> Result<()>,
     ) -> Result<WeatherApiResolveResult>,
     connect: &Connector<'_>,
-    received_at: impl FnOnce() -> i64,
+    clock: impl Fn() -> i64,
 ) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
     use super::{endpoint::weatherapi::SecretQuery, grants::Purpose};
     use crate::p4_weather_providers::Provider;
@@ -643,8 +643,18 @@ fn execute_weatherapi_with(
         stream.check()?;
         let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
         job.begin_validation(attempt, &current)?;
-        let validated = response_guard.decode(plan, &actual, response, received_at());
-        let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        let validated = response_guard.decode(plan, &actual, response, clock());
+        let mut current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        // Just as for the separate QWeather products, wall-clock expiry or rollback
+        // during the last native lookup must not yield a Completed job and stale payload.
+        let validated = validated.and_then(|value| {
+            if value.display_at(clock()).is_none() {
+                return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+            }
+            Ok(value)
+        });
+        local_guard()?;
+        current.now = Instant::now();
         job.publish(attempt, validated, &current)
     })();
     if let Err(code) = result {
@@ -682,6 +692,34 @@ pub(in crate::network_policy) fn weatherapi_fixture(
     ) -> Result<WeatherApiResolveResult>,
     connection: WeatherApiFixtureConnection,
     received_at: i64,
+) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
+    weatherapi_fixture_clock(
+        job,
+        plan,
+        approved,
+        live,
+        cancel,
+        resolve,
+        connection,
+        || received_at,
+    )
+}
+
+#[cfg(all(test, feature = "p4-weatherapi-live-candidate"))]
+pub(in crate::network_policy) fn weatherapi_fixture_clock(
+    job: &mut Job,
+    plan: &super::endpoint::weatherapi::WeatherApiPlan,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    resolve: impl FnOnce(
+        super::jobs::WeatherKeyPermit,
+        &RequestStamp,
+        &str,
+        &dyn Fn() -> Result<()>,
+    ) -> Result<WeatherApiResolveResult>,
+    connection: WeatherApiFixtureConnection,
+    clock: impl Fn() -> i64,
 ) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
     use super::endpoint::NetworkClass;
     fn connect_fixture<'g>(
@@ -726,7 +764,7 @@ pub(in crate::network_policy) fn weatherapi_fixture(
         cancel,
         resolve,
         &|_, c, t, g| connect_fixture(&connection, c, t, g),
-        || received_at,
+        clock,
     )
 }
 

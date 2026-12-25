@@ -36,3 +36,16 @@ test('missing capability is not guessed and forged availability errors instead o
  assert.deepEqual(await readProviderBook(async()=>true,async()=>book()),parseProviderBook(book()))
  await assert.rejects(readProviderBook(async()=>true,async()=>({provider:'open-meteo'})))
 })
+
+test('commercial product capability never changes the ordinary saved provider book',async()=>{
+ const {parseCommercialProducts}=await import('../src/p4-commercial-weather.ts')
+ const capabilities=parseCommercialProducts({qweather:['current','hourly24','daily7','airCurrent'],weatherapi:['forecast3']})
+ assert.equal(capabilities.qweather.length,4)
+ assert.deepEqual(capabilities.weatherapi,['forecast3'])
+ const before=parseProviderBook(book())
+ assert.equal(before.provider,'open-meteo')
+ assert.deepEqual(before.providers.filter(p=>p.id==='qweather'||p.id==='weatherapi').map(p=>[p.id,p.status,p.forecastRuntimeAvailable,p.airRuntimeAvailable]),[['qweather','notConnected',false,false],['weatherapi','notConnected',false,false]])
+ assert.throws(()=>parseCommercialProducts({qweather:['current'],weatherapi:['current']}))
+ assert.throws(()=>parseCommercialProducts({qweather:['current','current'],weatherapi:[]}))
+ assert.throws(()=>parseCommercialProducts({qweather:[],weatherapi:['forecast3'],available:true}))
+})

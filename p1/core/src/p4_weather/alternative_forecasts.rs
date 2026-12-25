@@ -131,6 +131,40 @@ impl WeatherApiForecast {
     pub(crate) fn forecast_issued_at(&self) -> Option<i64> {
         None
     }
+    /// Conservative transient presentation only. Expiry is neither a vendor issue
+    /// timestamp nor a refresh/cache permission. A fresh current reading can shorten
+    /// the bound; an already-stale current does not invalidate the separate forecast.
+    pub(crate) fn expires_at(&self) -> i64 {
+        let received = self.received_at;
+        let local_end = received.saturating_add(
+            86400 - received.saturating_add(OFFSET).rem_euclid(86400),
+        );
+        let mut end = received.saturating_add(900).min(local_end);
+        if self.current_updated_at <= received
+            && received.saturating_sub(self.current_updated_at) < 1800
+        {
+            end = end.min(self.current_updated_at.saturating_add(1800));
+        }
+        end
+    }
+    /// Owner must also check independent monotonic/lifecycle/selection revisions.
+    /// Use `current_display_at` for the current fields, not the raw current snapshot.
+    pub(crate) fn display_at(&self, now: i64) -> Option<&Self> {
+        (supported(self.received_at)
+            && supported(self.current_updated_at)
+            && self.current_updated_at <= self.received_at
+            && supported(now)
+            && (self.received_at..self.expires_at()).contains(&now))
+            .then_some(self)
+    }
+    /// Last-updated source time isn't an observation timestamp. An expired or
+    /// stale-at-receipt current must be omitted (null), never refreshed from receipt
+    /// time, forecast values, or zero. Forecast dates/hours may still be displayed.
+    pub(crate) fn current_display_at(&self, now: i64) -> Option<&ForecastPoint> {
+        (self.display_at(now).is_some()
+            && (0..1800).contains(&now.saturating_sub(self.current_updated_at)))
+            .then_some(&self.current)
+    }
 }
 fn bounded(v: Option<f64>, lo: f64, hi: f64) -> bool {
     v.is_none_or(|n| (lo..=hi).contains(&n))
@@ -175,10 +209,15 @@ fn utc(s: &str) -> Result<i64, WeatherError> {
     Ok(t.timestamp())
 }
 fn local_minute(epoch: i64, s: &str) -> bool {
+    // Official WeatherAPI examples contain both padded and single-digit hours.
+    // https://www.weatherapi.com/docs/bulk-request/
+    // Accept only the exact epoch-rendered local minute in either representation.
     supported(epoch)
-        && s.len() == 16
-        && DateTime::<Utc>::from_timestamp(epoch + OFFSET, 0)
-            .is_some_and(|d| d.format("%Y-%m-%d %H:%M").to_string() == s)
+        && matches!(s.len(), 15 | 16)
+        && DateTime::<Utc>::from_timestamp(epoch + OFFSET, 0).is_some_and(|d| {
+            d.format("%Y-%m-%d %H:%M").to_string() == s
+                || d.format("%Y-%m-%d %-H:%M").to_string() == s
+        })
 }
 fn local_day(epoch: i64) -> Result<NaiveDate, WeatherError> {
     valid(supported(epoch))?;

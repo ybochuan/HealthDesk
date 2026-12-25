@@ -427,6 +427,59 @@ mod sender {
         Ok(())
     }
     #[test]
+    fn final_native_live_lookup_expiry_or_rollback_never_completes_weatherapi_job() -> Result<()> {
+        for after in [NOW + 900, NOW - 1, NOW] {
+            let root = Temp::make();
+            let calls = Cell::new(0);
+            let plan = WeatherApiPlan::candidate(PublicCity::Shenzhen)?;
+            let (mut job, p, s) = prepared(&plan, root.1);
+            let (addr, ca, server) = tls_server(HOST, response(200, "", &good_json()));
+            let wall = Cell::new(NOW);
+            let sampled = Cell::new(false);
+            let live = || {
+                if sampled.get() {
+                    wall.set(after);
+                }
+                Ok(p.clone())
+            };
+            let clock = || {
+                sampled.set(true);
+                wall.get()
+            };
+            let result = crate::network_policy::transport::weatherapi_fixture_clock(
+                &mut job,
+                &plan,
+                &s,
+                &live,
+                &CancelHandle::default(),
+                |permit, actual, origin, guard| {
+                    issue(
+                        &root,
+                        &calls,
+                        Provider::Weatherapi,
+                        permit,
+                        actual,
+                        origin,
+                        guard,
+                    )
+                },
+                WeatherApiFixtureConnection::Exact { addr, ca: Some(ca) },
+                clock,
+            );
+            assert_request(server.join().unwrap());
+            assert_eq!(root.used(), 1);
+            assert_eq!(calls.get(), 1);
+            if after == NOW {
+                assert!(result.is_ok());
+                assert_eq!(job.state(), State::Completed);
+            } else {
+                assert!(matches!(result, Err(ec::AI_INCOMPATIBLE_RESPONSE)));
+                assert_eq!(job.state(), State::Failed);
+            }
+        }
+        Ok(())
+    }
+    #[test]
     fn wrong_certificate_untrusted_and_other_tls_origin_never_get_permit_or_key() -> Result<()> {
         let root = Temp::make();
         for (identity, trusted, other) in [

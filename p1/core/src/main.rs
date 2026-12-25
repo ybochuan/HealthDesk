@@ -288,11 +288,11 @@ static P4_AIR_LIVE: std::sync::LazyLock<healthdesk::P4AirLive> =
 static P4_LOCATION: std::sync::LazyLock<Arc<healthdesk::P4LocationRuntime>> =
     std::sync::LazyLock::new(|| Arc::new(healthdesk::P4LocationRuntime::default()));
 
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 static P4_COMMERCIAL_WEATHER: std::sync::LazyLock<healthdesk::P4CommercialWeather> = std::sync::LazyLock::new(healthdesk::P4CommercialWeather::default);
 
 fn invalidate_forecast_live() {
-    #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
     P4_COMMERCIAL_WEATHER.invalidate();
     #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
     P4_LOCATION.invalidate();
@@ -302,7 +302,7 @@ fn invalidate_forecast_live() {
     P4_AIR_LIVE.invalidate();
 }
 fn prune_forecast_live() {
-    #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
     P4_COMMERCIAL_WEATHER.prune_expired();
     #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
     P4_LOCATION.prune_expired();
@@ -1518,9 +1518,16 @@ fn p4_revoke_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,
 // Commercial first-hop authorization is separate from anonymous weather and AI.
 #[tauri::command]
 fn p4_commercial_weather_available(window:tauri::WebviewWindow)->bool {
-    window.label()==MAIN_WINDOW && cfg!(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))
+    window.label()==MAIN_WINDOW && cfg!(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))
 }
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[tauri::command]
+fn p4_commercial_weather_products(window:tauri::WebviewWindow)->serde_json::Value {
+    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
+    if window.label()==MAIN_WINDOW { return healthdesk::P4CommercialWeather::products(); }
+    let _=window;
+    serde_json::json!({"qweather":[],"weatherapi":[]})
+}
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 #[tauri::command]
 fn p4_commercial_weather_quota_status(window:tauri::WebviewWindow,state:State<'_>,token:String)->healthdesk::CommandResult<serde_json::Value>{
     guarded("p4_commercial_weather_quota_status",||{
@@ -1528,7 +1535,7 @@ fn p4_commercial_weather_quota_status(window:tauri::WebviewWindow,state:State<'_
         P4_COMMERCIAL_WEATHER.quota_status(state.inner(),&token,&||check_stamp(stamp))
     })
 }
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 #[tauri::command]
 fn activate_p4_commercial_weather_quota(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64,expected_provider_revision:u64,confirmed:bool)->healthdesk::CommandResult<serde_json::Value>{
     guarded("activate_p4_commercial_weather_quota",||{
@@ -1536,15 +1543,15 @@ fn activate_p4_commercial_weather_quota(window:tauri::WebviewWindow,state:State<
         P4_COMMERCIAL_WEATHER.activate(state.inner(),&token,expected_revision,expected_provider_revision,confirmed,&||check_stamp(stamp))
     })
 }
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 #[tauri::command]
-fn prepare_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64,expected_provider_revision:u64)->healthdesk::CommandResult<serde_json::Value>{
+fn prepare_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64,expected_provider_revision:u64,product:Option<String>)->healthdesk::CommandResult<serde_json::Value>{
     guarded("prepare_p4_commercial_weather",||{
         require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
-        P4_COMMERCIAL_WEATHER.prepare(state.inner(),&token,expected_revision,expected_provider_revision,&||check_stamp(stamp))
+        P4_COMMERCIAL_WEATHER.prepare(state.inner(),&token,expected_revision,expected_provider_revision,product.as_deref(),&||check_stamp(stamp))
     })
 }
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 #[tauri::command]
 async fn start_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<serde_json::Value>{
     guarded_async("start_p4_commercial_weather",async move{
@@ -1559,7 +1566,7 @@ async fn start_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>
         Ok(value)
     }).await
 }
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 #[tauri::command]
 fn cancel_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String)->healthdesk::CommandResult<()>{
     guarded("cancel_p4_commercial_weather",||{
@@ -1954,15 +1961,16 @@ fn main() {
             p4_weather_providers,
             p4_weather_credentials_available,
             p4_commercial_weather_available,
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            p4_commercial_weather_products,
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             p4_commercial_weather_quota_status,
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             activate_p4_commercial_weather_quota,
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             prepare_p4_commercial_weather,
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             start_p4_commercial_weather,
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             cancel_p4_commercial_weather,
             #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
             p4_weather_credential,

@@ -58,7 +58,7 @@ test('commercial weather credential IPC is separate Windows debug-only local con
 
 test('commercial real-request candidate never opens the daily root or generic provider transport',()=>{
  const commercial=read('../../core/src/p4_weather_commercial.rs'),dial=read('../../core/src/network_policy/dial.rs'),q=read('../../core/src/network_policy/transport.rs'),w=read('../../core/src/network_policy/endpoint/weatherapi.rs')
- const feature='p4-weather-commercial-live-candidate'
+ const gatePattern='all\\(windows,debug_assertions,any\\(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate"\\)\\)'
  assert.match(cargo,/^p4-weather-commercial-live-candidate=\["p4-weather-credentials-candidate"\]/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-weather-commercial-live-candidate/m)
  const gate=main.indexOf('session_runtime::commercial_candidate_gate(test_id.as_deref()')
@@ -66,8 +66,8 @@ test('commercial real-request candidate never opens the daily root or generic pr
  const lease=main.indexOf('session_runtime::RootLease::acquire(&root)')
  assert(gate>=0&&root>gate&&lease>root)
  for(const name of ['p4_commercial_weather_quota_status','activate_p4_commercial_weather_quota','prepare_p4_commercial_weather','start_p4_commercial_weather','cancel_p4_commercial_weather']){
-  assert.match(main,new RegExp('\\[cfg\\(all\\(windows,debug_assertions,feature="'+feature+'"\\)\\)\\]\\s*#\\[tauri::command\\]\\s*(?:async )?fn '+name+'\\('))
-  assert.match(main,new RegExp('\\[cfg\\(all\\(windows,debug_assertions,feature="'+feature+'"\\)\\)\\]\\s*'+name+','))
+  assert.match(main,new RegExp('\\[cfg\\('+gatePattern+'\\)\\]\\s*#\\[tauri::command\\]\\s*(?:async )?fn '+name+'\\('))
+  assert.match(main,new RegExp('\\[cfg\\('+gatePattern+'\\)\\]\\s*'+name+','))
  }
  assert.match(main,/P4_COMMERCIAL_WEATHER\.validate_delivery/)
  assert.match(commercial,/job\.disable_retries\(\)/)
@@ -84,4 +84,16 @@ test('commercial real-request candidate never opens the daily root or generic pr
  assert.doesNotMatch(main,/#\[tauri::command\]\s*(?:async )?fn (?:prepare|start)_p4_weatherapi_live/)
  assert.match(read('../../core/src/network_policy/endpoint/met_norway.rs'),/fn prepare\(_city: PublicCity\) -> Result<Self>\s*\{\s*Err\(ec::AI_PERMISSION_DENIED\)/)
  assert.doesNotMatch(commercial,/ureq::|reqwest::|Command::new\(/)
+})
+
+test('credentialed capability and multiple products reuse exactly one native owner',()=>{
+  assert.match(main,/fn p4_commercial_weather_products\(/)
+  assert.match(main,/\bp4_commercial_weather_products,\s*/)
+  assert.equal((main.match(/static P4_COMMERCIAL_WEATHER:/g)||[]).length,1)
+  assert.doesNotMatch(main,/static P4_(?:QWEATHER|WEATHERAPI)_LIVE:/)
+  assert.doesNotMatch(main,/#\[tauri::command\]\s*(?:async )?fn (?:prepare|start)_p4_(?:weatherapi|qweather|met|visual_crossing)_live/)
+  assert.match(main,/fn prepare_p4_commercial_weather\([^\n]*product\s*:\s*Option</)
+  assert.match(main,/fn p4_commercial_weather_products[\s\S]{0,1600}MAIN_WINDOW/)
+  assert.match(main,/fn p4_commercial_weather_products[\s\S]{0,1600}qweather/)
+  assert.match(main,/fn p4_commercial_weather_products[\s\S]{0,1600}weatherapi/)
 })

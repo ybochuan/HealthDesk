@@ -197,3 +197,77 @@ fn weatherapi_retains_resolved_point_as_public_provider_context_and_whole_hour_g
         WeatherCurrentBasis::StationOrModelUnspecified
     );
 }
+
+#[test]
+fn weatherapi_accepts_documented_single_digit_local_hour_only_when_epoch_matches() {
+    // Provider examples use both 6:30 and 06:30. The exact numeric epoch and
+    // selected city zone remain the authority, not arbitrary text parsing.
+    let received = NOW - 4 * 3600 + 30 * 60; // 06:30 Asia/Shanghai
+    let mut v = weather_fixture();
+    v["location"]["localtime_epoch"] = json!(received);
+    v["location"]["localtime"] = json!("2026-12-25 6:30");
+    v["current"]["last_updated_epoch"] = json!(received - 900);
+    v["current"]["last_updated"] = json!("2026-12-25 6:15");
+    v["forecast"]["forecastday"][0]["hour"] = json!([weather_hour(received - 1800)]);
+    v["forecast"]["forecastday"][0]["hour"][0]["time"] = json!("2026-12-25 6:00");
+    let decode = |doc: &Value| {
+        decode_weatherapi(PublicCity::Shenzhen, &serde_json::to_vec(doc).unwrap(), received)
+    };
+    assert!(decode(&v).is_ok());
+    for malformed in [
+        "2026-12-25 7:30",
+        "2026-12-25 006:30",
+        "2026-12-25 6:3",
+        "2026-12-25 6:30Z",
+        "2026-12-25  6:30",
+    ] {
+        let mut wrong = v.clone();
+        wrong["location"]["localtime"] = json!(malformed);
+        assert!(decode(&wrong).is_err(), "{malformed}");
+    }
+}
+
+#[test]
+fn weatherapi_receipt_expiry_and_independent_current_source_age_are_truthful() {
+    for age in [0, 900, 1799, 1800, 86400] {
+        let mut v = weather_fixture();
+        v["current"]["last_updated_epoch"] = json!(NOW - age);
+        v["current"]["last_updated"] = json!(local_time(NOW - age));
+        let x = parse_weather(&v).unwrap();
+        let expected = if age < 1800 {
+            (NOW + 900).min(NOW - age + 1800)
+        } else {
+            NOW + 900
+        };
+        assert_eq!(x.expires_at(), expected);
+        assert!(x.display_at(NOW).is_some());
+        assert_eq!(x.days.len(), 1);
+        assert_eq!(x.current_display_at(NOW).is_some(), age < 1800);
+        assert!(x.display_at(NOW - 1).is_none());
+        assert!(x.current_display_at(NOW - 1).is_none());
+        assert!(x.display_at(expected - 1).is_some());
+        assert!(x.display_at(expected).is_none());
+        assert!(x.current_display_at(expected).is_none());
+        // This is a provider update time, never a forecast issuance or a ground measurement.
+        assert_eq!(x.current_updated_at, NOW - age);
+        assert_eq!(x.forecast_issued_at(), None);
+    }
+}
+
+#[test]
+fn weatherapi_fixed_city_three_day_receipt_expires_at_local_midnight() {
+    let midnight = NOW - (NOW + 28800).rem_euclid(86400);
+    let received = midnight + 86400 - 30;
+    let mut v = weather_fixture();
+    v["location"]["localtime_epoch"] = json!(received);
+    v["location"]["localtime"] = json!(local_time(received));
+    v["current"]["last_updated_epoch"] = json!(received - 900);
+    v["current"]["last_updated"] = json!(local_time(received - 900));
+    let x = decode_weatherapi(PublicCity::Shenzhen, &serde_json::to_vec(&v).unwrap(), received)
+        .unwrap();
+    assert_eq!(x.expires_at(), midnight + 86400);
+    assert!(x.display_at(received + 29).is_some());
+    assert!(x.display_at(received + 30).is_none());
+    assert_eq!(x.days[0].local_date, "2026-12-25");
+    assert_eq!(x.days[0].hours.len(), 2); // source rows retained; no interpolated hours
+}

@@ -828,3 +828,52 @@ fn extended_projection_final_live_lookup_expiry_or_rollback_never_completes_job(
     }
     Ok(())
 }
+
+#[test]
+fn current_projection_final_live_lookup_expiry_or_rollback_never_completes_job() -> Result<()> {
+    use crate::network_policy::jobs::State;
+    for shift in [1, -1, 0] {
+        let (p, mut job, stamp, snap) = fixture(Product::Current)?;
+        let source_time = chrono::Utc::now().format("%Y-%m-%dT%H:%MZ").to_string();
+        let doc = json!({"metadata":{"tag":"opaque","attributions":[CurrentResult::ATTRIBUTION_URL]},"validTime":source_time,"temperature":{"value":12.3,"unit":"°C"}});
+        let (addr, server) = serve(&p, 200, gzip(doc.to_string().as_bytes()));
+        let clock = std::cell::Cell::new(0);
+        let boundary = std::cell::Cell::new(None);
+        let live = || {
+            if let Some(at) = boundary.get() {
+                clock.set(at);
+            }
+            Ok(snap.clone())
+        };
+        let out = transport::qweather_loopback_final_check(
+            addr,
+            &mut job,
+            &p.request,
+            &stamp,
+            &live,
+            &CancelHandle::default(),
+            Zeroizing::new(KEY.to_vec()),
+            |r| {
+                let value = p.current(r)?;
+                clock.set(value.received_at);
+                assert!(value.display_at(clock.get()).is_some());
+                boundary.set(Some(match shift {
+                    1 => value.expires_at(),
+                    -1 => value.received_at - 1,
+                    _ => value.received_at,
+                }));
+                Ok(value)
+            },
+            |value| QWeatherPlan::check_current_display(value, clock.get()),
+        );
+        server.join().unwrap();
+        if shift == 0 {
+            assert!(out.is_ok());
+            assert_eq!(job.state(), State::Completed);
+        } else {
+            assert!(matches!(out, Err(ec::AI_INCOMPATIBLE_RESPONSE)));
+            assert_eq!(job.state(), State::Failed);
+        }
+    }
+    Ok(())
+}

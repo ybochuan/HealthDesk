@@ -9,7 +9,7 @@ const root=path.resolve('p1/web'),id='virtual:commercial-weather',origin='http:/
 const bundle=await build({root,configFile:false,plugins:[vue(),{name:'fixture',resolveId:s=>s===id?s:null,load:s=>s===id?`
 import {createApp,h,ref} from 'vue';import {createI18n} from 'vue-i18n';import {messages} from '/src/messages';import Commercial from '/src/P4CommercialWeather.vue';import '/src/base.css';import '/src/app.css';import '/src/v2.css';
 const mounted=ref(true),generation=ref(0);window.lock=()=>{generation.value++;mounted.value=false};window.remount=()=>mounted.value=true;
-createApp({render:()=>!mounted.value?h('p','Locked'):h(Commercial,{key:generation.value,token:'fixture',city:'shenzhen',revision:4,providerRevision:3,authorized:()=>mounted.value,onConfigure:()=>{window.visitedSettings=true}})}).use(createI18n({legacy:false,messages,locale:document.documentElement.lang})).mount('#root');
+createApp({render:()=>!mounted.value?h('p','Locked'):h(Commercial,{key:generation.value,token:'fixture',city:'shenzhen',revision:4,providerRevision:3,provider:'qweather',products:['current','hourly24','daily7','airCurrent'],authorized:()=>mounted.value,onConfigure:()=>{window.visitedSettings=true}})}).use(createI18n({legacy:false,messages,locale:document.documentElement.lang})).mount('#root');
 `:null}],logLevel:'error',build:{write:false,rollupOptions:{input:id}}})
 const entry=bundle.output.find(v=>v.isEntry),style=bundle.output.find(v=>v.fileName.endsWith('.css'))
 const browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{channel:'msedge'})
@@ -50,8 +50,10 @@ try{
      window.quotaState='ready';return structuredClone(window.quota)
     }
     if(cmd==='prepare_p4_commercial_weather'){
+     if(args.product!=='current')throw Error('unexpected product');
      if(window.quotaState!=='ready'||args.expectedRevision!==4||args.expectedProviderRevision!==3)throw {code:'ai.permissionDenied'}
      const value={...scope,ticket,recipient:window.bad?'https://wrong.qweatherapi.com':'https://publicdemo.qweatherapi.com',latitude:22.55,longitude:114.07,products:['current'],requests:1,quotaState:'ready',quota:structuredClone(window.quota),expiresInSeconds:90}
+     if(window.holdPrepare){window.holdPrepare=false;await new Promise(r=>window.releasePrepare=r)}
      return value
     }
     if(cmd==='start_p4_commercial_weather'){
@@ -59,7 +61,7 @@ try{
      window.quota.used24h++;window.quota.used31d++
      if(window.rateLimited)throw {code:'ai.rateLimited',traceId:'synthetic-private-content'}
      const receivedAt=Math.floor(Date.now()/1000)
-     const value={...scope,product:'current',receivedAt,validAt:receivedAt-60,temperatureC:23,feelsLikeC:null,humidityPct:0,windKmh:0.5,condition:'clear',attempted:1,quota:structuredClone(window.quota)}
+     const value={...scope,ticket,product:'current',receivedAt,expiresAt:receivedAt+1740,validAt:receivedAt-60,temperatureC:23,feelsLikeC:null,humidityPct:0,windKmh:0.5,condition:'clear',attempted:1,quota:structuredClone(window.quota)}
      if(window.hold){window.hold=false;await new Promise(r=>window.release=r)}
      if(window.tamper)value.credentialRevision++
      return value
@@ -80,6 +82,8 @@ try{
   assert.match(await el('commercial-review').innerText(),/publicdemo.qweatherapi.com/);assert.match(await el('commercial-review').innerText(),/22.55, 114.07/);assert.match(await el('commercial-review').innerText(),/IP/)
   assert(await el('commercial-confirm').isDisabled());await el('commercial-cancel').press('Enter')
   assert.deepEqual(await starts(),[]);assert.equal((await calls('cancel_p4_commercial_weather')).length,1)
+  await p.evaluate(()=>window.holdPrepare=true);await el('commercial-prepare').press('Enter');await p.waitForFunction(()=>!!window.releasePrepare);await el('commercial-cancel').press('Enter')
+  assert.equal(await el('commercial-prepare').count(),0);assert(await el('commercial-product').isDisabled());await p.evaluate(()=>window.releasePrepare());await el('commercial-prepare').waitFor();assert.equal((await starts()).length,0)
   await p.evaluate(()=>window.bad=true);await el('commercial-prepare').press('Enter');await el('commercial-weather').getByRole('alert').waitFor();assert.equal(await el('commercial-confirm').count(),0)
   await p.evaluate(()=>window.bad=false);await el('commercial-reload').press('Enter');await el('commercial-prepare').waitFor()
   const query=async()=>{await el('commercial-prepare').press('Enter');await el('commercial-cost-ack').check();await el('commercial-confirm').press('Enter')}
@@ -90,7 +94,7 @@ try{
   assert.equal(await el('commercial-result').locator('a').count(),5)
   assert.equal(await el('commercial-attribution').innerText(),'https://developer.qweather.com/attribution.html');assert.equal(await el('commercial-attribution').getAttribute('href'),'https://developer.qweather.com/attribution.html')
   assert.match(await el('commercial-quota-day').innerText(),/1 \/ 120/)
-  await p.clock.fastForward(31*60000);await el('commercial-result').getByRole('status').waitFor();assert.equal(await el('commercial-temperature').count(),0);assert.equal((await starts()).length,1)
+  await p.evaluate(()=>window.setTimeout(()=>{},0));await p.clock.setSystemTime(timestamp-60000);await p.evaluate(()=>window.dispatchEvent(new Event('focus')));await el('commercial-result').getByRole('status').waitFor();await p.clock.setSystemTime(timestamp);assert.equal(await el('commercial-temperature').count(),0);assert.equal((await starts()).length,1)
   await p.evaluate(()=>window.rateLimited=true);await query();await el('commercial-weather').getByRole('alert').waitFor()
   assert.equal(await el('commercial-result').count(),0);assert.equal(await el('commercial-quota-day').count(),0);assert.equal(await p.getByText('synthetic-private-content').count(),0)
   assert.match(await el('commercial-weather').getByRole('alert').innerText(),/ai.rateLimited/)
@@ -114,9 +118,20 @@ try{
   await query();await p.waitForFunction(()=>!!window.release)
   const priorCancel=(await calls('cancel_p4_commercial_weather')).length
   await p.evaluate(()=>{window.bound=false;window.fireInvalidated('p4-weather-credential-invalidated')})
-  await el('commercial-settings').waitFor();await p.evaluate(()=>window.release())
-  assert.equal(await el('commercial-result').count(),0);assert.equal((await starts()).length,beforeEvent+1)
+  await el('commercial-result').waitFor({state:'detached'});assert.equal(await el('commercial-prepare').count(),0);assert.equal(await el('commercial-quota-day').count(),0);await p.evaluate(()=>window.release())
+  await el('commercial-settings').waitFor();assert.equal(await el('commercial-result').count(),0);assert.equal((await starts()).length,beforeEvent+1)
   assert.equal((await calls('cancel_p4_commercial_weather')).length,priorCancel+1)
+  // An explicit cancel must not reread quota until the prior native start settles.
+  await p.evaluate(()=>{window.bound=true;window.fireInvalidated('p4-weather-credential-invalidated')})
+  await el('commercial-prepare').waitFor();await p.evaluate(()=>{window.hold=true;window.release=null})
+  const readsBeforeCancel=(await calls('p4_commercial_weather_quota_status')).length
+  await query();await p.waitForFunction(()=>!!window.release)
+  await el('commercial-cancel').press('Enter')
+  assert.equal(await el('commercial-prepare').count(),0);assert.equal(await el('commercial-quota-day').count(),0)
+  assert.equal((await calls('p4_commercial_weather_quota_status')).length,readsBeforeCancel)
+  await p.evaluate(()=>window.release());await el('commercial-prepare').waitFor()
+  assert.equal((await calls('p4_commercial_weather_quota_status')).length,readsBeforeCancel+1)
+  assert.equal(await el('commercial-result').count(),0)
   // Losing the second subscription fails closed before any local credential/quota read.
   const priorRead=(await calls('p4_weather_credential')).length
   await p.evaluate(()=>{window.lock();window.failListen='p4-probe-invalidated';window.bound=true;window.remount()})

@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · E2 多产品单次工作台授权整合候选
+
+- 从 709d574 独立候选继续五路并行，统一一个原生 owner/单槽/一次性票；和风 current/hourly24/daily7/airCurrent 与 WeatherAPI forecast3 分别按已保存供应商、编译 feature、账户/installation/城市/来源及设备修订冻结，每产品一次明确费用确认及精确 TLS 后一次持久预扣。能力 map 只表示编译候选，默认/非主窗为空，不承诺真实连接；设置中心和工作台按独立产品展示，未获能力/授权/Key 时阻断。详见 [19-E2商用多产品工作台授权与验收](docs/p4/19-E2商用多产品工作台授权与验收.md)。
+- 核实并修正 WeatherAPI 文档中的无前导零小时格式（仍要求同 epoch）、两厂商最终 native lookup 后过期/时钟回拨不标 Completed、WeatherAPI 已旧 current 单独 null 而不是新鲜实测；QWeather 逐时/逐日按实际覆盖，空气无来源有效时刻，区分 cn-mee/cn-mee-1h，缺测不假补。独立审查无新增可达 P0/P1；UI 两项 P2（迟到 prepare 覆盖新票、回拨时仍显示未来数据）增加 prepare settlement gate、回执 exact ticket、单调+墙钟高水位检查，以合成回归验证；取消可能实际发送的请求后预算未知直到旧调用结束并只读重查。
+- 整合隔离 Linux SQLCipher：578 passed、0 failed、1 ignored、1 filtered（实际 OCR 排除）；前端 361/361、Vue/Vite build 28.95s，和风单 feature 6/6、WeatherAPI 单 feature 5/5、默认 synthetic owner 6/6、默认隔离 cargo check、Chromium 36 组；原生隔离启动 helper 5/5、错误码104/26域/476 非错误标识1405次126文件、E0历史85 notRun+5负控、打包契约7/7。最初前端登记盘点因新增14个纯 DTO 字面量及48次计数导致测试失败，按源码枚举同步生成和基线断言（不削弱错误检查）。首次并行浏览器运行有两组生产 dist 测试早于 Vite 输出，构建完成后实际入口 9/9 重跑通过（不改等待时间或断言）。
+- 上批 Windows CI [51733137857](https://github.com/ybochuan/HealthDesk/actions/runs/51733137857) 已终态，完整日志明确默认与 candidate 均3个 QWeather 合成夹具在 Windows socket 10035/WouldBlock 失败（非真实请求）；709d574 已显式将已接收套接字设为阻塞及读写有限期，当前合成 QWeather 19/19 已复核，Windows [51735097266](https://github.com/ybochuan/HealthDesk/actions/runs/51735097266) 仍独立验收。正式供应商、实际 WinCred、Windows 物理锁屏/定位/配额账单、MET 本人条款与联系、Visual 分发许可继续单列。无真实 Key、实际供应商请求、真实患者数据、main 或日用更改。
+
 ## 2026-12-25 · E2 四供应商并行扩展适配候选
 
 - 从 3cef78a 单次 QWeather owner 候选继续并行：和风逐时/逐日/空气独立类型化投影及 candidate sender，WeatherAPI 免费三日精确 HTTPS query Key sender（实际 TLS 合成证据），MET 无 Key 人工条款与固定身份、条件缓存/304 纯候选，Visual Crossing 注册计量记录严格1、匿名缺值不是免费额度，更新设置目录真实商业约束。详见 [18-E2多供应商并行适配与商业边界](docs/p4/18-E2多供应商并行适配与商业边界.md)。

@@ -56,6 +56,16 @@ impl CurrentResult {
     pub(crate) const ATTRIBUTION: &'static str = "Weather data: QWeather";
     pub(crate) const ATTRIBUTION_URL: &'static str =
         "https://developer.qweather.com/attribution.html";
+    /// Current is a model estimate, not a measurement; its source-valid time
+    /// bounds display without ever renewing validity from a later receipt.
+    pub(crate) fn expires_at(&self) -> i64 {
+        self.valid_at.saturating_add(1800)
+    }
+    pub(crate) fn display_at(&self, now: i64) -> Option<&Self> {
+        (self.valid_at <= self.received_at
+            && (self.received_at..self.expires_at()).contains(&now))
+            .then_some(self)
+    }
 }
 pub(crate) struct QWeatherPlan {
     city: PublicCity,
@@ -188,8 +198,14 @@ impl QWeatherPlan {
             cancel,
             resolve,
             |r| self.current(r),
-            |_| Ok(()),
+            |value| Self::check_current_display(value, chrono::Utc::now().timestamp()),
         )
+    }
+    fn check_current_display(value: &CurrentResult, now: i64) -> Result<()> {
+        if value.display_at(now).is_none() {
+            return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+        }
+        Ok(())
     }
     /// The native owner must authorize this exact plan separately, predebit quota and
     /// resolve a move-only Key permit after verified TLS. Reuse the one-shot guarded

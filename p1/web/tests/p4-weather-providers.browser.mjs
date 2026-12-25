@@ -33,7 +33,7 @@ try{
     ['met-norway','MET Norway','notConnected','conditional','identifiedClient',false,false],
     ['weatherapi','WeatherAPI','notConnected','conditional','projectKey',false,false]
    ].map(([id,name,status,commercialUse,credentials,forecastRuntimeAvailable,airRuntimeAvailable])=>({id,name,status,commercialUse,credentials,forecastRuntimeAvailable,airRuntimeAvailable,docsUrl:'https://docs.example/not-for-display',termsUrl:'https://terms.example/not-for-display'}))}
-   window.calls=[];window.cap=true;window.commercialCap=false
+   window.calls=[];window.cap=true;window.commercialCap=false;window.commercialProducts={qweather:[],weatherapi:[]}
    window.__TAURI_INTERNALS__={invoke:async(cmd,args)=>{
     window.calls.push([cmd,args])
     if(cmd==='p4_device_settings')return structuredClone(device)
@@ -41,6 +41,7 @@ try{
     if(cmd==='p4_weather_providers_available')return window.cap
     if(cmd==='p4_weather_credentials_available')return false
     if(cmd==='p4_commercial_weather_available')return window.commercialCap
+    if(cmd==='p4_commercial_weather_products'){if(window.productsMissing)throw Error('not registered');return structuredClone(window.commercialProducts)}
     if(cmd==='p4_weather_providers'){
      if(args.change){
       if(args.change.expectedRevision!==book.revision)throw {code:'record.revisionConflict'}
@@ -72,8 +73,35 @@ try{
   await p.evaluate(()=>window.switchPage());await el('p4-wb-provider').waitFor()
   assert.match(await el('p4-wb-provider').innerText(),/QWeather/)
   assert.equal(await el('live-prepare').count(),0);assert.equal(await el('air-prepare').count(),0)
-  await p.evaluate(()=>{window.commercialCap=true;window.switchPage()});await select.waitFor();assert.equal(await select.inputValue(),'qweather')
-  await detail.locator('[data-state=manualCurrentCandidate]').waitFor();assert.match(await detail.innerText(),/连接未验证|unverified/);assert.match(await detail.innerText(),/逐时、逐日|hourly, daily/)
+  await p.evaluate(()=>{window.commercialCap=false;window.commercialProducts={qweather:['current','hourly24','daily7','airCurrent'],weatherapi:['forecast3']};window.switchPage()})
+  await select.waitFor();assert.equal(await select.inputValue(),'qweather')
+  // Candidate product flags are independent from the ordinary source registry; never claim connectivity.
+  assert.match(await detail.innerText(),/连接未验证|unverified/)
+  const checkProducts=async(expected)=>{
+   for(const [product,available] of Object.entries(expected)){
+    const productStatus=detail.locator('[data-product="'+product+'"]')
+    assert.equal(await productStatus.getAttribute('data-available'),String(available))
+    assert.match(await productStatus.innerText(),available?/候选|Candidate/:/尚未开放|Not enabled/)
+   }
+  }
+  await checkProducts({current:true,hourly24:true,daily7:true,airCurrent:true})
+  const readsBefore=await p.evaluate(()=>window.calls.filter(([cmd])=>cmd==='p4_commercial_weather_products').length)
+  await select.selectOption('weatherapi');assert.match(await detail.innerText(),/连接未验证|unverified/);await checkProducts({forecast3:true,airCurrent:false})
+  assert.equal(await p.evaluate(()=>window.calls.filter(([cmd])=>cmd==='p4_commercial_weather_products').length),readsBefore)
+  assert.match(await el('weather-provider-current').innerText(),/QWeather/) // inspecting another provider does not save or connect it.
+  // Missing/malformed/disabled new capability does not infer availability from legacy true.
+  for(const [products,missing] of [[{qweather:['current','hourly24'],weatherapi:['forecast3','unknown']},false],[{qweather:['current','current'],weatherapi:[]},false],[{qweather:['current']},false],[{qweather:[],weatherapi:[]},true],[{qweather:[],weatherapi:[]},false]]){
+   await p.evaluate(({products,missing})=>{window.commercialProducts=products;window.productsMissing=missing;window.commercialCap=true;window.switchPage()},{products,missing})
+   await el('p4-wb-provider').waitFor()
+   await p.evaluate(()=>window.switchPage());await select.waitFor()
+   assert.equal(await select.inputValue(),'qweather')
+   assert.match(await detail.innerText(),/尚未接通|Not connected/)
+   await checkProducts({current:false,hourly24:false,daily7:false,airCurrent:false})
+   await select.selectOption('weatherapi');assert.match(await detail.innerText(),/尚未接通|Not connected/);await checkProducts({forecast3:false,airCurrent:false})
+  }
+  await p.evaluate(()=>{window.commercialCap=false;window.productsMissing=false;window.commercialProducts={qweather:['current'],weatherapi:[]};window.switchPage()});await el('p4-wb-provider').waitFor()
+  await p.evaluate(()=>window.switchPage());await select.waitFor()
+  assert.match(await detail.innerText(),/连接未验证|unverified/);await checkProducts({current:true,hourly24:false,daily7:false,airCurrent:false})
   await select.selectOption('open-meteo');await p.evaluate(()=>window.conflict=true);await save.click()
   await el('weather-provider-reload').waitFor();assert.equal(await el('weather-provider-saved').count(),0);assert(await save.isDisabled())
   await p.evaluate(()=>window.conflict=false);await el('weather-provider-reload').click();assert.equal(await select.inputValue(),'qweather')

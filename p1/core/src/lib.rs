@@ -55,9 +55,9 @@ mod p4_weather_providers;
 pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-credentials-candidate")))]
 mod p4_weather_credentials;
-#[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate")))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate"))))]
 mod p4_weather_commercial;
-#[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 pub use p4_weather_commercial::P4CommercialWeather;
 #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
 pub use p4_weather_credentials::{WeatherCredentialProvider,WeatherCredentialProfile};

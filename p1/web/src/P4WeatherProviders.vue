@@ -6,6 +6,7 @@ import P4WeatherCredentials from './P4WeatherCredentials.vue'
 import {isCredentialProvider} from './p4-weather-credentials'
 import {useP4Panel} from './p4-panel-state'
 import {providerDirectory,providerReceipt,readProviderBook,type WeatherProvider,type ProviderBook} from './p4-weather-providers'
+import {parseCommercialProducts,qweatherProducts,weatherapiProducts,type CommercialProvider,type CommercialProduct,type CommercialProducts} from './p4-commercial-weather'
 const props=defineProps<{token:string,readGeneration:()=>number,disabled?:boolean}>()
 const emit=defineEmits<{lock:[],publishing:[value:boolean]}>()
 const providerPublishing=ref(false),credentialPublishing=ref(false)
@@ -16,24 +17,40 @@ function panelEmit(e:'lock'|'publishing',v?:boolean){
 function credentialPublish(v:boolean){credentialPublishing.value=v;emit('publishing',v||providerPublishing.value)}
 const {locale,t}=useI18n(),{busy,error,saved,needsRead,fresh,run,clearNotice}=useP4Panel(props,panelEmit)
 const w=computed(()=>locale.value==='zh'?{
- heading:'天气数据源',selection:'首选服务',current:'当前保存的选择',candidate:'个人非商用开发候选',notConnected:'尚未接通',commercialCandidate:'单次当前天气候选 · 连接未验证',currentOnly:'手动单次当前天气；逐时、逐日与空气质量尚未开放',notice:'保存只改变本机首选服务，不会发起网络请求，也不会自动回退。实际请求须在工作台明确确认。',credential:'接入要求',license:'商业使用',quota:'接口配额',products:'供应商产品',docs:'官方文档',terms:'许可与条款',pricing:'配额与定价',date:'条款信息核对于 2026-12-25，非实时余额、不是商用授权；上线前须复核实际合同。',confirm:'保存数据源',forecast:'天气预报',air:'空气质量',available:'候选可用',unavailable:'尚未开放',saving:'保存的只是来源偏好，实际查询仍需单独确认；不自动切换供应商。'
+ heading:'天气数据源',selection:'首选服务',current:'当前保存的选择',candidate:'个人非商用开发候选',notConnected:'尚未接通',commercialCandidate:'单次天气产品候选 · 连接未验证',productCandidate:'候选可用 · 未验证',qweatherCredential:'专属 API Host + 项目鉴权',weatherapiCredential:'项目 API Key',candidateCredential:'；仅标示候选的产品可前往工作台单次明确授权，正式版未开放。',disabledCredential:'；当前构建未开放查询。',notice:'保存只改变本机首选服务，不会发起网络请求，也不会自动回退。实际请求须在工作台明确确认。',credential:'接入要求',license:'商业使用',quota:'接口配额',products:'供应商产品',docs:'官方文档',terms:'许可与条款',pricing:'配额与定价',date:'条款信息核对于 2026-12-25，非实时余额、不是商用授权；上线前须复核实际合同。',confirm:'保存数据源',forecast:'天气预报',air:'空气质量',available:'候选可用',unavailable:'尚未开放',saving:'保存的只是来源偏好，实际查询仍需单独确认；不自动切换供应商。'
 }:{
- heading:'Weather data source',selection:'Preferred provider',current:'Saved selection',candidate:'Personal noncommercial development candidate',notConnected:'Not connected',commercialCandidate:'Manual current-weather candidate · unverified',currentOnly:'One manual current-weather query; hourly, daily and air quality are not enabled',notice:'Saving changes only this device’s preferred service. It does not send a request or fall back automatically. Confirm actual queries in the workbench.',credential:'Integration requirements',license:'Commercial use',quota:'Provider limits',products:'Provider products',docs:'Official documentation',terms:'Licence & terms',pricing:'Limits & pricing',date:'Terms reviewed 2026-12-25: not live allowance or commercial approval. Review the actual contract before deployment.',confirm:'Save provider',forecast:'Forecast',air:'Air quality',available:'Candidate available',unavailable:'Not enabled',saving:'Only the source preference is saved. Every actual query requires separate consent; no automatic provider changes.'
+ heading:'Weather data source',selection:'Preferred provider',current:'Saved selection',candidate:'Personal noncommercial development candidate',notConnected:'Not connected',commercialCandidate:'Manual weather-product candidate · unverified',productCandidate:'Candidate available · unverified',qweatherCredential:'Assigned API host and project credentials',weatherapiCredential:'Project API key',candidateCredential:'; only listed candidate products can be explicitly authorized for individual workbench queries. Release disabled.',disabledCredential:'; queries are not enabled in this build.',notice:'Saving changes only this device’s preferred service. It does not send a request or fall back automatically. Confirm actual queries in the workbench.',credential:'Integration requirements',license:'Commercial use',quota:'Provider limits',products:'Provider products',docs:'Official documentation',terms:'Licence & terms',pricing:'Limits & pricing',date:'Terms reviewed 2026-12-25: not live allowance or commercial approval. Review the actual contract before deployment.',confirm:'Save provider',forecast:'Forecast',air:'Air quality',available:'Candidate available',unavailable:'Not enabled',saving:'Only the source preference is saved. Every actual query requires separate consent; no automatic provider changes.'
 })
 const lang=computed(()=>locale.value==='zh'?'zh':'en')
-const source=ref<ProviderBook|null>(null),picked=ref<WeatherProvider>(),commercialAvailable=ref(false)
-function providerLabel(id:WeatherProvider){return id==='qweather'&&commercialAvailable.value?w.value.commercialCandidate:source.value?.providers.find(p=>p.id===id)?.status==='personalDebugCandidate'?w.value.candidate:w.value.notConnected}
-function providerState(id:WeatherProvider){return id==='qweather'&&commercialAvailable.value?'manualCurrentCandidate':source.value?.providers.find(p=>p.id===id)?.status??'notConnected'}
+const source=ref<ProviderBook|null>(null),picked=ref<WeatherProvider>(),commercialProducts=ref<CommercialProducts|null>(null)
+function isCommercial(id:WeatherProvider):id is CommercialProvider{return id==='qweather'||id==='weatherapi'}
+function providerCandidate(id:WeatherProvider){return isCommercial(id)&&!needsRead.value&&(commercialProducts.value?.[id].length??0)>0}
+function providerLabel(id:WeatherProvider){return providerCandidate(id)?w.value.commercialCandidate:source.value?.providers.find(p=>p.id===id)?.status==='personalDebugCandidate'?w.value.candidate:w.value.notConnected}
+function providerState(id:WeatherProvider){return providerCandidate(id)?'manualProductCandidate':source.value?.providers.find(p=>p.id===id)?.status??'notConnected'}
+function productAvailable(id:CommercialProvider,product:CommercialProduct){return !needsRead.value&&(commercialProducts.value?.[id].some(p=>p===product)??false)}
+const productLabels=computed<Record<CommercialProduct,string>>(()=>locale.value==='zh'?{
+ current:'当前天气',hourly24:'逐时预报（24 小时）',daily7:'逐日预报（7 天）',airCurrent:'当前空气质量',forecast3:'预报（3 天）'
+}:{current:'Current weather',hourly24:'Hourly forecast (24 hours)',daily7:'Daily forecast (7 days)',airCurrent:'Current air quality',forecast3:'Forecast (3 days)'})
+function commercialCredential(id:CommercialProvider){return (id==='qweather'?w.value.qweatherCredential:w.value.weatherapiCredential)+(providerCandidate(id)?w.value.candidateCredential:w.value.disabledCredential)}
+const productRows=computed(()=>{
+ const id=picked.value
+ if(!id||!isCommercial(id))return []
+ const products:readonly CommercialProduct[]=id==='qweather'?qweatherProducts:[...weatherapiProducts,'airCurrent']
+ return products.map(product=>({product,label:productLabels.value[product],available:productAvailable(id,product)}))
+})
 const detail=computed(()=>providerDirectory.find(p=>p.id===picked.value))
 const selected=computed(()=>source.value?.providers.find(p=>p.id===picked.value))
 const savedName=computed(()=>providerDirectory.find(p=>p.id===source.value?.provider)?.name)
 const dirty=computed(()=>source.value!==null&&picked.value!==undefined&&source.value.provider!==picked.value)
 function accept(v:ProviderBook|null){source.value=v;picked.value=v?.provider}
 function load(){void run(false,async n=>{
+ commercialProducts.value=null
  const value=await readProviderBook(()=>invoke('p4_weather_providers_available'),()=>invoke('p4_weather_providers',{token:props.token,change:null}))
- let commercial=false
- if(value)try{commercial=await invoke('p4_commercial_weather_available')===true}catch{}
- if(fresh(n)){commercialAvailable.value=commercial;accept(value)}
+ // Read-only compile capability. A missing/invalid contract never inherits the old
+ // current-only Boolean or upgrades the ordinary saved provider to a connection.
+ let commercial:CommercialProducts|null=null
+ if(value)try{commercial=parseCommercialProducts(await invoke('p4_commercial_weather_products'))}catch{}
+ if(fresh(n)){commercialProducts.value=commercial;accept(value)}
 })}
 function save(){
  if(!source.value||!picked.value||!dirty.value||props.disabled||credentialPublishing.value)return
@@ -62,9 +79,14 @@ onMounted(load)
     <div v-if="detail&&selected" class="provider-detail" data-test="weather-provider-detail">
      <strong>{{detail.name}}</strong><span class="provider-badge" :data-state="providerState(selected.id)">{{providerLabel(selected.id)}}</span>
      <dl>
-      <div><dt>{{w.forecast}}</dt><dd>{{selected.id==='qweather'&&commercialAvailable?w.currentOnly:selected.forecastRuntimeAvailable?w.available:w.unavailable}}</dd></div>
-      <div><dt>{{w.air}}</dt><dd>{{selected.airRuntimeAvailable?w.available:w.unavailable}}</dd></div>
-      <div><dt>{{w.credential}}</dt><dd>{{detail.credentials[lang]}}</dd></div>
+      <template v-if="isCommercial(selected.id)">
+       <div v-for="row in productRows" :key="row.product" :data-product="row.product" :data-available="row.available"><dt>{{row.label}}</dt><dd>{{row.available?w.productCandidate:w.unavailable}}</dd></div>
+      </template>
+      <template v-else>
+       <div><dt>{{w.forecast}}</dt><dd>{{selected.forecastRuntimeAvailable?w.available:w.unavailable}}</dd></div>
+       <div><dt>{{w.air}}</dt><dd>{{selected.airRuntimeAvailable?w.available:w.unavailable}}</dd></div>
+      </template>
+      <div><dt>{{w.credential}}</dt><dd>{{isCommercial(selected.id)?commercialCredential(selected.id):detail.credentials[lang]}}</dd></div>
       <div><dt>{{w.license}}</dt><dd>{{detail.commercial[lang]}}</dd></div>
       <div><dt>{{w.quota}}</dt><dd>{{detail.quota[lang]}}</dd></div>
       <div><dt>{{w.products}}</dt><dd>{{detail.products[lang]}}</dd></div>

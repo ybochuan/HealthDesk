@@ -47,6 +47,7 @@ try{
      if(window.holdCap){window.holdCap=false;await new Promise(r=>window.releaseCap=r)}
      return window.cap
     }
+    if(cmd==='p4_commercial_weather_products')return {qweather:['current'],weatherapi:[]}
     if(cmd==='p4_weather_credentials_available')return true
     if(cmd==='p4_weather_credential')return {provider:'qweather',revision:8,host:'publicdemo.qweatherapi.com',keyRevision:2,hasKey:true,cleanupPending:false,needsRevoke:false,runtimeAvailable:false}
     if(cmd==='p4_commercial_weather_quota_status')return {state:'ready',quota:{used24h:0,limit24h:120,used31d:0,limit31d:3600}}
@@ -60,14 +61,14 @@ try{
   }
   await p.goto(origin);await el('p4-wb-provider').waitFor()
   assert.deepEqual(await commercialCalls(),[])
-  await reload('weatherapi');assert.deepEqual(await commercialCalls(),[]);assert.equal(await el('commercial-weather').count(),0)
+  await reload('weatherapi');assert.deepEqual((await commercialCalls()).map(x=>x[0]),['p4_commercial_weather_available','p4_commercial_weather_products']);assert.equal(await el('commercial-weather').count(),0);await p.evaluate(()=>window.calls=[])
   await reload('qweather',{weatherEnabled:false});assert.deepEqual(await commercialCalls(),[])
   await reload('qweather',{weatherEnabled:true,networkPaused:true});assert.deepEqual(await commercialCalls(),[])
   await reload('qweather',{networkPaused:false,city:null});assert.deepEqual(await commercialCalls(),[])
   await p.evaluate(()=>{window.cap='true'});await reload('qweather',{city:'shenzhen'});assert.equal(await el('commercial-weather').count(),0)
   assert.deepEqual((await commercialCalls()).map(x=>x[0]),['p4_commercial_weather_available'])
   await p.evaluate(()=>{window.cap=true});await reload('qweather');await el('commercial-prepare').waitFor()
-  assert.deepEqual((await commercialCalls()).map(x=>x[0]),['p4_commercial_weather_available','p4_commercial_weather_available','p4_commercial_weather_quota_status'])
+  assert.deepEqual((await commercialCalls()).map(x=>x[0]),['p4_commercial_weather_available','p4_commercial_weather_available','p4_commercial_weather_products','p4_commercial_weather_quota_status'])
   // Device or provider mutation causes immediate child invalidation and a parent authority reread.
   await p.evaluate(()=>{window.dev.networkPaused=true;window.dev.revision++;window.fireInvalidated('p4-probe-invalidated')})
   await el('p4-wb-status').filter({hasText:/暂停|paused/i}).waitFor();assert.equal(await el('commercial-weather').count(),0)
@@ -84,7 +85,7 @@ try{
   await el('p4-wb-provider').filter({hasText:'MET Norway'}).waitFor()
   assert.equal(await el('commercial-weather').count(),0)
   assert.equal((await commercialCalls()).filter(([cmd])=>cmd==='p4_commercial_weather_quota_status').length,2)
-  assert((await commercialCalls()).every(([cmd])=>['p4_commercial_weather_available','p4_commercial_weather_quota_status'].includes(cmd)))
+  assert((await commercialCalls()).every(([cmd])=>['p4_commercial_weather_available','p4_commercial_weather_products','p4_commercial_weather_quota_status'].includes(cmd)))
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);await p.close()
   console.log('PASS actual workbench commercial gate, paused/scope/compact, zero send',locale,theme,width,height)
  }
