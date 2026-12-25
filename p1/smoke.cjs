@@ -20,7 +20,18 @@ function selectSmokeFlow(mode){
  if(!Object.hasOwn(flows,mode))throw Error('Unknown HEALTHDESK_SMOKE_MODE; refusing to run the default desktop suite.')
  return flows[mode]
 }
-module.exports={selectSmokeFlow}
+// Shared desktop cleanup also runs after a flow has explicitly stopped.
+async function stopDesktop(currentBrowser,currentProcess,settleMs){
+ if(currentBrowser)await currentBrowser.close().catch(()=>{})
+ // A signal-terminated child keeps exitCode=null; its exit event already fired.
+ if(currentProcess?.exitCode===null&&currentProcess.signalCode===null){
+  const finished=new Promise(r=>currentProcess.once('exit',r))
+  currentProcess.kill()
+  await finished
+ }
+ await new Promise(r=>setTimeout(r,settleMs))
+}
+module.exports={selectSmokeFlow,stopDesktop}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -83,15 +94,7 @@ async function launch(){
  assert(fs.lstatSync(path.join(dir,'accounts'),{throwIfNoEntry:false})?.isDirectory(),'must be an isolated synthetic account store')
  if(!process.env.HD_REVIEW_DPI&&!(mode==='b2'&&process.env.HEALTHDESK_NATIVE_B2==='1'))await page.setViewportSize({width:1440,height:900})
 }
-async function stop(){
- if(browser)await browser.close().catch(()=>{})
- if(processHandle?.exitCode===null){
- const finished=new Promise(r=>processHandle.once('exit',r))
- processHandle.kill()
- await finished
- }
- await delay(600)
-}
+async function stop(){await stopDesktop(browser,processHandle,600)}
 const click=selector=>page.locator(selector).first().click()
 async function clickChrome(id){
  const target=page.locator('[data-test='+id+']')
@@ -402,15 +405,7 @@ async function secondInstance(){
  await p.waitForSelector('#app')
  return {proc,browser:b,page:p}
 }
-async function stopSecond(s){
- if(s.browser)await s.browser.close().catch(()=>{})
- if(s.proc?.exitCode===null){
-  const finished=new Promise(r=>s.proc.once('exit',r))
-  s.proc.kill()
-  await finished
- }
- await delay(500)
-}
+async function stopSecond(s){await stopDesktop(s.browser,s.proc,500)}
 async function conflictFlow(){
  await page.setViewportSize({width:1440,height:900})
  const second=await secondInstance()

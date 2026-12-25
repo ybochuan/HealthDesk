@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spawnSync} from 'node:child_process'
+import {spawn,spawnSync} from 'node:child_process'
 import {createRequire} from 'node:module'
+import {once} from 'node:events'
 import {fileURLToPath} from 'node:url'
 
 const script=fileURLToPath(new URL('../../smoke.cjs',import.meta.url))
@@ -31,4 +32,21 @@ test('I01 settings desktop acceptance enters through the delayed-window-safe sha
  const src=load().selectSmokeFlow('settings-center').toString()
  assert.match(src,/settingsUi\.openSettings\(page[,)]/)
  assert.doesNotMatch(src,/chrome-more/)
+})
+
+
+test('desktop cleanup completes twice after a real signal-terminated process',async()=>{
+ const {stopDesktop}=load()
+ const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'})
+ await once(child,'spawn')
+ let timer
+ try{
+  await stopDesktop(null,child,0)
+  assert(child.exitCode!==null||child.signalCode!==null)
+  // The explicit flow cleanup and the final harness cleanup must both settle.
+  await Promise.race([stopDesktop(null,child,0),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('repeated cleanup did not settle')),1000)})])
+ }finally{
+  clearTimeout(timer)
+  if(child.exitCode===null&&child.signalCode===null)child.kill()
+ }
 })
