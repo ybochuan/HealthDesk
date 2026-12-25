@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs'
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8')
 const main=read('../../core/src/main.rs'),owner=read('../../core/src/p4_weather_live.rs'),cargo=read('../../core/Cargo.toml')
 test('public manual forecast lives in independent debug candidate only',()=>{
- assert.match(cargo,/^p4-forecast-live-candidate=\["p4-settings-candidate"\]/m)
+ assert.match(cargo,/^p4-weather-providers-candidate=\["p4-settings-candidate"\]/m)
+ assert.match(cargo,/^p4-forecast-live-candidate=\["p4-weather-providers-candidate"\]/m)
+ assert.doesNotMatch(cargo,/^default\s*=.*p4-weather-providers-candidate/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-forecast-live-candidate/m)
  assert.match(main,/fn p4_weather_live_available\(.*\)[^{]*\{\s*window\.label\(\) == MAIN_WINDOW && cfg!\(all\(debug_assertions, feature = "p4-forecast-live-candidate"\)\)/)
  for(const name of ['prepare_p4_weather_live','start_p4_weather_live','cancel_p4_weather_live']){
@@ -33,4 +35,12 @@ test('independent air candidate is debug-only with a separate native owner',()=>
  assert.match(main,/P4_AIR_LIVE\.validate_delivery\(state\.inner\(\),&token,&ticket,&\|\|check_stamp\(stamp\)\)\?/)
  assert.match(air,/job\.disable_retries\(\)/)
  assert.doesNotMatch(air,/ureq::|reqwest::|Command::new\(/)
+})
+
+test('directory selection is local and native live owners recheck its revision',()=>{
+ const registry=read('../../core/src/p4_weather_providers.rs'),air=read('../../core/src/p4_air_live.rs')
+ assert.match(main,/fn p4_weather_providers_available[\s\S]*?cfg!\(all\(debug_assertions, feature = "p4-weather-providers-candidate"\)\)/)
+ assert.doesNotMatch(registry,/ureq::|reqwest::|Command::new\(/)
+ assert.match(owner,/open_meteo_provider_revision/)
+ assert.match(air,/open_meteo_provider_revision/)
 })

@@ -2,23 +2,24 @@
 export const cities=['shenzhen','beijing'] as const
 export const refreshes=['manual','m30','m60','m120'] as const
 type City=typeof cities[number]
-export type DeviceView={revision:number,weatherEnabled:boolean,autoLocate:boolean,notifyAlerts:boolean,networkPaused:boolean,city:City|null,favorites:City[],refresh:typeof refreshes[number],weatherRuntimeAvailable:boolean,airRuntimeAvailable?:true,locationRuntimeAvailable:false,alertRuntimeAvailable:false}
+export type DeviceView={revision:number,weatherEnabled:boolean,autoLocate:boolean,notifyAlerts:boolean,networkPaused:boolean,city:City|null,favorites:City[],refresh:typeof refreshes[number],weatherRuntimeAvailable:boolean,airRuntimeAvailable?:true,locationRuntimeAvailable:boolean,alertRuntimeAvailable:false}
 function fail():never{throw 'app.unexpected'}
 function rec(v:unknown):v is Record<string,unknown>{return typeof v==='object'&&v!==null&&!Array.isArray(v)}
 function exact(v:Record<string,unknown>,s:string){const keys=s.split(' ');return keys.length===Object.keys(v).length&&keys.every(k=>Object.hasOwn(v,k))}
 function has<T extends string>(a:readonly T[],v:unknown):v is T{return typeof v==='string'&&(a as readonly string[]).includes(v)}
 function revision(v:unknown):v is number{return typeof v==='number'&&Number.isSafeInteger(v)&&v>=0}
 export function deviceChange(v:DeviceView){return {expectedRevision:v.revision,weatherEnabled:v.weatherEnabled,autoLocate:v.autoLocate,notifyAlerts:v.notifyAlerts,networkPaused:v.networkPaused,city:v.city,favorites:[...v.favorites],refresh:v.refresh}}
-export function parseDevice(v:unknown,liveAvailable=false,airAvailable=false):DeviceView{
+export function parseDevice(v:unknown,liveAvailable=false,airAvailable=false,locationAvailable=false):DeviceView{
  if(!rec(v)||!exact(v,'revision weatherEnabled autoLocate notifyAlerts networkPaused city favorites refresh weatherRuntimeAvailable locationRuntimeAvailable alertRuntimeAvailable'+(Object.hasOwn(v,'airRuntimeAvailable')?' airRuntimeAvailable':''))||('airRuntimeAvailable' in v&&!(airAvailable===true&&v.airRuntimeAvailable===true))||!revision(v.revision)||!['weatherEnabled','autoLocate','notifyAlerts','networkPaused'].every(k=>typeof v[k]==='boolean')||
- (v.weatherRuntimeAvailable!==false&&!(liveAvailable===true&&v.weatherRuntimeAvailable===true))||!['locationRuntimeAvailable','alertRuntimeAvailable'].every(k=>v[k]===false)||v.city!==null&&!has(cities,v.city)||!has(refreshes,v.refresh)||!Array.isArray(v.favorites)||v.favorites.length>cities.length||!v.favorites.every(x=>has(cities,x))||new Set(v.favorites).size!==v.favorites.length)return fail()
+ (v.weatherRuntimeAvailable!==false&&!(liveAvailable===true&&v.weatherRuntimeAvailable===true))||(v.locationRuntimeAvailable!==false&&!(locationAvailable===true&&v.locationRuntimeAvailable===true))||v.alertRuntimeAvailable!==false||v.city!==null&&!has(cities,v.city)||!has(refreshes,v.refresh)||!Array.isArray(v.favorites)||v.favorites.length>cities.length||!v.favorites.every(x=>has(cities,x))||new Set(v.favorites).size!==v.favorites.length)return fail()
  return {...v,favorites:[...v.favorites]} as DeviceView
 }
 // Preferences are not authority. Ordinary settings reads do not even probe live capability.
-export async function readDeviceView(raw:unknown,probe:()=>Promise<unknown>,probeAir?:()=>Promise<unknown>):Promise<DeviceView>{
+export async function readDeviceView(raw:unknown,probe:()=>Promise<unknown>,probeAir?:()=>Promise<unknown>,probeLocation?:()=>Promise<unknown>):Promise<DeviceView>{
  const live=rec(raw)&&raw.weatherRuntimeAvailable===true&&await probe()===true
  const air=rec(raw)&&raw.airRuntimeAvailable===true&&!!probeAir&&await probeAir()===true
- return parseDevice(raw,live,air)
+ const location=rec(raw)&&raw.locationRuntimeAvailable===true&&!!probeLocation&&await probeLocation()===true
+ return parseDevice(raw,live,air,location)
 }
 export const protocols=['chatCompletions','responses','messages'] as const
 type Protocol=typeof protocols[number]

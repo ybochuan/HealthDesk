@@ -19,3 +19,11 @@ pub(crate) mod preview;
 pub(crate) mod open_meteo_air;
 pub(crate) mod location;
 pub(crate) mod qweather_alerts;
+pub(crate) mod qweather_wire;
+mod history;
+
+pub(crate) mod visual_crossing;
+
+pub(crate) mod alternative_forecasts;
+
+pub(crate) mod qweather_v1;

@@ -32,6 +32,7 @@ try{
    const convention={basis:'model_estimate',scale:'US-AQI',pollenCoverage:'unsupported_region'}
    window.__TAURI_INTERNALS__={invoke:async(cmd,args)=>{
     window.calls.push([cmd,args])
+    if(cmd==='p4_weather_providers_available')return false
     if(cmd==='p4_device_settings'){
      if(args.change){const {expectedRevision,...values}=args.change;Object.assign(device,values);device.revision=expectedRevision+1}
      return structuredClone(device)

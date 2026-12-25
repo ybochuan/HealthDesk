@@ -12,6 +12,7 @@ function candidate({enabled,keys}){
  window.p4Commands.push(cmd)
  if(cmd==='p4_settings_available')return enabled
  if(cmd==='p4_ai_key_available')return keys
+ if(cmd==='p4_weather_providers_available')return false
  if(args.token!=='member-0')throw {code:'session.locked'}
  if(cmd==='p4_device_settings'){
   if(window.p4Wait&&!args.change){window.p4Wait=false;await new Promise(ok=>{window.releaseRead=ok});return {...device,city:'beijing'}}

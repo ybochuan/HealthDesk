@@ -11,14 +11,17 @@ sexual-health-candidate=[]
 mobile-r3-candidate=[]
 safety-card-candidate=[]
 p4-settings-candidate=[] # Local P4 configuration only, never enables live providers
+p4-location-candidate=["p4-settings-candidate","dep:windows","dep:windows-future"] # Debug-only Windows permission and city proposal
 p4-forecast-smoke=["p4-settings-candidate"] # Debug-only isolated WebView2 forecast verification
-p4-forecast-live-candidate=["p4-settings-candidate"] # Debug-only, explicit noncommercial public forecast requests
+p4-weather-providers-candidate=["p4-settings-candidate"] # Local provider directory/CAS preference; no network permission
+p4-forecast-live-candidate=["p4-weather-providers-candidate"] # Debug-only, explicit noncommercial public forecast requests
 p4-air-live-candidate=["p4-forecast-live-candidate"] # Separate debug-only manual public air-quality request
 p4-runtime-candidate=["p4-settings-candidate"] # Explicit model-test actions only; health evidence/forecast providers remain separate
 p4-evidence-candidate=["p4-settings-candidate"] # Local evidence preview/consent only, no analysis transport
 p4-analysis-transport-candidate=["p4-evidence-candidate","p4-runtime-candidate"] # Explicit, single-request analysis transport; default off
 app-updater = [] # Packaging injects Windows-only dependencies into the isolated staging copy.
 [dependencies]
+flate2={version="=1.1.11",default-features=false,features=["rust_backend"]}
 httparse="=1.10.1"
 rustls={version="=0.23.49",default-features=false,features=["std","ring"]}
 rustls-webpki={version="=0.103.17",default-features=false,features=["std","ring"]}
@@ -45,6 +48,8 @@ image={version="0.25",default-features=false,features=["png","jpeg"]}
 [target.'cfg(windows)'.dependencies]
 webview2-com="=0.39.1"
 windows-core="=0.62.2"
+windows={version="=0.62.2",optional=true,features=["Devices_Geolocation","Foundation","Win32_System_WinRT"]}
+windows-future={version="=0.3.2",optional=true}
 [build-dependencies]
 tauri-build="2"
 [profile.dev]

@@ -254,3 +254,39 @@ fn native_session_lock_invalidates_a_running_reply() -> Result<()> {
     assert!(w.validate_delivery(&a, &t, ticket(&p), OK).is_err());
     Ok(())
 }
+#[test]
+fn provider_revision_and_selection_also_gate_air() -> Result<()> {
+    let (_tmp, a, t) = setup()?;
+    select(&a, &t, 0, "shenzhen", false)?;
+    let w = P4AirLive::default();
+    let change_provider = |rev, provider| {
+        lock(&a)?.p4_weather_providers(
+            &t,
+            Some(
+                serde_json::from_value(json!({"expectedRevision":rev,"provider":provider}))
+                    .unwrap(),
+            ),
+        )
+    };
+    let p = w.prepare(&a, &t, 1, OK)?;
+    change_provider(0, "met-norway")?;
+    assert!(w.prepare(&a, &t, 1, OK).is_err());
+    assert!(w
+        .run(&a, &t, ticket(&p), true, OK, |_, _, _, _, _| panic!(
+            "unsupported air source fallback"
+        ))
+        .is_err());
+    change_provider(1, "open-meteo")?;
+    assert!(w
+        .run(&a, &t, ticket(&p), true, OK, |_, _, _, _, _| panic!(
+            "provider ABA"
+        ))
+        .is_err());
+    let p = w.prepare(&a, &t, 1, OK)?;
+    let _late = w.run(&a, &t, ticket(&p), true, OK, |_, _, _, _, _| {
+        synthetic(PublicCity::Shenzhen)
+    })?;
+    change_provider(2, "visual-crossing")?;
+    assert!(w.validate_delivery(&a, &t, ticket(&p), OK).is_err());
+    Ok(())
+}

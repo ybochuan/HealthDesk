@@ -250,3 +250,49 @@ fn source_scope_checked_after_last_result_and_before_ipc_delivery() -> Result<()
     );
     Ok(())
 }
+#[test]
+fn provider_change_alone_blocks_forecast_prepare_start_and_late_delivery() -> Result<()> {
+    let (_tmp, a, t) = setup()?;
+    select(&a, &t, 0, "shenzhen", false)?;
+    let w = P4ForecastLive::default();
+    let change_provider = |rev, provider| {
+        lock(&a)?.p4_weather_providers(
+            &t,
+            Some(
+                serde_json::from_value(json!({"expectedRevision":rev,"provider":provider}))
+                    .unwrap(),
+            ),
+        )
+    };
+    let p = w.prepare(&a, &t, 1, OK)?;
+    change_provider(0, "qweather")?;
+    assert!(w.prepare(&a, &t, 1, OK).is_err());
+    assert!(w
+        .run(&a, &t, ticket(&p), true, OK, |_, _, _, _, _, _| panic!(
+            "unsupported source fallback"
+        ))
+        .is_err());
+    change_provider(1, "open-meteo")?;
+    assert!(w
+        .run(&a, &t, ticket(&p), true, OK, |_, _, _, _, _, _| panic!(
+            "provider ABA"
+        ))
+        .is_err());
+    let p = w.prepare(&a, &t, 1, OK)?;
+    let received = |kind| {
+        let now = chrono::Utc::now().timestamp();
+        decode(
+            PublicCity::Shenzhen,
+            kind,
+            synthetic_document(kind, now).to_string().as_bytes(),
+            now,
+        )
+        .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
+    };
+    let _late = w.run(&a, &t, ticket(&p), true, OK, |kind, _, _, _, _, _| {
+        received(kind)
+    })?;
+    change_provider(2, "weatherapi")?;
+    assert!(w.validate_delivery(&a, &t, ticket(&p), OK).is_err());
+    Ok(())
+}

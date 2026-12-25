@@ -697,3 +697,5 @@ pub(crate) mod open_meteo;
 mod analysis;
 
 pub(crate) mod open_meteo_air;
+
+pub(crate) mod visual_crossing;

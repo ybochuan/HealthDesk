@@ -1584,6 +1584,7 @@ dependencies = [
  "argon2",
  "base64 0.21.7",
  "chrono",
+ "flate2",
  "getrandom 0.3.4",
  "httparse",
  "image",
@@ -1605,7 +1606,9 @@ dependencies = [
  "url",
  "webpki-roots",
  "webview2-com",
+ "windows",
  "windows-core",
+ "windows-future",
  "windows-sys 0.61.2",
  "zeroize",
 ]

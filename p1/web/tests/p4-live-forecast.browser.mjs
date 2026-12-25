@@ -34,7 +34,7 @@ try{
     'hourly=temperature_2m,precipitation,weather_code&forecast_hours=24&temperature_unit=celsius&precipitation_unit=mm',
     'daily=temperature_2m_min,temperature_2m_max,precipitation_sum&forecast_days=7&temperature_unit=celsius&precipitation_unit=mm'].map(s=>base+s)
    window.__TAURI_INTERNALS__={invoke:async(cmd,args)=>{
-    window.calls.push([cmd,args]);if(cmd==='p4_device_settings')return structuredClone(dev)
+    window.calls.push([cmd,args]);if(cmd==='p4_weather_providers_available')return false;if(cmd==='p4_device_settings')return structuredClone(dev)
     if(cmd==='p4_weather_live_available')return window.cap
     if(cmd==='prepare_p4_weather_live')return {ticket,city:dev.city,revision:dev.revision,recipient:origin,latitude:22.55,longitude:114.07,requests:3,paths:window.bad?paths.toReversed():paths}
     if(cmd==='start_p4_weather_live'){

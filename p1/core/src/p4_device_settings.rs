@@ -115,7 +115,7 @@ impl Default for P4DeviceSettings {
             )),
             #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
             air_runtime_available: true,
-            location_runtime_available: false,
+            location_runtime_available: cfg!(all(windows, debug_assertions, feature = "p4-location-candidate")),
             alert_runtime_available: false,
         }
     }
@@ -134,6 +134,13 @@ impl P4DeviceSettings {
             return None;
         }
         Some((p.city?, self.revision))
+    }
+}
+#[cfg(any(test, all(windows, debug_assertions, feature = "p4-location-candidate")))]
+impl P4DeviceSettings {
+    pub(crate) fn location_revision(&self) -> Option<u64> {
+        let p = &self.preferences;
+        (p.weather_enabled && p.auto_locate && !p.network_paused).then_some(self.revision)
     }
 }
 // Format and revision are durable; runtime flags are intentionally never deserialized from disk.
@@ -467,7 +474,7 @@ mod tests {
         let empty = a.p4_device_settings(&first.token, None)?;
         let expected = json!({"revision":0,"weatherEnabled":false,
             "autoLocate":false,"notifyAlerts":false,"networkPaused":false,"city":null,"favorites":[],
-            "refresh":"manual","weatherRuntimeAvailable":cfg!(all(debug_assertions,feature="p4-forecast-live-candidate")),"locationRuntimeAvailable":false,
+            "refresh":"manual","weatherRuntimeAvailable":cfg!(all(debug_assertions,feature="p4-forecast-live-candidate")),"locationRuntimeAvailable":cfg!(all(windows,debug_assertions,feature="p4-location-candidate")),
             "alertRuntimeAvailable":false});
         #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
         let expected = { let mut v=expected; v["airRuntimeAvailable"]=json!(true); v };
@@ -481,7 +488,7 @@ mod tests {
                     debug_assertions,
                     feature = "p4-forecast-live-candidate"
                 ))
-                && !saved.location_runtime_available
+                && saved.location_runtime_available == cfg!(all(windows, debug_assertions, feature = "p4-location-candidate"))
                 && !saved.alert_runtime_available
         );
         let s = a.enter(&first.token, &first.self_member_id)?;

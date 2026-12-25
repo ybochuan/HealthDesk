@@ -51,6 +51,8 @@ mod p4_ai_probe;
 mod p4_ai_execution;
 mod p4_ai_registry;
 mod p4_weather;
+mod p4_weather_providers;
+pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
 #[cfg(any(test, all(debug_assertions, feature = "p4-forecast-live-candidate")))]
 mod p4_weather_live;
 #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
@@ -59,6 +61,10 @@ pub use p4_weather_live::P4ForecastLive;
 mod p4_air_live;
 #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
 pub use p4_air_live::P4AirLive;
+#[cfg(any(test, all(windows, debug_assertions, feature = "p4-location-candidate")))]
+mod p4_location_runtime;
+#[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
+pub use p4_location_runtime::{P4LocationRuntime, P4LocationPreview, P4LocationProposal};
 mod p4_device_settings;
 mod p4_service_settings;
 mod p4_runtime;

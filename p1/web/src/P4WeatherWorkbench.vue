@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {computed, onMounted, onBeforeUnmount, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {Cloud, MapPin, RefreshCw, Settings2} from 'lucide-vue-next'
@@ -9,13 +9,14 @@ import P4LiveForecast from './P4LiveForecast.vue'
 import P4LiveAir from './P4LiveAir.vue'
 import type {Forecast,ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
+import {canUseOpenMeteo,providerDirectory,readProviderBook,type ProviderBook} from './p4-weather-providers'
 
 const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,compact?:boolean,readForecast?:ForecastReader}>()
 const emit=defineEmits<{configure:[],lock:[]}>()
 const {locale,t}=useI18n()
 const copy={
- zh:{manage:'选择城市和收藏',hint:'只修改这台设备的城市偏好，不会开启联网或定位。保存后，待确认的模型请求需要重新核对。',favorites:'常用城市',failed:'请重读设备设置，核对当前状态。',label:'天气工作台',local:'设备偏好',pending:'正在读取本机偏好…',paused:'P4 联网已暂停',off:'天气偏好未开启',unreleased:'天气数据源尚未开放',explain:'当前没有可展示的预报。城市和刷新频率是本机偏好，不是已获取的天气数据。',city:'所选公共城市',frequency:'期望刷新频率',scope:'定位与预警',scopeNote:'本版本不会获取设备位置、发布天气预警或发送成员健康资料。',retry:'重读本机设置'},
- en:{manage:'City and favorites',hint:'Only city preferences on this device will change. This does not enable networking or location. Review pending model requests again after saving.',favorites:'Favorite cities',failed:'Reload device settings to check the current state.',label:'Weather workbench',local:'Device preferences',pending:'Reading device preferences…',paused:'P4 networking paused',off:'Weather preference is off',unreleased:'Weather source not yet available',explain:'No forecast is available here. The city and refresh interval are local preferences, not retrieved weather data.',city:'Selected public city',frequency:'Preferred refresh interval',scope:'Location and alerts',scopeNote:'This version does not request device location, deliver weather alerts or send member health records.',retry:'Reload device settings'},
+ zh:{manage:'选择城市和收藏',hint:'只修改这台设备的城市偏好，不会开启联网或定位。保存后，待确认的模型请求需要重新核对。',favorites:'常用城市',failed:'请重读设备设置，核对当前状态。',label:'天气工作台',local:'设备偏好',pending:'正在读取本机偏好…',paused:'P4 联网已暂停',off:'天气偏好未开启',unreleased:'所选天气数据源尚未开放',provider:'首选数据源',explain:'当前没有可展示的预报。城市和刷新频率是本机偏好，不是已获取的天气数据。',city:'所选公共城市',frequency:'期望刷新频率',scope:'定位与预警',scopeNote:'本版本不会获取设备位置、发布天气预警或发送成员健康资料。',retry:'重读本机设置'},
+ en:{manage:'City and favorites',hint:'Only city preferences on this device will change. This does not enable networking or location. Review pending model requests again after saving.',favorites:'Favorite cities',failed:'Reload device settings to check the current state.',label:'Weather workbench',local:'Device preferences',pending:'Reading device preferences…',paused:'P4 networking paused',off:'Weather preference is off',unreleased:'Selected weather source not yet available',provider:'Preferred weather source',explain:'No forecast is available here. The city and refresh interval are local preferences, not retrieved weather data.',city:'Selected public city',frequency:'Preferred refresh interval',scope:'Location and alerts',scopeNote:'This version does not request device location, deliver weather alerts or send member health records.',retry:'Reload device settings'},
 }
 const words=computed(()=>locale.value==='zh'?copy.zh:copy.en)
 const snapshot=ref<DeviceView|null>(null),busy=ref(false),err=ref('')
@@ -39,9 +40,17 @@ const smokeReader:ForecastReader|undefined=import.meta.env.MODE==='forecast-smok
  }
 }:undefined
 const reader=computed(()=>props.readForecast??smokeReader)
+const providers=ref<ProviderBook|null>(),providerName=computed(()=>providerDirectory.find(p=>p.id===providers.value?.provider)?.name)
+const canForecast=computed(()=>providers.value!==undefined&&canUseOpenMeteo(providers.value,'forecast'))
+const canAir=computed(()=>providers.value!==undefined&&canUseOpenMeteo(providers.value,'air'))
+async function readProviders(){
+ // Old isolated synthetic reader never queries a provider service.
+ if(reader.value)return null
+ return readProviderBook(()=>invoke('p4_weather_providers_available'),()=>invoke('p4_weather_providers',{token:originalToken,change:null}))
+}
 const preview=computed(()=>reader.value&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&snapshot.value.city)
-const hasLive=computed(()=>!props.compact&&!reader.value&&snapshot.value?.weatherRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
-const hasAir=computed(()=>!props.compact&&!reader.value&&snapshot.value?.airRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
+const hasLive=computed(()=>!props.compact&&!reader.value&&canForecast.value&&snapshot.value?.weatherRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
+const hasAir=computed(()=>!props.compact&&!reader.value&&canAir.value&&snapshot.value?.airRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
 const state=computed(()=>!snapshot.value||preview.value||hasLive.value||hasAir.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
 const draft=ref<Pick<DeviceView,'city'|'favorites'>|null>(null)
 const saved=ref(false),saving=ref(false)
@@ -63,33 +72,37 @@ async function save(){
  try{
   const raw=await invoke('p4_device_settings',{token:originalToken,change:deviceChange(expected)})
   if(!authorized()||id!==seq)return
-  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'))
+  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'),()=>invoke('p4_location_available'))
   if(!authorized()||id!==seq)return
   const wanted=deviceChange({...expected,revision:expected.revision+1})
   if(JSON.stringify(deviceChange(confirmed))!==JSON.stringify(wanted))throw 'app.unexpected'
-  snapshot.value=confirmed;draft.value=null;saved.value=true
+  const registry=await readProviders()
+  if(!authorized()||id!==seq)return
+  providers.value=registry;snapshot.value=confirmed;draft.value=null;saved.value=true
  }catch(e){
   if(!authorized()||id!==seq)return
   const info=presentError(e)
-  snapshot.value=null;draft.value=null;err.value=info.messageKey
+  snapshot.value=null;providers.value=undefined;draft.value=null;err.value=info.messageKey
   if(info.ui==='lock')emit('lock')
  }finally{if(authorized()&&id===seq){saving.value=false;busy.value=false}}
 }
 const originalToken=props.token, originalGeneration=props.readGeneration()
 let seq=0,alive=true
 function authorized(){return alive&&props.visible&&props.token===originalToken&&props.readGeneration()===originalGeneration}
-function clear(){++seq;saved.value=false;saving.value=false;draft.value=null;busy.value=false;err.value='';snapshot.value=null}
+function clear(){++seq;saved.value=false;saving.value=false;draft.value=null;busy.value=false;err.value='';snapshot.value=null;providers.value=undefined}
 async function load(){
  if(!authorized()||busy.value)return
  const id=++seq
  const fresh=()=>authorized()&&seq===id
- err.value='';draft.value=null;saved.value=false;snapshot.value=null;busy.value=true
+ err.value='';draft.value=null;saved.value=false;snapshot.value=null;providers.value=undefined;busy.value=true
  try{
   // Read only, no location, weather fetch, network consent, profile or archive access.
   const raw=await invoke('p4_device_settings',{token:originalToken, change:null})
   if(!fresh())return
-  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'))
-  if(fresh())snapshot.value=confirmed
+  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'),()=>invoke('p4_location_available'))
+  if(!fresh())return
+  const registry=await readProviders()
+  if(fresh()){providers.value=registry;snapshot.value=confirmed}
  }catch(e){
   if(!fresh())return
   const info=presentError(e);err.value=info.messageKey
@@ -97,7 +110,9 @@ async function load(){
  }finally{if(fresh())busy.value=false}
 }
 watch(()=>[props.visible,props.token,props.readGeneration()] as const,()=>{clear();if(authorized())void load()},{immediate:true,flush:'sync'})
-onBeforeUnmount(()=>{alive=false;clear()})
+function regain(){if(!props.compact&&!draft.value&&authorized()&&!busy.value)void load()}
+onMounted(()=>window.addEventListener('focus',regain))
+onBeforeUnmount(()=>{window.removeEventListener('focus',regain);alive=false;clear()})
 </script>
 <template>
  <span v-if="compact" data-test="forecast-summary" class="home-weather">
@@ -119,6 +134,7 @@ onBeforeUnmount(()=>{alive=false;clear()})
   <P4LiveForecast v-if="hasLive&&snapshot?.city&&!draft&&!busy" :key="token+':'+snapshot.revision" :city="snapshot.city" :revision="snapshot.revision" :token="token" :authorized="authorized" @lock="emit('lock')"/>
   <P4LiveAir v-if="hasAir&&snapshot?.city&&!draft&&!busy" :key="token+':air:'+snapshot.revision" :city="snapshot.city" :revision="snapshot.revision" :token="token" :authorized="authorized" @lock="emit('lock')"/>
   <dl v-if="snapshot" class="weather-facts">
+   <div v-if="providerName"><dt>{{words.provider}}</dt><dd data-test="p4-wb-provider">{{providerName}}</dd></div>
    <div><dt><MapPin aria-hidden="true"/>{{words.city}}</dt><dd data-test="p4-wb-city">{{snapshot.city?t('p4City_'+snapshot.city):t('p4NoCity')}}</dd></div>
    <div><dt>{{words.frequency}}</dt><dd>{{t('p4Refresh_'+snapshot.refresh)}}</dd></div>
   </dl>

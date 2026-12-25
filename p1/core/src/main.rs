@@ -284,13 +284,21 @@ static P4_AIR_LIVE: std::sync::LazyLock<healthdesk::P4AirLive> =
     std::sync::LazyLock::new(healthdesk::P4AirLive::default);
 
 
+#[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
+static P4_LOCATION: std::sync::LazyLock<Arc<healthdesk::P4LocationRuntime>> =
+    std::sync::LazyLock::new(|| Arc::new(healthdesk::P4LocationRuntime::default()));
+
 fn invalidate_forecast_live() {
+    #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
+    P4_LOCATION.invalidate();
     #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
     P4_FORECAST_LIVE.invalidate();
     #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
     P4_AIR_LIVE.invalidate();
 }
 fn prune_forecast_live() {
+    #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
+    P4_LOCATION.prune_expired();
     #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
     P4_FORECAST_LIVE.prune_expired();
     #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
@@ -1425,6 +1433,28 @@ fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
 
     })())
 }
+// Provider directory is a local preference, not a grant or a provider connection.
+#[tauri::command]
+fn p4_weather_providers_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-weather-providers-candidate"))
+}
+#[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
+#[tauri::command]
+fn p4_weather_providers(window:tauri::WebviewWindow,state:State<'_>,token:String,change:Option<healthdesk::P4WeatherProviderChange>)->healthdesk::CommandResult<healthdesk::P4WeatherProviders> {
+    guarded("p4_weather_providers",||{
+        require_p4_settings(&window)?;
+        let changed=change.is_some();
+        let mut accounts=vault(&state)?;
+        let result=accounts.p4_weather_providers(&token,change)?;
+        // The new durable choice and retirement of old scoped work are
+        // serialized with prepare/start/delivery in the same Accounts lock.
+        if changed { invalidate_forecast_live(); }
+        drop(accounts);
+        if changed { let _=window.emit("p4-probe-invalidated",()); }
+        Ok(result)
+    })
+}
+
 // Public transient weather is opt-in debug only. Capability is a compile gate,
 // not a network permission. No IPC can supply arbitrary geography or endpoint.
 #[tauri::command]
@@ -1469,6 +1499,66 @@ fn cancel_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:Stri
         require_p4_settings(&window)?;
         drop(vault(&state)?);
         P4_FORECAST_LIVE.cancel(state.inner(),&token,&ticket)
+    })
+}
+
+
+// True OS location only in an explicitly enabled debug Windows candidate.
+// No command accepts position coordinates or alters selected weather city.
+#[tauri::command]
+fn p4_location_available(window:tauri::WebviewWindow)->bool {
+    window.label()==MAIN_WINDOW && cfg!(all(windows,debug_assertions,feature="p4-location-candidate"))
+}
+#[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
+#[tauri::command]
+fn prepare_p4_location(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64)->healthdesk::CommandResult<healthdesk::P4LocationPreview>{
+    guarded("prepare_p4_location",||{
+        require_p4_settings(&window)?;
+        let stamp=session_stamp()?;
+        vault(&state)?.validate_member(&token)?;
+        P4_LOCATION.prepare(state.inner(),&token,expected_revision,stamp,&||check_stamp(stamp))
+    })
+}
+#[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
+#[tauri::command]
+async fn start_p4_location(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<healthdesk::P4LocationProposal>{
+    guarded_async("start_p4_location",async move{
+        require_p4_settings(&window)?;
+        if !confirmed {return Err(ec::AI_PERMISSION_DENIED);}
+        let stamp=session_stamp()?;
+        vault(&state)?.validate_member(&token)?;
+        let runtime=Arc::clone(&P4_LOCATION);
+        let win=window.clone();let work_token=token.clone();let work_ticket=ticket.clone();
+        let proposal=tauri::async_runtime::spawn_blocking(move||{
+            let guard:Arc<dyn Fn()->Result<()>+Send+Sync>=Arc::new(move||check_stamp(stamp));
+            runtime.run_windows(win,work_token,work_ticket,stamp,guard)
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        // Keep the native status-change watcher through this final check, and
+        // do not use any current replacement settings for a stale proposal.
+        let copy=proposal.clone();let runtime=Arc::clone(&P4_LOCATION);
+        let work_token=token.clone();
+        tauri::async_runtime::spawn_blocking(move||{
+            let guard:Arc<dyn Fn()->Result<()>+Send+Sync>=Arc::new(move||check_stamp(stamp));
+            runtime.finish_windows_delivery(window,work_token,ticket,stamp,copy,guard)
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        check_stamp(stamp)?;
+        let mut accounts=vault(&state)?;
+        accounts.validate_member(&token)?;
+        // Read current device revision again just before IPC. Save remains
+        // an explicit normal settings action, with its existing CAS.
+        let current=accounts.p4_device_settings(&token,None)?;
+        if !proposal.matches_current(&current) {return Err(ec::AI_AUTHORIZATION_CHANGED);}
+        Ok(proposal)
+    }).await
+}
+#[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
+#[tauri::command]
+fn cancel_p4_location(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String)->healthdesk::CommandResult<()> {
+    guarded("cancel_p4_location",||{
+        require_p4_settings(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        P4_LOCATION.cancel(state.inner(),&token,&ticket,stamp)
     })
 }
 
@@ -1739,6 +1829,9 @@ fn main() {
             open_family_backup_folder,
             #[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
             p4_forecast_smoke,
+            p4_weather_providers_available,
+            #[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
+            p4_weather_providers,
             p4_weather_live_available,
             #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
             prepare_p4_weather_live,
@@ -1746,6 +1839,13 @@ fn main() {
             start_p4_weather_live,
             #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
             cancel_p4_weather_live,
+            p4_location_available,
+            #[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
+            prepare_p4_location,
+            #[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
+            start_p4_location,
+            #[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
+            cancel_p4_location,
             p4_air_live_available,
             #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
             prepare_p4_air_live,

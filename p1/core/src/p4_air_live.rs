@@ -46,6 +46,7 @@ struct Scope {
     auth: AccountNetworkAuthority,
     city: City,
     revision: u64,
+    provider_revision: u64,
     install: u128,
     expires: Instant,
     cancel: CancelHandle,
@@ -60,6 +61,13 @@ impl Scope {
         }
         a.revalidate_account(&self.auth)?;
         if a.p4_device_settings(token, None)?.preview_scope() != Some((self.city, self.revision))
+            || a.open_meteo_provider_revision(token).map_err(|e| {
+                if e == ec::AI_PERMISSION_DENIED {
+                    ec::AI_AUTHORIZATION_CHANGED
+                } else {
+                    e
+                }
+            })? != self.provider_revision
             || installation::read(a.network_root())? != Some(self.install)
         {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
@@ -75,7 +83,7 @@ impl Scope {
             service: SERVICE,
             endpoint_revision: 1,
             secret_revision: 0,
-            consent_revision: self.revision,
+            consent_revision: self.provider_revision,
             target: Target::Service(ORIGIN.into()),
         }
     }
@@ -141,6 +149,7 @@ impl P4AirLive {
         if revision != expected_revision {
             return Err(ec::RECORD_REVISION_CONFLICT);
         }
+        let provider_revision = a.open_meteo_provider_revision(token)?;
         // Reuse the native install marker's missing/corrupt/bound-metadata safeguards.
         // This lookup never invokes the OS secret store or reads a credential.
         a.with_credential_scope(&auth, SERVICE, true, |_, _, g| g.check())?;
@@ -153,6 +162,7 @@ impl P4AirLive {
             auth,
             city,
             revision,
+            provider_revision,
             install,
             expires: now.checked_add(TTL).ok_or(ec::AI_TIMEOUT)?.min(deadline),
             cancel: Default::default(),
