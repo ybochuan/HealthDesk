@@ -99,6 +99,8 @@ pub struct P4DeviceSettings {
     #[serde(flatten)]
     preferences: Preferences,
     weather_runtime_available: bool,
+    #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+    air_runtime_available: bool,
     location_runtime_available: bool,
     alert_runtime_available: bool,
 }
@@ -111,6 +113,8 @@ impl Default for P4DeviceSettings {
                 debug_assertions,
                 feature = "p4-forecast-live-candidate"
             )),
+            #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+            air_runtime_available: true,
             location_runtime_available: false,
             alert_runtime_available: false,
         }
@@ -461,13 +465,13 @@ mod tests {
         let mut a = Accounts::new(d.0.clone())?;
         let first = a.authenticate("Device first", "Synthetic device first!", true)?;
         let empty = a.p4_device_settings(&first.token, None)?;
-        assert_eq!(
-            serde_json::to_value(empty).unwrap(),
-            json!({"revision":0,"weatherEnabled":false,
+        let expected = json!({"revision":0,"weatherEnabled":false,
             "autoLocate":false,"notifyAlerts":false,"networkPaused":false,"city":null,"favorites":[],
             "refresh":"manual","weatherRuntimeAvailable":cfg!(all(debug_assertions,feature="p4-forecast-live-candidate")),"locationRuntimeAvailable":false,
-            "alertRuntimeAvailable":false})
-        );
+            "alertRuntimeAvailable":false});
+        #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+        let expected = { let mut v=expected; v["airRuntimeAvailable"]=json!(true); v };
+        assert_eq!(serde_json::to_value(empty).unwrap(),expected);
         assert!(!d.0.join(STATE).exists() && !d.0.join(LOCK).exists());
         let saved = a.p4_device_settings(&first.token, Some(change(0)))?;
         assert_eq!(saved.revision, 1);

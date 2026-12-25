@@ -16,3 +16,6 @@ pub(crate) mod open_meteo;
     )
 ))]
 pub(crate) mod preview;
+pub(crate) mod open_meteo_air;
+pub(crate) mod location;
+pub(crate) mod qweather_alerts;

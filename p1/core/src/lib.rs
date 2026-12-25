@@ -55,6 +55,10 @@ mod p4_weather;
 mod p4_weather_live;
 #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
 pub use p4_weather_live::P4ForecastLive;
+#[cfg(any(test, all(debug_assertions, feature = "p4-air-live-candidate")))]
+mod p4_air_live;
+#[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+pub use p4_air_live::P4AirLive;
 mod p4_device_settings;
 mod p4_service_settings;
 mod p4_runtime;

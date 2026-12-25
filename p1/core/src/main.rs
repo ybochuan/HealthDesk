@@ -279,14 +279,22 @@ static P4_ANALYSIS_RUNTIME: std::sync::LazyLock<Arc<healthdesk::P4AnalysisRuntim
 #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
 static P4_FORECAST_LIVE: std::sync::LazyLock<healthdesk::P4ForecastLive> =
     std::sync::LazyLock::new(healthdesk::P4ForecastLive::default);
+#[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+static P4_AIR_LIVE: std::sync::LazyLock<healthdesk::P4AirLive> =
+    std::sync::LazyLock::new(healthdesk::P4AirLive::default);
+
 
 fn invalidate_forecast_live() {
     #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
     P4_FORECAST_LIVE.invalidate();
+    #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+    P4_AIR_LIVE.invalidate();
 }
 fn prune_forecast_live() {
     #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
     P4_FORECAST_LIVE.prune_expired();
+    #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+    P4_AIR_LIVE.prune_expired();
 }
 
 
@@ -1464,6 +1472,53 @@ fn cancel_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:Stri
     })
 }
 
+// Public transient air quality is opt-in debug only. Capability is a compile gate,
+// not a network permission. No IPC can supply arbitrary geography or endpoint.
+#[tauri::command]
+fn p4_air_live_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-air-live-candidate"))
+}
+#[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+#[tauri::command]
+fn prepare_p4_air_live(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64)->healthdesk::CommandResult<serde_json::Value> {
+    guarded("prepare_p4_air_live",||{
+        require_p4_settings(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        P4_AIR_LIVE.prepare(state.inner(),&token,expected_revision,&||check_stamp(stamp))
+    })
+}
+#[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+#[tauri::command]
+async fn start_p4_air_live(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<serde_json::Value> {
+    guarded_async("start_p4_air_live",async move{
+        require_p4_settings(&window)?;
+        let stamp=session_stamp()?;
+        drop(vault(&state)?);
+        let app=window.app_handle().clone();
+        let run_token=token.clone();
+        let run_ticket=ticket.clone();
+        let result=tauri::async_runtime::spawn_blocking(move||{
+            check_stamp(stamp)?;
+            let accounts=app.state::<Mutex<Accounts>>();
+            P4_AIR_LIVE.start(accounts.inner(),&run_token,&run_ticket,confirmed,&||check_stamp(stamp))
+        }).await.map_err(|_|ec::INTERNAL_UNAVAILABLE)??;
+        check_stamp(stamp)?;
+        drop(vault(&state)?);
+        P4_AIR_LIVE.validate_delivery(state.inner(),&token,&ticket,&||check_stamp(stamp))?;
+        Ok(result)
+    }).await
+}
+#[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+#[tauri::command]
+fn cancel_p4_air_live(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String)->healthdesk::CommandResult<()> {
+    guarded("cancel_p4_air_live",||{
+        require_p4_settings(&window)?;
+        drop(vault(&state)?);
+        P4_AIR_LIVE.cancel(state.inner(),&token,&ticket)
+    })
+}
+
 #[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
 #[tauri::command]
 fn p4_forecast_smoke(window: tauri::WebviewWindow, state: State<'_>, token: String)
@@ -1691,6 +1746,13 @@ fn main() {
             start_p4_weather_live,
             #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
             cancel_p4_weather_live,
+            p4_air_live_available,
+            #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+            prepare_p4_air_live,
+            #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+            start_p4_air_live,
+            #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
+            cancel_p4_air_live,
             p4_settings_available,p4_ai_key_available,p4_device_settings,p4_list_ai_profiles,p4_save_ai_profile,p4_delete_ai_profile,p4_save_ai_key,p4_revoke_ai_key,
             p4_probe_available,p4_probe_prepare,p4_probe_start,p4_probe_cancel,p4_probe_status,
             p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,

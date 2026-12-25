@@ -695,3 +695,5 @@ mod tests {
 pub(crate) mod open_meteo;
 
 mod analysis;
+
+pub(crate) mod open_meteo_air;

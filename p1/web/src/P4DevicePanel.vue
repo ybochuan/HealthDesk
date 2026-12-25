@@ -12,7 +12,7 @@ const state=ref<DeviceView|null>(null),source=ref<DeviceView|null>(null)
 const same=(a:DeviceView,b:DeviceView)=>a.weatherEnabled===b.weatherEnabled&&a.autoLocate===b.autoLocate&&a.notifyAlerts===b.notifyAlerts&&a.networkPaused===b.networkPaused&&a.city===b.city&&a.refresh===b.refresh&&a.favorites.length===b.favorites.length&&a.favorites.every(c=>b.favorites.includes(c))
 const dirty=computed(()=>!!state.value&&!!source.value&&!same(state.value,source.value))
 function accept(v:DeviceView){state.value={...v,favorites:[...v.favorites]};source.value=v}
-const readDevice=(raw:unknown)=>readDeviceView(raw,()=>invoke('p4_weather_live_available'))
+const readDevice=(raw:unknown)=>readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'))
 function load(){void run(false,async n=>{const raw=await invoke('p4_device_settings',{token:props.token,change:null});if(!fresh(n))return;const value=await readDevice(raw);if(fresh(n))accept(value)})}
 function save(){if(!state.value||!dirty.value)return
  const expected={...state.value,favorites:[...state.value.favorites]}
@@ -25,7 +25,7 @@ onMounted(load)
 </script>
 <template>
  <section class="p4-panel" :data-test="'p4-'+mode" :aria-label="t(mode==='weather'?'settingsCenterRow_weather_preferences':'settingsCenterRow_privacy_p4Pause')">
-  <p class="p4-note">{{t(mode==='weather'?(state?.weatherRuntimeAvailable?'p4LiveWeatherNote':'p4WeatherNote'):'p4PauseNote')}}</p>
+  <p class="p4-note">{{t(mode==='weather'?(state?.weatherRuntimeAvailable||state?.airRuntimeAvailable?'p4LiveWeatherNote':'p4WeatherNote'):'p4PauseNote')}}</p>
   <form v-if="state" @submit.prevent="save" @change="clearNotice">
    <fieldset class="p4-fields" :disabled="busy||needsRead">
     <template v-if="mode==='weather'">

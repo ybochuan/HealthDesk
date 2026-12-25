@@ -6,6 +6,7 @@ import {Cloud, MapPin, RefreshCw, Settings2} from 'lucide-vue-next'
 import {cities,deviceChange,readDeviceView, type DeviceView} from './p4-settings'
 import P4Forecast from './P4Forecast.vue'
 import P4LiveForecast from './P4LiveForecast.vue'
+import P4LiveAir from './P4LiveAir.vue'
 import type {Forecast,ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
 
@@ -40,7 +41,8 @@ const smokeReader:ForecastReader|undefined=import.meta.env.MODE==='forecast-smok
 const reader=computed(()=>props.readForecast??smokeReader)
 const preview=computed(()=>reader.value&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&snapshot.value.city)
 const hasLive=computed(()=>!props.compact&&!reader.value&&snapshot.value?.weatherRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
-const state=computed(()=>!snapshot.value||preview.value||hasLive.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
+const hasAir=computed(()=>!props.compact&&!reader.value&&snapshot.value?.airRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
+const state=computed(()=>!snapshot.value||preview.value||hasLive.value||hasAir.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
 const draft=ref<Pick<DeviceView,'city'|'favorites'>|null>(null)
 const saved=ref(false),saving=ref(false)
 function edit(city?:DeviceView['city']){
@@ -61,7 +63,7 @@ async function save(){
  try{
   const raw=await invoke('p4_device_settings',{token:originalToken,change:deviceChange(expected)})
   if(!authorized()||id!==seq)return
-  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'))
+  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'))
   if(!authorized()||id!==seq)return
   const wanted=deviceChange({...expected,revision:expected.revision+1})
   if(JSON.stringify(deviceChange(confirmed))!==JSON.stringify(wanted))throw 'app.unexpected'
@@ -86,7 +88,7 @@ async function load(){
   // Read only, no location, weather fetch, network consent, profile or archive access.
   const raw=await invoke('p4_device_settings',{token:originalToken, change:null})
   if(!fresh())return
-  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'))
+  const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'))
   if(fresh())snapshot.value=confirmed
  }catch(e){
   if(!fresh())return
@@ -115,6 +117,7 @@ onBeforeUnmount(()=>{alive=false;clear()})
   </div>
   <P4Forecast v-if="preview&&snapshot&&reader" :city="preview" :revision="snapshot.revision" :read="reader"/>
   <P4LiveForecast v-if="hasLive&&snapshot?.city&&!draft&&!busy" :key="token+':'+snapshot.revision" :city="snapshot.city" :revision="snapshot.revision" :token="token" :authorized="authorized" @lock="emit('lock')"/>
+  <P4LiveAir v-if="hasAir&&snapshot?.city&&!draft&&!busy" :key="token+':air:'+snapshot.revision" :city="snapshot.city" :revision="snapshot.revision" :token="token" :authorized="authorized" @lock="emit('lock')"/>
   <dl v-if="snapshot" class="weather-facts">
    <div><dt><MapPin aria-hidden="true"/>{{words.city}}</dt><dd data-test="p4-wb-city">{{snapshot.city?t('p4City_'+snapshot.city):t('p4NoCity')}}</dd></div>
    <div><dt>{{words.frequency}}</dt><dd>{{t('p4Refresh_'+snapshot.refresh)}}</dd></div>

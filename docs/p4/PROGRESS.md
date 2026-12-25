@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-25 · E2b-12 空气质量开发候选、定位/预警内核与商用来源评审
+
+- 继承 E2b-11 bb3416a，p4-air-live-candidate 独立 debug 逐次确认一次固定 CAMS global 公共空气 GET，先原生真实账号/安装/设备修订/OS 检查，分离天气许可、最大一分钟一发、单次交付、无额外 Key/真实精确位置/健康档/缓存。US-AQI 明示非中国量表，PM2.5/PM10 μg/m³，当前中国花粉不支持而非零，按模型有效小时独立失效；双语来源署名和明确未知，普通版关闭。
+- 新增独立纯 Rust 定位内核（15 定位+11 现有 grants 合成红绿；已允许 OS 权限才取得一次性 grant、迟到/边界/精度拒绝，仅 City），QWeather 独立 transient wire decoder（新增10+7既有预报合成测试，完整署名和多替代ID、不把零结果当全市无警，尚无实际 Host/Key/网络/通知）；非真实 OS 定位或官方来源验收。E2b-11 公共源固定深圳直接匿名采样和真实解析通过，追加 native owner 实际公共端点试发 ai.networkUnavailable、云端 direct DNS 未解析而有代理，未绕过安全，Windows 真实网络待。
+- 根整合 Linux SQLCipher426/426（1 真实OCR排除，1 公共天气样本 replay ignored 前轮单独过；独立空气公共样本 parser1/1），Web341/341，vue-tsc/Vite36.96s，实际 Chromium19组；错误码104/26域/108文件、428非错误字面量1251次，E0 85 notRun+5负控。用户优先商用免费接口：QWeather 中国、Visual Crossing 历史、MET Norway 全球预报候选、WeatherAPI 短预报备用；各自服务许可/额度及实际认证、保留/导出另核，Open-Meteo free 仅个人非商业。文档：[E2b-12 与商用来源](12-E2b-12空气质量与商用来源评审.md)。下一步 WinRT 位置实际接线、QWeather 原生专属 Host/Key/有界gzip和通知门槛、历史授权快照；当前 main、日用与真实档未动。
+
 ## 2026-12-25 · E2b-11 公共天气真实源开发候选
 
 - 继承 E4 独立修复 1f7befb，增加独立 debug-only p4-forecast-live-candidate。深圳/北京公开参考点（不是设备位置），三条固定 HTTPS GET 逐次明确同意，原生授权期限/暂停/切档/切城、精确 native task 与交付重验；禁自动网络、重试、真实 Key、健康数据、持久历史。Open-Meteo 非商业开发用途并完整署名，当前模型估计不可冒充实况；未知官方预警不显示无警。[说明与许可](11-E2b-11真实公共天气候选.md)。
