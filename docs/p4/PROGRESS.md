@@ -1,5 +1,13 @@
 # P4 专项进度
 
+## 2026-12-25 · E2/E4 主线整合收尾（候选默认关闭）
+
+- E2 冻结候选 `6dfa8b1`：[Windows CI 51740270097](https://github.com/ybochuan/HealthDesk/actions/runs/51740270097) 全绿；363前端、7打包和7隔离工具、582默认原生+48 bins（1 ignored），155网络、263 P4+48 bins（1 ignored），单和风6、WeatherAPI5、定位8；默认与候选构建及Release检查成功。
+- E4 第一轮 `1f7befb`：[51719403489](https://github.com/ybochuan/HealthDesk/actions/runs/51719403489) 全绿；333前端、387原生+45 bins、101网络、110 P4、构建/Edge。补录历史文档分支 `34afc0c` 的验收证据。E4 第二轮产品候选 `a0e1a9a` 包含完整 E2；独立 CI `35d7400` 的 [51753721562](https://github.com/ybochuan/HealthDesk/actions/runs/51753721562) 全步骤 success。实际日志：369/369前端、7/7打包、7/7隔离工具，Vite 18.19s、Edge；默认Rust 582+48（1 ignored）、P4组合155网络、263+48（1 ignored），debug build 与 release check 通过。Windows 2025 非管理员 Medium integrity（S-1-16-8192），8/8隔离 WebView2 逐个 exact mode/flow/退出码0及 HD_SMOKE_PASS：settings-center、p4-settings-default、p2-week、d5-week、b-line（D4）、family-backup、reference-display、reminder。EXE SHA256 582EBD2B6A5535EBBEE23A0D6DE57371960B8755D99A2DC071A5791E9C3DC6D8。
+- 前两次 CI 的真实失败保留：51744121055 浅克隆致隔离工具未知祖先（改 fetch-depth:0）；51746675179 七组正式通过，提醒断言通过/退出0但缺 HD_SMOKE_PASS。信号退出 child.exitCode=null/signalCode 非空，重复 stop 等待已经发生的 exit；修复统一 cleanup 检查 signalCode，实际子进程回归 RED→GREEN，完整 CI 第三次验证 8/8。迁入已测两份测试脚本，不将临时 CI workflow 或 runner 合入产品。主线树的产品及测试代码应与 `35d7400` 一致，只有验收记录与 CI 临时文件不同。
+- 历史分支复核：旧更新 `16adcbc` 四提交已逐项移植到 `integrate/windows-app-update-20261222`（后经 `d7cd400` 合入，仍默认关闭）；旧审查 `b7a1cd0` 的通用修复经 `81e777b`、剩余报告参考缺口经 `f8c608d`/PR #4 `3e96c65` 整合，保留已演进主线，不整体重复合；`34afc0c` 仅两份进度文档，证据已补录。CI 专用分支与历史分支暂保留，避免误删尚需追溯的验收记录。
+- 用户批准候选整合到 main。真实供应商/费用/WinCred、Windows 物理定位权限/锁屏/休眠/DPI、WX-01–12、完整 OCR matrix、W12真实历史与官方预警、MET 本人条款/Visual Crossing正式许可、P5/D6仍待，E0冻结85项保持 notRun。候选编译开关、联网默认关闭及所有一次性授权不变；本地日用未覆盖，未接触真实健康档或真实 Key。
+
 ## 2026-12-25 · E4 第二轮组合验收（E2 实机延后）
 
 - 基线 `6dfa8b1` 包含第一轮 E4 修复，另建独立候选。用户不在家，E2 WX-01–12 待办，暂不启正式联网，不阻断 E4。[E4 第二轮计划](../superpowers/plans/2026-12-25-p4-e4-second-round.md)、[验收账本](10-E4整合验收账本.md) 增量记录。实际 6.3 Ultra 仍遭账户拒绝，按用户授权回退三路 6.2 Ultra。
