@@ -343,6 +343,10 @@ impl Read for BoundedStream<'_> {
             Channel::Plain(s) => s.read(&mut buf[..n]),
             Channel::Tls(t) => t.read(&mut buf[..n]),
         };
+        #[cfg(test)]
+        if matches!(&result, Ok(n) if *n > 0) {
+            crate::pre_p5_perf::mark_first_response_read();
+        }
         let result = self.complete(result);
         if result.is_err() {
             buf[..n].fill(0);

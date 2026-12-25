@@ -15,7 +15,7 @@ export function planGeometry(surface: WindowSurface, area: WorkArea, previous?: 
   const scale = area.scale
   const pad = Math.round(12 * scale)
   const usable = (span: number) => Math.max(1, span - 2 * pad)
-  const workspace = surface === 'workspace'
+  const workspace = surface !== 'auth'
   // The minimum is logical, while outer position and target dimensions are physical.
   const min = {
     width: Math.min(700, Math.floor(usable(area.width) / scale)),

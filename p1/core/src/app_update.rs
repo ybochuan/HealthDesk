@@ -289,9 +289,13 @@ mod candidate {
             return Err(CHANGED);
         };
         let bytes = pending.package.as_deref().ok_or(STALE)?;
-        Receipt { previous: app.package_info().version.to_string(), target: fresh.version.clone() }
-            .write(&runtime.receipt)?;
-        fresh.install(bytes).map_err(|_| INSTALL)
+        let receipt = Receipt { previous: app.package_info().version.to_string(), target: fresh.version.clone() };
+        crate::OS.install_after_receipt(
+            || receipt.write(&runtime.receipt),
+            || crate::check_stamp(stamp).is_ok(),
+            SIGN_OUT,
+            || fresh.install(bytes).map_err(|_| INSTALL),
+        )
         }).await
     }
 

@@ -60,7 +60,7 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
     if(valid(id)) actual.value=value
     return value
   }
-  async function appearance(id:number,surface:WindowSurface) {
+  async function appearance(id:number,surface:Exclude<WindowSurface,'reference'>) {
     const mode=await adapter!.appearance(surface)
     if(valid(id)) appearanceMode.value=mode
   }
@@ -71,7 +71,7 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
       box.x=Math.max(m.x,Math.min(r.x,m.x+m.width-box.width)); box.y=Math.max(m.y,Math.min(r.y,m.y+m.height-box.height))
     }
     if(!valid(id)) return
-    if(surface==='workspace') await adapter!.setMinimum(box.min)
+    if(surface!=='auth') await adapter!.setMinimum(box.min)
     // Tolerate sub-logical-pixel roundoff. Normal move/resize events never reset geometry.
     if(!valid(id)) return
     if(Math.abs(current.rect.width-box.width)>current.monitor.scale || Math.abs(current.rect.height-box.height)>current.monitor.scale)
@@ -88,11 +88,11 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
       {rememberNormal(current);flushMemory()}
     // Even if superseded halfway through, a new transition will replay all constraints and converge.
     applied.value=null
-    if(surface==='workspace') {
+    if(surface!=='auth') {
       await appearance(id,'workspace'); if(!valid(id)) return
       await a.setResizable(true); if(!valid(id)) return
       await a.setMaximizable(true); if(!valid(id)) return
-      await geometry(id,current,surface,lastNormal)
+      await geometry(id,current,surface,surface==='workspace'?lastNormal:null)
     } else {
       if(current.maximized) {
         await a.unmaximize(); if(!valid(id)) return
@@ -148,7 +148,7 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
             if(fits) await adapter!.setMinimum(planGeometry('workspace',m).min)
             else await geometry(id,current,'workspace',{...r,scale:current.scale})
           }
-        } else if(applied.value==='workspace') await adapter!.setMinimum(planGeometry('workspace',current.monitor).min)
+        } else if(applied.value!=='auth') await adapter!.setMinimum(planGeometry('workspace',current.monitor).min)
       }
       if(valid(id) && applied.value==='auth') {
         const settled=areaChanged ? await read(id) : current
@@ -218,7 +218,7 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
     const id=epoch
     try {await action()} catch {if(valid(id)) actionError.value='unavailable'}
   }
-  const workReady=()=>desired.value==='workspace' && applied.value==='workspace'
+  const workReady=()=>!!desired.value && desired.value!=='auth' && applied.value===desired.value
   return {
     actual:readonly(actual), appearanceMode:readonly(appearanceMode), appliedSurface:readonly(applied), desiredSurface:readonly(desired), maximized, error:readonly(error),
     available:adapter!==null,memoryError:readonly(memoryError),setRemembering,setSurface,setAuthContentHeight,retry,refresh,mount,dispose,

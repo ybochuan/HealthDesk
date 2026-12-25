@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref,onBeforeUnmount} from 'vue'
+import {ref,onDeactivated,onBeforeUnmount} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {errorMessageKey} from './errors.ts'
@@ -14,10 +14,9 @@ const emit=defineEmits<{'medical-reference':[event:MouseEvent],unlocked:[session
 const {t,locale}=useI18n()
 const busy=ref(false),invalidContext=ref(false),error=ref(''),password=ref(''),passwordField=ref<HTMLElement|null>(null)
 const focusPassword=()=>passwordField.value?.querySelector('input')?.focus()
-const onAlertOpen=()=>focusPassword()
-window.addEventListener('hd-alert-open',onAlertOpen)
+onDeactivated(()=>{password.value=''})
 let alive=true
-onBeforeUnmount(()=>{alive=false;password.value='';window.removeEventListener('hd-alert-open',onAlertOpen)})
+onBeforeUnmount(()=>{alive=false;password.value=''})
 async function resume(){
  if(busy.value||invalidContext.value||!password.value)return
  busy.value=true;error.value=''

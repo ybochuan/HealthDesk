@@ -59,6 +59,7 @@ jobs:
           npm run build
           Pop-Location
           node --test p1/package-updater-candidate.test.cjs
+          node --test p1/offline-webview-gate.test.cjs
           node --test p1/validate-e2-commercial.test.cjs
           node --check p1/smoke.cjs
           $pw = Join-Path $env:RUNNER_TEMP 'hd-main-playwright'
@@ -76,6 +77,9 @@ jobs:
           node p1/web/tests/settings-business.browser.cjs
           node p1/web/tests/medical-reference.browser.cjs
           node p1/web/tests/medical-reference-focus.browser.cjs
+          node p1/web/tests/window-shell.browser.cjs
+          node p1/web/tests/window-chrome.browser.cjs
+          node p1/web/tests/access-lifecycle.browser.cjs
           node p1/web/tests/program-update.browser.cjs
           node p1/web/tests/modal-keyboard.browser.cjs
           node p1/web/tests/v2-interaction-polish.browser.cjs

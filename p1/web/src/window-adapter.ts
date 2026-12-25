@@ -12,7 +12,7 @@ export type WindowSnapshot = {
 export interface WindowAdapter {
   read():Promise<WindowSnapshot>
   listen(changed:()=>void):Promise<()=>void>
-  appearance(surface:WindowSurface):Promise<WindowAppearance>
+  appearance(surface:Exclude<WindowSurface,'reference'>):Promise<WindowAppearance>
   setResizable(value:boolean):Promise<void>
   setMaximizable(value:boolean):Promise<void>
   setMinimum(size:Size|null):Promise<void>

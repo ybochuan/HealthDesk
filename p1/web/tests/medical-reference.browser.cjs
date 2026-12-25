@@ -40,7 +40,7 @@ function mock({lang,theme,pdf}){
  const browser=await chromium.launch(executablePath?{headless:true,executablePath,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
  try{
   const pdf=(await fs.readFile('p0/fixtures/sample.pdf')).toString('base64')
-  for(const [width,height,lang,theme,reducedMotion] of [[1440,900,'zh','light','no-preference'],[1280,720,'en','dark','reduce'],[853,480,'en','dark','reduce'],[853,480,'zh','dark','no-preference'],[1440,900,'en','light','reduce']]){
+  for(const [width,height,lang,theme,reducedMotion] of [[1280,810,'zh','light','no-preference'],[1440,900,'zh','light','no-preference'],[1280,720,'en','dark','reduce'],[853,480,'en','dark','reduce'],[853,480,'zh','dark','no-preference'],[1440,900,'en','light','reduce']]){
    const page=await browser.newPage({viewport:{width,height},reducedMotion})
    const foreign=[]
    const url='http://127.0.0.1:'+server.address().port
@@ -53,8 +53,10 @@ function mock({lang,theme,pdf}){
    await page.locator('.gate .segment button').first().click()
    const opener=page.locator('[data-test=public-medical-reference]')
    await opener.press('Enter')
-   const dlg=page.getByRole('dialog').last()
+   let dlg=page.locator('[data-test=public-reader]')
    await dlg.waitFor()
+   assert.equal(await page.getByRole('dialog').count(),0)
+   assert.equal(await page.locator('.gate, [data-test=reference-reading], [data-test=workspace-settings], [data-test=program-update-open]').count(),0)
    const result=dlg.getByRole('button').filter({hasText:lang==='zh'?'糖化血红蛋白':'Haemoglobin A1c'})
    await dlg.locator('.rows .result-alternate').first().waitFor()
    await dlg.locator('.rows .result-aliases').first().waitFor()
@@ -63,14 +65,14 @@ function mock({lang,theme,pdf}){
    assert.equal(await dlg.locator('.pager').count(),0,'reader must not page the directory')
    if(width>=1280){
     const geometry=()=>dlg.evaluate(el=>{
-      const left=el.querySelector('.catalog'),list=el.querySelector('.rows'),right=el.querySelector('.card-detail'),body=el.querySelector('.t-dialog__body'),search=el.querySelector('.filters'),footer=el.querySelector('.medref footer'),dialog=el.getBoundingClientRect()
+      const left=el.querySelector('.catalog'),list=el.querySelector('.rows'),right=el.querySelector('.card-detail'),body=el,search=el.querySelector('.filters'),footer=el.querySelector('.medref footer'),dialog=el.getBoundingClientRect()
       return {leftTop:left.getBoundingClientRect().top,leftHeight:left.clientHeight,listScroll:list.scrollTop,footerTop:footer.getBoundingClientRect().top,footerBottom:footer.getBoundingClientRect().bottom,footerHeight:footer.clientHeight,dlgBottom:dialog.bottom,searchTop:search.getBoundingClientRect().top,bodyScroll:body.scrollTop,detailScroll:right.scrollTop,detailHeight:right.clientHeight,detailContent:right.scrollHeight}
     })
     const before=await geometry()
     assert(before.detailHeight>=height*.64,'reading pane should use at least 64% of a tall screen: '+JSON.stringify(before))
     assert(before.dlgBottom-before.footerBottom<35&&before.footerHeight<=48,'unnecessarily tall or detached footnote')
     assert(before.dlgBottom>=height-28,'reader should extend close to bottom of viewport')
-    assert(await dlg.locator('.t-dialog__body').evaluate(el=>el.scrollHeight<=el.clientHeight+2),'desktop lookup should fit the outer dialog with its guidance footer')
+    assert(await dlg.evaluate(el=>el.scrollHeight<=el.clientHeight+2),'desktop lookup should fit the outer dialog with its guidance footer')
     assert(before.detailContent>before.detailHeight,'long detail does not have an independent scroll area')
     await dlg.locator('.card-detail').evaluate(el=>{el.scrollTop=el.scrollHeight})
     const after=await geometry()
@@ -111,6 +113,7 @@ function mock({lang,theme,pdf}){
     assert.equal(await dlg.locator('.card-detail').evaluate(el=>el.scrollTop),0,'new detail did not reset scroll')
    }
    assert(await dlg.evaluate(el=>el.scrollWidth<=el.clientWidth+3),'dialog overflow')
+   if(process.env.HD_READER_SCREENSHOT&&width===1280&&lang==='zh')await page.screenshot({path:process.env.HD_READER_SCREENSHOT,animations:'disabled'})
    await page.keyboard.press('Escape')
    await dlg.waitFor({state:'hidden'})
    await page.waitForFunction(()=>document.activeElement?.getAttribute('data-test')==='public-medical-reference')
@@ -121,7 +124,7 @@ function mock({lang,theme,pdf}){
    await page.locator('.person').first().click()
    const compare=page.locator('[data-test=lab-reference]')
    await compare.press('Enter')
-   await dlg.waitFor()
+   dlg=page.getByRole('dialog').last();await dlg.waitFor()
    await dlg.getByText('4.0–6.0',{exact:true}).waitFor()
    await dlg.getByRole('button',{name:lang==='zh'?'与本次报告的区间对照':'Compare with this report interval'}).click()
    await dlg.getByText(lang==='zh'?'在所选区间内':'Within the selected interval',{exact:true}).waitFor()

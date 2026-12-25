@@ -9,7 +9,7 @@ const server = http.createServer(async(req,res)=>{
  try{const body=await fs.readFile(file);res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'}).end(body)}
  catch{res.writeHead(404).end()}
 })
-function mock({lang,theme}){
+function mock({lang,theme,native=false}){
  localStorage.setItem('lang',lang);localStorage.setItem('theme',theme)
  const member={id:'demo',name:'Synthetic UI account',role:'selfRole',label:'',profileAvailable:true,creationOrigin:'registration',state:'active',revision:1}
  const session=Object.fromEntries(['medications','encounters','episodes','routines','activities','sleeps','follows','entries','changes','reports'].map(key=>[key,[]]))
@@ -27,6 +27,46 @@ function mock({lang,theme}){
    medical_reference_info:{schemaVersion:1,version:1,indicatorCount:1,sourceCount:1,categories:['vitals']},
    read_alerts:{version:1,enabled:false,desktop:false,locked:true,inAppOnly:false,follow:false,medication:false,routine:false,routineMode:'both',clock:'09:00',rules:[],marks:{}},
  })[cmd]}
+ if(!native)return
+ // Only this disposable browser context models Win32 geometry. Exercise the real
+ // Tauri JS adapter / controller / Vue gate together without claiming a physical HWND.
+ window.isTauri=true
+ const bridge=window.__TAURI_INTERNALS__,ordinary=bridge.invoke
+ bridge.metadata={currentWindow:{label:'main'},currentWebview:{label:'main'}}
+ const win=window.__testWindow={x:250,y:190,width:890,height:482,max:false,resizable:false,calls:[]}
+ const display={position:{x:0,y:0},size:{width:1536,height:900}}
+ bridge.invoke=async(cmd,args={})=>{
+  win.calls.push(cmd)
+  if(cmd==='set_window_surface'){
+   if(!['auth','workspace'].includes(args.surface))throw new Error('Unknown native appearance')
+   if(window.__failReader&&args.surface==='workspace')throw new Error('Synthetic resize dependency failure')
+   if(window.__holdAuth&&args.surface==='auth'){
+    window.__holdAuth=false
+    await new Promise(r=>window.__releaseAuth=r)
+    window.__releaseAuth=null
+   }
+   return args.surface==='auth'?'custom-rounded':'rectangular'
+  }
+  if(cmd==='plugin:event|listen')return 1
+  if(!cmd.startsWith('plugin:window|'))return ordinary(cmd,args)
+  const op=cmd.split('|')[1]
+  if(op==='current_monitor')return {name:'Synthetic monitor',scaleFactor:1,...display,workArea:display}
+  if(op==='is_maximized')return win.max
+  if(op==='is_minimized')return false
+  if(op==='is_visible')return true
+  if(op==='scale_factor')return 1
+  if(op==='outer_position')return {x:win.x,y:win.y}
+  if(op==='outer_size')return {width:win.width,height:win.height}
+  if(op==='set_resizable')win.resizable=args.value
+  if(op==='toggle_maximize')win.max=!win.max
+  if(op==='unmaximize')win.max=false
+  if(op==='set_size'||op==='set_position'){
+   const box=JSON.parse(JSON.stringify(args.value)).Physical
+   Object.assign(win,box)
+   if(op==='set_size')await window.__sizeViewport(box)
+  }
+ }
+
 }
 function sel(p,id){return p.locator('[data-test='+id+']')}
 ;(async()=>{
@@ -53,8 +93,10 @@ function sel(p,id){return p.locator('[data-test='+id+']')}
     await p.setViewportSize({width,height})
    }
    await sel(p,'public-medical-reference').click()
-   const authDialog=p.getByRole('dialog').last();await authDialog.waitFor()
-   for(const key of ['auth-minimize','auth-close'])assert(await sel(p,key).evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),key+' blocked by reference modal')
+   const authDialog=sel(p,'public-reader');await authDialog.waitFor()
+   assert.equal(await p.locator('.window-stage').getAttribute('data-surface'),'reference')
+   assert.equal(await p.locator('.gate,[data-test=workspace-settings]').count(),0)
+   for(const key of ['chrome-minimize','chrome-maximize','chrome-close'])assert(await sel(p,key).evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),key+' blocked by reference modal')
    await p.keyboard.press('Escape');await authDialog.waitFor({state:'hidden'})
    await sel(p,'username').locator('input').fill('Demo')
    await p.locator('.gate input[type=password]').first().fill('Synthetic-password')
@@ -92,5 +134,57 @@ function sel(p,id){return p.locator('[data-test='+id+']')}
    console.log('PASS shell',width,height,lang,theme)
    await p.close()
   }
+  const p=await browser.newPage({viewport:{width:890,height:482}});p.setDefaultTimeout(6000)
+  await p.exposeFunction('__sizeViewport',size=>p.setViewportSize(size))
+  await p.addInitScript(mock,{lang:'en',theme:'light',native:true});await p.goto('http://127.0.0.1:'+server.address().port)
+  const open=sel(p,'public-medical-reference'),reader=sel(p,'public-reader')
+  await open.waitFor();await sel(p,'username').locator('input').fill('Synthetic-only')
+  await p.locator('.gate input[type=password]').fill('mock-password')
+  const auth=await p.evaluate(()=>({width:window.__testWindow.width,height:window.__testWindow.height}))
+  await open.press('Enter');await reader.waitFor()
+  const snap=()=>p.evaluate(()=>({...window.__testWindow}))
+  assert.deepEqual(p.viewportSize(),{width:1280,height:810})
+  assert(await p.locator('.gate').count()===0)
+  assert.equal((await snap()).resizable,true)
+  await sel(p,'chrome-maximize').click();assert((await snap()).max)
+  await reader.locator('[data-test=public-reference-back]').click()
+  await open.waitFor();assert.deepEqual(p.viewportSize(),auth)
+  assert(!(await snap()).resizable&&!(await snap()).max)
+  assert.equal(await sel(p,'username').locator('input').inputValue(),'Synthetic-only')
+  assert.equal(await p.locator('.gate input[type=password]').inputValue(),'')
+  await p.waitForFunction(()=>document.activeElement?.dataset.test==='public-medical-reference')
+  // Failed resize never exposes the reader or credentials; Back does not require a successful retry.
+  await p.evaluate(()=>window.__failReader=true);await open.press('Enter')
+  await p.locator('.chrome-transition button').first().waitFor()
+  assert.equal(await reader.count(),0);assert.equal(await p.locator('.gate').count(),0)
+  await p.getByRole('button',{name:'Back',exact:true}).click();await open.waitFor()
+  assert.equal((await snap()).calls.filter(x=>['enter','authenticate','resume_locked','touch','original_pdf','medical_update_check'].includes(x)).length,0)
+  await p.evaluate(()=>window.__failReader=false)
+  await open.press('Enter');await reader.waitFor()
+  const alert=()=>p.evaluate(()=>window.dispatchEvent(new Event('hd-alert-open')))
+  await alert();assert.equal(await reader.count(),1,'signed-out reader is not an unlock context')
+  await p.keyboard.press('Escape');await open.waitFor()
+  await p.locator('.gate input[type=password]').fill('Synthetic-password')
+  await p.locator('.gate button[type=submit]').click();await p.locator('.person').first().click()
+  await sel(p,'workspace-lock').click();await sel(p,'locked').waitFor()
+  const pw=sel(p,'locked-password').locator('input')
+  await open.click();await reader.waitFor();await p.evaluate(()=>window.__holdAuth=true)
+  const resumeCount=(await snap()).calls.filter(x=>x==='resume_locked').length
+  await alert()
+  await p.waitForFunction(()=>!!window.__releaseAuth)
+  assert.equal(await reader.count(),0);assert.equal(await pw.count(),0)
+  assert.equal(await p.locator('.chrome-transition').count(),1,'unlock must wait for native geometry')
+  await p.evaluate(()=>window.__releaseAuth());await pw.waitFor()
+  await p.waitForFunction(()=>document.activeElement===document.querySelector('[data-test=locked-password] input'))
+  assert.equal((await snap()).calls.filter(x=>x==='resume_locked').length,resumeCount)
+  assert.equal((await snap()).calls.filter(x=>x==='acknowledge_alert').length,0)
+  // An intervening system lock invalidates the deferred notification focus.
+  await open.click();await reader.waitFor();await p.evaluate(()=>window.__holdAuth=true)
+  await alert();await p.waitForFunction(()=>!!window.__releaseAuth)
+  await p.evaluate(()=>{window.dispatchEvent(new CustomEvent('hd-session-lock',{detail:{nativeLocked:true}}));window.__releaseAuth()})
+  await pw.waitFor()
+  assert.equal(await pw.evaluate(el=>el===document.activeElement),false,'a revoked return must not deliver old notification focus')
+  await p.close();console.log('PASS real JS native adapter with simulated display: expand, maximize, Back, resize rejection, no member IPC, deferred notification focus')
+
  }finally{await browser?.close();server.close()}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1})

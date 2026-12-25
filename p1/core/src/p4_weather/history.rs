@@ -97,6 +97,12 @@ impl NativeOrigin {
     fn archival_rights(self) -> Option<Rights> {
         // Public data licence and ability to retrieve or cache are not acceptance
         // of the project's member-level retention/backup contract.
+        // Only the authored fixture may lose its test grant. No production origin
+        // or network policy is ever authorized by the test seam.
+        #[cfg(test)]
+        if matches!(self, Self::OwnedFixture) && closeout_tests::fixture_rights_withdrawn() {
+            return None;
+        }
         match self {
             Self::OpenMeteo
             | Self::QWeather
@@ -1481,3 +1487,8 @@ mod tests {
 
 #[cfg(test)]
 mod pressure_tests;
+#[cfg(test)]
+mod h40_tests;
+
+#[cfg(test)]
+mod closeout_tests;

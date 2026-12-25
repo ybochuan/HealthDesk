@@ -45,6 +45,8 @@ mod body_links;
 mod workspace_preferences;
 mod desktop_close_policy;
 mod settings_support;
+#[cfg(test)]
+mod h41_egress_tests;
 pub mod app_update_transfer;
 pub mod network_policy;
 mod p4_ai_probe;
@@ -849,3 +851,7 @@ impl Vault {
 }
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "pre_p5_perf_tests.rs"]
+mod pre_p5_perf;

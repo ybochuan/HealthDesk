@@ -11,7 +11,7 @@ import {referenceUpdate} from './medical-reference-update'
 import {errorMessageKey} from './errors.ts'
 import {NOT_PROVIDED} from './reports.ts'
 
-const props=defineProps<{reading?:ReferenceReading|null;canOpenOriginal?:boolean}>()
+const props=defineProps<{reading?:ReferenceReading|null;canOpenOriginal?:boolean;autofocusSearch?:boolean}>()
 const emit=defineEmits<{'open-original':[]}>()
 const {t,locale}=useI18n({useScope:'local',inheritLocale:true,messages:{zh:{...referenceMessages.zh,...extraCopy.zh},en:{...referenceMessages.en,...extraCopy.en}}})
 const {t:globalT}=useI18n({useScope:'global',inheritLocale:true})
@@ -176,7 +176,7 @@ function copySelection(e:FocusEvent){(e.currentTarget as HTMLInputElement)?.sele
 watch(ruleId,()=>{facts.value={};compared.value=null},{flush:'sync'})
 watch(facts,()=>{compared.value=null},{deep:true,flush:'sync'})
 watch(()=>props.reading,()=>{lookup.value=!props.reading;query.value='';category.value='';reportResult.value=null;resetGoal();refresh()},{deep:true,flush:'sync'})
-onMounted(()=>{if(!referenceUpdate.status.value&&!referenceUpdate.busy.value)void referenceUpdate.read();void loadInfo();if(lookup.value)void search()})
+onMounted(()=>{if(props.autofocusSearch)void nextTick(focusSearch);if(!referenceUpdate.status.value&&!referenceUpdate.busy.value)void referenceUpdate.read();void loadInfo();if(lookup.value)void search()})
 onBeforeUnmount(()=>{alive=false;clearCatalog();reportResult.value=null;resetGoal();facts.value={}})
 defineExpose({focusSearch})
 </script>

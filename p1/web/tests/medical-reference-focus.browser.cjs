@@ -46,12 +46,12 @@ function mock(){
  const executablePath=process.env.HEALTHDESK_CHROMIUM_PATH
  const browser=await chromium.launch(executablePath?{headless:true,executablePath,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
  try{
-  const page=await browser.newPage({viewport:{width:640,height:360},reducedMotion:'reduce'})
+  const page=await browser.newPage({viewport:{width:580,height:400},reducedMotion:'reduce'})
   page.setDefaultTimeout(4500)
   await page.addInitScript(mock)
   await page.goto('http://127.0.0.1:'+server.address().port)
   await page.locator('[data-test=public-medical-reference]').press('Enter')
-  const dlg=page.getByRole('dialog').last();await dlg.waitFor()
+  const dlg=page.locator('[data-test=public-reader]');await dlg.waitFor()
   const focused=control=>control.evaluate(e=>e===document.activeElement)
   const last=dlg.locator('.rows button').filter({hasText:'Synthetic measure 22'})
   await last.waitFor();await last.focus();assert(await focused(last),'Catalog tail is not keyboard-reachable')
@@ -65,7 +65,7 @@ function mock(){
   await result.press('Enter')
   const name=dlg.locator('.card-detail .name');await name.waitFor()
   assert(await focused(name),'Compact result did not focus the detail heading')
-  assert(await name.evaluate(el=>{const r=el.getBoundingClientRect(),v=el.closest('.t-dialog__body').getBoundingClientRect();return r.top>=v.top&&r.bottom<=v.bottom}),'Selected detail heading not visible in compact layout')
+  assert(await name.evaluate(el=>{const r=el.getBoundingClientRect(),v=el.closest('[data-test=public-reader]').getBoundingClientRect();return r.top>=v.top&&r.bottom<=v.bottom}),'Selected detail heading not visible in compact layout')
   await dlg.getByRole('button',{name:'Back to results'}).press('Enter')
   assert(await focused(result),'Back to results did not restore selected row')
   await result.press('Enter');await name.waitFor()
@@ -98,8 +98,10 @@ function mock(){
   await summary.focus()
   for(const key of ['Tab','Shift+Tab'])for(let i=0;i<5;i++){
    await page.keyboard.press(key)
-   assert(await dlg.evaluate(el=>el.contains(document.activeElement)),key+' escaped the dialog')
+   assert.equal(await page.locator('.gate :focus, [data-test=reference-reading], [data-test=workspace-settings]').count(),0,'public Tab navigation exposed a non-public control')
   }
+  await dlg.locator('[data-test=public-reference-back]').press('Enter')
+   await page.waitForFunction(()=>document.activeElement?.dataset.test==='public-medical-reference')
   console.log('medical reference focus, compact navigation and verified update states passed')
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1})

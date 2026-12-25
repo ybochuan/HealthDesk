@@ -263,6 +263,16 @@ fn consent_binds_exact_http_bytes_locators_stay_local_and_publication_once() -> 
     let f = Fx::make()?;
     let probe = P4ProbeRuntime::default();
     let r = P4AnalysisRuntime::default();
+    let sentinel = {
+        let mut a = f.a.lock().unwrap();
+        let sentinel = crate::h41_egress_tests::W12Sentinel::seed(&mut a, &f.token)?;
+        let frozen = a.collect_p4_evidence(&f.token, &f.sel())?.freeze()?;
+        assert_eq!(frozen.bundle.facts.len(), 1);
+        assert_eq!(frozen.bundle.facts[0].metric_code, "ldl-c");
+        assert_eq!(frozen.bundle.facts[0].value, "3.40");
+        sentinel.absent_from(&serde_json::to_vec(&frozen.bundle).unwrap());
+        sentinel
+    };
     verified(&f, &probe)?;
     let p = f.prep(&r, &probe)?;
     r.validate_preview_delivery(&f.a, &probe, &f.token, &p, &r1, &|| Ok(()))?;
@@ -275,6 +285,9 @@ fn consent_binds_exact_http_bytes_locators_stay_local_and_publication_once() -> 
     let server = serve(&f.listener, facts_reply(&p), || {});
     let result = f.start_job(&r, &probe, &p, yes())?;
     let (head, body) = server.join().unwrap();
+    sentinel.absent_from(head.as_bytes());
+    sentinel.absent_from(&body);
+    assert!(String::from_utf8_lossy(&body).contains("ldl-c"));
     assert_eq!(body, p.payload_json.as_bytes());
     assert!(head.starts_with("POST /v1/chat/completions HTTP/1.1"));
     assert!(!head.to_ascii_lowercase().contains("authorization:"));
@@ -614,3 +627,111 @@ fn sanitized_http_rejections_do_not_guess_rate_limit() {
         f.no_http();
     }
 }
+
+
+// A21: exercise both public restore routes with the actual one-shot archive
+// permit still in memory. A successful copy of rows alone is not evidence that
+// the new account/member cannot publish the old member's plaintext.
+#[test]
+fn a21_member_restore_does_not_inherit_analysis_export() -> Result<()> {
+    assert_a21_restore(false)
+}
+
+#[test]
+fn a21_family_restore_does_not_inherit_analysis_export() -> Result<()> {
+    assert_a21_restore(true)
+}
+
+fn assert_a21_restore(family_restore: bool) -> Result<()> {
+    const BACKUP: &str = "Synthetic A21 backup!";
+    const TARGET: &str = "Synthetic A21 new owner!";
+    const TARGET_LOGIN: &str = "A21 restored family";
+    let f = Fx::make()?;
+    let probes = P4ProbeRuntime::default();
+    let runtime = P4AnalysisRuntime::default();
+    verified(&f, &probes)?;
+    let p = f.prep(&runtime, &probes)?;
+    let peer = serve(&f.listener, facts_reply(&p), || {});
+    let reply = f.start_job(&runtime, &probes, &p, yes())?;
+    peer.join().unwrap();
+    let ok = || Ok(());
+    runtime.validate_delivery(&f.a, &probes, &f.token, &p.task_id, &reply, &r1, &ok)?;
+    let mut a = f.a.lock().unwrap();
+    let seq = runtime.save_analysis(&mut a, &probes, &f.token, &p.task_id, &r1, &ok)?;
+    let source_history = runtime.analysis_history(&mut a, &f.token, 0)?;
+    let source_pdf = a.current()?.pdf(&f.token, &f.report)?;
+    let original = runtime.analysis_detail(&mut a, &f.token, seq, None, &r1, &ok)?;
+    assert_eq!(original["report"]["sourcesCurrent"], true);
+    assert_eq!(original["report"]["referenceCurrent"], true);
+    assert_eq!(original["report"]["result"]["observations"][0]["value"], "3.40");
+    let old_key = original["nonce"].as_str().unwrap().to_owned();
+    let source_out = a.current()?.export_folder(&f.token)?;
+
+    let (token, backup_path, backup_before) = if family_restore {
+        let menu = a.leave(&f.token)?;
+        let id = a.backup_family(&menu.token, vec![f.member.clone()], BACKUP)?;
+        let path = a.family_backup_folder(&menu.token)?.join(format!("{id}.hdfamily"));
+        let raw = std::fs::read(&path).unwrap();
+        let preview = a.preview_family_backup(&menu.token, &id, BACKUP)?;
+        let receipt = a.restore_family(&menu.token, &id, BACKUP, TARGET_LOGIN, TARGET, &preview.digest)?;
+        let dest = a.authenticate(TARGET_LOGIN, TARGET, false)?;
+        assert_eq!(receipt.account_id, dest.account_id);
+        assert_ne!(menu.account_id, dest.account_id);
+        assert_eq!(receipt.members.len(), 1);
+        assert_eq!(receipt.members[0].source_member_id, f.member);
+        assert_eq!(receipt.members[0].target_member_id, dest.self_member_id);
+        assert_ne!(dest.self_member_id, f.member);
+        (a.enter(&dest.token, &dest.self_member_id)?.token, path, raw)
+    } else {
+        let id = a.backup_member_with_receipt(&f.token, BACKUP)?;
+        let path = a.current()?.path(&id, true)?;
+        let raw = std::fs::read(&path).unwrap();
+        let menu = a.leave(&f.token)?;
+        let dest = a.add_member(&menu.token, "A21 restored member", "restore", &id, BACKUP)?;
+        assert_eq!(dest.account_id, menu.account_id);
+        assert_eq!(dest.members.len(), 2);
+        let restored = dest.members.iter().find(|m| m.id != f.member).unwrap();
+        assert_ne!(restored.id, f.member);
+        (a.enter(&dest.token, &restored.id)?.token, path, raw)
+    };
+
+    // Read history first: unlike opening details, history must not replace the
+    // old permit. The old sender is still alive and the permissive guard and
+    // reference are unchanged; there is no incidental new ticket or expiry.
+    assert_eq!(runtime.analysis_history(&mut a, &token, 0)?, source_history);
+    let target_out = a.current()?.export_folder(&token)?;
+    assert_ne!(source_out, target_out);
+    assert!(runtime.0.lock().unwrap().permit.as_ref().unwrap().expires > Instant::now());
+    assert!(matches!(
+        runtime.analysis_detail(&mut a, &token, seq, Some(old_key), &r1, &ok),
+        Err(CHANGED) | Err(ec::SESSION_LOCKED)
+    ));
+    assert_eq!(std::fs::read_dir(&target_out).unwrap().count(), 0);
+    assert_eq!(std::fs::read_dir(&source_out).unwrap().count(), 0);
+
+    // The restored member's new subject ID cannot reconstitute the evidence
+    // fingerprint. It may read the frozen result offline, not newly authorize
+    // export of the source member's original analysis.
+    let view = runtime.analysis_detail(&mut a, &token, seq, None, &r1, &ok)?;
+    assert_eq!(view["report"]["result"], original["report"]["result"]);
+    assert_eq!(view["report"]["origins"], original["report"]["origins"]);
+    assert_eq!(view["report"]["sourcesCurrent"], false);
+    assert_eq!(view["report"]["referenceCurrent"], true);
+    assert!(view["nonce"].is_null());
+    assert_eq!(a.current()?.pdf(&token, &f.report)?, source_pdf);
+    assert_eq!(std::fs::read(&backup_path).unwrap(), backup_before);
+
+    // Neither restore branch nor the refusal may mutate the original
+    // report/derived snapshot. No outbound request during offline recovery.
+    let menu = a.authenticate("Synthetic analysis family", PASS, false)?;
+    let orig_token = a.enter(&menu.token, &f.member)?.token;
+    assert_eq!(runtime.analysis_history(&mut a, &orig_token, 0)?, source_history);
+    let view = runtime.analysis_detail(&mut a, &orig_token, seq, None, &r1, &ok)?;
+    assert_eq!(view["report"], original["report"]);
+    assert!(view["nonce"].is_string());
+    assert_eq!(a.current()?.pdf(&orig_token, &f.report)?, source_pdf);
+    f.no_http();
+    Ok(())
+}
+
+include!("closeout_perf_tests.rs");

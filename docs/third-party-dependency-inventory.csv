@@ -1,0 +1,542 @@
+ecosystem,name_or_lock_path,version,resolved_scope_not_payload,declared_license,inventory_evidence,top_level_notice_filenames_not_license_approval
+cargo-windows-default,ab_glyph,0.2.33,normal-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,ab_glyph_rasterizer,0.1.10,normal-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,adler2,2.0.1,normal-graph,0BSD OR MIT OR Apache-2.0,metadata-source-available,LICENSE-0BSD; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,aho-corasick,1.1.5,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,aligned,0.4.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,aligned-vec,0.6.4,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,alloc-no-stdlib,3.0.0,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE
+cargo-windows-default,alloc-stdlib,0.3.0,normal-graph,BSD-3-Clause,metadata-source-available,
+cargo-windows-default,anyhow,1.0.105,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,approx,0.5.1,normal-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,arg_enum_proc_macro,0.3.4,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,argon2,0.5.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,arrayvec,0.7.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,as-slice,0.2.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,autocfg,1.5.1,build-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,av-scenechange,0.14.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,av1-grain,0.2.5,normal-graph,BSD-2-Clause,metadata-source-available,LICENSE
+cargo-windows-default,avif-serialize,0.8.9,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE
+cargo-windows-default,aws-lc-rs,1.20.0,normal-graph,ISC AND (Apache-2.0 OR ISC),metadata-source-available,LICENSE
+cargo-windows-default,aws-lc-sys,0.48.0,normal-graph,ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0),metadata-source-available,LICENSE
+cargo-windows-default,base64,0.21.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,base64,0.23.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,base64ct,1.8.3,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,bit-set,0.11.1,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,bit-vec,0.10.2,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,bit_field,0.10.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,bitflags,2.13.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,bitstream-io,4.10.0,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,blake2,0.10.6,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,block-buffer,0.10.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,block-buffer,0.12.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,brotli,9.1.5,normal-graph,BSD-3-Clause AND MIT,metadata-source-available,LICENSE.BSD-3-Clause; LICENSE.MIT
+cargo-windows-default,brotli-decompressor,6.4.2,normal-graph,BSD-3-Clause/MIT,metadata-source-available,LICENSE
+cargo-windows-default,bs58,0.5.1,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,built,0.8.1,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,bumpalo,3.20.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,bytemuck,1.25.2,normal-graph,Zlib OR Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE-ZLIB
+cargo-windows-default,byteorder,1.5.1,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,byteorder-lite,0.1.0,normal-graph,Unlicense OR MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,bytes,1.12.2,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,camino,1.2.6,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cargo-platform,0.3.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cargo_metadata,0.23.1,normal-graph,MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,cargo_toml,1.0.1,build-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE
+cargo-windows-default,cc,1.14.0,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cfb,0.14.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,cfg-if,1.0.5,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,chrono,0.4.46,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE.txt
+cargo-windows-default,cmake,0.1.58,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,color_quant,1.1.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,const-oid,0.10.3,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cookie,0.18.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cpufeatures,0.2.17,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cpufeatures,0.3.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,crc32fast,1.5.6,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,crossbeam-channel,0.5.17,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE-THIRD-PARTY
+cargo-windows-default,crossbeam-deque,0.8.8,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,crossbeam-epoch,0.9.21,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,crossbeam-utils,0.8.23,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,crypto-common,0.1.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,crypto-common,0.2.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,cssparser,0.38.0,normal-graph,MPL-2.0,metadata-source-available,LICENSE
+cargo-windows-default,cssparser-macros,0.7.1,normal-graph,MPL-2.0,metadata-source-available,LICENSE
+cargo-windows-default,ctor,1.0.14,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,darling,0.24.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,darling_core,0.24.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,darling_macro,0.24.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,deranged,0.5.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,derive_more,2.1.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,derive_more-impl,2.1.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,digest,0.10.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,digest,0.11.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,dirs,7.0.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,dirs-sys,0.5.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,displaydoc,0.2.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,dom_query,0.30.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,dpi,0.1.2,normal-graph,Apache-2.0 AND MIT,metadata-source-available,LICENSE; LICENSE-LIBM-MIT
+cargo-windows-default,dtoa,1.0.11,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,dtoa-short,0.3.5,normal-graph,MPL-2.0,metadata-source-available,LICENSE
+cargo-windows-default,dunce,1.0.5,normal-graph,CC0-1.0 OR MIT-0 OR Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,dyn-clone,1.0.20,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,either,1.19.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,embed-resource,3.0.12,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,equator,0.4.2,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,equator-macro,0.4.2,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,equivalent,1.0.3,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,erased-serde,0.4.11,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,exr,1.74.3,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE.md
+cargo-windows-default,fallible-iterator,0.3.0,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,fallible-streaming-iterator,0.1.9,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,fastrand,2.5.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,fax,0.2.7,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,fdeflate,0.3.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,find-msvc-tools,0.1.18,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,flate2,1.1.11,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,fnv,1.0.7,normal-graph,Apache-2.0 / MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,foldhash,0.1.5,normal-graph,Zlib,metadata-source-available,LICENSE
+cargo-windows-default,foldhash,0.2.0,normal-graph,Zlib,metadata-source-available,LICENSE
+cargo-windows-default,form_urlencoded,1.2.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,generic-array,0.14.7,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,getrandom,0.2.17,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,getrandom,0.3.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,getrandom,0.4.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,gif,0.14.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,glob,0.3.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,half,2.7.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hashbrown,0.12.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hashbrown,0.15.5,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hashbrown,0.17.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hashlink,0.10.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,heck,0.5.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hex,0.4.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hmac-sha256,1.1.17,build-graph,ISC,metadata-source-available,LICENSE
+cargo-windows-default,html5ever,0.40.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,http,1.6.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,httparse,1.10.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,hybrid-array,0.4.16,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,ico,0.6.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,icu_collections,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,icu_locale_core,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,icu_normalizer,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,icu_normalizer_data,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,icu_properties,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,icu_properties_data,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,icu_provider,2.4.0,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,ident_case,1.0.1,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,idna,1.1.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,idna_adapter,1.2.2,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,image,0.25.10,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,image-webp,0.2.5,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,imageproc,0.25.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,imgref,1.12.3,normal-graph,CC0-1.0 OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-CC0
+cargo-windows-default,indexmap,1.9.3,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,indexmap,2.15.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,infer,0.22.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,itertools,0.12.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,itertools,0.14.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,itoa,1.0.19,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,jiff,0.2.46,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff,1.1.1,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff-core,0.1.8,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff-core,1.1.1,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff-tzdb,0.1.10,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff-tzdb,1.0.0,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff-tzdb-platform,0.1.3,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jiff-tzdb-platform,1.0.0,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,jobserver,0.1.36,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,json-patch,5.0.0,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,jsonptr,0.8.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,keyboard-types,0.8.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,lebe,0.5.3,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE-BSD-3-Clause
+cargo-windows-default,libc,0.2.191,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,libm,0.2.16,normal-graph,MIT,metadata-source-available,LICENSE.txt
+cargo-windows-default,libsqlite3-sys,0.35.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,litemap,0.8.3,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,lock_api,0.4.14,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,log,0.4.35,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,loop9,0.1.5,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,lzma-rust2,0.15.8,build-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,markup5ever,0.40.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,matrixmultiply,0.3.11,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,maybe-rayon,0.1.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,memchr,2.8.4,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,mime,0.3.18,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,miniz_oxide,0.8.9,normal-graph,MIT OR Zlib OR Apache-2.0,metadata-source-available,LICENSE; LICENSE-APACHE.md; LICENSE-MIT.md; LICENSE-ZLIB.md
+cargo-windows-default,miniz_oxide,0.9.1,normal-graph,MIT OR Zlib OR Apache-2.0,metadata-source-available,LICENSE; LICENSE-APACHE.md; LICENSE-MIT.md; LICENSE-ZLIB.md
+cargo-windows-default,mio,1.2.6,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,moxcms,0.8.2,normal-graph,BSD-3-Clause OR Apache-2.0,metadata-source-available,LICENSE-APACHE.md; LICENSE.md
+cargo-windows-default,muda,0.22.2,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE.spdx
+cargo-windows-default,multiversion,0.8.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,multiversion-macros,0.8.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,nalgebra,0.32.6,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE
+cargo-windows-default,ndarray,0.17.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,new_debug_unreachable,1.0.6,normal-graph,MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,no_std_io2,0.9.4,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,nom,8.0.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,noop_proc_macro,0.3.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,num,0.4.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-bigint,0.4.8,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-complex,0.4.6,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-conv,0.2.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,num-derive,0.4.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-integer,0.1.47,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-iter,0.1.46,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-rational,0.4.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,num-traits,0.2.19,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,once_cell,1.21.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,openssl-src,300.6.1+3.6.3,build-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,openssl-sys,0.9.118,normal-graph,MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,option-ext,0.2.0,normal-graph,MPL-2.0,metadata-source-available,LICENSE.txt
+cargo-windows-default,ort,2.0.0-rc.15,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,ort-sys,2.0.0-rc.15,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,owned_ttf_parser,0.25.3,normal-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,parking_lot,0.12.5,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,parking_lot_core,0.9.12,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,password-hash,0.5.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,paste,1.0.15,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,pastey,0.1.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,percent-encoding,2.3.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,phf,0.14.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,phf_codegen,0.14.0,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,phf_generator,0.14.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,phf_macros,0.14.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,phf_shared,0.14.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,pin-project-lite,0.2.19,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,pkg-config,0.3.34,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,plist,1.10.5,normal-graph,MIT,metadata-source-available,LICENCE
+cargo-windows-default,png,0.18.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,potential_utf,0.1.6,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,powerfmt,0.2.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,ppv-lite86,0.2.21,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,precomputed-hash,0.1.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,proc-macro2,1.0.107,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,profiling,1.0.18,normal-graph,MIT OR Apache-2.0,metadata-source-available,
+cargo-windows-default,profiling-procmacros,1.0.18,normal-graph,MIT OR Apache-2.0,metadata-source-available,
+cargo-windows-default,pxfm,0.2.2,normal-graph,BSD-3-Clause OR Apache-2.0,metadata-source-available,LICENSE-APACHE.md; LICENSE.md
+cargo-windows-default,qoi,0.4.1,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,quick-error,2.0.1,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,quick-xml,0.42.0,normal-graph,MIT,metadata-source-available,LICENSE-MIT.md
+cargo-windows-default,quote,1.0.47,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rand,0.8.8,normal-graph,MIT OR Apache-2.0,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rand_chacha,0.3.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rand_core,0.6.4,normal-graph,MIT OR Apache-2.0,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rand_distr,0.4.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rapidocr-core,0.3.1,normal-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,rav1e,0.8.1,normal-graph,BSD-2-Clause,metadata-source-available,LICENSE
+cargo-windows-default,ravif,0.13.0,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE
+cargo-windows-default,raw-window-handle,0.6.2,normal-graph,MIT OR Apache-2.0 OR Zlib,metadata-source-available,LICENSE-APACHE.md; LICENSE-MIT.md; LICENSE-ZLIB.md
+cargo-windows-default,rawpointer,0.2.1,normal-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rayon,1.12.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rayon-core,1.13.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rcgen,0.13.2,dev-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,ref-cast,1.0.27,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,ref-cast-impl,1.0.27,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,regex,1.13.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,regex-automata,0.4.19,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,regex-syntax,0.8.12,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rgb,0.8.53,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,ring,0.17.14,normal-graph,Apache-2.0 AND ISC,metadata-source-available,LICENSE; LICENSE-BoringSSL; LICENSE-other-bits
+cargo-windows-default,rusqlite,0.37.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,rustc-hash,2.1.4,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rustc_version,0.4.1,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rustls,0.23.49,normal-graph,Apache-2.0 OR ISC OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-ISC; LICENSE-MIT
+cargo-windows-default,rustls-pki-types,1.16.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,rustls-webpki,0.103.17,normal-graph,ISC,metadata-source-available,LICENSE
+cargo-windows-default,rustversion,1.0.23,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,safe_arch,0.7.4,normal-graph,Zlib OR Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE.md; LICENSE-MIT.md; LICENSE-ZLIB.md
+cargo-windows-default,same-file,1.0.6,normal-graph,Unlicense/MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,schemars,0.8.22,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,schemars,0.9.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,schemars,1.2.3,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,schemars_derive,0.8.22,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,scopeguard,1.2.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,selectors,0.41.0,normal-graph,MPL-2.0,metadata-source-available,
+cargo-windows-default,semver,1.0.28,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde,1.0.230,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde-untagged,0.1.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_core,1.0.230,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_derive,1.0.230,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_derive_internals,0.29.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_json,1.0.157,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_repr,0.1.21,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_spanned,0.6.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_spanned,1.1.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_with,3.25.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serde_with_macros,3.25.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serialize-to-javascript,0.1.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,serialize-to-javascript-impl,0.1.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,servo_arc,0.5.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,sha2,0.10.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,sha2,0.11.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,shlex,2.0.1,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,simba,0.8.1,normal-graph,Apache-2.0,metadata-source-available,LICENSE
+cargo-windows-default,simd-adler32,0.3.10,normal-graph,MIT,metadata-source-available,LICENSE.md
+cargo-windows-default,simd_helpers,0.1.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,siphasher,1.0.5,normal-graph,MIT OR Apache-2.0,metadata-source-available,COPYING; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,smallvec,1.16.6,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,socket2,0.6.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,softbuffer,0.4.8,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,stable_deref_trait,1.2.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,static_vcruntime,3.0.0,build-graph,MIT OR Apache-2.0 OR Zlib,metadata-source-available,LICENSE; LICENSE-APACHE; LICENSE-MIT; LICENSE-ZLIB
+cargo-windows-default,string_cache,0.11.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,string_cache_codegen,0.11.2,build-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,strsim,0.11.1,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,subtle,2.6.1,normal-graph,BSD-3-Clause,metadata-source-available,LICENSE
+cargo-windows-default,syn,2.0.119,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,syn,3.0.10,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,synstructure,0.14.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,tao,0.38.0,normal-graph,Apache-2.0,metadata-source-available,LICENSE; LICENSE.spdx
+cargo-windows-default,target-features,0.1.6,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,tauri,2.13.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-build,2.8.0,build-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-codegen,2.8.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-macros,2.8.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-runtime,2.13.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-runtime-wry,2.13.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-utils,2.11.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE-2.0; LICENSE-MIT
+cargo-windows-default,tauri-winres,0.3.7,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,tendril,0.5.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,thiserror,2.0.21,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,thiserror-impl,2.0.21,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,tiff,0.11.3,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,time,0.3.55,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,time-core,0.1.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,time-macros,0.2.32,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,tinystr,0.8.5,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,tinyvec,1.13.3,normal-graph,Zlib OR Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE.md; LICENSE-MIT.md; LICENSE-ZLIB.md
+cargo-windows-default,tokio,1.54.2,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,toml,0.8.23,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml,1.2.3+spec-1.1.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml_datetime,0.6.11,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml_datetime,1.1.3+spec-1.1.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml_edit,0.22.27,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml_parser,1.1.7+spec-1.1.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml_write,0.1.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,toml_writer,1.2.0+spec-1.1.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,tracing,0.1.44,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,tracing-core,0.1.37,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,tray-icon,0.27.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE.spdx
+cargo-windows-default,ttf-parser,0.25.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,typeid,1.0.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,typenum,1.20.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,tz-rs,0.7.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-Apache; LICENSE-MIT
+cargo-windows-default,unicode-ident,1.0.27,normal-graph,(MIT OR Apache-2.0) AND Unicode-3.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE-UNICODE
+cargo-windows-default,unicode-segmentation,1.14.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,untrusted,0.9.0,normal-graph,ISC,metadata-source-available,LICENSE.txt
+cargo-windows-default,ureq,3.6.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,ureq-proto,0.7.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE.txt; LICENSE-MIT.txt
+cargo-windows-default,url,2.5.9,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,urlpattern,0.6.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,utf8-zero,0.8.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,utf8_iter,1.1.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,utf_types,1.0.0,normal-graph,Apache-2.0 OR MIT,metadata-source-available,COPYRIGHT; LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,uuid,1.29.3,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,v_frame,0.3.9,normal-graph,BSD-2-Clause,metadata-source-available,LICENSE
+cargo-windows-default,vcpkg,0.2.15,build-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,version_check,0.9.5,build-graph,MIT/Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,vswhom,0.1.0,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,vswhom-sys,0.1.3,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,walkdir,2.5.1,normal-graph,Unlicense/MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,wasm-bindgen,0.2.130,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,wasm-bindgen-macro,0.2.130,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,wasm-bindgen-macro-support,0.2.130,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,wasm-bindgen-shared,0.2.130,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,web-time,1.1.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,web_atoms,0.3.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,webpki-roots,1.0.12,normal-graph,CDLA-Permissive-2.0,metadata-source-available,LICENSE
+cargo-windows-default,webview2-com,0.39.1,normal-graph,MIT,metadata-source-available,
+cargo-windows-default,webview2-com-macros,0.8.1,normal-graph,MIT,metadata-source-available,
+cargo-windows-default,webview2-com-sys,0.39.1,normal-graph,MIT,metadata-source-available,
+cargo-windows-default,weezl,0.1.12,normal-graph,MIT OR Apache-2.0,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,wide,0.7.33,normal-graph,Zlib OR Apache-2.0 OR MIT,metadata-source-available,LICENSE-ZLIB.md
+cargo-windows-default,winapi-util,0.1.11,normal-graph,Unlicense OR MIT,metadata-source-available,COPYING; LICENSE-MIT
+cargo-windows-default,window-vibrancy,0.8.1,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE.spdx
+cargo-windows-default,windows,0.62.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-collections,0.3.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-core,0.62.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-future,0.3.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-implement,0.60.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-interface,0.59.3,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-link,0.101.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-link,0.2.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-numerics,0.3.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-result,0.4.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-strings,0.5.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-sys,0.101.0,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-sys,0.61.2,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-threading,0.2.1,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,windows-version,0.1.7,normal-graph,MIT OR Apache-2.0,metadata-source-available,license-apache-2.0; license-mit
+cargo-windows-default,winnow,0.7.15,normal-graph,MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,winnow,1.0.5,normal-graph,MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,winreg,0.56.0,build-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,writeable,0.6.4,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,wry,0.58.2,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE.spdx
+cargo-windows-default,y4m,0.8.0,normal-graph,MIT,metadata-source-available,LICENSE
+cargo-windows-default,yasna,0.5.2,dev-graph,MIT OR Apache-2.0,metadata-source-available,
+cargo-windows-default,yoke,0.8.4,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,yoke-derive,0.8.4,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,zerocopy,0.8.66,normal-graph,BSD-2-Clause OR Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-BSD; LICENSE-MIT
+cargo-windows-default,zerocopy-derive,0.8.66,normal-graph,BSD-2-Clause OR Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-BSD; LICENSE-MIT
+cargo-windows-default,zerofrom,0.1.8,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,zerofrom-derive,0.1.8,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,zeroize,1.9.2,normal-graph,Apache-2.0 OR MIT,metadata-source-available,LICENSE-APACHE; LICENSE-MIT
+cargo-windows-default,zerotrie,0.2.5,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,zerovec,0.11.9,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,zerovec-derive,0.11.7,normal-graph,Unicode-3.0,metadata-source-available,LICENSE
+cargo-windows-default,zlib-rs,0.6.9,normal-graph,Zlib,metadata-source-available,LICENSE
+cargo-windows-default,zmij,1.0.23,normal-graph,MIT,metadata-source-available,LICENSE-MIT
+cargo-windows-default,zune-core,0.5.5,normal-graph,MIT OR Apache-2.0 OR Zlib,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE-ZLIB
+cargo-windows-default,zune-inflate,0.2.55,normal-graph,MIT OR Apache-2.0 OR Zlib,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE-ZLIB
+cargo-windows-default,zune-jpeg,0.5.17,normal-graph,MIT OR Apache-2.0 OR Zlib,metadata-source-available,LICENSE-APACHE; LICENSE-MIT; LICENSE-ZLIB
+npm-lock,node_modules/@babel/helper-string-parser,7.29.20,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@babel/helper-validator-identifier,7.29.20,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@babel/parser,7.29.20,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@babel/runtime,7.29.20,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@babel/types,7.29.20,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@esbuild/aix-ppc64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/android-arm,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/android-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/android-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/darwin-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/darwin-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/freebsd-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/freebsd-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-arm,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-ia32,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-loong64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-mips64el,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-ppc64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-riscv64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-s390x,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/linux-x64,0.28.2,dev-flag,MIT,linux-package-installed,
+npm-lock,node_modules/@esbuild/netbsd-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/netbsd-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/openbsd-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/openbsd-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/openharmony-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/sunos-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/win32-arm64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/win32-ia32,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@esbuild/win32-x64,0.28.2,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@intlify/core-base,11.5.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@intlify/devtools-types,11.5.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@intlify/message-compiler,11.5.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@intlify/shared,11.5.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@jridgewell/sourcemap-codec,1.6.0,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@napi-rs/canvas,0.1.100,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@napi-rs/canvas-android-arm64,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-darwin-arm64,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-darwin-x64,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-linux-arm-gnueabihf,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-linux-arm64-gnu,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-linux-arm64-musl,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-linux-riscv64-gnu,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-linux-x64-gnu,0.1.100,non-dev-flag,MIT,linux-package-installed,
+npm-lock,node_modules/@napi-rs/canvas-linux-x64-musl,0.1.100,non-dev-flag,MIT,linux-package-installed,
+npm-lock,node_modules/@napi-rs/canvas-win32-arm64-msvc,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@napi-rs/canvas-win32-x64-msvc,0.1.100,non-dev-flag,MIT,lock-only,
+npm-lock,node_modules/@popperjs/core,2.11.8,non-dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/@rolldown/pluginutils,1.1.2,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@rollup/rollup-android-arm-eabi,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-android-arm64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-android-x64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-darwin-arm64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-darwin-x64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-freebsd-arm64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-freebsd-x64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-arm-gnueabihf,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-arm-musleabihf,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-arm64-gnu,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-arm64-musl,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-loong64-gnu,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-loong64-musl,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-ppc64-gnu,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-ppc64-musl,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-riscv64-gnu,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-riscv64-musl,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-s390x-gnu,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-linux-x64-gnu,4.71.1,dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/@rollup/rollup-linux-x64-musl,4.71.1,dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/@rollup/rollup-openbsd-x64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-openharmony-arm64,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-win32-arm64-msvc,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-win32-ia32-msvc,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-win32-x64-gnu,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@rollup/rollup-win32-x64-msvc,4.71.1,dev-flag,MIT,lock-only,
+npm-lock,node_modules/@tauri-apps/api,2.13.0,non-dev-flag,Apache-2.0 OR MIT,linux-package-installed,LICENSE-APACHE-2.0; LICENSE-MIT
+npm-lock,node_modules/@types/estree,1.0.11,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/lodash,4.17.28,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/lodash-es,4.17.12,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/node,26.6.12,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/papaparse,5.5.3,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/sortablejs,1.15.9,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/tinycolor2,1.4.6,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@types/validator,13.15.11,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vitejs/plugin-vue,6.1.2,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@volar/language-core,2.4.34,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@volar/language-service,2.4.34,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@volar/source-map,2.4.34,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@volar/typescript,2.4.34,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/compiler-core,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/compiler-dom,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/compiler-sfc,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/compiler-ssr,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/devtools-api,6.6.4,non-dev-flag,MIT,linux-package-installed,
+npm-lock,node_modules/@vue/language-core,3.4.3,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/reactivity,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/runtime-core,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/runtime-dom,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/server-renderer,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/@vue/shared,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/alien-signals,3.2.1,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/csstype,3.2.4,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/dayjs,1.11.23,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/echarts,6.1.0,non-dev-flag,Apache-2.0,linux-package-installed,LICENSE; NOTICE
+npm-lock,node_modules/entities,7.0.1,non-dev-flag,BSD-2-Clause,linux-package-installed,LICENSE
+npm-lock,node_modules/esbuild,0.28.2,dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/estree-walker,2.0.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/fdir,6.5.0,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/fflate,0.8.4,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/framer-motion,12.43.0,non-dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/framer-motion/node_modules/tslib,2.9.1,non-dev-flag,0BSD,linux-package-installed,CopyrightNotice.txt; LICENSE.txt
+npm-lock,node_modules/fsevents,2.3.3,dev-flag,MIT,lock-only,
+npm-lock,node_modules/lodash-es,4.18.1,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/lucide-vue-next,0.468.0,non-dev-flag,ISC,linux-package-installed,LICENSE
+npm-lock,node_modules/magic-string,0.30.21,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/mitt,3.0.1,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/motion,12.23.12,non-dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/motion-dom,12.43.0,non-dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/motion-utils,12.39.0,non-dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/motion/node_modules/tslib,2.9.1,non-dev-flag,0BSD,linux-package-installed,CopyrightNotice.txt; LICENSE.txt
+npm-lock,node_modules/muggle-string,0.4.1,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/nanoid,3.3.20,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/papaparse,5.7.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/path-browserify,1.0.1,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/pdfjs-dist,5.7.284,non-dev-flag,Apache-2.0,linux-package-installed,LICENSE
+npm-lock,node_modules/picocolors,1.1.1,non-dev-flag,ISC,linux-package-installed,LICENSE
+npm-lock,node_modules/picomatch,4.0.7,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/postcss,8.5.35,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/rollup,4.71.1,dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/sortablejs,1.15.7,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/source-map-js,1.3.0,non-dev-flag,BSD-3-Clause,linux-package-installed,LICENSE
+npm-lock,node_modules/tdesign-icons-vue-next,0.4.12,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/tdesign-vue-next,1.21.1,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/tinycolor2,1.6.0,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/tinyglobby,0.2.17,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/tslib,2.3.0,non-dev-flag,0BSD,linux-package-installed,CopyrightNotice.txt; LICENSE.txt
+npm-lock,node_modules/typescript,5.9.3,non-dev-flag,Apache-2.0,linux-package-installed,LICENSE.txt
+npm-lock,node_modules/undici-types,8.9.0,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/validator,13.15.35,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/vite,7.3.8,dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/vscode-jsonrpc,10.0.2,dev-flag,MIT,linux-package-installed,License.txt
+npm-lock,node_modules/vscode-languageserver-protocol,3.18.7,dev-flag,MIT,linux-package-installed,License.txt
+npm-lock,node_modules/vscode-languageserver-textdocument,1.0.16,dev-flag,MIT,linux-package-installed,License.txt
+npm-lock,node_modules/vscode-languageserver-types,3.18.6,dev-flag,MIT,linux-package-installed,License.txt
+npm-lock,node_modules/vscode-uri,3.2.0,dev-flag,MIT,linux-package-installed,LICENSE.md
+npm-lock,node_modules/vue,3.5.47,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/vue-i18n,11.5.2,non-dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/vue-tsc,3.4.3,dev-flag,MIT,linux-package-installed,LICENSE
+npm-lock,node_modules/zrender,6.1.0,non-dev-flag,BSD-3-Clause,linux-package-installed,LICENSE

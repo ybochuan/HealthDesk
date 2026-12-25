@@ -11,6 +11,7 @@ import zh from 'tdesign-vue-next/es/locale/zh_CN'
 import type {Session,Family,Member,PendingAlert} from './model'
 const family=ref<Family|null>(null),member=ref<Member|null>(null)
 const switching=ref(false)
+import {ArrowLeft} from 'lucide-vue-next'
 import Gate from './Gate.vue'
 import type {FamilyGateEntry,FamilySettingsTarget} from './settings-destinations'
 import {readDevicePreferences,writeDevicePreferences,type DevicePreferences} from './device-preferences'
@@ -62,23 +63,30 @@ function closeFamilyPanel(){
  void nextTick(()=>document.querySelector<HTMLElement>('[data-test="'+familyPanelSelectors[panel][0]+'"]')?.focus())
 }
 const publicReference=ref(false)
-let publicReferenceOpener:HTMLElement|null=null
-function openPublicReference(event:MouseEvent){
- if(updateOpen.value)return
- publicReferenceOpener=event.currentTarget as HTMLElement|null
+const readerReturn=ref<{stamp:number;target:'opener'|'lockedPassword'}|null>(null)
+function openPublicReference(){
+ if(updateOpen.value||updater.busy()||session.value||switching.value||locking.value||familyPanel.value||shellPending.value)return
+ // Permanently retire queued pre-reader activity; a late touch acknowledgement
+ // must not resume its old publisher when the family menu becomes visible again.
+ menuTouch.reset();publisher=undefined
+ readerReturn.value=null
  publicReference.value=true
 }
 function closePublicReference(){
+ if(!publicReference.value)return
+ readerReturn.value={stamp:generation.value,target:'opener'}
  publicReference.value=false
- const opener=publicReferenceOpener
- publicReferenceOpener=null
- void nextTick(()=>{if(opener?.isConnected)opener.focus({preventScroll:true})})
+}
+function readerKey(event:KeyboardEvent){
+ if(publicReference.value&&event.key==='Escape'&&!event.defaultPrevented&&!event.isComposing){
+  event.preventDefault();closePublicReference()
+ }
 }
 const {locale,t}=useI18n()
 // TDesign ships readonly locale tables, while ConfigProvider accepts mutable arrays.
 const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.stringify(zh)),en:JSON.parse(JSON.stringify(en))}
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
-watch(session,()=>{publicReference.value=false;publicReferenceOpener=null})
+watch(session,()=>{publicReference.value=false;readerReturn.value=null})
 const locked=ref(false),lockedMemberId=ref<string|null>(null),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
 const generation=ref(0),locking=ref(false),lockFailed=ref(false)
 const signedOut=computed(()=>!session.value&&!family.value&&!locked.value&&!switching.value&&!locking.value)
@@ -131,7 +139,7 @@ watch([locale,theme],apply,{immediate:true})
 let last=activityTime(),timer=0
 // Surface projects visible App branches only; it is never an authorization input.
 const surface=computed<WindowSurface>((previous)=>resolveWindowSurface({
- locked:locked.value,locking:locking.value,memberOpen:!!(session.value&&member.value),
+ publicReader:publicReference.value,locked:locked.value,locking:locking.value,memberOpen:!!(session.value&&member.value),
  familyPanelOpen:!!(family.value&&familyPanel.value),transitioning:switching.value
 },previous??'auth'))
 const windowController=useWindowController(surface,undefined,localWindowMemory(localStorage))
@@ -158,6 +166,17 @@ onMounted(()=>void readClosePolicy())
 const {maximized,appliedSurface,appearanceMode,error:windowError}=windowController
 const shellPending=computed(()=>windowController.available&&appliedSurface.value!==surface.value)
 const deskRef=ref<InstanceType<typeof Desk>>(),stageBody=ref<HTMLElement>()
+// Focus the remounted entry only once native auth geometry is ready. A newer
+// lock/identity change invalidates both a manual return and notification focus.
+watch([readerReturn,shellPending],async([request,pending])=>{
+ if(request===null||pending)return
+ await nextTick()
+ if(readerReturn.value!==request||generation.value!==request.stamp||publicReference.value||shellPending.value||updateOpen.value||locking.value)return
+ readerReturn.value=null
+ const selector=request.target==='lockedPassword'?'[data-test=locked-password] input':'[data-test=public-medical-reference]'
+ if(request.target==='opener'||locked.value&&lockedMemberId.value)stageBody.value?.querySelector<HTMLElement>(selector)?.focus()
+},{flush:'post'})
+
 function windowBusiness(action:'reference'|'backup'|'preferences'|'lock'){
  if(locking.value||!session.value||!member.value||shellPending.value)return
  if(action==='lock'){void lock();return}
@@ -197,7 +216,7 @@ function invalidate(){
  menuTouch.reset();publisher=undefined
  familyPublishing.value=false;familyPanel.value=null;familyLanding.value='family';++generation.value;++pendingRequest;cancelClockRetry()
  pendingAlerts.value=[];lockedAlerting.value=false
- publicReference.value=false;publicReferenceOpener=null
+ publicReference.value=false;readerReturn.value=null
  return generation.value
 }
 function clearToLock(){
@@ -270,7 +289,15 @@ async function acknowledge(key:string){
   if(stamp===generation.value&&session.value?.token===token){++pendingRequest;pendingAlerts.value=pendingAlerts.value.filter(p=>p.key!==key)}
  }catch{if(stamp===generation.value)void loadPending()}
 }
-function alertOpened(){void loadPending()}
+function alertOpened(){
+ // Keep notification activation under App's session and window generation,
+ // including when the locked form is detached in the public reader.
+ if(locked.value&&lockedMemberId.value&&!locking.value){
+  readerReturn.value={stamp:generation.value,target:'lockedPassword'}
+  publicReference.value=false
+ }
+ void loadPending()
+}
 let zone=''
 // Normal DST changes the current offset, not the named time zone. Future
 // deadlines already used the applicable local offset for each calendar day.
@@ -326,11 +353,12 @@ function activity(event:Event){
  const chromeControl=event.target instanceof Element&&event.target.closest('[data-test=auth-drag],[data-test=chrome-drag],[data-test=auth-minimize],[data-test=auth-close],[data-test=chrome-minimize],[data-test=chrome-maximize],[data-test=chrome-close],[data-resize]')
  if(chromeControl){lockIfIdle(sample);return}
  if(lockIfIdle(sample)){event.preventDefault();event.stopImmediatePropagation();return}
+ if(publicReference.value||event.target instanceof Element&&event.target.closest('[data-test=public-medical-reference]'))return
  if(menuTouch.held||!canRenewFromInput(event,document.visibilityState==='visible',document.hasFocus()))return
  last=sample
  const stamp=generation.value,revision=menuTouch.revision
  if(publisher?.stamp!==stamp||publisher.revision!==revision||publisher.token!==token){
-  const current=()=>!menuTouch.held&&menuTouch.revision===revision&&generation.value===stamp&&(session.value?.token??family.value?.token)===token
+  const current=()=>!publicReference.value&&!menuTouch.held&&menuTouch.revision===revision&&generation.value===stamp&&(session.value?.token??family.value?.token)===token
   publisher={stamp,revision,token,input:inputPublisher(()=>performance.now(),ageMs=>invoke('touch',{token,ageMs}),current,()=>void lock())}
  }
  publisher.input(sample.monotonic)
@@ -344,6 +372,7 @@ onMounted(()=>{
  activityEvents.forEach(e=>window.addEventListener(e,activity,{capture:true,passive:false}))
  window.addEventListener('hd-alert-open',alertOpened)
  window.addEventListener('hd-session-lock',onSessionLock)
+ window.addEventListener('keydown',readerKey)
  window.addEventListener('hd-clock-changed',clockChanged)
  document.addEventListener('visibilitychange',checkResume)
  window.addEventListener('focus',checkResume)
@@ -353,7 +382,7 @@ onMounted(()=>{
  zone=zoneNow();clockTimer=window.setInterval(clockMoved,30000)
  void loadPending()
 })
-onUnmounted(()=>window.removeEventListener('hd-session-lock',onSessionLock))
+onUnmounted(()=>{window.removeEventListener('hd-session-lock',onSessionLock);window.removeEventListener('keydown',readerKey)})
 onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(clockTimer);cancelClockRetry();media.removeEventListener('change',apply);activityEvents.forEach(e=>window.removeEventListener(e,activity,true));window.removeEventListener('hd-alert-open',alertOpened);window.removeEventListener('hd-clock-changed',clockChanged);document.removeEventListener('visibilitychange',checkResume);window.removeEventListener('focus',checkResume);window.removeEventListener('pageshow',checkResume)})
 </script>
 <template><ConfigProvider :global-config="dictionaries[locale]">
@@ -362,13 +391,17 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <WindowChrome v-else :member-actions="!!(session&&member&&!locking&&!shellPending)" :maximized="maximized" :busy="shellPending"
    @drag="windowController.startDragging" @toggle-maximize="windowController.toggleMaximize" @minimize="windowController.minimize" @close="windowController.close"
    @reference="windowBusiness('reference')" @backup="windowBusiness('backup')" @preferences="windowBusiness('preferences')" @lock="windowBusiness('lock')"/>
-  <WindowResizeHandles :enabled="windowController.available&&surface==='workspace'&&!shellPending" :maximized="maximized" @resize="windowController.startResizeDragging"/>
+  <WindowResizeHandles :enabled="windowController.available&&surface!=='auth'&&!shellPending" :maximized="maximized" @resize="windowController.startResizeDragging"/>
   <div v-if="windowError&&!shellPending" class="chrome-status" role="status"><small>{{locale==='zh'?'窗口操作未完成。':'Window operation did not complete.'}}</small><button class="link" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
   <div ref="stageBody" class="window-stage__body">
  <main v-if="locking" class="gate" aria-live="polite"><div class="stack"><span>{{locale==='zh'?(lockFailed?'锁定尚未确认，档案已隐藏。':'正在锁定…'):(lockFailed?'Lock not confirmed. Profile hidden.':'Locking…')}}</span><button v-if="lockFailed" type="button" @click="lock">{{locale==='zh'?'重试锁定':'Retry lock'}}</button></div></main>
- <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button></div>
+ <div v-else-if="shellPending" class="chrome-transition" role="status"><p>{{windowError?(locale==='zh'?'窗口调整未完成，暂不展示档案。':'Window adjustment did not complete; profile hidden.'):(locale==='zh'?'正在调整窗口…':'Adjusting the window…')}}</p><button v-if="windowError" class="outline" @click="windowController.retry">{{locale==='zh'?'重试':'Retry'}}</button><button v-if="windowError&&publicReference" class="link" @click="closePublicReference">{{locale==='zh'?'返回':'Back'}}</button></div>
+ <main v-else-if="publicReference&&!session" class="public-reader" data-test="public-reader" aria-labelledby="public-reader-title">
+  <header class="public-reader-heading"><button type="button" class="outline" data-test="public-reference-back" @click="closePublicReference"><ArrowLeft :size="16" aria-hidden="true"/>{{locale==='zh'?'返回':'Back'}}</button><h1 id="public-reader-title">{{locale==='zh'?'医学参考':'Medical reference'}}</h1></header>
+  <PublicReference :autofocus-search="true"/>
+ </main>
  <Desk :p4-settings-candidate="p4SettingsCandidate" :p4-key-available="p4KeyAvailable" ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :program-last-check="updater.state.lastCheck" @reload-program-info="updater.loadInfo" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" :window-memory-error="windowController.memoryError.value" :close-policy="closePolicy" :close-policy-busy="closePolicyBusy" :close-policy-error="closePolicyError" @close-policy="saveClosePolicy" @reload-close-policy="readClosePolicy" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
- <Locked v-else-if="locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
+
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>
   <FamilyStorage v-if="familyPanel==='storagePanel'" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
@@ -377,17 +410,25 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <R3FamilyPanel v-else-if="familyPanel==='r3Family'&&r3Candidate" @publishing="familyPublishing=$event" :key="family.token" :family="family" :read-generation="readGeneration" @lock="lock"/>
   <HouseholdCabinet v-else-if="familyPanel==='cabinet'" @publishing="familyPublishing=$event" :key="family.token" :token="family.token" :read-generation="readGeneration" @lock="lock"/>
  </div></main>
- <Gate v-else-if="!switching" :initial-mode="familyLanding" @landing-used="familyLanding='family'" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-busy="updater.busy()" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-storage="familyPanel='storagePanel'" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ <!-- Preserve the originating form/mode off-DOM during public browsing; a generation change destroys the cache. -->
+ <KeepAlive v-if="!locking&&!switching&&!session&&!familyPanel" :key="generation" :max="1">
+ <Locked v-if="!shellPending&&!publicReference&&locked&&lockedMemberId" :key="generation" :read-generation="readGeneration" :member-id="lockedMemberId" :alerting="lockedAlerting" @unlocked="unlocked" @exit="exitedLocked" @medical-reference="openPublicReference"/>
+ <Gate v-else-if="!shellPending&&!publicReference&&!locked" :initial-mode="familyLanding" @landing-used="familyLanding='family'" :begin-menu-transition="beginMenuTransition" :r3-candidate="r3Candidate" @r3-family="r3Candidate&&(familyPanel='r3Family')" :key="generation" :read-generation="readGeneration" :family="family" :program-updates="signedOut&&updater.state.info?.enabled===true" :installing-update="updater.state.phase==='installing'" :update-busy="updater.busy()" :update-notice="updateNotice" @program-update="openProgramUpdate" @family-storage="familyPanel='storagePanel'" @family-backup="openFamilyBackup" @household-cabinet="familyPanel='cabinet'" @offline-family-import="familyPanel='offlineImport'" @authenticated="authenticated" @opened="opened" @lock="lock" @signedout="exitedLocked" @medical-reference="openPublicReference"/>
+ </KeepAlive>
  </div></div>
  <P2Dialog v-if="updateOpen&&signedOut&&!shellPending" :visible="true" :header="t('appUpdateTitle')" :footer="false" width="min(540px,94vw)" destroy-on-close :close-on-overlay-click="false" :close-btn="updater.state.phase!=='installing'" :close-on-esc-keydown="updater.state.phase!=='installing'" @close="closeProgramUpdate">
   <ProgramUpdate :updater="updater"/>
  </P2Dialog>
- <P2Dialog v-if="publicReference&&!session&&!shellPending"  :visible="true" :header="locale==='zh'?'医学参考':'Medical reference'" :footer="false" width="min(1100px,94vw)" destroy-on-close @close="closePublicReference">
-  <PublicReference/>
- </P2Dialog>
+
 </ConfigProvider></template>
 
 <style scoped>
+.public-reader{height:100%;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:8px clamp(10px,2vw,28px) 8px;background:var(--card);overflow:auto}
+.public-reader-heading{display:flex;min-height:0;align-items:center;justify-content:flex-start;gap:12px;padding:0;flex:none}
+.public-reader-heading h1{margin:0;font-size:clamp(17px,2vw,22px);line-height:1.3}
+.public-reader-heading button{display:inline-flex;align-items:center;gap:5px}
+.public-reader>.medref{flex:1 1 0;height:auto;min-height:0}
+
 .household-shell{height:100%;overflow:auto;padding:clamp(12px,3vw,36px);background:var(--bg)}.household-main{margin:auto;max-width:960px;display:grid;gap:14px}.household-main>.link{justify-self:start}
 </style>
 <style src="./window-stage.css"></style>

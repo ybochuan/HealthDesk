@@ -183,6 +183,9 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
         new["credential"].as_str().unwrap()
     );
     let active = accounts.lock().unwrap().enter(&fam.token, &member).unwrap();
+    let sentinel = crate::h41_egress_tests::W12Sentinel::seed(
+        &mut accounts.lock().unwrap(), &active.token,
+    ).unwrap();
     let mut b = serde_json::from_str::<Value>(include_str!(
         "../../../../../p0/fixtures/mobile-ingest-r0/golden.json"
     ))
@@ -198,10 +201,15 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
     for _ in 0..7 {
         assert_eq!(post("/api/v1/ingest/batches", &b, &wrong).0, 401);
     }
+    // The existing candidate accepts measurements, not a W12 upload or history query.
+    let (code, error) = post("/api/v1/ingest/batches", &sentinel.unsupported_batch(&b), &hdr);
+    assert_eq!(code, 400);
+    sentinel.absent_from(&serde_json::to_vec(&error).unwrap());
     let (queued, pending) = post("/api/v1/ingest/batches", &b, &hdr);
     assert_eq!(queued, 202);
     assert_eq!(pending["status"], "pending");
     assert_eq!(pending.as_object().unwrap().len(), 3);
+    sentinel.check_mobile_receipt(&pending, &b);
     let lookup = json!({"batch_id":pending["batchId"],"digest":pending["digest"]});
     assert_eq!(post("/api/v1/ingest/receipt", &lookup, &hdr).1, pending);
     let mut a = accounts.lock().unwrap();
@@ -222,6 +230,7 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
     assert_eq!(code, 200);
     assert_eq!(committed["status"], "committed");
     assert_eq!(committed.as_object().unwrap().len(), 3);
+    sentinel.check_mobile_receipt(&committed, &b);
     // Ordinary retransmission of exact same committed batch returns identical receipt only.
     assert_eq!(post("/api/v1/ingest/batches", &b, &hdr), (200, committed));
     assert_eq!(
@@ -271,6 +280,7 @@ fn standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation() {
     drop(a);
     let (denied, no_receipt) = post("/api/v1/ingest/receipt", &lookup, &hdr);
     assert!(matches!(denied, 401 | 403));
+    sentinel.absent_from(&serde_json::to_vec(&no_receipt).unwrap());
     assert!(no_receipt.get("digest").is_none() && no_receipt.get("batchId").is_none());
     let (denied, no_secret) = post(
         "/api/v1/device/renew",

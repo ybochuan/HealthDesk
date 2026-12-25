@@ -607,3 +607,5 @@ fn forecast_day_never_merges_incompatible_editions() {
         .daily
         .is_none());
 }
+
+include!("closeout_perf_tests.rs");

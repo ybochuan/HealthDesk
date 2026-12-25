@@ -208,3 +208,25 @@ test('window memory rejects malformed bounds and keeps negative display origins'
  assert(memory.write(bounds));assert.deepEqual(memory.read(),bounds)
  raw='{"x":9}';assert.equal(memory.read(),null);assert(memory.clear())
 })
+test('public reader fits the current display without touching remembered member bounds; Back restores rounded auth',async()=>{
+ const normal={x:5,y:8,width:901,height:599,scale:1},writes=[]
+ const f=fake({monitor:{x:0,y:0,width:1920,height:1080,scale:1},scale:1})
+ const c=createWindowController(f.adapter,{read:()=>normal,write:r=>{writes.push(r);return true},clear:()=>true})
+ c.setRemembering(true)
+ await c.setSurface('auth');const auth={...f.value.rect}
+ const idle={locked:false,locking:false,memberOpen:false,familyPanelOpen:false,transitioning:false,publicReader:true}
+ assert.equal(resolveWindowSurface(idle),'reference')
+ assert.equal(resolveWindowSurface({...idle,locked:true}),'reference')
+ assert.equal(resolveWindowSurface({...idle,locking:true},'reference'),'auth')
+ assert.equal(resolveWindowSurface({...idle,memberOpen:true}),'workspace')
+ await c.setSurface('reference');assert.equal(f.value.rect.width,1280);assert.equal(f.value.rect.height,810)
+ assert.deepEqual(f.log.filter(([k])=>k==='appearance').at(-1),['appearance','workspace'])
+ await c.startResizeDragging('East');await c.toggleMaximize();assert.equal(c.maximized.value,true)
+ await c.setSurface('auth');assert.equal(c.maximized.value,false);assert.deepEqual(f.value.rect,auth)
+ await c.setSurface('reference'); f.value.monitor={x:-620,y:-400,width:620,height:400,scale:1.25};f.value.scale=1.25
+ await c.refresh(); const r=f.value.rect;assert.ok(r.x>=-620&&r.y>=-400&&r.x+r.width<=0&&r.y+r.height<=0)
+ f.value.monitor={x:0,y:0,width:1920,height:1080,scale:1};f.value.scale=1
+ await c.setSurface('auth');assert.equal(writes.length,0)
+ await c.setSurface('workspace');assert.deepEqual(f.value.rect,{x:5,y:8,width:901,height:599})
+ c.dispose()
+})

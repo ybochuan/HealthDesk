@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,ref,onBeforeUnmount,onMounted,watch,nextTick} from 'vue'
+import {computed,ref,onDeactivated,onBeforeUnmount,onMounted,watch,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {FolderOpen,RefreshCw,LockKeyhole,ArrowRight,UserPlus,LogOut,ChevronRight,ArrowLeft,UserRound} from 'lucide-vue-next'
@@ -53,6 +53,7 @@ const files=computed(()=>props.family?.backups??[])
 watch(files,f=>{source.value=f[0]??'';if(mode.value==='manageCopies'){password.value='';error.value=''}},{immediate:true})
 let alive=true
 function clear(){currentPass.value='';password.value='';again.value='';error.value='';name.value='';label.value='';role.value='parent';original.value=null;latest.value=null;needsReview.value=false}
+onDeactivated(()=>{currentPass.value='';password.value='';again.value=''})
 onBeforeUnmount(()=>{alive=false;clear();listOpener=null})
 function change(next:typeof mode.value){if(!busy.value){clear();mode.value=next;void nextTick(()=>heading.value?.focus())}}
 async function run(action:(current:()=>boolean)=>Promise<void>,rotatesMenu=false){
@@ -242,7 +243,7 @@ async function signOut(){
    </template>
    <p v-if="error" role="alert">{{t(error)}}</p>
    <button v-if="mode!=='family'&&mode!=='manageMembers'" class="primary" type="submit" :disabled="busy||installingUpdate||updateBusy||needsReview||(mode==='manageCopies'&&!source)">{{t(busy?'waiting':mode==='accountSecurity'?'accountChange':mode==='manageCopies'?'copyAction':mode==='editMember'?'save':mode)}}<ArrowRight :size="17"/></button>
-   <button type="button" class="link" data-test="public-medical-reference" :disabled="busy" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
+   <button type="button" class="link" data-test="public-medical-reference" :disabled="busy||updateBusy||installingUpdate" @click="emit('medical-reference',$event)">{{locale==='zh'?'查阅医学参考':'Browse medical reference'}}</button>
    <button v-if="programUpdates&&!family" type="button" class="link" aria-haspopup="dialog" data-test="program-update-open" :disabled="busy||installingUpdate" @click="emit('program-update',$event)"><RefreshCw :size="16" aria-hidden="true"/>{{t('appUpdateTitle')}}</button>
    <small v-if="programUpdates&&updateBusy" role="status">{{t('appUpdateBusyLogin')}}</small>
    <small v-if="programUpdates&&updateNotice" class="update-notice" role="status" data-test="program-update-startup-notice">{{updateNotice}}</small>

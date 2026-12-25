@@ -515,3 +515,7 @@ thread_local!{pub(super) static INJECT_DISK_FULL:std::cell::Cell<bool>=const{std
 
 #[cfg(test)]
 thread_local!{pub(super) static BEFORE_READY:std::cell::Cell<Option<fn(&Path,&[String])->Result<()>>>=const{std::cell::Cell::new(None)};}
+
+#[cfg(test)]
+#[path = "family_budget_tests.rs"]
+mod family_budget_tests;

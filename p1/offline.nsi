@@ -53,10 +53,29 @@ checkruntime:
   SetCompress off
   File /oname=$PLUGINSDIR\WebView2.exe "..\.p0\webview.exe"
   SetCompress auto
+  ClearErrors
   ExecWait '"$PLUGINSDIR\WebView2.exe" /silent /install' $1
-  StrCmp $1 0 ready
+  IfErrors runtimelaunchfailed
+  StrCmp $1 0 0 runtimeinstallfailed
+  ; The bootstrapper exit code does not prove that a runtime is registered.
+  ; DetectWebView2 uses $0..$8. Probe immediately, then for up to 4 seconds.
+  StrCpy $9 4
+runtimeprobe:
+  Call DetectWebView2
+  StrCmp $0 1 ready
+  StrCmp $9 0 runtimenotready
+  Sleep 1000
+  IntOp $9 $9 - 1
+  Goto runtimeprobe
+runtimelaunchfailed:
+  SetErrorLevel 12
+  Abort "Could not start the WebView2 runtime installer."
+runtimeinstallfailed:
   SetErrorLevel 12
   Abort "WebView2 installation failed."
+runtimenotready:
+  SetErrorLevel 12
+  Abort "WebView2 is not registered after installation. Restart Windows if required, then run setup again."
 ready:
   SetOutPath "$INSTDIR"
   SetOverwrite off

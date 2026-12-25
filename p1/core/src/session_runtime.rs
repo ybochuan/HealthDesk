@@ -20,6 +20,37 @@ impl OsGate {
     pub(crate) fn release(&self, reason:u8) { self.0.fetch_and(!reason, Ordering::SeqCst); }
     pub(crate) fn take_cleanup(&self) -> bool { self.0.fetch_and(!PENDING, Ordering::SeqCst) & PENDING != 0 }
 }
+#[cfg(any(test, all(windows, feature = "app-updater")))]
+impl OsGate {
+    /// Caller keeps the Accounts mutex across this entire operation.
+    pub(crate) fn install_after_receipt<T, E>(
+        &self,
+        receipt: impl FnOnce() -> Result<(), E>,
+        current: impl FnOnce() -> bool,
+        revoked: E,
+        install: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E> {
+        // Sync the public attempt receipt before admission: filesystem stalls cannot
+        // let a previous sign-out check authorize a later handoff. This is only an
+        // attempt record; it never claims successful dispatch or installation.
+        receipt()?;
+        const UPDATE_HANDOFF: u8 = 8;
+        // OS.inhibit uses the same atomic word and never waits on this command.
+        // While Accounts is held, no other command can consume a pending lock
+        // or start another login. A prior inhibit wins even if unlock raced it.
+        // If this CAS wins, the delivery to the installer is logically committed;
+        // a later OS event inhibits new operations but cannot recall that handoff.
+        if !current() || self.0.compare_exchange(
+            0, UPDATE_HANDOFF, Ordering::SeqCst, Ordering::SeqCst,
+        ).is_err() { return Err(revoked); }
+        struct Handoff<'a>(&'a OsGate);
+        impl Drop for Handoff<'_> {
+            fn drop(&mut self) { self.0.release(UPDATE_HANDOFF); }
+        }
+        let _handoff = Handoff(self);
+        install()
+    }
+}
 pub(crate) struct RootLease { _handle: File }
 impl RootLease {
     // OS advisory lock, not existence of a stale PID file. Never unlink a held lock:
@@ -151,6 +182,66 @@ pub(crate) fn windows_daily_data_root()->std::io::Result<std::path::PathBuf>{
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn updater_refuses_lock_and_suspend_during_durable_receipt() {
+        for reason in [WTS, ASLEEP, 0] {
+            let gate = OsGate::new();
+            let result: Result<(), &str> = gate.install_after_receipt(
+                || { gate.inhibit(reason); Ok(()) },
+                || true, "revoked", || panic!("installer invoked after revocation"),
+            );
+            assert_eq!(result, Err("revoked"));
+            assert!(gate.take_cleanup());
+            gate.release(reason);
+            assert!(gate.available());
+        }
+    }
+    #[test]
+    fn updater_lock_unlock_between_stamp_and_handoff_still_denies_dispatch() {
+        let gate = OsGate::new();
+        let result: Result<(), &str> = gate.install_after_receipt(
+            || Ok(()), || {
+                // The stamp check observed an available session. Simulate a subsequent
+                // lock and immediate unlock; cleanup cannot run while Accounts is held.
+                std::thread::scope(|s| { s.spawn(|| { gate.inhibit(WTS); gate.release(WTS); }); });
+                true
+            }, "revoked", || panic!("installer invoked after lock/unlock"),
+        );
+        assert_eq!(result, Err("revoked"));
+        assert!(gate.take_cleanup());
+        assert!(gate.available());
+    }
+    #[test]
+    fn updater_rechecks_generation_and_never_dispatches_if_receipt_fails() {
+        let gate = OsGate::new();
+        let stale: Result<(), &str> = gate.install_after_receipt(
+            || Ok(()), || false, "revoked", || panic!("installer invoked for stale session"),
+        );
+        assert_eq!(stale, Err("revoked"));
+        let failed: Result<(), &str> = gate.install_after_receipt(
+            || Err("disk"), || true, "revoked", || panic!("installer invoked after receipt failure"),
+        );
+        assert_eq!(failed, Err("disk"));
+        assert!(gate.available());
+    }
+    #[test]
+    fn updater_handoff_preserves_later_os_inhibition_even_if_installer_fails() {
+        let gate = OsGate::new();
+        let result: Result<(), &str> = gate.install_after_receipt(
+            || Ok(()), || true, "revoked", || {
+                assert!(!gate.available());
+                assert!(gate.inhibit(WTS));
+                Err("install")
+            },
+        );
+        assert_eq!(result, Err("install"));
+        assert!(gate.take_cleanup());
+        assert!(!gate.available());
+        gate.release(WTS);
+        assert!(gate.available());
+        assert_eq!(gate.install_after_receipt(|| Ok(()), || true, "revoked", || Ok(1)), Ok(1));
+        assert!(gate.available());
+    }
     #[test]
     fn commercial_weather_candidate_never_falls_back_to_daily_root(){
         let root=std::env::temp_dir().join(format!("hd-commercial-isolation-{}",std::process::id()));
