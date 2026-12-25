@@ -10,7 +10,7 @@ const {locale,t}=useI18n()
 const w=computed(()=>sendCopy[locale.value==='zh'?'zh':'en'])
 type Summary={seq:number,saved:number,model:string}
 type Fact={evidenceId:string,metricCode:string,value:string,unit:string,date:string}
-type Detail={deleteTicket:string,nonce:string|null,report:{version:number,model:string,saved:number,reference:number,sourcesCurrent:boolean,
+type Detail={deleteTicket:string,nonce:string|null,report:{version:number,model:string,saved:number,reference:number,sourcesCurrent:boolean,referenceCurrent:boolean,
  origins:{reportId:string,evidenceId:string,page:number,index:number,revision:number}[],
  result:{observations:Fact[],comparisons:{from:Fact,to:Fact}[],clinicianQuestions:('measurementConditions'|'referenceApplicability')[]}}}
 const rows=ref<Summary[]>([]),detail=ref<Detail>(),busy=ref(false),more=ref(false),opened=ref(false)
@@ -70,6 +70,7 @@ const date=(n:number)=>new Date(n).toLocaleString(locale.value)
    <h4>#{{report.version}} · {{date(report.saved)}} · {{report.model}}</h4>
    <p>{{w.version}} {{report.reference}} · {{w.limited}}</p>
    <strong v-if="!report.sourcesCurrent" role="status">{{w.stale}}</strong>
+   <strong v-if="!report.referenceCurrent" role="status">{{w.referenceStale}}</strong>
    <p v-for="f in report.result.observations" :key="f.evidenceId">
     {{f.metricCode}} · {{f.date}} · {{f.value}} {{f.unit}}
     <small v-for="o in report.origins.filter(x=>x.evidenceId===f.evidenceId)" :key="o.evidenceId">
@@ -78,7 +79,7 @@ const date=(n:number)=>new Date(n).toLocaleString(locale.value)
    </p>
    <p v-for="(p,i) in report.result.comparisons" :key="i">{{p.from.metricCode}} · {{p.from.date}} {{p.from.value}} {{p.from.unit}} → {{p.to.date}} {{p.to.value}} {{p.to.unit}}</p>
    <p v-for="q in report.result.clinicianQuestions" :key="q">{{w[q]}}</p>
-   <template v-if="detail?.nonce">
+   <template v-if="detail?.nonce && report.sourcesCurrent && report.referenceCurrent">
     <details><summary>{{w.contents}}</summary><pre tabindex="0">{{JSON.stringify(report,null,2)}}</pre></details>
     <label><input v-model="consent" @change="deleting=false" type="checkbox" :disabled="busy"/> {{w.plainExport}}</label>
     <button type="button" class="outline" :disabled="busy||!consent" @click="show(report.version,detail.nonce)">{{w.exportOne}}</button>

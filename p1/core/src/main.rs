@@ -1151,7 +1151,15 @@ fn p4_analysis_detail(window:tauri::WebviewWindow,state:State<'_>,runtime:tauri:
         require_p4_analysis_transport(&window)?;
         let stamp=session_stamp()?;
         let mut a=vault(&state)?;
-        runtime.analysis_detail(&mut a,&token,seq,nonce,&||check_stamp(stamp))
+        a.validate_member(&token)?;
+        let reference=window.app_handle().state::<medical_reference_commands::ReferenceState>();
+        let validated=reference.analysis_reference_stamp().ok();
+        let active_reference=|| {
+            let live=reference.analysis_reference_live_stamp()?;
+            if validated!=Some(live) {return Err(healthdesk::error_codes::REFERENCE_UPDATE_STALE);}
+            Ok(live)
+        };
+        runtime.analysis_detail(&mut a,&token,seq,nonce,&active_reference,&||check_stamp(stamp))
     })
 }
 #[tauri::command]

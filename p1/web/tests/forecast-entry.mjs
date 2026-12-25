@@ -25,7 +25,7 @@ async function readForecast(city,rev){
  if(!window.nativePacket){
   const time=Math.floor(Date.now()/1000)
   f.alerts={source:'synthetic',scope:'city-point',receivedAt:time*1000,feed:{status:'reported',items:[
-   {id:'demo',issuer:'Demo',description:'Drill',issued_at:time,starts_at:time,ends_at:time+3600,withdrawn:false,supersedes:null}
+   {id:'demo',issuer:'Demo',description:'Drill',issued_at:time,starts_at:time,ends_at:time+40*86400,withdrawn:false,supersedes:null}
   ]}}
  }
  if(window.mismatch)f.city='shenzhen'

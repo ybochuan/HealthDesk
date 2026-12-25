@@ -41,6 +41,15 @@ try{
   await p.goto(origin)
   const card=el('forecast'),reload=el('p4-wb-reread')
   await el('fc-current').waitFor()
+  // Record illegal native timer delays without allowing the browser to spin on overflow.
+  await p.evaluate(()=>{
+   const schedule=window.setTimeout.bind(window)
+   window.overflowDelays=[]
+   window.setTimeout=(fn,delay,...args)=>{
+    if(delay>0x7fffffff)window.overflowDelays.push(delay)
+    return schedule(fn,Math.min(delay,0x7fffffff),...args)
+   }
+  })
   assert.match(await card.innerText(),/合成预览|Synthetic preview/)
   assert.match(await card.innerText(),/23 °C/)
   assert.match(await card.innerText(),/0 m\/s/)
@@ -82,6 +91,14 @@ try{
   assert.equal(await el('fc-daily').locator('.expired').count(),1)
   await p.clock.fastForward(45*60000)
   assert.equal(await card.locator('.expired').count(),3)
+  assert.deepEqual(await p.evaluate(()=>window.overflowDelays),[],
+   'a long-lived bulletin must never overflow a signed 32-bit browser timeout')
+  // A stale feed stays unknown while its bulletin is live; after the actual end it is history.
+  assert.equal(await el('fc-alerts').locator('[data-state=unknown]').count(),1)
+  await p.clock.fastForward(24*86400000)
+  assert.equal(await el('fc-alerts').locator('[data-state=unknown]').count(),1)
+  await p.clock.fastForward(17*86400000)
+  assert.equal(await el('fc-alerts').locator('[data-state=ended]').count(),1)
   await p.evaluate(()=>window.hold=true)
   await reload.click();await p.waitForFunction(()=>!!window.release)
   await p.evaluate(()=>window.hold=false)

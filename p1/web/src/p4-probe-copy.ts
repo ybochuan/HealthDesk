@@ -19,6 +19,7 @@ export const probeCopy={
  prepare:['准备测试','Prepare test'],
  confirm:['仅执行这个阶段','Run only this stage'],
  confirmPaid:['确认发送固定测试','Send fixed test'],
+ usageUnknown:['实际用量和费用未知，请以服务商账单为准。','Actual usage and charges are unknown; consult the provider billing record.'],
  charge:['我了解此测试可能计费，并同意向上列目标发送一次固定测试语句。','I understand this may incur a charge and approve one fixed test prompt to the destination shown.'],
  keyYes:['将使用该服务已绑定的凭据','Uses the credential bound to this service'],
  keyNo:['不会使用凭据','No credential is used'],

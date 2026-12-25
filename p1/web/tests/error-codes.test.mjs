@@ -44,9 +44,9 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   assert.equal(r.inventory.migratedLegacyLiterals, 65)
   assert.equal(r.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(r.inventory.legacyLiteralBaseline, 481)
-  assert.equal(r.inventory.nonErrorLiterals.length, 411)
+  assert.equal(r.inventory.nonErrorLiterals.length, 412)
   // B2, C1–C4 and E2b-6/7 forecast schema literals are not error codes. The legacy migration baseline stays fixed.
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 1187)
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 1189)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -312,7 +312,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 1187)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 1189)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {

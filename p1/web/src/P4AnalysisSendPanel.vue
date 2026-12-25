@@ -101,6 +101,7 @@ onBeforeUnmount(()=>{live=false;clear()})
    </div>
    <div v-if="phase==='done'&&result" data-test="send-result">
     <h4 ref="resultHeading" tabindex="-1">{{w.result}}</h4><p>{{w.limited}}</p>
+    <p data-test="send-usage-unknown">{{w.usageUnknown}}</p>
     <p role="status" v-if="saved">{{w.saved}} #{{saved}}</p>
     <button v-else type="button" data-test="archive-save" class="outline" :disabled="saving" @click="save">{{w.save}}</button>
     <ul><li v-for="id in result.observationIds" :key="id">{{w.observation}}: <template v-for="o in local.filter(x=>x.id===id)" :key="o.id">{{o.row?.metric}} · {{o.row?.value}} {{o.row?.unit}} · {{o.row?.date}} <button type="button" class="link" data-test="send-evidence-link" @click="focusFact(id)">{{w.jump}}</button></template></li></ul>

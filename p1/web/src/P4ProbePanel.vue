@@ -89,6 +89,7 @@ onBeforeUnmount(()=>{alive=false;forget();if(unlisten)releaseListener(unlisten);
    <div v-if="row(s)&&!(phase==='running'&&preview?.stage===s)" class="probe-result" :data-test="'probe-state-'+s" :data-state="row(s)!.state" role="status">
     <span>{{copy(row(s)!.evidence??row(s)!.state)}}</span>
     <span v-if="row(s)!.elapsedMs!==null"> · {{copy('elapsed')}} {{row(s)!.elapsedMs}} ms</span>
+    <p v-if="s==='syntheticInference'&&['passed','failed','cancelled'].includes(row(s)!.state)" data-test="probe-usage-unknown">{{copy('usageUnknown')}}</p>
     <p v-if="row(s)!.actualModelIfVerified">{{copy('actualModel')}}: <bdi>{{row(s)!.actualModelIfVerified}}</bdi></p>
     <p v-if="row(s)!.code">{{t(safeError(row(s)!.safeActionKey).messageKey)}} <span v-if="row(s)!.code==='ai.permissionDenied'">{{copy('permissionHint')}}</span> <code>{{row(s)!.code}}</code></p>
     <small v-if="row(s)!.traceId">{{copy('trace')}}: <bdi>{{row(s)!.traceId}}</bdi></small>

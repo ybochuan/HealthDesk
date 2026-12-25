@@ -1,5 +1,14 @@
 # P4 专项进度
 
+## 2026-12-25 · E4 第一轮集成审查（独立候选）
+
+- 基线 aec0da5，用户明确同意继续 E4；按其许可 6.3 Astra Ultra 实际启动被账户拒，回退三路 6.2 Ultra（天气、AI/网络、跨模块）与主任务整合。逐项独立 [85 项验收账本](10-E4整合验收账本.md) 保留 E0 notRun：56 项合成覆盖、23 部分、6 待实现/实机/供应商，非正式验收百分比。[执行计划](../superpowers/plans/2026-12-25-p4-e4-integration.md)。
+- 天气 40 天远期预警原定时器 3452339441ms > 2^31−1；实际 Chromium RED 后有界计时、保留历史结束/撤销与时效和切城清理，四组 GREEN。增加空气/花粉缺失、显式 null 与实测 0.0 经过真实 SQLite decode→cache 往返。
+- AI 历史仅来源重新核对会在参考库更换后错误允许导出；RED 新用例失败后 native reference version+generation 绑定许可，缺失/撤回/换代/ABA/交付暂存中失效拒绝且旧快照仍可离线回看、删除；referenceCurrent 分离 sourcesCurrent，浏览器四组独立通过。增加删除派生前后原报告 metadata 与 PDF bytes 等值。结果界面明确实际用量/费用未知，实际模型不核账、未外发；probe 浏览器旧 dist RED 缺少 usage label，最终合并两语通过。
+- Windows smoke 模式拼错曾默默执行默认；现保留 41 路明确模式和未设置/空默认，拒绝其它非空，成功清理后输出模式/flow 标记。settings-center 原先仅 isVisible 即误点窄窗菜单，复用已验证等待 helper；定向 RED/GREEN 与 7/7，未启动 Windows 程序。实际模式/产物 SHA/隔离数据根及 OCR 合成外部样本另验，不把默认通过当完整专项。
+- 基线 aec0da5 本轮 Web330/330、编译28.79s、原生 Linux382/382，12 个实际 Chromium suite / 50 组通过（P4 settings/probe/analysis/send/weather、settings integration/business、program-update、medical-reference、modal-keyboard、window-shell、v2）。合并后 Web333/333、vue-tsc/Vite18.62s、真实 Linux SQLCipher384/384（58.81s，1 真实OCR排除；隔离副本 fail-closed OCR stub、去掉不可运行 Tauri/ONNX 依赖；无 Windows 原生 main 或 WinCred 执行），6 个 Chromium suite / 22 组（probe/send/forecast/analysis-workbench/weather-workbench/settings-integration）通过，打包7/7、错误码104/26域/102文件/412 非错误标识/1189 次、旧65字面量0，E0 85 notRun+5 负控、脚本语法及 diff 均通过。错误码注册表初次因新 referenceCurrent 字面量失败，明确归类为非错误字段并同步盘点后全过；V2 原型原脚本固定 Edge（云端无 Edge），本轮真实 Chromium v2 UI 回归过但未运行该原型脚本。
+- 022af3e 旧 Windows CI 51577427514：native 380+45、候选 101/103 两组及构建通过，默认和 transport 两个 hosted CDP 失败；该同一候选本机五种独立构建与真实 WebView2 合成冒烟 5/5 已通过（2026-12-24，非真实供应商/OS 锁屏或休眠）。最新候选单独 Windows 原生/Edge CI，物理 WebView2 暂待本机上线；D5/D4/设置/备份/更新/参考/通知最新实际 Windows 组合待账本复验。main/日用和真实健康档案不改，不开放真实供应商/定位/通知/计费或 P5/D6。
+
 ## 2026-12-25 · E2b-10 预警状态与来源展示的隔离验证
 
 - P4Forecast 在隔离预报卡新增合成预警区，只接受 source=synthetic 的 city-point 公共参考点范围并显示来源与范围。只有来源明确报告无预警且在 15 分钟有效期内时才显示“来源明确报告无预警”；缺报、不可用、无效或过期均显示“无法确认当前预警”，不当作无预警。分别显示生效中、已撤销、已到期、尚未生效及数据已过期；撤销或替代后的旧公告不再有效，换城或重读清空旧公告。定时器在预警起止与数据过期时刷新，不自动联网。

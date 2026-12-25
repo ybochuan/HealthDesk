@@ -1814,7 +1814,7 @@
     "filesScanned": 102,
     "legacyLiterals": 65,
     "legacyLiteralOccurrences": 0,
-    "nonErrorLiteralOccurrences": 1187,
+    "nonErrorLiteralOccurrences": 1189,
     "nonErrorLiterals": [
       "ALT",
       "AST",
@@ -2110,6 +2110,7 @@
       "records",
       "reference",
       "referenceApplicability",
+      "referenceCurrent",
       "register",
       "registration",
       "reinstate",

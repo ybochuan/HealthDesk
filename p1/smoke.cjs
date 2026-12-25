@@ -1,5 +1,29 @@
 // Desktop smoke test. Run only against the P1 debug build; a random test namespace
 // and separate WebView2 directory keep it away from the user's profiles.
+// Keep dispatch in this self-contained harness: external Windows staging jobs copy this file.
+// Validate before loading Playwright, creating test roots or starting any process.
+function selectSmokeFlow(mode){
+ if(mode===undefined||mode==='')return run
+ if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
+ const flows={
+  'p4-forecast-smoke':p4ForecastFlow,'p4-local-timeline':p4LocalTimelineFlow,'p4-timeline-candidate':p4TimelineNativeFlow,
+  'p4-analysis-transport-candidate':p4AnalysisTransportNativeFlow,'p4-evidence-candidate':p4EvidenceNativeFlow,
+  'p4-runtime-candidate':p4RuntimeNativeFlow,'p4-settings-candidate':p4SettingsNativeFlow,'p4-settings-default':p4SettingsNativeFlow,
+  'settings-center':settingsCenterNativeFlow,b2:b2Flow,'b-line':bLineFlow,'safety-card':safetyCardFlow,
+  'reference-display':referenceDisplayFlow,v2:v2Flow,'household-cabinet':householdCabinetFlow,'family-backup':familyBackupFlow,
+  'r2-family-import':r2FamilyImportFlow,'private-space':privateSpaceFlow,privacy:privacyFlow,'d5-week':d5WeekFlow,'p2-week':weekFlow,
+  'routine-alert':routineAlertFlow,'calendar-agenda':doseFlow,center:doseFlow,dose:doseFlow,snooze:doseFlow,
+  medication:medicationFlow,encounter:encounterFlow,episode:episodeFlow,routine:routineFlow,activity:activityFlow,tcx:activityFlow,
+  'sleep-sources':sleepSourcesFlow,sleep:sleepFlow,reminder:reminderFlow,'review-polish':reviewPolishFlow,'ocr-unit':ocrUnitFlow,
+  'ocr-coverage':ocrCoverageFlow,'reduced-motion':reducedMotionFlow,'ui-polish':uiPolishFlow,'keyboard-mark':keyboardMarkFlow,
+ }
+ if(!Object.hasOwn(flows,mode))throw Error('Unknown HEALTHDESK_SMOKE_MODE; refusing to run the default desktop suite.')
+ return flows[mode]
+}
+module.exports={selectSmokeFlow}
+if(require.main!==module)return
+const mode=process.env.HEALTHDESK_SMOKE_MODE
+const execute=selectSmokeFlow(mode)
 const {chromium}=require(process.env.HD_PLAYWRIGHT||'playwright-core')
 const fs=require('node:fs'),assert=require('node:assert/strict'),{spawn}=require('node:child_process')
 const net=require('node:net'),os=require('node:os'),path=require('node:path'),{randomUUID,createHash}=require('node:crypto')
@@ -3442,17 +3466,15 @@ async function settingsCenterNativeFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
  await launch();await signIn(true,'S4 Synthetic');await chooseMember()
  const at=id=>page.locator('[data-test="'+id+'"]')
- const open=async()=>{const button=at('workspace-settings');if(!await button.isVisible())await click('[data-test=chrome-more]');await button.click();await at('settings-center').waitFor()}
- const category=async id=>{if(await at('sc-mobile-category').isVisible())await at('sc-mobile-category').selectOption(id);else await at('sc-nav-'+id).click();await at('sc-section-'+id).waitFor()}
- await open()
- await category('general')
+ const category=id=>settingsUi.category(page,id)
+ await settingsUi.openSettings(page,'general')
  assert.equal(await at('sc-start-page').inputValue(),'overview')
  assert.equal(await at('sc-restore-window').isChecked(),false)
  await category('privacy');await at('sc-network-summary').waitFor()
  await category('appearance');await at('sc-member-view').waitFor()
  await at('sc-density').selectOption('compact')
  await at('sc-back').click();await at('settings-center').waitFor({state:'hidden'})
- await open();await category('appearance')
+ await settingsUi.openSettings(page,'appearance')
  assert.equal(await at('sc-density').inputValue(),'compact')
  await at('sc-reset-device').click();await at('sc-reset-confirm').click()
  await page.waitForFunction(()=>document.querySelector('[data-test=sc-density]')?.value==='standard')
@@ -3999,8 +4021,6 @@ async function p4AnalysisTransportNativeFlow(){
  }
 }
 
-const mode=process.env.HEALTHDESK_SMOKE_MODE
-if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
 async function b2Flow(){
  await launch()
  await signIn(true)
@@ -4057,7 +4077,6 @@ async function bLineFlow(){
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
 }
-const execute=mode==='p4-forecast-smoke'?p4ForecastFlow:mode==='p4-local-timeline'?p4LocalTimelineFlow:mode==='p4-timeline-candidate'?p4TimelineNativeFlow:mode==='p4-analysis-transport-candidate'?p4AnalysisTransportNativeFlow:mode==='p4-evidence-candidate'?p4EvidenceNativeFlow:mode==='p4-runtime-candidate'?p4RuntimeNativeFlow:(mode==='p4-settings-candidate'||mode==='p4-settings-default')?p4SettingsNativeFlow:mode==='settings-center'?settingsCenterNativeFlow:mode==='b2'?b2Flow:mode==='b-line'?bLineFlow:mode==='safety-card'?safetyCardFlow:mode==='reference-display'?referenceDisplayFlow:mode==='v2'?v2Flow:mode==='household-cabinet'?householdCabinetFlow:mode==='family-backup'?familyBackupFlow:mode==='r2-family-import'?r2FamilyImportFlow:mode==='private-space'?privateSpaceFlow:mode==='privacy'?privacyFlow:mode==='d5-week'?d5WeekFlow:mode==='p2-week'?weekFlow:mode==='routine-alert'?routineAlertFlow:(mode==='calendar-agenda'||mode==='center'||mode==='dose'||mode==='snooze')?doseFlow:mode==='medication'?medicationFlow:mode==='encounter'?encounterFlow:mode==='episode'?episodeFlow:mode==='routine'?routineFlow:(mode==='activity'||mode==='tcx')?activityFlow:mode==='sleep-sources'?sleepSourcesFlow:mode==='sleep'?sleepFlow:mode==='reminder'?reminderFlow:mode==='review-polish'?reviewPolishFlow:mode==='ocr-unit'?ocrUnitFlow:mode==='ocr-coverage'?ocrCoverageFlow:mode==='reduced-motion'?reducedMotionFlow:mode==='ui-polish'?uiPolishFlow:mode==='keyboard-mark'?keyboardMarkFlow:run
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){
   const prefix='ps-'
@@ -4069,4 +4088,6 @@ execute().catch(async e=>{
  await shot('failed').catch(()=>{})
  }
  process.exitCode=1
-}).finally(stop)
+}).finally(stop).then(()=>{
+ if(!process.exitCode)console.log('HD_SMOKE_PASS '+JSON.stringify({mode:mode||'default',flow:execute.name}))
+})

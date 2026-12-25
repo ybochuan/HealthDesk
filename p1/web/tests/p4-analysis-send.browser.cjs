@@ -19,7 +19,7 @@ function sendFixture({cap,fixed}){
   }
   if(cmd==='save_p4_analysis')return 1
   if(cmd==='p4_analysis_history')return [{seq:1,model:'Synthetic',saved:123456789}]
-  if(cmd==='p4_analysis_detail')return args.nonce?'HealthDesk-fixture.json':{deleteTicket:'delete',nonce:'once',report:{version:1,saved:123456789,model:'Synthetic',reference:1,sourcesCurrent:true,origins:[],result:{observations:[window.frozenFact],comparisons:[],clinicianQuestions:[]}}}
+  if(cmd==='p4_analysis_detail')return args.nonce?'HealthDesk-fixture.json':{deleteTicket:'delete',nonce:window.staleArchiveReference?null:'once',report:{version:1,saved:123456789,model:'Synthetic',reference:1,sourcesCurrent:true,referenceCurrent:!window.staleArchiveReference,origins:[],result:{observations:[window.frozenFact],comparisons:[],clinicianQuestions:[]}}}
   if(!['prepare_p4_analysis_send','start_p4_analysis_send','cancel_p4_analysis_send'].includes(cmd))return base(cmd,args)
   calls.push({cmd,args:structuredClone(args)})
   if(cmd==='cancel_p4_analysis_send')return null
@@ -65,7 +65,7 @@ const select=(p,n)=>p.locator('[data-test="'+n+'"]'),hex=c=>c.repeat(32)
     const consent=async()=>{await s('send-sensitive').check();await s('send-cost').check();assert(await s('send-start').isDisabled());await s('send-forward').check()}
     await s('send-prepare').press('Enter');await s('send-review').waitFor();const body=JSON.parse(await s('send-body').innerText());assert.equal(body.messages[0].content,fixed);assert.equal(JSON.parse(body.messages[1].content).facts[0].value,'4.30')
     assert((await s('send-review').innerText()).includes('HTTP'));assert.equal(await p.evaluate(()=>window.sendCalls.filter(x=>x.cmd==='start_p4_analysis_send').length),0)
-    await consent();await s('send-start').press('Enter');await s('send-result').waitFor();await s('archive-save').click()
+    await consent();await s('send-start').press('Enter');await s('send-result').waitFor();assert.match(await s('send-usage-unknown').innerText(),/实际用量和费用未知|Actual usage and charges are unknown/);await s('archive-save').click()
     const archive=s('archive')
     await archive.locator('button').first().click()
     await archive.locator('.versions button').click()
@@ -75,6 +75,12 @@ const select=(p,n)=>p.locator('[data-test="'+n+'"]'),hex=c=>c.repeat(32)
     assert(await output.isDisabled())
     await archive.locator('input').first().check();await output.click()
     await archive.getByText(/HealthDesk-fixture/).waitFor()
+    await p.evaluate(()=>window.staleArchiveReference=true)
+    await archive.locator('.versions button').click()
+    await archive.getByRole('status').filter({hasText:/参考库版本已变更|reference version changed/i}).waitFor()
+    assert.equal(await archive.locator('article details').count(),0)
+    assert((await archive.locator('article').innerText()).includes('4.30'))
+    await p.evaluate(()=>window.staleArchiveReference=false)
     await s('send-evidence-link').click();assert(await s('send-local-facts').locator('li').evaluate(e=>e===document.activeElement))
     const args=await p.evaluate(()=>window.sendCalls.find(x=>x.cmd==='start_p4_analysis_send').args);assert.deepEqual(Object.keys(args).sort(),['consent','digest','expectedRevision','selection','serviceId','taskId','token'])
     assert.deepEqual(args.consent,{sendSensitiveData:true,acceptPossibleCharge:true,acknowledgeForwarding:true})

@@ -26,6 +26,7 @@ pub(super) struct Permit {
     nonce: String,
     deletion: String,
     digest: [u8; 32],
+    reference: Option<AnalysisReferenceStamp>,
     pub(super) expires: Instant,
 }
 fn exists(db: &Connection) -> Result<bool> {
@@ -203,6 +204,7 @@ impl P4AnalysisRuntime {
         token: &str,
         seq: i64,
         nonce: Option<String>,
+        reference: &dyn Fn() -> Result<AnalysisReferenceStamp>,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
         let member = a.capture_member(token)?;
@@ -213,7 +215,12 @@ impl P4AnalysisRuntime {
             Err(ec::RECORD_STATE_CONFLICT | ec::RECORD_REVISION_CONFLICT) => false,
             Err(e) => return Err(e),
         };
-        let report = json!({"version":seq,"sourcesCurrent":current,"saved":v.saved,"model":v.model,"reference":v.reference,"result":v.result,"origins":v.origins});
+        // A missing/withdrawn catalog cannot prevent reading a previously saved
+        // local snapshot, but must never confer authority to publish plaintext.
+        let initial = check_reference(reference).ok().filter(|s| s.version == v.reference);
+        let ref_current = || initial.is_some() && check_reference(reference).ok() == initial;
+        let reference_current = ref_current();
+        let mut report = json!({"version":seq,"sourcesCurrent":current,"referenceCurrent":reference_current,"saved":v.saved,"model":v.model,"reference":v.reference,"result":v.result,"origins":v.origins});
         let bytes = zeroize::Zeroizing::new(serde_json::to_vec_pretty(&report).storage()?);
         let digest: [u8; 32] = Sha256::digest(&*bytes).into();
         member.check()?;
@@ -223,15 +230,20 @@ impl P4AnalysisRuntime {
                 .permit
                 .take_if(|p| p.seq == seq && key == p.nonce)
                 .ok_or(CHANGED)?;
+            if p.reference.is_none() || p.reference != initial || !ref_current() {
+                return Err(ec::REFERENCE_UPDATE_STALE);
+            }
             if p.digest != digest || !current || Instant::now() >= p.expires {
                 return Err(CHANGED);
             }
             a.revalidate_member(&p.member)?;
             let vault = a.current()?;
             let op = vault.operation_guard(token)?;
+            let reference_lost = std::cell::Cell::new(false);
             let name = vault.write_guarded_export(token, &op, "json", &bytes, || {
-                guard().is_err() || member.check().is_err() || Instant::now() >= p.expires
-            })?;
+                if !ref_current() { reference_lost.set(true); }
+                reference_lost.get() || guard().is_err() || member.check().is_err() || Instant::now() >= p.expires
+            }).map_err(|e| if e == ec::SESSION_LOCKED && reference_lost.get() { ec::REFERENCE_UPDATE_STALE } else { e })?;
             member.check()?;
             guard()?;
             return Ok(Value::String(name));
@@ -244,10 +256,13 @@ impl P4AnalysisRuntime {
             seq,
             nonce: key.clone(),
             digest,
+            reference: initial,
             expires: Instant::now() + Duration::from_secs(60),
         });
         a.validate_member(token)?;
         guard()?;
-        Ok(json!({"deleteTicket":deletion,"report":report,"nonce":if current{Some(key)}else{None}}))
+        let verified = reference_current && ref_current();
+        report["referenceCurrent"] = json!(verified);
+        Ok(json!({"deleteTicket":deletion,"report":report,"nonce":if current && verified{Some(key)}else{None}}))
     }
 }

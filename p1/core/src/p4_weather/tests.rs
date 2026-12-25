@@ -77,6 +77,26 @@ fn short_validity_and_unknown_not_zero() {
     assert!(c.read(&key(Product::Daily), T).unwrap().is_none());
 }
 #[test]
+fn air_and_pollen_missing_null_and_measured_zero_survive_cache_roundtrip() {
+    let p = Product::AirQuality;
+    for (air, pm25, pm10, pollen, index) in [
+        (json!({"basis":"observation","pm25_ug_m3":0.0}), Some(0.), None, None, None),
+        (json!({"basis":"observation","pm25_ug_m3":null,"pm10_ug_m3":0.0,
+                "grass_pollen_grains_m3":null}), None, Some(0.), None, None),
+        (json!({"basis":"observation","grass_pollen_grains_m3":0.0,
+                "index":0.0,"scale":"fixture-scale"}), None, None, Some(0.), Some(0.)),
+    ] {
+        let mut c = cache();
+        let mut v = payload(p);
+        v["data"]["air_quality"] = air;
+        put(&mut c, p, &v).unwrap();
+        let hit = c.read(&key(p), T).unwrap().unwrap();
+        let Data::AirQuality(a) = hit.snapshot.data() else { panic!("wrong product"); };
+        assert_eq!((a.pm25_ug_m3, a.pm10_ug_m3, a.grass_pollen_grains_m3, a.index),
+                   (pm25, pm10, pollen, index));
+    }
+}
+#[test]
 fn city_zone_uses_provider_instant_not_utc_day_or_host_day() {
     let mut v = payload(Product::Hourly);
     v["zone"] = json!("America/New_York");

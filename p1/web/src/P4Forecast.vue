@@ -67,12 +67,18 @@ watch(()=>[props.city,props.revision,props.read] as const,async([city,revision,r
   const deadlines=Object.values(staleAt(result))
   if(feed.value){
    deadlines.push(feed.value.expires)
-   for(const item of feed.value.items)deadlines.push(item.starts_at*1000,item.ends_at*1000)
+   for(const item of feed.value.items){
+    if(item.withdrawn)continue
+    // A stale bulletin cannot become active, but its historical end still matters.
+    if(item.starts_at*1000<feed.value.expires)deadlines.push(item.starts_at*1000)
+    deadlines.push(item.ends_at*1000)
+   }
   }
   function refresh(){
    now.value=Date.now()
    const next=Math.min(...deadlines.filter(v=>v>now.value))
-   if(Number.isFinite(next))timer=window.setTimeout(refresh,next-now.value)
+   // Browser delays are signed 32-bit milliseconds; re-evaluate a distant boundary in chunks.
+   if(Number.isFinite(next))timer=window.setTimeout(refresh,Math.min(next-now.value,0x7fffffff))
   }
   refresh()
  }catch{if(active)failed.value=true}
