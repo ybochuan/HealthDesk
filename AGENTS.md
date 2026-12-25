@@ -116,5 +116,5 @@
 
 ## W12 成员环境历史专项（2026-12-25）
 
-- 以 [W12 实施方案 v1.0](docs/p4/25-W12成员环境历史与健康关联实施方案.md) 与 [分任务执行计划](docs/superpowers/plans/2026-12-25-w12-member-environment-history.md) 为准。方案自评 9.5/10（设计，不是上线验收），W12-H01–H30 全 notRun。公共天气 cache 与成员 SQLCipher 历史严格分开；五真实源无已审核存档许可全部 fail-closed；可先用自有合成数据实现，真实厂商及 W12 关闭状态不变。
-- 原生固定可选三表、可信快照/源时钟/许可摘要、单次60秒票、当前成员/来源修订与最终交付重验；不得前端自报天气或健康归属、不存坐标/Key/原始供应商 body、不自动外发给 AI/导出/同步。保存、关联、作废均手动确认，解除不删源，默认关闭自动存档。两条单成员和家庭备份恢复与写入同阶段验收，保持现有 schema/版本门槛，不复活旧权限。每次变更更新 PROGRESS 与验收证据；真实源/条款/OS 与候选分开。
+- 以 [W12 实施方案 v1.1（代码审查收口）](docs/p4/25-W12成员环境历史与健康关联实施方案.md) 与 [分任务执行计划](docs/superpowers/plans/2026-12-25-w12-member-environment-history.md) 为准。三路 6.2 Ultra 源码审查后完善并复评 9.5/10（设计，不是上线验收），W12-H01–H44 全 notRun。公共天气 cache 与成员 SQLCipher 历史严格分开；五真实源无已审核存档许可全部 fail-closed；可先用自有合成数据实现，真实厂商及 W12 关闭状态不变。
+- 原生固定可选四表、可信快照/源时钟/许可摘要、单次60秒票、当前成员/来源修订与最终交付重验；不得前端自报天气或健康归属、不存坐标/Key/原始供应商 body、不自动外发给 AI/导出/同步。保存、关联、作废均手动确认，解除不删源，默认关闭自动存档。两条单成员和家庭备份恢复与写入同阶段验收，保持现有 schema/版本门槛，不复活旧权限。独立 sealed 发布桥为 T0（公共 cache/旧天气 ticket 不铸票，真实源仍 deny），每本次成员 session 显式激活；source_key 与完整 digest 分离、真 TTL 双钟、最后 atomic OS barrier 授权点、旧交付拒绝、独立启动 root。四表含同事务 append-only 审计；两条备份 CopyIntent、完整成员 manifest、单员 .hdb 来源与 stage SHA 先验，合法 stale 与伪造关系分开；明确 targets/reverse/exact resolver、keyset 及 health ledger revision，正常导出/AI 不纳入 W12，不能冒称全系统 DLP。详见 [审查记录](docs/p4/26-W12源码审查与方案收口.md)。每次变更更新 PROGRESS 与验收证据；真实源/条款/OS 与候选分开。
