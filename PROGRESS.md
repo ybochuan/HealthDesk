@@ -1,10 +1,17 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · E2 四供应商并行扩展适配候选
+
+- 从 3cef78a 单次 QWeather owner 候选继续并行：和风逐时/逐日/空气独立类型化投影及 candidate sender，WeatherAPI 免费三日精确 HTTPS query Key sender（实际 TLS 合成证据），MET 无 Key 人工条款与固定身份、条件缓存/304 纯候选，Visual Crossing 注册计量记录严格1、匿名缺值不是免费额度，更新设置目录真实商业约束。详见 [18-E2多供应商并行适配与商业边界](docs/p4/18-E2多供应商并行适配与商业边界.md)。
+- 独立安全检查无新可达 P0/P1，两项 P2 均实证 RED→GREEN：同 provider 其他安装的预扣收据之前能发 HTTP 字节，修复为两 sender 批准 stamp 同 installation 绑定、错误根扣量不退且0 HTTP；扩展预报最终显示过期/回拨之前产生 Completed/Err 不一致，移到最终 publish 前重验，过期 Failed。收紧 Windows 非阻塞 fixture 假 EOF 与 socket timeout，防止假成功。
+- Visual Crossing 官方商业免费不允许每安装/BYOK/IP 叠加应用合计额度；多用户发行需共享受控后端或许可。MET 服务条款明确由有权限的人亲自接受，需真实可联系身份、缓存/条件请求、持久限流与受限重定向兼容。正式调度保持关闭，不能用注册、静态目录、模型解析或合成 TLS 宣称实际连接。
+- 首次整合 native 562通过、1失败、1 ignored（另隔离 OCR 排除）；唯一失败在既有 IA1 归档提醒否决精确错误码断言，账号源码未改，原二进制同一测试独立重复10/10通过，增强断言输出实际错误以便追查，不放宽。最终全库同默认并发复验 567通过、0失败、1 ignored、1 OCR过滤，那个 IA1 测试也通过；前端356/356、Vue/Vite20.18s、实际Chromium33组、隔离启动 helper5/5、默认隔离 cargo check 通过。错误码104/26域/462非错误字面量1357次126文件，E0历史85 notRun+5负控、打包7/7。真实 Windows 构建及供应商仍另验。无真实 Key、供应商调用、健康档、main 或日用变更。
+
 ## 2026-12-25 · E2 商用单次当前天气 owner 与安全审查收尾
 
 - 从 7912b18 凭据/额度底座接线：独立 Account/PublicCity 目的、原生一次性请求、actual peer/TLS 后额度预扣和精确 Key 读取、单次当前天气型值、固定署名与交付重验。只对独立 Windows debug + 显式隔离启动开放；默认包不注册实际业务命令。WeatherAPI 固定 query secret writer 合成候选仍禁止发送。未实际请求供应商、无真实 Key、未修改 main/日用。
 - 独立审查未发现 P0；修复 1 项 P1（候选误触日用根、安装身份与 Key）及 4 项 P2（持久时钟高水位、额度预扣到首字节的期限、前端失效事件、设置页候选可用状态）。加严完整额度文件丢失仍拒绝重建，保守120秒任务+5秒启动余量，真实 socket 写检查5秒截止。只读原生状态无网络、额度首启与逐次授权分别确认。新二连接 SQLCipher 撤销期间模拟 OS 读拒绝交付。
-- Windows 既有多源/定位修复 CI [51728824794](https://github.com/ybochuan/HealthDesk/actions/runs/51728824794) 全绿，347 前端、25 组 Edge、473 默认 Rust/1 ignored、45 bins、103 network、194 p4/1 ignored + 45 bins，构建通过。旧凭据候选独立 CI 51730753205 默认原生阶段失败，仍待终态日志核对，不能标为通过。
+- Windows 既有多源/定位修复 CI [51728824794](https://github.com/ybochuan/HealthDesk/actions/runs/51728824794) 全绿，347 前端、25 组 Edge、473 默认 Rust/1 ignored、45 bins、103 network、194 p4/1 ignored + 45 bins，构建通过。旧凭据候选独立 CI [51730753205](https://github.com/ybochuan/HealthDesk/actions/runs/51730753205) 终态 failure：已实读 job，495 默认 lib /1 ignored、109 network、210 p4/1 ignored、45候选 bins 均测试通过；默认 bins/build 编译 E0433，credentials.rs::for_weather 未按 p4_weather_credentials 模块相同 feature cfg 隔离。当前 3cef78a 已修复 cfg，云端无 feature 的隔离 cargo check 通过；仍待最新 Windows CI 51733137857 证明修复。
 - 当前隔离 Linux SQLCipher 全库：533 passed、0 failed、1 ignored、1 filtered（真实 OCR 依赖排除）；前端356/356、Vue/Vite 27.36s、实际 Chromium 33 组、原生候选隔离启动 helper 5/5、默认原生隔离 check 通过、错误码104/26域/460非错误字面量1352次123文件、E0 85 notRun+5负控、打包契约7/7。最终 Windows Tauri/WinCred 构建/实机另验。详见 [17-E2商用天气单次请求候选与验收](docs/p4/17-E2商用天气单次请求候选与验收.md)。
 
 ## 2026-12-25 · E2 商用天气凭据、精确传输和本机额度候选

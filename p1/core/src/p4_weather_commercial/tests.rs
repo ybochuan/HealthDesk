@@ -110,7 +110,7 @@ fn explicit_activation_exact_preview_single_charge_delivery_and_replay_denial() 
         let receipt = quota::prepare_reservation(&d.0, Provider::Qweather, || live().map(|_| ()))
             .map_err(quota_error)?;
         receipt
-            .start_one(Provider::Qweather, || live().map(|_| ()), || ())
+            .start_one_bound(Provider::Qweather, s.stamp.binding.installation, || live().map(|_| ()), || ())
             .map_err(quota_error)?;
         job.begin_validation(attempt, &live()?)?;
         job.publish(attempt, Ok(synthetic_current()), &live()?)
@@ -152,7 +152,7 @@ fn pause_revoke_and_superseded_ticket_cannot_publish_or_refund() -> Result<()> {
         let receipt = quota::prepare_reservation(&d.0, Provider::Qweather, || live().map(|_| ()))
             .map_err(quota_error)?;
         receipt
-            .start_one(Provider::Qweather, || live().map(|_| ()), || ())
+            .start_one_bound(Provider::Qweather, s.stamp.binding.installation, || live().map(|_| ()), || ())
             .map_err(quota_error)?;
         select(&a, &t, 1, "shenzhen", true)?;
         job.begin_validation(attempt, &live()?)?;

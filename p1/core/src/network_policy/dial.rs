@@ -402,6 +402,46 @@ pub(crate) fn connect_with_test_ca<'a>(
         Ok(roots)
     })
 }
+/// The exact provider SAN is authenticated with a test-only trust root; only
+/// the synthetic loopback peer may receive application bytes. No DNS override,
+/// trust override or alternate provider origin is compiled into production.
+#[cfg(all(test, feature = "p4-weatherapi-live-candidate"))]
+pub(crate) fn connect_weatherapi_fixture<'a>(
+    addr: SocketAddr,
+    connect_deadline: Instant,
+    total_deadline: Instant,
+    guard: Guard<'a>,
+    ca: Option<CertificateDer<'static>>,
+) -> Result<BoundedStream<'a>> {
+    use super::endpoint::NetworkClass;
+    if !addr.ip().is_loopback() {
+        return Err(ec::AI_PERMISSION_DENIED);
+    }
+    let loopback = EndpointPolicy::new(
+        &format!("https://{addr}"),
+        "/v1",
+        NetworkClass::LoopbackHttps,
+    )?;
+    let fixed = EndpointPolicy::new(
+        "https://api.weatherapi.com",
+        "/v1",
+        NetworkClass::PublicHttps,
+    )?;
+    let deadline = connect_deadline.min(total_deadline);
+    let checked = addresses(&loopback, deadline, guard)?;
+    let sock = dial_vetted(&loopback, &checked, deadline, guard)?;
+    connect_socket(&fixed, sock, total_deadline, move || {
+        if let Some(ca) = ca {
+            let mut roots = RootCertStore::empty();
+            roots.add(ca).map_err(|_| ec::AI_TLS_INVALID)?;
+            Ok(roots)
+        } else {
+            Ok(RootCertStore::from_iter(
+                webpki_roots::TLS_SERVER_ROOTS.iter().cloned(),
+            ))
+        }
+    })
+}
 fn connect_inner<'a>(
     ep: &EndpointPolicy,
     connect_deadline: Instant,
@@ -411,7 +451,18 @@ fn connect_inner<'a>(
 ) -> Result<BoundedStream<'a>> {
     let deadline = connect_deadline.min(total_deadline);
     let checked = addresses(ep, deadline, guard)?;
-    let mut sock = dial_vetted(ep, &checked, deadline, guard)?;
+    let sock = dial_vetted(ep, &checked, deadline, guard)?;
+    connect_socket(ep, sock, total_deadline, roots)
+}
+
+/// Production always supplies the socket vetted against this exact endpoint.
+/// The only exceptional caller is the test-only fixed-name synthetic TLS helper.
+fn connect_socket<'a>(
+    ep: &EndpointPolicy,
+    mut sock: Socket<'a>,
+    total_deadline: Instant,
+    roots: impl FnOnce() -> Result<RootCertStore>,
+) -> Result<BoundedStream<'a>> {
     let channel = if ep.tls() {
         sock.check()?;
         let mut config =

@@ -115,7 +115,9 @@ pub(crate) fn write_authorized_request<W: Write>(
     req: &FrozenRequest,
     auth: &HeaderAuth,
 ) -> Result<(), WireError> {
-    if req.weatherapi_instance().is_some(){return Err(WireError::Incompatible);}
+    if req.weatherapi_instance().is_some() {
+        return Err(WireError::Incompatible);
+    }
     auth.take(req)?;
     write_frame_mode(
         w,
@@ -222,7 +224,7 @@ fn chunks<B: BufRead>(r: &mut B, body: &mut Vec<u8>, cap: usize) -> Result<(), W
     }
 }
 pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireError> {
-    read_response_mode(r, false, None)
+    read_response_mode(r, false, MAX_BODY, |_| Ok(()))
 }
 pub(super) fn read_response_for_request<R: Read>(
     r: &mut R,
@@ -231,7 +233,7 @@ pub(super) fn read_response_for_request<R: Read>(
     if req.qweather_instance().is_some() || req.weatherapi_instance().is_some() {
         return Err(WireError::Incompatible);
     }
-    read_response_mode(r, false, None)
+    read_response_mode(r, false, MAX_BODY, |_| Ok(()))
 }
 #[cfg(any(
     test,
@@ -249,12 +251,38 @@ pub(super) fn read_qweather_response<R: Read>(
     if req.qweather_instance().is_none() {
         return Err(WireError::Incompatible);
     }
-    read_response_mode(r, true, Some(auth))
+    read_response_mode(r, true, MAX_BODY, |head| {
+        auth.reject_qweather_header_echo(head)
+    })
+}
+#[cfg(any(
+    all(test, feature = "p4-weatherapi-live-candidate"),
+    all(windows, debug_assertions, feature = "p4-weatherapi-live-candidate")
+))]
+pub(super) fn read_weatherapi_response<R: Read>(
+    r: &mut R,
+    req: &FrozenRequest,
+    guard: &mut super::endpoint::weatherapi::ResponseGuard,
+) -> Result<BoundedResponse, WireError> {
+    if !guard.matches_request(req) {
+        return Err(WireError::Incompatible);
+    }
+    read_response_mode(
+        r,
+        false,
+        crate::p4_weather::alternative_forecasts::MAX_BODY,
+        |head| {
+            guard
+                .reject_header_echo(head)
+                .map_err(|_| WireError::Incompatible)
+        },
+    )
 }
 fn read_response_mode<R: Read>(
     r: &mut R,
     qweather: bool,
-    weather_auth: Option<&HeaderAuth>,
+    identity_cap: usize,
+    header_check: impl FnOnce(&[u8]) -> Result<(), WireError>,
 ) -> Result<BoundedResponse, WireError> {
     let mut r = BufReader::with_capacity(8192, r);
     let mut head = Zeroizing::new(Vec::new());
@@ -265,31 +293,9 @@ fn read_response_mode<R: Read>(
             break;
         }
     }
-    // Provider may echo the credential in status text or an otherwise ignored response
-    // header. Raw header allocation is already bounded + zeroizing.
-    if let Some(auth) = weather_auth {
-        #[cfg(any(
-            test,
-            all(
-                windows,
-                debug_assertions,
-                feature = "p4-weather-commercial-live-candidate"
-            )
-        ))]
-        auth.reject_qweather_header_echo(&head)?;
-        #[cfg(not(any(
-            test,
-            all(
-                windows,
-                debug_assertions,
-                feature = "p4-weather-commercial-live-candidate"
-            )
-        )))]
-        {
-            let _ = auth;
-            return Err(WireError::Incompatible);
-        }
-    }
+    // Scan the entire bounded zeroizing header before httparse interprets
+    // (and possibly ignores) any provider-echoed credential bytes.
+    header_check(&head)?;
     let mut hdrs = [httparse::EMPTY_HEADER; MAX_HEADERS];
     let mut parsed = httparse::Response::new(&mut hdrs);
     match parsed
@@ -360,7 +366,7 @@ fn read_response_mode<R: Read>(
             crate::p4_weather::qweather_wire::MAX_JSON_BYTES
         }
     } else {
-        MAX_BODY
+        identity_cap
     };
     if length.is_some_and(|n| n > cap) {
         return Err(WireError::Incompatible);

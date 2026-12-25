@@ -603,3 +603,42 @@ fn transport_write_deadline_never_renews_with_status_or_key_resolution() {
     );
     assert_eq!(read_ledger(&d.0).unwrap().count_since(i64::MIN), 1);
 }
+
+#[test]
+fn receipt_same_provider_wrong_request_installation_is_rejected_without_send_or_refund() {
+    let a = Temp::new();
+    let b = Temp::new();
+    let aid = installation::read(&a.0).unwrap().unwrap();
+    let bid = installation::read(&b.0).unwrap().unwrap();
+    assert_ne!(aid, bid);
+    activate_once(&a.0, || Ok(())).unwrap();
+    let receipt = prepare_reservation(&a.0, Provider::Weatherapi, || Ok(())).unwrap();
+    let called = std::cell::Cell::new(false);
+    let result = receipt.start_one_bound(
+        Provider::Weatherapi,
+        bid,
+        || Ok(()),
+        || {
+            called.set(true);
+            "sent"
+        },
+    );
+    assert_eq!(result, Err(QuotaError::Revoked));
+    assert!(!called.get());
+    assert_eq!(status(&a.0).unwrap().used_24h, 1);
+    let exact = prepare_reservation(&a.0, Provider::Weatherapi, || Ok(())).unwrap();
+    assert_eq!(
+        exact.start_one_bound(
+            Provider::Weatherapi,
+            aid,
+            || Ok(()),
+            || {
+                called.set(true);
+                "sent"
+            }
+        ),
+        Ok("sent")
+    );
+    assert!(called.get());
+    assert_eq!(status(&a.0).unwrap().used_24h, 2);
+}

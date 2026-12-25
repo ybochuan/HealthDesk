@@ -107,7 +107,7 @@ fn ia1_archive_is_not_deletion_and_old_sessions_cannot_resume() -> Result<()> {
     alerts.enabled = true;
     a.current()?.save_alerts(&profile.token,alerts)?;
     let f = a.leave(&profile.token)?;
-    assert!(matches!(a.change_member_state(&f.token,&child,1,true),Err(error_codes::MEMBER_ALERTS_ENABLED)));
+    assert_eq!(a.change_member_state(&f.token,&child,1,true).err(),Some(error_codes::MEMBER_ALERTS_ENABLED),"archive with reminders enabled must report the exact denial");
     let profile = a.enter(&f.token,&child)?;
     let mut alerts = a.current()?.read_alerts(&profile.token)?;
     alerts.enabled = false;

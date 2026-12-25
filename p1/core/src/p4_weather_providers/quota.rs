@@ -391,6 +391,24 @@ impl Reservation {
     pub(crate) fn write_deadline(&self) -> Instant {
         self.deadline
     }
+    /// Bind the charged installation to the independently validated native
+    /// request approval. A receipt from another installation is never a valid
+    /// authorization to start, even for the same provider and within five seconds.
+    /// Mismatching receipts remain debited in their original ledger.
+    pub(crate) fn start_one_bound<T>(
+        self,
+        provider: Provider,
+        expected_installation: u128,
+        guard: impl Fn() -> Result<()>,
+        send_once: impl FnOnce() -> T,
+    ) -> QR<T> {
+        if self.installation != expected_installation {
+            return Err(QuotaError::Revoked);
+        }
+        self.consume_before_write(provider, guard)?;
+        Ok(send_once())
+    }
+    #[cfg(test)]
     pub(crate) fn start_one<T>(
         self,
         provider: Provider,
@@ -402,11 +420,7 @@ impl Reservation {
     }
     /// Native transport can move the permit into the one-shot key resolver and
     /// consume it immediately before writing one actual HTTP request.
-    pub(crate) fn consume_before_write(
-        self,
-        provider: Provider,
-        guard: impl Fn() -> Result<()>,
-    ) -> QR<()> {
+    fn consume_before_write(self, provider: Provider, guard: impl Fn() -> Result<()>) -> QR<()> {
         self.check_start(provider, now()?, Instant::now())?;
         live(&guard)?;
         self.check_charge(now)?;

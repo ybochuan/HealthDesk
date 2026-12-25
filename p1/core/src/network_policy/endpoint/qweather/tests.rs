@@ -67,7 +67,10 @@ fn serve_with_hook(
                 Err(e) => panic!("test request missing {e}"),
             }
         };
+        // Windows may inherit nonblocking mode from the listening fixture.
+        s.set_nonblocking(false).unwrap();
         s.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        s.set_write_timeout(Some(Duration::from_secs(2))).unwrap();
         let mut bytes = Vec::new();
         while !bytes.ends_with(b"\r\n\r\n") && bytes.len() < 8192 {
             let mut b = [0];
@@ -334,10 +337,19 @@ fn failed_connect_never_resolves_key_or_debits_quota() -> Result<()> {
 }
 #[test]
 fn wrong_provider_reservation_prevents_any_http_bytes() -> Result<()> {
-    use crate::{
-        p4_weather_credentials::WeatherCredentialProvider,
-        p4_weather_providers::{quota, Provider},
-    };
+    rejected_receipt_sends_no_bytes(crate::p4_weather_providers::Provider::Weatherapi, true)
+}
+
+#[test]
+fn same_provider_wrong_installation_reservation_prevents_any_http_bytes() -> Result<()> {
+    rejected_receipt_sends_no_bytes(crate::p4_weather_providers::Provider::Qweather, false)
+}
+
+fn rejected_receipt_sends_no_bytes(
+    provider: crate::p4_weather_providers::Provider,
+    same_installation: bool,
+) -> Result<()> {
+    use crate::{p4_weather_credentials::WeatherCredentialProvider, p4_weather_providers::quota};
     struct Tmp(std::path::PathBuf);
     impl Drop for Tmp {
         fn drop(&mut self) {
@@ -346,9 +358,14 @@ fn wrong_provider_reservation_prevents_any_http_bytes() -> Result<()> {
     }
     let tmp = Tmp(std::env::temp_dir().join(format!("hd-qw-receipt-test-{}", crate::id()?)));
     std::fs::create_dir(&tmp.0).unwrap();
-    crate::network_policy::installation::initialize(&tmp.0)?;
-    quota::activate_once(&tmp.0, || Ok(())).unwrap();
     let (p, mut job, stamp, snap) = fixture(Product::Current)?;
+    let installation = if same_installation {
+        stamp.binding.installation
+    } else {
+        stamp.binding.installation.checked_add(1).unwrap()
+    };
+    transport::qweather_test_installation(&tmp.0, installation)?;
+    quota::activate_once(&tmp.0, || Ok(())).unwrap();
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let addr = listener.local_addr().unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -363,11 +380,12 @@ fn wrong_provider_reservation_prevents_any_http_bytes() -> Result<()> {
                 Err(_) => panic!("missing test connection"),
             }
         };
+        socket.set_nonblocking(false).unwrap();
         socket
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
         let mut b = [0; 1];
-        assert_eq!(socket.read(&mut b).unwrap_or(0), 0);
+        assert_eq!(socket.read(&mut b).unwrap(), 0);
     });
     let r: Result<()> = transport::qweather_loopback_resolver(
         addr,
@@ -377,8 +395,8 @@ fn wrong_provider_reservation_prevents_any_http_bytes() -> Result<()> {
         &|| Ok(snap.clone()),
         &CancelHandle::default(),
         |permit, stamp, _, guard| {
-            // Synthetic test intentionally uses another provider's durable receipt.
-            let receipt = quota::prepare_reservation(&tmp.0, Provider::Weatherapi, guard).unwrap();
+            // Only one identity is wrong in each test; both durable debits survive rejection.
+            let receipt = quota::prepare_reservation(&tmp.0, provider, guard).unwrap();
             let secret = crate::network_policy::credentials::WeatherSendSecret::synthetic_for_test(
                 permit,
                 stamp,
@@ -388,10 +406,11 @@ fn wrong_provider_reservation_prevents_any_http_bytes() -> Result<()> {
             )?;
             Ok((secret, receipt))
         },
-        |_| panic!("wrong provider must not send"),
+        |_| panic!("wrong provider or installation must not send"),
     );
     server.join().unwrap();
     assert_eq!(r, Err(ec::AI_AUTHORIZATION_CHANGED));
+    assert_eq!(quota::status(&tmp.0).unwrap().used_24h, 1);
     Ok(())
 }
 
@@ -409,9 +428,9 @@ fn actual_first_write_guard_cannot_outlive_charged_start_grace() -> Result<()> {
     }
     let tmp = Tmp(std::env::temp_dir().join(format!("hd-qw-write-fence-{}", crate::id()?)));
     std::fs::create_dir(&tmp.0).unwrap();
-    crate::network_policy::installation::initialize(&tmp.0)?;
-    quota::activate_once(&tmp.0, || Ok(())).unwrap();
     let (p, mut job, stamp, snap) = fixture(Product::Current)?;
+    transport::qweather_test_installation(&tmp.0, stamp.binding.installation)?;
+    quota::activate_once(&tmp.0, || Ok(())).unwrap();
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let addr = listener.local_addr().unwrap();
@@ -475,5 +494,337 @@ fn actual_first_write_guard_cannot_outlive_charged_start_grace() -> Result<()> {
     assert!(calls.get() >= 4);
     assert_eq!(r, Err(ec::AI_TIMEOUT));
     assert_eq!(quota::status(&tmp.0).unwrap().used_24h, 1);
+    Ok(())
+}
+
+fn extended_document(product: Product) -> serde_json::Value {
+    let now = chrono::Utc::now().timestamp();
+    let at = |t| {
+        chrono::DateTime::from_timestamp(t, 0)
+            .unwrap()
+            .format("%Y-%m-%dT%H:%MZ")
+            .to_string()
+    };
+    let metadata =
+        json!({"tag":"opaque-source-tag","attributions":[CurrentResult::ATTRIBUTION_URL]});
+    match product {
+        Product::Hourly24 => {
+            let start = now - now.rem_euclid(3600) + 3600;
+            json!({"metadata":metadata,"hours":[
+                {"forecastTime":at(start),"temperature":{"value":12.3,"unit":"°C"}},
+                {"forecastTime":at(start+3600),"temperature":null,"precipitation":{"amount":{"value":0,"unit":"mm"}}}
+            ]})
+        }
+        Product::Daily7 => {
+            let start = now - (now + 28800).rem_euclid(86400);
+            json!({"metadata":metadata,"days":[
+                {"forecastStartTime":at(start),"forecastEndTime":at(start+86400),"temperatureMin":{"value":0,"unit":"°C"},"temperatureMax":null}
+            ]})
+        }
+        Product::Air => {
+            json!({"metadata":metadata,"indexes":[{"code":"cn-mee","aqi":0},{"code":"cn-mee-1h","aqi":42}],"pollutants":[{"code":"pm2p5","concentration":{"value":10.2,"unit":"μg/m3"}},{"code":"pm10","concentration":null}]})
+        }
+        _ => panic!("not extended product"),
+    }
+}
+
+#[test]
+fn extended_prepare_requires_its_own_feature_and_never_current_or_alerts() -> Result<()> {
+    let host = DedicatedHost::parse(HOST).unwrap();
+    for product in [Product::Current, Product::Alerts] {
+        assert!(matches!(
+            QWeatherPlan::prepare_extended(&host, PublicCity::Shenzhen, product),
+            Err(ec::AI_PERMISSION_DENIED)
+        ));
+    }
+    for (city, coordinates) in [
+        (PublicCity::Shenzhen, "22.55/114.07"),
+        (PublicCity::Beijing, "39.91/116.40"),
+    ] {
+        for (product, prefix, suffix) in [
+            (
+                Product::Hourly24,
+                "/weather/v1/hourly/",
+                "?hours=24&localTime=false",
+            ),
+            (
+                Product::Daily7,
+                "/weather/v1/daily/",
+                "?days=7&localTime=false",
+            ),
+            (Product::Air, "/airquality/v1/current/", ""),
+        ] {
+            assert!(matches!(
+                QWeatherPlan::prepare(&host, city, product),
+                Err(ec::AI_PERMISSION_DENIED)
+            ));
+            let result = QWeatherPlan::prepare_extended(&host, city, product);
+            if cfg!(all(
+                debug_assertions,
+                feature = "p4-weather-qweather-extended-candidate"
+            )) {
+                let plan = result?;
+                assert_eq!(plan.origin(), format!("https://{HOST}"));
+                assert_eq!(plan.target(), format!("{prefix}{coordinates}{suffix}"));
+                assert!(plan.request.requires_authorized_writer());
+                assert!(wire::write_request(&mut Vec::new(), &plan.request).is_err());
+                let equivalent = QWeatherPlan::prepare_extended(&host, city, product)?;
+                assert_ne!(plan.instance(), equivalent.instance());
+            } else {
+                assert!(matches!(result, Err(ec::AI_PERMISSION_DENIED)));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn extended_same_guarded_transport_returns_only_typed_partial_or_undated_projection() -> Result<()>
+{
+    use crate::p4_weather::qweather_products::Payload;
+    for product in [Product::Hourly24, Product::Daily7, Product::Air] {
+        let (p, mut job, stamp, snap) = fixture(product)?;
+        let (addr, h) = serve(
+            &p,
+            200,
+            gzip(extended_document(product).to_string().as_bytes()),
+        );
+        let result = transport::qweather_loopback(
+            addr,
+            &mut job,
+            &p.request,
+            &stamp,
+            &|| Ok(snap.clone()),
+            &CancelHandle::default(),
+            Zeroizing::new(KEY.to_vec()),
+            |r| p.extended(r),
+        );
+        h.join().unwrap();
+        let data = result?;
+        assert_eq!(data.city(), PublicCity::Shenzhen);
+        assert_eq!(data.product(), product.weather().unwrap());
+        assert_eq!(data.issued_at(), None);
+        let body = data.display_at(chrono::Utc::now().timestamp()).unwrap();
+        match (product, body) {
+            (Product::Hourly24, Payload::Hourly24 { rows }) => {
+                assert_eq!(rows.len(), 2);
+                assert_eq!(rows[1].at - rows[0].at, 3600);
+                assert_eq!(rows[0].values.temperature_c, Some(12.3));
+                assert_eq!(rows[1].values.temperature_c, None);
+                assert_eq!(rows[1].values.precipitation_mm, Some(0.));
+                let c = body.forecast_coverage().unwrap();
+                assert_eq!((c.requested, c.returned), (24, 2));
+            }
+            (Product::Daily7, Payload::Daily7 { rows }) => {
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].end_exclusive - rows[0].start_at, 86400);
+                assert_eq!(rows[0].min_c, Some(0.));
+                assert_eq!(rows[0].max_c, None);
+                assert_eq!(rows[0].precipitation_mm, None);
+                let c = body.forecast_coverage().unwrap();
+                assert_eq!((c.requested, c.returned), (7, 1));
+            }
+            (Product::Air, Payload::AirUndated(a)) => {
+                assert_eq!(a.cn_mee_aqi, Some(0.));
+                assert_eq!(a.cn_mee_1h_aqi, Some(42.));
+                assert_eq!(a.pm25_ug_m3, Some(10.2));
+                assert_eq!(a.pm10_ug_m3, None);
+                assert!(a.is_undated());
+                assert_eq!(a.source_valid_at(), None);
+                assert_eq!(a.pollen_grains_m3(), None);
+                assert_eq!(a.qaqi(), None);
+                assert_eq!(body.forecast_coverage(), None);
+            }
+            _ => panic!("wrong product payload"),
+        }
+        assert!(data.display_at(data.expires_at()).is_none());
+    }
+    Ok(())
+}
+
+#[test]
+fn extended_rejects_wrong_product_stale_times_dynamic_attribution_and_echo() -> Result<()> {
+    let mut stale = extended_document(Product::Hourly24);
+    stale["hours"][0]["forecastTime"] = json!("2020-01-01T00:00Z");
+    let mut attribution = extended_document(Product::Hourly24);
+    attribution["metadata"]["attributions"] = json!([
+        CurrentResult::ATTRIBUTION_URL,
+        "https://attacker.invalid/raw"
+    ]);
+    let mut echo = extended_document(Product::Hourly24);
+    echo["metadata"]["tag"] = json!(std::str::from_utf8(KEY).unwrap());
+    // The tag is otherwise a valid opaque string; this proves the guarded reader,
+    // not a malformed-product check, is what prevents supplier echo delivery.
+    let (p, _, _, _) = fixture(Product::Hourly24)?;
+    assert!(p
+        .extended(BoundedResponse {
+            status: 200,
+            gzip: false,
+            body: Zeroizing::new(echo.to_string().into_bytes())
+        })
+        .is_ok());
+    for doc in [extended_document(Product::Daily7), stale, attribution, echo] {
+        let (p, mut job, stamp, snap) = fixture(Product::Hourly24)?;
+        let (addr, h) = serve(&p, 200, gzip(doc.to_string().as_bytes()));
+        let out = transport::qweather_loopback(
+            addr,
+            &mut job,
+            &p.request,
+            &stamp,
+            &|| Ok(snap.clone()),
+            &CancelHandle::default(),
+            Zeroizing::new(KEY.to_vec()),
+            |r| p.extended(r),
+        );
+        h.join().unwrap();
+        assert!(matches!(out, Err(ec::AI_INCOMPATIBLE_RESPONSE)));
+    }
+    let (p, mut job, stamp, snap) = fixture(Product::Air)?;
+    let (addr, h) = serve(
+        &p,
+        429,
+        gzip(extended_document(Product::Air).to_string().as_bytes()),
+    );
+    let out = transport::qweather_loopback(
+        addr,
+        &mut job,
+        &p.request,
+        &stamp,
+        &|| Ok(snap.clone()),
+        &CancelHandle::default(),
+        Zeroizing::new(KEY.to_vec()),
+        |r| p.extended(r),
+    );
+    h.join().unwrap();
+    assert!(matches!(out, Err(ec::AI_RATE_LIMITED)));
+    Ok(())
+}
+
+#[test]
+fn extended_never_decodes_current_or_alerts() -> Result<()> {
+    for product in [Product::Current, Product::Alerts] {
+        let (p, _, _, _) = fixture(product)?;
+        let response = BoundedResponse {
+            status: 429,
+            gzip: false,
+            body: Zeroizing::new(Vec::new()),
+        };
+        assert!(matches!(
+            p.extended(response),
+            Err(ec::AI_PERMISSION_DENIED)
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(all(debug_assertions, feature = "p4-weather-qweather-extended-candidate"))]
+#[test]
+fn actual_extended_entry_denies_current_and_alerts_before_resolving_or_connecting() -> Result<()> {
+    for product in [Product::Current, Product::Alerts] {
+        let (p, mut job, stamp, snap) = fixture(product)?;
+        let out = p.execute_extended(
+            &mut job,
+            &stamp,
+            &|| Ok(snap.clone()),
+            &CancelHandle::default(),
+            |_, _, _, _| panic!("must not resolve Key"),
+        );
+        assert!(matches!(out, Err(ec::AI_PERMISSION_DENIED)));
+    }
+    for product in [Product::Hourly24, Product::Daily7, Product::Air] {
+        let (p, mut job, stamp, snap) = fixture(product)?;
+        let out = p.execute(
+            &mut job,
+            &stamp,
+            &|| Ok(snap.clone()),
+            &CancelHandle::default(),
+            |_, _, _, _| panic!("must not resolve Key"),
+        );
+        assert!(matches!(out, Err(ec::AI_PERMISSION_DENIED)));
+    }
+    Ok(())
+}
+
+#[test]
+fn extended_expired_authority_or_other_product_stamp_never_dials_or_resolves_key() -> Result<()> {
+    for expired in [true, false] {
+        let (hourly, mut job, stamp, mut snap) = fixture(Product::Hourly24)?;
+        let host = DedicatedHost::parse(HOST).unwrap();
+        let daily = QWeatherPlan::candidate(&host, PublicCity::Shenzhen, Product::Daily7)?;
+        let plan = if expired {
+            snap.authority_expires_at = Some(Instant::now());
+            &hourly
+        } else {
+            // Even within one supplier/host/city, an hourly consent cannot send a daily request.
+            &daily
+        };
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let result = transport::qweather_loopback_resolver(
+            listener.local_addr().unwrap(),
+            &mut job,
+            &plan.request,
+            &stamp,
+            &|| Ok(snap.clone()),
+            &CancelHandle::default(),
+            |_, _, _, _| panic!("must never resolve Key or debit quota"),
+            |r| plan.extended(r),
+        );
+        assert!(matches!(result, Err(ec::AI_AUTHORIZATION_CHANGED)));
+        assert!(matches!(listener.accept(), Err(e) if e.kind() == std::io::ErrorKind::WouldBlock));
+    }
+    Ok(())
+}
+
+#[test]
+fn extended_projection_final_live_lookup_expiry_or_rollback_never_completes_job() -> Result<()> {
+    use crate::network_policy::jobs::State;
+    for shift in [1, -1, 0] {
+        let (p, mut job, stamp, snap) = fixture(Product::Air)?;
+        let (addr, server) = serve(
+            &p,
+            200,
+            gzip(extended_document(Product::Air).to_string().as_bytes()),
+        );
+        let clock = std::cell::Cell::new(0);
+        let boundary = std::cell::Cell::new(None);
+        let live = || {
+            if let Some(at) = boundary.get() {
+                // Fake wall clock reaches expiry or moves backwards while the final
+                // authoritative live lookup runs, after successful product decode.
+                clock.set(at);
+            }
+            Ok(snap.clone())
+        };
+        let out = transport::qweather_loopback_final_check(
+            addr,
+            &mut job,
+            &p.request,
+            &stamp,
+            &live,
+            &CancelHandle::default(),
+            Zeroizing::new(KEY.to_vec()),
+            |r| {
+                let value = p.extended(r)?;
+                clock.set(value.received_at());
+                assert!(value.display_at(clock.get()).is_some());
+                boundary.set(Some(match shift {
+                    1 => value.expires_at(),
+                    -1 => value.received_at() - 1,
+                    _ => value.received_at(),
+                }));
+                Ok(value)
+            },
+            |value| QWeatherPlan::check_extended_display(value, clock.get()),
+        );
+        server.join().unwrap();
+        if shift == 0 {
+            assert!(out.is_ok());
+            assert_eq!(job.state(), State::Completed);
+        } else {
+            assert!(matches!(out, Err(ec::AI_INCOMPATIBLE_RESPONSE)));
+            assert_eq!(job.state(), State::Failed);
+        }
+    }
     Ok(())
 }

@@ -548,7 +548,7 @@ impl Accounts {
         if !cfg!(all(
             windows,
             debug_assertions,
-            feature = "p4-weather-commercial-live-candidate"
+            any(feature = "p4-weather-commercial-live-candidate", feature = "p4-weatherapi-live-candidate")
         )) {
             return Err(ec::AI_PERMISSION_DENIED);
         }

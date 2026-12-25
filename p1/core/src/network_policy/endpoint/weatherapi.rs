@@ -1,7 +1,6 @@
-//! WeatherAPI credentialed GET candidate. There is deliberately no production
-//! credential seal or execute entry yet. The future owner must consume an exact
-//! Weatherapi WeatherSendSecret AND the move-only durable quota permit after
-//! authenticated TLS, then wire the response guard into E1c before activation.
+//! WeatherAPI scoped GET sender candidate. Only a Windows debug feature can use
+//! the internal native sender; no IPC/owner is enabled here. An exact weather
+//! secret and a move-only durable quota reservation follow authenticated TLS.
 //! No generic URL with a query Key can be created by this module.
 mod secret_wire;
 use super::{EndpointPolicy, FrozenRequest, NetworkClass, Operation};
@@ -33,9 +32,39 @@ pub(crate) struct WeatherApiPlan {
     request: FrozenRequest,
 }
 impl WeatherApiPlan {
-    /// Still disabled even if QWeather or other provider runtime is enabled.
-    pub(crate) fn prepare(_city: PublicCity) -> Result<Self> {
-        Err(ec::AI_PERMISSION_DENIED)
+    /// Independent WeatherAPI feature; a QWeather-only build cannot send here.
+    pub(crate) fn prepare(city: PublicCity) -> Result<Self> {
+        if !cfg!(all(
+            windows,
+            debug_assertions,
+            feature = "p4-weatherapi-live-candidate"
+        )) {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        Self::candidate(city)
+    }
+    #[cfg(all(
+        any(windows, test),
+        debug_assertions,
+        feature = "p4-weatherapi-live-candidate"
+    ))]
+    pub(crate) fn execute(
+        &self,
+        job: &mut crate::network_policy::jobs::Job,
+        approved: &RequestStamp,
+        live: &dyn Fn() -> Result<crate::network_policy::grants::PolicySnapshot>,
+        cancel: &crate::network_policy::transport::CancelHandle,
+        resolve: impl FnOnce(
+            crate::network_policy::jobs::WeatherKeyPermit,
+            &RequestStamp,
+            &str,
+            &dyn Fn() -> Result<()>,
+        )
+            -> Result<crate::network_policy::transport::WeatherApiResolveResult>,
+    ) -> Result<WeatherApiForecast> {
+        crate::network_policy::transport::execute_weatherapi(
+            job, self, approved, live, cancel, resolve,
+        )
     }
     /// Secret-free immutable native candidate. Its public digest is bound to a
     /// distinct instance and later to the exact credential revision by the stamp.
@@ -77,7 +106,7 @@ impl WeatherApiPlan {
     ) -> Result<RequestStamp> {
         self.request.stamp(binding, task_id, expires_at)
     }
-    fn check_stamp(&self, stamp: &RequestStamp) -> Result<u128> {
+    pub(in crate::network_policy) fn check_stamp(&self, stamp: &RequestStamp) -> Result<u128> {
         let req = &self.request;
         let (_, path, query) = weatherapi_public_descriptor(self.city);
         let instance = req
@@ -108,12 +137,34 @@ impl WeatherApiPlan {
 }
 /// No public constructor and no Clone, Debug, Display, Serialize. This is not
 /// a ReadPermit; the raw input constructor is exclusively a synthetic test.
-struct SecretQuery {
+pub(in crate::network_policy) struct SecretQuery {
     stamp: RequestStamp,
     instance: u128,
     bytes: SecretBytes,
 }
 impl SecretQuery {
+    #[cfg(any(
+        all(test, feature = "p4-weatherapi-live-candidate"),
+        all(windows, debug_assertions, feature = "p4-weatherapi-live-candidate")
+    ))]
+    pub(in crate::network_policy) fn seal(
+        plan: &WeatherApiPlan,
+        stamp: &RequestStamp,
+        secret: crate::network_policy::credentials::WeatherSendSecret,
+    ) -> Result<Self> {
+        use crate::p4_weather_credentials::WeatherCredentialProvider;
+        let instance = plan.check_stamp(stamp)?;
+        let bytes = SecretBytes::new(secret.consume_for(
+            stamp,
+            WeatherCredentialProvider::Weatherapi,
+            HOST,
+        )?)?;
+        Ok(Self {
+            stamp: stamp.clone(),
+            instance,
+            bytes,
+        })
+    }
     #[cfg(test)]
     fn seal_test(
         plan: &WeatherApiPlan,
@@ -132,9 +183,8 @@ impl SecretQuery {
         }
         Ok(())
     }
-    /// Only future scoped native owner may plumb this private method. Do not
-    /// weaken the dial-layer proof to endpoint.tls() or a caller boolean.
-    fn write(
+    /// Do not weaken the dial-layer proof to endpoint.tls() or a caller boolean.
+    pub(in crate::network_policy) fn write(
         self,
         plan: &WeatherApiPlan,
         stamp: &RequestStamp,
@@ -206,14 +256,18 @@ enum HeaderState {
 /// failed/repeated header check poisons the guard; omission also prevents
 /// publication. Future codec integration must pass the actual bounded header,
 /// not a synthetic or preselected subset. Normal HTTP parser checks still apply.
-struct ResponseGuard {
+pub(in crate::network_policy) struct ResponseGuard {
     stamp: RequestStamp,
     instance: u128,
     echo: EchoBytes,
     header: HeaderState,
 }
 impl ResponseGuard {
-    fn reject_header_echo(&mut self, head: &[u8]) -> Result<()> {
+    pub(in crate::network_policy) fn matches_request(&self, req: &FrozenRequest) -> bool {
+        req.weatherapi_instance() == Some(self.instance)
+            && req.digest() == self.stamp.request_digest
+    }
+    pub(in crate::network_policy) fn reject_header_echo(&mut self, head: &[u8]) -> Result<()> {
         if std::mem::replace(&mut self.header, HeaderState::Rejected) != HeaderState::Pending {
             return Err(ec::AI_INCOMPATIBLE_RESPONSE);
         }
@@ -227,7 +281,7 @@ impl ResponseGuard {
     /// Caller must also repeat real owner/live/cancel/current task guard before
     /// this step and before final delivery. Neither provider body nor Key is
     /// returned, including 4xx/5xx and malformed response.
-    fn decode(
+    pub(in crate::network_policy) fn decode(
         self,
         plan: &WeatherApiPlan,
         stamp: &RequestStamp,

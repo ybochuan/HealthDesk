@@ -27,3 +27,5 @@ pub(crate) mod visual_crossing;
 pub(crate) mod alternative_forecasts;
 
 pub(crate) mod qweather_v1;
+
+pub(crate) mod qweather_products;

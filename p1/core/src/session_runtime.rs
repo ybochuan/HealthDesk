@@ -34,14 +34,14 @@ impl RootLease {
 }
 // Live commercial candidates may never open the daily-use root, including a
 // temp-root link or reparse point. Explicit opt-in is independent of WebView IPC.
-#[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate")))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate"))))]
 pub(crate) fn commercial_candidate_gate(id:Option<&str>,flag:Option<&str>)->std::io::Result<()> {
     if flag!=Some("1")||!id.is_some_and(|s|s.len()==32&&s.bytes().all(|b|b.is_ascii_hexdigit())){
         return Err(std::io::Error::other("Commercial weather requires an explicit isolated debug run"));
     }
     Ok(())
 }
-#[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate")))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate"))))]
 pub(crate) fn commercial_candidate_root(root:&Path,daily:&Path)->std::io::Result<std::path::PathBuf>{
     use std::io::{Error,ErrorKind};
     let invalid=||Error::other("Commercial weather candidate root is not isolated");

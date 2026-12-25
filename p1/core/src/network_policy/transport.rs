@@ -300,7 +300,10 @@ type QWeatherResolveResult = (
     all(
         windows,
         debug_assertions,
-        feature = "p4-weather-commercial-live-candidate"
+        any(
+            feature = "p4-weather-commercial-live-candidate",
+            feature = "p4-weatherapi-live-candidate"
+        )
     )
 ))]
 fn quota_error(e: crate::p4_weather_providers::quota::QuotaError) -> &'static str {
@@ -330,6 +333,7 @@ pub(crate) fn execute_qweather<T>(
         &dyn Fn() -> Result<()>,
     ) -> Result<QWeatherResolveResult>,
     validate: impl FnOnce(BoundedResponse) -> Result<T>,
+    final_check: impl FnOnce(&T) -> Result<()>,
 ) -> Result<T> {
     execute_qweather_with(
         job,
@@ -339,6 +343,7 @@ pub(crate) fn execute_qweather<T>(
         cancel,
         resolve,
         validate,
+        final_check,
         &dial::connect,
     )
 }
@@ -363,6 +368,7 @@ fn execute_qweather_with<T>(
         &dyn Fn() -> Result<()>,
     ) -> Result<QWeatherResolveResult>,
     validate: impl FnOnce(BoundedResponse) -> Result<T>,
+    final_check: impl FnOnce(&T) -> Result<()>,
     connect: &Connector<'_>,
 ) -> Result<T> {
     use super::grants::Purpose;
@@ -443,7 +449,7 @@ fn execute_qweather_with<T>(
         // operation rechecks real current authority; any expiry/rollback/wrong provider
         // fails before write. A charged failed attempt is never refunded.
         let sent = receipt
-            .start_one(Provider::Qweather, &guard, || {
+            .start_one_bound(Provider::Qweather, actual.binding.installation, &guard, || {
                 wire::write_authorized_request(&mut stream, request, &auth)
             })
             .map_err(quota_error)?;
@@ -460,7 +466,16 @@ fn execute_qweather_with<T>(
         let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
         job.begin_validation(attempt, &current)?;
         let validated = validate(response);
-        let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        let mut current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        // A product's pure native display/validity check must run after the last
+        // authoritative lookup, which itself may have crossed a time boundary.
+        // Fold rejection into publish so a withheld result never completes the job.
+        let validated = validated.and_then(|value| {
+            final_check(&value)?;
+            Ok(value)
+        });
+        local_guard()?;
+        current.now = Instant::now();
         job.publish(attempt, validated, &current)
     })();
     if let Err(code) = result {
@@ -468,6 +483,253 @@ fn execute_qweather_with<T>(
     }
     result
 }
+// WeatherAPI is an independent credentialed identity-response sender. Its
+// native writer never creates a query URL/String or general HeaderAuth. The
+// only actual dispatch is Windows debug with its dedicated feature.
+#[cfg(any(
+    all(test, feature = "p4-weatherapi-live-candidate"),
+    all(windows, debug_assertions, feature = "p4-weatherapi-live-candidate")
+))]
+pub(crate) type WeatherApiResolveResult = (
+    super::credentials::WeatherSendSecret,
+    crate::p4_weather_providers::quota::Reservation,
+);
+
+#[cfg(all(
+    any(windows, test),
+    debug_assertions,
+    feature = "p4-weatherapi-live-candidate"
+))]
+pub(crate) fn execute_weatherapi(
+    job: &mut Job,
+    plan: &super::endpoint::weatherapi::WeatherApiPlan,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    resolve: impl FnOnce(
+        super::jobs::WeatherKeyPermit,
+        &RequestStamp,
+        &str,
+        &dyn Fn() -> Result<()>,
+    ) -> Result<WeatherApiResolveResult>,
+) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
+    execute_weatherapi_with(
+        job,
+        plan,
+        approved,
+        live,
+        cancel,
+        resolve,
+        &dial::connect,
+        || chrono::Utc::now().timestamp(),
+    )
+}
+
+#[cfg(any(
+    all(test, feature = "p4-weatherapi-live-candidate"),
+    all(windows, debug_assertions, feature = "p4-weatherapi-live-candidate")
+))]
+fn execute_weatherapi_with(
+    job: &mut Job,
+    plan: &super::endpoint::weatherapi::WeatherApiPlan,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    resolve: impl FnOnce(
+        super::jobs::WeatherKeyPermit,
+        &RequestStamp,
+        &str,
+        &dyn Fn() -> Result<()>,
+    ) -> Result<WeatherApiResolveResult>,
+    connect: &Connector<'_>,
+    received_at: impl FnOnce() -> i64,
+) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
+    use super::{endpoint::weatherapi::SecretQuery, grants::Purpose};
+    use crate::p4_weather_providers::Provider;
+    if approved.task_id != job.id() {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let result = (|| {
+        let request = plan.request();
+        if approved.binding.purpose != Purpose::WeatherCredentialedQuery
+            || request.weatherapi_instance().is_none()
+            || request.qweather_instance().is_some()
+            || request.endpoint().origin() != "https://api.weatherapi.com"
+            || !request.endpoint().tls()
+        {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        plan.check_stamp(approved)?;
+        let actual = request.stamp(&approved.binding, approved.task_id, approved.expires_at)?;
+        if actual != *approved {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let strict_live = || {
+            let snap = live()?;
+            if snap.confirmed.as_ref() != Some(approved)
+                || snap
+                    .authority_expires_at
+                    .is_none_or(|d| d <= Instant::now())
+            {
+                return Err(ec::AI_AUTHORIZATION_CHANGED);
+            }
+            Ok(snap)
+        };
+        let cap = Cell::new(job.deadline().min(actual.expires_at));
+        let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        job.disable_retries();
+        let dispatch = job.dispatch(&current, &actual)?;
+        let (attempt, pending) = dispatch.consume_weather_for(&actual)?;
+        let write_until = Cell::new(None::<Instant>);
+        let guard = || {
+            let timely = || {
+                if write_until.get().is_some_and(|t| Instant::now() >= t) {
+                    Err(ec::AI_TIMEOUT)
+                } else {
+                    Ok(())
+                }
+            };
+            timely()?;
+            actual_gate(&actual, attempt, &strict_live, cancel, &cap)?;
+            timely()
+        };
+        guard()?;
+        let mut stream = connect(
+            request.endpoint(),
+            attempt.connect_deadline(),
+            attempt.total_deadline(),
+            &guard,
+        )?;
+        stream.check()?;
+        // A verified HTTPS peer for this exact DNS identity is mandatory even
+        // when a test connector returns plaintext or TLS to another origin.
+        if !stream.exact_tls_origin("https://api.weatherapi.com") {
+            return Err(ec::AI_TLS_INVALID);
+        }
+        let permit = pending.after_connect(&actual)?;
+        let local_guard = || {
+            cancel.check()?;
+            if Instant::now() >= cap.get().min(attempt.total_deadline()) {
+                Err(ec::AI_TIMEOUT)
+            } else {
+                Ok(())
+            }
+        };
+        // Resolution runs once, outside transport's account locks. The caller
+        // must durably predebit, consume exact slot permit and revalidate authority.
+        let (secret, receipt) =
+            resolve(permit, &actual, request.endpoint().origin(), &local_guard)?;
+        local_guard()?;
+        let sealed = SecretQuery::seal(plan, &actual, secret)?;
+        write_until.set(Some(receipt.write_deadline()));
+        stream.check()?;
+        // The receipt is consumed exactly once and checked against current
+        // durable ledger plus provider and the authorized installation. Deadlines
+        // also surround every fragmented actual Key write and flush, not merely
+        // the start operation.
+        let mut response_guard = receipt
+            .start_one_bound(
+                Provider::Weatherapi,
+                actual.binding.installation,
+                &guard,
+                || sealed.write(plan, &actual, &mut stream),
+            )
+            .map_err(quota_error)??;
+        write_until.set(None);
+        // Wire invokes the mandatory complete-header echo check BEFORE HTTP
+        // interpretation; gzip or >256 KiB is refused here, not by the decoder alone.
+        let response = wire::read_weatherapi_response(&mut stream, request, &mut response_guard)
+            .map_err(|e| wire_failure(e, stream.io_code(), stream.may_have_sent()).code)?;
+        stream.check()?;
+        let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        job.begin_validation(attempt, &current)?;
+        let validated = response_guard.decode(plan, &actual, response, received_at());
+        let current = bounded_fresh(&strict_live, cancel, &actual, &cap)?;
+        job.publish(attempt, validated, &current)
+    })();
+    if let Err(code) = result {
+        stop(job, code);
+    }
+    result
+}
+
+/// Synthetic connection selection is test-only. Even here the actual writer
+/// refuses plaintext and a TLS identity different from fixed WeatherAPI.
+#[cfg(all(test, feature = "p4-weatherapi-live-candidate"))]
+pub(in crate::network_policy) enum WeatherApiFixtureConnection {
+    Exact {
+        addr: std::net::SocketAddr,
+        ca: Option<rustls::pki_types::CertificateDer<'static>>,
+    },
+    Plain(std::net::SocketAddr),
+    OtherTls {
+        addr: std::net::SocketAddr,
+        ca: rustls::pki_types::CertificateDer<'static>,
+    },
+}
+#[cfg(all(test, feature = "p4-weatherapi-live-candidate"))]
+pub(in crate::network_policy) fn weatherapi_fixture(
+    job: &mut Job,
+    plan: &super::endpoint::weatherapi::WeatherApiPlan,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    resolve: impl FnOnce(
+        super::jobs::WeatherKeyPermit,
+        &RequestStamp,
+        &str,
+        &dyn Fn() -> Result<()>,
+    ) -> Result<WeatherApiResolveResult>,
+    connection: WeatherApiFixtureConnection,
+    received_at: i64,
+) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
+    use super::endpoint::NetworkClass;
+    fn connect_fixture<'g>(
+        connection: &WeatherApiFixtureConnection,
+        c: Instant,
+        t: Instant,
+        g: &'g dyn Fn() -> Result<()>,
+    ) -> Result<BoundedStream<'g>> {
+        match connection {
+            WeatherApiFixtureConnection::Exact { addr, ca } => {
+                dial::connect_weatherapi_fixture(*addr, c, t, g, ca.clone())
+            }
+            WeatherApiFixtureConnection::Plain(addr) => {
+                if !addr.ip().is_loopback() {
+                    return Err(ec::AI_PERMISSION_DENIED);
+                }
+                let ep = EndpointPolicy::new(
+                    &format!("http://{addr}"),
+                    "/v1",
+                    NetworkClass::LoopbackHttp,
+                )?;
+                dial::connect(&ep, c, t, g)
+            }
+            WeatherApiFixtureConnection::OtherTls { addr, ca } => {
+                if !addr.ip().is_loopback() {
+                    return Err(ec::AI_PERMISSION_DENIED);
+                }
+                let ep = EndpointPolicy::new(
+                    &format!("https://{addr}"),
+                    "/v1",
+                    NetworkClass::LoopbackHttps,
+                )?;
+                dial::connect_with_test_ca(&ep, c, t, g, ca.clone())
+            }
+        }
+    }
+    execute_weatherapi_with(
+        job,
+        plan,
+        approved,
+        live,
+        cancel,
+        resolve,
+        &|_, c, t, g| connect_fixture(&connection, c, t, g),
+        || received_at,
+    )
+}
+
 #[cfg(test)]
 pub(crate) fn qweather_loopback<T>(
     addr: std::net::SocketAddr,
@@ -478,6 +740,55 @@ pub(crate) fn qweather_loopback<T>(
     cancel: &CancelHandle,
     secret: zeroize::Zeroizing<Vec<u8>>,
     validate: impl FnOnce(BoundedResponse) -> Result<T>,
+) -> Result<T> {
+    qweather_loopback_final_check(
+        addr,
+        job,
+        request,
+        approved,
+        live,
+        cancel,
+        secret,
+        validate,
+        |_| Ok(()),
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn qweather_test_installation(root: &std::path::Path, installation: u128) -> Result<()> {
+    // Only a fresh synthetic temporary root may get a fixture-selected identity.
+    // The actual application identity/activation paths are never changed by this helper.
+    if installation == 0 {
+        return Err(ec::STORAGE_FAILED);
+    }
+    let mut marker = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(root.join("network-installation-v1"))
+        .map_err(|_| ec::STORAGE_FAILED)?;
+    use std::io::Write;
+    marker
+        .write_all(format!("{installation:032x}").as_bytes())
+        .map_err(|_| ec::STORAGE_FAILED)?;
+    marker.sync_all().map_err(|_| ec::STORAGE_FAILED)?;
+    drop(marker);
+    if super::installation::read(root)? != Some(installation) {
+        return Err(ec::STORAGE_FAILED);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn qweather_loopback_final_check<T>(
+    addr: std::net::SocketAddr,
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    secret: zeroize::Zeroizing<Vec<u8>>,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+    final_check: impl FnOnce(&T) -> Result<()>,
 ) -> Result<T> {
     use super::endpoint::NetworkClass;
     use crate::{
@@ -496,7 +807,7 @@ pub(crate) fn qweather_loopback<T>(
     }
     let tmp = Tmp(std::env::temp_dir().join(format!("hd-qw-send-{}", crate::id()?)));
     std::fs::create_dir(&tmp.0).map_err(|_| ec::STORAGE_FAILED)?;
-    crate::network_policy::installation::initialize(&tmp.0)?;
+    qweather_test_installation(&tmp.0, approved.binding.installation)?;
     quota::activate_once(&tmp.0, || Ok(())).map_err(quota_error)?;
     let resolve = |permit, stamp: &RequestStamp, _origin: &str, guard: &dyn Fn() -> Result<()>| {
         let receipt =
@@ -519,6 +830,7 @@ pub(crate) fn qweather_loopback<T>(
         cancel,
         resolve,
         validate,
+        final_check,
         &|_, c, t, g| dial::connect(&ep, c, t, g),
     )
 }
@@ -552,6 +864,7 @@ pub(crate) fn qweather_loopback_resolver<T>(
         cancel,
         resolve,
         validate,
+        |_| Ok(()),
         &|_, c, t, g| dial::connect(&ep, c, t, g),
     )
 }

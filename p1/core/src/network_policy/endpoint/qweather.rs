@@ -9,7 +9,7 @@ use crate::{
     },
     p4_weather::{
         open_meteo::PublicCity,
-        qweather_alerts, qweather_v1,
+        qweather_alerts, qweather_products, qweather_v1,
         qweather_wire::{self, DedicatedHost},
     },
     Result,
@@ -25,6 +25,12 @@ pub(crate) enum Product {
     Alerts,
 }
 impl Product {
+    fn extended(self) -> Option<qweather_v1::Product> {
+        match self {
+            Self::Hourly24 | Self::Daily7 | Self::Air => self.weather(),
+            Self::Current | Self::Alerts => None,
+        }
+    }
     fn weather(self) -> Option<qweather_v1::Product> {
         Some(match self {
             Self::Current => qweather_v1::Product::Current,
@@ -72,6 +78,24 @@ impl QWeatherPlan {
             )
         ))]
         if matches!(product, Product::Current) {
+            return Self::candidate(host, city, product);
+        }
+        let _ = (host, city, product);
+        Err(ec::AI_PERMISSION_DENIED)
+    }
+    /// Separate extended candidate. Current-only capability never permits these products;
+    /// each plan freezes exactly one approved public-city product, never Alerts.
+    pub(crate) fn prepare_extended(
+        host: &DedicatedHost,
+        city: PublicCity,
+        product: Product,
+    ) -> Result<Self> {
+        #[cfg(all(
+            any(windows, test),
+            debug_assertions,
+            feature = "p4-weather-qweather-extended-candidate"
+        ))]
+        if product.extended().is_some() {
             return Self::candidate(host, city, product);
         }
         let _ = (host, city, product);
@@ -164,7 +188,60 @@ impl QWeatherPlan {
             cancel,
             resolve,
             |r| self.current(r),
+            |_| Ok(()),
         )
+    }
+    /// The native owner must authorize this exact plan separately, predebit quota and
+    /// resolve a move-only Key permit after verified TLS. Reuse the one-shot guarded
+    /// sender; no multi-product batch, retry, persistence or other provider is possible.
+    #[cfg(all(
+        any(windows, test),
+        debug_assertions,
+        feature = "p4-weather-qweather-extended-candidate"
+    ))]
+    pub(crate) fn execute_extended(
+        &self,
+        job: &mut crate::network_policy::jobs::Job,
+        approved: &RequestStamp,
+        live: &dyn Fn() -> Result<crate::network_policy::grants::PolicySnapshot>,
+        cancel: &crate::network_policy::transport::CancelHandle,
+        resolve: impl FnOnce(
+            crate::network_policy::jobs::WeatherKeyPermit,
+            &RequestStamp,
+            &str,
+            &dyn Fn() -> Result<()>,
+        ) -> Result<(
+            crate::network_policy::credentials::WeatherSendSecret,
+            crate::p4_weather_providers::quota::Reservation,
+        )>,
+    ) -> Result<qweather_products::Projection> {
+        if self.product.extended().is_none() {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        crate::network_policy::transport::execute_qweather(
+            job,
+            &self.request,
+            approved,
+            live,
+            cancel,
+            resolve,
+            |r| self.extended(r),
+            |value| Self::check_extended_display(value, chrono::Utc::now().timestamp()),
+        )
+    }
+    fn check_extended_display(value: &qweather_products::Projection, now: i64) -> Result<()> {
+        if value.display_at(now).is_none() {
+            return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+        }
+        Ok(())
+    }
+    fn extended(&self, r: BoundedResponse) -> Result<qweather_products::Projection> {
+        let product = self.product.extended().ok_or(ec::AI_PERMISSION_DENIED)?;
+        let Data::Weather(data) = self.decoded(r)? else {
+            return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+        };
+        qweather_products::project(self.city, product, data, chrono::Utc::now().timestamp())
+            .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
     }
     pub(crate) fn current(&self, r: BoundedResponse) -> Result<CurrentResult> {
         let Data::Weather(data) = self.decoded(r)? else {

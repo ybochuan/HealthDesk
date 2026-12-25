@@ -155,3 +155,76 @@ fn duplicates_extra_sections_trailing_oversize_rejected() {
         assert!(decode(PublicCity::Shenzhen, DisplayDays::Seven, T, s.as_bytes()).is_err());
     }
 }
+
+#[test]
+fn no_key_forecast_rejects_zero_null_and_noncanonical_reported_cost() {
+    for malformed in [json!(0), Value::Null, json!(2), json!("1"), json!(1.0)] {
+        let mut v = sample();
+        v["queryCost"] = malformed.clone();
+        assert!(read(&v).is_err(), "malformed cost accepted: {malformed}");
+    }
+    let mut v = sample();
+    v.as_object_mut().unwrap().remove("queryCost");
+    assert!(
+        read(&v).is_ok(),
+        "illustrated anonymous response may omit cost"
+    );
+}
+
+#[test]
+fn anonymous_and_metered_receipts_have_distinct_native_evidence() {
+    let reported = sample();
+    let r = read(&reported).unwrap();
+    assert_eq!(r.cost_evidence, ForecastCostEvidence::AnonymousReportedOne);
+    let mut absent = reported.clone();
+    absent.as_object_mut().unwrap().remove("queryCost");
+    assert_eq!(
+        read(&absent).unwrap().cost_evidence,
+        ForecastCostEvidence::AnonymousUnreported
+    );
+
+    let read_metered = |v: &Value| {
+        decode_metered(
+            PublicCity::Shenzhen,
+            DisplayDays::Fifteen,
+            T,
+            v.to_string().as_bytes(),
+        )
+    };
+    assert_eq!(
+        read_metered(&reported).unwrap().cost_evidence,
+        ForecastCostEvidence::RegisteredMeteredOne
+    );
+    assert!(read_metered(&absent).is_err());
+    for malformed in [Value::Null, json!(0), json!(2), json!("1"), json!(1.0)] {
+        let mut v = sample();
+        v["queryCost"] = malformed;
+        assert!(read_metered(&v).is_err());
+    }
+    let duplicate =
+        reported
+            .to_string()
+            .replacen(r#""queryCost":1"#, r#""queryCost":1,"queryCost":1"#, 1);
+    assert!(decode_metered(
+        PublicCity::Shenzhen,
+        DisplayDays::Seven,
+        T,
+        duplicate.as_bytes()
+    )
+    .is_err());
+}
+
+#[test]
+fn fixed_forecast_weight_cannot_exceed_reviewed_local_or_vendor_ceilings() {
+    use super::record_cost::checked_metered_forecast_charge as charge;
+    assert_eq!(charge(999, 29_999, 1_000, 30_000), Some((1_000, 30_000)));
+    assert_eq!(charge(119, 3_599, 120, 3_600), Some((120, 3_600)));
+    assert_eq!(charge(120, 1_500, 120, 3_600), None);
+    assert_eq!(charge(1, 3_600, 120, 3_600), None);
+    assert_eq!(charge(0, 0, 0, 3_600), None);
+    assert_eq!(charge(0, 0, 120, 0), None);
+    assert_eq!(charge(0, 0, 1_001, 30_000), None);
+    assert_eq!(charge(0, 0, 1_000, 30_001), None);
+    assert_eq!(charge(1, 0, 120, 3_600), None);
+    assert_eq!(charge(u32::MAX, u32::MAX, 1_000, 30_000), None);
+}

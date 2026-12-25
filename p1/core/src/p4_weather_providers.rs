@@ -51,8 +51,8 @@ impl Provider {
         let (name,credentials,docs_url,terms_url)=match self {
             Self::OpenMeteo=>("Open-Meteo","nonePersonal","https://open-meteo.com/en/docs","https://open-meteo.com/en/terms"),
             Self::Qweather=>("QWeather","keyAndHost","https://dev.qweather.com/en/help/","https://www.qweather.com/terms/developers-eula"),
-            Self::VisualCrossing=>("Visual Crossing","projectKey","https://www.visualcrossing.com/resources/documentation/visual-crossing-weather-free-plan-free-weather-data-for-analysts-and-api-developers/","https://www.visualcrossing.com/resources/documentation/what-can-i-do-with-the-visual-crossing-weather-free-plan/"),
-            Self::MetNorway=>("MET Norway","identifiedClient","https://api.met.no/","https://docs.api.met.no/doc/FAQ"),
+            Self::VisualCrossing=>("Visual Crossing","projectKey","https://www.visualcrossing.com/resources/documentation/visual-crossing-weather-free-plan-free-weather-data-for-analysts-and-api-developers/","https://www.visualcrossing.com/weather-service-terms/"),
+            Self::MetNorway=>("MET Norway","identifiedClient","https://api.met.no/","https://docs.api.met.no/doc/TermsOfService.html"),
             Self::Weatherapi=>("WeatherAPI.com","projectKey","https://www.weatherapi.com/pricing","https://www.weatherapi.com/terms"),
         };
         let forecast_runtime_available = self == Self::OpenMeteo

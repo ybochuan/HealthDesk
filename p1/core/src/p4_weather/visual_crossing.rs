@@ -10,6 +10,10 @@ use super::{
 use chrono::DateTime;
 use serde::{Deserialize, Deserializer};
 
+pub(crate) mod record_cost;
+use record_cost::ForecastAccess;
+pub(crate) use record_cost::ForecastCostEvidence;
+
 pub(crate) const ORIGIN: &str = "https://weather.visualcrossing.com";
 pub(crate) const PREFIX: &str = "/VisualCrossingWebServices/rest/services";
 pub(crate) const DOCS: &str =
@@ -49,6 +53,7 @@ pub(crate) struct Reading {
 pub(crate) struct TransientTimeline {
     pub(crate) city: PublicCity,
     pub(crate) received_at: i64,
+    pub(crate) cost_evidence: ForecastCostEvidence,
     pub(crate) days: Vec<Reading>,
 }
 impl TransientTimeline {
@@ -65,6 +70,7 @@ pub(crate) fn path(city: PublicCity) -> String {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Header {
+    #[serde(default, deserialize_with = "query_cost")]
     query_cost: Option<u32>,
     latitude: f64,
     longitude: f64,
@@ -75,6 +81,11 @@ struct Header {
     unit_group: Option<String>,
     description: Option<String>,
     days: Vec<RawDay>,
+}
+// An absent property is allowed only as anonymous-unreported evidence; an explicit
+// null, float, string or other malformed value is never evidence of cost.
+fn query_cost<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    u32::deserialize(d).map(Some)
 }
 fn nullable<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
     Option::<f64>::deserialize(d)
@@ -107,10 +118,39 @@ pub(crate) fn decode(
     received_at: i64,
     body: &[u8],
 ) -> Result<TransientTimeline, WeatherError> {
+    decode_for_access(city, display, received_at, body, ForecastAccess::Anonymous)
+}
+
+/// For a future native owner only, after it has independently established the
+/// registered metered request identity and durable pre-debit. This pure decoder
+/// neither accepts nor retrieves a Key and does not authorize dispatch.
+pub(crate) fn decode_metered(
+    city: PublicCity,
+    display: DisplayDays,
+    received_at: i64,
+    body: &[u8],
+) -> Result<TransientTimeline, WeatherError> {
+    decode_for_access(
+        city,
+        display,
+        received_at,
+        body,
+        ForecastAccess::RegisteredMetered,
+    )
+}
+
+fn decode_for_access(
+    city: PublicCity,
+    display: DisplayDays,
+    received_at: i64,
+    body: &[u8],
+    access: ForecastAccess,
+) -> Result<TransientTimeline, WeatherError> {
     model::valid(model::supported(received_at) && !body.is_empty() && body.len() <= MAX_BODY)?;
     // Typed serde structs reject duplicate keys. Reject unsupported sections, do not grant
     // or infer current conditions, hourly vectors, raw text warnings or historical coverage.
     let h: Header = serde_json::from_slice(body).map_err(|_| WeatherError::Invalid)?;
+    let cost_evidence = record_cost::validate(access, h.query_cost)?;
     let (lat, lon) = city.rounded_hundredths();
     model::valid(
         (h.latitude - f64::from(lat) / 100.).abs() <= 0.01
@@ -118,7 +158,6 @@ pub(crate) fn decode(
             && h.timezone == ZONE
             && h.tzoffset == 8.
             && h.unit_group.as_ref().is_none_or(|s| s == "metric")
-            && h.query_cost.is_none_or(|n| n <= 1)
             && label(&h.address, 256)
             && label(&h.resolved_address, 256)
             && label(&h.description, 1024)
@@ -162,6 +201,7 @@ pub(crate) fn decode(
     Ok(TransientTimeline {
         city,
         received_at,
+        cost_evidence,
         days,
     })
 }

@@ -722,3 +722,5 @@ pub(crate) mod visual_crossing;
 pub(crate) mod qweather;
 
 pub(crate) mod weatherapi;
+
+pub(crate) mod met_norway;

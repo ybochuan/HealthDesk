@@ -1746,7 +1746,7 @@ fn main() {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
             });
             // A commercial candidate must never mutate the daily installation identity or Key.
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             session_runtime::commercial_candidate_gate(test_id.as_deref(),std::env::var("HEALTHDESK_COMMERCIAL_WEATHER_CANDIDATE").ok().as_deref())?;
             // A smoke executable must never fall back to the daily data root.
             #[cfg(feature = "p4-forecast-smoke")]
@@ -1781,7 +1781,7 @@ fn main() {
             let root=if let Some(id)=&test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else { app.path().app_local_data_dir()? };
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             let root=session_runtime::commercial_candidate_root(&root,&app.path().app_local_data_dir()?)?;
             // Claim the root before initializing accounts, starting Shell callbacks, or displaying UI.
             let lease=session_runtime::RootLease::acquire(&root).map_err(|_|{
@@ -1838,7 +1838,7 @@ fn main() {
             });
             window_chrome::prepare_hidden_auth(&window);
             if test_id.is_none(){window.show()?;}
-            #[cfg(all(windows,debug_assertions,feature="p4-weather-commercial-live-candidate"))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             if std::env::var("HEALTHDESK_COMMERCIAL_WEATHER_INTERACTIVE").as_deref()==Ok("1"){window.show()?;}
             app.manage(medical_reference_commands::ReferenceState::new(medical_reference_update::Updater::new(
                 root.join("medical-reference-updates"),
