@@ -1,0 +1,82 @@
+name: P4 E2 parallel provider adapters and cross-install quota verification
+on:
+  push:
+    branches: [ci/p4-e2-parallel-providers-windows-20261225]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Web, error registry and contract regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node docs/p4/check-contract.mjs
+          node p1/web/scripts/error-codes.mjs --check
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          Pop-Location
+          node --test p1/package-updater-candidate.test.cjs
+          node --check p1/smoke.cjs
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-p4-playwright'
+          npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
+          $env:HEALTHDESK_PLAYWRIGHT = Join-Path $pw 'node_modules/playwright'
+          node p1/web/tests/p4-commercial-weather.browser.mjs
+          node p1/web/tests/p4-commercial-weather-workbench.browser.mjs
+          node p1/web/tests/p4-weather-providers.browser.mjs
+          node p1/web/tests/p4-weather-credentials.browser.mjs
+          node p1/web/tests/p4-location-proposal.browser.mjs
+          node p1/web/tests/p4-live-forecast.browser.mjs
+          node p1/web/tests/p4-live-air.browser.mjs
+          node p1/web/tests/p4-forecast.browser.mjs
+          node p1/web/tests/p4-weather-workbench.browser.cjs
+          node p1/web/tests/p4-settings.browser.cjs
+          node p1/web/tests/settings-integration.browser.cjs
+      - name: Prepare pinned OCR models and MSVC
+        id: prereq
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Default native full regression and build including OCR
+        id: native
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+      - name: Explicit QWeather extended, WeatherAPI TLS, MET/Visual candidates and quota gates
+        id: transport
+        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features "p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate" network_policy --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features "p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate" p4_ --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features "p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate" --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml --features "p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate"
+
+          cargo check --locked --release --manifest-path p1/core/Cargo.toml --features "p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate"
