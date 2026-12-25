@@ -54,10 +54,10 @@ async function prepare(stage:Stage,ev:MouseEvent){
  lastTrigger=ev.currentTarget as HTMLButtonElement;const n=++epoch;phase.value='preparing';billing.value=false;fault.value=null
  try{const v=readPreview(await invoke('p4_probe_prepare',{...request(),stage}),profile,stage)
   if(!fresh(n)){drop(v.taskId);return}preview.value=v;phase.value='preview';await nextTick()
-  if(fresh(n))(v.mayCharge?consentInput.value:confirmButton.value)?.focus({preventScroll:true})
+  if(fresh(n))(v.mayCharge?consentInput.value:confirmButton.value)?.focus()
  }catch(e){if(fresh(n)){phase.value='idle';error(e)}}
 }
-async function refocus(n:number){await nextTick();if(fresh(n)&&lastTrigger?.isConnected&&!lastTrigger.disabled)lastTrigger.focus({preventScroll:true})}
+async function refocus(n:number){await nextTick();if(fresh(n)&&lastTrigger?.isConnected&&!lastTrigger.disabled)lastTrigger.focus()}
 async function start(){
  const v=preview.value;if(!v||phase.value!=='preview'||!fresh(epoch)||v.mayCharge&&!billing.value)return
  const n=++epoch;phase.value='running';billing.value=false

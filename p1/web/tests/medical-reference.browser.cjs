@@ -40,7 +40,7 @@ function mock({lang,theme,pdf}){
  const browser=await chromium.launch(executablePath?{headless:true,executablePath,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
  try{
   const pdf=(await fs.readFile('p0/fixtures/sample.pdf')).toString('base64')
-  for(const [width,height,lang,theme,reducedMotion] of [[1440,900,'zh','light','no-preference'],[853,480,'en','dark','reduce'],[853,480,'zh','dark','no-preference'],[1440,900,'en','light','reduce']]){
+  for(const [width,height,lang,theme,reducedMotion] of [[1440,900,'zh','light','no-preference'],[1280,720,'en','dark','reduce'],[853,480,'en','dark','reduce'],[853,480,'zh','dark','no-preference'],[1440,900,'en','light','reduce']]){
    const page=await browser.newPage({viewport:{width,height},reducedMotion})
    const foreign=[]
    const url='http://127.0.0.1:'+server.address().port
@@ -61,7 +61,7 @@ function mock({lang,theme,pdf}){
    await result.first().click()
    await dlg.getByText(lang==='zh'?'测试条件':'Demo conditions',{exact:true}).waitFor()
    assert.equal(await dlg.locator('.pager').count(),0,'reader must not page the directory')
-   if(width===1440){
+   if(width>=1280){
     const geometry=()=>dlg.evaluate(el=>{
       const left=el.querySelector('.catalog'),list=el.querySelector('.rows'),right=el.querySelector('.card-detail'),body=el.querySelector('.t-dialog__body'),search=el.querySelector('.filters'),footer=el.querySelector('.medref footer'),dialog=el.getBoundingClientRect()
       return {leftTop:left.getBoundingClientRect().top,leftHeight:left.clientHeight,listScroll:list.scrollTop,footerTop:footer.getBoundingClientRect().top,footerBottom:footer.getBoundingClientRect().bottom,footerHeight:footer.clientHeight,dlgBottom:dialog.bottom,searchTop:search.getBoundingClientRect().top,bodyScroll:body.scrollTop,detailScroll:right.scrollTop,detailHeight:right.clientHeight,detailContent:right.scrollHeight}

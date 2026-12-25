@@ -1,3 +1,4 @@
+const {matrix720,checkView,checkAction,checkFocusedAction,loopbackAssetsOnly}=require('./p4-ui-matrix.cjs')
 // Production Vue entry, synthetic Tauri IPC and loopback-only static assets. No provider calls.
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
@@ -72,17 +73,18 @@ if(require.main===module)(async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const home='http://127.0.0.1:'+server.address().port
  let browser;try{
   browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,headless:true,args:['--no-sandbox']}:{channel:'msedge',headless:true})
-  for(const [cap,lang,theme,width,height] of [[false,'zh','dark',1440,900],['true','en','light',853,480],[true,'zh','light',1440,900],[true,'en','dark',853,480]]){
-   const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
+  for(const [cap,lang,theme,width,height] of [[false,'zh','dark',1440,900],['true','en','light',853,480],[true,'zh','light',1440,900],[true,'en','dark',853,480],...matrix720.map(c=>[true,...c])]){
+   const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'})
    try{
     p.setDefaultTimeout(8000);const errors=[],external=[]
-    p.on('pageerror',e=>errors.push(e.message));await p.route('**/*',r=>new URL(r.request().url()).origin===home?r.continue():(external.push(r.request().url()),r.abort()))
+    p.on('pageerror',e=>errors.push(e.message));await loopbackAssetsOnly(p,home,external)
     await p.addInitScript({content:';('+mock.toString()+')('+JSON.stringify({lang,theme,candidate:false})+');('+native.toString()+')('+JSON.stringify(cap)+')'})
     await p.goto(home);await s(p,'username').locator('input').fill('Demo');await p.locator('.gate input[type=password]').first().fill('Synthetic-password')
     await p.locator('.gate button[type=submit]').click();await p.locator('.person').first().click();await s(p,'workspace-nav-toggle').waitFor()
     await p.waitForFunction(()=>window.evidenceCalls.some(x=>x.cmd==='p4_analysis_available'))
-    if(cap!==true){assert.equal(await s(p,'p4-analysis-launch').count(),0);assert.equal(await p.evaluate(()=>window.evidenceCalls.filter(x=>x.cmd.startsWith('p4_analysis_')&&x.cmd!=='p4_analysis_available').length),0);console.log('PASS strict unavailable capability',JSON.stringify(cap));continue}
-    await s(p,'p4-analysis-launch').press('Enter');const panel=s(p,'p4-analysis-workbench');await panel.waitFor()
+    await checkView(p,lang,theme,width,height)
+    if(cap!==true){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await s(p,'p4-analysis-launch').count(),0);assert.equal(await p.evaluate(()=>window.evidenceCalls.filter(x=>x.cmd.startsWith('p4_analysis_')&&x.cmd!=='p4_analysis_available').length),0);console.log('PASS strict unavailable capability',JSON.stringify(cap));continue}
+    assert.equal(await s(p,'p4-analysis-launch').innerText(),lang==='zh'?'AI 健康分析':'AI health analysis');await checkAction(s(p,'p4-analysis-launch'));await s(p,'p4-analysis-launch').press('Enter');const panel=s(p,'p4-analysis-workbench');await panel.waitFor()
     await p.evaluate(()=>window.timelineFixture=[])
     await s(p,'open-timeline').press('Enter')
     const timeline=s(p,'timeline')
@@ -164,18 +166,19 @@ if(require.main===module)(async()=>{
     assert.equal(await panel.getByText('pending',{exact:true}).count(),0)
     await row(0,1).check();await row(0,2).check()
     assert.equal(await p.evaluate(()=>window.evidenceCalls.filter(x=>x.cmd==='p4_analysis_prepare').length),0)
-    await prepare.click();await preview.waitFor();assert(await confirm.isDisabled());assert(await s(p,'analysis-omitted').isVisible())
+    await checkAction(prepare);await prepare.press('Enter');await preview.waitFor();assert(await confirm.isDisabled());assert(await s(p,'analysis-omitted').isVisible())
     const content=await s(p,'analysis-facts').textContent();assert.equal(JSON.parse(content).facts[0].value,'4.30')
     for(const v of ['Local-only','not for payload','private original','reportId','rect',id('1')])assert(!content.includes(v))
     assert(await preview.getByText('Local-only report 1',{exact:false}).count());assert(await preview.locator('h3').evaluate(e=>e===document.activeElement))
-    await s(p,'analysis-consent').check();await confirm.click();await s(p,'analysis-status').filter({hasText:/已在本机|verified locally/}).waitFor()
+    await s(p,'analysis-consent').press('Space');await p.keyboard.press('Tab');assert(await confirm.evaluate(e=>e===document.activeElement));await p.keyboard.press('Enter');await s(p,'analysis-status').filter({hasText:/已在本机|verified locally/}).waitFor()
+    await p.waitForFunction(()=>document.activeElement?.dataset.test==='analysis-prepare');await checkFocusedAction(prepare)
     const args=await p.evaluate(()=>window.evidenceCalls.find(x=>x.cmd==='p4_analysis_confirm').args);assert.deepEqual(Object.keys(args).sort(),['digest','expectedRevision','previewId','selection','serviceId','token']);assert.deepEqual(args.selection.rows.map(x=>Object.keys(x).sort()),Array(2).fill(['expectedRevision','index','reportId']))
     await s(p,'analysis-compareReports').check();await sel(0).selectOption(id('1'));await sel(1).selectOption(id('2'))
     await row(0,1).check();assert(await prepare.isDisabled());await row(1,2).check();await prepare.click();await s(p,'analysis-incomplete').waitFor()
     assert.equal(await confirm.count(),0);assert.equal(await s(p,'analysis-consent').count(),0)
     await row(1,1).check();assert.equal(await preview.count(),0);await prepare.click();await preview.waitFor()
     assert.equal(JSON.parse(await s(p,'analysis-facts').textContent()).facts.length,2);await s(p,'analysis-not-comparable').waitFor();await s(p,'analysis-cancel').click()
-    assert.equal(await preview.count(),0);await p.evaluate(()=>window.badPrepare=true);await prepare.click();await panel.locator('[role=alert]').waitFor();assert.equal(await preview.count(),0);assert(!(await panel.innerText()).includes('SENSITIVE-FIXTURE'))
+    await p.waitForFunction(()=>document.activeElement?.dataset.test==='analysis-prepare');await checkFocusedAction(prepare);assert.equal(await preview.count(),0);await p.evaluate(()=>window.badPrepare=true);await prepare.click();await panel.locator('[role=alert]').waitFor();assert.equal(await preview.count(),0);assert(!(await panel.innerText()).includes('SENSITIVE-FIXTURE'))
     await p.evaluate(()=>{window.badPrepare=false;window.holdPrepare=true});await prepare.click();await p.waitForFunction(()=>typeof window.releaseEvidence==='function')
     await s(p,'analysis-service').selectOption(id('b'));await p.evaluate(()=>window.releaseEvidence());await p.waitForFunction(()=>window.evidenceCalls.filter(v=>v.cmd==='p4_analysis_cancel').length>=3)
     assert.equal(await preview.count(),0)
@@ -201,7 +204,7 @@ if(require.main===module)(async()=>{
     assert(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));await s(p,'back-overview').press('Enter');await s(p,'p4-analysis-launch').waitFor();assert(await s(p,'p4-analysis-launch').evaluate(e=>e===document.activeElement))
     await p.waitForFunction(()=>window.analysisListeners()===0)
     const commands=await p.evaluate(()=>window.evidenceCalls.map(x=>x.cmd));assert(commands.every(c=>['p4_settings_available','p4_analysis_available','p4_analysis_send_available','p4_ai_key_available','p4_list_ai_profiles','p4_analysis_prepare','p4_analysis_confirm','p4_analysis_cancel'].includes(c)))
-    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS local evidence scope/review/expiry protection/cancel/confirmation only; compare, omissions, refusal and return',lang,width,height)
+    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS local evidence scope/review/expiry protection/cancel/confirmation only; compare, omissions, refusal and return',lang,theme,width,height)
    }finally{await p.close()}
   }
  }finally{await browser?.close();await new Promise(ok=>server.close(ok))}

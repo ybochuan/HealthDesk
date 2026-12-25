@@ -15,8 +15,8 @@ createApp({render:()=>!mounted.value?h('p','Locked'):h(Device,{mode:'weather',to
 const entry=bundle.output.find(v=>v.isEntry),style=bundle.output.find(v=>v.fileName.endsWith('.css'))
 const browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{channel:'msedge'})
 try{
- for(const [width,height,locale,theme] of [[1440,900,'zh','light'],[853,480,'en','dark'],[360,640,'en','light']]){
-  const p=await browser.newPage({viewport:{width,height}});p.setDefaultTimeout(20000)
+ for(const [width,height,locale,theme] of [[1440,900,'zh','light'],[853,480,'en','dark'],[360,640,'en','light'],[1280,720,'zh','light'],[1280,720,'zh','dark'],[1280,720,'en','light'],[1280,720,'en','dark']]){
+  const p=await browser.newPage({viewport:{width,height},reducedMotion:width===1280?'reduce':'no-preference'});p.setDefaultTimeout(20000)
   const errors=[],external=[];p.on('pageerror',e=>errors.push(e.message))
   await p.route('**/*',r=>{
    const url=r.request().url()
@@ -54,7 +54,10 @@ try{
   })
   const el=id=>p.locator('[data-test="'+id+'"]'),loc=()=>p.evaluate(()=>window.calls.filter(([cmd])=>cmd.endsWith('_p4_location')))
   const writes=()=>p.evaluate(()=>window.calls.filter(([cmd,args])=>cmd==='p4_device_settings'&&args.change))
-  await p.goto(origin);await el('location-panel').waitFor();assert.equal(await el('location-prepare').count(),0)
+  await p.goto(origin)
+  const presentation=await p.evaluate(()=>({lang:document.documentElement.lang,theme:getComputedStyle(document.documentElement).colorScheme,width:innerWidth,height:innerHeight,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}))
+  assert.deepEqual(presentation,{lang:locale,theme,width,height,reduced:width===1280})
+  await el('location-panel').waitFor();assert.equal(await el('location-prepare').count(),0)
   assert.deepEqual(await loc(),[]);await el('p4-locate-preference').check();assert.equal(await el('location-prepare').count(),0)
   await el('p4-save-device').click();await el('location-prepare').waitFor();const initial=(await writes()).length
   await el('location-prepare').click();await el('location-review').waitFor()

@@ -64,6 +64,7 @@ function mock({lang,theme,candidate,rollback}){
   if(cmd==='body_links'){if(args.change){window.__s2Writes.push([cmd,args]);body={...body,revision:body.revision+1,visible:args.change.edit.visible}}return body}
   if(cmd==='read_alerts'){if(window.__s2RejectRead){window.__s2RejectRead=false;throw 'storage.failed'};return alerts}
   if(cmd==='save_alerts'){window.__s2Writes.push([cmd,args]);if(window.__s2Reject){window.__s2Reject=false;throw 'storage.failed'};Object.assign(alerts,args.value,{version:alerts.version+1});return {settings:{...alerts},remindersSynced:true}}
+  if(cmd==='p4_settings_available')return false
   if(cmd==='app_update_info'){if(window.failInfo)throw Error('unavailable');return {enabled:candidate,currentVersion:'0.1.0'}}
   if(cmd==='safety_candidate_enabled'||cmd==='device_candidate_enabled')return candidate
   if(cmd==='medical_update_status')return {configured:candidate,activeVersion:7,rollbackVersion:rollback?6:null,revoked:false}
@@ -88,8 +89,8 @@ if(require.main===module)(async()=>{
  try{
   browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{headless:true,executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
   const registry=JSON.parse(await fs.readFile(path.resolve('docs/settings-registry.json'),'utf8'))
-  for(const [width,height,lang,theme,candidate,rollback,forcedColors] of [[1440,900,'zh','light',false,true,'none'],[853,480,'en','dark',true,true,'active'],[720,480,'zh','dark',false,false,'active']]){
-   const p=await browser.newPage({viewport:{width,height},timezoneId:'UTC',forcedColors,reducedMotion:'reduce'});p.setDefaultTimeout(8000)
+  for(const [width,height,lang,theme,candidate,rollback,forcedColors] of [[1440,900,'zh','light',false,true,'none'],[1280,720,'en','dark',false,false,'none'],[853,480,'en','dark',true,true,'active'],[720,480,'zh','dark',false,false,'active']]){
+   const p=await browser.newPage({viewport:{width,height},timezoneId:'UTC',forcedColors,reducedMotion:'reduce',serviceWorkers:'block'});p.setDefaultTimeout(8000)
    const errors=[],foreign=[];p.on('pageerror',e=>errors.push(e.message))
    const url='http://127.0.0.1:'+server.address().port
    await p.route('**/*',r=>{if(new URL(r.request().url()).origin===url)return r.continue();foreign.push(r.request().url());return r.abort()})
@@ -118,6 +119,8 @@ if(require.main===module)(async()=>{
    }
    assert.equal(seen.size,registry.items.filter(expected).length)
    if(candidate)assert.equal(seen.size,66)
+   // These mocks never advertise P4, even when other optional capabilities are enabled.
+   for(const id of ['weather.preferences','privacy.p4Pause','ai.services'])assert(!seen.has(id),id+' must stay hidden without native capability')
    await category('privacy')
    assert((await sel(p,'sc-network-summary').innerText()).includes(lang==='zh'?'本地离线':'On-device offline'))
    await category('devices');await sel(p,'sc-ocr-cpu').waitFor()
@@ -148,10 +151,16 @@ if(require.main===module)(async()=>{
    assert.equal(await sel(p,'sc-restore-window').isChecked(),false)
    assert.equal(await sel(p,'sc-start-page').inputValue(),'overview')
    const calls=await p.evaluate(()=>window.allCalls)
-   assert(!calls.some(cmd=>['app_update_check','app_update_download','app_update_install','medical_update_check','medical_update_install','medical_update_rollback','settings_export_diagnostics'].includes(cmd)))
+   assert(calls.every(cmd=>!cmd.startsWith('app_update_')||cmd==='app_update_info'))
+   assert(calls.every(cmd=>!cmd.startsWith('medical_update_')||cmd==='medical_update_status'))
+   assert(!calls.includes('settings_export_diagnostics'))
+   assert(calls.every(cmd=>!cmd.startsWith('device_')||cmd==='device_candidate_enabled'),'No pairing or binding on entry')
+   // The single on-device availability query is not permission to look up a key, locate, sync or send.
+   assert.deepEqual(calls.filter(cmd=>/(^|_)p[45](_|$)/.test(cmd)),['p4_settings_available'])
    assert.deepEqual(foreign,[]);assert.deepEqual(errors,[])
    await sel(p,'sc-back').click()
    await sel(p,'settings-center').waitFor({state:'hidden'})
+   assert.equal(await sel(p,'p4-workbench-config').count(),0)
    console.log('PASS S4 real entry registry and boundary matrix',width,height,lang,theme,seen.size,forcedColors)
    await p.close()
   }

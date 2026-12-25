@@ -48,7 +48,7 @@ function mock({lang,theme,enabled}){
  const browser=await chromium.launch(executablePath?{headless:true,executablePath,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
  try{
   const url='http://127.0.0.1:'+server.address().port
-  for(const [width,height,lang,theme,enabled] of [[1440,900,'zh','light',true],[853,480,'en','dark',true],[853,480,'zh','dark',true],[1440,900,'en','light',true],[853,480,'en','dark',false]]){
+  for(const [width,height,lang,theme,enabled] of [[1440,900,'zh','light',true],[853,480,'en','dark',true],[853,480,'zh','dark',true],[1440,900,'en','light',true],[853,480,'en','dark',false],[1280,720,'zh','light',false]]){
    const page=await browser.newPage({viewport:{width,height}})
    const foreign=[]
    await page.route('**/*',route=>{if(new URL(route.request().url()).origin===url)return route.continue();foreign.push(route.request().url());return route.abort()})

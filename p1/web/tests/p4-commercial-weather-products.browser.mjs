@@ -14,8 +14,8 @@ createApp({render:()=>h(Workbench,{key:gen.value,visible:true,token:'fixture',re
 const entry=bundle.output.find(v=>v.isEntry),style=bundle.output.find(v=>v.fileName.endsWith('.css'))
 const browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{channel:'msedge'})
 try{
- for(const [width,height,locale,theme] of [[1440,900,'zh','light'],[853,480,'en','dark'],[360,640,'en','light']]){
-  const p=await browser.newPage({viewport:{width,height}});p.setDefaultTimeout(20000)
+ for(const [width,height,locale,theme] of [[1440,900,'zh','light'],[853,480,'en','dark'],[360,640,'en','light'],[1280,720,'zh','light'],[1280,720,'zh','dark'],[1280,720,'en','light'],[1280,720,'en','dark']]){
+  const p=await browser.newPage({viewport:{width,height},reducedMotion:width===1280?'reduce':'no-preference'});p.setDefaultTimeout(20000)
   const errors=[],external=[];p.on('pageerror',e=>errors.push(e.message))
   await p.route('**/*',r=>{
    const url=r.request().url()
@@ -89,7 +89,10 @@ try{
    assert.equal((await reviews()).at(-1)[1].product,id)
    await el('commercial-cost-ack').check();await confirm.press('Enter');await result.waitFor();assert.equal(await result.getAttribute('data-product'),id);assert.equal((await sends()).length,n+1)
   }
-  await p.goto(origin);await select.waitFor();assert.deepEqual(await select.locator('option').evaluateAll(es=>es.map(e=>e.value)),['current','hourly24','daily7','airCurrent'])
+  await p.goto(origin)
+  const presentation=await p.evaluate(()=>({lang:document.documentElement.lang,theme:getComputedStyle(document.documentElement).colorScheme,width:innerWidth,height:innerHeight,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}))
+  assert.deepEqual(presentation,{lang:locale,theme,width,height,reduced:width===1280})
+  await select.waitFor();assert.deepEqual(await select.locator('option').evaluateAll(es=>es.map(e=>e.value)),['current','hourly24','daily7','airCurrent'])
   assert.deepEqual(await sends(),[]);assert.deepEqual(await reviews(),[])
   await prepare.press('Enter');await select.selectOption('daily7');assert.equal(await confirm.count(),0);assert.deepEqual(await sends(),[])
   await query('hourly24');assert.equal(await el('commercial-hourly').locator('article').count(),2);assert.match(await el('commercial-coverage').innerText(),/2 \/ 24/)

@@ -1,5 +1,15 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · E4 第二轮组合验收（E2 实机延后）
+
+- 基线 `6dfa8b1` 包含第一轮 E4 修复，另建独立候选。用户不在家，E2 WX-01–12 待办，暂不启正式联网，不阻断 E4。[E4 第二轮计划](docs/superpowers/plans/2026-12-25-p4-e4-second-round.md)、[验收账本](docs/p4/10-E4整合验收账本.md) 增量记录。实际 6.3 Ultra 仍遭账户拒绝，按用户授权回退三路 6.2 Ultra。
+- 模型连接测试真实浏览器复现：键盘打开确认，activeElement 正确但屏外/被裁剪，原两处 focus({preventScroll:true}) 导致。最小修复使用 focus()，确认或计费勾选框及取消回跳均可见；旧版 RED，修复版 GREEN。未修改发送/权限、数据结构、Key 处理。
+- 1280×720 四种语言/主题组合加入 P4 设置、模型探测、分析工作台、分析发送、多产品天气、定位选项共六套现有真实 Chromium 合成浏览器；继续保留既有宽窄、键盘、减少动态、无外发、费用同意、切源/过期与失效断言。默认生产 dist 增加设置无 P4/P5 业务 IPC、更新默认关闭、参考阅读独立滚动的 1280 代表场景。Cargo dependency closure 5 项，涵盖512天气/定位/夹具组合、8 AI 组合、默认不启用及负控；只证明 manifest，不是520次编译。
+- 基线 Web 363/363、Vite 23.36s；整合 Web 368/368、Vite 24.29s、打包7/7、错误码104/26域/127文件/485非错误标识、E0 85 notRun +5负控。实际 Chromium 合成复验13套/77组：P4 设置7、probe8、analysis workbench8、analysis send8、多产品天气7、定位7、设置集成4、设置业务2、参考库5、参考焦点1、程序更新6、V2 2、modal-keyboard12；各 suite exit=0。预装 Chromium 壳缺失，官方 Playwright CDN 请求失败，改用 npm @sparticuz/chromium@143.0.4 解压后的 Chromium 143.0.7499.0 运行，无系统安装。
+- E2 709d574 [Windows CI 51735097266](https://github.com/ybochuan/HealthDesk/actions/runs/51735097266) 终态全绿（默认561+46、候选网络153/P4 239+46、release check；1 ignored）；6d26ac7 [Windows CI 51737824763](https://github.com/ybochuan/HealthDesk/actions/runs/51737824763) 终态全绿（567+46、155 network、248 P4+46、单和风6/WeatherAPI5、release check；1 ignored）。最新6dfa8b1 默认含OCR及构建成功，显式候选仍待 CI；真实 Windows/供应商/配额及 W12、正式警报、P5/D6 均不据此改状态。
+- 下一步独立 hosted Windows 合并 AI+weather+location feature 编译/测试、尝试非管理员 Medium integrity 真 WebView2 8组明确模式并核对 HD_SMOKE_PASS，物理系统及全量 OCR matrix 另验；失败如实登记。未接触真实健康记录/Key/收费/位置、main/日用不变。
+
+
 ## 2026-12-25 · E2 独立实机验收准备、定位/预警/历史边界
 
 - 用户要求继续并行，Windows 本机离线。本轮完成 [20-E2隔离Windows实际验收手册](docs/p4/20-E2隔离Windows实际验收手册.md) 和真实 PowerShell 7 runner `p1/validate-e2-commercial.ps1`，Plan/Build/Launch/Record 分离，首次构建专用随机根、精确完整提交与原始 Git blob 校验（拒 replace ref、export-ignore/subst 导致的遗漏或改写、路径大小写冲突/链接/未知文件），只允许独立候选标识，构建配置/EXE/DLL 哈希与另存 receipt 摘要匹配；启动另确认，随机 TEST_ID 与固定独立 WebView2，人工记录只允许枚举 check/outcome/规范码且 verifiedByTool=false。实机步骤全部待验，不使用真实供应商凭据、请求、费用或日用数据。

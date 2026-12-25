@@ -1,3 +1,4 @@
+const {matrix720,checkView,checkAction,loopbackAssetsOnly}=require('./p4-ui-matrix.cjs')
 // Actual Vue build in Chromium; the only transport here is a synthetic Tauri mock.
 // Provider endpoints (including loopback "providers") are never contacted.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),http=require('node:http')
@@ -48,24 +49,24 @@ const select=(p,n)=>p.locator('[data-test="'+n+'"]'),hex=c=>c.repeat(32)
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const home='http://127.0.0.1:'+server.address().port
  let browser;try{
   browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{headless:true,executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
-  for(const [cap,lang,theme,width,height] of [[false,'zh','dark',1440,900],['true','en','light',853,480],[true,'zh','light',1440,900],[true,'en','dark',853,480]]){
-   const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),s=n=>select(p,n),errors=[],external=[]
+  for(const [cap,lang,theme,width,height] of [[false,'zh','dark',1440,900],['true','en','light',853,480],[true,'zh','light',1440,900],[true,'en','dark',853,480],...matrix720.map(c=>[true,...c])]){
+   const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'}),s=n=>select(p,n),errors=[],external=[]
    try{
-    p.setDefaultTimeout(7000);p.on('pageerror',e=>errors.push(e.message));await p.route('**/*',r=>new URL(r.request().url()).origin===home?r.continue():(external.push(r.request().url()),r.abort()))
+    p.setDefaultTimeout(7000);p.on('pageerror',e=>errors.push(e.message));await loopbackAssetsOnly(p,home,external)
     await p.addInitScript({content:';('+mock.toString()+')('+JSON.stringify({lang,theme,candidate:false})+');('+nativeEvidenceFixture.toString()+')(true);('+sendFixture.toString()+')('+JSON.stringify({cap,fixed})+');'})
     await p.goto(home);await s('username').locator('input').fill('Demo');await p.locator('.gate input[type=password]').first().fill('Synthetic-password');await p.locator('.gate button[type=submit]').click()
     await p.locator('.person').first().click();await s('p4-analysis-launch').click()
     const set=async()=>{await s('analysis-service').selectOption(hex('a'));await s('analysis-report-0').selectOption(hex('1'));await s('analysis-row-0-1').check()}
-    await set()
-    if(cap!==true){assert.equal(await s('analysis-send-panel').count(),0);assert.equal(await p.evaluate(()=>window.sendCalls.length),0);console.log('PASS no send for non-true capability',cap);continue}
+    await set();await checkView(p,lang,theme,width,height);assert.deepEqual(await p.evaluate(()=>window.sendCalls),[])
+    if(cap!==true){assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await s('analysis-send-panel').count(),0);assert.equal(await p.evaluate(()=>window.sendCalls.length),0);console.log('PASS no send for non-true capability',cap);continue}
     await s('analysis-service').selectOption(hex('b'));await s('send-unsupported').waitFor();assert.equal(await s('send-prepare').count(),0)
     await s('analysis-service').selectOption(hex('a'));await p.evaluate(()=>window.unverified=true);await s('send-prepare').click();await s('send-failure').getByRole('button').waitFor()
     assert(!(await s('send-failure').innerText()).includes('SECRET-FIXTURE'));await p.evaluate(()=>window.unverified=false)
     await p.evaluate(()=>window.prepRejected=true);await s('send-prepare').click();await s('send-failure').waitFor();const prepError=await s('send-failure').innerText();assert(prepError.includes('ai.evidenceRejected')&&prepError.includes('f'.repeat(32)));assert(/本次未发送|nothing was sent/i.test(prepError));assert(!prepError.includes('RAW_PROVIDER_PRIVATE_FIXTURE'));assert.equal(await p.evaluate(()=>window.sendCalls.filter(x=>x.cmd==='start_p4_analysis_send').length),0);await p.evaluate(()=>window.prepRejected=false)
     const consent=async()=>{await s('send-sensitive').check();await s('send-cost').check();assert(await s('send-start').isDisabled());await s('send-forward').check()}
-    await s('send-prepare').press('Enter');await s('send-review').waitFor();const body=JSON.parse(await s('send-body').innerText());assert.equal(body.messages[0].content,fixed);assert.equal(JSON.parse(body.messages[1].content).facts[0].value,'4.30')
+    assert.equal(await s('send-prepare').innerText(),lang==='zh'?'查看实际发送内容':'Review actual request');await s('send-prepare').press('Enter');await s('send-review').waitFor();const body=JSON.parse(await s('send-body').innerText());assert.equal(body.messages[0].content,fixed);assert.equal(JSON.parse(body.messages[1].content).facts[0].value,'4.30')
     assert((await s('send-review').innerText()).includes('HTTP'));assert.equal(await p.evaluate(()=>window.sendCalls.filter(x=>x.cmd==='start_p4_analysis_send').length),0)
-    await consent();await s('send-start').press('Enter');await s('send-result').waitFor();assert.match(await s('send-usage-unknown').innerText(),/实际用量和费用未知|Actual usage and charges are unknown/);await s('archive-save').click()
+    await consent();await checkAction(s('send-start'));await s('send-start').press('Enter');await s('send-result').waitFor();assert.match(await s('send-usage-unknown').innerText(),/实际用量和费用未知|Actual usage and charges are unknown/);await s('archive-save').click()
     const archive=s('archive')
     await archive.locator('button').first().click()
     await archive.locator('.versions button').click()
@@ -81,7 +82,7 @@ const select=(p,n)=>p.locator('[data-test="'+n+'"]'),hex=c=>c.repeat(32)
     assert.equal(await archive.locator('article details').count(),0)
     assert((await archive.locator('article').innerText()).includes('4.30'))
     await p.evaluate(()=>window.staleArchiveReference=false)
-    await s('send-evidence-link').click();assert(await s('send-local-facts').locator('li').evaluate(e=>e===document.activeElement))
+    await s('send-evidence-link').press('Enter');assert(await s('send-local-facts').locator('li').evaluate(e=>e===document.activeElement))
     const args=await p.evaluate(()=>window.sendCalls.find(x=>x.cmd==='start_p4_analysis_send').args);assert.deepEqual(Object.keys(args).sort(),['consent','digest','expectedRevision','selection','serviceId','taskId','token'])
     assert.deepEqual(args.consent,{sendSensitiveData:true,acceptPossibleCharge:true,acknowledgeForwarding:true})
     await s('send-prepare').click();assert(!await s('send-sensitive').isChecked());await consent();await p.evaluate(()=>window.malformed=true);await s('send-start').click();await s('send-failure').waitFor()
@@ -94,7 +95,7 @@ const select=(p,n)=>p.locator('[data-test="'+n+'"]'),hex=c=>c.repeat(32)
     await set();await s('send-prepare').click();await consent();await p.evaluate(()=>{delete window.releaseSend;window.holdSend=true});await s('send-start').click()
     await p.waitForFunction(()=>typeof window.releaseSend==='function');await p.evaluate(()=>{window.analysisVisibility(true);window.releaseSend()});await s('analysis-send-panel').waitFor({state:'detached'})
     await p.evaluate(()=>window.analysisVisibility(false));await set();assert.equal(await s('send-result').count(),0);assert.equal(await s('send-review').count(),0)
-    assert(await s('analysis-send-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS isolated one-shot consent, route, evidence, cancel, expiry, stale result and safe rejection',lang,width,height)
+    assert(await s('analysis-send-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+1));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS isolated one-shot consent, route, evidence, cancel, expiry, stale result and safe rejection',lang,theme,width,height)
    }finally{await p.close()}
   }
  }finally{await browser?.close();await new Promise(ok=>server.close(ok))}
