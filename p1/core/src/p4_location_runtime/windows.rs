@@ -24,7 +24,6 @@ use windows_future::{AsyncStatus, IAsyncOperation};
 
 const UI_REPLY_LIMIT: Duration = Duration::from_secs(3);
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
-const RECEIPT_LIMIT: Duration = Duration::from_secs(5);
 type Guard = Arc<dyn Fn() -> Result<()> + Send + Sync>;
 
 struct Apartment;

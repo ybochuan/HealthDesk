@@ -1,5 +1,13 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · E2 独立实机验收准备、定位/预警/历史边界
+
+- 用户要求继续并行，Windows 本机离线。本轮完成 [20-E2隔离Windows实际验收手册](docs/p4/20-E2隔离Windows实际验收手册.md) 和真实 PowerShell 7 runner `p1/validate-e2-commercial.ps1`，Plan/Build/Launch/Record 分离，首次构建专用随机根、精确完整提交与原始 Git blob 校验（拒 replace ref、export-ignore/subst 导致的遗漏或改写、路径大小写冲突/链接/未知文件），只允许独立候选标识，构建配置/EXE/DLL 哈希与另存 receipt 摘要匹配；启动另确认，随机 TEST_ID 与固定独立 WebView2，人工记录只允许枚举 check/outcome/规范码且 verifiedByTool=false。实机步骤全部待验，不使用真实供应商凭据、请求、费用或日用数据。
+- 独立审查确认候选只在 Tauri .setup 查 opt-in 可能使自动 WebView 接触日用 profile；原生在 Builder 前查商用/定位各适用独立旗标、Windows native known-folder、固定双根独占/重解析点，覆盖确定 WebView2 profile，禁止配置自动建窗，再用独立绝对 data_directory 构建隐藏窗口，普通 Release 保持不变。定位 UI 等待旧 prepare/start 结算避免票据竞态，native receipt 最多5秒（含最终 IPC 前再查），取消/锁定/换人/关闭定位不交付，草稿另确认才保存，真实 Windows 权限/休眠/定位成功条件、NotAvailable vs Denied 提示仍待验。
+- [21-E2-W12五家源留存准入复核](docs/p4/21-E2-W12五家源留存准入复核.md)：五真实源全部无已审核 archival rights，fixture仅测试，区分 forecast/transient/unknown/source clock，不将发布、观测、更新时间或接收时间混同。W12双备份恢复与成员持久化尚未开放。[22-E2和风预警投影候选与限制](docs/p4/22-E2和风预警投影候选与限制.md)：修复官方中文可空 urgency/certainty 被拒，闭合摘要、完整静态已审归因、未知/点查询无返回非无警，双时钟自原始接收锚定TTL、撤销/替代/迟到/跨城不复活；无完整警报原文、真实 owner/IPC/通知或正式安全使用许可。
+- 本轮专项合成红绿：原生天气58/58、五源历史6/6、定位27/27、standalone隔离helper7/7。整合 Linux SQLCipher 593 passed /0 failed/1 ignored/1 filtered（真实OCR），前端363/363、Vue/Vite 22.22s、实际 Chromium36组、默认隔离 cargo check；PowerShell 官方便携7.5.4（校验发行SHA256）实际合成工具7/7，默认候选关闭语义、错误码104/26域/485非错误标识1418次127文件、E0模板85 notRun+5负控。完整 Windows 编译/CI、实际 WebView2 profile、WinCred/权限和供应商另验。
+- 前阶段 Windows CI 51735097266 默认原生回归与构建已通过、显式候选运行中；51737824763 前端/OCR准备通过、默认原生仍在跑。旧 Windows WouldBlock夹具失败原因已定位，不能以 Linux 合成替代 Windows 验证。主线和日用不变。
+
 ## 2026-12-25 · E2 多产品单次工作台授权整合候选
 
 - 从 709d574 独立候选继续五路并行，统一一个原生 owner/单槽/一次性票；和风 current/hourly24/daily7/airCurrent 与 WeatherAPI forecast3 分别按已保存供应商、编译 feature、账户/installation/城市/来源及设备修订冻结，每产品一次明确费用确认及精确 TLS 后一次持久预扣。能力 map 只表示编译候选，默认/非主窗为空，不承诺真实连接；设置中心和工作台按独立产品展示，未获能力/授权/Key 时阻断。详见 [19-E2商用多产品工作台授权与验收](docs/p4/19-E2商用多产品工作台授权与验收.md)。

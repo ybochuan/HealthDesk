@@ -249,3 +249,38 @@ fn undocumented_change_semantics_cannot_be_silently_ignored() {
     a["latestChange"] = json!({"unknown":"authority-change"});
     assert!(decode_response(vec![a], false).is_err());
 }
+
+#[test]
+fn china_documented_nullable_urgency_and_certainty_are_not_missing_or_explicit_unknown() {
+    let mut a = record("a", issued(), "alert", &[]);
+    a["urgency"] = Value::Null;
+    a["certainty"] = Value::Null;
+    let x = decode_response(vec![a.clone()], false)
+        .expect("Official Chinese v1 example uses explicit null for these two fields");
+    assert_eq!(
+        (x.alerts()[0].urgency, x.alerts()[0].certainty),
+        (None, None)
+    );
+    let mut reported_unknown = a.clone();
+    reported_unknown["urgency"] = json!("unknown");
+    reported_unknown["certainty"] = json!("unknown");
+    let x = decode_response(vec![reported_unknown], false).unwrap();
+    assert_eq!(
+        (x.alerts()[0].urgency, x.alerts()[0].certainty),
+        (Some(Urgency::Unknown), Some(Certainty::Unknown))
+    );
+    for field in ["urgency", "certainty"] {
+        let mut missing = a.clone();
+        missing.as_object_mut().unwrap().remove(field);
+        assert!(
+            decode_response(vec![missing], false).is_err(),
+            "missing {field}"
+        );
+        let mut invalid = a.clone();
+        invalid[field] = json!("not-a-documented-enum");
+        assert!(
+            decode_response(vec![invalid], false).is_err(),
+            "unexpected {field}"
+        );
+    }
+}

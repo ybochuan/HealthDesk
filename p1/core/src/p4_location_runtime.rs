@@ -19,6 +19,7 @@ use std::{
 
 const PREPARE_LIMIT: Duration = Duration::from_secs(15);
 const TASK_LIMIT: Duration = Duration::from_secs(90);
+const RECEIPT_LIMIT: Duration = Duration::from_secs(5);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,10 +37,18 @@ pub struct P4LocationProposal {
     status: Status,
     city: Option<City>,
     revision: u64,
+    #[serde(skip)]
+    expires: Instant,
 }
 impl P4LocationProposal {
-    pub fn matches_current(&self, current: &crate::P4DeviceSettings) -> bool {
-        current.location_revision() == Some(self.revision)
+    pub fn check_current(&self, current: &crate::P4DeviceSettings) -> Result<()> {
+        if Instant::now() >= self.expires {
+            return Err(ec::AI_TIMEOUT);
+        }
+        if current.location_revision() != Some(self.revision) {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Ok(())
     }
 }
 #[derive(Serialize)]
@@ -101,10 +110,17 @@ impl Task {
     }
     fn finish(&mut self, status: Status, city: Option<City>) -> Progress {
         self.flow.invalidate();
+        // A watchdog cleans up OS resources, but cannot define the deadline:
+        // a delayed worker must not extend native authority to deliver a city.
+        let now = Instant::now();
+        self.expires = self
+            .expires
+            .min(now.checked_add(RECEIPT_LIMIT).unwrap_or(now));
         let result = P4LocationProposal {
             status,
             city,
             revision: self.scope.settings_revision,
+            expires: self.expires,
         };
         self.phase = Phase::Delivered(result.clone());
         Progress::Complete(result)

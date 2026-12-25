@@ -213,3 +213,121 @@ fn location_prepare_does_not_recreate_a_missing_bound_installation() -> Result<(
     assert_eq!(store.0.len(), 1);
     Ok(())
 }
+
+#[test]
+fn delivered_proposal_has_a_hard_five_second_receipt_deadline() -> Result<()> {
+    let (_p, a, token) = setup()?;
+    let rt = P4LocationRuntime::default();
+    let t = ticket(&rt, &a, &token)?;
+    permitted(&rt, &a, &token, &t)?;
+    let Progress::Complete(result) = rt.advance(
+        &a,
+        &token,
+        &t,
+        1,
+        &|| Ok(()),
+        Step::Position(OsAccess::Allowed, sample(), SystemTime::now()),
+    )?
+    else {
+        panic!("expected proposal")
+    };
+    // The OS cleanup worker may run late. The native receipt itself must
+    // enforce the same five-second upper bound, independently of the watchdog.
+    {
+        let mut active = rt.0.lock().unwrap();
+        let task = active.as_mut().unwrap();
+        assert!(
+            task.expires <= Instant::now() + Duration::from_secs(5),
+            "native receipt retains the entire request lifetime"
+        );
+        task.expires = Instant::now();
+    }
+    assert!(matches!(
+        rt.validate_delivery(&a, &token, &t, 1, &result, &|| Ok(())),
+        Err(ec::AI_TIMEOUT)
+    ));
+    assert!(rt
+        .validate_delivery(&a, &token, &t, 1, &result, &|| Ok(()))
+        .is_err());
+    Ok(())
+}
+
+#[test]
+fn late_delivered_city_is_rejected_after_revision_change_or_os_barrier() -> Result<()> {
+    let (_p, a, token) = setup()?;
+    let rt = P4LocationRuntime::default();
+    let t = ticket(&rt, &a, &token)?;
+    permitted(&rt, &a, &token, &t)?;
+    let Progress::Complete(result) = rt.advance(
+        &a,
+        &token,
+        &t,
+        1,
+        &|| Ok(()),
+        Step::Position(OsAccess::Allowed, sample(), SystemTime::now()),
+    )?
+    else {
+        panic!("expected proposal")
+    };
+    assert!(matches!(
+        rt.validate_delivery(&a, &token, &t, 2, &result, &|| Ok(())),
+        Err(ec::SESSION_LOCKED)
+    ));
+    let t = ticket(&rt, &a, &token)?;
+    permitted(&rt, &a, &token, &t)?;
+    let Progress::Complete(result) = rt.advance(
+        &a,
+        &token,
+        &t,
+        1,
+        &|| Ok(()),
+        Step::Position(OsAccess::Allowed, sample(), SystemTime::now()),
+    )?
+    else {
+        panic!("expected proposal")
+    };
+    save(&mut a.lock().unwrap(), &token, 1, false)?;
+    assert!(matches!(
+        rt.validate_delivery(&a, &token, &t, 1, &result, &|| Ok(())),
+        Err(ec::AI_AUTHORIZATION_CHANGED)
+    ));
+    let current =
+        serde_json::to_value(a.lock().unwrap().p4_device_settings(&token, None)?).unwrap();
+    assert_eq!(current["city"], "beijing");
+    assert_eq!(current["autoLocate"], false);
+    Ok(())
+}
+
+#[test]
+fn final_ipc_cannot_deliver_a_city_after_the_receipt_deadline() -> Result<()> {
+    let (_p, a, token) = setup()?;
+    let rt = P4LocationRuntime::default();
+    let t = ticket(&rt, &a, &token)?;
+    permitted(&rt, &a, &token, &t)?;
+    let Progress::Complete(mut result) = rt.advance(
+        &a,
+        &token,
+        &t,
+        1,
+        &|| Ok(()),
+        Step::Position(OsAccess::Allowed, sample(), SystemTime::now()),
+    )?
+    else {
+        panic!("expected proposal")
+    };
+    rt.validate_delivery(&a, &token, &t, 1, &result, &|| Ok(()))?;
+    let current = a.lock().unwrap().p4_device_settings(&token, None)?;
+    result.check_current(&current)?;
+    // Model an IPC worker delayed after the one-use native receipt was
+    // consumed, without sleeping or assuming a running Windows watchdog.
+    result.expires = Instant::now();
+    assert!(matches!(
+        result.check_current(&current),
+        Err(ec::AI_TIMEOUT)
+    ));
+    assert_eq!(
+        serde_json::to_value(result).unwrap(),
+        json!({"status":"proposed","city":"shenzhen","revision":1})
+    );
+    Ok(())
+}

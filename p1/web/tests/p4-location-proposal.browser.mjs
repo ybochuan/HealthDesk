@@ -38,7 +38,9 @@ try{
     }
     if(cmd==='prepare_p4_location'){
      if(args.expectedRevision!==dev.revision||!dev.autoLocate||dev.networkPaused)throw {code:'ai.permissionDenied'}
-     return {ticket,revision:dev.revision}
+     const value={ticket,revision:dev.revision}
+     if(window.holdPrepare){window.holdPrepare=false;await new Promise(r=>window.releasePrepare=r)}
+     return value
     }
     if(cmd==='start_p4_location'){
      const result={status:window.status,city:window.status==='proposed'?'beijing':null,revision:dev.revision}
@@ -58,6 +60,12 @@ try{
   await el('location-prepare').click();await el('location-review').waitFor()
   assert.match(await el('location-review').innerText(),/Windows/);assert.match(await el('location-review').innerText(),/精确位置|precise/)
   await el('location-cancel').click();assert.equal((await loc()).at(-1)[0],'cancel_p4_location')
+  await p.evaluate(()=>window.holdPrepare=true)
+  await el('location-prepare').click();await p.waitForFunction(()=>!!window.releasePrepare);await el('location-cancel').click()
+  assert.equal(await el('location-prepare').count(),0,'canceled prepare must settle before a new request')
+  await p.evaluate(()=>{window.releasePrepare();window.releasePrepare=null});await el('location-prepare').waitFor()
+  assert.equal((await loc()).at(-1)[0],'cancel_p4_location','late preview is retired')
+  assert.equal((await loc()).filter(([cmd])=>cmd==='start_p4_location').length,0,'local prepare never requests OS')
   for(const status of ['permissionDenied','unavailable','unsupportedVicinity','timeout']){
    await p.evaluate(status=>window.status=status,status);await el('location-prepare').press('Enter');await el('location-confirm').press('Enter');await el('location-result').waitFor()
    assert.equal(await el('location-result').getAttribute('data-status'),status)
@@ -76,6 +84,11 @@ try{
   await el('p4-save-device').click();await el('location-prepare').waitFor()
   assert.equal(await p.evaluate(()=>window.dev.city),'beijing')
   assert.equal(await p.evaluate(()=>window.calls.some(([cmd])=>cmd.includes('weather_live')||cmd.includes('air_live'))),false)
+  await p.evaluate(()=>window.hold=true);await el('location-prepare').click();await el('location-confirm').click();await p.waitForFunction(()=>!!window.release)
+  await el('location-cancel').click()
+  assert.equal(await el('location-prepare').count(),0,'canceled OS request must settle before new prepare')
+  await p.evaluate(()=>{window.release();window.release=null;window.hold=false});await el('location-prepare').waitFor()
+  assert.equal(await el('location-result').count(),0)
   await el('location-prepare').click();await p.evaluate(()=>window.hold=true);await el('location-confirm').click();await p.waitForFunction(()=>!!window.release)
   await el('p4-locate-preference').uncheck();assert.equal((await loc()).at(-1)[0],'cancel_p4_location')
   await p.evaluate(()=>{window.release();window.release=null;window.hold=false});assert.equal(await el('location-result').count(),0)

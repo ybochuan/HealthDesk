@@ -99,9 +99,9 @@ pub(crate) struct Bulletin {
     /// response). Do not manufacture predecessor issue times.
     pub(crate) predecessors: Vec<String>,
     pub(crate) event: EventType,
-    pub(crate) urgency: Urgency,
+    pub(crate) urgency: Option<Urgency>,
     pub(crate) severity: Severity,
-    pub(crate) certainty: Certainty,
+    pub(crate) certainty: Option<Certainty>,
     pub(crate) effective_at: i64,
     pub(crate) onset_at: Option<i64>,
     pub(crate) expires_at: i64,
@@ -163,7 +163,7 @@ impl TransientAlerts {
             .iter()
             .filter(|a| {
                 a.kind != MessageKind::Cancel
-                    && a.urgency != Urgency::Past
+                    && a.urgency != Some(Urgency::Past)
                     && !self.superseded.contains(&a.id)
                     && (a.effective_at..a.expires_at).contains(&now)
             })
@@ -218,9 +218,11 @@ struct WireAlert {
     // are not specified. Reject non-null changes until the contract is verified.
     latest_change: Option<IgnoredAny>,
     event_type: EventType,
-    urgency: Urgency,
+    #[serde(deserialize_with = "nullable")]
+    urgency: Option<Urgency>,
     severity: Severity,
-    certainty: Certainty,
+    #[serde(deserialize_with = "nullable")]
+    certainty: Option<Certainty>,
     effective_time: String,
     #[serde(deserialize_with = "nullable")]
     onset_time: Option<String>,
@@ -300,7 +302,7 @@ impl WireAlert {
                 && self
                     .sender_name
                     .as_deref()
-                    .is_none_or(|v| plain(v, 512, false))
+                    .is_none_or(|v| v.is_empty() || plain(v, 512, false))
                 && plain(&self.event_type.name, 256, false)
                 && token(&self.event_type.code, 64)
                 && plain(&self.headline, 1024, false)
@@ -408,3 +410,5 @@ pub(crate) fn decode(
 #[cfg(test)]
 #[path = "qweather_alerts_tests.rs"]
 mod tests;
+
+pub(crate) mod projection;

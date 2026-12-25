@@ -59,7 +59,7 @@ test('commercial weather credential IPC is separate Windows debug-only local con
 test('commercial real-request candidate never opens the daily root or generic provider transport',()=>{
  const commercial=read('../../core/src/p4_weather_commercial.rs'),dial=read('../../core/src/network_policy/dial.rs'),q=read('../../core/src/network_policy/transport.rs'),w=read('../../core/src/network_policy/endpoint/weatherapi.rs')
  const gatePattern='all\\(windows,debug_assertions,any\\(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate"\\)\\)'
- assert.match(cargo,/^p4-weather-commercial-live-candidate=\["p4-weather-credentials-candidate"\]/m)
+ assert.match(cargo,/^p4-weather-commercial-live-candidate=\["p4-weather-credentials-candidate","windows-sys\/Win32_System_Com"\]/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-weather-commercial-live-candidate/m)
  const gate=main.indexOf('session_runtime::commercial_candidate_gate(test_id.as_deref()')
  const root=main.indexOf('session_runtime::commercial_candidate_root(&root')
@@ -77,7 +77,7 @@ test('commercial real-request candidate never opens the daily root or generic pr
  assert.match(q,/start_one_bound\(Provider::Qweather, actual.binding.installation/)
  assert.match(q,/start_one_bound\(\s*Provider::Weatherapi,\s*actual.binding.installation/)
  assert.match(q,/final_check\(&value\)\?/)
- assert.match(cargo,/^p4-weatherapi-live-candidate=\["p4-weather-credentials-candidate"\]/m)
+ assert.match(cargo,/^p4-weatherapi-live-candidate=\["p4-weather-credentials-candidate","windows-sys\/Win32_System_Com"\]/m)
  assert.match(cargo,/^p4-weather-qweather-extended-candidate=\["p4-weather-commercial-live-candidate"\]/m)
  assert.doesNotMatch(cargo,/^default\s*=.*(?:p4-weatherapi-live-candidate|p4-weather-qweather-extended-candidate)/m)
  assert.match(w,/fn prepare\(city: PublicCity\)[\s\S]*?cfg!\(all\(\s*windows,\s*debug_assertions,\s*feature = "p4-weatherapi-live-candidate"/)
@@ -96,4 +96,17 @@ test('credentialed capability and multiple products reuse exactly one native own
   assert.match(main,/fn p4_commercial_weather_products[\s\S]{0,1600}MAIN_WINDOW/)
   assert.match(main,/fn p4_commercial_weather_products[\s\S]{0,1600}qweather/)
   assert.match(main,/fn p4_commercial_weather_products[\s\S]{0,1600}weatherapi/)
+})
+
+test('native weather and location debug candidates fence browser profile before any Tauri window construction',()=>{
+ const b=main.indexOf('let builder = tauri::Builder::default()')
+ const c=main.indexOf('session_runtime::commercial_candidate_gate(id.as_deref()')
+ const l=main.indexOf('session_runtime::location_candidate_gate(id.as_deref()')
+ const p=main.indexOf('session_runtime::weather_candidate_paths(')
+ const claim=main.indexOf('RootLease::acquire(&paths.root)')
+ const env=main.indexOf('std::env::set_var("WEBVIEW2_USER_DATA_FOLDER"')
+ assert(c>=0&&l>=0&&p>Math.max(c,l)&&claim>p&&env>claim&&b>env)
+ assert.match(main,/windows\[0\]\.create\s*=\s*false/)
+ assert.match(main,/WebviewWindowBuilder::from_config[\s\S]{0,250}data_directory\(candidate_paths\.profile\.clone\(\)\)/)
+ assert.match(main,/session_runtime::commercial_candidate_root\(&candidate_paths\.profile,&configured\)/)
 })

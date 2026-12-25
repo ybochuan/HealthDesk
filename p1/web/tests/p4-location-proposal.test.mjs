@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {parseLocationPreview,parseLocationProposal} from '../src/p4-location-proposal.ts'
 import {parseDevice,readDeviceView} from '../src/p4-settings.ts'
 const revision=9,ticket='4'.repeat(32)
@@ -20,4 +21,14 @@ test('location runtime requires the existing native marker and strict independen
  assert.throws(()=>parseDevice(l))
  for(const x of ['true',false,null])await assert.rejects(readDeviceView(l,()=>assert.fail(),()=>assert.fail(),async()=>x))
  assert.deepEqual(await readDeviceView(l,()=>assert.fail(),()=>assert.fail(),async()=>true),l)
+})
+
+test('weather debug candidate requires both applicable native opt-ins and pins browser profile before Tauri startup',()=>{
+ const source=readFileSync(new URL('../../core/src/main.rs',import.meta.url),'utf8').split('fn main() {')[1]
+ const builder=source.indexOf('tauri::Builder::default()')
+ assert(builder>0)
+ for(const marker of ['session_runtime::commercial_candidate_gate','session_runtime::location_candidate_gate','session_runtime::weather_candidate_paths','session_runtime::RootLease::acquire(&paths.root)','std::env::set_var("WEBVIEW2_USER_DATA_FOLDER"','windows[0].create=false','windows[0].visible=false']){
+  assert(source.indexOf(marker)>=0&&source.indexOf(marker)<builder,'candidate startup gate before builder: '+marker)
+ }
+ assert(source.includes('.data_directory(candidate_paths.profile.clone()).build()'))
 })
