@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · 主线合并后查漏补缺
+
+- 以 `2f7b69f9397860afa9a58d940444614990fb9e17`（842 个受控文件）独立完整历史复核；[最终绿灯 CI 51753721562](https://github.com/ybochuan/HealthDesk/actions/runs/51753721562) 与主线产品/测试源码一致。77 个远程分支（main + 34 业务 + 42 CI），31 业务已是主线祖先，3 个历史非祖先分支的修复或证据已有移植记录；不重复合并，不删历史/CI。
+- 最新 CI 未重跑的 6 套天气浏览器专项全部补齐，17/17 实际 Chromium 合成场景通过；前端 369/369、Vite 21.00s、PowerShell 7/7、打包契约7/7、错误码与 P4 冻结模板复验通过。没有真实厂商请求、费用或健康资料。现行交付及残余验收详见 [主线查漏补缺与剩余验收](docs/p4/23-E4主线查漏补缺与剩余验收.md)。本轮产品源码未修改，补正 AGENTS 的 S5、E3b-3 和主线状态。
+- 发现主线现有 8 个 workflow 仅监听历史专用分支；本次主线 SHA 没有 push workflow run。下一项建立常设主线/PR 回归候选（前端、全部 P4 browser、默认原生及组合 feature、契约与隔离工具），与实机、签名、外部许可严格分离；不把临时 E4 runner 直接合入。A21 恢复后的旧导出许可专项、P4 P95/取消性能样本、真实 OS/厂商/W12/预警/D6/P5 继续明确待办。
+
 ## 2026-12-25 · E2/E4 主线整合收尾（候选默认关闭）
 
 - E2 冻结候选 `6dfa8b1`：[Windows CI 51740270097](https://github.com/ybochuan/HealthDesk/actions/runs/51740270097) 全绿；363前端、7打包和7隔离工具、582默认原生+48 bins（1 ignored），155网络、263 P4+48 bins（1 ignored），单和风6、WeatherAPI5、定位8；默认与候选构建及Release检查成功。
@@ -654,16 +660,16 @@
 ## 2026-12-21 · B3 / P3-4 家庭药箱首轮隔离开发
 
 - [药箱界面](p1/web/src/CabinetEditor.vue)与[批次明细](p1/web/src/CabinetLot.vue)已接入 `private-v15`。可新建空药箱，独立管理药品和保健品的归属、批次、购买、开封、存放、到期、单位及期初库存。入库、出库、盘点、更正和过期处理先核对再确认。普通用药不自动扣库存，授权药箱内可关联当前成员有效的实际用药并反查批次。
-- [原生库存规则](p1/core/src/private_space/cabinet.rs)采用定点数量，保留流水原文。资料修订不能改余额和单位，不能让历史流水与购买或到期日冲突。沿用加密修订历史、作废恢复、操作编号防重与按范围授权导出。药箱新增 JPEG 原件及预览，安全卡仍限 PNG。详见[架构与数据规则](docs/02-技术架构与数据规则.md#b3--家庭药箱v15-隔离开发)。
+- 原生库存规则（历史路径：`p1/core/src/private_space/cabinet.rs`，未在当前 Git 中保留）采用定点数量，保留流水原文。资料修订不能改余额和单位，不能让历史流水与购买或到期日冲突。沿用加密修订历史、作废恢复、操作编号防重与按范围授权导出。药箱新增 JPEG 原件及预览，安全卡仍限 PNG。详见[架构与数据规则](docs/02-技术架构与数据规则.md#b3--家庭药箱v15-隔离开发)。
 - 开发验证使用 Node 24，本机 npm CLI 在 `p1/web` 运行 `test` 153/153、`run build` 通过（保留 Vite 大分块提示）。`node p1/web/scripts/error-codes.mjs --sync` 和 `--check` 通过（29 文件、59 码，非错误字面量出现次数由 314 增至 318，已同步两处固定数量断言）。根目录加载 `.p0/p1-env.ps1`，`cargo test --locked --manifest-path p1/core/Cargo.toml` 64 + 21 通过，`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。[原生合成测试](p1/core/src/v15_tests.rs)验证重复操作、版本冲突、库存变动、实际用药关联不扣库存、普通导出隔离、备份恢复后独立授权和 JPEG 原始字节。
-- 原型 `node design/v2/check.cjs` 通过。`HEALTHDESK_SMOKE_MODE=v2` 的登录、尺寸、总览与布局调试回归通过。`HEALTHDESK_SMOKE_MODE=private-v15` 运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过，覆盖同药两批、超量拦截、过期处理、JPEG 附件预览和排除原件的单批导出、重开、浅深色中英文逻辑视口、第二成员和 173 个非导出文件扫描。见[中文窄窗](p1/out/cabinet-zh-dark-853x480.png)、[英文宽窗](p1/out/cabinet-en-dark-1440x900.png)与本机 `.p0/b3-{tests,build,web-tests,web,desktop,design,v2}.log`。
+- 原型 `node design/v2/check.cjs` 通过。`HEALTHDESK_SMOKE_MODE=v2` 的登录、尺寸、总览与布局调试回归通过。`HEALTHDESK_SMOKE_MODE=private-v15` 运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过，覆盖同药两批、超量拦截、过期处理、JPEG 附件预览和排除原件的单批导出、重开、浅深色中英文逻辑视口、第二成员和 173 个非导出文件扫描。见中文窄窗（历史路径：`p1/out/cabinet-zh-dark-853x480.png`，未在当前 Git 中保留）、英文宽窗（历史路径：`p1/out/cabinet-en-dark-1440x900.png`，未在当前 Git 中保留）与本机 `.p0/b3-{tests,build,web-tests,web,desktop,design,v2}.log`。
 - 按本轮指示跳过阶段验收，未打包、部署或开放日用入口。实际用药反查及完整盘点更正组合尚未逐项桌面操作，物理锁屏、原生 DPI 和跨机恢复仍待验证。后续业务按路线为 B1 女性健康。
 
 ## 2026-12-21 · B 线开工，B4 / P3-5 生活安全卡隔离样板
 
 - 依[已确认的业务顺序](docs/08-后续工程与交付路线.md)先做安全卡。新增[编辑](p1/web/src/SafetyCardEditor.vue)、[查看](p1/web/src/SafetyCardView.vue)及[原生结构与校验](p1/core/src/private_space/safety.rs)。支持紧急联系人、已确认过敏信息与原件引用、急救备注、修订、作废恢复、按 A7 预览和授权导出。原笔记不迁移，不读取或转换用药不良反应。新写入的 v15 操作回放快照增加模块加密。
 - 前端使用 Node 24 和本机 npm CLI 在 `p1/web` 执行 `test`（150/150）、`run build`（通过，保留大分块提示）。新增 Rust 文件后运行 `node p1/web/scripts/error-codes.mjs --sync` 和 `--check`（28 个文件，59 码）。加载 `.p0/p1-env.ps1`，运行 `cargo test --locked --manifest-path p1/core/Cargo.toml`（63 + 21 通过）、`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。[合成恢复测试](p1/core/src/v15_tests.rs)覆盖错误模块、缺少确认或依据、重复保存、普通快照隔离、独立导出、新档案恢复后重新授权和原件字节比对。
-- `node design/v2/check.cjs` 通过。分别设置 `HEALTHDESK_SMOKE_MODE=private-v15`、`v2` 运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 均通过。隔离桌面验证手工确认、引用 PNG、修订、仅导出卡片、锁屏事件、第二成员隔离、171 个非导出文件扫描，以及 1440×900、853×480 逻辑视口和浅深中英文。见[中文窄窗](p1/out/safety-card-zh-dark-853x480.png)、[英文宽窗](p1/out/safety-card-en-dark-1440x900.png)和本机 `.p0/b4-{web-tests,web,tests,build,desktop,design,v2}.log`。
+- `node design/v2/check.cjs` 通过。分别设置 `HEALTHDESK_SMOKE_MODE=private-v15`、`v2` 运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 均通过。隔离桌面验证手工确认、引用 PNG、修订、仅导出卡片、锁屏事件、第二成员隔离、171 个非导出文件扫描，以及 1440×900、853×480 逻辑视口和浅深中英文。见中文窄窗（历史路径：`p1/out/safety-card-zh-dark-853x480.png`，未在当前 Git 中保留）、英文宽窗（历史路径：`p1/out/safety-card-en-dark-1440x900.png`，未在当前 Git 中保留）和本机 `.p0/b4-{web-tests,web,tests,build,desktop,design,v2}.log`。
 - 本轮为隔离调试开发，跳过阶段验收。未开放日用入口，未打包或部署。图片限 PNG，未做物理锁屏、原生 DPI 或跨机恢复验收。下一步按路线推进 B3 家庭药箱的归属、批次、开封、存放和到期，药箱上线前补 JPEG。
 
 ## 2026-12-21 · UI 视觉走查 · 按用户要求恢复原登录页
@@ -694,7 +700,7 @@
 - **A5**　原有同模块及日常引用扩展为双向查看。可从日常读数发起、从私密记录发起或跨安全卡和药品柜建立关联，支持跟随最新、固定历史版本、解除原因、作废隐藏与恢复。日常反查仅在已解锁的隔离面板内，普通快照不添加私密索引。跨模块事件保存在来源模块的加密历史中，单模块读写结果不返回这些事件。代码见 [history.rs](p1/core/src/private_space/history.rs)、[access.rs](p1/core/src/private_space/access.rs)。
 - **A7**　原先导出全部有效原件，改为默认空选、按记录选择正文、正文修订历史与当前有效 PNG，预览后再次确认明文 JSON。正文历史含原文和修订原因，不含关联与附件。整张图片是否在范围内由用户核对，未确认不得导出。原生许可绑定清单与模块版本，撤权及锁屏可在等待账户锁前通知导出工作线程，交付前复核。普通导出未改。界面见 [PrivateSpaceV15.vue](p1/web/src/PrivateSpaceV15.vue)。
 - **开发验证**　Node 24 在 `p1/web` 用本机 npm CLI 运行 `ci`、`test`（148/148）、`run build`（通过，保留 Vite 大分块提示）。`node p1/web/scripts/error-codes.mjs --check` 通过。根目录加载 `.p0/p1-env.ps1` 后运行 `cargo test --locked --manifest-path p1/core/Cargo.toml`（62 + 21 通过，含 [v15 新增两例](p1/core/src/v15_tests.rs)）及 `cargo build --locked --manifest-path p1/core/Cargo.toml` 通过。原型 `node design/v2/check.cjs` 在 853、1440 宽度通过。日志位于本机 `.p0/a457-{ci,test,web,native,build,design}.log`。
-- **隔离桌面回归**　分别设置 `HEALTHDESK_SMOKE_MODE=v2`、`private-v15`，执行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 均通过。覆盖 V2 登录和总览、双模块固定版本反查与撤权隐藏、取消选图、同名换件和旧件字节、加载中关闭、按范围导出与中断、第二成员隔离。中英文浅深色逻辑视口 1440×900、853×480 覆盖导出核对页。证据见本机 `.p0/a457-v2.log`、`.p0/a457-pv2.log`、[窄窗截图](p1/out/private-v15-en-light-853x480.png)。日常双向引用和正文历史文件内容由原生用例验证，未逐项做桌面操作。
+- **隔离桌面回归**　分别设置 `HEALTHDESK_SMOKE_MODE=v2`、`private-v15`，执行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 均通过。覆盖 V2 登录和总览、双模块固定版本反查与撤权隐藏、取消选图、同名换件和旧件字节、加载中关闭、按范围导出与中断、第二成员隔离。中英文浅深色逻辑视口 1440×900、853×480 覆盖导出核对页。证据见本机 `.p0/a457-v2.log`、`.p0/a457-pv2.log`、窄窗截图（历史路径：`p1/out/private-v15-en-light-853x480.png`，未在当前 Git 中保留）。日常双向引用和正文历史文件内容由原生用例验证，未逐项做桌面操作。
 - **范围与下一步**　保留 PNG 规格与历史存储上限。A6 恢复副本联测、A8 原生缩放、物理锁屏与开放评审等仍待安排。后续可用恢复副本复核固定版本、换件历史与导出范围。
 
 ## 2026-12-21 · 错误码体系 v1.1：独立审查与验证收尾
@@ -785,7 +791,7 @@
 
 - 体检报告核对列表逐行显示本次报告的参考区间、原文标记和「查看原报告」入口；核对表单沿用已有 `range`、`flag` 字段，可录入原文并用「原报告未提供」作人工确认。空值只显示「未记录」，不把未填写成已确认。未改数据库、未补历史数据、未引入标准值表，不自动判读，也不使用红绿健康判定。
 - 体检趋势的读数详情显示当前读数的本次报告参考区间、原文标记及「查看原报告」链接，随读数和报告切换，不铺统一正常带；提示框同样带该读数两项。绘图区可聚焦，左右方向键切换读数、Enter 打开原报告，返回趋势后焦点回到同一读数。
-- 前端 `npm test` 107/107、`npm run build` 通过并含 Vue 类型检查。`HEALTHDESK_SMOKE_MODE=reference-display node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过：逐字形区间和标记、空值、未提供、单边区间、多读数键盘切换和返回原读数焦点；合成截图 [p1/out/reference-display.png](p1/out/reference-display.png)。`HEALTHDESK_SMOKE_MODE=v2` 回归通过。未改数据库结构。
+- 前端 `npm test` 107/107、`npm run build` 通过并含 Vue 类型检查。`HEALTHDESK_SMOKE_MODE=reference-display node p1/smoke.cjs .p0/target/debug/healthdesk.exe` 通过：逐字形区间和标记、空值、未提供、单边区间、多读数键盘切换和返回原读数焦点；合成截图 p1/out/reference-display.png（历史路径：`p1/out/reference-display.png`，未在当前 Git 中保留）。`HEALTHDESK_SMOKE_MODE=v2` 回归通过。未改数据库结构。
 
 ## 2026-12-20 · 表头明确的报告参考区间提取
 
@@ -803,7 +809,7 @@
 - [设计与技术方案](docs/10-V2桌面设计与技术方案.md) 与 AGENTS.md 已同步。原型和正式活动概览的步数填充与轨道同宽。正式版统一登录、注册、选成员、锁屏、侧栏、趋势、人体、活动及功能页卡片。病程、就诊、用药增加时间线。运动和睡眠图表在窗口缩小时隔离旧 SVG 固有宽度。
 - 人体采用本地可旋转虚线模型与尺寸标注。尺寸经原生会话按成员保存并随备份恢复，体重、心率与活动来自记录。旧版不识别新增尺寸表，含新尺寸的档案应使用新版备份和恢复。
 - 原型 `node design/v2/check.cjs` 通过。p1/web 执行 `npm ci --ignore-scripts --no-audit --no-fund --prefer-offline`、`npm test`（105 项通过）、`npm run build`（通过，仍有大分块提示）。加载 .p0/p1-env.ps1 后执行 `cargo test --locked --offline --manifest-path p1/core/Cargo.toml`（57 项业务及 21 项提醒通过）和 `cargo build --locked --offline --manifest-path p1/core/Cargo.toml` 通过。
-- Windows 调试版使用独立临时目录及合成档案，设置 HEALTHDESK_SMOKE_MODE 后运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe`。v2、episode、encounter、medication、activity、sleep、routine、reduced-motion 通过。总览覆盖 1440×900 和 853×480、中英文、浅深色，检查七根步数柱宽度、尺寸保存回读及功能页导航。合成截图保存在本机 [.p0/v2-review-UQAzlS](.p0/v2-review-UQAzlS/)。
+- Windows 调试版使用独立临时目录及合成档案，设置 HEALTHDESK_SMOKE_MODE 后运行 `node p1/smoke.cjs .p0/target/debug/healthdesk.exe`。v2、episode、encounter、medication、activity、sleep、routine、reduced-motion 通过。总览覆盖 1440×900 和 853×480、中英文、浅深色，检查七根步数柱宽度、尺寸保存回读及功能页导航。合成截图保存在本机 .p0/v2-review-UQAzlS（历史路径：`.p0/v2-review-UQAzlS/`，未在当前 Git 中保留）。
 - 本轮未打包、部署或替换日用版。下一步单独验证 Windows 原生缩放、独立环境恢复和发布包。
 
 ## 品牌更新
@@ -946,7 +952,7 @@
 
 - **受限 Tauri 命令与 v15 隔离界面**　[private_preview.rs](p1/core/src/private_preview.rs) 增加 `private15_status/authorize/view/original/prepare_write/confirm_write/prepare_export/confirm_export/revoke/disable/enable` 与仅调试构建启用的测试屏障；[PrivateSpaceV15.vue](p1/web/src/PrivateSpaceV15.vue) 由 `preview_v15_enabled` 控制，仅在 `HEALTHDESK_SMOKE_MODE=private-v15` 的隔离调试入口显示。两模块各自口令/恢复码授权、独立撤销、添加记录、附加 PNG 原件、预览、一次性导出、停用和重新授权；预览使用 data URL（CSP 禁 `blob:`）。常规版仍走旧单模块路径，未开放。
 - **A3-08、A3-09 隔离桌面复验**　`private-v15` smoke 用 3 秒屏障停在 phase 1 后撤权：迟到预览不交付、无图片无预览框，迟到导出无成功提示、导出 JSON 数和 `.part` 数不变，界面显示“导出未完成：授权已失效，未交付文件。”；`hd-session-lock` 中断预览后锁屏无敏感内容，重开输入口令后两模块均为“未授权”，再分别用口令和恢复码解锁成功。还覆盖恢复码确认错误/正确、两模块独立、第二条记录、PNG 原始字节比对、导出字节一致、四组逻辑视口（1440×900/853×480 × 中英文浅深）、第二成员无入口及 175 个隔离文件扫描。
-- **验证**　前端 `npm test` 105/105、`npm run build` 通过（保留 Vite 大分块提示）；原生 `cargo test --locked --manifest-path p1/core/Cargo.toml` 56 + 21 通过，`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`HEALTHDESK_SMOKE_MODE=private-v15 node p1/smoke.cjs p1/out/private-v15-preview/healthdesk.exe` 通过。截图见 [zh-light-1440x900](p1/out/private-v15-zh-light-1440x900.png)、[zh-dark-853x480](p1/out/private-v15-zh-dark-853x480.png)、[en-light-853x480](p1/out/private-v15-en-light-853x480.png)、[en-dark-1440x900](p1/out/private-v15-en-dark-1440x900.png)；日志为 `p1/out/pv-smoke.out`、`p1/out/cargo-test.log`。
+- **验证**　前端 `npm test` 105/105、`npm run build` 通过（保留 Vite 大分块提示）；原生 `cargo test --locked --manifest-path p1/core/Cargo.toml` 56 + 21 通过，`cargo build --locked --manifest-path p1/core/Cargo.toml` 通过；`HEALTHDESK_SMOKE_MODE=private-v15 node p1/smoke.cjs p1/out/private-v15-preview/healthdesk.exe` 通过。截图见 zh-light-1440x900（历史路径：`p1/out/private-v15-zh-light-1440x900.png`，未在当前 Git 中保留）、zh-dark-853x480（历史路径：`p1/out/private-v15-zh-dark-853x480.png`，未在当前 Git 中保留）、en-light-853x480（历史路径：`p1/out/private-v15-en-light-853x480.png`，未在当前 Git 中保留）、en-dark-1440x900（历史路径：`p1/out/private-v15-en-dark-1440x900.png`，未在当前 Git 中保留）；日志为 `p1/out/pv-smoke.out`、`p1/out/cargo-test.log`。
 - **边界与下一项**　A1–A3 仍未整体通过：未做 v15 `SQLITE_FULL`、错误备份/截断专项、全目录 WAL/日志扫描、A1-03 精确样本、A1-07 旧档迁移、A3-11 三态基线及 A2-M01 分项压测；本次逻辑视口不等于 Windows 原生 DPI，也未做物理锁屏、休眠和实际 5 分钟等待。下一项按[执行进度](docs/09-A1-A3合成验收用例.md#8-执行进度2026-12-20)补这些缺口，再出四份定稿材料。
 
 ## 2026-12-20 · P3-1 v15 多模块原生隔离与 A1–A3 首轮覆盖
@@ -1413,8 +1419,8 @@
 - 用户提供的 Linux 云端合成对测用已知单元格匹配，v5 整行 266/288，数值 287/288，21 处单位错误，一处 11 误读为 1。v6 单位复读的结果不外推至 v5。本机使用自动找列，不沿用标注框，未复跑 24 页基准。
 - 收紧日期判断及拆分符号的处理。无采样日期时保留 OCR 原值和单位并阻止确认，用户可补录或跳过。校验模型缓存内容，识别失败时保留原件和手工标记提示。
 
-- [Windows x64 开发安装包](p1/out/HealthDesk-P1-offline-x64.exe) SHA-256 为 CC3CCE0531D6338A6FA8CCB983CC074E36BE4D5297A020CC785E1F4D6BD43CCB。已装 WebView2 的本机新目录安装返回 0，重复安装返回 11，安装后可执行文件和 DLL 哈希匹配。未签名，未在干净断网系统验证。安装包与本机截图均位于被忽略的输出目录。
-- 附件 p1.png 原样嵌入单页 PDF，安装后的程序自动识别「上次在左、本次在右」样本，12 行中生成 10 条待核对候选。逐行对照项目、本次值和单位，9 条完全一致，1 条 U/L 误读成 1/n，显示低置信度 58%。另 2 条带不等号不生成候选，保留原件。日期留空，尝试直接确认被阻止，趋势仍为空。[附件实测截图](p1/out/ocr-attachment.png)。
+- Windows x64 开发安装包（历史路径：`p1/out/HealthDesk-P1-offline-x64.exe`，未在当前 Git 中保留） SHA-256 为 CC3CCE0531D6338A6FA8CCB983CC074E36BE4D5297A020CC785E1F4D6BD43CCB。已装 WebView2 的本机新目录安装返回 0，重复安装返回 11，安装后可执行文件和 DLL 哈希匹配。未签名，未在干净断网系统验证。安装包与本机截图均位于被忽略的输出目录。
+- 附件 p1.png 原样嵌入单页 PDF，安装后的程序自动识别「上次在左、本次在右」样本，12 行中生成 10 条待核对候选。逐行对照项目、本次值和单位，9 条完全一致，1 条 U/L 误读成 1/n，显示低置信度 58%。另 2 条带不等号不生成候选，保留原件。日期留空，尝试直接确认被阻止，趋势仍为空。附件实测截图（历史路径：`p1/out/ocr-attachment.png`，未在当前 Git 中保留）。
 
 ### P1 第六个增量 · 离线 OCR 报告识别
 
@@ -1423,7 +1429,7 @@
 - [ocr.ts](p1/web/src/ocr.ts) 只依据明确表头（检验项目/项目、本次结果、上次结果、单位；允许换列与轻微倾斜）分列，按文字行位置归并成行，采样日期仅在有明确采样标签和唯一对应日期时采用；数值或单位缺失、本次列出现多个数字时跳过该行。保留识别到的原值与单位（仅去首尾空白），不换算、不猜测；带不等号的数值（如 <1、>4.23）沿用现有规则不生成候选，可手工标记。候选置信度取项目、本次值、单位三格识别分数的最小值，低于 0.90 标为低置信度；识别单位不在常见单位清单时标「单位待核对」（不改写原文）。
 - [Reports.vue](p1/web/src/Reports.vue) 导入时显示扫描页识别进度；OCR 只产生待核对候选（与文字层候选合并，最多 500 条），人工确认前不进入趋势；核对列表与表单显示 OCR 置信度、低置信度、单位待核对与未识别到采样日期的提示，点击候选仍沿用原文锚点定位。OCR 失败时仍保存原件并提示手工标记。原生 [ocr_page](p1/core/src/main.rs) 命令在识别前后校验成员会话令牌，锁定或切换后迟到结果失效；OCR 服务不读取档案库。
 - 测试：前端 [ocr.test.mjs](p1/web/tests/ocr.test.mjs) 覆盖换列/倾斜表头、原值单位保留、日期歧义、低置信度与单位待核对、文字层判定；原生 `ocr_reads_synthetic_scan_and_keeps_coordinates` 对 [合成低对比度扫描表](p0/fixtures/ocr-table.png) 跑通真实 OCR 并校验坐标与低置信度。本机对 [ocr-table.pdf](p0/fixtures/ocr-table.pdf)（1 页 12 行低对比度合成表）实测：Rust OCR + 前端聚合得到 10 条候选，8 条与标注完全一致，2 条单位误识别被低置信度/单位提示标出（1/n、1/6），2 条带不等号的行按现有规则跳过；只说明本样本，不构成准确率结论。
-- 验证：前端单测 13/13；`npm run build`（vue-tsc --noEmit + vite build）通过，仍有主包超过 500 kB 提示；`cargo test --locked --offline --manifest-path p1/core/Cargo.toml` 原生 13/13（含无日期待核对、跳过、确认阻断与备份回读）；`cargo build --locked --offline` 产出约 73.6 MB 调试版 exe（含模型与静态 ONNX Runtime），复制 `HealthDesk-P1.exe` 与 `DirectML.dll` 到 p1/out。[桌面回归](p1/smoke.cjs) 通过（约 90 秒）：原有场景保留，新增导入 sample.pdf 得 3 条候选（文字层 1 + 扫描页 OCR 2）；导入低对比度扫描 PDF 后 ≥10 条待核对、0 条已确认，低置信度提示与原文定位，人工确认一条后仅该条进入趋势。见 [低置信度提示](p1/out/ocr-low.png) 与 [确认后](p1/out/ocr-review.png)。
+- 验证：前端单测 13/13；`npm run build`（vue-tsc --noEmit + vite build）通过，仍有主包超过 500 kB 提示；`cargo test --locked --offline --manifest-path p1/core/Cargo.toml` 原生 13/13（含无日期待核对、跳过、确认阻断与备份回读）；`cargo build --locked --offline` 产出约 73.6 MB 调试版 exe（含模型与静态 ONNX Runtime），复制 `HealthDesk-P1.exe` 与 `DirectML.dll` 到 p1/out。[桌面回归](p1/smoke.cjs) 通过（约 90 秒）：原有场景保留，新增导入 sample.pdf 得 3 条候选（文字层 1 + 扫描页 OCR 2）；导入低对比度扫描 PDF 后 ≥10 条待核对、0 条已确认，低置信度提示与原文定位，人工确认一条后仅该条进入趋势。见 低置信度提示（历史路径：`p1/out/ocr-low.png`，未在当前 Git 中保留） 与 确认后（历史路径：`p1/out/ocr-review.png`，未在当前 Git 中保留）。
 - 局限：自动找表头/列只验证了本仓库合成版式，未用多院真实版式、扫描倾斜/旋转或红章阴影样本验收；多行单元格、跨页表与旋转文字未支持（可手工标记）；未在发布构建或 Windows 断网新环境测 OCR 耗时与安装；P1 尚无正式安装包，`DirectML.dll` 目前随 exe 同目录分发。下一步用获授权脱敏样本评估，再推进 CSV/XLSX、复查、就诊摘要与按范围导出。
 
 ### P1 修订补充 · 体检趋势分组回退与修订冲突刷新
@@ -1432,7 +1438,7 @@
 
 - [reports.ts](p1/web/src/reports.ts) 新增 `groupIndex` 并在 [reports.test.mjs](p1/web/tests/reports.test.mjs) 覆盖作废最后分组后的回退；[tests.rs](p1/core/src/tests.rs) 新增 `revision_errors_separate_state_from_input` 与 `refresh_replays_latest_state_for_the_active_session`，覆盖两类错误码、失败不写历史、刷新只接受当前会话令牌。
 - 本轮未重装前端依赖（依赖未变）。`node --experimental-strip-types --test tests/*.test.mjs` 前端 7/7；`npm run build`（vue-tsc --noEmit + vite build）通过，仍有主包超过 500 kB 提示；`cargo test --locked --offline --manifest-path p1/core/Cargo.toml` 原生 11/11；`cargo build --locked --offline` 后复制调试版 `HealthDesk-P1.exe`（14:33 构建）。
-- [桌面回归](p1/smoke.cjs) 通过，并新增双实例场景：第二实例使用同一合成测试目录和独立 WebView2 目录，经真实界面先修订日常记录，再修订体检结果；第一实例的旧草稿提交后分别自动显示 v5 / 118·76 与 v5 / 5.15。见 [冲突刷新截图](p1/out/conflict-refreshed.png)。体检趋势分组回退目前只有纯函数单测，未做桌面实测。
+- [桌面回归](p1/smoke.cjs) 通过，并新增双实例场景：第二实例使用同一合成测试目录和独立 WebView2 目录，经真实界面先修订日常记录，再修订体检结果；第一实例的旧草稿提交后分别自动显示 v5 / 118·76 与 v5 / 5.15。见 冲突刷新截图（历史路径：`p1/out/conflict-refreshed.png`，未在当前 Git 中保留）。体检趋势分组回退目前只有纯函数单测，未做桌面实测。
 
 ### P1 第五个增量 · 日常记录修订与恢复
 
@@ -1441,19 +1447,19 @@
 - [原生服务](p1/core/src/daily.rs) 使用 v3 加密库，原始测量不变，按顺序追加版本。按记录校验预期版本、操作标识与状态。旧版成员库首次打开后升级，旧备份只读导入。旧程序不支持 v3，请先保留备份。修改日期或时刻时按当前设备时区计算偏移，未修改时保留原时区。
 - [前端测试](p1/web/tests/changes.test.mjs) 覆盖同日重复记录、测量场景变化及小数精度。原生测试覆盖五类记录共 15 次变更、错误版本拒绝和加密备份恢复。
 
-- 按下方命令完成依赖重装和两端构建，补充用例后重跑前端 6/6，原生 9/9。[桌面回归](p1/smoke.cjs) 通过血压修订、趋势与人体和最近动态联动、作废后空状态、从健康记录恢复及备份回读四个版本。另通过 16 组登录注册、16 组总览与 8 组报告检查。日常记录详情实测为中文合成血压，见 [常规窗口](p1/out/daily-history.png) 和 [紧凑窗口](p1/out/daily-restored.png)，未覆盖全部指标的界面组合或系统原生缩放。
+- 按下方命令完成依赖重装和两端构建，补充用例后重跑前端 6/6，原生 9/9。[桌面回归](p1/smoke.cjs) 通过血压修订、趋势与人体和最近动态联动、作废后空状态、从健康记录恢复及备份回读四个版本。另通过 16 组登录注册、16 组总览与 8 组报告检查。日常记录详情实测为中文合成血压，见 常规窗口（历史路径：`p1/out/daily-history.png`，未在当前 Git 中保留） 和 紧凑窗口（历史路径：`p1/out/daily-restored.png`，未在当前 Git 中保留），未覆盖全部指标的界面组合或系统原生缩放。
 
 ### P1 第四个增量 · 体检结果修订与恢复
 
 2026-12-19　在[体检档案](p1/web/src/Reports.vue)点选已确认行，选择修订或作废，填写原因并确认。修订时逐字段展示前后值。作废结果退出趋势，可从档案列表打开原报告，选中作废行并恢复最后有效版本。版本历史保留原始确认、后续操作、时间、原因和各版读数，原 PDF、页码与矩形保持不变。
 
 - [原生实现](p1/core/src/reports.rs) 在同一事务中校验预期版本、操作标识和状态转换，拒绝覆盖新版本、篡改原文定位或修订未确认行。旧报告按无修订历史读取。[趋势与核对页](p1/web/src/reports.ts) 共用当前版本，按最新有效日期、项目、单位与场景分组。
-- 按下方复测命令重装依赖，前端 5/5、原生 8/8、类型检查及两端构建通过。[桌面回归](p1/smoke.cjs) 在合成数据上验证确认、修订、作废后移除趋势、恢复、跨成员隔离和备份回读。16 组登录注册、16 组总览、8 组恢复后报告检查通过，最后 8 组均验证四版历史和修订原因。见本机 [版本历史截图](p1/out/versions-853-zh-light.png)。
+- 按下方复测命令重装依赖，前端 5/5、原生 8/8、类型检查及两端构建通过。[桌面回归](p1/smoke.cjs) 在合成数据上验证确认、修订、作废后移除趋势、恢复、跨成员隔离和备份回读。16 组登录注册、16 组总览、8 组恢复后报告检查通过，最后 8 组均验证四版历史和修订原因。见本机 版本历史截图（历史路径：`p1/out/versions-853-zh-light.png`，未在当前 Git 中保留）。
 - 范围仅限已确认的体检结果。未保存的修订草稿离开页面后不保留。日常快速记录的修订、合并拆分和批次撤销尚待实现。自动化仍使用模拟逻辑视口。
 
 ### P1 第三个增量 · 本机账号与家庭成员
 
-2026-12-19　启动 [桌面开发版](p1/out/HealthDesk-P1.exe) 先显示「登录 / 注册」。注册使用用户名和至少 10 个字符的密码，自动建立本人。进入成员列表后选择本人或添加家庭成员；工作台顶栏的成员姓名可返回列表。锁定或退出后需重新登录。
+2026-12-19　启动 桌面开发版（历史路径：`p1/out/HealthDesk-P1.exe`，未在当前 Git 中保留） 先显示「登录 / 注册」。注册使用用户名和至少 10 个字符的密码，自动建立本人。进入成员列表后选择本人或添加家庭成员；工作台顶栏的成员姓名可返回列表。锁定或退出后需重新登录。
 
 - [账号入口](p1/web/src/Gate.vue) 与[原生账号服务](p1/core/src/accounts.rs) 分离账号和成员。一个账号可以管理多位家人，个人记录、报告、趋势分开。快速记录、报告归属核实和备份均显示当前成员。成员管理令牌与健康数据会话分开，切换时旧会话失效。
 - 本机数据在应用数据目录 accounts 下按账号区分。备份只包含当前成员，各成员须分别备份。登录后在「导入旧档案或恢复备份」选择来源，输入原口令并填写新成员称呼。旧数据只读复制，新成员不覆盖本人。跨机恢复时先注册本机账号，把原名 .hdb 放入其备份目录，刷新后导入。
