@@ -139,3 +139,13 @@ test('w12_isolated_before_builder_default_negative', () => {
   assert.ok(pre.includes('set_var("WEBVIEW2_USER_DATA_FOLDER",&paths.profile)'))
   assert.deepEqual([...closure(features, ['p4-w12-history-candidate'])].filter(x=>weather.includes(x)), ['p4-w12-history-candidate'])
 })
+
+test('w12_receipt_menu_wrong_product_and_forged_payload_denied', () => {
+  const source = name => readFileSync(new URL('../../core/src/' + name + '.rs', import.meta.url), 'utf8')
+  const history = source('p4_weather/history')
+  assert.doesNotMatch(history, /pub\(super\) fn freeze/)
+  for (const owner of ['p4_weather_live','p4_weather_commercial','p4_air_live','p4_location_runtime','p4_weather/cache']) {
+    assert.doesNotMatch(source(owner), /PublishedHistory|history::freeze|history::ArchiveInput/)
+  }
+  assert.doesNotMatch(source('main'), /w12_(?:publish|mint|freeze|fixture)/)
+})

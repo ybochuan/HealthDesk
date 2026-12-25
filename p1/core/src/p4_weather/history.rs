@@ -2,8 +2,8 @@
 //! A native adapter identifies itself independently of the data it has decoded.
 use super::model::{Basis, Data, Freshness, Product, Snapshot};
 
-#[derive(Clone, Copy)]
-pub(super) enum NativeOrigin {
+#[derive(Clone, Copy, Debug)]
+enum NativeOrigin {
     OpenMeteo,
     QWeather,
     WeatherApi,
@@ -14,7 +14,7 @@ pub(super) enum NativeOrigin {
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) enum Ineligible {
+enum Ineligible {
     NoReviewedArchivalRights,
     WrongProductOrProvenance,
     NoVerifiedSourceTime,
@@ -28,7 +28,7 @@ pub(super) enum Ineligible {
 /// a station observation time or model issuance by assigning them to source_at.
 /// Initialization and issuance need distinct labels even when they coincide.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum SourceClock {
+enum SourceClock {
     ObservationAt(i64),
     ModelInitializedAt(i64),
     ModelIssuedAt(i64),
@@ -36,7 +36,7 @@ pub(super) enum SourceClock {
 }
 /// Admission inputs are deliberately disjoint. A live adapter's transient UI
 /// projection is not the validated historical Snapshot, even if it has times.
-pub(super) enum ArchiveInput<'a> {
+enum ArchiveInput<'a> {
     Snapshot {
         value: &'a Snapshot,
         clock: SourceClock,
@@ -49,26 +49,30 @@ pub(super) enum ArchiveInput<'a> {
 /// Immutable owned *projection*, not a cache reference or an IPC input. No
 /// Deserialize: bytes from a renderer or a restored archive cannot mint eligibility.
 #[derive(Debug)]
-pub(super) struct FrozenWeather {
-    pub(super) provider: &'static str,
-    pub(super) terms_version: &'static str,
-    pub(super) credit: &'static str,
-    pub(super) city: String,
-    pub(super) zone: String,
-    pub(super) city_day: String,
-    pub(super) revision: String,
-    pub(super) basis: Basis,
+struct FrozenWeather {
+    origin: NativeOrigin,
+    policy: &'static str,
+    provider: &'static str,
+    terms_version: &'static str,
+    credit: &'static str,
+    city: String,
+    zone: String,
+    city_day: String,
+    revision: String,
+    basis: Basis,
     /// Observation time for observations; issue/model time for model estimates.
-    pub(super) source_at: i64,
-    pub(super) source_clock: SourceClock,
-    pub(super) valid_from: i64,
-    pub(super) valid_until: i64,
-    pub(super) fetched_at: i64,
-    pub(super) temperature_c: Option<f64>,
-    pub(super) humidity_pct: Option<f64>,
+    source_at: i64,
+    source_clock: SourceClock,
+    valid_from: i64,
+    valid_until: i64,
+    expires_at: i64,
+    fetched_at: i64,
+    temperature_c: Option<f64>,
+    humidity_pct: Option<f64>,
 }
 
 struct Rights {
+    policy: &'static str,
     terms: &'static str,
     credit: &'static str,
 }
@@ -96,6 +100,7 @@ impl NativeOrigin {
             // An authored, unrestricted fixture, *not* an invented licence for vendor data.
             #[cfg(test)]
             Self::OwnedFixture => Some(Rights {
+                policy: "fixture-current-v1",
                 terms: "fixture-unrestricted-v1",
                 credit: "HealthDesk synthetic fixture; no real weather",
             }),
@@ -105,7 +110,7 @@ impl NativeOrigin {
 
 /// Currently no real producer can succeed. Zero cache TTL, public visibility, account
 /// networking permission or a licence string in a provider response aren't archival rights.
-pub(super) fn freeze(
+fn freeze(
     origin: NativeOrigin,
     input: ArchiveInput<'_>,
     now: i64,
@@ -158,7 +163,9 @@ pub(super) fn freeze(
     {
         return Err(Ineligible::NoValueOrStale);
     }
-    Ok(FrozenWeather {
+    let fact = FrozenWeather {
+        origin,
+        policy: rights.policy,
         provider: origin.provider_id(),
         terms_version: rights.terms,
         credit: rights.credit,
@@ -171,10 +178,303 @@ pub(super) fn freeze(
         source_clock: clock,
         valid_from: s.valid_from(),
         valid_until: s.valid_until(),
+        expires_at: s.expires_at(),
         fetched_at: s.fetched_at(),
         temperature_c: values.temperature_c,
         humidity_pct: values.humidity_pct,
-    })
+    };
+    fact.admitted()
+        .then_some(fact)
+        .ok_or(Ineligible::WrongProductOrProvenance)
+}
+
+#[derive(Debug, PartialEq)]
+struct Keys {
+    source: [u8; 32],
+    digest: [u8; 32],
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WeatherHistoryPayloadV1<'a> {
+    schema_version: u8,
+    provider_id: &'a str,
+    product_id: &'static str,
+    policy_id: &'a str,
+    terms_version: &'a str,
+    attributions: [&'a str; 1],
+    source_revision: &'a str,
+    city_id: &'a str,
+    zone: &'a str,
+    city_day: &'a str,
+    basis: &'static str,
+    applicable_at_ms: i64,
+    source_clock_kind: &'static str,
+    source_at_ms: i64,
+    valid_from_ms: i64,
+    valid_until_ms: i64,
+    fetched_at_ms: i64,
+    temperature_c: Option<f64>,
+    humidity_pct: Option<f64>,
+}
+impl FrozenWeather {
+    fn applicable_at(&self) -> i64 {
+        match self.basis {
+            Basis::Observation => self.source_at,
+            _ => self.valid_from,
+        }
+    }
+    fn admitted(&self) -> bool {
+        let Some(rights) = self.origin.archival_rights() else {
+            return false;
+        };
+        self.provider == self.origin.provider_id()
+            && self.policy == rights.policy
+            && self.terms_version == rights.terms
+            && self.credit == rights.credit
+            && self.keys().is_some()
+    }
+    fn payload(&self) -> Option<WeatherHistoryPayloadV1<'_>> {
+        let (basis, source_clock_kind, t) = match (self.basis, self.source_clock) {
+            (Basis::Observation, SourceClock::ObservationAt(t)) => {
+                ("observation", "observationAt", t)
+            }
+            (Basis::ModelEstimate, SourceClock::ModelIssuedAt(t)) => {
+                ("modelEstimate", "modelIssuedAt", t)
+            }
+            (Basis::ModelEstimate, SourceClock::ModelInitializedAt(t)) => {
+                ("modelEstimate", "modelInitializedAt", t)
+            }
+            _ => return None,
+        };
+        let z = tz::TimeZone::from_tz_data(jiff_tzdb::get(&self.zone)?.1).ok()?;
+        let at = self.applicable_at();
+        if t != self.source_at
+            || t > self.fetched_at
+            || !(self.valid_from..self.valid_until).contains(&at)
+            || super::model::day_at(&z, at).ok()?.to_string() != self.city_day
+            || self.temperature_c.is_none() && self.humidity_pct.is_none()
+            || self
+                .temperature_c
+                .is_some_and(|x| !(-150.0..=150.0).contains(&x))
+            || self
+                .humidity_pct
+                .is_some_and(|x| !(0.0..=100.0).contains(&x))
+        {
+            return None;
+        }
+        let ms = |v: i64| v.checked_mul(1000).filter(|n| *n > 0);
+        let norm = |v: f64| if v == 0.0 { 0.0 } else { v };
+        Some(WeatherHistoryPayloadV1 {
+            schema_version: 1,
+            provider_id: self.provider,
+            product_id: "current",
+            policy_id: self.policy,
+            terms_version: self.terms_version,
+            attributions: [self.credit],
+            source_revision: &self.revision,
+            city_id: &self.city,
+            zone: &self.zone,
+            city_day: &self.city_day,
+            basis,
+            applicable_at_ms: ms(at)?,
+            source_clock_kind,
+            source_at_ms: ms(t)?,
+            valid_from_ms: ms(self.valid_from)?,
+            valid_until_ms: ms(self.valid_until)?,
+            fetched_at_ms: ms(self.fetched_at)?,
+            temperature_c: self.temperature_c.map(norm),
+            humidity_pct: self.humidity_pct.map(norm),
+        })
+    }
+    fn keys(&self) -> Option<Keys> {
+        use sha2::{Digest, Sha256};
+        let p = self.payload()?;
+        let bytes = serde_json::to_vec(&p).ok()?;
+        if bytes.len() > 8192 {
+            return None;
+        }
+        let identity = serde_json::to_vec(&(
+            p.provider_id,
+            p.product_id,
+            p.city_id,
+            p.zone,
+            p.basis,
+            p.source_revision,
+            p.source_clock_kind,
+            p.source_at_ms,
+            p.applicable_at_ms,
+            p.valid_from_ms,
+            p.valid_until_ms,
+        ))
+        .ok()?;
+        Some(Keys {
+            source: Sha256::digest(identity).into(),
+            digest: Sha256::digest(bytes).into(),
+        })
+    }
+    fn same_fact(&self, other: &Self) -> Option<bool> {
+        if self.keys()?.source != other.keys()?.source {
+            return Some(false);
+        }
+        (self.temperature_c == other.temperature_c && self.humidity_pct == other.humidity_pct)
+            .then_some(true)
+    }
+}
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+// Keep the native expiry separate from the persisted payload. A clock failure
+// permanently closes this ticket, even if the wall clock later catches up.
+struct Deadline {
+    last_wall: i64,
+    last_tick: Instant,
+    wall_end: i64,
+    end: Instant,
+    closed: bool,
+}
+impl Deadline {
+    fn new(f: &FrozenWeather, wall: i64, tick: Instant, slot: Instant) -> Option<Self> {
+        let wall_end = f.expires_at.checked_mul(1000)?;
+        if wall < f.fetched_at.checked_mul(1000)? || wall >= wall_end || tick >= slot {
+            return None;
+        }
+        let remaining = u64::try_from(wall_end.checked_sub(wall)?).ok()?;
+        let end = slot.min(tick.checked_add(Duration::from_millis(remaining.min(60000)))?);
+        Some(Self {
+            last_wall: wall,
+            last_tick: tick,
+            wall_end,
+            end,
+            closed: false,
+        })
+    }
+    fn live(&mut self, wall: i64, tick: Instant) -> bool {
+        self.closed |= wall < self.last_wall
+            || tick < self.last_tick
+            || wall >= self.wall_end
+            || tick >= self.end;
+        self.last_wall = wall;
+        self.last_tick = tick;
+        !self.closed
+    }
+}
+
+struct Activation {
+    member: crate::MemberAuthority,
+    install: u128,
+    revision: u64,
+}
+struct Pending {
+    activation: Arc<Activation>,
+    request: Arc<()>,
+    fact: FrozenWeather,
+    deadline: Deadline,
+}
+impl Pending {
+    fn valid(&mut self, a: &mut crate::Accounts, wall: i64, tick: Instant) -> bool {
+        self.deadline.live(wall, tick)
+            && a.revalidate_member(&self.activation.member).is_ok()
+            && jiff_tzdb::get(&self.fact.zone)
+                .and_then(|(_, raw)| tz::TimeZone::from_tz_data(raw).ok())
+                .and_then(|z| super::model::day_at(&z, wall / 1000).ok())
+                .is_some_and(|d| d.to_string() == self.fact.city_day)
+    }
+}
+#[derive(Default)]
+struct PublishedHistory {
+    activation: Option<Arc<Activation>>,
+    request: Option<Arc<()>>,
+    receipt: Option<([u8; 32], Pending)>,
+}
+impl PublishedHistory {
+    fn activate(
+        &mut self,
+        a: &mut crate::Accounts,
+        token: &str,
+        install: u128,
+        revision: u64,
+    ) -> bool {
+        *self = Self::default();
+        let Ok(member) = a.capture_member(token) else {
+            return false;
+        };
+        if install == 0 || revision == 0 {
+            return false;
+        }
+        self.activation = Some(Arc::new(Activation {
+            member,
+            install,
+            revision,
+        }));
+        true
+    }
+    fn prepare(
+        &mut self,
+        a: &mut crate::Accounts,
+        token: &str,
+        install: u128,
+        revision: u64,
+        slot: Instant,
+        receive: impl FnOnce() -> Option<(FrozenWeather, i64, Instant)>,
+    ) -> Option<Pending> {
+        let activation = self.activation.as_ref()?.clone();
+        a.validate_member(token).ok()?;
+        a.revalidate_member(&activation.member).ok()?;
+        self.request = None;
+        self.receipt = None;
+        if (activation.install, activation.revision) != (install, revision) {
+            self.activation = None;
+            return None;
+        }
+        let (fact, wall, tick) = receive()?;
+        if !fact.admitted() {
+            return None;
+        }
+        let deadline = Deadline::new(&fact, wall, tick, slot)?;
+        let request = Arc::new(());
+        self.request = Some(request.clone());
+        Some(Pending {
+            activation,
+            request,
+            fact,
+            deadline,
+        })
+    }
+    fn publish(
+        &mut self,
+        a: &mut crate::Accounts,
+        mut p: Pending,
+        wall: i64,
+        tick: Instant,
+        final_delivery: impl FnOnce() -> bool,
+    ) -> Option<[u8; 32]> {
+        if !Arc::ptr_eq(self.request.as_ref()?, &p.request) {
+            return None;
+        }
+        self.request = None;
+        let mut handle = [0; 32];
+        getrandom::fill(&mut handle).ok()?;
+        if !p.valid(a, wall, tick) || !final_delivery() || p.activation.member.check().is_err() {
+            return None;
+        }
+        self.receipt = Some((handle, p));
+        Some(handle)
+    }
+    fn consume(
+        &mut self,
+        a: &mut crate::Accounts,
+        handle: [u8; 32],
+        wall: i64,
+        tick: Instant,
+    ) -> Option<FrozenWeather> {
+        if self.receipt.as_ref()?.0 != handle {
+            return None;
+        }
+        let (_, mut p) = self.receipt.take()?;
+        p.valid(a, wall, tick).then_some(p.fact)
+    }
 }
 
 #[cfg(test)]
@@ -364,5 +664,114 @@ mod tests {
             freeze_fixture(&empty, SourceClock::ModelIssuedAt(T + 5), T + 10).unwrap_err(),
             Ineligible::NoValueOrStale
         );
+    }
+
+    fn observation() -> FrozenWeather {
+        let s = decoded(P, Basis::Observation, json!({"temperature_c":0.0}));
+        freeze_fixture(&s, SourceClock::ObservationAt(T + 5), T + 10).unwrap()
+    }
+    #[test]
+    fn w12_true_expiry_earlier_than_permit_and_wall_rollback() {
+        let f = observation();
+        let start = std::time::Instant::now();
+        let end = start + std::time::Duration::from_secs(90);
+        let mut clock = Deadline::new(&f, (T + 1804) * 1000, start, end).unwrap();
+        assert!(clock.live((T + 1804) * 1000, start));
+        assert!(!clock.live((T + 1804) * 1000, start + std::time::Duration::from_secs(1)));
+        let mut clock = Deadline::new(&f, (T + 10) * 1000, start, end).unwrap();
+        assert!(!clock.live((T + 9) * 1000, start));
+        assert!(!clock.live((T + 11) * 1000, start));
+    }
+    #[test]
+    fn w12_published_receipt_only_after_native_final_delivery() {
+        use std::time::{Duration, Instant};
+        let root = std::env::temp_dir().join(format!("w12-{}", crate::id().unwrap()));
+        let mut a = crate::Accounts::new(root.clone()).unwrap();
+        let menu = a
+            .authenticate("Fixture", "Synthetic IA2 account!", true)
+            .unwrap();
+        let mut slot = PublishedHistory::default();
+        assert!(!slot.activate(&mut a, &menu.token, 1, 1));
+        let session = a.enter(&menu.token, &menu.self_member_id).unwrap();
+        let t = &session.token;
+        let now = Instant::now();
+        let wall = (T + 10) * 1000;
+        assert!(slot.activate(&mut a, t, 1, 1));
+        let prepare = |slot: &mut PublishedHistory, a: &mut crate::Accounts| {
+            slot.prepare(a, t, 1, 1, now + Duration::from_secs(80), || {
+                Some((observation(), wall, now))
+            })
+            .unwrap()
+        };
+        let pending = prepare(&mut slot, &mut a);
+        assert!(slot.receipt.is_none());
+        assert!(slot.publish(&mut a, pending, wall, now, || false).is_none());
+        let pending = prepare(&mut slot, &mut a);
+        let stale = pending;
+        let pending = prepare(&mut slot, &mut a);
+        assert!(slot.publish(&mut a, stale, wall, now, || true).is_none());
+        let handle = slot.publish(&mut a, pending, wall, now, || true).unwrap();
+        assert!(slot.consume(&mut a, [0; 32], wall, now).is_none());
+        assert!(slot.consume(&mut a, handle, wall, now).is_some());
+        assert!(slot.consume(&mut a, handle, wall, now).is_none());
+        let pending = prepare(&mut slot, &mut a);
+        a.lock_current();
+        assert!(slot.publish(&mut a, pending, wall, now, || true).is_none());
+        drop(a);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn history_snapshot_digest_binds_policy_source_clock_and_values() {
+        let mut f = observation();
+        let first = f.keys().unwrap();
+        f.temperature_c = Some(-0.0);
+        assert_eq!(first, f.keys().unwrap());
+        f.temperature_c = None;
+        f.humidity_pct = Some(0.0);
+        assert_ne!(first.digest, f.keys().unwrap().digest);
+        f.valid_until = i64::MAX;
+        assert!(f.keys().is_none());
+        let s = decoded(P, Basis::ModelEstimate, json!({"temperature_c":0.0}));
+        let a = freeze_fixture(&s, SourceClock::ModelIssuedAt(T + 5), T + 10).unwrap();
+        let b = freeze_fixture(&s, SourceClock::ModelInitializedAt(T + 5), T + 10).unwrap();
+        assert_ne!(a.keys().unwrap().digest, b.keys().unwrap().digest);
+        assert_eq!(a.applicable_at(), T);
+    }
+    #[test]
+    fn history_source_key_retrieval_and_terms_independent_conflicting_values_denied() {
+        let a = observation();
+        let mut b = observation();
+        b.fetched_at += 1;
+        b.terms_version = "fixture-v2";
+        let k = a.keys().unwrap();
+        assert_eq!(k.source, b.keys().unwrap().source);
+        assert_ne!(k.digest, b.keys().unwrap().digest);
+        assert_eq!(a.same_fact(&b), Some(true));
+        b.temperature_c = Some(1.0);
+        assert_eq!(a.same_fact(&b), None);
+        b.revision.push('2');
+        assert_eq!(a.same_fact(&b), Some(false));
+    }
+    #[test]
+    fn history_admission_all_real_sources_still_denied() {
+        for (origin, _) in REALS {
+            assert!(origin.archival_rights().is_none());
+        }
+    }
+    #[test]
+    fn history_rejects_wrong_day_transient_and_policy_mismatch() {
+        let mut f = observation();
+        assert!(f.admitted());
+        f.terms_version = "fixture-v2";
+        assert!(!f.admitted());
+        f = observation();
+        f.city_day = "2026-12-25".into();
+        assert!(!f.admitted());
+        assert!(freeze(
+            NativeOrigin::OwnedFixture,
+            ArchiveInput::TransientCurrent,
+            T + 10
+        )
+        .is_err());
     }
 }

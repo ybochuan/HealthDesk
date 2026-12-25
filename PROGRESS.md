@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · W12 T0/T1 原生内核候选
+
+- history.rs 收窄至模块私有。自有合成源经原生成员激活、单槽请求、交付检查、随机一次句柄，重入覆盖、锁定与回拨失效。固定字段规范摘要与来源身份分离、毫秒溢出/值冲突拒绝，五真实源无存档权。5 个天气枚举加入非错误白名单，未新增错误码。
+- RED 缺 Deadline/PublishedHistory 与 keys 等，GREEN cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib p4_weather::history 12/12。后续收窄 freeze 可见性并改为先验成员再接收，--features p4-w12-history-candidate --lib p4_weather 171 通过、1 原有忽略。node --test p1/web/tests/p4-feature-isolation.test.mjs 7/7，E0 check-contract 与 error-codes --check 通过。证据 .p0/w12-{red,green,keys-red,keys-green,weather}.log。
+- H35 基于 29b402f 独立 Windows debug build、关闭开关实启 exit 1 且两个目录不存在，加载 .p0/p1-env.ps1 后显式开启的 V2 合成桌面注册与布局通过；同 feature cargo check --release 通过，未打包。证据 .p0/w12-{build,release,v2}.log 与 .p0/w12-start.err。
+- 未完成 H31 业务终态接线。当前 final_delivery 为内核回调，安装与设置 revision 仅合成传入，尚待实际 owner 重取、生命周期和持久开关接线、独立复审。真实 owner 没有合规 Snapshot，不可从旧票或缓存补造。尚未开始四表、恢复、IPC 和 UI。旧 SHA 的 run 51779497158 最近查询仍进行中。
+
 ## 2026-12-25 · W12 T0 启动隔离子项
 
 - 从 main 251fa94 快进后分支开发。Windows debug 独立 p4-w12-history-candidate 需要 HEALTHDESK_W12_CANDIDATE=1 与 32 位十六进制 HEALTHDESK_TEST_ID，在 Builder 前校验数据根、WebView2 目录并获取 RootLease。仅依赖系统 COM 功能。
