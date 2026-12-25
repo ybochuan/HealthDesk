@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 const weather = [
+  'p4-w12-history-candidate',
   'p4-location-candidate', 'p4-forecast-smoke',
   'p4-weather-providers-candidate', 'p4-weather-credentials-candidate',
   'p4-weather-commercial-live-candidate', 'p4-weatherapi-live-candidate',
@@ -85,7 +86,7 @@ test('default Cargo feature closure contains no P4 capability', () => {
   assertIsolated(features, [], p4)
 })
 
-test('all 512 weather, location and smoke feature selections exclude AI runtime, evidence and send', () => {
+test('all 1024 weather, location and smoke feature selections exclude AI runtime, evidence and send', () => {
   assertIsolated(features, weather, ai)
 })
 
@@ -127,4 +128,14 @@ test('feature table rejects malformed, duplicate and unknown dependencies instea
     assert.throws(() => readFeatures('[features]\nai = []\nshared = []\n' + bad + '\n[dependencies]\n'),
       {name: 'AssertionError'}, bad)
   }
+})
+
+test('w12_isolated_before_builder_default_negative', () => {
+  const main = readFileSync(new URL('../../core/src/main.rs', import.meta.url), 'utf8')
+  const pre = main.slice(main.indexOf('fn main()'), main.indexOf('tauri::Builder::default()'))
+  assert.ok(pre.includes('HEALTHDESK_W12_CANDIDATE'))
+  assert.ok(pre.includes('feature="p4-w12-history-candidate"'))
+  assert.ok(pre.includes('RootLease::acquire(&paths.root)'))
+  assert.ok(pre.includes('set_var("WEBVIEW2_USER_DATA_FOLDER",&paths.profile)'))
+  assert.deepEqual([...closure(features, ['p4-w12-history-candidate'])].filter(x=>weather.includes(x)), ['p4-w12-history-candidate'])
 })

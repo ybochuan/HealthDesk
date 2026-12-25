@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-25 · W12 T0 启动隔离子项
+
+- 从 main 251fa94 快进后分支开发。Windows debug 独立 p4-w12-history-candidate 需要 HEALTHDESK_W12_CANDIDATE=1 与 32 位十六进制 HEALTHDESK_TEST_ID，在 Builder 前校验数据根、WebView2 目录并获取 RootLease。仅依赖系统 COM 功能。
+- node --test p1/web/tests/p4-feature-isolation.test.mjs 先失败 3 项，后 6/6（静态 1024+8）。首次独立实编缺 COM 已修复。cargo test --offline --locked --manifest-path p1/core/Cargo.toml --features p4-w12-history-candidate --bin healthdesk session_runtime 8/8（本机 .p0/w12-session.log），node p1/web/scripts/error-codes.mjs --check 通过。
+- H35 仅部分验证，未验 Release 与实际窗口启动。T0 发布桥、T1–T6 与实机待办，五真实源继续关闭。
+
 ## 2026-12-25 · 常设回归门禁 PR #10 合并完成
 
 - 18:43，PR #10 按用户明确批准合并为 `f78f2bd7b9ba3aeb20188146f49867f5bb877f62`。独立 PR run 51766332063 所有步骤 success：369/369 web、14 套 P4 browser +7 通用 browser 全过、7/7 打包与7/7隔离工具、582+48 默认 native（1 ignored）、155 network/263+48组合（1 ignored）、build 与 Release check 通过。合并后的 workflow blob c96413463f5d3bbe9fdac543b62cd5e967db46eb 与绿灯 PR 一致；W12 v1.1 两份资料及 AGENTS/两进度完整保留。main push run 51772428406 已实际触发，尚在运行。合并未修改产品源码、未触日用/真实数据/网络开关。

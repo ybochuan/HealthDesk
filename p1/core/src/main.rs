@@ -1746,13 +1746,15 @@ compile_error!("Build live weather and synthetic weather smoke separately");
 fn main() {
     // Invalid opt-ins must exit BEFORE Tauri constructs a window or browser
     // environment. Checking only in .setup can already touch a daily profile.
-    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate")))]
+    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
     let (candidate_paths,candidate_lease)=match (||->std::io::Result<_>{
         let id=std::env::var("HEALTHDESK_TEST_ID").ok();
         #[cfg(any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate"))]
         session_runtime::commercial_candidate_gate(id.as_deref(),std::env::var("HEALTHDESK_COMMERCIAL_WEATHER_CANDIDATE").ok().as_deref())?;
         #[cfg(feature="p4-location-candidate")]
         session_runtime::location_candidate_gate(id.as_deref(),std::env::var("HEALTHDESK_LOCATION_CANDIDATE").ok().as_deref())?;
+        #[cfg(feature="p4-w12-history-candidate")]
+        session_runtime::w12_candidate_gate(id.as_deref(),std::env::var("HEALTHDESK_W12_CANDIDATE").ok().as_deref())?;
         let id=id.ok_or_else(||std::io::Error::other("Weather candidate requires an isolated debug run"))?;
         let daily=session_runtime::windows_daily_data_root()?;
         let override_path=std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").map(std::path::PathBuf::from);
@@ -1769,7 +1771,7 @@ fn main() {
         Err(_)=>{eprintln!("HealthDesk weather candidate requires an isolated debug run.");std::process::exit(1);}
     };
     let context=tauri::generate_context!();
-    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate")))]
+    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
     let context={
         let mut context=context;
         let windows=&mut context.config_mut().app.windows;
@@ -1801,7 +1803,7 @@ fn main() {
             if test_id.is_none() || std::env::var("HEALTHDESK_SMOKE_MODE").as_deref() != Ok("p4-forecast-smoke") {
                 return Err(std::io::Error::other("Forecast smoke requires an isolated debug run").into());
             }
-            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate")))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
             let window={
                 // Also reject overlap with the config-specific app root in
                 // case the runner built this candidate with another identifier.
@@ -1812,7 +1814,7 @@ fn main() {
                 tauri::WebviewWindowBuilder::from_config(app.handle(),config)?
                     .data_directory(candidate_paths.profile.clone()).build()?
             };
-            #[cfg(not(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate"))))]
+            #[cfg(not(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
             let window=app.get_webview_window(MAIN_WINDOW).ok_or(ec::APP_WINDOW_UNAVAILABLE)?;
             #[cfg(windows)]
             {
@@ -1845,13 +1847,15 @@ fn main() {
             let root=session_runtime::commercial_candidate_root(&root,&app.path().app_local_data_dir()?)?;
             #[cfg(all(windows,debug_assertions,feature="p4-location-candidate"))]
             let root=session_runtime::location_candidate_root(&root,&app.path().app_local_data_dir()?)?;
+            #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+            let root=session_runtime::commercial_candidate_root(&root,&app.path().app_local_data_dir()?)?;
             // Claim the root before initializing accounts, starting Shell callbacks, or displaying UI.
-            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate")))]
+            #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
             let lease={
                 if root!=candidate_paths.root{return Err(std::io::Error::other("Weather candidate root changed").into());}
                 candidate_lease
             };
-            #[cfg(not(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate"))))]
+            #[cfg(not(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
             let lease=session_runtime::RootLease::acquire(&root).map_err(|_|{
                 if test_id.is_none(){desktop_alert::report_instance_unavailable();}
                 std::io::Error::other("HealthDesk cannot open this data root exclusively.")

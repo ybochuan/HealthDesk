@@ -41,7 +41,7 @@ pub(crate) fn commercial_candidate_gate(id:Option<&str>,flag:Option<&str>)->std:
     }
     Ok(())
 }
-#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate"))))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
 pub(crate) fn commercial_candidate_root(root:&Path,daily:&Path)->std::io::Result<std::path::PathBuf>{
     use std::io::{Error,ErrorKind};
     let invalid=||Error::other("Weather candidate root is not isolated");
@@ -95,17 +95,17 @@ pub(crate) fn location_candidate_gate(id:Option<&str>,flag:Option<&str>)->std::i
 pub(crate) fn location_candidate_root(root:&Path,daily:&Path)->std::io::Result<std::path::PathBuf>{
     commercial_candidate_root(root,daily)
 }
-#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate"))))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
 pub(crate) struct WeatherCandidatePaths {
     pub root: std::path::PathBuf,
     pub profile: std::path::PathBuf,
 }
-#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate"))))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
 fn same_candidate_path(a:&Path,b:&Path)->bool {
     #[cfg(windows)] { a.to_string_lossy().to_lowercase()==b.to_string_lossy().to_lowercase() }
     #[cfg(not(windows))] { a==b }
 }
-#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate"))))]
+#[cfg(any(test,all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
 pub(crate) fn weather_candidate_paths(temp:&Path,daily:&Path,id:&str,browser_override:Option<&Path>)
     ->std::io::Result<WeatherCandidatePaths>{
     let invalid=||std::io::Error::other("Weather candidate browser profile is not isolated");
@@ -121,7 +121,7 @@ pub(crate) fn weather_candidate_paths(temp:&Path,daily:&Path,id:&str,browser_ove
     }
     Ok(WeatherCandidatePaths{root,profile})
 }
-#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate")))]
+#[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
 pub(crate) fn windows_daily_data_root()->std::io::Result<std::path::PathBuf>{
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::{
@@ -262,4 +262,20 @@ mod tests {
         drop(lease); assert!(RootLease::acquire(&dir).is_ok());
         std::fs::remove_dir_all(root).unwrap();
     }
+}
+
+#[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
+pub(crate) fn w12_candidate_gate(id:Option<&str>,flag:Option<&str>)->std::io::Result<()> {
+    if flag != Some("1") || !id.is_some_and(|s|s.len()==32 && s.bytes().all(|b|b.is_ascii_hexdigit())) {
+        return Err(std::io::Error::other("W12 requires an isolated debug run"));
+    }
+    Ok(())
+}
+
+#[test]
+fn w12_isolated_before_builder_default_negative() {
+    let id = "a1".repeat(16);
+    assert!(w12_candidate_gate(None,Some("1")).is_err());
+    assert!(w12_candidate_gate(Some(&id),None).is_err());
+    assert!(w12_candidate_gate(Some(&id),Some("1")).is_ok());
 }
