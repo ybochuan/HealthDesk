@@ -112,18 +112,90 @@ impl std::fmt::Debug for Dispatch {
 impl Dispatch {
     /// Only a matching actual frozen request can redeem this one-use permit.
     pub(crate) fn consume_for(self, actual: &RequestStamp) -> Result<Attempt> {
-        if self.stamp != *actual {
+        if self.stamp != *actual || actual.binding.purpose == Purpose::WeatherCredentialedQuery {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
         }
         Ok(self.attempt)
     }
 
+    /// Credentialed weather is separate from the ordinary no-key/AI dispatch.
+    /// Only network_policy transport can redeem this seal and it must retain
+    /// the pending token through verified connect/TLS.
+    pub(super) fn consume_weather_for(
+        self,
+        actual: &RequestStamp,
+    ) -> Result<(Attempt, PendingWeatherKey)> {
+        if self.stamp != *actual || actual.binding.purpose != Purpose::WeatherCredentialedQuery {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        if Instant::now() >= self.attempt.total_deadline {
+            return Err(ec::AI_TIMEOUT);
+        }
+        Ok((
+            self.attempt,
+            PendingWeatherKey {
+                stamp: self.stamp,
+                attempt: self.attempt,
+            },
+        ))
+    }
+    #[cfg(test)]
+    pub(crate) fn test_weather_permit(
+        self,
+        actual: &RequestStamp,
+    ) -> Result<(Attempt, WeatherKeyPermit)> {
+        let (attempt, pending) = self.consume_weather_for(actual)?;
+        Ok((attempt, pending.after_connect(actual)?))
+    }
     #[cfg(test)]
     pub(crate) fn into_attempt(self) -> Attempt {
         self.attempt
     }
 }
 
+/// Not a Key or OS read permission yet. Held exclusively inside transport until
+/// the verified connection gate. Neither receipt nor attempt is convertible from IPC.
+pub(super) struct PendingWeatherKey {
+    stamp: RequestStamp,
+    attempt: Attempt,
+}
+impl PendingWeatherKey {
+    pub(super) fn after_connect(self, actual: &RequestStamp) -> Result<WeatherKeyPermit> {
+        if self.stamp != *actual || self.attempt.job_id != actual.task_id {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        if Instant::now()
+            >= self
+                .attempt
+                .connect_deadline
+                .min(self.attempt.total_deadline)
+        {
+            return Err(ec::AI_TIMEOUT);
+        }
+        Ok(WeatherKeyPermit {
+            stamp: self.stamp,
+            deadline: self.attempt.total_deadline,
+        })
+    }
+}
+/// A one-use credential read authorization, carrying exact approved stamp and
+/// bounded monotonic attempt deadline. Only PendingWeatherKey may construct it.
+pub(crate) struct WeatherKeyPermit {
+    stamp: RequestStamp,
+    deadline: Instant,
+}
+impl WeatherKeyPermit {
+    pub(crate) fn consume_for(self, actual: &RequestStamp) -> Result<Instant> {
+        if self.stamp != *actual || actual.binding.purpose != Purpose::WeatherCredentialedQuery {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let cap = self.deadline.min(actual.expires_at);
+        if Instant::now() >= cap {
+            return Err(ec::AI_TIMEOUT);
+        }
+        Ok(cap)
+    }
+}
 impl Attempt {
     pub(crate) fn connect_deadline(&self) -> Instant {
         self.connect_deadline
@@ -287,7 +359,10 @@ impl Job {
     ) -> Result<Dispatch> {
         if !matches!(
             self.purpose,
-            Purpose::WeatherQuery | Purpose::AiModelTest | Purpose::AiAnalysis
+            Purpose::WeatherQuery
+                | Purpose::WeatherCredentialedQuery
+                | Purpose::AiModelTest
+                | Purpose::AiAnalysis
         ) {
             return Err(ec::AI_PERMISSION_DENIED);
         }
@@ -613,6 +688,10 @@ mod tests {
         for (purpose, cause) in [
             (Purpose::AiAnalysis, AttemptFailure::TransientBeforeSend),
             (Purpose::AiModelTest, AttemptFailure::TransientBeforeSend),
+            (
+                Purpose::WeatherCredentialedQuery,
+                AttemptFailure::TransientBeforeSend,
+            ),
             (Purpose::WeatherQuery, AttemptFailure::DeliveryUnknown),
             (Purpose::WeatherQuery, AttemptFailure::Permanent),
         ] {

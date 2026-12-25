@@ -7,6 +7,7 @@ import {cities,deviceChange,readDeviceView, type DeviceView} from './p4-settings
 import P4Forecast from './P4Forecast.vue'
 import P4LiveForecast from './P4LiveForecast.vue'
 import P4LiveAir from './P4LiveAir.vue'
+import P4CommercialWeather from './P4CommercialWeather.vue'
 import type {Forecast,ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
 import {canUseOpenMeteo,providerDirectory,readProviderBook,type ProviderBook} from './p4-weather-providers'
@@ -41,6 +42,11 @@ const smokeReader:ForecastReader|undefined=import.meta.env.MODE==='forecast-smok
 }:undefined
 const reader=computed(()=>props.readForecast??smokeReader)
 const providers=ref<ProviderBook|null>(),providerName=computed(()=>providerDirectory.find(p=>p.id===providers.value?.provider)?.name)
+const commercialAvailable=ref(false)
+async function readCommercial(book:ProviderBook|null|undefined,device:DeviceView){
+ if(props.compact||reader.value||book?.provider!=='qweather'||!device.weatherEnabled||device.networkPaused||!device.city)return false
+ try{return await invoke('p4_commercial_weather_available')===true}catch{return false}
+}
 const canForecast=computed(()=>providers.value!==undefined&&canUseOpenMeteo(providers.value,'forecast'))
 const canAir=computed(()=>providers.value!==undefined&&canUseOpenMeteo(providers.value,'air'))
 async function readProviders(){
@@ -51,7 +57,8 @@ async function readProviders(){
 const preview=computed(()=>reader.value&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&snapshot.value.city)
 const hasLive=computed(()=>!props.compact&&!reader.value&&canForecast.value&&snapshot.value?.weatherRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
 const hasAir=computed(()=>!props.compact&&!reader.value&&canAir.value&&snapshot.value?.airRuntimeAvailable===true&&snapshot.value.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
-const state=computed(()=>!snapshot.value||preview.value||hasLive.value||hasAir.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
+const hasCommercial=computed(()=>commercialAvailable.value&&providers.value?.provider==='qweather'&&!props.compact&&!reader.value&&snapshot.value?.weatherEnabled&&!snapshot.value.networkPaused&&!!snapshot.value.city)
+const state=computed(()=>!snapshot.value||preview.value||hasLive.value||hasAir.value||hasCommercial.value?null:snapshot.value.networkPaused?'paused':!snapshot.value.weatherEnabled?'off':'unreleased')
 const draft=ref<Pick<DeviceView,'city'|'favorites'>|null>(null)
 const saved=ref(false),saving=ref(false)
 function edit(city?:DeviceView['city']){
@@ -77,24 +84,25 @@ async function save(){
   const wanted=deviceChange({...expected,revision:expected.revision+1})
   if(JSON.stringify(deviceChange(confirmed))!==JSON.stringify(wanted))throw 'app.unexpected'
   const registry=await readProviders()
+  const commercial=await readCommercial(registry,confirmed)
   if(!authorized()||id!==seq)return
-  providers.value=registry;snapshot.value=confirmed;draft.value=null;saved.value=true
+  commercialAvailable.value=commercial;providers.value=registry;snapshot.value=confirmed;draft.value=null;saved.value=true
  }catch(e){
   if(!authorized()||id!==seq)return
   const info=presentError(e)
-  snapshot.value=null;providers.value=undefined;draft.value=null;err.value=info.messageKey
+  snapshot.value=null;providers.value=undefined;commercialAvailable.value=false;draft.value=null;err.value=info.messageKey
   if(info.ui==='lock')emit('lock')
  }finally{if(authorized()&&id===seq){saving.value=false;busy.value=false}}
 }
 const originalToken=props.token, originalGeneration=props.readGeneration()
 let seq=0,alive=true
 function authorized(){return alive&&props.visible&&props.token===originalToken&&props.readGeneration()===originalGeneration}
-function clear(){++seq;saved.value=false;saving.value=false;draft.value=null;busy.value=false;err.value='';snapshot.value=null;providers.value=undefined}
+function clear(){++seq;saved.value=false;saving.value=false;draft.value=null;busy.value=false;err.value='';snapshot.value=null;providers.value=undefined;commercialAvailable.value=false}
 async function load(){
  if(!authorized()||busy.value)return
  const id=++seq
  const fresh=()=>authorized()&&seq===id
- err.value='';draft.value=null;saved.value=false;snapshot.value=null;providers.value=undefined;busy.value=true
+ err.value='';draft.value=null;saved.value=false;snapshot.value=null;providers.value=undefined;commercialAvailable.value=false;busy.value=true
  try{
   // Read only, no location, weather fetch, network consent, profile or archive access.
   const raw=await invoke('p4_device_settings',{token:originalToken, change:null})
@@ -102,7 +110,8 @@ async function load(){
   const confirmed=await readDeviceView(raw,()=>invoke('p4_weather_live_available'),()=>invoke('p4_air_live_available'),()=>invoke('p4_location_available'))
   if(!fresh())return
   const registry=await readProviders()
-  if(fresh()){providers.value=registry;snapshot.value=confirmed}
+  const commercial=await readCommercial(registry,confirmed)
+  if(fresh()){commercialAvailable.value=commercial;providers.value=registry;snapshot.value=confirmed}
  }catch(e){
   if(!fresh())return
   const info=presentError(e);err.value=info.messageKey
@@ -133,6 +142,7 @@ onBeforeUnmount(()=>{window.removeEventListener('focus',regain);alive=false;clea
   <P4Forecast v-if="preview&&snapshot&&reader" :city="preview" :revision="snapshot.revision" :read="reader"/>
   <P4LiveForecast v-if="hasLive&&snapshot?.city&&!draft&&!busy" :key="token+':'+snapshot.revision" :city="snapshot.city" :revision="snapshot.revision" :token="token" :authorized="authorized" @lock="emit('lock')"/>
   <P4LiveAir v-if="hasAir&&snapshot?.city&&!draft&&!busy" :key="token+':air:'+snapshot.revision" :city="snapshot.city" :revision="snapshot.revision" :token="token" :authorized="authorized" @lock="emit('lock')"/>
+  <P4CommercialWeather v-if="hasCommercial&&snapshot?.city&&providers&&!draft&&!busy" :key="token+':commercial:'+snapshot.revision+':'+providers.revision" :token="token" :city="snapshot.city" :revision="snapshot.revision" :provider-revision="providers.revision" :authorized="authorized" @configure="emit('configure')" @scope-invalidated="load" @lock="emit('lock')"/>
   <dl v-if="snapshot" class="weather-facts">
    <div v-if="providerName"><dt>{{words.provider}}</dt><dd data-test="p4-wb-provider">{{providerName}}</dd></div>
    <div><dt><MapPin aria-hidden="true"/>{{words.city}}</dt><dd data-test="p4-wb-city">{{snapshot.city?t('p4City_'+snapshot.city):t('p4NoCity')}}</dd></div>

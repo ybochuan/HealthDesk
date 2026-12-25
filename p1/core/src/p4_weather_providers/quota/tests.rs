@@ -6,6 +6,7 @@ impl Temp {
     fn new() -> Self {
         let p = std::env::temp_dir().join(format!("hd-quotatest-{}", crate::id().unwrap()));
         fs::create_dir(&p).unwrap();
+        installation::initialize(&p).unwrap();
         Self(p)
     }
 }
@@ -80,7 +81,7 @@ fn month_window_counts_the_full_oldest_hour() {
     // 30 groups of 120 separated by 25 hours fit within 31 days; no daily-reset bypass.
     for i in 0..30 {
         for _ in 0..DAY_LIMIT {
-            let _ = reserve(&d.0, Provider::Qweather, T + i * 25 * HOUR + 10).unwrap();
+            let _ = reserve(&d.0, Provider::Qweather, T + i * 25 * HOUR + 130).unwrap();
         }
     }
     assert_eq!(
@@ -208,7 +209,7 @@ fn structurally_valid_mutated_count_checksum_rejected_and_no_sensitive_fields() 
     let _ = reserve(&d.0, Provider::Qweather, T).unwrap();
     let mut disk: serde_json::Value =
         serde_json::from_slice(&fs::read(d.0.join(STATE)).unwrap()).unwrap();
-    assert_eq!(disk["ledger"].as_object().unwrap().len(), 5);
+    assert_eq!(disk["ledger"].as_object().unwrap().len(), 6);
     assert_eq!(disk["ledger"]["buckets"][0].as_object().unwrap().len(), 2);
     disk["ledger"]["buckets"][0]["attempts"] = serde_json::json!(2);
     fs::write(d.0.join(STATE), serde_json::to_vec(&disk).unwrap()).unwrap();
@@ -338,4 +339,267 @@ fn durable_incomplete_enrollment_and_missing_or_changed_marker_are_never_repaire
         reserve(&d.0, Provider::Weatherapi, T).unwrap_err(),
         QuotaError::Unavailable
     );
+}
+
+#[test]
+fn loss_of_entire_quota_layout_cannot_reenrol_installation() {
+    let d = Temp::new();
+    let old = crate::network_policy::installation::initialize(&d.0).unwrap();
+    provision_at(&d.0, T, || Ok(())).unwrap();
+    let _ = reserve(&d.0, Provider::Qweather, T).unwrap();
+    for name in [STATE, LOCK, ENROLLMENT] {
+        fs::remove_file(d.0.join(name)).unwrap();
+    }
+    assert_eq!(
+        provision_at(&d.0, T + 1, || Ok(())).unwrap_err(),
+        QuotaError::Unavailable
+    );
+    assert_eq!(
+        crate::network_policy::installation::read(&d.0).unwrap(),
+        Some(old)
+    );
+}
+
+#[test]
+fn quota_status_is_read_only_and_returns_rolling_combined_counts() {
+    let d = Temp::new();
+    let before = fs::read_dir(&d.0).unwrap().count();
+    assert_eq!(
+        status_at(&d.0, T).unwrap(),
+        QuotaStatus {
+            activation: QuotaActivation::NeedsActivation,
+            used_24h: 0,
+            used_31d: 0
+        }
+    );
+    assert_eq!(fs::read_dir(&d.0).unwrap().count(), before);
+    assert_eq!(
+        activate_at(&d.0, T, || Ok(())).unwrap().activation,
+        QuotaActivation::Ready
+    );
+    let _ = reserve(&d.0, Provider::Qweather, T).unwrap();
+    let _ = reserve(&d.0, Provider::Weatherapi, T + 1).unwrap();
+    let bytes = fs::read(d.0.join(STATE)).unwrap();
+    assert_eq!(status_at(&d.0, T), Err(QuotaError::ClockRollback));
+    assert_eq!(
+        status_at(&d.0, T + 1).unwrap(),
+        QuotaStatus {
+            activation: QuotaActivation::Ready,
+            used_24h: 2,
+            used_31d: 2
+        }
+    );
+    assert_eq!(
+        status_at(&d.0, T + DAY + 2 * HOUR).unwrap(),
+        QuotaStatus {
+            activation: QuotaActivation::Ready,
+            used_24h: 0,
+            used_31d: 2
+        }
+    );
+    assert_eq!(
+        status_at(&d.0, T + MONTH + 2 * HOUR).unwrap(),
+        QuotaStatus {
+            activation: QuotaActivation::Ready,
+            used_24h: 0,
+            used_31d: 0
+        }
+    );
+    assert_eq!(fs::read(d.0.join(STATE)).unwrap(), bytes);
+}
+
+#[test]
+fn activation_without_identity_or_account_authority_never_creates_or_claims() {
+    let d = Temp::new();
+    let id_path = d.0.join("network-installation-v1");
+    let old = fs::read(&id_path).unwrap();
+    fs::remove_file(&id_path).unwrap();
+    assert_eq!(
+        status_at(&d.0, T).unwrap().activation,
+        QuotaActivation::NeedsActivation
+    );
+    assert!(activate_at(&d.0, T, || Ok(())).is_err());
+    assert_eq!(fs::read_dir(&d.0).unwrap().count(), 0);
+    fs::write(&id_path, &old).unwrap();
+    assert_eq!(
+        activate_at(&d.0, T, || Err("locked")).unwrap_err(),
+        QuotaError::Revoked
+    );
+    assert_eq!(fs::read_dir(&d.0).unwrap().count(), 1);
+    assert_eq!(fs::read(id_path).unwrap(), old);
+}
+#[test]
+fn activation_power_gap_and_legacy_rollback_do_not_reset_installation() {
+    let d = Temp::new();
+    let id_path = d.0.join("network-installation-v1");
+    let marker = d.0.join("network-installation-commercial-v1.lock");
+    let old = fs::read(&id_path).unwrap();
+    let id = installation::read(&d.0).unwrap().unwrap();
+    assert_eq!(
+        activate_at(&d.0, T, || if marker.exists() {
+            Err("lock")
+        } else {
+            Ok(())
+        })
+        .unwrap_err(),
+        QuotaError::Revoked
+    );
+    assert!(marker.exists());
+    assert_eq!(installation::read(&d.0).unwrap(), Some(id));
+    assert_eq!(fs::read(&id_path).unwrap(), old);
+    assert!(!d.0.join(STATE).exists());
+    assert_eq!(status_at(&d.0, T), Err(QuotaError::Unavailable));
+    assert!(activate_at(&d.0, T, || Ok(())).is_err());
+
+    let d = setup();
+    let path = d.0.join("network-installation-v1");
+    let id = installation::read(&d.0).unwrap().unwrap();
+    assert_eq!(installation::initialize(&d.0).unwrap(), id);
+    let activated = fs::read(&path).unwrap();
+    fs::write(&path, format!("{id:032x}")).unwrap(); // old legacy identity restored, claim still survives
+    assert_eq!(status_at(&d.0, T), Err(QuotaError::Unavailable));
+    assert!(activate_at(&d.0, T, || Ok(())).is_err());
+    fs::write(&path, &activated).unwrap();
+    fs::remove_file(d.0.join("network-installation-commercial-v1.lock")).unwrap();
+    assert_eq!(status_at(&d.0, T), Err(QuotaError::Unavailable)); // upgraded file survives exact marker loss
+    assert!(activate_at(&d.0, T, || Ok(())).is_err());
+}
+#[test]
+fn cloned_quota_files_from_another_installation_do_not_bind() {
+    let a = setup();
+    let b = setup();
+    let _ = reserve(&a.0, Provider::Qweather, T).unwrap();
+    assert_ne!(
+        installation::read(&a.0).unwrap(),
+        installation::read(&b.0).unwrap()
+    );
+    for name in [STATE, LOCK, ENROLLMENT] {
+        fs::copy(a.0.join(name), b.0.join(name)).unwrap();
+    }
+    assert_eq!(status_at(&b.0, T), Err(QuotaError::Unavailable));
+    assert_eq!(
+        reserve(&b.0, Provider::Weatherapi, T).unwrap_err(),
+        QuotaError::Unavailable
+    );
+    assert!(activate_at(&b.0, T, || Ok(())).is_err());
+}
+#[test]
+fn concurrent_activation_has_exactly_one_durable_identity_claim() {
+    let d = Temp::new();
+    let old = installation::read(&d.0).unwrap();
+    let go = std::sync::Barrier::new(2);
+    std::thread::scope(|s| {
+        let one = s.spawn(|| {
+            go.wait();
+            activate_at(&d.0, T, || Ok(()))
+        });
+        let two = s.spawn(|| {
+            go.wait();
+            activate_at(&d.0, T, || Ok(()))
+        });
+        assert_eq!(
+            [one.join().unwrap(), two.join().unwrap()]
+                .iter()
+                .filter(|x| x.is_ok())
+                .count(),
+            1
+        );
+    });
+    assert_eq!(
+        status_at(&d.0, T).unwrap().activation,
+        QuotaActivation::Ready
+    );
+    assert_eq!(installation::read(&d.0).unwrap(), old);
+}
+#[test]
+fn move_only_receipt_checks_durable_charge_before_write_and_uses_real_clock() {
+    let d = Temp::new();
+    activate_once(&d.0, || Ok(())).unwrap();
+    let pristine = fs::read(d.0.join(STATE)).unwrap();
+    let receipt = prepare_reservation(&d.0, Provider::Qweather, || Ok(())).unwrap();
+    receipt
+        .consume_before_write(Provider::Qweather, || Ok(()))
+        .unwrap();
+    let receipt = prepare_reservation(&d.0, Provider::Weatherapi, || Ok(())).unwrap();
+    fs::write(d.0.join(STATE), pristine).unwrap(); // authenticated shape but stale count
+    assert_eq!(
+        receipt
+            .consume_before_write(Provider::Weatherapi, || Ok(()))
+            .unwrap_err(),
+        QuotaError::Unavailable
+    );
+}
+
+#[test]
+fn earlier_receipt_cannot_start_after_shared_persisted_wall_highwater_moves() {
+    let d = setup();
+    let a = reserve(&d.0, Provider::Qweather, T).unwrap();
+    let _ = reserve(&d.0, Provider::Weatherapi, T + 1).unwrap();
+    // Still within A's grace and not behind A's own charge time, but already
+    // one second behind the latest durable installation-wide wall clock.
+    let result = a.start_at(Provider::Qweather, T, Instant::now(), || Ok(()), || "sent");
+    assert_eq!(result, Err(QuotaError::ClockRollback));
+    assert_eq!(read_ledger(&d.0).unwrap().count_since(i64::MIN), 2);
+}
+#[test]
+fn highwater_change_during_final_authority_check_is_revalidated_before_write() {
+    let d = setup();
+    let a = reserve(&d.0, Provider::Qweather, T).unwrap();
+    let n = std::cell::Cell::new(0);
+    let result = a.start_at(
+        Provider::Qweather,
+        T,
+        Instant::now(),
+        || {
+            n.set(n.get() + 1);
+            if n.get() == 2 {
+                let _ = reserve(&d.0, Provider::Weatherapi, T + 1).unwrap();
+            }
+            Ok(())
+        },
+        || "sent",
+    );
+    assert_eq!(result, Err(QuotaError::ClockRollback));
+    assert_eq!(read_ledger(&d.0).unwrap().count_since(i64::MIN), 2);
+}
+
+#[test]
+fn full_cutoff_hour_retains_charges_through_possible_job_delivery_delay() {
+    let d = setup();
+    for _ in 0..DAY_LIMIT {
+        let _ = reserve(&d.0, Provider::Qweather, T + HOUR - 1).unwrap();
+    }
+    // The old five-second cutoff allowed the whole earliest hour to expire
+    // before the bounded transport could finish an uncertain delivery.
+    let just_after_old_cutoff = T + DAY + HOUR + 7;
+    assert_eq!(
+        status_at(&d.0, just_after_old_cutoff).unwrap().used_24h,
+        DAY_LIMIT
+    );
+    assert_eq!(
+        reserve(&d.0, Provider::Weatherapi, just_after_old_cutoff).unwrap_err(),
+        QuotaError::DayLimit
+    );
+    let after_conservative_cutoff = T + DAY + HOUR + 126;
+    assert_eq!(
+        status_at(&d.0, after_conservative_cutoff).unwrap().used_24h,
+        0
+    );
+    let _ = reserve(&d.0, Provider::Weatherapi, after_conservative_cutoff).unwrap();
+}
+
+#[test]
+fn transport_write_deadline_never_renews_with_status_or_key_resolution() {
+    let d = setup();
+    let before = Instant::now();
+    let receipt = reserve(&d.0, Provider::Qweather, T).unwrap();
+    let deadline = receipt.write_deadline();
+    assert!(deadline >= before && deadline <= Instant::now() + Duration::from_secs(5));
+    assert_eq!(status_at(&d.0, T).unwrap().used_24h, 1);
+    assert_eq!(receipt.write_deadline(), deadline);
+    assert_eq!(
+        receipt.start_at(Provider::Qweather, T, deadline, || Ok(()), || "sent"),
+        Err(QuotaError::Expired)
+    );
+    assert_eq!(read_ledger(&d.0).unwrap().count_since(i64::MIN), 1);
 }

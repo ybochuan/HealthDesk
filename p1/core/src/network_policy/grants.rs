@@ -8,6 +8,7 @@ use std::time::Instant;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Purpose {
     WeatherQuery,
+    WeatherCredentialedQuery,
     WeatherLocation,
     WeatherAlertNotification,
     ReferenceUpdate,
@@ -26,6 +27,7 @@ impl Purpose {
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::WeatherQuery => "weather.query",
+            Self::WeatherCredentialedQuery => "weather.credentialedQuery",
             Self::WeatherLocation => "weather.location",
             Self::WeatherAlertNotification => "weather.alertNotification",
             Self::ReferenceUpdate => "reference.update",
@@ -37,7 +39,7 @@ impl Purpose {
     }
     pub(crate) fn scope(self) -> Scope {
         match self {
-            Self::AiModelTest | Self::MobileSync => Scope::Account,
+            Self::AiModelTest | Self::MobileSync | Self::WeatherCredentialedQuery => Scope::Account,
             Self::AiAnalysis => Scope::Member,
             _ => Scope::Device,
         }
@@ -220,6 +222,16 @@ fn valid_request(s: &PolicySnapshot, r: &RequestStamp) -> bool {
     let explicit = s.confirmed.as_ref() == Some(r);
     match b.purpose {
         Purpose::WeatherQuery => service && r.payload == Payload::PublicCity,
+        Purpose::WeatherCredentialedQuery => {
+            service
+                && explicit
+                && r.payload == Payload::PublicCity
+                && b.endpoint_revision > 0
+                && b.secret_revision > 0
+                && b.consent_revision > 0
+                && r.request_digest != [0; 32]
+                && matches!(b.actor, Authority::Account {policy_revision,..} if policy_revision==b.consent_revision)
+        }
         Purpose::WeatherLocation => {
             local && r.payload == Payload::LocalAction && s.os_location_allowed
         }
@@ -308,8 +320,16 @@ pub(crate) fn test_request_for(purpose: Purpose, task_id: u128) -> (PolicySnapsh
         device_epoch: 0,
         service: 31,
         endpoint_revision: 32,
-        secret_revision: 0,
-        consent_revision: 33,
+        secret_revision: if purpose == Purpose::WeatherCredentialedQuery {
+            10
+        } else {
+            0
+        },
+        consent_revision: if purpose == Purpose::WeatherCredentialedQuery {
+            14
+        } else {
+            33
+        },
         target: if local {
             Target::LocalAction
         } else {
@@ -352,6 +372,7 @@ mod tests {
     fn fresh_snapshot_and_reserved_or_existing_routes_cannot_issue() {
         for p in [
             Purpose::WeatherQuery,
+            Purpose::WeatherCredentialedQuery,
             Purpose::WeatherLocation,
             Purpose::WeatherAlertNotification,
             Purpose::ReferenceUpdate,

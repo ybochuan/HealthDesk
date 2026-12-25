@@ -6,15 +6,18 @@ use crate::{
     error_codes as ec,
     network_policy::{
         credentials::{self, CredentialScope, CredentialTarget, SecretsProvider, Status},
+        grants::{Authority, Payload, Purpose, RequestStamp, Target},
         installation,
+        jobs::WeatherKeyPermit,
         windows_credentials::WindowsCredentials,
     },
+    p4_device_settings::City,
     p4_weather::qweather_wire::DedicatedHost,
     Accounts, Result, Storage,
 };
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::{path::Path, time::Instant};
 use zeroize::Zeroizing;
 
 const MAX_REVISION: u64 = (1 << 53) - 1;
@@ -67,6 +70,11 @@ pub struct WeatherCredentialProfile {
     cleanup_pending: bool,
     needs_revoke: bool,
     runtime_available: bool,
+}
+impl WeatherCredentialProfile {
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
+    }
 }
 fn numeric(s: &str) -> Result<u128> {
     if !crate::is_id(s) {
@@ -301,6 +309,73 @@ fn key_fence(
     Ok(())
 }
 
+/// Native authoritative profile/device validation. All reads use fixed local
+/// storage and account-owned SQLCipher; no credentials nor HTTP during this check.
+fn weather_fence(
+    db: &Connection,
+    root: &Path,
+    account: &str,
+    provider: WeatherCredentialProvider,
+    city: City,
+    stamp: &RequestStamp,
+    gate: impl Fn() -> Result<()>,
+) -> Result<Stored> {
+    gate()?;
+    let b = &stamp.binding;
+    if b.purpose != Purpose::WeatherCredentialedQuery
+        || stamp.payload != Payload::PublicCity
+        || stamp.task_id == 0
+        || stamp.request_digest == [0; 32]
+        || b.service != provider.service()
+        || b.installation == 0
+        || b.endpoint_revision == 0
+        || b.secret_revision == 0
+        || b.consent_revision == 0
+        || !matches!(b.actor,Authority::Account{account:id,policy_revision,..}
+            if id==numeric(account)? && policy_revision==b.consent_revision)
+    {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    if Instant::now() >= stamp.expires_at {
+        return Err(ec::AI_TIMEOUT);
+    }
+    // All selection edits, same-source resaves and toggling back retire old grants.
+    let reg = crate::p4_weather_providers::commercial_policy(root, &gate);
+    let device = crate::p4_device_settings::commercial_weather_policy(root, &gate);
+    fn changed(e: &'static str) -> &'static str {
+        if e == ec::AI_PERMISSION_DENIED {
+            ec::AI_AUTHORIZATION_CHANGED
+        } else {
+            e
+        }
+    }
+    if reg.map_err(changed)? != (provider, b.consent_revision)
+        || device.map_err(changed)? != (city, b.device_epoch)
+    {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let row = expected(db, root, account, provider, b.endpoint_revision).map_err(|e| {
+        if e == ec::RECORD_REVISION_CONFLICT {
+            ec::AI_AUTHORIZATION_CHANGED
+        } else {
+            e
+        }
+    })?;
+    let host = row.host.as_deref().ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+    if row.install != Some(b.installation)
+        || !matches!(&b.target,Target::Service(origin) if origin==&format!("https://{host}"))
+    {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    let target = row.target()?.ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+    let (key, _, mismatch) = slot(db, root, account, &row, Some(&target))?;
+    if key.revision != b.secret_revision || !key.has_key || key.cleanup_pending || mismatch {
+        return Err(ec::AI_AUTHORIZATION_CHANGED);
+    }
+    gate()?;
+    Ok(row)
+}
+
 /// Native-only capture for the future separate weather dispatch review. Contains
 /// metadata, no Key. Cannot be deserialized or used as an existing AI ReadPermit.
 /// Later owner must separately verify selected provider + device revision/pause,
@@ -349,6 +424,179 @@ impl Accounts {
                 target,
             })
         })
+    }
+    /// Called by the native transport gate; no OS Key inspection. The gate
+    /// caller must not reacquire Accounts, which remains held only briefly.
+    pub(crate) fn weather_credential_current(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        provider: WeatherCredentialProvider,
+        city: City,
+        stamp: &RequestStamp,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<Instant> {
+        gate()?;
+        let (actual, deadline) =
+            self.network_account_binding(auth, stamp.binding.consent_revision)?;
+        if actual != stamp.binding.actor {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let cap = deadline.min(stamp.expires_at);
+        let check = || {
+            gate()?;
+            if Instant::now() >= cap {
+                return Err(ec::AI_TIMEOUT);
+            }
+            Ok(())
+        };
+        let root = self.network_root().to_owned();
+        self.with_network_account(auth, |db, account, g| {
+            let tx = db.transaction().storage()?;
+            weather_fence(&tx, &root, account, provider, city, stamp, || {
+                g.check()?;
+                check()
+            })?;
+            tx.commit().storage()?;
+            Ok(())
+        })?;
+        // Neither polling nor a longer future lease may renew this attempt.
+        let (actual, latest) =
+            self.network_account_binding(auth, stamp.binding.consent_revision)?;
+        if actual != stamp.binding.actor {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        check()?;
+        let until = cap.min(latest);
+        if Instant::now() >= until {
+            return Err(ec::AI_TIMEOUT);
+        }
+        Ok(until)
+    }
+    fn resolve_weather_with(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        provider: WeatherCredentialProvider,
+        city: City,
+        stamp: &RequestStamp,
+        permit: WeatherKeyPermit,
+        reader: &mut impl credentials::WeatherSecretsProvider,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<credentials::WeatherSendSecret> {
+        let cap = self.weather_credential_current(auth, provider, city, stamp, &gate)?;
+        let root = self.network_root().to_owned();
+        let check = || {
+            gate()?;
+            if Instant::now() >= cap {
+                return Err(ec::AI_TIMEOUT);
+            }
+            Ok(())
+        };
+        let secret =
+            self.with_credential_scope(auth, provider.service(), false, |db, scope, g| {
+                let scope = scope.ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+                let (row, account) = {
+                    let account: String = db
+                        .query_row(
+                            "SELECT account_id FROM main.account_meta WHERE singleton=1",
+                            [],
+                            |r| r.get(0),
+                        )
+                        .storage()?;
+                    let row = weather_fence(db, &root, &account, provider, city, stamp, || {
+                        g.check()?;
+                        check()
+                    })?;
+                    (row, account)
+                };
+                let host = row.host.as_deref().ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+                credentials::read_weather_secret(
+                    db,
+                    &scope,
+                    provider,
+                    host,
+                    stamp,
+                    permit,
+                    reader,
+                    || {
+                        g.check()?;
+                        check()
+                    },
+                    |db| {
+                        weather_fence(db, &root, &account, provider, city, stamp, || {
+                            g.check()?;
+                            check()
+                        })
+                        .map(|_| ())
+                    },
+                )
+            })?;
+        self.weather_credential_current(auth, provider, city, stamp, &gate)?;
+        check()?;
+        Ok(secret)
+    }
+    /// Only a post-connect one-use dispatch permit may lead to this weather-only
+    /// Windows vault read. No credentialed weather command is exposed here.
+    pub(crate) fn resolve_weather_credential(
+        &mut self,
+        auth: &AccountNetworkAuthority,
+        provider: WeatherCredentialProvider,
+        city: City,
+        stamp: &RequestStamp,
+        permit: WeatherKeyPermit,
+        gate: impl Fn() -> Result<()>,
+    ) -> Result<credentials::WeatherSendSecret> {
+        if !cfg!(all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )) {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        self.resolve_weather_with(
+            auth,
+            provider,
+            city,
+            stamp,
+            permit,
+            &mut WindowsCredentials,
+            gate,
+        )
+    }
+    /// Synthetic owner tests may bind metadata without invoking the real OS vault.
+    #[cfg(test)]
+    pub(crate) fn test_bind_weather_key(
+        &mut self,
+        token: &str,
+        provider: WeatherCredentialProvider,
+        expected_revision: u64,
+        expected_key_revision: u64,
+    ) -> Result<WeatherCredentialProfile> {
+        #[derive(Default)]
+        struct Fake(std::collections::BTreeSet<String>);
+        impl SecretsProvider for Fake {
+            fn write(&mut self, h: &str, _: &[u8]) -> Result<()> {
+                if self.0.insert(h.into()) {
+                    Ok(())
+                } else {
+                    Err(ec::OPERATION_CONFLICT)
+                }
+            }
+            fn delete(&mut self, h: &str) -> Result<()> {
+                self.0.remove(h);
+                Ok(())
+            }
+            fn contains(&mut self, h: &str) -> Result<bool> {
+                Ok(self.0.contains(h))
+            }
+        }
+        self.save_weather_key_with(
+            token,
+            provider,
+            expected_revision,
+            expected_key_revision,
+            Zeroizing::new(b"SyntheticWeatherUnitTestOnly".to_vec()),
+            &mut Fake::default(),
+        )
     }
     pub fn p4_weather_credential(
         &mut self,

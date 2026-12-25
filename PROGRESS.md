@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · E2 商用单次当前天气 owner 与安全审查收尾
+
+- 从 7912b18 凭据/额度底座接线：独立 Account/PublicCity 目的、原生一次性请求、actual peer/TLS 后额度预扣和精确 Key 读取、单次当前天气型值、固定署名与交付重验。只对独立 Windows debug + 显式隔离启动开放；默认包不注册实际业务命令。WeatherAPI 固定 query secret writer 合成候选仍禁止发送。未实际请求供应商、无真实 Key、未修改 main/日用。
+- 独立审查未发现 P0；修复 1 项 P1（候选误触日用根、安装身份与 Key）及 4 项 P2（持久时钟高水位、额度预扣到首字节的期限、前端失效事件、设置页候选可用状态）。加严完整额度文件丢失仍拒绝重建，保守120秒任务+5秒启动余量，真实 socket 写检查5秒截止。只读原生状态无网络、额度首启与逐次授权分别确认。新二连接 SQLCipher 撤销期间模拟 OS 读拒绝交付。
+- Windows 既有多源/定位修复 CI [51728824794](https://github.com/ybochuan/HealthDesk/actions/runs/51728824794) 全绿，347 前端、25 组 Edge、473 默认 Rust/1 ignored、45 bins、103 network、194 p4/1 ignored + 45 bins，构建通过。旧凭据候选独立 CI 51730753205 默认原生阶段失败，仍待终态日志核对，不能标为通过。
+- 当前隔离 Linux SQLCipher 全库：533 passed、0 failed、1 ignored、1 filtered（真实 OCR 依赖排除）；前端356/356、Vue/Vite 27.36s、实际 Chromium 33 组、原生候选隔离启动 helper 5/5、默认原生隔离 check 通过、错误码104/26域/460非错误字面量1352次123文件、E0 85 notRun+5负控、打包契约7/7。最终 Windows Tauri/WinCred 构建/实机另验。详见 [17-E2商用天气单次请求候选与验收](docs/p4/17-E2商用天气单次请求候选与验收.md)。
+
 ## 2026-12-25 · E2 商用天气凭据、精确传输和本机额度候选
 
 - 设置中心允许 QWeather 专属 Host 与 QWeather/WeatherAPI Key 独立保存、撤销及冲突处理；原生账号/安装/来源/修订绑定，Windows Credential Manager 持有真实秘密，合成测试使用 fake provider。1–128 ASCII 字母数字验证覆盖原生、UI 和合成传输；超长不截断为有效 Key、禁止注入、不回显，无真实凭据或请求。

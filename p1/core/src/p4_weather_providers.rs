@@ -147,6 +147,21 @@ impl Accounts {
     }
 }
 
+/// Native-only current commercial selection. Read from the durable registry
+/// independently of a renderer-supplied row, source or revision.
+#[cfg(any(test, all(windows, debug_assertions, feature = "p4-weather-credentials-candidate")))]
+pub(crate) fn commercial_policy(root:&Path,guard:impl Fn()->Result<()>) -> Result<(crate::p4_weather_credentials::WeatherCredentialProvider,u64)> {
+    use crate::p4_weather_credentials::WeatherCredentialProvider;
+    let s=sync(root,None,guard)?;
+    let provider=match s.provider {
+        Provider::Qweather=>WeatherCredentialProvider::Qweather,
+        Provider::Weatherapi=>WeatherCredentialProvider::Weatherapi,
+        _=>return Err(ec::AI_PERMISSION_DENIED),
+    };
+    if s.revision==0{return Err(ec::AI_PERMISSION_DENIED);}
+    Ok((provider,s.revision))
+}
+
 fn checked_root(root: &Path) -> Result<()> {
     if !root.is_absolute()
         || root

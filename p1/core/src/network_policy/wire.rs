@@ -115,6 +115,7 @@ pub(crate) fn write_authorized_request<W: Write>(
     req: &FrozenRequest,
     auth: &HeaderAuth,
 ) -> Result<(), WireError> {
+    if req.weatherapi_instance().is_some(){return Err(WireError::Incompatible);}
     auth.take(req)?;
     write_frame_mode(
         w,
@@ -221,15 +222,40 @@ fn chunks<B: BufRead>(r: &mut B, body: &mut Vec<u8>, cap: usize) -> Result<(), W
     }
 }
 pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireError> {
-    read_response_mode(r, false)
+    read_response_mode(r, false, None)
 }
 pub(super) fn read_response_for_request<R: Read>(
     r: &mut R,
     req: &FrozenRequest,
 ) -> Result<BoundedResponse, WireError> {
-    read_response_mode(r, req.qweather_instance().is_some())
+    if req.qweather_instance().is_some() || req.weatherapi_instance().is_some() {
+        return Err(WireError::Incompatible);
+    }
+    read_response_mode(r, false, None)
 }
-fn read_response_mode<R: Read>(r: &mut R, qweather: bool) -> Result<BoundedResponse, WireError> {
+#[cfg(any(
+    test,
+    all(
+        windows,
+        debug_assertions,
+        feature = "p4-weather-commercial-live-candidate"
+    )
+))]
+pub(super) fn read_qweather_response<R: Read>(
+    r: &mut R,
+    req: &FrozenRequest,
+    auth: &HeaderAuth,
+) -> Result<BoundedResponse, WireError> {
+    if req.qweather_instance().is_none() {
+        return Err(WireError::Incompatible);
+    }
+    read_response_mode(r, true, Some(auth))
+}
+fn read_response_mode<R: Read>(
+    r: &mut R,
+    qweather: bool,
+    weather_auth: Option<&HeaderAuth>,
+) -> Result<BoundedResponse, WireError> {
     let mut r = BufReader::with_capacity(8192, r);
     let mut head = Zeroizing::new(Vec::new());
     loop {
@@ -237,6 +263,31 @@ fn read_response_mode<R: Read>(r: &mut R, qweather: bool) -> Result<BoundedRespo
         line(&mut r, &mut head, MAX_HEAD)?;
         if head.len() - before == 2 {
             break;
+        }
+    }
+    // Provider may echo the credential in status text or an otherwise ignored response
+    // header. Raw header allocation is already bounded + zeroizing.
+    if let Some(auth) = weather_auth {
+        #[cfg(any(
+            test,
+            all(
+                windows,
+                debug_assertions,
+                feature = "p4-weather-commercial-live-candidate"
+            )
+        ))]
+        auth.reject_qweather_header_echo(&head)?;
+        #[cfg(not(any(
+            test,
+            all(
+                windows,
+                debug_assertions,
+                feature = "p4-weather-commercial-live-candidate"
+            )
+        )))]
+        {
+            let _ = auth;
+            return Err(WireError::Incompatible);
         }
     }
     let mut hdrs = [httparse::EMPTY_HEADER; MAX_HEADERS];
@@ -345,6 +396,99 @@ fn read_response_mode<R: Read>(r: &mut R, qweather: bool) -> Result<BoundedRespo
     }
     Ok(BoundedResponse { status, body, gzip })
 }
+// Only called by the dedicated credentialed-weather path, never a general decompressor.
+// Scan both raw body and decoded JSON strings (including escaped keys/values); never
+// construct or log a serde_json::Value containing the provider's potentially echoed Key.
+#[cfg(any(
+    test,
+    all(
+        windows,
+        debug_assertions,
+        feature = "p4-weather-commercial-live-candidate"
+    )
+))]
+pub(super) fn reject_weather_echo(r: &mut BoundedResponse, key: &[u8]) -> Result<(), WireError> {
+    use serde::de::{DeserializeSeed, Error, MapAccess, SeqAccess, Visitor};
+    use std::cell::Cell;
+    if key.is_empty() {
+        return Err(WireError::Incompatible);
+    }
+    if r.gzip {
+        r.body = Zeroizing::new(
+            crate::p4_weather::qweather_wire::decompress_gzip(&r.body)
+                .map_err(|_| WireError::Incompatible)?,
+        );
+        r.gzip = false;
+    }
+    if r.body.windows(key.len()).any(|v| v == key) {
+        return Err(WireError::Incompatible);
+    }
+    #[derive(Clone, Copy)]
+    struct Scan<'a> {
+        key: &'a [u8],
+        found: &'a Cell<bool>,
+    }
+    impl<'de> DeserializeSeed<'de> for Scan<'_> {
+        type Value = ();
+        fn deserialize<D: serde::Deserializer<'de>>(
+            self,
+            d: D,
+        ) -> std::result::Result<(), D::Error> {
+            d.deserialize_any(self)
+        }
+    }
+    impl<'de> Visitor<'de> for Scan<'_> {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("weather JSON")
+        }
+        fn visit_str<E: Error>(self, s: &str) -> std::result::Result<(), E> {
+            if s.as_bytes().windows(self.key.len()).any(|v| v == self.key) {
+                self.found.set(true);
+                return Err(E::custom("incompatible weather response"));
+            }
+            Ok(())
+        }
+        fn visit_bool<E: Error>(self, _: bool) -> std::result::Result<(), E> {
+            Ok(())
+        }
+        fn visit_i64<E: Error>(self, _: i64) -> std::result::Result<(), E> {
+            Ok(())
+        }
+        fn visit_u64<E: Error>(self, _: u64) -> std::result::Result<(), E> {
+            Ok(())
+        }
+        fn visit_f64<E: Error>(self, _: f64) -> std::result::Result<(), E> {
+            Ok(())
+        }
+        fn visit_unit<E: Error>(self) -> std::result::Result<(), E> {
+            Ok(())
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> std::result::Result<(), A::Error> {
+            while a.next_element_seed(self)?.is_some() {}
+            Ok(())
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> std::result::Result<(), A::Error> {
+            while a.next_key_seed(self)?.is_some() {
+                a.next_value_seed(self)?;
+            }
+            Ok(())
+        }
+    }
+    let found = Cell::new(false);
+    let scan = Scan { key, found: &found };
+    let mut de = serde_json::Deserializer::from_slice(&r.body);
+    let parsed = scan.deserialize(&mut de).and_then(|_| de.end());
+    if found.get() || (r.status == 200 && parsed.is_err()) {
+        return Err(WireError::Incompatible);
+    }
+    // Provider error text/status payload is never returned to the adapter or UI.
+    if r.status != 200 {
+        r.body = Zeroizing::new(Vec::new());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

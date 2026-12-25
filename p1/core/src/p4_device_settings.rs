@@ -169,6 +169,17 @@ pub(crate) fn probe_policy(root: &Path, guard: impl Fn() -> Result<()>) -> Resul
     let view = sync(root, None, guard)?;
     Ok((view.revision, view.preferences.network_paused))
 }
+/// True local weather preference scope, checked again at every credential
+/// gate. Neither city selection nor this revision alone authorizes networking.
+#[cfg(any(test, all(windows, debug_assertions, feature = "p4-weather-credentials-candidate")))]
+pub(crate) fn commercial_weather_policy(root:&Path,guard:impl Fn()->Result<()>)->Result<(City,u64)> {
+    let view=sync(root,None,guard)?;
+    if !view.preferences.weather_enabled || view.preferences.network_paused {
+        return Err(ec::AI_PERMISSION_DENIED);
+    }
+    Ok((view.preferences.city.ok_or(ec::AI_PERMISSION_DENIED)?,view.revision))
+}
+
 fn checked_root(root: &Path) -> Result<()> {
     if !root.is_absolute()
         || root

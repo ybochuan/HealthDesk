@@ -39,21 +39,52 @@ pub(crate) enum Data {
     Weather(qweather_v1::Transient),
     Alerts(qweather_alerts::TransientAlerts),
 }
+/// First actual product's projection. No upstream tag, station, health advice, links,
+/// arbitrary metadata or alert text can leave the native sender.
+pub(crate) struct CurrentResult {
+    pub(crate) valid_at: i64,
+    pub(crate) received_at: i64,
+    pub(crate) estimate: crate::p4_weather::model::Current,
+}
+impl CurrentResult {
+    pub(crate) const ATTRIBUTION: &'static str = "Weather data: QWeather";
+    pub(crate) const ATTRIBUTION_URL: &'static str =
+        "https://developer.qweather.com/attribution.html";
+}
 pub(crate) struct QWeatherPlan {
     city: PublicCity,
     product: Product,
     request: FrozenRequest,
 }
 impl QWeatherPlan {
-    /// Keep closed independently of unrelated weather or production release flags.
+    /// First live candidate: only Current, independently of all other features.
     pub(crate) fn prepare(
-        _host: &DedicatedHost,
-        _city: PublicCity,
-        _product: Product,
+        host: &DedicatedHost,
+        city: PublicCity,
+        product: Product,
     ) -> Result<Self> {
+        #[cfg(any(
+            test,
+            all(
+                windows,
+                debug_assertions,
+                feature = "p4-weather-commercial-live-candidate"
+            )
+        ))]
+        if matches!(product, Product::Current) {
+            return Self::candidate(host, city, product);
+        }
+        let _ = (host, city, product);
         Err(ec::AI_PERMISSION_DENIED)
     }
-    #[cfg(test)]
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )
+    ))]
     fn candidate(host: &DedicatedHost, city: PublicCity, product: Product) -> Result<Self> {
         let path = match product.weather() {
             Some(p) => qweather_v1::Plan::candidate(host, city, p).path(),
@@ -95,6 +126,63 @@ impl QWeatherPlan {
         expires: Instant,
     ) -> Result<RequestStamp> {
         self.request.stamp(binding, task, expires)
+    }
+    pub(crate) fn instance(&self) -> u128 {
+        self.request
+            .qweather_instance()
+            .expect("native weather plan")
+    }
+    #[cfg(all(
+        any(windows, test),
+        debug_assertions,
+        feature = "p4-weather-commercial-live-candidate"
+    ))]
+    pub(crate) fn execute(
+        &self,
+        job: &mut crate::network_policy::jobs::Job,
+        approved: &RequestStamp,
+        live: &dyn Fn() -> Result<crate::network_policy::grants::PolicySnapshot>,
+        cancel: &crate::network_policy::transport::CancelHandle,
+        resolve: impl FnOnce(
+            crate::network_policy::jobs::WeatherKeyPermit,
+            &RequestStamp,
+            &str,
+            &dyn Fn() -> Result<()>,
+        ) -> Result<(
+            crate::network_policy::credentials::WeatherSendSecret,
+            crate::p4_weather_providers::quota::Reservation,
+        )>,
+    ) -> Result<CurrentResult> {
+        if !matches!(self.product, Product::Current) {
+            return Err(ec::AI_PERMISSION_DENIED);
+        }
+        crate::network_policy::transport::execute_qweather(
+            job,
+            &self.request,
+            approved,
+            live,
+            cancel,
+            resolve,
+            |r| self.current(r),
+        )
+    }
+    pub(crate) fn current(&self, r: BoundedResponse) -> Result<CurrentResult> {
+        let Data::Weather(data) = self.decoded(r)? else {
+            return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+        };
+        // Only reviewed source-required attribution allowed in the first candidate. Unknown
+        // attribution cannot be dropped, transmitted as a dynamic URL or displayed unsafely.
+        if data.attributions.len() != 1 || data.attributions[0] != CurrentResult::ATTRIBUTION_URL {
+            return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+        }
+        let qweather_v1::Data::Current { valid_at, estimate } = data.data else {
+            return Err(ec::AI_INCOMPATIBLE_RESPONSE);
+        };
+        Ok(CurrentResult {
+            valid_at,
+            received_at: data.received_at,
+            estimate,
+        })
     }
     fn decoded(&self, r: BoundedResponse) -> Result<Data> {
         match r.status {

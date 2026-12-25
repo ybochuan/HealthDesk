@@ -294,6 +294,7 @@ enum Channel<'a> {
 pub(crate) struct BoundedStream<'a> {
     channel: Channel<'a>,
     application_write_started: bool,
+    authenticated_origin: Option<String>,
 }
 impl<'a> BoundedStream<'a> {
     fn socket(&mut self) -> &mut Socket<'a> {
@@ -307,6 +308,9 @@ impl<'a> BoundedStream<'a> {
             Channel::Plain(s) => s.failure,
             Channel::Tls(t) => t.sock.failure,
         }
+    }
+    pub(in crate::network_policy) fn exact_tls_origin(&self, origin:&str) -> bool {
+        matches!(&self.channel,Channel::Tls(_)) && self.authenticated_origin.as_deref()==Some(origin)
     }
     pub(crate) fn may_have_sent(&self) -> bool {
         self.application_write_started
@@ -442,6 +446,7 @@ fn connect_inner<'a>(
     let mut stream = BoundedStream {
         channel,
         application_write_started: false,
+        authenticated_origin: ep.tls().then(||ep.origin().to_owned()),
     };
     stream.check()?;
     Ok(stream)
@@ -516,6 +521,8 @@ mod tests {
             if expect {
                 let mut stream = result.unwrap();
                 assert!(!stream.may_have_sent());
+                assert!(stream.exact_tls_origin(ep.origin()));
+                assert!(!stream.exact_tls_origin("https://wrong.test"));
                 stream.write_all(b"X").unwrap();
                 stream.flush().unwrap();
                 let mut byte = [0; 1];
@@ -548,6 +555,7 @@ mod tests {
                 Instant::now() + Duration::from_millis(200)
             };
             let mut stream = connect(&ep, deadline(), total, &guard).unwrap();
+            assert!(!stream.exact_tls_origin(ep.origin()));
             let (_peer, _) = server.accept().unwrap();
             let flag = Arc::clone(&marker);
             let toggle = std::thread::spawn(move || {

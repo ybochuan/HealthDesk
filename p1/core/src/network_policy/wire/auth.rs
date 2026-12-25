@@ -25,7 +25,14 @@ enum SecretForm {
     None,
     Bearer(Zeroizing<Vec<u8>>),
     ApiKey(Zeroizing<Vec<u8>>),
-    #[cfg(test)]
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )
+    ))]
     QWeatherKey(Zeroizing<Vec<u8>>),
 }
 
@@ -204,17 +211,63 @@ impl HeaderAuth {
             SecretForm::None => return Ok(()),
             SecretForm::Bearer(s) => (b"Authorization: Bearer ", s),
             SecretForm::ApiKey(s) => (b"x-api-key: ", s),
-            #[cfg(test)]
+            #[cfg(any(
+                test,
+                all(
+                    windows,
+                    debug_assertions,
+                    feature = "p4-weather-commercial-live-candidate"
+                )
+            ))]
             SecretForm::QWeatherKey(s) => (b"X-QW-Api-Key: ", s),
         };
         write_part(w, key_prefix)?;
         write_part(w, value)?;
         write_part(w, b"\r\n")
     }
-    // The only key construction available is the synthetic test seam. A production
-    // owner needs its own OS-store ReadPermit before this can be enabled.
+    // Production weather keys are accepted only from the separate native one-use
+    // credential path, never an AI SendSecret or generic header map.
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )
+    ))]
+    pub(in crate::network_policy) fn qweather_from_secret(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        secret: crate::network_policy::credentials::WeatherSendSecret,
+    ) -> Result<Self> {
+        use crate::p4_weather_credentials::WeatherCredentialProvider;
+        Self::seal_qweather(
+            req,
+            stamp,
+            secret.consume_for(
+                stamp,
+                WeatherCredentialProvider::Qweather,
+                req.endpoint().host(),
+            )?,
+        )
+    }
     #[cfg(test)]
     pub(in crate::network_policy) fn qweather_synthetic(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        secret: Zeroizing<Vec<u8>>,
+    ) -> Result<Self> {
+        Self::seal_qweather(req, stamp, secret)
+    }
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )
+    ))]
+    fn seal_qweather(
         req: &FrozenRequest,
         stamp: &RequestStamp,
         secret: Zeroizing<Vec<u8>>,
@@ -222,13 +275,14 @@ impl HeaderAuth {
         let q = req
             .qweather_instance()
             .ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
-        if stamp.binding.purpose != Purpose::WeatherQuery
+        if stamp.binding.purpose != Purpose::WeatherCredentialedQuery
             || stamp.payload != Payload::PublicCity
-            || !matches!(stamp.binding.actor, Authority::Device)
+            || !matches!(stamp.binding.actor, Authority::Account { .. })
             || stamp.binding.endpoint_revision == 0
             || stamp.binding.secret_revision == 0
             || stamp.binding.installation == 0
-            || stamp.binding.service == 0
+            || stamp.binding.service
+                != crate::p4_weather_credentials::WeatherCredentialProvider::Qweather.service()
             || stamp.expires_at <= Instant::now()
             || req.stamp(&stamp.binding, stamp.task_id, stamp.expires_at)? != *stamp
         {
@@ -247,6 +301,46 @@ impl HeaderAuth {
             protocol: None,
             form: SecretForm::QWeatherKey(secret),
         })
+    }
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )
+    ))]
+    pub(super) fn reject_qweather_header_echo(
+        &self,
+        head: &[u8],
+    ) -> std::result::Result<(), WireError> {
+        let SecretForm::QWeatherKey(key) = &self.form else {
+            return Err(WireError::Incompatible);
+        };
+        if key.is_empty() || head.windows(key.len()).any(|v| v == key.as_slice()) {
+            Err(WireError::Incompatible)
+        } else {
+            Ok(())
+        }
+    }
+    /// Only the specialized weather transport retains this header through response read.
+    /// Ordinary AI keys still drop immediately after the write.
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-commercial-live-candidate"
+        )
+    ))]
+    pub(in crate::network_policy) fn reject_qweather_echo(
+        &self,
+        response: &mut super::BoundedResponse,
+    ) -> std::result::Result<(), WireError> {
+        let SecretForm::QWeatherKey(key) = &self.form else {
+            return Err(WireError::Incompatible);
+        };
+        super::reject_weather_echo(response, key)
     }
     #[cfg(test)]
     pub(super) fn synthetic(req: &FrozenRequest, secret: &[u8]) -> Result<Self> {

@@ -23,6 +23,7 @@ fn setup() -> Result<(Temp, Accounts, Family)> {
 struct Store {
     entries: BTreeMap<String, Zeroizing<Vec<u8>>>,
     blocked_cleanup: bool,
+    reads: usize,
 }
 impl SecretsProvider for Store {
     fn write(&mut self, h: &str, key: &[u8]) -> Result<()> {
@@ -41,6 +42,18 @@ impl SecretsProvider for Store {
     }
     fn contains(&mut self, h: &str) -> Result<bool> {
         Ok(self.entries.contains_key(h))
+    }
+}
+impl credentials::WeatherSecretsProvider for Store {
+    fn read_weather_authorized(
+        &mut self,
+        permit: &credentials::WeatherVaultReadPermit<'_>,
+    ) -> Result<Zeroizing<Vec<u8>>> {
+        self.reads += 1;
+        self.entries
+            .get(permit.handle())
+            .map(|v| Zeroizing::new(v.to_vec()))
+            .ok_or(ec::STORAGE_FAILED)
     }
 }
 fn key() -> Zeroizing<Vec<u8>> {
@@ -260,5 +273,242 @@ fn family_restore_excludes_host_metadata_and_weather_key() -> Result<()> {
         .revoke_weather_key_with(&new.token, Q, 1, 1, &mut os)
         .is_err());
     assert_eq!(os.entries.len(), 1);
+    Ok(())
+}
+
+use crate::network_policy::{
+    grants::{decide, Binding, PauseGate, PolicySnapshot},
+    jobs::{JobIssuer, WeatherKeyPermit},
+};
+fn set_weather(a: &mut Accounts, t: &str, expected: u64, paused: bool, city: &str) -> Result<()> {
+    a.p4_device_settings(t,Some(serde_json::from_value(serde_json::json!({
+        "expectedRevision":expected,"weatherEnabled":true,"autoLocate":false,"notifyAlerts":false,
+        "networkPaused":paused,"city":city,"favorites":[],"refresh":"manual"
+    })).unwrap()))?;
+    Ok(())
+}
+fn select_provider(a: &mut Accounts, t: &str, expected: u64, provider: &str) -> Result<()> {
+    a.p4_weather_providers(
+        t,
+        Some(
+            serde_json::from_value(serde_json::json!({
+                "expectedRevision":expected,"provider":provider
+            }))
+            .unwrap(),
+        ),
+    )?;
+    Ok(())
+}
+fn ready_commercial() -> Result<(Temp, Accounts, Family, Store)> {
+    let (d, mut a, f) = setup()?;
+    let t = &f.token;
+    let mut os = Store::default();
+    a.p4_save_weather_credential_host(t, Q, 0, HOST1)?;
+    a.save_weather_key_with(t, Q, 1, 0, key(), &mut os)?;
+    set_weather(&mut a, t, 0, false, "shenzhen")?;
+    select_provider(&mut a, t, 0, "qweather")?;
+    Ok((d, a, f, os))
+}
+fn stamped_job(
+    a: &mut Accounts,
+    auth: &AccountNetworkAuthority,
+) -> Result<(
+    crate::network_policy::jobs::Job,
+    PolicySnapshot,
+    RequestStamp,
+)> {
+    let row = a.saved_weather_credential(auth, Q, 1)?;
+    let (actor, expires) = a.network_account_binding(auth, 1)?;
+    let now = Instant::now();
+    let job = JobIssuer::new()?.create(Purpose::WeatherCredentialedQuery, now)?;
+    let stamp = RequestStamp {
+        binding: Binding {
+            purpose: Purpose::WeatherCredentialedQuery,
+            actor,
+            installation: row.installation,
+            device_epoch: 1,
+            service: row.service,
+            endpoint_revision: row.revision,
+            secret_revision: row.key.revision,
+            consent_revision: 1,
+            target: Target::Service(row.origin),
+        },
+        task_id: job.id(),
+        request_digest: [77; 32],
+        payload: Payload::PublicCity,
+        expires_at: expires.min(now + std::time::Duration::from_secs(45)),
+    };
+    let p = PolicySnapshot {
+        now,
+        pause: PauseGate::from_native_revision(false, 1),
+        enabled: true,
+        binding: Some(stamp.binding.clone()),
+        confirmed: Some(stamp.clone()),
+        authority_expires_at: Some(expires),
+        os_location_allowed: false,
+    };
+    Ok((job, p, stamp))
+}
+fn approved(
+    a: &mut Accounts,
+    auth: &AccountNetworkAuthority,
+) -> Result<(RequestStamp, WeatherKeyPermit)> {
+    let (mut job, p, s) = stamped_job(a, auth)?;
+    job.authorize(decide(&p, &s)?, &p)?;
+    let (_, permit) = job.dispatch(&p, &s)?.test_weather_permit(&s)?;
+    Ok((s, permit))
+}
+#[test]
+fn commercial_weather_requires_explicit_account_grant_and_sealed_single_dispatch() -> Result<()> {
+    let (_d, mut a, f, mut os) = ready_commercial()?;
+    let auth = a.capture_account(&f.token)?;
+    let (mut job, mut p, s) = stamped_job(&mut a, &auth)?;
+    p.confirmed = None;
+    assert!(decide(&p, &s).is_err());
+    p.confirmed = Some(s.clone());
+    let mut wrong = s.clone();
+    wrong.binding.actor = Authority::Device;
+    p.binding = Some(wrong.binding.clone());
+    p.confirmed = Some(wrong.clone());
+    assert!(decide(&p, &wrong).is_err());
+    p.binding = Some(s.binding.clone());
+    p.confirmed = Some(s.clone());
+    job.authorize(decide(&p, &s)?, &p)?;
+    // The ordinary noncredentialed/AI dispatch route cannot redeem this job.
+    assert!(job.dispatch(&p, &s)?.consume_for(&s).is_err());
+    assert!(job.dispatch(&p, &s).is_err());
+    let (s, permit) = approved(&mut a, &auth)?;
+    a.weather_credential_current(&auth, Q, City::Shenzhen, &s, || Ok(()))?;
+    let secret =
+        a.resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))?;
+    assert_eq!(os.reads, 1);
+    let bytes = secret.test_consume_for(&s, Q, HOST1)?;
+    assert!(bytes.as_slice() == key().as_slice());
+    Ok(())
+}
+#[test]
+fn exact_native_host_city_revision_provider_and_dispatch_digest_reject_before_os_read() -> Result<()>
+{
+    let (_d, mut a, f, mut os) = ready_commercial()?;
+    let auth = a.capture_account(&f.token)?;
+    let (s, permit) = approved(&mut a, &auth)?;
+    let mut altered = s.clone();
+    altered.request_digest[0] ^= 1;
+    assert!(a
+        .resolve_weather_with(&auth, Q, City::Shenzhen, &altered, permit, &mut os, || Ok(
+            ()
+        ))
+        .is_err());
+    let (s, permit) = approved(&mut a, &auth)?;
+    assert!(a
+        .resolve_weather_with(&auth, Q, City::Beijing, &s, permit, &mut os, || Ok(()))
+        .is_err());
+    let (s, permit) = approved(&mut a, &auth)?;
+    assert!(a
+        .resolve_weather_with(&auth, W, City::Shenzhen, &s, permit, &mut os, || Ok(()))
+        .is_err());
+    for field in 0..5 {
+        let (s, permit) = approved(&mut a, &auth)?;
+        let mut wrong = s.clone();
+        match field {
+            0 => wrong.binding.endpoint_revision += 1,
+            1 => wrong.binding.secret_revision += 1,
+            2 => wrong.binding.installation += 1,
+            3 => wrong.binding.target = Target::Service(format!("https://{HOST2}")),
+            _ => wrong.task_id += 1,
+        }
+        assert!(a
+            .resolve_weather_with(&auth, Q, City::Shenzhen, &wrong, permit, &mut os, || Ok(()))
+            .is_err());
+    }
+    assert_eq!(os.reads, 0);
+    let (s, permit) = approved(&mut a, &auth)?;
+    let secret =
+        a.resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))?;
+    let mut wrong = s.clone();
+    wrong.request_digest[1] ^= 1;
+    assert!(secret.test_consume_for(&wrong, Q, HOST1).is_err());
+    let (s, permit) = approved(&mut a, &auth)?;
+    let secret =
+        a.resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))?;
+    assert!(secret.test_consume_for(&s, Q, HOST2).is_err());
+    Ok(())
+}
+#[test]
+fn pause_provider_aba_and_member_switch_revoke_read_authority() -> Result<()> {
+    let (_d, mut a, f, mut os) = ready_commercial()?;
+    let t = &f.token;
+    let auth = a.capture_account(t)?;
+    let (s, permit) = approved(&mut a, &auth)?;
+    set_weather(&mut a, t, 1, true, "shenzhen")?;
+    assert!(a
+        .weather_credential_current(&auth, Q, City::Shenzhen, &s, || Ok(()))
+        .is_err());
+    set_weather(&mut a, t, 2, false, "shenzhen")?;
+    assert!(a
+        .resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))
+        .is_err());
+    let (s, permit) = approved(&mut a, &auth)?;
+    select_provider(&mut a, t, 1, "weatherapi")?;
+    select_provider(&mut a, t, 2, "qweather")?;
+    assert!(a
+        .resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))
+        .is_err());
+    let (s, permit) = approved(&mut a, &auth)?;
+    let _member = a.enter(t, &f.self_member_id)?;
+    assert!(a
+        .resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))
+        .is_err());
+    assert_eq!(os.reads, 0);
+    Ok(())
+}
+#[test]
+fn cancelled_or_revoked_during_os_read_never_releases_bytes() -> Result<()> {
+    use std::cell::Cell;
+    struct Reader<'a> {
+        os: &'a mut Store,
+        allowed: &'a Cell<bool>,
+    }
+    impl credentials::WeatherSecretsProvider for Reader<'_> {
+        fn read_weather_authorized(
+            &mut self,
+            permit: &credentials::WeatherVaultReadPermit<'_>,
+        ) -> Result<Zeroizing<Vec<u8>>> {
+            let key =
+                credentials::WeatherSecretsProvider::read_weather_authorized(self.os, permit)?;
+            self.allowed.set(false);
+            Ok(key)
+        }
+    }
+    let (_d, mut a, f, mut os) = ready_commercial()?;
+    let auth = a.capture_account(&f.token)?;
+    let (s, permit) = approved(&mut a, &auth)?;
+    let allowed = Cell::new(true);
+    let err = a.resolve_weather_with(
+        &auth,
+        Q,
+        City::Shenzhen,
+        &s,
+        permit,
+        &mut Reader {
+            os: &mut os,
+            allowed: &allowed,
+        },
+        || {
+            if allowed.get() {
+                Ok(())
+            } else {
+                Err(ec::AI_CANCELLED)
+            }
+        },
+    );
+    assert!(matches!(err, Err(ec::AI_CANCELLED)));
+    assert_eq!(os.reads, 1);
+    let (s, permit) = approved(&mut a, &auth)?;
+    a.revoke_weather_key_with(&f.token, Q, 1, 1, &mut os)?;
+    assert!(a
+        .resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))
+        .is_err());
+    assert_eq!(os.reads, 1);
     Ok(())
 }

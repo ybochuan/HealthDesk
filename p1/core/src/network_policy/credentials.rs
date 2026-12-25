@@ -1,6 +1,6 @@
 //! Account SQLCipher stores scoped binding metadata and a recovery journal, never the secret.
 //! All mutation/recovery is guarded by the authenticated account owner. The sole payload
-//! read is private to a native, exact-recipient, single-use probe or confirmed member analysis send boundary.
+//! read is private to a native, exact-recipient, single-use probe, confirmed member analysis or independent weather send boundary.
 use super::{
     endpoint::NetworkClass,
     grants::{Authority, Payload, Purpose, RequestStamp, Target},
@@ -94,8 +94,16 @@ impl CredentialTarget {
     }
     /// Create only from the validated native catalog, never an untrusted URL or request header.
     /// Weather credential administration is distinct from all AI send capabilities.
-    /// No existing ReadPermit can redeem it; a future weather transport must prove
-    /// a separate provider-specific one-use authority before retrieving Key bytes.
+    /// No existing AI read route may redeem it. Weather uses its own separately
+    /// sealed dispatch and active-slot validation, not the AI send-bound flag.
+    #[cfg(any(
+        test,
+        all(
+            windows,
+            debug_assertions,
+            feature = "p4-weather-credentials-candidate"
+        )
+    ))]
     pub(crate) fn for_weather(
         provider: crate::p4_weather_credentials::WeatherCredentialProvider,
         host: &str,
@@ -570,6 +578,227 @@ fn for_authorized_send(
         stamp: stamp.clone(),
     })
 }
+
+#[cfg(any(
+    test,
+    all(
+        windows,
+        debug_assertions,
+        feature = "p4-weather-credentials-candidate"
+    )
+))]
+mod weather_access {
+    use super::*;
+    use crate::network_policy::jobs::WeatherKeyPermit;
+    use crate::p4_weather_credentials::WeatherCredentialProvider;
+    /// Independent sealed OS-handle permit, issued only by the weather read route.
+    /// Existing AI SendSecretsProvider and its permit constructors remain unchanged.
+    pub(crate) struct WeatherVaultReadPermit<'a>(&'a str);
+    impl WeatherVaultReadPermit<'_> {
+        #[cfg(test)]
+        pub(crate) fn handle(&self) -> &str {
+            self.0
+        }
+    }
+    pub(crate) trait WeatherSecretsProvider {
+        fn read_weather_authorized(
+            &mut self,
+            permit: &WeatherVaultReadPermit<'_>,
+        ) -> Result<Zeroizing<Vec<u8>>>;
+    }
+    impl WeatherSecretsProvider for crate::network_policy::windows_credentials::WindowsCredentials {
+        fn read_weather_authorized(
+            &mut self,
+            permit: &WeatherVaultReadPermit<'_>,
+        ) -> Result<Zeroizing<Vec<u8>>> {
+            // The low-level OS vault bridge receives only the already authorized opaque
+            // handle. A weather permit is minted by a different route; no AI scope
+            // predicate, ReadPermit constructor or SendSecret contract is broadened.
+            self.read_authorized(&ReadPermit(permit.0))
+        }
+    }
+
+    fn valid_weather_key(bytes: &[u8]) -> bool {
+        !bytes.is_empty() && bytes.len() <= 128 && bytes.iter().all(u8::is_ascii_alphanumeric)
+    }
+    fn weather_target(
+        provider: WeatherCredentialProvider,
+        host: &str,
+        stamp: &RequestStamp,
+    ) -> Result<CredentialTarget> {
+        let b = &stamp.binding;
+        provider.validate_host(host)?;
+        if b.purpose != Purpose::WeatherCredentialedQuery
+            || stamp.payload != Payload::PublicCity
+            || stamp.task_id == 0
+            || stamp.request_digest == [0; 32]
+            || b.service != provider.service()
+            || b.installation == 0
+            || b.secret_revision == 0
+            || b.endpoint_revision == 0
+            || b.consent_revision == 0
+            || !matches!(&b.actor,Authority::Account{account,principal,policy_revision,..}
+            if *account!=0 && *principal!=0 && *policy_revision==b.consent_revision)
+            || !matches!(&b.target,Target::Service(origin) if origin==&format!("https://{host}"))
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        if Instant::now() >= stamp.expires_at {
+            return Err(ec::AI_TIMEOUT);
+        }
+        CredentialTarget::for_weather(provider, host, b.endpoint_revision)
+    }
+    use std::time::Instant;
+
+    fn weather_handle(
+        db: &mut Connection,
+        scope: &CredentialScope,
+        provider: WeatherCredentialProvider,
+        host: &str,
+        stamp: &RequestStamp,
+    ) -> Result<String> {
+        let b = &stamp.binding;
+        let target = weather_target(provider, host, stamp)?;
+        let Authority::Account { account, .. } = b.actor else {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        };
+        if scope.account != format!("{account:032x}")
+            || scope.installation != format!("{:032x}", b.installation)
+            || scope.service != format!("{:032x}", b.service)
+            || target.send_bound
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let tx = sql(db.transaction())?;
+        owner(&tx, scope)?;
+        if !schema(&tx, false)? {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        validate_install(&tx, scope)?;
+        let row = slot(&tx, scope)?;
+        if row.revision != b.secret_revision
+            || row.origin.as_ref() != Some(&target.origin)
+            || row.protocol.as_ref() != Some(&target.protocol_tag)
+            || pending(&tx, scope)?
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        let handle = row.handle.ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+        sql(tx.commit())?;
+        Ok(handle)
+    }
+    /// Holds only single-use weather bytes, exact approved stamp, recipient and fixed
+    /// deadline. Neither cloneable, logged nor serializable. Sender must re-check its
+    /// current native transport policy and quota immediately before using these bytes.
+    pub(crate) struct WeatherSendSecret {
+        stamp: RequestStamp,
+        target: CredentialTarget,
+        deadline: Instant,
+        bytes: Zeroizing<Vec<u8>>,
+    }
+    impl WeatherSendSecret {
+        pub(in crate::network_policy) fn consume_for(
+            self,
+            stamp: &RequestStamp,
+            provider: WeatherCredentialProvider,
+            host: &str,
+        ) -> Result<Zeroizing<Vec<u8>>> {
+            if self.stamp != *stamp || self.target != weather_target(provider, host, stamp)? {
+                return Err(ec::AI_AUTHORIZATION_CHANGED);
+            }
+            if Instant::now() >= self.deadline {
+                return Err(ec::AI_TIMEOUT);
+            }
+            Ok(self.bytes)
+        }
+        #[cfg(test)]
+        pub(crate) fn test_consume_for(
+            self,
+            stamp: &RequestStamp,
+            provider: WeatherCredentialProvider,
+            host: &str,
+        ) -> Result<Zeroizing<Vec<u8>>> {
+            self.consume_for(stamp, provider, host)
+        }
+        #[cfg(test)]
+        pub(crate) fn synthetic_for_test(
+            permit: WeatherKeyPermit,
+            stamp: &RequestStamp,
+            provider: WeatherCredentialProvider,
+            host: &str,
+            bytes: Zeroizing<Vec<u8>>,
+        ) -> Result<Self> {
+            let deadline = permit.consume_for(stamp)?;
+            let target = weather_target(provider, host, stamp)?;
+            if !valid_weather_key(&bytes) {
+                return Err(ec::INPUT_INVALID);
+            }
+            Ok(Self {
+                stamp: stamp.clone(),
+                target,
+                deadline,
+                bytes,
+            })
+        }
+    }
+
+    /// Weather-only active slot read. No long SQLite transaction held across the
+    /// OS operation. Re-read exact same handle and native profile/policy after the
+    /// read (including errors); cancellation and revocation suppress delivery.
+    pub(crate) fn read_weather_secret(
+        db: &mut Connection,
+        scope: &CredentialScope,
+        provider: WeatherCredentialProvider,
+        host: &str,
+        stamp: &RequestStamp,
+        permit: WeatherKeyPermit,
+        reader: &mut impl WeatherSecretsProvider,
+        gate: impl Fn() -> Result<()>,
+        profile: impl Fn(&Connection) -> Result<()>,
+    ) -> Result<WeatherSendSecret> {
+        let deadline = permit.consume_for(stamp)?;
+        let check = || {
+            gate()?;
+            if Instant::now() >= deadline {
+                return Err(ec::AI_TIMEOUT);
+            }
+            Ok(())
+        };
+        check()?;
+        let target = weather_target(provider, host, stamp)?;
+        profile(db)?;
+        let handle = weather_handle(db, scope, provider, host, stamp)?;
+        check()?;
+        let value = reader.read_weather_authorized(&WeatherVaultReadPermit(&handle));
+        check()?;
+        profile(db)?;
+        if weather_handle(db, scope, provider, host, stamp)? != handle {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        check()?;
+        let bytes = value?;
+        if !valid_weather_key(&bytes) {
+            return Err(ec::INPUT_INVALID);
+        }
+        Ok(WeatherSendSecret {
+            stamp: stamp.clone(),
+            target,
+            deadline,
+            bytes,
+        })
+    }
+}
+#[cfg(test)]
+pub(crate) use weather_access::WeatherVaultReadPermit;
+#[cfg(any(
+    test,
+    all(
+        windows,
+        debug_assertions,
+        feature = "p4-weather-credentials-candidate"
+    )
+))]
+pub(crate) use weather_access::{read_weather_secret, WeatherSecretsProvider, WeatherSendSecret};
 
 pub(crate) fn status(
     db: &mut Connection,
@@ -1519,6 +1748,93 @@ mod tests {
         drop(writer);
         drop(db);
         std::fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn second_sqlcipher_connection_revokes_weather_slot_during_os_read() -> Result<()> {
+        use crate::network_policy::{
+            grants::{decide, test_request_for},
+            jobs::JobIssuer,
+        };
+        use crate::p4_weather_credentials::WeatherCredentialProvider::Qweather;
+        let file =
+            std::env::temp_dir().join(format!("hd-weather-read-race-{}.sqlite", fresh_handle()?));
+        struct Temp(std::path::PathBuf);
+        impl Drop for Temp {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_file(&self.0);
+            }
+        }
+        let temp = Temp(file);
+        let mut db = Connection::open(&temp.0).unwrap();
+        sql_fixture(&db);
+        let mut job = JobIssuer::new()?
+            .create(Purpose::WeatherCredentialedQuery, std::time::Instant::now())?;
+        let (mut current, mut stamp) =
+            test_request_for(Purpose::WeatherCredentialedQuery, job.id());
+        stamp.binding.actor = Authority::Account {
+            account: 2,
+            principal: 4,
+            generation: 6,
+            policy_revision: 14,
+        };
+        stamp.binding.installation = 1;
+        stamp.binding.service = Qweather.service();
+        stamp.binding.endpoint_revision = 1;
+        stamp.binding.secret_revision = 1;
+        stamp.binding.target = Target::Service("https://example.qweatherapi.com".into());
+        current.binding = Some(stamp.binding.clone());
+        current.confirmed = Some(stamp.clone());
+        job.authorize(decide(&current, &stamp)?, &current)?;
+        let (_, permit) = job
+            .dispatch(&current, &stamp)?
+            .test_weather_permit(&stamp)?;
+        let scope = CredentialScope::new(1, 2, Qweather.service())?;
+        let target = CredentialTarget::for_weather(Qweather, "example.qweatherapi.com", 1)?;
+        let mut provider = Fake::default();
+        save(
+            &mut db,
+            &scope,
+            &target,
+            0,
+            Zeroizing::new(b"SyntheticWeather123".to_vec()),
+            &mut provider,
+            guard,
+        )?;
+        let mut writer = Connection::open(&temp.0).unwrap();
+        writer
+            .execute_batch("PRAGMA key='SYNTHETIC-TEST-CONTAINER';")
+            .unwrap();
+        struct WeatherReader<F: FnMut() -> Result<Zeroizing<Vec<u8>>>>(F);
+        impl<F: FnMut() -> Result<Zeroizing<Vec<u8>>>> WeatherSecretsProvider for WeatherReader<F> {
+            fn read_weather_authorized(
+                &mut self,
+                _: &WeatherVaultReadPermit<'_>,
+            ) -> Result<Zeroizing<Vec<u8>>> {
+                (self.0)()
+            }
+        }
+        let read = Cell::new(0);
+        let mut reader = WeatherReader(|| {
+            read.set(read.get() + 1);
+            revoke(&mut writer, &scope, 1, &mut provider, guard)?;
+            Ok(Zeroizing::new(b"SyntheticWeather123".to_vec()))
+        });
+        assert!(matches!(
+            read_weather_secret(
+                &mut db,
+                &scope,
+                Qweather,
+                "example.qweatherapi.com",
+                &stamp,
+                permit,
+                &mut reader,
+                guard,
+                |_| Ok(())
+            ),
+            Err(ec::AI_AUTHORIZATION_CHANGED)
+        ));
+        assert_eq!(read.get(), 1);
+        Ok(())
     }
 }
 

@@ -255,6 +255,7 @@ impl WeatherProduct {
 enum Operation {
     Weather,
     QWeather(u128),
+    WeatherApi(u128),
     Analysis(ProbeProtocol),
     Probe(ProbeProtocol),
     #[cfg(test)]
@@ -264,6 +265,7 @@ impl Operation {
     fn path(self) -> &'static str {
         match self {
             Self::Weather | Self::QWeather(_) => "/weather",
+            Self::WeatherApi(_) => "/forecast.json",
             Self::Probe(ProbeProtocol::ChatCompletions)
             | Self::Analysis(ProbeProtocol::ChatCompletions) => "/chat/completions",
             Self::Probe(ProbeProtocol::Responses) | Self::Analysis(ProbeProtocol::Responses) => {
@@ -280,6 +282,7 @@ impl Operation {
         match self {
             Self::Weather => 1,
             Self::QWeather(_) => 7,
+            Self::WeatherApi(_) => 8,
             Self::Analysis(_) => 6,
             Self::Probe(ProbeProtocol::ChatCompletions) => 2,
             Self::Probe(ProbeProtocol::Responses) => 3,
@@ -415,6 +418,9 @@ impl FrozenRequest {
             _ => None,
         }
     }
+    pub(crate) fn weatherapi_instance(&self) -> Option<u128> {
+        match self.operation { Operation::WeatherApi(instance)=>Some(instance), _=>None }
+    }
     pub(crate) fn endpoint(&self) -> &EndpointPolicy {
         &self.endpoint
     }
@@ -430,7 +436,7 @@ impl FrozenRequest {
     pub(crate) fn method(&self) -> &'static str {
         if self.probe_stage() == Some(ProbeStage::Reachability) {
             "" // transport-only: there is no HTTP method
-        } else if matches!(self.operation, Operation::Weather | Operation::QWeather(_))
+        } else if matches!(self.operation, Operation::Weather | Operation::QWeather(_) | Operation::WeatherApi(_))
             || self.probe_stage() == Some(ProbeStage::ListModels)
         {
             "GET"
@@ -440,7 +446,8 @@ impl FrozenRequest {
     }
     pub(crate) fn purpose(&self) -> Purpose {
         match self.operation {
-            Operation::Weather | Operation::QWeather(_) => Purpose::WeatherQuery,
+            Operation::Weather => Purpose::WeatherQuery,
+            Operation::QWeather(_) | Operation::WeatherApi(_) => Purpose::WeatherCredentialedQuery,
             Operation::Probe(_) => Purpose::AiModelTest,
             Operation::Analysis(_) => Purpose::AiAnalysis,
             #[cfg(test)]
@@ -449,7 +456,7 @@ impl FrozenRequest {
     }
     fn payload(&self) -> Payload {
         match self.operation {
-            Operation::Weather | Operation::QWeather(_) => Payload::PublicCity,
+            Operation::Weather | Operation::QWeather(_) | Operation::WeatherApi(_) => Payload::PublicCity,
             Operation::Probe(_) => Payload::SyntheticProbe,
             Operation::Analysis(_) => Payload::ConfirmedFacts,
             #[cfg(test)]
@@ -479,7 +486,7 @@ impl FrozenRequest {
             h.update((part.len() as u64).to_be_bytes());
             h.update(part);
         }
-        if let Some(instance) = self.qweather_instance() {
+        if let Some(instance) = self.qweather_instance().or_else(||self.weatherapi_instance()) {
             // Distinct prepared native weather requests must never share one-use credential authority.
             h.update(instance.to_be_bytes());
         }
@@ -713,3 +720,5 @@ pub(crate) mod open_meteo_air;
 pub(crate) mod visual_crossing;
 
 pub(crate) mod qweather;
+
+pub(crate) mod weatherapi;

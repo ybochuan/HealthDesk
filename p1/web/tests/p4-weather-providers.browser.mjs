@@ -33,13 +33,14 @@ try{
     ['met-norway','MET Norway','notConnected','conditional','identifiedClient',false,false],
     ['weatherapi','WeatherAPI','notConnected','conditional','projectKey',false,false]
    ].map(([id,name,status,commercialUse,credentials,forecastRuntimeAvailable,airRuntimeAvailable])=>({id,name,status,commercialUse,credentials,forecastRuntimeAvailable,airRuntimeAvailable,docsUrl:'https://docs.example/not-for-display',termsUrl:'https://terms.example/not-for-display'}))}
-   window.calls=[];window.cap=true
+   window.calls=[];window.cap=true;window.commercialCap=false
    window.__TAURI_INTERNALS__={invoke:async(cmd,args)=>{
     window.calls.push([cmd,args])
     if(cmd==='p4_device_settings')return structuredClone(device)
     if(cmd==='p4_weather_live_available'||cmd==='p4_air_live_available')return true
     if(cmd==='p4_weather_providers_available')return window.cap
     if(cmd==='p4_weather_credentials_available')return false
+    if(cmd==='p4_commercial_weather_available')return window.commercialCap
     if(cmd==='p4_weather_providers'){
      if(args.change){
       if(args.change.expectedRevision!==book.revision)throw {code:'record.revisionConflict'}
@@ -71,7 +72,8 @@ try{
   await p.evaluate(()=>window.switchPage());await el('p4-wb-provider').waitFor()
   assert.match(await el('p4-wb-provider').innerText(),/QWeather/)
   assert.equal(await el('live-prepare').count(),0);assert.equal(await el('air-prepare').count(),0)
-  await p.evaluate(()=>window.switchPage());await select.waitFor();assert.equal(await select.inputValue(),'qweather')
+  await p.evaluate(()=>{window.commercialCap=true;window.switchPage()});await select.waitFor();assert.equal(await select.inputValue(),'qweather')
+  await detail.locator('[data-state=manualCurrentCandidate]').waitFor();assert.match(await detail.innerText(),/连接未验证|unverified/);assert.match(await detail.innerText(),/逐时、逐日|hourly, daily/)
   await select.selectOption('open-meteo');await p.evaluate(()=>window.conflict=true);await save.click()
   await el('weather-provider-reload').waitFor();assert.equal(await el('weather-provider-saved').count(),0);assert(await save.isDisabled())
   await p.evaluate(()=>window.conflict=false);await el('weather-provider-reload').click();assert.equal(await select.inputValue(),'qweather')
