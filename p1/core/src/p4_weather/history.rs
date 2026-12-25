@@ -194,22 +194,23 @@ struct Keys {
     digest: [u8; 32],
 }
 
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct WeatherHistoryPayloadV1<'a> {
     schema_version: u8,
     provider_id: &'a str,
-    product_id: &'static str,
+    product_id: &'a str,
     policy_id: &'a str,
     terms_version: &'a str,
+    #[serde(borrow)]
     attributions: [&'a str; 1],
     source_revision: &'a str,
     city_id: &'a str,
     zone: &'a str,
     city_day: &'a str,
-    basis: &'static str,
+    basis: &'a str,
     applicable_at_ms: i64,
-    source_clock_kind: &'static str,
+    source_clock_kind: &'a str,
     source_at_ms: i64,
     valid_from_ms: i64,
     valid_until_ms: i64,
@@ -217,6 +218,10 @@ struct WeatherHistoryPayloadV1<'a> {
     temperature_c: Option<f64>,
     humidity_pct: Option<f64>,
 }
+const CURRENT_PRODUCT: &str = "current";
+const OBSERVED: (&str, &str) = ("observation", "observationAt");
+const ISSUED: (&str, &str) = ("modelEstimate", "modelIssuedAt");
+const INITIALIZED: (&str, &str) = ("modelEstimate", "modelInitializedAt");
 impl FrozenWeather {
     fn applicable_at(&self) -> i64 {
         match self.basis {
@@ -236,14 +241,10 @@ impl FrozenWeather {
     }
     fn payload(&self) -> Option<WeatherHistoryPayloadV1<'_>> {
         let (basis, source_clock_kind, t) = match (self.basis, self.source_clock) {
-            (Basis::Observation, SourceClock::ObservationAt(t)) => {
-                ("observation", "observationAt", t)
-            }
-            (Basis::ModelEstimate, SourceClock::ModelIssuedAt(t)) => {
-                ("modelEstimate", "modelIssuedAt", t)
-            }
+            (Basis::Observation, SourceClock::ObservationAt(t)) => (OBSERVED.0, OBSERVED.1, t),
+            (Basis::ModelEstimate, SourceClock::ModelIssuedAt(t)) => (ISSUED.0, ISSUED.1, t),
             (Basis::ModelEstimate, SourceClock::ModelInitializedAt(t)) => {
-                ("modelEstimate", "modelInitializedAt", t)
+                (INITIALIZED.0, INITIALIZED.1, t)
             }
             _ => return None,
         };
@@ -268,7 +269,7 @@ impl FrozenWeather {
         Some(WeatherHistoryPayloadV1 {
             schema_version: 1,
             provider_id: self.provider,
-            product_id: "current",
+            product_id: CURRENT_PRODUCT,
             policy_id: self.policy,
             terms_version: self.terms_version,
             attributions: [self.credit],
@@ -288,8 +289,21 @@ impl FrozenWeather {
         })
     }
     fn keys(&self) -> Option<Keys> {
+        self.payload()?.keys()
+    }
+    fn same_fact(&self, other: &Self) -> Option<bool> {
+        if self.keys()?.source != other.keys()?.source {
+            return Some(false);
+        }
+        (self.temperature_c == other.temperature_c && self.humidity_pct == other.humidity_pct)
+            .then_some(true)
+    }
+}
+
+impl WeatherHistoryPayloadV1<'_> {
+    fn keys(&self) -> Option<Keys> {
         use sha2::{Digest, Sha256};
-        let p = self.payload()?;
+        let p = self;
         let bytes = serde_json::to_vec(&p).ok()?;
         if bytes.len() > 8192 {
             return None;
@@ -313,15 +327,8 @@ impl FrozenWeather {
             digest: Sha256::digest(bytes).into(),
         })
     }
-    fn same_fact(&self, other: &Self) -> Option<bool> {
-        if self.keys()?.source != other.keys()?.source {
-            return Some(false);
-        }
-        (self.temperature_c == other.temperature_c && self.humidity_pct == other.humidity_pct)
-            .then_some(true)
-    }
 }
-
+mod store;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -942,5 +949,54 @@ mod tests {
         f.valid_from = T + 15;
         let now = Instant::now();
         assert!(Deadline::new(&f, (T + 10) * 1000, now, now + Duration::from_secs(30)).is_none());
+    }
+    #[test]
+    fn w12_atomic_save_and_duplicate_source_key() {
+        let path = std::env::temp_dir().join(format!("w12-save-{}", crate::id().unwrap()));
+        let mut db = crate::open(&path, "W12 synthetic only!", true, false).unwrap();
+        let actor = crate::id().unwrap();
+        let time = (T + 10) * 1000;
+        let save = |db: &mut rusqlite::Connection, f: &FrozenWeather, allow: bool| {
+            let tx = db.transaction().unwrap();
+            let result = store::save(&tx, f, &actor, time, || allow);
+            if result.is_ok() {
+                tx.commit().unwrap();
+            }
+            result
+        };
+        assert!(save(&mut db, &observation(), true).is_err());
+        let tx = db.transaction().unwrap();
+        store::enable(&tx, &actor, time).unwrap();
+        tx.commit().unwrap();
+        assert!(save(&mut db, &observation(), false).is_err());
+        let counts = |db: &rusqlite::Connection| {
+            db.query_row("SELECT (SELECT count(*) FROM weather_history_v1),count(*) FROM weather_history_event_v1",[],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)?))).unwrap()
+        };
+        assert_eq!(counts(&db), (0, 1));
+        let first = save(&mut db, &observation(), true).unwrap();
+        assert!(first.1);
+        let mut second = observation();
+        second.fetched_at += 1;
+        assert_eq!(
+            save(&mut db, &second, true).unwrap(),
+            (first.0.clone(), false)
+        );
+        second.temperature_c = Some(2.);
+        assert!(save(&mut db, &second, true).is_err());
+        assert_eq!(counts(&db), (1, 2));
+        for sql in [
+            "UPDATE weather_history_v1 SET digest=lower(hex(zeroblob(32)))",
+            "UPDATE weather_history_v1 SET city_id='102'",
+            "UPDATE weather_history_v1 SET payload=json_set(payload,'$.extra',1)",
+            "UPDATE weather_history_event_v1 SET op_event_count=2 WHERE seq=2",
+            "DELETE FROM weather_history_event_v1 WHERE seq=1",
+        ] {
+            let tx = db.transaction().unwrap();
+            tx.execute_batch(sql).unwrap();
+            assert!(store::verify(&tx).is_err(), "{sql}");
+            tx.rollback().unwrap();
+        }
+        drop(db);
+        std::fs::remove_file(path).unwrap();
     }
 }

@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-25 · W12 T2 第一批，尚未交付
+
+- 可选四表和索引按受控 DDL 比对 sqlite_schema，档案打开检查完整集合，旧库不创建、不改版本。真实临时 SQLCipher 覆盖整体创建/回滚/重开，拒绝额外索引、触发器、改列、缺表、旧版本带表。复制路径遇到带表档案暂时明确拒绝，避免缺失域被静默跳过。未接入任何产品写入口。
+- 合成事务验证初始启用/保存审计、重复来源不改写、冲突拒绝、撤权回滚、规范化载荷摘要与索引和事件篡改拒绝。仅支持初始 enable/save 事件，尚未实现完整保留额度、作废、链接、分页和双恢复；事务 gate 为测试调用，T4 仍须实际原生最终授权。五真实来源 deny。
+- RED 缺 layout/create/store（.p0/w12-layout-red.log、w12-save-red.log），GREEN cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib -- p4_weather_history p4_weather::history 15/15（.p0/w12-t2-final2.log），cargo check 同清单 --features p4-w12-history-candidate 通过（.p0/w12-t2-check.log），错误码 --sync/--check 仅文件数 127→129，原有测试 18/18，490/1426 不变。130f261 的 CI 已取消；d22f565 运行 51786869017 最近查询进行中。
+
 ## 2026-12-25 · W12 H31–33 合成 owner 复审
 
 - 保留 130f261 计数修复。独立源码审查发现旧菜单清理现槽、交付期间过期、预取回拨问题。实际 RED 11/13（.p0/w12-review-red.log），移除外部 bool 交付及安装/修订/时间入参，原生成员、设备城市/暂停、来源修订和安装重读，最终交付前后双钟与会话重验。独立复核后补固定合成城市、时区及冻结同采时。仅 cfg(test) 自有源，不授予真实供应商许可。

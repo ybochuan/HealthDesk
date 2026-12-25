@@ -51,6 +51,7 @@ mod p4_ai_probe;
 mod p4_ai_execution;
 mod p4_ai_registry;
 mod p4_weather;
+mod p4_weather_history;
 mod p4_weather_providers;
 pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-credentials-candidate")))]
@@ -319,6 +320,7 @@ fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connec
     let v: i64 = db
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(|_| error_codes::INPUT_INVALID)?;
+    p4_weather_history::layout(&db)?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;
     } else if !(1..=15).contains(&v) && !(111..=115).contains(&v) && !(211..=215).contains(&v) && !(311..=315).contains(&v) && !ingest_ledger::marked(v) {
@@ -466,6 +468,8 @@ fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gat
 fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool,allow_legacy:bool,gate:impl Fn()->Result<()>) -> Result<()> {
     gate()?;
     let snapshot = source.unchecked_transaction().storage()?;
+    // Never publish a partial copy before W12 row validation and guarded rebuilding land.
+    if p4_weather_history::layout(source)? {return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
     verify(source)?;
     gate()?;
     let entries = read(source)?;
