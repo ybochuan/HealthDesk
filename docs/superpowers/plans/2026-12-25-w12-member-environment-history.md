@@ -8,7 +8,7 @@
 
 **Tech Stack:** Tauri 2 / Rust stable / rusqlite SQLCipher / Vue3 / Node24 / WebView2.
 
-**Spec:** [W12 专项实施方案 v1.1](../../p4/25-W12成员环境历史与健康关联实施方案.md)。审查基线 main `b293b564bd3669dd6c89c45cf70286b66e11d609`；实施先核对最新 main、PR #10、A21 及 AGENTS，使用隔离候选分支。当前全为待办，不代表实现或验证。
+**Spec:** [W12 专项实施方案 v1.1](../../p4/25-W12成员环境历史与健康关联实施方案.md)。审查基线 main `b293b564bd3669dd6c89c45cf70286b66e11d609`；实施先核对最新 main、PR #10、A21 及 AGENTS，使用隔离候选分支。计划冻结时全为待办；2026-12-26 本地实现、收尾与已测证据见 [W12 本地候选验收](../../p4/27-W12本地候选验收.md)。以下为实施计划原始检查项，未将合成验证等价为生产验收。
 
 ## Global Constraints
 

@@ -36,7 +36,12 @@ function reset(){
  list.value=[];cursor.value=null;fact.value=undefined;snapshot.value=receipt.value=permit.value=action.value=''
  context.value=undefined;selected.value=[];dead.value=false;revision.value=count.value=0
 }
-onBeforeUnmount(()=>{alive=false;reset();if(view)void invoke('p4_weather_history',{token:props.token,view,request:'Close'}).catch(()=>{})})
+function closeView(){
+ const old=view
+ view=''
+ if(old)void invoke('p4_weather_history',{token:props.token,view:old,request:'Close'}).catch(()=>{})
+}
+onBeforeUnmount(()=>{alive=false;closeView();reset()})
 async function run(work:()=>Promise<void>){
  if(!valid()||busy.value)return
  busy.value=true;error.value=notice.value=''
@@ -44,7 +49,7 @@ async function run(work:()=>Promise<void>){
  catch(e){
   if(!valid())return
   const info=presentError(e)
-  reset();ready.value=false;view=''
+  closeView();reset();ready.value=false
   if(info.ui==='lock')emit('lock')
   else error.value=t(info.messageKey)
  }finally{
@@ -178,8 +183,8 @@ async function toggle(){
     </template>
     <template v-else>
      <div class="tools" v-if="mode==='detail'||mode==='pick'">
-      <button class="outline" v-if="mode==='detail'&&!dead&&synthetic&&policy.enabled" @click="run(()=>related('pick'))">{{w.link}}</button>
-      <button class="outline" v-if="snapshot&&mode==='detail'" @click="run(()=>related('links'))">{{w.links}}</button>
+      <button class="outline" data-test="w12-pick" v-if="mode==='detail'&&!dead&&synthetic&&policy.enabled" @click="run(()=>related('pick'))">{{w.link}}</button>
+      <button class="outline" data-test="w12-links" v-if="snapshot&&mode==='detail'" @click="run(()=>related('links'))">{{w.links}}</button>
       <button class="outline" v-if="snapshot&&mode==='detail'&&(!dead||synthetic&&policy.enabled)" data-test="w12-state" @click="run(()=>preview(dead?w.revive:w.void,{[dead?'Revive':'Void']:{id:snapshot,revision}}))">{{dead?w.revive:w.void}}</button>
       <button class="primary" v-if="receipt" data-test="w12-prepare" @click="run(()=>preview(w.save))">{{w.save}} ({{selected.length}})</button>
       <button class="primary" v-else-if="mode==='pick'&&selected.length" @click="run(()=>preview(w.link,{Link:{snapshot,revision,targets:selected}}))">{{w.link}} ({{selected.length}})</button>
@@ -197,8 +202,8 @@ async function toggle(){
         <div v-else class="tools">
          <span>{{describe(item.Link.target)}} {{item.Link.unlinked?w.removed:item.Link.stale?w.stale:''}}</span>
          <button v-if="mode==='reverse'" class="outline" @click="run(()=>detail(item.Link.snapshot))">{{w.history}} · {{item.Link.snapshot.slice(0,8)}}</button>
-         <button v-else-if="!item.Link.unlinked&&!item.Link.stale&&!dead" class="outline" @click="run(async()=>{context=target(await call({Resolve:{id:item.Link.id,revision:item.Link.revision}}));emit('record',context,snapshot)})">{{w.open}}</button>
-         <button v-if="mode!=='reverse'&&!item.Link.unlinked" class="outline" @click="run(()=>preview(w.unlink+' · '+describe(item.Link.target),{Unlink:{id:item.Link.id,revision:item.Link.revision}}))">{{w.unlink}}</button>
+         <button data-test="w12-resolve" v-else-if="!item.Link.unlinked&&!item.Link.stale&&!dead" class="outline" @click="run(async()=>{context=target(await call({Resolve:{id:item.Link.id,revision:item.Link.revision}}));emit('record',context,snapshot)})">{{w.open}}</button>
+         <button data-test="w12-unlink" v-if="mode!=='reverse'&&!item.Link.unlinked" class="outline" @click="run(()=>preview(w.unlink+' · '+describe(item.Link.target),{Unlink:{id:item.Link.id,revision:item.Link.revision}}))">{{w.unlink}}</button>
         </div>
        </div>
       </div>

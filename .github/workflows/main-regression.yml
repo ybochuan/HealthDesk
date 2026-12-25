@@ -110,7 +110,7 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-          $features = 'p4-analysis-transport-candidate,p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate'
+          $features = 'p4-analysis-transport-candidate,p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate,p4-w12-history-candidate'
           cargo test --locked --manifest-path p1/core/Cargo.toml --features $features network_policy --lib
           cargo test --locked --manifest-path p1/core/Cargo.toml --features $features p4_ --lib
           cargo test --locked --manifest-path p1/core/Cargo.toml --features $features --bins

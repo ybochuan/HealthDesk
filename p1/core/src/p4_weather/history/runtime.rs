@@ -308,9 +308,14 @@ impl Owner {
         }
         if matches!(
             &request,
-            Request::Set { enabled: false, .. } | Request::Close
+            Request::Set { enabled: false, .. } | Request::Close | Request::Open
         ) {
             self.disarm()
+        }
+        if matches!(request, Request::Close) {
+            self.invalidate();
+            a.revalidate_member(&auth)?;
+            return value(true);
         }
         let current = settings(a.current()?.db(t)?)?;
         if self
@@ -329,8 +334,8 @@ impl Owner {
             }
             Request::Settings => value(current)?,
             Request::Set { expected, enabled } => {
-                if !enabled {
-                    self.disarm()
+                if enabled && !Self::fixture_allowed() {
+                    return Err(DENY);
                 }
                 if expected != current.revision || current.enabled == enabled {
                     return Err(STALE);
@@ -441,7 +446,10 @@ impl Owner {
                 if current.revision != g.settings || Instant::now() >= g.expires {
                     return Err(STALE);
                 }
-                let mut frozen = None;
+                let requires_activation = match &g.mutation {
+                    Mutation::Change(c) => c.adds(),
+                    Mutation::Save(..) => true,
+                };
                 let response = match g.mutation {
                     Mutation::Change(change) => {
                         if change.adds() && (self.active.is_none() || !self.slot.scope_live(a, t)) {
@@ -498,11 +506,11 @@ impl Owner {
                         }
                         g.member.check()?;
                         self.commit(tx, &auth)?;
-                        frozen = Some(fact);
+
                         value(saved)?
                     }
                 };
-                if frozen.is_some() && !self.slot.scope_live(a, t) {
+                if requires_activation && !self.slot.scope_live(a, t) {
                     return Err(STALE);
                 }
                 response
@@ -549,10 +557,7 @@ impl Owner {
                 }
                 value(journal::resolve(a.current()?.db(t)?, &id)?)?
             }
-            Request::Close => {
-                self.invalidate();
-                value(true)?
-            }
+            Request::Close => return Err(STALE),
         };
         a.revalidate_member(&auth)?;
         Ok(output)

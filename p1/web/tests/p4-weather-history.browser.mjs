@@ -68,6 +68,7 @@ try{
    await p.evaluate(()=>window.bad=true)
    await s(p,'w12-search').click()
    await panel.locator('[role=alert]').waitFor()
+   assert.equal(await p.evaluate(()=>window.requests.at(-1)),'Close')
    await s(p,'w12-timeline').press('Enter')
    await panel.locator('.records button').press('Enter')
    await s(p,'w12-empty').waitFor()

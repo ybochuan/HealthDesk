@@ -14,6 +14,11 @@ fn restore_worker() -> Result<()> {
     };
     let mut account = Accounts::new(root.into())?;
     let family = account.authenticate("Synthetic", PASS, false)?;
+    if std::env::var("HD_TEST_COPY_PHASE").as_deref() == Ok("backup-bound") {
+        let member = account.enter(&family.token, &family.self_member_id)?;
+        account.backup_member_with_receipt(&member.token, BK)?;
+        panic!("expected bound-backup interruption");
+    }
     let backups = account.current()?.catalog()?.backups;
     account.add_member(&family.token, "Recovered", "restore", &backups[0], BK)?;
     panic!("expected interruption")
@@ -442,5 +447,38 @@ fn w12_registered_stage_recovery_verifies_intent_and_digest()->Result<()>{
         assert_eq!(settings["revision"],3);
         assert!(!path.exists());
     }
+    Ok(())
+}
+
+
+#[test]
+fn w12_bound_backup_interruption_never_publishes_unbound_file()->Result<()>{
+    let dir=folder();
+    let mut a=Accounts::new(dir.0.clone())?;
+    let family=a.authenticate("Synthetic",PASS,true)?;
+    let t=a.enter(&family.token,&family.self_member_id)?.token;
+    let mut owner=crate::p4_weather::runtime::Owner::default();
+    owner.dispatch(&mut a,&t,serde_json::json!({"Set":{"expected":0,"enabled":true}}))?;
+    let root=a.current()?.root.clone();
+    let first=a.backup_member_with_receipt(&t,BK)?;
+    let first_path=a.current()?.path(&first,true)?;
+    let first_bytes=fs::read(&first_path).storage()?;
+    a.logout();
+    crash_restore(&dir.0,"backup-bound")?;
+    assert_eq!(fs::read(&first_path).storage()?,first_bytes);
+    assert_eq!(fs::read_dir(root.join("backups")).storage()?.filter_map(|e|e.ok()).filter(|e|e.path().extension().is_some_and(|x|x=="hdb")).count(),1);
+    let pending=fs::read_dir(root.join(".staging")).storage()?.filter_map(|e|e.ok()).find(|e|e.path().extension().is_some_and(|x|x=="copy")).unwrap().path();
+    let registry=encrypted_db(&root.join("account.db"),PASS,false,true)?;
+    assert_eq!(registry.query_row("SELECT count(*) FROM events WHERE action='member.w12-backup'",[],|r|r.get::<_,i64>(0)).storage()?,2);
+    assert_eq!(registry.query_row("SELECT count(*) FROM events WHERE action='member.backup'",[],|r|r.get::<_,i64>(0)).storage()?,1);
+    drop(registry);
+    let family=a.authenticate("Synthetic",PASS,false)?;
+    assert!(!pending.exists());
+    assert_eq!(a.current()?.catalog()?.backups,vec![first.clone()]);
+    let t=a.enter(&family.token,&family.self_member_id)?.token;
+    let second=a.backup_member_with_receipt(&t,BK)?;
+    assert_ne!(first,second);
+    assert_eq!(a.current()?.catalog()?.backups.len(),2);
+    assert_eq!(fs::read(&first_path).storage()?,first_bytes);
     Ok(())
 }

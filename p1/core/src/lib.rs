@@ -805,9 +805,9 @@ impl Vault {
         write_with_guard(db,&rows,||guard.check())
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
-        self.backup_scoped(token,pass,None)
+        self.backup_scoped(token,pass,None,|_,_| Ok(()))
     }
-    fn backup_scoped(&mut self,token:&str,pass:&str,source:Option<(&str,&str)>)->Result<String>{
+    fn backup_scoped(&mut self,token:&str,pass:&str,source:Option<(&str,&str)>,before_publish:impl FnOnce(&str,&Path)->Result<()>)->Result<String>{
         let name = id()?;
         let guard=self.operation_guard(token)?;
         self.backups()?;
@@ -816,6 +816,11 @@ impl Vault {
         let intent=source.map(|(account,member)| CopyIntent::Backup{account,member,backup:&name,family:false});
         copy_verified_with_policy(self.db(token)?,&stage.path,pass,false,false,intent,||guard.check())?;
         stage.sync()?;
+        guard.check()?;
+        // A scoped caller may durably bind the exact staged bytes before publication.
+        before_publish(&name,&stage.path)?;
+        #[cfg(test)]
+        tests::interrupt_copy("backup-bound");
         guard.check()?;
         // Recheck the parent after the potentially long verified copy, not just at start.
         stage.finish(&self.path(&name,true)?)?;

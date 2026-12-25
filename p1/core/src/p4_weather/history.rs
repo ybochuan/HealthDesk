@@ -1172,12 +1172,43 @@ mod tests {
         let menu = a.authenticate("W12 source", pass, true).unwrap();
         let original = menu.self_member_id.clone();
         let s = a.enter(&menu.token, &original).unwrap();
-        let db = a.current().unwrap().db(&s.token).unwrap();
+        let v = a.current().unwrap();
+        let id = crate::id().unwrap();
+        let row = json!({"id":id,"kind":"weight","date":"2026-12-24","time":"08:00","zone":"Asia/Shanghai","offset":480,"values":["61.20"],"context":"","note":""});
+        v.add(&s.token, serde_json::from_value(row.clone()).unwrap())
+            .unwrap();
+        let before = v.export_snapshot(&s.token).unwrap();
+        let db = v.db(&s.token).unwrap();
         let actor = crate::id().unwrap();
         let tx = db.transaction().unwrap();
         store::enable(&tx, &actor, (T + 10) * 1000).unwrap();
-        store::save(&tx, &observation(), &actor, (T + 10) * 1000, || true).unwrap();
+        let mut fact = observation();
+        fact.revision = format!("w12-sentinel-{}", crate::id().unwrap());
+        let target = journal::Target {
+            kind: journal::Kind::Measurement,
+            id: id.clone(),
+            revision: 1,
+            day: fact.city_day.clone(),
+        };
+        let (snapshot, _) =
+            store::save_with_links(&tx, &fact, &actor, (T + 10) * 1000, &[target], || true)
+                .unwrap();
+        let link: String = tx
+            .query_row("SELECT link_id FROM weather_context_link_v1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
         tx.commit().unwrap();
+        let after = v.export_snapshot(&s.token).unwrap();
+        assert_eq!(before.stamp, after.stamp);
+        assert!(!serde_json::to_string(&after.session)
+            .unwrap()
+            .contains(&fact.revision));
+        for (expected, action) in [(1, "voidResult"), (2, "reinstate")] {
+            v.edit_daily(&s.token,serde_json::from_value(json!({"operation":crate::id().unwrap(),"expected":expected,"action":action,"reason":"synthetic","row":row})).unwrap()).unwrap();
+        }
+        let db = v.db(&s.token).unwrap();
+        assert!(journal::resolve(db, &link).unwrap().is_none());
         let low = root.join("no-context.hdb");
         assert!(crate::copy_verified_guarded(db, &low, pass, false, || Ok(())).is_err());
         assert!(!low.exists());
@@ -1211,7 +1242,15 @@ mod tests {
             assert_ne!(m.self_member_id, original);
             a.enter(&m.token, &m.self_member_id).unwrap()
         } else {
+            a.refuse_w12_receipt_for_test(true).unwrap();
+            assert!(a.backup_member_with_receipt(&s.token,pass).is_err());
+            assert!(a.current().unwrap().catalog().unwrap().backups.is_empty());
+            assert!(a.settings_last_backup(&s.token).unwrap().is_none());
+            a.refuse_w12_receipt_for_test(false).unwrap();
+            a.refuse_backup_audit_for_test(true).unwrap();
             let stripped = a.backup_member_with_receipt(&s.token, pass).unwrap();
+            assert!(a.settings_last_backup(&s.token).unwrap().is_none());
+            a.refuse_backup_audit_for_test(false).unwrap();
             let path = a.current().unwrap().path(&stripped, true).unwrap();
             let altered = crate::open(&path, pass, false, false).unwrap();
             altered.execute_batch("DROP TABLE weather_history_event_v1;DROP TABLE weather_context_link_v1;DROP TABLE weather_history_v1;DROP TABLE weather_history_settings_v1;").unwrap();
@@ -1228,6 +1267,25 @@ mod tests {
             a.enter(&m.token, id).unwrap()
         };
         let db = a.current().unwrap().db(&restored.token).unwrap();
+        assert!(journal::resolve(db, &link).unwrap().is_none());
+        let mut pages = journal::Pages::default();
+        let (items, _) = pages
+            .page(
+                db,
+                &restored.token,
+                &journal::Query::Links(snapshot),
+                None,
+                50,
+            )
+            .unwrap();
+        assert!(matches!(
+            items.as_slice(),
+            [journal::Item::Link {
+                stale: true,
+                unlinked: false,
+                ..
+            }]
+        ));
         assert_eq!(store::verify(db).unwrap(), 1);
         assert!(!store::journal::enabled(db).unwrap());
         assert_eq!(

@@ -415,23 +415,52 @@ impl Accounts {
         let (s,g,actor)=self.household(token)?;
         shared_cabinet_io::restore(&mut s.db,&s.vault,&s.identity.account_id,&g,id,pass,&actor)
     }
-    /// A published backup must remain a success even if its independent audit receipt cannot
-    /// be persisted. A missing historical receipt is never inferred from an account directory.
+    #[cfg(test)]
+    pub(crate) fn refuse_w12_receipt_for_test(&mut self,deny:bool)->Result<()>{
+        self.signed()?.db.execute_batch(if deny{
+          "CREATE TEMP TRIGGER refuse_weather BEFORE INSERT ON events WHEN NEW.action='member.w12-backup' BEGIN SELECT RAISE(ABORT,'test');END;"
+        }else{"DROP TRIGGER temp.refuse_weather"}).storage()
+    }
+    #[cfg(test)]
+    pub(crate) fn refuse_backup_audit_for_test(&mut self,deny:bool)->Result<()>{
+        self.signed()?.db.execute_batch(if deny{
+            "CREATE TEMP TRIGGER refuse_backup_audit BEFORE INSERT ON events WHEN NEW.action='member.backup' BEGIN SELECT RAISE(ABORT,'test');END;"
+        }else{"DROP TRIGGER temp.refuse_backup_audit"}).storage()
+    }
+    /// W12 backups must have a durable binding to the exact staged bytes before
+    /// the filename is published. A crash before publication can leave an unused
+    /// binding, but never a visible unbound backup. The ordinary success audit
+    /// is independent and only records a published backup.
     pub fn backup_member_with_receipt(&mut self,token:&str,pass:&str)->Result<String>{
         let auth=self.capture_member(token)?;
         let has_weather=p4_weather_history::layout(self.current()?.db(token)?)?;
-        let name=self.current()?.backup_scoped(token,pass,Some((&auth.account,&auth.member)))?;
+        let name={
+            let s=self.signed()?;
+            let account_db=&s.db;
+            s.vault.backup_scoped(token,pass,Some((&auth.account,&auth.member)),|name,path|{
+                auth.check()?;
+                let staged=open(path,pass,false,true)?;
+                let staged_weather=p4_weather_history::layout(&staged)?;
+                drop(staged);
+                if staged_weather!=has_weather{return Err(ec::RESTORE_SCHEMA_UNSUPPORTED);}
+                if staged_weather{
+                    let tx=immediate(account_db)?;
+                    w12_copy::record_backup(&tx,&auth.actor,&auth.account,&auth.member,name,path,pass,&||auth.check())?;
+                    auth.check()?;tx.commit().storage()?;
+                }
+                auth.check()
+            })?
+        };
         self.revalidate_member(&auth)?;
         let s=self.signed()?;
         let receipt=(||->Result<()>{
             let tx=immediate(&s.db)?;
-            if has_weather{w12_copy::record_backup(&tx,&auth.actor,&auth.account,&auth.member,&name,&s.vault.path(&name,true)?,pass,&||auth.check())?;}
             audit(&tx,"member.backup",&auth.actor,Some(&auth.member),None)?;
             auth.check()?;tx.commit().storage()
         })();
         if let Err(code)=receipt{
-            if has_weather{return Err(code);}
-            // Stable code only; the already-published backup is not silently duplicated or removed.
+            // The published backup already has its required W12 binding.
+            // An optional success audit failure must not cause a duplicate backup.
             crate::error::log_error(&crate::error::AppError::new(code));
         }
         auth.check()?;Ok(name)
