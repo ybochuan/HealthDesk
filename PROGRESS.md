@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · E2 商用天气凭据、精确传输和本机额度候选
+
+- 设置中心允许 QWeather 专属 Host 与 QWeather/WeatherAPI Key 独立保存、撤销及冲突处理；原生账号/安装/来源/修订绑定，Windows Credential Manager 持有真实秘密，合成测试使用 fake provider。1–128 ASCII 字母数字验证覆盖原生、UI 和合成传输；超长不截断为有效 Key、禁止注入、不回显，无真实凭据或请求。
+- 专属 QWeather 精确固定城市/产品/Host TLS wire 候选与有限 gzip；仅测试可构造发送认证，生产调用保持拒绝。两商用源汇总本机滚动 24h/31d 额度 120/3600 次、不可退款、持久原子预扣及缺失/回拨失败关闭；本机上限不等于供应商全账号账单保证。WeatherAPI secret query writer、实际授权 owner、额度接线及实机调用尚未实现。
+- 实测 Linux 隔离真实 SQLCipher 494 passed / 0 failed / 1 ignored（公开样本历史 replay）/ 1 filtered（真实 OCR）；前端352/352、vue-tsc/Vite43.38s、实际 Chromium 28组；统一错误码104/26域、445非错误字面量/1305次/120文件。完整 Windows Tauri/WinCred、真实商用源和系统定位仍候选待验；main/日用未更新。详见 [凭据](docs/p4/15-E2商用天气凭据与免费额度候选.md) 与 [额度](docs/p4/16-E2商用天气本机请求额度门槛.md)。
+
 ## 2026-12-25 · E2 Windows 合成回归阻塞定位与夹具修复
 
 - [Windows CI 51723567033](https://github.com/ybochuan/HealthDesk/actions/runs/51723567033) 前端/Edge/错误码/契约及 OCR 准备成功，默认 Rust 470 通过、3 失败、1 ignored；显式 p4 候选 191 通过、同3失败、1 ignored。实读 job 159895760090：两次均为 Windows socket 10035 / WouldBlock，失败在 `p4_air_live/tests.rs` 合成服务接收、429 的同一夹具及 `p4_weather_live/tests.rs` 合成服务接收内，尚未到实际供给商或原生 Windows 位置的构建/实测。

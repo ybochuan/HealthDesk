@@ -44,3 +44,14 @@ test('directory selection is local and native live owners recheck its revision',
  assert.match(owner,/open_meteo_provider_revision/)
  assert.match(air,/open_meteo_provider_revision/)
 })
+
+test('commercial weather credential IPC is separate Windows debug-only local configuration',()=>{
+ assert.match(cargo,/^p4-weather-credentials-candidate=\["p4-weather-providers-candidate"\]/m)
+ assert.doesNotMatch(cargo,/^default\s*=.*p4-weather-credentials-candidate/m)
+ assert.match(main,/fn p4_weather_credentials_available[\s\S]*?cfg!\(all\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\)\)/)
+ for(const name of ['p4_weather_credential','p4_save_weather_credential_host','p4_save_weather_credential_key','p4_revoke_weather_credential_key']){
+   assert.match(main,new RegExp('#\\[cfg\\(all\\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\\)\\)\\]\\s*#\\[tauri::command\\]\\s*fn '+name+'\\('))
+   assert.match(main,new RegExp('#\\[cfg\\(all\\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\\)\\)\\]\\s*'+name+','))
+ }
+ assert.match(main,/fn p4_save_weather_credential_key[\s\S]*?let secret=zeroize::Zeroizing::new\(key.into_bytes\(\)\)/)
+})

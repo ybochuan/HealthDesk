@@ -14,16 +14,19 @@ use zeroize::Zeroizing;
 // of the secret. The source bytes are consumed directly and get wiped on Drop.
 pub(crate) struct HeaderAuth {
     digest: [u8; 32],
-    instance: Arc<()>,
+    instance: Option<Arc<()>>,
+    qweather_instance: Option<u128>,
     spent: Cell<bool>,
     expires_at: Option<Instant>,
-    protocol: ProbeProtocol,
+    protocol: Option<ProbeProtocol>,
     form: SecretForm,
 }
 enum SecretForm {
     None,
     Bearer(Zeroizing<Vec<u8>>),
     ApiKey(Zeroizing<Vec<u8>>),
+    #[cfg(test)]
+    QWeatherKey(Zeroizing<Vec<u8>>),
 }
 
 impl HeaderAuth {
@@ -48,10 +51,11 @@ impl HeaderAuth {
         };
         Ok(Self {
             digest: req.digest(),
-            instance: Arc::clone(instance),
+            instance: Some(Arc::clone(instance)),
+            qweather_instance: None,
             spent: Cell::new(false),
             expires_at,
-            protocol,
+            protocol: Some(protocol),
             form,
         })
     }
@@ -168,11 +172,19 @@ impl HeaderAuth {
         Self::seal(req, form, Some(expires_at)).map_err(|_| ec::AI_AUTHORIZATION_CHANGED)
     }
     pub(super) fn take(&self, req: &FrozenRequest) -> std::result::Result<(), WireError> {
+        let same_instance = match (&self.instance, self.qweather_instance) {
+            (None, Some(q)) => req.qweather_instance() == Some(q),
+            (Some(ai), None) => {
+                req.qweather_instance().is_none()
+                    && req
+                        .probe_instance()
+                        .or_else(|| req.analysis_auth().map(|a| a.2))
+                        .is_some_and(|instance| Arc::ptr_eq(instance, ai))
+            }
+            _ => false,
+        };
         if self.digest != req.digest()
-            || !req
-                .probe_instance()
-                .or_else(|| req.analysis_auth().map(|a| a.2))
-                .is_some_and(|instance| Arc::ptr_eq(instance, &self.instance))
+            || !same_instance
             || self
                 .expires_at
                 .is_some_and(|expires| expires <= Instant::now())
@@ -185,17 +197,56 @@ impl HeaderAuth {
     pub(super) fn write<W: Write>(&self, w: &mut W) -> std::result::Result<(), WireError> {
         // Pinned Messages API revision used by the stage-one validator, not "latest".
         // https://platform.claude.com/docs/en/api/versioning
-        if self.protocol == ProbeProtocol::Messages {
+        if self.protocol == Some(ProbeProtocol::Messages) {
             write_part(w, crate::network_policy::endpoint::ANTHROPIC_VERSION_HEADER)?;
         }
         let (key_prefix, value): (&[u8], &[u8]) = match &self.form {
             SecretForm::None => return Ok(()),
             SecretForm::Bearer(s) => (b"Authorization: Bearer ", s),
             SecretForm::ApiKey(s) => (b"x-api-key: ", s),
+            #[cfg(test)]
+            SecretForm::QWeatherKey(s) => (b"X-QW-Api-Key: ", s),
         };
         write_part(w, key_prefix)?;
         write_part(w, value)?;
         write_part(w, b"\r\n")
+    }
+    // The only key construction available is the synthetic test seam. A production
+    // owner needs its own OS-store ReadPermit before this can be enabled.
+    #[cfg(test)]
+    pub(in crate::network_policy) fn qweather_synthetic(
+        req: &FrozenRequest,
+        stamp: &RequestStamp,
+        secret: Zeroizing<Vec<u8>>,
+    ) -> Result<Self> {
+        let q = req
+            .qweather_instance()
+            .ok_or(ec::AI_AUTHORIZATION_CHANGED)?;
+        if stamp.binding.purpose != Purpose::WeatherQuery
+            || stamp.payload != Payload::PublicCity
+            || !matches!(stamp.binding.actor, Authority::Device)
+            || stamp.binding.endpoint_revision == 0
+            || stamp.binding.secret_revision == 0
+            || stamp.binding.installation == 0
+            || stamp.binding.service == 0
+            || stamp.expires_at <= Instant::now()
+            || req.stamp(&stamp.binding, stamp.task_id, stamp.expires_at)? != *stamp
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        if secret.is_empty() || secret.len() > 128 || !secret.iter().all(u8::is_ascii_alphanumeric)
+        {
+            return Err(ec::AI_INVALID_PARAMETERS);
+        }
+        Ok(Self {
+            digest: req.digest(),
+            instance: None,
+            qweather_instance: Some(q),
+            spent: Cell::new(false),
+            expires_at: Some(stamp.expires_at),
+            protocol: None,
+            form: SecretForm::QWeatherKey(secret),
+        })
     }
     #[cfg(test)]
     pub(super) fn synthetic(req: &FrozenRequest, secret: &[u8]) -> Result<Self> {

@@ -2,11 +2,19 @@
 import {computed,onMounted,ref} from 'vue'
 import {invoke} from '@tauri-apps/api/core'
 import {useI18n} from 'vue-i18n'
+import P4WeatherCredentials from './P4WeatherCredentials.vue'
+import {isCredentialProvider} from './p4-weather-credentials'
 import {useP4Panel} from './p4-panel-state'
 import {providerDirectory,providerReceipt,readProviderBook,type WeatherProvider,type ProviderBook} from './p4-weather-providers'
 const props=defineProps<{token:string,readGeneration:()=>number,disabled?:boolean}>()
 const emit=defineEmits<{lock:[],publishing:[value:boolean]}>()
-const {locale,t}=useI18n(),{busy,error,saved,needsRead,fresh,run,clearNotice}=useP4Panel(props,emit)
+const providerPublishing=ref(false),credentialPublishing=ref(false)
+function panelEmit(e:'lock'|'publishing',v?:boolean){
+ if(e==='lock')emit('lock')
+ else{providerPublishing.value=v===true;emit('publishing',providerPublishing.value||credentialPublishing.value)}
+}
+function credentialPublish(v:boolean){credentialPublishing.value=v;emit('publishing',v||providerPublishing.value)}
+const {locale,t}=useI18n(),{busy,error,saved,needsRead,fresh,run,clearNotice}=useP4Panel(props,panelEmit)
 const w=computed(()=>locale.value==='zh'?{
  heading:'天气数据源',selection:'首选服务',current:'当前保存的选择',candidate:'个人非商用开发候选',notConnected:'尚未接通',notice:'保存只改变本机首选服务。尚未接通的服务不会请求网络，也不会自动回退到其他服务。',credential:'接入要求',license:'商业使用',quota:'接口配额',products:'供应商产品',docs:'官方文档',terms:'许可与条款',pricing:'配额与定价',date:'条款信息核对于 2026-12-25，非实时余额、不是商用授权；上线前须复核实际合同。',confirm:'保存数据源',forecast:'天气预报',air:'空气质量',available:'候选可用',unavailable:'尚未开放',saving:'保存的只是来源偏好，实际查询仍需单独确认；不自动切换供应商。'
 }:{
@@ -24,7 +32,7 @@ function load(){void run(false,async n=>{
  if(fresh(n))accept(value)
 })}
 function save(){
- if(!source.value||!picked.value||!dirty.value||props.disabled)return
+ if(!source.value||!picked.value||!dirty.value||props.disabled||credentialPublishing.value)return
  const wanted=picked.value,prior=source.value.revision
  void run(true,async n=>{
   const raw=await invoke('p4_weather_providers',{token:props.token,change:{expectedRevision:prior,provider:wanted}})
@@ -40,7 +48,7 @@ onMounted(load)
   <template v-if="source">
    <p class="provider-saved" data-test="weather-provider-current">{{w.current}}: <strong>{{savedName}}</strong></p>
    <form @submit.prevent="save" @change="clearNotice">
-    <fieldset :disabled="busy||disabled||needsRead">
+    <fieldset :disabled="busy||disabled||needsRead||credentialPublishing">
      <label>{{w.selection}}
       <select v-model="picked" data-test="weather-provider-select">
        <option v-for="entry in providerDirectory" :key="entry.id" :value="entry.id">{{entry.name}} · {{source.providers.find(p=>p.id===entry.id)?.status==='personalDebugCandidate'?w.candidate:w.notConnected}}</option>
@@ -64,8 +72,9 @@ onMounted(load)
      </div>
      <small>{{w.date}}</small>
     </div>
-    <div class="p4-actions"><button type="submit" class="sc-action" :disabled="!dirty||busy||disabled||needsRead" data-test="weather-provider-save">{{w.confirm}}</button><button v-if="dirty&&!needsRead" type="button" class="sc-action" :disabled="busy||disabled" @click="picked=source.provider;clearNotice()">{{t('p4Discard')}}</button></div>
+    <div class="p4-actions"><button type="submit" class="sc-action" :disabled="!dirty||busy||disabled||needsRead||credentialPublishing" data-test="weather-provider-save">{{w.confirm}}</button><button v-if="dirty&&!needsRead" type="button" class="sc-action" :disabled="busy||disabled||credentialPublishing" @click="picked=source.provider;clearNotice()">{{t('p4Discard')}}</button></div>
    </form>
+   <P4WeatherCredentials v-if="!dirty&&!needsRead&&isCredentialProvider(source.provider)" :key="token+':'+source.provider+':'+source.revision" :token="token" :provider="source.provider" :read-generation="readGeneration" :disabled="busy||disabled" @lock="emit('lock')" @publishing="credentialPublish"/>
    <p v-if="saved" role="status" data-test="weather-provider-saved">{{w.saving}}</p>
    <p v-if="busy" role="status">{{t('p4Busy')}}</p>
   </template>

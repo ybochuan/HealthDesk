@@ -1455,6 +1455,59 @@ fn p4_weather_providers(window:tauri::WebviewWindow,state:State<'_>,token:String
     })
 }
 
+// Separate candidate: account/install-scoped local weather credential management.
+// It does not activate a provider, grant a request, or return a Key.
+#[tauri::command]
+fn p4_weather_credentials_available(window:tauri::WebviewWindow)->bool {
+    window.label() == MAIN_WINDOW && cfg!(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))
+}
+#[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+#[tauri::command]
+fn p4_weather_credential(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
+    guarded("p4_weather_credential",||{
+        require_p4_settings(&window)?;
+        vault(&state)?.p4_weather_credential(&token,provider)
+    })
+}
+#[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+#[tauri::command]
+fn p4_save_weather_credential_host(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider,expected_revision:u64,host:String)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
+    guarded("p4_save_weather_credential_host",||{
+        require_p4_settings(&window)?;
+        let mut accounts=vault(&state)?;
+        let result=accounts.p4_save_weather_credential_host(&token,provider,expected_revision,&host)?;
+        invalidate_forecast_live(); drop(accounts);
+        let _=window.emit("p4-weather-credential-invalidated",());
+        Ok(result)
+    })
+}
+#[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+#[tauri::command]
+fn p4_save_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider,expected_revision:u64,expected_key_revision:u64,key:String)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
+    // No Debug/error echoes, or URL containing the secret; native store owns this buffer.
+    let secret=zeroize::Zeroizing::new(key.into_bytes());
+    guarded("p4_save_weather_credential_key",||{
+        require_p4_settings(&window)?;
+        let mut accounts=vault(&state)?;
+        let result=accounts.p4_save_weather_credential_key(&token,provider,expected_revision,expected_key_revision,secret)?;
+        invalidate_forecast_live(); drop(accounts);
+        let _=window.emit("p4-weather-credential-invalidated",());
+        Ok(result)
+    })
+}
+#[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+#[tauri::command]
+fn p4_revoke_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider,expected_revision:u64,expected_key_revision:u64)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
+    guarded("p4_revoke_weather_credential_key",||{
+        require_p4_settings(&window)?;
+        let mut accounts=vault(&state)?;
+        let result=accounts.p4_revoke_weather_credential_key(&token,provider,expected_revision,expected_key_revision)?;
+        invalidate_forecast_live(); drop(accounts);
+        let _=window.emit("p4-weather-credential-invalidated",());
+        Ok(result)
+    })
+}
+
 // Public transient weather is opt-in debug only. Capability is a compile gate,
 // not a network permission. No IPC can supply arbitrary geography or endpoint.
 #[tauri::command]
@@ -1832,6 +1885,15 @@ fn main() {
             p4_weather_providers_available,
             #[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
             p4_weather_providers,
+            p4_weather_credentials_available,
+            #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+            p4_weather_credential,
+            #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+            p4_save_weather_credential_host,
+            #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+            p4_save_weather_credential_key,
+            #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+            p4_revoke_weather_credential_key,
             p4_weather_live_available,
             #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
             prepare_p4_weather_live,

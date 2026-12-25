@@ -53,6 +53,10 @@ mod p4_ai_registry;
 mod p4_weather;
 mod p4_weather_providers;
 pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
+#[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-credentials-candidate")))]
+mod p4_weather_credentials;
+#[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
+pub use p4_weather_credentials::{WeatherCredentialProvider,WeatherCredentialProfile};
 #[cfg(any(test, all(debug_assertions, feature = "p4-forecast-live-candidate")))]
 mod p4_weather_live;
 #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]

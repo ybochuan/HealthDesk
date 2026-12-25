@@ -277,7 +277,10 @@ fn check_layout(root: &Path) -> Result<()> {
     Ok(())
 }
 fn writer_lock(root: &Path) -> Result<(File, bool)> {
-    let path = root.join(LOCK);
+    writer_lock_at(root, LOCK)
+}
+fn writer_lock_at(root: &Path, name: &str) -> Result<(File, bool)> {
+    let path = root.join(name);
     let _ = file_meta(&path)?;
     let (f, created) = match options().write(true).create_new(true).open(&path) {
         Ok(f) => (f, true),
@@ -420,3 +423,6 @@ fn sync(
 }
 #[cfg(test)]
 mod tests;
+
+#[allow(dead_code)]
+pub(crate) mod quota;

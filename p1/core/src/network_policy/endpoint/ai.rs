@@ -136,7 +136,7 @@ impl FrozenRequest {
         self.probe.as_ref().map(|s| &s.instance)
     }
     pub(crate) fn requires_authorized_writer(&self) -> bool {
-        self.probe.is_some() || self.analysis.is_some()
+        self.probe.is_some() || self.analysis.is_some() || self.qweather_instance().is_some()
     }
     pub(crate) fn matches_service(&self, target: &ServiceTarget) -> bool {
         self.probe.as_ref().is_some_and(|p| {

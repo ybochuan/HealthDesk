@@ -14,6 +14,7 @@ p4-settings-candidate=[] # Local P4 configuration only, never enables live provi
 p4-location-candidate=["p4-settings-candidate","dep:windows","dep:windows-future"] # Debug-only Windows permission and city proposal
 p4-forecast-smoke=["p4-settings-candidate"] # Debug-only isolated WebView2 forecast verification
 p4-weather-providers-candidate=["p4-settings-candidate"] # Local provider directory/CAS preference; no network permission
+p4-weather-credentials-candidate=["p4-weather-providers-candidate"] # Debug Windows local credential management only; no request permission
 p4-forecast-live-candidate=["p4-weather-providers-candidate"] # Debug-only, explicit noncommercial public forecast requests
 p4-air-live-candidate=["p4-forecast-live-candidate"] # Separate debug-only manual public air-quality request
 p4-runtime-candidate=["p4-settings-candidate"] # Explicit model-test actions only; health evidence/forecast providers remain separate

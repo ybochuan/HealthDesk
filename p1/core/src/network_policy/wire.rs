@@ -27,6 +27,7 @@ impl From<io::Error> for WireError {
 pub(crate) struct BoundedResponse {
     pub(crate) status: u16,
     pub(crate) body: Zeroizing<Vec<u8>>,
+    pub(crate) gzip: bool,
 }
 
 // std::io::Write::write_all, Read::read_exact and read_to_end retry Interrupted.
@@ -49,6 +50,17 @@ fn write_frame<W: Write>(
     body: &[u8],
     auth: Option<&HeaderAuth>,
 ) -> Result<(), WireError> {
+    write_frame_mode(w, method, target, host, body, auth, false)
+}
+fn write_frame_mode<W: Write>(
+    w: &mut W,
+    method: &str,
+    target: &str,
+    host: &str,
+    body: &[u8],
+    auth: Option<&HeaderAuth>,
+    qweather: bool,
+) -> Result<(), WireError> {
     // Semantic origin, canonical authority and path/query are fixed by the endpoint
     // capability. Repeat the serialization constraints before emitting even one byte.
     if !matches!(method, "GET" | "POST")
@@ -68,7 +80,8 @@ fn write_frame<W: Write>(
     {
         return Err(WireError::Incompatible);
     }
-    let mut head=Zeroizing::new(format!("{method} {target} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nAccept-Encoding: identity\r\n"));
+    let encoding = if qweather { "gzip" } else { "identity" };
+    let mut head=Zeroizing::new(format!("{method} {target} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nAccept-Encoding: {encoding}\r\n"));
     if method == "POST" {
         if !body.is_empty() {
             head.push_str("Content-Type: application/json\r\n");
@@ -103,13 +116,14 @@ pub(crate) fn write_authorized_request<W: Write>(
     auth: &HeaderAuth,
 ) -> Result<(), WireError> {
     auth.take(req)?;
-    write_frame(
+    write_frame_mode(
         w,
         req.method(),
         req.request_target(),
         req.host_header(),
         req.body(),
         Some(auth),
+        req.qweather_instance().is_some(),
     )
 }
 
@@ -150,11 +164,16 @@ fn exact<R: Read>(r: &mut R, mut dst: &mut [u8]) -> Result<(), WireError> {
     }
     Ok(())
 }
-fn append_exact<R: Read>(r: &mut R, body: &mut Vec<u8>, len: usize) -> Result<(), WireError> {
+fn append_exact<R: Read>(
+    r: &mut R,
+    body: &mut Vec<u8>,
+    len: usize,
+    cap: usize,
+) -> Result<(), WireError> {
     let start = body.len();
     let end = start
         .checked_add(len)
-        .filter(|&end| end <= MAX_BODY)
+        .filter(|&end| end <= cap)
         .ok_or(WireError::Incompatible)?;
     body.resize(end, 0);
     exact(r, &mut body[start..])
@@ -173,7 +192,7 @@ fn decimal_len(raw: &[u8]) -> Result<usize, WireError> {
     }
     Ok(n)
 }
-fn chunks<B: BufRead>(r: &mut B, body: &mut Vec<u8>) -> Result<(), WireError> {
+fn chunks<B: BufRead>(r: &mut B, body: &mut Vec<u8>, cap: usize) -> Result<(), WireError> {
     let mut meta = 0;
     let mut size_line = Vec::with_capacity(18);
     loop {
@@ -190,7 +209,7 @@ fn chunks<B: BufRead>(r: &mut B, body: &mut Vec<u8>) -> Result<(), WireError> {
         // E1c supports simple chunks only: no extensions or trailer fields.
         let hex = std::str::from_utf8(raw).map_err(|_| WireError::Incompatible)?;
         let n = usize::from_str_radix(hex, 16).map_err(|_| WireError::Incompatible)?;
-        append_exact(r, body, n)?;
+        append_exact(r, body, n, cap)?;
         let mut end = [0; 2];
         exact(r, &mut end)?;
         if end != *b"\r\n" {
@@ -202,6 +221,15 @@ fn chunks<B: BufRead>(r: &mut B, body: &mut Vec<u8>) -> Result<(), WireError> {
     }
 }
 pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireError> {
+    read_response_mode(r, false)
+}
+pub(super) fn read_response_for_request<R: Read>(
+    r: &mut R,
+    req: &FrozenRequest,
+) -> Result<BoundedResponse, WireError> {
+    read_response_mode(r, req.qweather_instance().is_some())
+}
+fn read_response_mode<R: Read>(r: &mut R, qweather: bool) -> Result<BoundedResponse, WireError> {
     let mut r = BufReader::with_capacity(8192, r);
     let mut head = Zeroizing::new(Vec::new());
     loop {
@@ -234,7 +262,7 @@ pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireE
     }
     let mut length = None;
     let mut chunked = false;
-    let mut identity = false;
+    let mut encoding = None;
     let mut close = None;
     for h in parsed.headers.iter() {
         let v = h.value;
@@ -249,10 +277,16 @@ pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireE
             }
             chunked = true;
         } else if h.name.eq_ignore_ascii_case("content-encoding") {
-            if identity || !v.eq_ignore_ascii_case(b"identity") {
+            if encoding.is_some() {
                 return Err(WireError::Incompatible);
             }
-            identity = true;
+            encoding = Some(if v.eq_ignore_ascii_case(b"identity") {
+                false
+            } else if qweather && v.eq_ignore_ascii_case(b"gzip") {
+                true
+            } else {
+                return Err(WireError::Incompatible);
+            });
         } else if h.name.eq_ignore_ascii_case("connection") {
             if close.is_some()
                 || !(v.eq_ignore_ascii_case(b"close") || v.eq_ignore_ascii_case(b"keep-alive"))
@@ -267,13 +301,26 @@ pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireE
     if chunked && length.is_some() {
         return Err(WireError::Incompatible);
     }
+    let gzip = encoding.unwrap_or(false);
+    let cap = if qweather {
+        if gzip {
+            crate::p4_weather::qweather_wire::MAX_GZIP_BYTES
+        } else {
+            crate::p4_weather::qweather_wire::MAX_JSON_BYTES
+        }
+    } else {
+        MAX_BODY
+    };
+    if length.is_some_and(|n| n > cap) {
+        return Err(WireError::Incompatible);
+    }
     let mut body = Zeroizing::new(Vec::new());
     match status {
         204 if chunked || length.is_some() => return Err(WireError::Incompatible),
         205 if chunked || length.unwrap_or_default() != 0 => return Err(WireError::Incompatible),
         204 | 205 => {}
-        _ if chunked => chunks(&mut r, &mut body)?,
-        _ if length.is_some() => append_exact(&mut r, &mut body, length.unwrap_or_default())?,
+        _ if chunked => chunks(&mut r, &mut body, cap)?,
+        _ if length.is_some() => append_exact(&mut r, &mut body, length.unwrap_or_default(), cap)?,
         _ if close == Some(true) => {
             let mut scratch = Zeroizing::new([0; 8192]);
             loop {
@@ -281,7 +328,7 @@ pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireE
                 if n == 0 {
                     break;
                 }
-                if n > MAX_BODY - body.len() {
+                if n > cap - body.len() {
                     return Err(WireError::Incompatible);
                 }
                 body.extend_from_slice(&scratch[..n]);
@@ -296,7 +343,7 @@ pub(crate) fn read_response<R: Read>(r: &mut R) -> Result<BoundedResponse, WireE
     if !r.buffer().is_empty() {
         return Err(WireError::Incompatible);
     }
-    Ok(BoundedResponse { status, body })
+    Ok(BoundedResponse { status, body, gzip })
 }
 #[cfg(test)]
 mod tests {

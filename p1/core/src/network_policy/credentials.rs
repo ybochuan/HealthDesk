@@ -93,6 +93,29 @@ impl CredentialTarget {
         })
     }
     /// Create only from the validated native catalog, never an untrusted URL or request header.
+    /// Weather credential administration is distinct from all AI send capabilities.
+    /// No existing ReadPermit can redeem it; a future weather transport must prove
+    /// a separate provider-specific one-use authority before retrieving Key bytes.
+    pub(crate) fn for_weather(
+        provider: crate::p4_weather_credentials::WeatherCredentialProvider,
+        host: &str,
+        endpoint_revision: u64,
+    ) -> Result<Self> {
+        provider.validate_host(host)?;
+        if endpoint_revision == 0 || endpoint_revision > 9_007_199_254_740_991 {
+            return Err(ec::INPUT_INVALID);
+        }
+        Ok(Self {
+            origin: format!("https://{host}"),
+            protocol_tag: serde_json::to_string(&(
+                "weather-config-v1",
+                provider.id(),
+                endpoint_revision,
+            ))
+            .map_err(|_| ec::INTERNAL_UNAVAILABLE)?,
+            send_bound: false,
+        })
+    }
     pub(crate) fn for_service(service: &ServiceTarget, endpoint_revision: u64) -> Result<Self> {
         if endpoint_revision == 0 || service.auth_kind() == AuthKind::NoKey {
             return Err(ec::INPUT_INVALID);
@@ -1497,4 +1520,21 @@ mod tests {
         drop(db);
         std::fs::remove_file(file).unwrap();
     }
+}
+
+#[cfg(test)]
+#[test]
+fn weather_administration_target_is_revision_bound_and_not_ai_send_bound() -> Result<()> {
+    use crate::p4_weather_credentials::WeatherCredentialProvider::{Qweather, Weatherapi};
+    let a = CredentialTarget::for_weather(Qweather, "example.qweatherapi.com", 1)?;
+    let b = CredentialTarget::for_weather(Qweather, "example.qweatherapi.com", 2)?;
+    let c = CredentialTarget::for_weather(Weatherapi, "api.weatherapi.com", 1)?;
+    assert!(!a.send_bound && !b.send_bound && !c.send_bound);
+    assert!(a != b && a != c);
+    assert!(
+        a != CredentialTarget::new("https://example.qweatherapi.com", Protocol::ChatCompletions)?
+    );
+    assert!(CredentialTarget::for_weather(Weatherapi, "other.example", 1).is_err());
+    assert!(CredentialTarget::for_weather(Qweather, "example.qweatherapi.com", 0).is_err());
+    Ok(())
 }

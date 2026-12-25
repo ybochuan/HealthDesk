@@ -39,6 +39,7 @@ try{
     if(cmd==='p4_device_settings')return structuredClone(device)
     if(cmd==='p4_weather_live_available'||cmd==='p4_air_live_available')return true
     if(cmd==='p4_weather_providers_available')return window.cap
+    if(cmd==='p4_weather_credentials_available')return false
     if(cmd==='p4_weather_providers'){
      if(args.change){
       if(args.change.expectedRevision!==book.revision)throw {code:'record.revisionConflict'}

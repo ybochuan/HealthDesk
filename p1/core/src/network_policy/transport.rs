@@ -193,7 +193,7 @@ fn once(
             )),
         ));
     }
-    let response = match wire::read_response(&mut stream) {
+    let response = match wire::read_response_for_request(&mut stream, request) {
         Ok(response) => response,
         Err(error) => {
             return Ok((
@@ -277,6 +277,56 @@ pub(crate) fn forecast_loopback<T>(
         cancel,
         validate,
         &|_, c, t, g| dial::connect(&ep, c, t, g),
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn qweather_loopback<T>(
+    addr: std::net::SocketAddr,
+    job: &mut Job,
+    request: &FrozenRequest,
+    approved: &RequestStamp,
+    live: &LivePolicy<'_>,
+    cancel: &CancelHandle,
+    secret: zeroize::Zeroizing<Vec<u8>>,
+    validate: impl FnOnce(BoundedResponse) -> Result<T>,
+) -> Result<T> {
+    use super::endpoint::NetworkClass;
+    if !addr.ip().is_loopback() || request.qweather_instance().is_none() {
+        return Err(ec::AI_PERMISSION_DENIED);
+    }
+    job.disable_retries();
+    let strict_live = || {
+        let snap = live()?;
+        if snap.confirmed.as_ref() != Some(approved)
+            || snap
+                .authority_expires_at
+                .is_none_or(|d| d <= Instant::now())
+        {
+            return Err(ec::AI_AUTHORIZATION_CHANGED);
+        }
+        Ok(snap)
+    };
+    let mut secret = Some(secret);
+    let mut resolve =
+        |stamp: &RequestStamp, req: &FrozenRequest, guard: &dyn Fn() -> Result<()>| {
+            guard()?;
+            HeaderAuth::qweather_synthetic(
+                req,
+                stamp,
+                secret.take().ok_or(ec::AI_AUTHORIZATION_CHANGED)?,
+            )
+        };
+    let ep = EndpointPolicy::new(&format!("http://{addr}"), "/v1", NetworkClass::LoopbackHttp)?;
+    execute_with_auth(
+        job,
+        request,
+        approved,
+        &strict_live,
+        cancel,
+        validate,
+        &|_, c, t, g| dial::connect(&ep, c, t, g),
+        Some(&mut resolve),
     )
 }
 
