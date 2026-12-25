@@ -1,4 +1,8 @@
 # P4 专项进度
+## 2026-12-25 · E4 候选 Windows CI 终验记录（仅 hosted）
+
+- [Windows CI 51719403489](https://github.com/ybochuan/HealthDesk/actions/runs/51719403489) 对独立 CI commit 5f7abb8d、产品候选 1f7befb 的全部步骤均为 success。实读 job 159882163140 日志：前端 333/333、Vite 22.48s、打包 7/7、Edge 浏览器回归成功；Windows 默认原生含 OCR 387/387，bins 45/45，默认 build 通过；显式 analysis transport candidate 的 network_policy 101/101、p4_ 110/110、build 通过。参考库变化撤销导出但保留历史、成员派生报告版本保护、空气/花粉 null 与真实零值往返三项均逐项 ok。
+- 这是 hosted Windows 原生与 Edge 合成验收，不包含物理 WebView2、真实供应商请求/密钥、自动定位或计费；E0 保持 notRun，主线与日用未修改。较新的 E2 候选分支已独立记录本结果，不能因此推定其 Windows CI 通过。
 
 ## 2026-12-25 · E4 第一轮集成审查（独立候选）
 
