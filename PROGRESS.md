@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-25 · 常设回归门禁 PR #10 合并完成
+
+- 18:43，PR #10 按用户明确批准合并为 `f78f2bd7b9ba3aeb20188146f49867f5bb877f62`。独立 PR run 51766332063 所有步骤 success：369/369 web、14 套 P4 browser +7 通用 browser 全过、7/7 打包与7/7隔离工具、582+48 默认 native（1 ignored）、155 network/263+48组合（1 ignored）、build 与 Release check 通过。合并后的 workflow blob c96413463f5d3bbe9fdac543b62cd5e967db46eb 与绿灯 PR 一致；W12 v1.1 两份资料及 AGENTS/两进度完整保留。main push run 51772428406 已实际触发，尚在运行。合并未修改产品源码、未触日用/真实数据/网络开关。
+- 当前交接：用户要求 Codex 新会话先核对本地工作区、快进 main，再从最新版新建 W12 独立候选分支按 v1.1 T0/T1 先行；真实厂商与实机仍关闭待验。
+
+
 ## 2026-12-25 · 常设主线回归门禁候选
 
 - 依 [主线持续回归门禁](docs/p4/24-主线持续回归门禁.md)，新增 Windows 2025 自动 main/PR 回归（仅源码/测试/契约/生成表变化触发，支持手动）；完整历史、只读 contents、不持久化 checkout token、同 ref 同事件旧运行取消。动态执行全部 P4 browser（当前14套），另跑7套通用 browser，复用最终全绿 Windows 默认原生含 OCR 与显式组合 feature 命令。
