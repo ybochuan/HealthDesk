@@ -1,0 +1,118 @@
+name: HealthDesk main regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'p1/**'
+      - 'p0/fixtures/**'
+      - 'docs/error-codes.json'
+      - 'docs/14-错误码与错误处理方案.md'
+      - 'docs/15-错误码公开清单.md'
+      - 'docs/settings-registry.json'
+      - 'docs/p4/*.json'
+      - 'docs/p4/check-contract.mjs'
+      - '.github/workflows/main-regression.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'p1/**'
+      - 'p0/fixtures/**'
+      - 'docs/error-codes.json'
+      - 'docs/14-错误码与错误处理方案.md'
+      - 'docs/15-错误码公开清单.md'
+      - 'docs/settings-registry.json'
+      - 'docs/p4/*.json'
+      - 'docs/p4/check-contract.mjs'
+      - '.github/workflows/main-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Web, contracts, browser and isolation regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node docs/p4/check-contract.mjs
+          node p1/web/scripts/error-codes.mjs --check
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          Pop-Location
+          node --test p1/package-updater-candidate.test.cjs
+          node --test p1/validate-e2-commercial.test.cjs
+          node --check p1/smoke.cjs
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-main-playwright'
+          npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
+          $env:HEALTHDESK_PLAYWRIGHT = Join-Path $pw 'node_modules/playwright'
+          # Discover the entire P4 browser suite, including future additions.
+          $suites = @(Get-ChildItem -LiteralPath p1/web/tests -File -Filter 'p4-*.browser.*' |
+            Where-Object { $_.Extension -in '.cjs', '.mjs' } | Sort-Object Name)
+          if ($suites.Count -lt 14) { throw 'P4 browser regression suite count decreased' }
+          foreach ($suite in $suites) {
+            Write-Host "Running $($suite.Name)"
+            node $suite.FullName
+          }
+          node p1/web/tests/settings-integration.browser.cjs
+          node p1/web/tests/settings-business.browser.cjs
+          node p1/web/tests/medical-reference.browser.cjs
+          node p1/web/tests/medical-reference-focus.browser.cjs
+          node p1/web/tests/program-update.browser.cjs
+          node p1/web/tests/modal-keyboard.browser.cjs
+          node p1/web/tests/v2-interaction-polish.browser.cjs
+      - name: Prepare pinned OCR models and MSVC
+        id: prereq
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Default native full regression and build including OCR
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+      - name: Explicit combined P4 candidate and Release check
+        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          $features = 'p4-analysis-transport-candidate,p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features $features network_policy --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features $features p4_ --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features $features --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml --features $features
+          cargo check --locked --release --manifest-path p1/core/Cargo.toml --features $features
