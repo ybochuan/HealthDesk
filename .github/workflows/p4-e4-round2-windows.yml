@@ -1,0 +1,128 @@
+name: P4 E4 second-round consolidated Windows verification
+on:
+  push:
+    branches: [ci/p4-e4-round2-windows-20261225]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Web, error registry and contract regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node docs/p4/check-contract.mjs
+          node p1/web/scripts/error-codes.mjs --check
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+          Pop-Location
+          node --test p1/package-updater-candidate.test.cjs
+          node --check p1/smoke.cjs
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-p4-playwright'
+          npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
+          $env:HEALTHDESK_PLAYWRIGHT = Join-Path $pw 'node_modules/playwright'
+          node p1/web/tests/p4-probe.browser.cjs
+          node p1/web/tests/p4-analysis-send.browser.cjs
+          node p1/web/tests/p4-forecast.browser.mjs
+          node p1/web/tests/p4-weather-workbench.browser.cjs
+          node p1/web/tests/p4-analysis-workbench.browser.cjs
+          node p1/web/tests/settings-integration.browser.cjs
+          node p1/web/tests/medical-reference.browser.cjs
+          node p1/web/tests/program-update.browser.cjs
+          node p1/web/tests/modal-keyboard.browser.cjs
+          node p1/web/tests/p4-settings.browser.cjs
+          node p1/web/tests/p4-commercial-weather-products.browser.mjs
+          node p1/web/tests/p4-location-proposal.browser.mjs
+          node p1/web/tests/settings-business.browser.cjs
+          node p1/web/tests/medical-reference-focus.browser.cjs
+          node p1/web/tests/v2-interaction-polish.browser.cjs
+          node --test p1/validate-e2-commercial.test.cjs
+      - name: Prepare pinned OCR models and MSVC
+        id: prereq
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Default native full regression and build including OCR
+        id: native
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+      - name: Attempt hosted Medium-integrity cross-module smoke (not physical acceptance)
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        id: desktop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-e4-playwright-core'
+          npm install --prefix $pw --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+          $tools = Join-Path $env:RUNNER_TEMP 'hd-e4-gsudo'
+          New-Item -ItemType Directory -Path $tools | Out-Null
+          $zip = Join-Path $tools 'gsudo.portable.zip'
+          Invoke-WebRequest -Uri 'https://github.com/gerardog/gsudo/releases/download/v2.6.1/gsudo.portable.zip' -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '21130bf178d7b9891207f00bff56f05b6b363ce9cec7b2d084e45fb12ee51f44') { throw 'Pinned gsudo digest mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $tools 'unpacked')
+          $metadata = cargo metadata --locked --no-deps --format-version 1 --manifest-path p1/core/Cargo.toml | ConvertFrom-Json
+          $bin = Join-Path $metadata.target_directory 'debug'
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $stage = Join-Path $env:RUNNER_TEMP ('hd-e4-medium-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path (Join-Path $stage 'app'),(Join-Path $stage 'p1'),(Join-Path $stage 'p0/fixtures') -Force | Out-Null
+          & icacls.exe $stage /grant ('*'+$identity.User.Value+':(OI)(CI)M')
+          $exe = Join-Path $bin 'healthdesk.exe'
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'app/healthdesk.exe')
+          Get-ChildItem -LiteralPath $bin -File -Filter '*.dll' | Copy-Item -Destination (Join-Path $stage 'app')
+          Get-ChildItem -LiteralPath 'p1' -File -Filter '*.cjs' | Copy-Item -Destination (Join-Path $stage 'p1')
+          Copy-Item -LiteralPath 'p1/ci-e4-medium.ps1' -Destination (Join-Path $stage 'p1')
+          $stagedWeb = Join-Path $stage 'p1/web'
+          New-Item -ItemType Directory -Path $stagedWeb,(Join-Path $stagedWeb 'node_modules') -Force | Out-Null
+          Copy-Item -LiteralPath 'p1/web/src','p1/web/package.json' -Destination $stagedWeb -Recurse
+          foreach ($dependency in @('papaparse','fflate')) {
+            Copy-Item -LiteralPath "p1/web/node_modules/$dependency" -Destination (Join-Path $stagedWeb 'node_modules') -Recurse
+          }
+          & node -e "require(process.argv[1]); require(process.argv[2]); console.log('E4 staged D5 projection dependencies verified')" (Join-Path $stage 'p1/p2-week.cjs') (Join-Path $stage 'p1/d5-week.cjs')
+          Get-ChildItem -LiteralPath 'p0/fixtures' | Copy-Item -Destination (Join-Path $stage 'p0/fixtures') -Recurse
+          Copy-Item -LiteralPath (Join-Path $pw 'node_modules/playwright-core') -Destination (Join-Path $stage 'playwright-core') -Recurse
+          Write-Output "E4 hosted parent SHA256=$hash commit=$env:GITHUB_SHA"
+          $gsudo = Join-Path $tools 'unpacked/x64/gsudo.exe'
+          $pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
+          & $gsudo --integrity Medium -d $pwsh -NoProfile -NonInteractive -File (Join-Path $stage 'p1/ci-e4-medium.ps1') -ExpectedAppSha256 $hash
+          if ($LASTEXITCODE -ne 0) { throw 'E4 hosted desktop smoke failure' }
+      - name: Explicit combined AI/weather/location candidate native tests and build
+        id: combined
+        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          $features = 'p4-analysis-transport-candidate,p4-weather-qweather-extended-candidate,p4-weatherapi-live-candidate,p4-air-live-candidate,p4-location-candidate'
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features $features network_policy --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features $features p4_ --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --features $features --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml --features $features
+          cargo check --locked --release --manifest-path p1/core/Cargo.toml --features $features
