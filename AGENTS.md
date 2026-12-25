@@ -120,3 +120,4 @@
 - 原生固定可选四表、可信快照/源时钟/许可摘要、单次60秒票、当前成员/来源修订与最终交付重验；不得前端自报天气或健康归属、不存坐标/Key/原始供应商 body、不自动外发给 AI/导出/同步。保存、关联、作废均手动确认，解除不删源，默认关闭自动存档。两条单成员和家庭备份恢复与写入同阶段验收，保持现有 schema/版本门槛，不复活旧权限。独立 sealed 发布桥为 T0（公共 cache/旧天气 ticket 不铸票，真实源仍 deny），每本次成员 session 显式激活；source_key 与完整 digest 分离、真 TTL 双钟、最后 atomic OS barrier 授权点、旧交付拒绝、独立启动 root。四表含同事务 append-only 审计；两条备份 CopyIntent、完整成员 manifest、单员 .hdb 来源与 stage SHA 先验，合法 stale 与伪造关系分开；明确 targets/reverse/exact resolver、keyset 及 health ledger revision，正常导出/AI 不纳入 W12，不能冒称全系统 DLP。详见 [审查记录](docs/p4/26-W12源码审查与方案收口.md)。每次变更更新 PROGRESS 与验收证据；真实源/条款/OS 与候选分开。
 
 - W12 独立 Windows debug 使用 p4-w12-history-candidate、随机 HEALTHDESK_TEST_ID 和 HEALTHDESK_W12_CANDIDATE=1。history.rs 的 freeze、来源、回执构造保持模块私有；真实 owner 没有已审准入，禁止将合成回调、外部传入的安装/设置版本或静态隔离检查当成实际终态授权。来源身份键不随重取或许可更新变化，值冲突必须拒绝。
+- H31 合成路径封闭在 cfg(test)，最终交付前后重读当前成员、安装、设备城市/暂停和提供方修订。错误旧 token 不清当前槽。回执寿命与 60 秒 preview 分离，不接受调用方布尔交付结论。业务 owner 待成员持久开关和真实许可单验。

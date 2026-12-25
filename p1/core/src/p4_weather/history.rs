@@ -337,11 +337,14 @@ struct Deadline {
 impl Deadline {
     fn new(f: &FrozenWeather, wall: i64, tick: Instant, slot: Instant) -> Option<Self> {
         let wall_end = f.expires_at.checked_mul(1000)?;
-        if wall < f.fetched_at.checked_mul(1000)? || wall >= wall_end || tick >= slot {
+        if wall < f.fetched_at.max(f.valid_from).checked_mul(1000)?
+            || wall >= wall_end
+            || tick >= slot
+        {
             return None;
         }
         let remaining = u64::try_from(wall_end.checked_sub(wall)?).ok()?;
-        let end = slot.min(tick.checked_add(Duration::from_millis(remaining.min(60000)))?);
+        let end = slot.min(tick.checked_add(Duration::from_millis(remaining))?);
         Some(Self {
             last_wall: wall,
             last_tick: tick,
@@ -361,119 +364,221 @@ impl Deadline {
     }
 }
 
-struct Activation {
-    member: crate::MemberAuthority,
-    install: u128,
-    revision: u64,
-}
-struct Pending {
-    activation: Arc<Activation>,
-    request: Arc<()>,
-    fact: FrozenWeather,
-    deadline: Deadline,
-}
-impl Pending {
-    fn valid(&mut self, a: &mut crate::Accounts, wall: i64, tick: Instant) -> bool {
-        self.deadline.live(wall, tick)
-            && a.revalidate_member(&self.activation.member).is_ok()
-            && jiff_tzdb::get(&self.fact.zone)
-                .and_then(|(_, raw)| tz::TimeZone::from_tz_data(raw).ok())
-                .and_then(|z| super::model::day_at(&z, wall / 1000).ok())
-                .is_some_and(|d| d.to_string() == self.fact.city_day)
-    }
-}
-#[derive(Default)]
-struct PublishedHistory {
-    activation: Option<Arc<Activation>>,
-    request: Option<Arc<()>>,
-    receipt: Option<([u8; 32], Pending)>,
-}
-impl PublishedHistory {
-    fn activate(
-        &mut self,
-        a: &mut crate::Accounts,
-        token: &str,
+// Only the authored native producer exists. No renderer, cache or real adapter
+// supplies an installation, a timestamp, a payload, or a delivery verdict.
+#[cfg(test)]
+mod synthetic_owner {
+    use super::*;
+    use crate::{network_policy::installation, p4_device_settings::City, Accounts};
+    #[derive(PartialEq)]
+    struct Scope {
         install: u128,
-        revision: u64,
-    ) -> bool {
-        *self = Self::default();
-        let Ok(member) = a.capture_member(token) else {
-            return false;
-        };
-        if install == 0 || revision == 0 {
-            return false;
-        }
-        self.activation = Some(Arc::new(Activation {
-            member,
-            install,
-            revision,
-        }));
-        true
+        device: u64,
+        provider: u64,
     }
-    fn prepare(
-        &mut self,
-        a: &mut crate::Accounts,
-        token: &str,
-        install: u128,
-        revision: u64,
-        slot: Instant,
-        receive: impl FnOnce() -> Option<(FrozenWeather, i64, Instant)>,
-    ) -> Option<Pending> {
-        let activation = self.activation.as_ref()?.clone();
-        a.validate_member(token).ok()?;
-        a.revalidate_member(&activation.member).ok()?;
-        self.request = None;
-        self.receipt = None;
-        if (activation.install, activation.revision) != (install, revision) {
-            self.activation = None;
-            return None;
+    impl Scope {
+        fn read(a: &mut Accounts, t: &str) -> Option<Self> {
+            let (city, device) = a.p4_device_settings(t, None).ok()?.preview_scope()?;
+            // The single authored fixture describes only this test city. Provider
+            // preferences are a revocation fence, never authority for vendor data.
+            if city != City::Shenzhen {
+                return None;
+            }
+            let provider = a.open_meteo_provider_revision(t).ok()?;
+            let install = installation::read(a.network_root()).ok()??;
+            Some(Self {
+                install,
+                device,
+                provider,
+            })
         }
-        let (fact, wall, tick) = receive()?;
-        if !fact.admitted() {
-            return None;
-        }
-        let deadline = Deadline::new(&fact, wall, tick, slot)?;
-        let request = Arc::new(());
-        self.request = Some(request.clone());
-        Some(Pending {
-            activation,
-            request,
-            fact,
-            deadline,
-        })
     }
-    fn publish(
-        &mut self,
-        a: &mut crate::Accounts,
-        mut p: Pending,
-        wall: i64,
-        tick: Instant,
-        final_delivery: impl FnOnce() -> bool,
-    ) -> Option<[u8; 32]> {
-        if !Arc::ptr_eq(self.request.as_ref()?, &p.request) {
-            return None;
-        }
-        self.request = None;
-        let mut handle = [0; 32];
-        getrandom::fill(&mut handle).ok()?;
-        if !p.valid(a, wall, tick) || !final_delivery() || p.activation.member.check().is_err() {
-            return None;
-        }
-        self.receipt = Some((handle, p));
-        Some(handle)
+    struct Activation {
+        member: crate::MemberAuthority,
+        scope: Scope,
     }
-    fn consume(
-        &mut self,
-        a: &mut crate::Accounts,
-        handle: [u8; 32],
-        wall: i64,
-        tick: Instant,
-    ) -> Option<FrozenWeather> {
-        if self.receipt.as_ref()?.0 != handle {
-            return None;
+    impl Activation {
+        fn live(&self, a: &mut Accounts, t: &str) -> bool {
+            a.revalidate_member(&self.member).is_ok()
+                && Scope::read(a, t).as_ref() == Some(&self.scope)
+                && self.member.check().is_ok()
         }
-        let (_, mut p) = self.receipt.take()?;
-        p.valid(a, wall, tick).then_some(p.fact)
+    }
+    #[derive(Default)]
+    pub(super) struct Clock {
+        pub(super) advance_on_delivery: Duration,
+        elapsed: Duration,
+    }
+    impl Clock {
+        pub(super) fn advance(&mut self, d: Duration) {
+            self.elapsed += d;
+        }
+        fn sample(&self) -> Option<(i64, Instant)> {
+            Some((
+                (tests::T + 10)
+                    .checked_mul(1000)?
+                    .checked_add(i64::try_from(self.elapsed.as_millis()).ok()?)?,
+                Instant::now().checked_add(self.elapsed)?,
+            ))
+        }
+    }
+    pub(super) struct Pending {
+        activation: Arc<Activation>,
+        request: Arc<()>,
+        fact: FrozenWeather,
+        deadline: Deadline,
+    }
+    impl Pending {
+        fn valid(&mut self, a: &mut Accounts, t: &str, clock: &Clock) -> bool {
+            if !self.activation.live(a, t) {
+                return false;
+            }
+            let Some((wall, tick)) = clock.sample() else {
+                return false;
+            };
+            self.deadline.live(wall, tick)
+                && jiff_tzdb::get(&self.fact.zone)
+                    .and_then(|(_, raw)| tz::TimeZone::from_tz_data(raw).ok())
+                    .and_then(|z| super::super::model::day_at(&z, wall / 1000).ok())
+                    .is_some_and(|d| d.to_string() == self.fact.city_day)
+                && self.activation.member.check().is_ok()
+        }
+    }
+    #[derive(Default)]
+    pub(super) struct PublishedHistory {
+        activation: Option<Arc<Activation>>,
+        request: Option<Arc<()>>,
+        pub(super) receipt: Option<([u8; 32], Pending)>,
+        permit: Option<([u8; 32], Instant)>,
+        pub(super) clock: Clock,
+    }
+    impl PublishedHistory {
+        pub(super) fn activate(&mut self, a: &mut Accounts, t: &str) -> bool {
+            let Ok(member) = a.capture_member(t) else {
+                return false;
+            };
+            let Some(scope) = Scope::read(a, t) else {
+                return false;
+            };
+            if member.check().is_err() {
+                return false;
+            }
+            self.cancel();
+            self.activation = Some(Arc::new(Activation { member, scope }));
+            true
+        }
+        pub(super) fn cancel(&mut self) {
+            self.permit = None;
+            self.receipt = None;
+            self.request = None
+        }
+        pub(super) fn prepare(&mut self, a: &mut Accounts, t: &str) -> Option<Pending> {
+            a.validate_member(t).ok()?;
+            let activation = self.activation.clone()?;
+            self.cancel();
+            if !activation.live(a, t) {
+                self.activation = None;
+                return None;
+            }
+            let (wall, tick) = self.clock.sample()?;
+            let fact = tests::fixture_at(wall / 1000)?;
+            if fact.city != "101" || fact.zone != "Asia/Shanghai" {
+                return None;
+            }
+            let deadline = Deadline::new(
+                &fact,
+                wall,
+                tick,
+                tick.checked_add(Duration::from_secs(1800))?,
+            )?;
+            let request = Arc::new(());
+            self.request = Some(request.clone());
+            Some(Pending {
+                activation,
+                request,
+                fact,
+                deadline,
+            })
+        }
+        pub(super) fn publish(
+            &mut self,
+            a: &mut Accounts,
+            t: &str,
+            mut p: Pending,
+        ) -> Option<[u8; 32]> {
+            a.validate_member(t).ok()?;
+            if !Arc::ptr_eq(self.request.as_ref()?, &p.request) {
+                return None;
+            }
+            self.request = None;
+            if !p.valid(a, t, &self.clock) {
+                return None;
+            }
+            let mut handle = [0; 32];
+            getrandom::fill(&mut handle).ok()?;
+            // Model time spent between terminal validation and actual delivery.
+            self.clock.elapsed = self
+                .clock
+                .elapsed
+                .checked_add(std::mem::take(&mut self.clock.advance_on_delivery))?;
+            if !p.valid(a, t, &self.clock) {
+                return None;
+            }
+            self.receipt = Some((handle, p));
+            Some(handle)
+        }
+        pub(super) fn preview(
+            &mut self,
+            a: &mut Accounts,
+            t: &str,
+            handle: [u8; 32],
+        ) -> Option<[u8; 32]> {
+            a.validate_member(t).ok()?;
+            let (current, p) = self.receipt.as_mut()?;
+            if *current != handle {
+                return None;
+            }
+            self.permit = None;
+            if !p.valid(a, t, &self.clock) {
+                self.cancel();
+                return None;
+            }
+            let expiry = p
+                .deadline
+                .end
+                .min(p.deadline.last_tick.checked_add(Duration::from_secs(60))?);
+            let mut permit = [0; 32];
+            getrandom::fill(&mut permit).ok()?;
+            self.permit = Some((permit, expiry));
+            Some(permit)
+        }
+        pub(super) fn cancel_preview(&mut self, a: &mut Accounts, t: &str, permit: [u8; 32]) {
+            if a.validate_member(t).is_ok() && self.permit.is_some_and(|(id, _)| id == permit) {
+                self.permit = None;
+            }
+        }
+        pub(super) fn consume(
+            &mut self,
+            a: &mut Accounts,
+            t: &str,
+            permit: [u8; 32],
+        ) -> Option<FrozenWeather> {
+            a.validate_member(t).ok()?;
+            let (id, expiry) = self.permit?;
+            if id != permit {
+                return None;
+            }
+            self.permit = None;
+            let (_, p) = self.receipt.as_mut()?;
+            if !p.valid(a, t, &self.clock) {
+                self.cancel();
+                return None;
+            }
+            if p.deadline.last_tick >= expiry {
+                return None;
+            }
+            Some(self.receipt.take()?.1.fact)
+        }
     }
 }
 
@@ -482,7 +587,7 @@ mod tests {
     use super::*;
     use crate::p4_weather::model::CacheKey;
     use serde_json::{json, Value};
-    const T: i64 = 1798041600;
+    pub(super) const T: i64 = 1798041600;
     const P: &str = "healthdesk-owned-fixture";
 
     fn decoded(provider: &str, basis: Basis, values: Value) -> Snapshot {
@@ -667,8 +772,11 @@ mod tests {
     }
 
     fn observation() -> FrozenWeather {
+        fixture_at(T + 10).unwrap()
+    }
+    pub(super) fn fixture_at(now: i64) -> Option<FrozenWeather> {
         let s = decoded(P, Basis::Observation, json!({"temperature_c":0.0}));
-        freeze_fixture(&s, SourceClock::ObservationAt(T + 5), T + 10).unwrap()
+        freeze_fixture(&s, SourceClock::ObservationAt(T + 5), now).ok()
     }
     #[test]
     fn w12_true_expiry_earlier_than_permit_and_wall_rollback() {
@@ -684,39 +792,80 @@ mod tests {
     }
     #[test]
     fn w12_published_receipt_only_after_native_final_delivery() {
-        use std::time::{Duration, Instant};
+        use super::synthetic_owner::PublishedHistory;
         let root = std::env::temp_dir().join(format!("w12-{}", crate::id().unwrap()));
         let mut a = crate::Accounts::new(root.clone()).unwrap();
         let menu = a
             .authenticate("Fixture", "Synthetic IA2 account!", true)
             .unwrap();
-        let mut slot = PublishedHistory::default();
-        assert!(!slot.activate(&mut a, &menu.token, 1, 1));
-        let session = a.enter(&menu.token, &menu.self_member_id).unwrap();
-        let t = &session.token;
-        let now = Instant::now();
-        let wall = (T + 10) * 1000;
-        assert!(slot.activate(&mut a, t, 1, 1));
-        let prepare = |slot: &mut PublishedHistory, a: &mut crate::Accounts| {
-            slot.prepare(a, t, 1, 1, now + Duration::from_secs(80), || {
-                Some((observation(), wall, now))
-            })
+        use crate::network_policy::installation;
+        installation::initialize(&root).unwrap();
+        let settings = |rev, paused| {
+            serde_json::from_value(json!({"expectedRevision":rev,"weatherEnabled":true,
+        "autoLocate":false,"notifyAlerts":false,"networkPaused":paused,"city":"shenzhen",
+        "favorites":["shenzhen"],"refresh":"manual"}))
             .unwrap()
         };
-        let pending = prepare(&mut slot, &mut a);
+        a.p4_device_settings(&menu.token, Some(settings(0, false)))
+            .unwrap();
+        let mut slot = PublishedHistory::default();
+        assert!(!slot.activate(&mut a, &menu.token));
+        let session = a.enter(&menu.token, &menu.self_member_id).unwrap();
+        let t = &session.token;
+        assert!(slot.activate(&mut a, t));
+        let pending = slot.prepare(&mut a, t).unwrap();
         assert!(slot.receipt.is_none());
-        assert!(slot.publish(&mut a, pending, wall, now, || false).is_none());
-        let pending = prepare(&mut slot, &mut a);
-        let stale = pending;
-        let pending = prepare(&mut slot, &mut a);
-        assert!(slot.publish(&mut a, stale, wall, now, || true).is_none());
-        let handle = slot.publish(&mut a, pending, wall, now, || true).unwrap();
-        assert!(slot.consume(&mut a, [0; 32], wall, now).is_none());
-        assert!(slot.consume(&mut a, handle, wall, now).is_some());
-        assert!(slot.consume(&mut a, handle, wall, now).is_none());
-        let pending = prepare(&mut slot, &mut a);
+        slot.cancel();
+        assert!(slot.publish(&mut a, t, pending).is_none());
+        let stale = slot.prepare(&mut a, t).unwrap();
+        let pending = slot.prepare(&mut a, t).unwrap();
+        assert!(slot.publish(&mut a, t, stale).is_none());
+        let handle = slot.publish(&mut a, t, pending).unwrap();
+        assert!(!slot.activate(&mut a, &menu.token));
+        assert!(
+            slot.receipt.is_some(),
+            "stale menu must not clear member receipt"
+        );
+        assert!(slot.consume(&mut a, &menu.token, handle).is_none());
+        assert!(slot.consume(&mut a, t, [0; 32]).is_none());
+        assert!(slot.consume(&mut a, t, handle).is_none());
+        let old = slot.preview(&mut a, t, handle).unwrap();
+        let second = slot.preview(&mut a, t, handle).unwrap();
+        assert!(slot.consume(&mut a, t, old).is_none());
+        slot.cancel_preview(&mut a, t, second);
+        assert!(slot.consume(&mut a, t, second).is_none());
+        let expired = slot.preview(&mut a, t, handle).unwrap();
+        slot.clock.advance(Duration::from_secs(60));
+        assert!(slot.consume(&mut a, t, expired).is_none());
+        let permit = slot.preview(&mut a, t, handle).unwrap();
+        assert!(slot.consume(&mut a, t, permit).is_some());
+        assert!(slot.consume(&mut a, t, permit).is_none());
+        assert!(slot.consume(&mut a, t, handle).is_none());
+        let pending = slot.prepare(&mut a, t).unwrap();
+        slot.clock.advance_on_delivery = Duration::from_secs(1800);
+        assert!(slot.publish(&mut a, t, pending).is_none());
+        slot.clock = Default::default();
+        let pending = slot.prepare(&mut a, t).unwrap();
+        a.p4_device_settings(t, Some(settings(1, true))).unwrap();
+        a.p4_device_settings(t, Some(settings(2, false))).unwrap();
+        assert!(slot.publish(&mut a, t, pending).is_none());
+        assert!(slot.activate(&mut a, t));
+        let pending = slot.prepare(&mut a, t).unwrap();
+        let handle = slot.publish(&mut a, t, pending).unwrap();
+        let handle = slot.preview(&mut a, t, handle).unwrap();
+        a.p4_device_settings(t, Some(settings(3, true))).unwrap();
+        assert!(slot.consume(&mut a, t, handle).is_none());
+        a.p4_device_settings(t, Some(settings(4, false))).unwrap();
+        assert!(slot.activate(&mut a, t));
+        let pending = slot.prepare(&mut a, t).unwrap();
+        let family = a.leave(t).unwrap();
+        let reentered = a.enter(&family.token, &family.self_member_id).unwrap();
+        let t = &reentered.token;
+        assert!(slot.publish(&mut a, t, pending).is_none());
+        assert!(slot.activate(&mut a, t));
+        let pending = slot.prepare(&mut a, t).unwrap();
         a.lock_current();
-        assert!(slot.publish(&mut a, pending, wall, now, || true).is_none());
+        assert!(slot.publish(&mut a, t, pending).is_none());
         drop(a);
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -741,6 +890,19 @@ mod tests {
     fn history_source_key_retrieval_and_terms_independent_conflicting_values_denied() {
         let a = observation();
         let mut b = observation();
+        let initial = a.keys().unwrap();
+        for field in 0..4 {
+            let mut changed = observation();
+            match field {
+                0 => changed.fetched_at += 1,
+                1 => changed.policy = "fixture-v2",
+                2 => changed.credit = "new-credit",
+                _ => changed.terms_version = "fixture-v2",
+            }
+            let keys = changed.keys().unwrap();
+            assert_eq!(initial.source, keys.source);
+            assert_ne!(initial.digest, keys.digest);
+        }
         b.fetched_at += 1;
         b.terms_version = "fixture-v2";
         let k = a.keys().unwrap();
@@ -773,5 +935,12 @@ mod tests {
             T + 10
         )
         .is_err());
+    }
+    #[test]
+    fn w12_prefetch_cannot_roll_back_before_validity() {
+        let mut f = observation();
+        f.valid_from = T + 15;
+        let now = Instant::now();
+        assert!(Deadline::new(&f, (T + 10) * 1000, now, now + Duration::from_secs(30)).is_none());
     }
 }
