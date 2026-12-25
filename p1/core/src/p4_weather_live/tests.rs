@@ -66,8 +66,14 @@ fn exact_three_public_gets_partial_decode_no_keys_and_no_replay() -> Result<()> 
                     Err(e) => panic!("missing expected test request: {e}"),
                 }
             };
+            // Windows may inherit nonblocking mode from the listening socket.
+            // Keep bounded accept; the accepted fixture stream uses bounded blocking I/O.
+            stream.set_nonblocking(false).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            stream
+                .set_write_timeout(Some(Duration::from_secs(3)))
                 .unwrap();
             let mut raw = Vec::new();
             while !raw.ends_with(b"\r\n\r\n") && raw.len() < 8192 {

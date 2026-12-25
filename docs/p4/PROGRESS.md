@@ -1,5 +1,10 @@
 # P4 专项进度
 
+## 2026-12-25 · E2 Windows 合成回归阻塞定位与夹具修复
+
+- [Windows CI 51723567033](https://github.com/ybochuan/HealthDesk/actions/runs/51723567033) 前端/Edge/错误码/契约及 OCR 准备成功，默认 Rust 470 通过、3 失败、1 ignored；显式 p4 候选 191 通过、同3失败、1 ignored。实读 job 159895760090：两次均为 Windows socket 10035 / WouldBlock，失败在 `p4_air_live/tests.rs` 合成服务接收、429 的同一夹具及 `p4_weather_live/tests.rs` 合成服务接收内，尚未到实际供给商或原生 Windows 位置的构建/实测。
+- 根因是 Windows 接受非阻塞监听器连接可能继承 nonblocking；测试夹具直接 read_exact，设置 timeout 不会切换阻塞模式。参照已有 network_policy transport 测试，显式将 accepted socket 置为阻塞并设读/写有限期；监听器仍非阻塞有界 accept。不变更生产传输、不改断言、不降级、不忽略失败。Linux 隔离定向天气6/6、空气6/6（1 历史公开样本 ignored 前轮单验通过），再跑 Windows 独立候选 CI；未合并 main/日用，未启用真实供给商。
+
 ## 2026-12-25 · E2 多天气通道目录与 WinRT 定位候选（独立分支）
 
 - 五种数据源在设置中心可选择：Open-Meteo、QWeather、Visual Crossing、MET Norway、WeatherAPI。原生设备级 CAS、严格固定目录和旧票失效；切换未接通的商业来源会阻断请求而非回退。展示双语许可/额度/功能/连接状态；不注册、不付款、不保存真实 Key。

@@ -62,8 +62,14 @@ fn local_server(
                 Err(e) => panic!("test request missing {e}"),
             }
         };
+        // Windows may inherit nonblocking mode from the listening socket.
+        // Keep bounded accept; the accepted fixture stream uses bounded blocking I/O.
+        stream.set_nonblocking(false).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        stream
+            .set_write_timeout(Some(Duration::from_secs(3)))
             .unwrap();
         let mut bytes = Vec::new();
         while !bytes.ends_with(b"\r\n\r\n") && bytes.len() < 8192 {
