@@ -402,3 +402,45 @@ fn damaged_pending_member_cannot_block_original_or_publish() -> Result<()> {
     assert!(!path.exists());
     Ok(())
 }
+
+#[test]
+fn w12_registered_stage_recovery_verifies_intent_and_digest()->Result<()>{
+    let dir=folder();
+    let mut a=Accounts::new(dir.0.clone())?;
+    let family=a.authenticate("Synthetic",PASS,true)?;
+    let t=a.enter(&family.token,&family.self_member_id)?.token;
+    let mut owner=crate::p4_weather::runtime::Owner::default();
+    owner.dispatch(&mut a,&t,serde_json::json!({"Set":{"expected":0,"enabled":true}}))?;
+    let root=a.current()?.root.clone();
+    a.backup_member_with_receipt(&t,BK)?;
+    a.logout();
+    for phase in ["writing","verified","registered"]{
+        crash_restore(&dir.0,phase)?;
+        if phase!="registered"{
+            assert_eq!(a.authenticate("Synthetic",PASS,false)?.members.len(),1);
+            a.logout();
+            continue
+        }
+        let path=fs::read_dir(root.join(".staging")).storage()?.flatten().map(|e|e.path()).find(|p|p.extension().is_some_and(|s|s=="member")).unwrap();
+        let bytes=fs::read(&path).storage()?;
+        let registry=encrypted_db(&root.join("account.db"),PASS,false,true)?;
+        let id=path.file_stem().unwrap().to_str().unwrap().to_string();
+        let key:String=registry.query_row("SELECT secret FROM members WHERE id=?",[&id],|r|r.get(0)).storage()?;
+        drop(registry);
+        let altered=open(&path,&key,false,false)?;
+        altered.execute_batch("DROP TABLE weather_history_event_v1;DROP TABLE weather_context_link_v1;DROP TABLE weather_history_v1;DROP TABLE weather_history_settings_v1;").storage()?;
+        drop(altered);
+        let failed=a.authenticate("Synthetic",PASS,false)?;
+        assert!(a.enter(&failed.token,&id).is_err());
+        assert!(path.exists());
+        a.logout();
+        fs::write(&path,bytes).storage()?;
+        let ok=a.authenticate("Synthetic",PASS,false)?;
+        let restored=a.enter(&ok.token,&id)?;
+        let settings=owner.dispatch(&mut a,&restored.token,serde_json::json!("Settings"))?;
+        assert_eq!(settings["enabled"],false);
+        assert_eq!(settings["revision"],3);
+        assert!(!path.exists());
+    }
+    Ok(())
+}

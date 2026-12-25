@@ -51,7 +51,10 @@ mod p4_ai_probe;
 mod p4_ai_execution;
 mod p4_ai_registry;
 mod p4_weather;
+#[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
+pub use p4_weather::runtime::Owner as WeatherHistoryOwner;
 mod p4_weather_history;
+use p4_weather_history::transfer::{self as w12_copy,CopyIntent};
 mod p4_weather_providers;
 pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-credentials-candidate")))]
@@ -460,16 +463,19 @@ fn write_with_guard(db: &mut Connection, entries: &[Entry], check:impl Fn()->Res
     check()
 }
 fn copy_verified(source: &Connection, tmp: &Path, pass: &str, restore: bool) -> Result<()> {
-    copy_verified_with_policy(source,tmp,pass,restore,true,||Ok(()))
+    copy_verified_with_policy(source,tmp,pass,restore,true,None,||Ok(())).map(|_|())
 }
 fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gate:impl Fn()->Result<()>) -> Result<()> {
-    copy_verified_with_policy(source,tmp,pass,restore,false,gate)
+    copy_verified_with_policy(source,tmp,pass,restore,false,None,gate).map(|_|())
 }
-fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool,allow_legacy:bool,gate:impl Fn()->Result<()>) -> Result<()> {
+fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool,allow_legacy:bool,intent:Option<CopyIntent<'_>>,gate:impl Fn()->Result<()>) -> Result<Option<String>> {
     gate()?;
     let snapshot = source.unchecked_transaction().storage()?;
-    // Never publish a partial copy before W12 row validation and guarded rebuilding land.
-    if p4_weather_history::layout(source)? {return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
+    let transfer=if p4_weather_history::layout(source)? {
+        let mode=intent.ok_or(error_codes::RESTORE_SCHEMA_UNSUPPORTED)?;
+        if restore!=matches!(mode,CopyIntent::Restore{..}){return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
+        Some(mode)
+    }else{None};
     verify(source)?;
     gate()?;
     let entries = read(source)?;
@@ -533,6 +539,7 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     let records = member_records::copy(source, Some(&tx))?;
     let links = cabinet_links::copy(source, Some(&tx))?;
     let ingest = ingest_ledger::copy_guarded(source, Some(&tx), &gate)?;
+    let expected=transfer.map(|mode|w12_copy::copy_guarded(source,&tx,mode,&gate)).transpose()?;
     gate()?;
     tx.commit().storage()?;
     drop(out);
@@ -540,6 +547,7 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     let check = open(tmp, pass, false, true)?;
     verify(&check)?;
     verify_copy_layout(source,&check,allow_legacy)?;
+    if let (Some(mode),Some(expected))=(transfer,expected.as_ref()){w12_copy::verify_output(&check,mode,&expected,&gate)?;}
     gate()?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
@@ -567,7 +575,8 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     gate()?;
     snapshot.commit().storage()?;
     drop(check);
-    gate()
+    gate()?;
+    Ok(expected)
 }
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
@@ -582,7 +591,7 @@ impl Vault {
         vault.backups()?;
         if vault.root.join(".staging").is_dir() {
             if let Ok(writer) = staging::Writer::acquire(&vault) {
-                writer.recover(&vault, None)?;
+                writer.recover(&vault, None,||Ok(()))?;
             }
         }
         Ok(vault)
@@ -796,12 +805,16 @@ impl Vault {
         write_with_guard(db,&rows,||guard.check())
     }
     pub fn backup(&mut self, token: &str, pass: &str) -> Result<String> {
+        self.backup_scoped(token,pass,None)
+    }
+    fn backup_scoped(&mut self,token:&str,pass:&str,source:Option<(&str,&str)>)->Result<String>{
         let name = id()?;
         let guard=self.operation_guard(token)?;
         self.backups()?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
-        copy_verified_guarded(self.db(token)?, &stage.path, pass, false,||guard.check())?;
+        let intent=source.map(|(account,member)| CopyIntent::Backup{account,member,backup:&name,family:false});
+        copy_verified_with_policy(self.db(token)?,&stage.path,pass,false,false,intent,||guard.check())?;
         stage.sync()?;
         guard.check()?;
         // Recheck the parent after the potentially long verified copy, not just at start.

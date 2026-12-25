@@ -5,7 +5,7 @@ edition="2021"
 [lib]
 crate-type=["rlib"]
 [features]
-p4-w12-history-candidate=["windows-sys/Win32_System_Com"]
+p4-w12-history-candidate=["p4-settings-candidate","windows-sys/Win32_System_Com"]
 # Experimental 16-DIP GDI region: off until real Win11/DPI/edge QA passes.
 auth-region-candidate=["windows-sys/Win32_Graphics_Gdi","windows-sys/Win32_UI_HiDpi"]
 sexual-health-candidate=[]

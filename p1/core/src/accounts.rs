@@ -121,6 +121,7 @@ pub struct MemberAuthority {
     account:String,actor:String,member:String,epoch:u32,token:String,guard:OperationGuard,
 }
 impl MemberAuthority {
+    pub(crate) fn weather_actor(&self)->&str{&self.actor}
     pub fn check(&self)->Result<()> {self.guard.check()}
 }
 struct SignedIn {
@@ -177,6 +178,7 @@ pub struct Accounts {
     signed: Option<SignedIn>,
     locked: Option<LockedAccount>,
 }
+pub(crate) fn accounts_root(root:&Path)->PathBuf{root.join("accounts")}
 fn valid_name(name: &str) -> bool {
     (1..=32).contains(&name.chars().count()) && !name.chars().any(char::is_control)
 }
@@ -188,7 +190,7 @@ fn create_member(
     label: &str,
     origin: &str,
     principal: &str,
-    source: Option<&Connection>,
+    source: Option<(&Connection,&str)>,
     gate: impl Fn()->Result<()>,
 ) -> Result<String> {
     let member = id()?;
@@ -201,12 +203,18 @@ fn create_member(
     if path.try_exists().storage()? {
         return Err(ec::PROFILE_EXISTS);
     }
-    if let Some(src) = source {
-        copy_verified_guarded(src, &stage.path, &key, true,&gate)?;
+    let expected=if let Some((src,backup)) = source {
+        let intent=CopyIntent::Restore{backup,family_source:None,target:&member,actor:principal};
+        copy_verified_with_policy(src,&stage.path,&key,true,false,Some(intent),&gate)?
     } else {
-        open(&stage.path, &key, true, false)?;
-    }
+        open(&stage.path, &key, true, false)?;None
+    };
     stage.sync()?;
+    let proof=if source.is_some(){w12_copy::proof(&stage.path,&key,&member,expected.as_deref(),source.map(|(db,id)|(db,id,None)),&gate)?}else{None};
+    if let Some(p)=&proof{
+        tx.execute("INSERT INTO events(action,principal_id,member_id,source_manifest) VALUES('member.w12-stage',?,?,?)",
+            params![principal,member,serde_json::to_vec(p).storage()?]).storage()?;
+    }
     #[cfg(test)]
     if source.is_some() { crate::tests::interrupt_copy("verified"); }
     tx.execute(
@@ -223,6 +231,7 @@ fn create_member(
     gate()?;
     #[cfg(test)]
     if source.is_some() { crate::tests::interrupt_copy("registered"); }
+    if source.is_some(){w12_copy::check_stage(&stage.path,&key,&member,proof.as_ref(),&gate)?;}
     stage.finish(&path)?;
     gate()?;
     Ok(member)
@@ -232,7 +241,7 @@ impl Accounts {
         Self::new_with_barrier(root,AccessBarrier::new())
     }
     pub fn new_with_barrier(root:PathBuf,barrier:AccessBarrier) -> Result<Self> {
-        fs::create_dir_all(root.join("accounts")).storage()?;
+        fs::create_dir_all(accounts_root(&root)).storage()?;
         Ok(Self {
             idle_notice:false,
             root,barrier,
@@ -410,15 +419,18 @@ impl Accounts {
     /// be persisted. A missing historical receipt is never inferred from an account directory.
     pub fn backup_member_with_receipt(&mut self,token:&str,pass:&str)->Result<String>{
         let auth=self.capture_member(token)?;
-        let name=self.current()?.backup(token,pass)?;
+        let has_weather=p4_weather_history::layout(self.current()?.db(token)?)?;
+        let name=self.current()?.backup_scoped(token,pass,Some((&auth.account,&auth.member)))?;
         self.revalidate_member(&auth)?;
         let s=self.signed()?;
         let receipt=(||->Result<()>{
             let tx=immediate(&s.db)?;
+            if has_weather{w12_copy::record_backup(&tx,&auth.actor,&auth.account,&auth.member,&name,&s.vault.path(&name,true)?,pass,&||auth.check())?;}
             audit(&tx,"member.backup",&auth.actor,Some(&auth.member),None)?;
             auth.check()?;tx.commit().storage()
         })();
         if let Err(code)=receipt{
+            if has_weather{return Err(code);}
             // Stable code only; the already-published backup is not silently duplicated or removed.
             crate::error::log_error(&crate::error::AppError::new(code));
         }
@@ -443,7 +455,7 @@ impl Accounts {
         let s=self.menu(token)?;let g=s.account_guard();
         let path=settings_support::backup_path(&s.vault.root,kind,id,&g)?;
         match kind{
-            BackupKind::Member=>{let db=open(&path,pass,false,true)?;settings_support::check_db(&db,&g)?;},
+            BackupKind::Member=>{let db=open(&path,pass,false,true)?;w12_copy::check_known(&s.db,&db,&path,id,&||g.check())?;settings_support::check_db(&db,&g)?;},
             BackupKind::Family=>family_backup::verify_settings_backup(&s.vault,id,pass,&g)?,
             BackupKind::Cabinet=>shared_cabinet_io::verify_settings_backup(&path,pass,&g)?,
         }
@@ -562,7 +574,7 @@ impl Accounts {
         let s = self.signed()?;
         // An interrupted publication must not prevent access to unrelated members.
         if let Ok(writer) = staging::Writer::acquire(&s.vault) {
-            writer.recover(&s.vault, Some(&s.db))?;
+            let recovery=s.account_guard();writer.recover(&s.vault, Some(&s.db),||recovery.check())?;
             restore_cleanup_pending=family_backup::recover_stages(&s.vault).is_err();
         }
         let gate=s.account_guard();
@@ -655,7 +667,8 @@ impl Accounts {
         if let Some(db)=src.as_ref(){family_backup::current_format(db)?;}
         let s=self.menu(token)?;
         let guard=s.account_guard();
-        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref(),||guard.check())?;
+        if let Some(db)=&src{w12_copy::check_known(&s.db,db,&s.vault.path(source,true)?,source,&||guard.check())?;}
+        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref().map(|db|(db,source)),||guard.check())?;
         self.family()
     }
     pub fn edit_member(&mut self,token:&str,member:&str,expected_revision:u32,name:&str,role:&str,label:&str) -> Result<Family> {

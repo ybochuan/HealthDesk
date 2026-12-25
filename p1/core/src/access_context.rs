@@ -38,7 +38,7 @@ impl OperationGuard {
         Ok((serial,self.deadline))
     }
     pub fn check(&self)->Result<()> {
-        if self.live.strong_count()==0 || self.generation!=self.barrier.generation() || Instant::now()>=self.deadline {
+        if self.live.strong_count()==0 || Instant::now()>=self.deadline || self.generation!=self.barrier.generation() {
             return Err(ec::SESSION_LOCKED);
         }
         Ok(())

@@ -89,6 +89,12 @@ pub struct ActivityEvent {
     tcx: Option<tcx::Source>,
 }
 
+impl ActivityEvent {
+    pub(crate) fn context_revision(&self)->(&str,usize,&str,Option<&str>){
+        let e=&self.edit;
+        (&e.id,e.expected+1,&e.action,e.row.as_ref().map(|r|r.start.date.as_str()))
+    }
+}
 fn validate(events: &[ActivityEvent]) -> Result<()> {
     let mut rows = HashMap::new();
     let mut histories: HashMap<&str, Vec<&ActivityEvent>> = HashMap::new();

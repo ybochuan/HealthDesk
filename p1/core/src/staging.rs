@@ -34,7 +34,7 @@ impl Writer {
         Ok(Self { dir, _lock: lock })
     }
 
-    pub fn recover(&self, vault: &Vault, account: Option<&Connection>) -> Result<()> {
+    pub fn recover(&self, vault: &Vault, account: Option<&Connection>,gate:impl Fn()->Result<()>) -> Result<()> {
         use rusqlite::OptionalExtension;
         for item in fs::read_dir(&self.dir).storage()? {
             let item = item.storage()?;
@@ -70,13 +70,14 @@ impl Writer {
                     }
                     // Keep an unreadable registered copy for retry. Do not expose it
                     // or block access to other profiles when a move cannot finish.
+                    if w12_copy::registered(db,&path,&key,name,&gate).is_err(){continue;}
                     if let Ok(check) = open(&path, &key, false, true) {
                         if verify(&check).is_ok()
                             && private_space::snapshot_any(&check).is_ok()
                             && alerts::load(&check, None).is_ok_and(|a| !a.enabled)
                         {
                             drop(check);
-                            let _ = publish(&path, &dest);
+                            if w12_copy::registered(db,&path,&key,name,&gate).is_ok(){gate()?;let _ = publish(&path, &dest);}
                         }
                     }
                 }

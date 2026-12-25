@@ -78,6 +78,12 @@ pub struct SleepEvent {
     source: Option<sources::Source>,
 }
 
+impl SleepEvent {
+    pub(crate) fn context_revision(&self)->(&str,usize,&str,Option<&str>){
+        let e=&self.edit;
+        (&e.id,e.expected+1,&e.action,e.row.as_ref().map(|r|r.end.date.as_str()))
+    }
+}
 fn validate(events: &[SleepEvent]) -> Result<()> {
     let mut rows = HashMap::new();
     let mut histories: HashMap<&str, Vec<&SleepEvent>> = HashMap::new();

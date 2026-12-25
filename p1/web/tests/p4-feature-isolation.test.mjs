@@ -149,3 +149,11 @@ test('w12_receipt_menu_wrong_product_and_forged_payload_denied', () => {
   }
   assert.doesNotMatch(source('main'), /w12_(?:publish|mint|freeze|fixture)/)
 })
+
+test('w12_default_ipc_has_no_write_capability', () => {
+  const main=readFileSync(new URL('../../core/src/main.rs',import.meta.url),'utf8')
+  assert.match(main,/p4_weather_history_available,/)
+  assert.match(main,/#[\[]cfg\(all\(windows,debug_assertions,feature="p4-w12-history-candidate"\)\)\]\s*p4_weather_history,/)
+  assert.match(main,/fn invalidate_forecast_live\(\)[\s\S]{1,260}W12_OWNER/)
+  assert.doesNotMatch(main,/async fn p4_weather_history\(/)
+})

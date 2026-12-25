@@ -291,7 +291,33 @@ static P4_LOCATION: std::sync::LazyLock<Arc<healthdesk::P4LocationRuntime>> =
 #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
 static P4_COMMERCIAL_WEATHER: std::sync::LazyLock<healthdesk::P4CommercialWeather> = std::sync::LazyLock::new(healthdesk::P4CommercialWeather::default);
 
+#[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+static W12_OWNER:std::sync::LazyLock<Mutex<healthdesk::WeatherHistoryOwner>>=std::sync::LazyLock::new(Default::default);
+
+#[derive(serde::Serialize)]
+struct HistoryCapability{read:bool,#[allow(non_snake_case)] saveCandidate:bool}
+#[tauri::command]
+fn p4_weather_history_available(window:tauri::WebviewWindow)->HistoryCapability{
+    let read=window.label()==MAIN_WINDOW && cfg!(all(windows,debug_assertions,feature="p4-w12-history-candidate"));
+    #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+    let save=read && healthdesk::WeatherHistoryOwner::fixture_allowed();
+    #[cfg(not(all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
+    let save=false;
+    HistoryCapability{read,saveCandidate:save}
+}
+#[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+#[tauri::command]
+fn p4_weather_history(window:tauri::WebviewWindow,state:State<'_>,token:String,view:Option<String>,request:serde_json::Value)->healthdesk::CommandResult<serde_json::Value>{
+    guarded("p4_weather_history",||{
+        require_p4_settings(&window)?;
+        let mut accounts=vault(&state)?;
+        let mut owner=W12_OWNER.lock().map_err(|_|ec::INTERNAL_UNAVAILABLE)?;
+        owner.dispatch_view(&mut accounts,&token,view.as_deref(),request)
+    })
+}
 fn invalidate_forecast_live() {
+    #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+    if let Ok(mut owner)=W12_OWNER.lock(){owner.invalidate();}
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
     P4_COMMERCIAL_WEATHER.invalidate();
     #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
@@ -1861,6 +1887,8 @@ fn main() {
                 std::io::Error::other("HealthDesk cannot open this data root exclusively.")
             })?;
             app.manage(lease);
+            #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+            healthdesk::WeatherHistoryOwner::initialize_isolated(&root).map_err(std::io::Error::other)?;
             let close_policy=Arc::new(healthdesk::DesktopClosePolicy::new(&root));
             app.manage(close_policy.clone());
             #[cfg(all(windows, feature = "app-updater"))]
@@ -2023,6 +2051,9 @@ fn main() {
             open_family_backup_folder,
             #[cfg(all(debug_assertions, feature = "p4-forecast-smoke"))]
             p4_forecast_smoke,
+            p4_weather_history_available,
+            #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
+            p4_weather_history,
             p4_weather_providers_available,
             #[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
             p4_weather_providers,

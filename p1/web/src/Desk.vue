@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import P4WeatherContextLinks from './P4WeatherContextLinks.vue'
 import {memberDisplayName} from './family-members'
 import {isLockedError,isErrorCode,presentError,errorMessageKey} from './errors.ts'
 import {provide,ref,reactive,computed,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
@@ -17,6 +18,8 @@ import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
 import P4DevicePanel from './P4DevicePanel.vue'
+import type {Target as WeatherTarget} from './p4-weather-history'
+import {historyWords} from './p4-weather-history-messages'
 import P4WeatherWorkbench from './P4WeatherWorkbench.vue'
 import {evidenceCopy} from './p4-analysis-copy'
 const P4Timeline=defineAsyncComponent(()=>import('./P4Timeline.vue'))
@@ -486,7 +489,35 @@ watch(()=>[props.p4SettingsCandidate,props.session.token,props.readGeneration()]
  void invoke<unknown>('p4_analysis_available').then(v=>{if(live&&token===props.session.token&&stamp===props.readGeneration())analysisAvailable.value=v===true}).catch(()=>{})
 },{immediate:true})
 watch(analysisAvailable,allowed=>{if(!allowed&&page.value==='p4Analysis')go('overview')})
-function openWeatherWorkbench(){if(props.p4SettingsCandidate===true)navigateFromMenu(()=>go('p4Weather'))}
+const weatherRoute=ref<{id:string,stamp:number,record?:WeatherTarget}>()
+const weatherVisit=ref(0)
+if(props.p4SettingsCandidate===true)provide('weatherContext',(record:WeatherTarget)=>{
+ if(settingsOpen.value||busy.value||dailyDraftOpen.value)return
+ weatherRoute.value={id:'',stamp:props.readGeneration(),record}
+ weatherVisit.value++
+ go('p4Weather')
+})
+function weatherHistory(id=''){
+ if(props.p4SettingsCandidate!==true)return
+ weatherRoute.value={id,stamp:props.readGeneration()}
+ go('p4Weather')
+}
+function weatherRecord(record:WeatherTarget,snapshot:string){
+ if(page.value!=='p4Weather'||settingsOpen.value)return
+ const {id,kind,revision}=record
+ if(kind==='Measurement'){
+  const entry=entries.value.find(e=>e.id===id)
+  if(entry&&changes.value.filter(c=>c.edit.row.id===id).length+1===revision)detail([entry])
+  return
+ }
+ const events=kind==='Sleep'?sleeps.value:activityEvents.value
+ if(events.filter(e=>e.edit.id===id).length!==revision)return
+ weatherRoute.value={id:snapshot,stamp:props.readGeneration()}
+ if(kind==='Sleep')openSleep(id)
+ else openActivity(id)
+}
+watch(page,p=>{if(!['activity','sleep','p4Weather'].includes(p))weatherRoute.value=undefined})
+function openWeatherWorkbench(){weatherRoute.value=undefined;if(props.p4SettingsCandidate===true)navigateFromMenu(()=>go('p4Weather'))}
 watch(()=>props.p4SettingsCandidate,available=>{if(available!==true&&page.value==='p4Weather')go('overview')})
 watch(page,p=>{if(p!=='routine')routineTarget.value=undefined})
 const follows=ref(props.session.follows)
@@ -1106,6 +1137,7 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <button v-if="narrow||fold" :disabled="cabinetPublishing" class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'&&page!=='p4Weather'&&page!=='p4Analysis'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
+  <button v-if="weatherRoute?.id&&weatherRoute.stamp===readGeneration()&&(page==='sleep'||page==='activity')" type="button" class="outline" @click="weatherHistory(weatherRoute.id)">{{historyWords[locale==='zh'?'zh':'en'].history}}</button>
  <div v-if="page==='overview'&&p4SettingsCandidate===true" class="p4-launch" data-test="p4-workbench-config"><small v-if="!forecastSummary">{{locale==='zh'?'联网扩展':'Connected extensions'}}</small>
   <button ref="weatherLauncher" class="outline" :class="{'forecast-launch':forecastSummary}" type="button" data-test="p4-weather-launch" @click="openWeatherWorkbench">
    <span>{{t('settingsCenterSection_weather')}}</span>
@@ -1190,7 +1222,7 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
   :records="{entries:originals,changes,reports,activities:activityEvents,sleeps,routines,episodes,encounters:encounterEvents,medications:medEvents,follows:[]}"
   @back="timelineOpen=false" @visit="timelineVisit" @source="timelineSource"/>
  <P4AnalysisWorkbench @timeline="timelineOpen=true" v-else-if="page==='p4Analysis'&&analysisAvailable&&!settingsOpen&&!panel" :key="session.token" :token="session.token" :member-id="member.id" :reports="reports" :read-generation="readGeneration" @configure="openSettings('ai')" @lock="emit('lock')"/>
- <P4WeatherWorkbench v-else-if="page==='p4Weather'&&p4SettingsCandidate===true" :key="session.token" :visible="!settingsOpen" :token="session.token" :read-generation="readGeneration" @configure="openSettings('weather')" @lock="emit('lock')"/>
+ <P4WeatherWorkbench v-else-if="page==='p4Weather'&&p4SettingsCandidate===true" :key="session.token+weatherVisit" :history-route="weatherRoute" @record="weatherRecord" :visible="!settingsOpen" :token="session.token" :read-generation="readGeneration" @configure="openSettings('weather')" @lock="emit('lock')"/>
  <Visit :initial="visitRange" v-else-if="page==='visit'" :end="end" :token="session.token" :member="member.name" @lock="emit('lock')"/>
  <SheetImport v-else-if="page==='history'&&importing" :token="session.token" :member="memberDisplayName(member)" :existing="[...originals,...state.active,...state.removed]" @saving="sheetSaving=$event" @done="imported" @cancel="importing=false" @lock="emit('lock')"/>
  <section v-else-if="page!=='reports'" class="card feed" :class="{recent:page==='overview'}">
@@ -1277,7 +1309,7 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
    <span v-else class="sc-state">{{t('settingsCenterNotRequired')}}</span>
   </template>
   <template #row-extra="{row}">
-   <P4DevicePanel v-if="props.p4SettingsCandidate===true&&(row.id==='weather.preferences'||row.id==='privacy.p4Pause')" :key="session.token+row.id" :mode="row.id==='weather.preferences'?'weather':'privacy'" :token="session.token" :read-generation="readGeneration" @lock="emit('lock')" @publishing="p4Publishing=$event"/>
+   <P4DevicePanel @history="closeSettings(()=>weatherHistory())" v-if="props.p4SettingsCandidate===true&&(row.id==='weather.preferences'||row.id==='privacy.p4Pause')" :key="session.token+row.id" :mode="row.id==='weather.preferences'?'weather':'privacy'" :token="session.token" :read-generation="readGeneration" @lock="emit('lock')" @publishing="p4Publishing=$event"/>
    <P4ServicesPanel v-if="props.p4SettingsCandidate===true&&row.id==='ai.services'" :key="session.token+row.id" :token="session.token" :key-available="props.p4KeyAvailable===true" :read-generation="readGeneration" @lock="emit('lock')" @publishing="p4Publishing=$event"/>
    <div v-if="row.id==='privacy.networkOverview'" class="sc-live-advice sc-network-summary" data-test="sc-network-summary">
     <dl>
@@ -1414,6 +1446,7 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <div class="num">{{e.values.join(' / ')}} <span class="unit">{{units[e.kind]}}</span></div>
  <small>{{e.date}} {{e.time}} · {{e.zone}} · <span style="overflow-wrap:anywhere">{{e.source||t('manual')}}</span></small>
  <p>{{e.note}}</p>
+ <P4WeatherContextLinks v-if="activeDaily(e.id)" :disabled="busy||dailyDraftOpen" :record="{kind:'Measurement',id:e.id,day:e.date,revision:changes.filter(c=>c.edit.row.id===e.id).length+1}"/>
  <button v-if="activeDaily(e.id)" type="button" class="outline" data-test="daily-reference" :disabled="busy||dailyDraftOpen" @click="compareDaily(e)">{{referenceAction}}</button>
  <p v-if="dailyDraftOpen&&activeDaily(e.id)" class="small">{{locale==='zh'?'请先保存或取消修订，再打开比对。':'Save or cancel the edit before opening comparison.'}}</p>
  <DailyEditor :linked="review.linked.has(e.id)" :key="e.id+':'+revision" :entry="e" :original="originals.find(x=>x.id===e.id)!" :history="changes.filter(c=>c.edit.row.id===e.id)" :busy="busy" @save="editDaily" @editing="setDailyEditing"/></article>

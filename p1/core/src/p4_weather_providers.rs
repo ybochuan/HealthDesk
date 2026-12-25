@@ -441,3 +441,10 @@ mod tests;
 
 #[allow(dead_code)]
 pub(crate) mod quota;
+
+#[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
+pub(crate) fn history_revision(root:&Path,guard:impl Fn()->Result<()>)->Result<u64>{
+    let s=sync(root,None,guard)?;
+    if s.provider!=Provider::OpenMeteo{return Err(ec::AI_PERMISSION_DENIED)}
+    Ok(s.revision)
+}

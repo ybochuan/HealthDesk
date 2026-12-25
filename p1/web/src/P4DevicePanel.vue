@@ -6,16 +6,17 @@ import {cities,refreshes,readDeviceView,deviceChange,type DeviceView} from './p4
 import P4WeatherProviders from './P4WeatherProviders.vue'
 import P4LocationPanel from './P4LocationPanel.vue'
 import {useP4Panel} from './p4-panel-state'
+import {historyWords} from './p4-weather-history-messages'
 import './p4-settings.css'
 const props=defineProps<{mode:'weather'|'privacy',token:string,readGeneration:()=>number}>()
-const emit=defineEmits<{lock:[],publishing:[value:boolean]}>()
+const emit=defineEmits<{history:[],lock:[],publishing:[value:boolean]}>()
 const devicePublishing=ref(false),providerPublishing=ref(false)
 function panelEmit(e:'lock'|'publishing',v?:boolean){
  if(e==='lock')emit('lock')
  else{devicePublishing.value=v===true;emit('publishing',devicePublishing.value||providerPublishing.value)}
 }
 function providerPublish(v:boolean){providerPublishing.value=v;emit('publishing',v||devicePublishing.value)}
-const {t}=useI18n(),{busy,error,saved,needsRead,fresh,run,clearNotice}=useP4Panel(props,panelEmit)
+const {t,locale}=useI18n(),{busy,error,saved,needsRead,fresh,run,clearNotice}=useP4Panel(props,panelEmit)
 const state=ref<DeviceView|null>(null),source=ref<DeviceView|null>(null),suggestedCity=ref<DeviceView['city']|null>(null)
 const same=(a:DeviceView,b:DeviceView)=>a.weatherEnabled===b.weatherEnabled&&a.autoLocate===b.autoLocate&&a.notifyAlerts===b.notifyAlerts&&a.networkPaused===b.networkPaused&&a.city===b.city&&a.refresh===b.refresh&&a.favorites.length===b.favorites.length&&a.favorites.every(c=>b.favorites.includes(c))
 const dirty=computed(()=>!!state.value&&!!source.value&&!same(state.value,source.value))
@@ -34,11 +35,21 @@ function save(){if(!state.value||!dirty.value||providerPublishing.value)return
   const value=await readDevice(raw);if(!fresh(n))return;if(value.revision!==expected.revision+1||!same(value,expected))throw 'app.unexpected'
   accept(value)
  })}
+const historyAccess=ref(false)
 onMounted(load)
+onMounted(async()=>{
+ if(props.mode!=='weather')return
+ const stamp=props.readGeneration()
+ try{
+  const cap=await invoke<{read:boolean}>('p4_weather_history_available')
+  historyAccess.value=stamp===props.readGeneration()&&cap?.read===true
+ }catch{/* unavailable */}
+})
 </script>
 <template>
  <section class="p4-panel" :data-test="'p4-'+mode" :aria-label="t(mode==='weather'?'settingsCenterRow_weather_preferences':'settingsCenterRow_privacy_p4Pause')">
   <p class="p4-note">{{t(mode==='weather'?(state?.locationRuntimeAvailable?'p4LocationWeatherNote':state?.weatherRuntimeAvailable||state?.airRuntimeAvailable?'p4LiveWeatherNote':'p4WeatherNote'):'p4PauseNote')}}</p>
+  <button type="button" class="outline" v-if="historyAccess&&state" data-test="w12-settings" :disabled="busy||dirty||providerPublishing" @click="emit('history')">{{historyWords[locale==='zh'?'zh':'en'].history}}</button>
   <form v-if="state" @submit.prevent="save" @change="suggestedCity=null;clearNotice()">
    <fieldset class="p4-fields" :disabled="busy||needsRead||providerPublishing">
     <template v-if="mode==='weather'">

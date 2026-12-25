@@ -21,6 +21,9 @@ pub(crate) mod location;
 pub(crate) mod qweather_alerts;
 pub(crate) mod qweather_wire;
 mod history;
+pub(crate) use history::journal;
+#[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
+pub(crate) use history::runtime;
 
 pub(crate) mod visual_crossing;
 

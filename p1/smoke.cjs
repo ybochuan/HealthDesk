@@ -5,7 +5,7 @@
 function selectSmokeFlow(mode){
  if(mode===undefined||mode==='')return run
  if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
- const flows={
+ const flows={'w12-pressure':w12PressureFlow,w12:w12Flow,
   'p4-forecast-smoke':p4ForecastFlow,'p4-local-timeline':p4LocalTimelineFlow,'p4-timeline-candidate':p4TimelineNativeFlow,
   'p4-analysis-transport-candidate':p4AnalysisTransportNativeFlow,'p4-evidence-candidate':p4EvidenceNativeFlow,
   'p4-runtime-candidate':p4RuntimeNativeFlow,'p4-settings-candidate':p4SettingsNativeFlow,'p4-settings-default':p4SettingsNativeFlow,
@@ -108,7 +108,7 @@ async function signIn(register=false,username='Lin'){
  if(register)await click('.gate .segment button:nth-child(2)')
  await fill('[data-test=username] input',username)
  await fill(passwords,...(register?[pass,pass]:[pass]))
- if(register&&mode!=='b2'&&mode!=='private-space'&&mode!=='b-line')await shot('register')
+ if(register&&mode!=='w12'&&mode!=='b2'&&mode!=='private-space'&&mode!=='b-line')await shot('register')
  await click('.gate button[type=submit]')
  await page.waitForSelector('.person')
 }
@@ -3374,6 +3374,88 @@ async function safetyCardFlow(){
  await verifyAndRevoke()
  assert.deepEqual(errors,[])
  console.log('PASS native safety card setup, independent proof, write, revoke and narrow-window reauthorization')
+}
+async function w12PressureFlow(){
+ // A separate test-only executable seeds a new random namespace, never a renderer command.
+ const seed=require('node:child_process').spawnSync('cargo',['test','--offline','--locked','--manifest-path',path.join(__dirname,'core','Cargo.toml'),'--features','p4-w12-history-candidate','--lib','--','w12_capacity_pressure','--ignored'],{windowsHide:true,encoding:'utf8',env:{...process.env,HD_W12_PRESSURE_SEED:id}})
+ assert.equal(seed.status,0,seed.stderr?.slice(-300))
+ assert.match(seed.stdout,/1 passed/)
+ const at=name=>page.locator('[data-test="'+name+'"]')
+ async function enter(){
+  await launch();await signIn(false,'W12 capacity');await chooseMember()
+  await at('p4-weather-launch').click()
+  await at('w12-history').waitFor()
+ }
+ async function measure(button,visible){
+  return page.evaluate(async([button,visible])=>{
+   const find=id=>document.querySelector('[data-test="'+id+'"]')
+   const start=performance.now()
+   find(button).click()
+   do{
+    await new Promise(ok=>requestAnimationFrame(ok))
+    const el=find(visible)
+    if(el&&el.getClientRects().length&&el.closest('fieldset')?.disabled===false){
+     el.scrollIntoView({block:'nearest',behavior:'instant'})
+     await new Promise(ok=>requestAnimationFrame(ok))
+     const r=el.getBoundingClientRect()
+     if(r.top>=innerHeight||r.bottom<=0)throw Error('offscreen')
+     return Math.round(performance.now()-start)
+    }
+   }while(performance.now()-start<10000)
+   throw Error('missing '+visible)
+  },[button,visible])
+ }
+ for(const cold of [false,true]){
+  const rows=[],details=[]
+  for(let i=0;i<30;i++){
+   if(cold||i===0)await enter()
+   rows.push(await measure('w12-history','w12-row'))
+   details.push(await measure('w12-row','w12-fact'))
+   console.log('w12-screen',cold,i,rows.at(-1),details.at(-1))
+   if(cold||i===29){await stop();browser=undefined;processHandle=undefined;page=undefined}
+   else await at('w12-now').click()
+  }
+  for(const [query,values] of Object.entries({rows,details})){
+   values.sort((a,b)=>a-b)
+   console.log(JSON.stringify({cold,query,p50:values[14],p95:values[28],max:values[29]}))
+   assert(values[28]<=300)
+  }
+ }
+ assert.deepEqual(errors,[])
+}
+async function w12Flow(){
+ await launch()
+ await signIn(true,'W12 Synthetic')
+ await chooseMember()
+ const at=id=>page.locator('[data-test="'+id+'"]')
+ await at('p4-open-weather').click()
+ await at('p4-city').selectOption('shenzhen')
+ await at('p4-weather-enabled').check()
+ await at('p4-save-device').click()
+ await page.waitForFunction(()=>document.querySelector('[data-test=p4-weather] [role=status]')?.textContent.match(/已确认|Saved/))
+ await settingsUi.closeSettings(page)
+ await at('p4-weather-launch').click()
+ await at('p4-wb-city').waitFor()
+ await at('w12-history').click()
+ await at('w12-empty').waitFor()
+ await at('w12-toggle').click()
+ await at('w12-receive').click()
+ await at('w12-prepare').click()
+ await at('w12-cancel').click()
+ await at('w12-prepare').click()
+ await at('w12-confirm').click()
+ await at('w12-result').waitFor()
+ assert.match(await at('w12-fact').innerText(),/0 °C/)
+ await at('w12-now').click()
+ await at('w12-history').click()
+ await at('w12-toggle').click()
+ await at('w12-row').click()
+ assert.match(await at('w12-fact').innerText(),/55 %/)
+ await at('w12-state').click()
+ await at('w12-confirm').click()
+ await at('w12-result').waitFor()
+ assert.equal(await at('w12-state').count(),0)
+ console.log('W12 synthetic registration, cancel, confirm, reopen, disable and void passed')
 }
 async function v2Flow(){
  await launch()

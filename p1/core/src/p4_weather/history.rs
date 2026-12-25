@@ -9,7 +9,10 @@ enum NativeOrigin {
     WeatherApi,
     VisualCrossing,
     MetNorway,
-    #[cfg(test)]
+    #[cfg(any(
+        test,
+        all(windows, debug_assertions, feature = "p4-w12-history-candidate")
+    ))]
     OwnedFixture,
 }
 
@@ -84,7 +87,10 @@ impl NativeOrigin {
             Self::WeatherApi => "weatherapi",
             Self::VisualCrossing => "visual-crossing",
             Self::MetNorway => "met-norway",
-            #[cfg(test)]
+            #[cfg(any(
+                test,
+                all(windows, debug_assertions, feature = "p4-w12-history-candidate")
+            ))]
             Self::OwnedFixture => "healthdesk-owned-fixture",
         }
     }
@@ -98,7 +104,10 @@ impl NativeOrigin {
             | Self::VisualCrossing
             | Self::MetNorway => None,
             // An authored, unrestricted fixture, *not* an invented licence for vendor data.
-            #[cfg(test)]
+            #[cfg(any(
+                test,
+                all(windows, debug_assertions, feature = "p4-w12-history-candidate")
+            ))]
             Self::OwnedFixture => Some(Rights {
                 policy: "fixture-current-v1",
                 terms: "fixture-unrestricted-v1",
@@ -331,6 +340,7 @@ impl WeatherHistoryPayloadV1<'_> {
 mod store;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+pub(crate) use store::journal;
 
 // Keep the native expiry separate from the persisted payload. A clock failure
 // permanently closes this ticket, even if the wall clock later catches up.
@@ -373,7 +383,10 @@ impl Deadline {
 
 // Only the authored native producer exists. No renderer, cache or real adapter
 // supplies an installation, a timestamp, a payload, or a delivery verdict.
-#[cfg(test)]
+#[cfg(any(
+    test,
+    all(windows, debug_assertions, feature = "p4-w12-history-candidate")
+))]
 mod synthetic_owner {
     use super::*;
     use crate::{network_policy::installation, p4_device_settings::City, Accounts};
@@ -420,7 +433,10 @@ mod synthetic_owner {
         pub(super) fn advance(&mut self, d: Duration) {
             self.elapsed += d;
         }
-        fn sample(&self) -> Option<(i64, Instant)> {
+        pub(super) fn sample(&self) -> Option<(i64, Instant)> {
+            #[cfg(not(test))]
+            return Some((chrono::Utc::now().timestamp_millis(), Instant::now()));
+            #[cfg(test)]
             Some((
                 (tests::T + 10)
                     .checked_mul(1000)?
@@ -432,7 +448,7 @@ mod synthetic_owner {
     pub(super) struct Pending {
         activation: Arc<Activation>,
         request: Arc<()>,
-        fact: FrozenWeather,
+        pub(super) fact: FrozenWeather,
         deadline: Deadline,
     }
     impl Pending {
@@ -456,10 +472,25 @@ mod synthetic_owner {
         activation: Option<Arc<Activation>>,
         request: Option<Arc<()>>,
         pub(super) receipt: Option<([u8; 32], Pending)>,
-        permit: Option<([u8; 32], Instant)>,
+        pub(super) permit: Option<([u8; 32], Instant)>,
         pub(super) clock: Clock,
     }
     impl PublishedHistory {
+        pub(super) fn before_commit(&self, root: &std::path::Path) -> bool {
+            let Some(auth) = &self.activation else {
+                return false;
+            };
+            let check = || auth.member.check();
+            crate::p4_device_settings::commercial_weather_policy(root, check).ok()
+                == Some((City::Shenzhen, auth.scope.device))
+                && crate::p4_weather_providers::history_revision(root, check).ok()
+                    == Some(auth.scope.provider)
+                && installation::read(root).ok() == Some(Some(auth.scope.install))
+                && check().is_ok()
+        }
+        pub(super) fn scope_live(&self, a: &mut Accounts, t: &str) -> bool {
+            self.activation.as_ref().is_some_and(|s| s.live(a, t))
+        }
         pub(super) fn activate(&mut self, a: &mut Accounts, t: &str) -> bool {
             let Ok(member) = a.capture_member(t) else {
                 return false;
@@ -488,7 +519,10 @@ mod synthetic_owner {
                 return None;
             }
             let (wall, tick) = self.clock.sample()?;
+            #[cfg(test)]
             let fact = tests::fixture_at(wall / 1000)?;
+            #[cfg(not(test))]
+            let fact = super::runtime::authored(wall / 1000)?;
             if fact.city != "101" || fact.zone != "Asia/Shanghai" {
                 return None;
             }
@@ -589,6 +623,11 @@ mod synthetic_owner {
     }
 }
 
+#[cfg(any(
+    test,
+    all(windows, debug_assertions, feature = "p4-w12-history-candidate")
+))]
+pub(crate) mod runtime;
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -999,4 +1038,388 @@ mod tests {
         drop(db);
         std::fs::remove_file(path).unwrap();
     }
+    #[test]
+    fn w12_event_audit_replay_and_reservation() {
+        use store::journal::*;
+        assert!(capacity(4096, 20480, 65533, 1, 1, true));
+        assert!(!capacity(4096, 20480, 65534, 1, 1, true));
+        assert!(capacity(4096, 20480, 65536, 0, 0, false));
+        assert!(!capacity(4097, 0, 1, 0, 0, false));
+        assert!(!capacity(0, 20481, 1, 0, 0, false));
+        let path = std::env::temp_dir().join(format!("w12-audit-{}", crate::id().unwrap()));
+        let mut db = crate::open(&path, "W12 synthetic only!", true, false).unwrap();
+        let actor = crate::id().unwrap();
+        let id = crate::id().unwrap();
+        let time = (T + 10) * 1000;
+        let row = json!({"id":id,"kind":"weight","date":"2026-12-24","time":"08:00","zone":"Asia/Shanghai","offset":480,"values":["61.20"],"context":"","note":""});
+        db.execute(
+            "INSERT INTO measurements(id,payload) VALUES(?,?)",
+            rusqlite::params![id, row.to_string()],
+        )
+        .unwrap();
+        let tx = db.transaction().unwrap();
+        store::enable(&tx, &actor, time).unwrap();
+        let fact = observation();
+        let (sid, _) = store::save(&tx, &fact, &actor, time, || true).unwrap();
+        let target = Target {
+            kind: Kind::Measurement,
+            id: id.clone(),
+            revision: 1,
+            day: fact.city_day.clone(),
+        };
+        let mut other = observation();
+        other.revision.push(char::from(50));
+        let (sid2, _) =
+            store::save_with_links(&tx, &other, &actor, time, &[target.clone()], || true).unwrap();
+        assert_eq!(
+            tx.query_row(
+                "SELECT count(*) FROM weather_history_event_v1 WHERE op_event_count=2",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            2
+        );
+        let links = attach(&tx, &sid, &[target.clone()], &actor, time).unwrap();
+        let mut pages = Pages::default();
+        let query = Query::History {
+            from: fact.city_day.clone(),
+            to: fact.city_day.clone(),
+            cities: vec![],
+            provider: None,
+            basis: None,
+        };
+        let (first, cursor) = pages.page(&tx, &actor, &query, None, 1).unwrap();
+        let cursor = cursor.unwrap();
+        assert_eq!(first.len(), 1);
+        assert!(pages.page(&tx, &id, &query, Some(&cursor), 1).is_err());
+        let (second, end) = pages.page(&tx, &actor, &query, Some(&cursor), 1).unwrap();
+        assert!(end.is_none());
+        assert_ne!(first, second);
+        assert_ne!(sid2, sid);
+        assert_eq!(
+            pages
+                .page(&tx, &actor, &Query::Links(sid.clone()), None, 1)
+                .unwrap()
+                .0
+                .len(),
+            1
+        );
+        assert_eq!(
+            pages
+                .page(&tx, &actor, &Query::Reverse(target.clone()), None, 1)
+                .unwrap()
+                .0
+                .len(),
+            1
+        );
+        assert_eq!(
+            pages
+                .page(&tx, &actor, &Query::Targets(fact.city_day.clone()), None, 1)
+                .unwrap()
+                .0
+                .len(),
+            1
+        );
+        let cursor = pages.page(&tx, &actor, &query, None, 1).unwrap().1.unwrap();
+        assert!(resolve(&tx, &links[0]).unwrap().is_some());
+        let edit = json!({"edit":{"operation":crate::id().unwrap(),"expected":1,"action":"voidResult","reason":"fixture","row":row},"at":"2026-12-24T08:00:00+08:00"});
+        tx.execute(
+            "INSERT INTO daily_changes(entry,payload) VALUES(?,?)",
+            rusqlite::params![id, edit.to_string()],
+        )
+        .unwrap();
+        assert!(pages.page(&tx, &actor, &query, Some(&cursor), 1).is_err());
+        assert!(resolve(&tx, &links[0]).unwrap().is_none());
+        assert!(attach(&tx, &sid, &[target], &actor, time).is_err());
+        assert!(retire(&tx, &links[0], true, 2, &actor, time).is_err());
+        retire(&tx, &links[0], true, 1, &actor, time).unwrap();
+        retire(&tx, &sid, false, 1, &actor, time).unwrap();
+        assert_eq!(
+            store::save(&tx, &fact, &actor, time, || true).unwrap(),
+            (sid.clone(), false)
+        );
+        revive(&tx, &sid, 2, &actor, time).unwrap();
+        assert!(revive(&tx, &sid, 2, &actor, time).is_err());
+        assert!(resolve(&tx, &links[0]).unwrap().is_none());
+        retire(&tx, &sid, false, 3, &actor, time).unwrap();
+        setting(&tx, 2, false, false, &actor, time).unwrap();
+        assert!(store::save(&tx, &fact, &actor, time, || true).is_err());
+        assert_eq!(store::verify(&tx).unwrap(), 2);
+        assert_eq!(crate::read(&tx).unwrap()[0].values[0], "61.20");
+        tx.execute(
+            "UPDATE weather_context_link_v1 SET expected_source_revision='99'",
+            [],
+        )
+        .unwrap();
+        assert!(store::verify(&tx).is_err());
+        tx.rollback().unwrap();
+        drop(db);
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn w12_member_backup_roundtrip_resets_enablement() {
+        roundtrip(false);
+    }
+    #[test]
+    fn w12_family_backup_only_selected_members_and_one_cabinet() {
+        roundtrip(true);
+    }
+    fn roundtrip(family: bool) {
+        let root = std::env::temp_dir().join(format!("w12-copy-{}", crate::id().unwrap()));
+        let mut a = crate::Accounts::new(root.clone()).unwrap();
+        let pass = "W12 synthetic only!";
+        let menu = a.authenticate("W12 source", pass, true).unwrap();
+        let original = menu.self_member_id.clone();
+        let s = a.enter(&menu.token, &original).unwrap();
+        let db = a.current().unwrap().db(&s.token).unwrap();
+        let actor = crate::id().unwrap();
+        let tx = db.transaction().unwrap();
+        store::enable(&tx, &actor, (T + 10) * 1000).unwrap();
+        store::save(&tx, &observation(), &actor, (T + 10) * 1000, || true).unwrap();
+        tx.commit().unwrap();
+        let low = root.join("no-context.hdb");
+        assert!(crate::copy_verified_guarded(db, &low, pass, false, || Ok(())).is_err());
+        assert!(!low.exists());
+        let restored = if family {
+            let m = a.leave(&s.token).unwrap();
+            let m = a
+                .add_member(&m.token, "Not included", "child", "", "")
+                .unwrap();
+            let backup = a
+                .backup_family(&m.token, vec![original.clone()], pass)
+                .unwrap();
+            let preview = a.preview_family_backup(&m.token, &backup, pass).unwrap();
+            assert_eq!(preview.members.len(), 1);
+            assert!(preview.includes_household_cabinet);
+            let receipt = a
+                .restore_family(
+                    &m.token,
+                    &backup,
+                    pass,
+                    "W12 restored",
+                    "New synthetic pass!",
+                    &preview.digest,
+                )
+                .unwrap();
+            assert_eq!(receipt.members.len(), 1);
+            drop(a);
+            a = crate::Accounts::new(root.clone()).unwrap();
+            let m = a
+                .authenticate("W12 restored", "New synthetic pass!", false)
+                .unwrap();
+            assert_ne!(m.self_member_id, original);
+            a.enter(&m.token, &m.self_member_id).unwrap()
+        } else {
+            let stripped = a.backup_member_with_receipt(&s.token, pass).unwrap();
+            let path = a.current().unwrap().path(&stripped, true).unwrap();
+            let altered = crate::open(&path, pass, false, false).unwrap();
+            altered.execute_batch("DROP TABLE weather_history_event_v1;DROP TABLE weather_context_link_v1;DROP TABLE weather_history_v1;DROP TABLE weather_history_settings_v1;").unwrap();
+            drop(altered);
+            let backup = a.backup_member_with_receipt(&s.token, pass).unwrap();
+            let m = a.leave(&s.token).unwrap();
+            assert!(a
+                .add_member(&m.token, "Stripped", "restore", &stripped, pass)
+                .is_err());
+            let m = a
+                .add_member(&m.token, "Restored", "restore", &backup, pass)
+                .unwrap();
+            let id = &m.members.iter().find(|x| x.id != original).unwrap().id;
+            a.enter(&m.token, id).unwrap()
+        };
+        let db = a.current().unwrap().db(&restored.token).unwrap();
+        assert_eq!(store::verify(db).unwrap(), 1);
+        assert!(!store::journal::enabled(db).unwrap());
+        assert_eq!(
+            db.query_row(
+                "SELECT count(*) FROM weather_history_event_v1 WHERE action_code='restoreDisable'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            1
+        );
+        drop(a);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn w12_activity_start_sleep_end_and_old_view_close() {
+        let root = std::env::temp_dir().join(format!("w12-days-{}", crate::id().unwrap()));
+        let mut a = crate::Accounts::new(root.clone()).unwrap();
+        let m = a
+            .authenticate("W12 days", "W12 synthetic only!", true)
+            .unwrap();
+        let t = a.enter(&m.token, &m.self_member_id).unwrap().token;
+        let start =
+            json!({"date":"2026-03-07","time":"23:00","offset":-300,"zone":"America/New_York"});
+        let end =
+            json!({"date":"2026-03-08","time":"07:00","offset":-240,"zone":"America/New_York"});
+        let change = |row: Value| json!({"id":crate::id().unwrap(),"operation":crate::id().unwrap(),"expected":0,"action":"create","reason":"","row":row});
+        let v = a.current().unwrap();
+        v.save_sleep(
+            &t,
+            serde_json::from_value(change(
+                json!({"kind":"night","start":start,"end":end,"note":""}),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        v.save_activity(&t,serde_json::from_value(change(json!({"kind":"walk","intensity":"light","steps":"6012","distance":"3.040","midnights":[-300],"start":start,"end":end,"note":""}))).unwrap()).unwrap();
+        let mut owner = runtime::Owner::default();
+        let old = owner
+            .dispatch_view(&mut a, &t, None, json!("Open"))
+            .unwrap();
+        let new = owner
+            .dispatch_view(&mut a, &t, None, json!("Open"))
+            .unwrap();
+        assert!(owner
+            .dispatch_view(&mut a, &t, old.as_str(), json!("Close"))
+            .is_err());
+        for (day, kind) in [("2026-03-07", "Activity"), ("2026-03-08", "Sleep")] {
+            let page = owner
+                .dispatch_view(
+                    &mut a,
+                    &t,
+                    new.as_str(),
+                    json!({"Page":{"query":{"Targets":day},"cursor":null,"limit":20}}),
+                )
+                .unwrap();
+            assert_eq!(page[0].as_array().unwrap().len(), 1);
+            assert_eq!(page[0][0]["Target"]["kind"], kind);
+        }
+        drop(a);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn w12_expected_domain_missing_rejected() {
+        let path = std::env::temp_dir().join(format!("w12-proof-{}", crate::id().unwrap()));
+        let pass = "W12 synthetic only!";
+        drop(crate::open(&path, pass, true, false).unwrap());
+        let member = crate::id().unwrap();
+        assert!(crate::w12_copy::proof(
+            &path,
+            pass,
+            &member,
+            Some("missing-expected-domain"),
+            None,
+            &|| Ok(())
+        )
+        .is_err());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn w12_authorization_linearization_three_barriers() {
+        for boundary in 0..=3 {
+            let root = std::env::temp_dir().join(format!("w12-owner-{}", crate::id().unwrap()));
+            let barrier = crate::AccessBarrier::new();
+            let mut a = crate::Accounts::new_with_barrier(root.clone(), barrier.clone()).unwrap();
+            let menu = a
+                .authenticate("Synthetic owner", "W12 synthetic only!", true)
+                .unwrap();
+            let t = a.enter(&menu.token, &menu.self_member_id).unwrap().token;
+            let mut owner = runtime::Owner::default();
+            let tx = a.current().unwrap().db(&t).unwrap();
+            let path = tx.path().unwrap().to_owned();
+            let decision = owner.run_test(&mut a, &t, boundary, barrier);
+            assert_eq!(decision.is_ok(), boundary == 0);
+            let db = a.current().ok().and_then(|v| v.db(&t).ok());
+            if let Some(db) = db {
+                assert_eq!(
+                    crate::p4_weather_history::layout(db).unwrap(),
+                    boundary != 1
+                );
+            }
+            assert!(std::path::Path::new(&path).is_file());
+            assert_eq!(owner.test_committed, boundary != 1);
+            drop(a);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+    #[test]
+    fn w12_confirm_three_barriers_reopen_committed_only() {
+        for boundary in 1..=3 {
+            let root = std::env::temp_dir().join(format!("w12-confirm-{}", crate::id().unwrap()));
+            let barrier = crate::AccessBarrier::new();
+            let mut a = crate::Accounts::new_with_barrier(root.clone(), barrier.clone()).unwrap();
+            crate::network_policy::installation::initialize(&root).unwrap();
+            let pass = "W12 synthetic only!";
+            let m = a.authenticate("W12 confirm", pass, true).unwrap();
+            let t = a.enter(&m.token, &m.self_member_id).unwrap().token;
+            a.p4_device_settings(&t,Some(serde_json::from_value(json!({"expectedRevision":0,"weatherEnabled":true,
+            "autoLocate":false,"notifyAlerts":false,"networkPaused":false,"city":"shenzhen","favorites":["shenzhen"],"refresh":"manual"})).unwrap())).unwrap();
+            let mut owner = runtime::Owner::default();
+            let mut call = |r| owner.dispatch(&mut a, &t, r);
+            call(json!({"Set":{"expected":0,"enabled":true}})).unwrap();
+            call(json!({"Activate":{"expected":2}})).unwrap();
+            let receipt = call(json!("Receive")).unwrap()[0].clone();
+            let p = call(json!({"Prepare":{"receipt":receipt,"targets":[]}})).unwrap()[0].clone();
+            owner.intercept_commit(boundary, barrier);
+            assert!(owner.dispatch(&mut a, &t, json!({"Confirm":p})).is_err());
+            assert_eq!(owner.test_committed, boundary != 1);
+            drop(a);
+            let mut a = crate::Accounts::new(root.clone()).unwrap();
+            let m = a.authenticate("W12 confirm", pass, false).unwrap();
+            let t = a.enter(&m.token, &m.self_member_id).unwrap().token;
+            assert!(owner.dispatch(&mut a, &t, json!({"Confirm":p})).is_err());
+            assert_eq!(
+                store::verify(a.current().unwrap().db(&t).unwrap()).unwrap(),
+                i64::from(boundary != 1)
+            );
+            drop(a);
+            std::fs::remove_dir_all(root).unwrap();
+        }
+    }
+    #[test]
+    fn w12_prepare_cancel_timeout_zero_writes_and_lost_ack_no_replay() {
+        let root = std::env::temp_dir().join(format!("w12-commit-{}", crate::id().unwrap()));
+        let mut a = crate::Accounts::new(root.clone()).unwrap();
+        crate::network_policy::installation::initialize(&root).unwrap();
+        let m = a
+            .authenticate("Synthetic confirm", "W12 synthetic only!", true)
+            .unwrap();
+        let t = a.enter(&m.token, &m.self_member_id).unwrap().token;
+        let mut owner = runtime::Owner::default();
+        a.p4_device_settings(&t,Some(serde_json::from_value(json!({"expectedRevision":0,"weatherEnabled":true,
+          "autoLocate":false,"notifyAlerts":false,"networkPaused":false,"city":"shenzhen","favorites":["shenzhen"],"refresh":"manual"})).unwrap())).unwrap();
+        let mut call = |r| owner.dispatch(&mut a, &t, r);
+        assert!(call(json!("Receive")).is_err());
+        call(json!({"Set":{"expected":0,"enabled":true}})).unwrap();
+        call(json!({"Activate":{"expected":2}})).unwrap();
+        assert!(call(json!({"Receive":{"temperatureC":2}})).is_err());
+        let receipt = call(json!("Receive")).unwrap()[0].clone();
+        assert!(call(json!({"Prepare":{"receipt":receipt,"targets":[{"kind":"Measurement","id":crate::id().unwrap(),"revision":2,"day":"2026-12-25"}]}})).is_err());
+        let preview = json!({"Prepare":{"receipt":receipt,"targets":[]}});
+        let p = call(preview.clone()).unwrap()[0].clone();
+        call(json!({"Cancel":p})).unwrap();
+        assert!(call(json!({"Confirm":p})).is_err());
+        let p = call(preview.clone()).unwrap()[0].clone();
+        drop(call);
+        owner.advance_for_test();
+        let mut call = |r| owner.dispatch(&mut a, &t, r);
+        assert!(call(json!({"Confirm":p})).is_err());
+        let p = call(preview.clone()).unwrap()[0].clone();
+        let saved = call(json!({"Confirm":p})).unwrap();
+        assert_eq!(saved[1], true);
+        assert!(call(json!({"Confirm":p})).is_err());
+        assert!(call(preview).is_err());
+        assert!(call(json!({"Change":{"Void":{"id":saved[0],"revision":3}}})).is_err());
+        call(json!("Close")).unwrap();
+        assert!(
+            call(json!({"Change":{"Link":{"snapshot":saved[0],"revision":1,"targets":[]}}}))
+                .is_err()
+        );
+        assert_eq!(
+            call(json!({"Detail":saved[0]})).unwrap()[0]["temperatureC"],
+            0.0
+        );
+        assert_eq!(
+            store::verify(a.current().unwrap().db(&t).unwrap()).unwrap(),
+            1
+        );
+        drop(a);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }
+
+#[cfg(test)]
+mod pressure_tests;

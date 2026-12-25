@@ -1,6 +1,7 @@
 //! Optional W12 schema. The SQL below is a closed contract, never supplied by a backup.
 use crate::{error_codes as ec, Result, Storage};
 use rusqlite::Connection;
+pub(crate) mod transfer;
 
 const DDL: &str = r#"
 CREATE TABLE weather_history_settings_v1(
@@ -40,7 +41,7 @@ CREATE TABLE weather_history_event_v1(
  seq INTEGER PRIMARY KEY CHECK(seq>0), op_id TEXT NOT NULL, event_index INTEGER NOT NULL CHECK(event_index>=0),
  op_event_count INTEGER NOT NULL CHECK(op_event_count BETWEEN 1 AND 17 AND event_index<op_event_count),
  object_kind TEXT NOT NULL CHECK(object_kind IN('settings','snapshot','link')),
- action_code TEXT NOT NULL CHECK(action_code IN('enable','disable','restoreDisable','save','void','link','unlink')),
+ action_code TEXT NOT NULL CHECK(action_code IN('enable','disable','restoreDisable','save','void','revive','link','unlink')),
  object_id TEXT NOT NULL, before_revision INTEGER NOT NULL CHECK(before_revision>=0),
  after_revision INTEGER NOT NULL CHECK(after_revision=before_revision+1),
  happened_at_ms INTEGER NOT NULL CHECK(happened_at_ms>0), actor_ref TEXT NOT NULL, reason_code TEXT NOT NULL,

@@ -23,6 +23,7 @@ function native(enabled) {
     if (!cmd.startsWith('p4_')) return base(cmd, args)
     window.weatherCalls.push({cmd, args})
     if (cmd === 'p4_settings_available') return enabled
+    if (cmd === 'p4_weather_history_available') return {read:false,saveCandidate:false}
     if (cmd === 'p4_weather_providers_available' || cmd === 'p4_weather_live_available' || cmd === 'p4_analysis_available' || cmd === 'p4_ai_key_available') return false
     if (cmd !== 'p4_device_settings' || args.token !== 'member-0') throw {code:'app.unexpected'}
     if (args.change!==null) {
@@ -39,7 +40,8 @@ function native(enabled) {
   }
 }
 const s = (p, id) => p.locator('[data-test="' + id + '"]')
-;(async()=>{
+module.exports={server,native,s,mock,chromium}
+if(require.main===module)(async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   const origin='http://127.0.0.1:'+server.address().port
   let browser
@@ -89,7 +91,7 @@ const s = (p, id) => p.locator('[data-test="' + id + '"]')
         assert.equal(await s(p,'p4-weather-launch').evaluate(e=>document.activeElement===e),true)
         const operations=await p.evaluate(()=>window.weatherCalls)
         assert.equal(operations.filter(v=>v.cmd==='p4_weather_live_available').length,1,'only the deliberately inconsistent snapshot triggers a native capability check')
-        assert(operations.every(({cmd,args})=>['p4_settings_available','p4_ai_key_available','p4_analysis_available','p4_weather_live_available','p4_weather_providers_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
+        assert(operations.every(({cmd,args})=>['p4_weather_history_available','p4_settings_available','p4_ai_key_available','p4_analysis_available','p4_weather_live_available','p4_weather_providers_available'].includes(cmd) || cmd==='p4_device_settings'&&args.change===null))
         await s(p,'p4-weather-launch').click()
         await s(p,'wb-edit').click()
         await s(p,'wb-city-beijing').check()

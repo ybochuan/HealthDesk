@@ -16,7 +16,7 @@ test('typo fails before loading desktop dependencies or starting any smoke',()=>
 })
 test('integration modes, ordinary default and aliases dispatch without launching a desktop',()=>{
  const {selectSmokeFlow}=load()
- const cases={
+ const cases={'w12-pressure':'w12PressureFlow',w12:'w12Flow',
   'd5-week':'d5WeekFlow','p2-week':'weekFlow','settings-center':'settingsCenterNativeFlow','ocr-coverage':'ocrCoverageFlow',
   'b-line':'bLineFlow','p4-forecast-smoke':'p4ForecastFlow','family-backup':'familyBackupFlow','reminder':'reminderFlow','privacy':'privacyFlow',
   'reference-display':'referenceDisplayFlow','p4-settings-default':'p4SettingsNativeFlow','p4-settings-candidate':'p4SettingsNativeFlow',

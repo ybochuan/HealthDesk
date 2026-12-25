@@ -4,6 +4,8 @@ import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import {Cloud, MapPin, RefreshCw, Settings2} from 'lucide-vue-next'
 import {cities,deviceChange,readDeviceView, type DeviceView} from './p4-settings'
+import P4WeatherHistory from './P4WeatherHistory.vue'
+import {historyWords} from './p4-weather-history-messages'
 import P4Forecast from './P4Forecast.vue'
 import P4LiveForecast from './P4LiveForecast.vue'
 import P4LiveAir from './P4LiveAir.vue'
@@ -13,8 +15,8 @@ import type {Forecast,ForecastReader} from './p4-forecast'
 import {presentError} from './errors'
 import {canUseOpenMeteo,providerDirectory,readProviderBook,type ProviderBook} from './p4-weather-providers'
 
-const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,compact?:boolean,readForecast?:ForecastReader}>()
-const emit=defineEmits<{configure:[],lock:[]}>()
+const props=defineProps<{token:string,readGeneration:()=>number,visible:boolean,compact?:boolean,readForecast?:ForecastReader,historyRoute?:{id:string,stamp:number,record?:import('./p4-weather-history').Target}}>()
+const emit=defineEmits<{configure:[],lock:[],record:[target:import('./p4-weather-history').Target,snapshot:string]}>()
 const {locale,t}=useI18n()
 const copy={
  zh:{manage:'选择城市和收藏',hint:'只修改这台设备的城市偏好，不会开启联网或定位。保存后，待确认的模型请求需要重新核对。',favorites:'常用城市',failed:'请重读设备设置，核对当前状态。',label:'天气工作台',local:'设备偏好',pending:'正在读取本机偏好…',paused:'P4 联网已暂停',off:'天气偏好未开启',unreleased:'所选天气数据源尚未开放',provider:'首选数据源',explain:'当前没有可展示的预报。城市和刷新频率是本机偏好，不是已获取的天气数据。',city:'所选公共城市',frequency:'期望刷新频率',scope:'定位与预警',scopeNote:'本版本不会获取设备位置、发布天气预警或发送成员健康资料。',retry:'重读本机设置'},
@@ -102,7 +104,22 @@ async function save(){
 const originalToken=props.token, originalGeneration=props.readGeneration()
 let seq=0,alive=true
 function authorized(){return alive&&props.visible&&props.token===originalToken&&props.readGeneration()===originalGeneration}
-function clear(){++seq;saved.value=false;saving.value=false;draft.value=null;busy.value=false;err.value='';snapshot.value=null;providers.value=undefined;commercialAvailable.value=[]}
+const historyTab=ref<'now'|'history'|'timeline'>('now')
+const historyAccess=ref(false),synthetic=ref(false)
+const labels=computed(()=>historyWords[locale.value==='zh'?'zh':'en'])
+onMounted(async()=>{
+ if(props.compact||!authorized())return
+ try{
+  const cap=await invoke<{read:boolean,saveCandidate:boolean}>('p4_weather_history_available')
+  if(authorized()&&cap?.read===true&&typeof cap.saveCandidate==='boolean'){
+   synthetic.value=cap.saveCandidate
+   historyAccess.value=true
+   if(props.historyRoute?.stamp===originalGeneration)historyTab.value=props.historyRoute.record?'timeline':'history'
+  }
+ }catch{/* Default builds have no history capability. */}
+})
+watch(()=>props.historyRoute,route=>{if(authorized()&&historyAccess.value&&route?.stamp===originalGeneration)historyTab.value='history'})
+function clear(){historyTab.value='now';++seq;saved.value=false;saving.value=false;draft.value=null;busy.value=false;err.value='';snapshot.value=null;providers.value=undefined;commercialAvailable.value=[]}
 async function load(){
  if(!authorized()||busy.value)return
  const id=++seq
@@ -136,6 +153,11 @@ onBeforeUnmount(()=>{window.removeEventListener('focus',regain);alive=false;clea
   <span v-else-if="state">{{state==='unreleased'&&!snapshot?.city?t('p4NoCity'):words[state]}}</span>
  </span>
  <section v-else class="card p4-weather-workbench" data-test="p4-weather-workbench" :aria-label="words.label">
+  <div class="weather-tools" v-if="historyAccess&&authorized()" role="group" :aria-label="words.label">
+   <button type="button" class="outline" v-for="tab in (['now','history','timeline'] as const)" :key="tab" :data-test="'w12-'+tab" :aria-pressed="historyTab===tab" :disabled="busy||!!draft" @click="historyTab=tab">{{labels[tab]}}</button>
+  </div>
+  <P4WeatherHistory :initial-target="historyRoute?.record" :initial="historyRoute?.stamp===originalGeneration?historyRoute.id:undefined" @record="(record,id)=>emit('record',record,id)" v-if="historyTab!=='now'&&authorized()" :key="historyTab" :timeline="historyTab==='timeline'" :token="originalToken" :authorized="authorized" :synthetic="synthetic" @lock="emit('lock')"/>
+  <template v-else>
   <div class="weather-kicker"><Cloud aria-hidden="true"/><span>{{words.local}}</span></div>
   <div aria-live="polite" class="weather-summary">
    <p v-if="busy" role="status">{{saving?t('p4Busy'):words.pending}}</p>
@@ -181,6 +203,7 @@ onBeforeUnmount(()=>{window.removeEventListener('focus',regain);alive=false;clea
    <button class="outline" type="button" data-test="p4-wb-configure" :disabled="!!draft" @click="emit('configure')"><Settings2 aria-hidden="true"/>{{t('p4HomeWeather')}}</button>
    <button class="outline" type="button" data-test="p4-wb-reread" @click="load" :disabled="busy||!!draft"><RefreshCw aria-hidden="true"/>{{words.retry}}</button>
   </div>
+  </template>
  </section>
 </template>
 <style scoped>

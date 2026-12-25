@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import P4WeatherContextLinks from './P4WeatherContextLinks.vue'
 import {isLockedError,presentError} from './errors.ts'
 import {computed,ref,onMounted,onBeforeUnmount,nextTick,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
@@ -134,6 +135,7 @@ async function save(){
  <p>{{details(current.row)}}</p>
  <p>{{t('activityStart')}} · {{current.row.start.date}} {{current.row.start.time}} · {{current.row.start.zone}}</p>
  <p>{{t('activityEnd')}} · {{current.row.end.date}} {{current.row.end.time}} · {{current.row.end.zone}}</p>
+ <P4WeatherContextLinks v-if="!current.voided" :disabled="busy" :record="{kind:'Activity',id:current.id,day:current.row.start.date,revision:current.history.length}"/>
  <p v-if="current.row.note">{{current.row.note}}</p>
  <div v-if="error" role="alert">{{t(error)}}</div>
  <div class="row wrap"><button v-if="!current.voided" class="primary" data-test="activity-correct" @click="show('correct',current)">{{t('correct')}}</button><button v-if="!current.voided" class="outline" data-test="activity-void" @click="show('voidResult',current)">{{t('voidResult')}}</button><button v-else class="primary" data-test="activity-restore" @click="show('reinstate',current)">{{t('reinstate')}}</button></div>

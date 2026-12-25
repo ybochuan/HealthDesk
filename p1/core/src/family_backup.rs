@@ -194,7 +194,8 @@ fn backup(s:&SignedIn,ids:Vec<String>,omissions:&[String],pass:&str,g:&Operation
         let from=open(&path,&secret,false,true)?;current_format(&from)?;
         let part=writer.stage(&crate::id()?,false)?;
         let key=format!("{}{}",crate::id()?,crate::id()?);
-        copy_verified_guarded(&from,&part.path,&key,false,||g.check())?;
+        let intent=CopyIntent::Backup{account:&s.identity.account_id,member:&member,backup:&id,family:true};
+        copy_verified_with_policy(&from,&part.path,&key,false,false,Some(intent),||g.check())?;
         // The common verified copy has already proved exact layout equivalence.
         let (size,sha256)=chunks_from_file(&part.path,&member,&tx,g,remaining)?;
         remaining-=size;members.push(Packed{member:d,archive_key:key,size,sha256});
@@ -413,6 +414,7 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
     shared_cabinet::init_schema(&tx)?;
     shared_cabinet::restore_family_copy(&snapshot,&tx,g)?;
     let mut mapping=vec![];let mut self_id=None;
+    let mut proofs=vec![];
     for (p,new_id) in m.members.iter().zip(&dir.1) {
         g.check()?;let d=&p.member;
         let part=staged_file(p,&snapshot,&writer,g)?;
@@ -420,9 +422,11 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
         current_format(&inner)?;
         let member=new_id.clone();let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
         let dest=vault.path(&member,false)?;
-        copy_verified_guarded(&inner,&dest,&secret,true,||g.check())?;
+        let intent=CopyIntent::Restore{backup:name,family_source:Some((&m.source_account,&d.source_member_id)),target:&member,actor:&principal};
+        let expected_member=copy_verified_with_policy(&inner,&dest,&secret,true,false,Some(intent),||g.check())?;
         let rebuilt=open(&dest,&secret,false,true)?;
         if alerts::load(&rebuilt,None)?.enabled{return Err(BAD);}drop(rebuilt);sync_file(&dest)?;
+        proofs.push(w12_copy::proof(&dest,&secret,&member,expected_member.as_deref(),Some((&inner,name,Some((&m.source_account,&d.source_member_id)))),&||g.check())?);
         if member==d.source_member_id || acct==m.source_account{return Err(ec::STORAGE_FAILED);}
         let origin=if d.source_member_id==m.self_source{self_id=Some(member.clone());"registration"}else{"restore"};
         check_name(&tx,&d.name,&d.label,"")?;
@@ -449,7 +453,15 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
     checkpoint("ready");
     #[cfg(test)]
     if let Some(hook)=BEFORE_READY.with(|v|v.take()){hook(&dir.0,&dir.1)?;}
-    check_or_clean_stage(&dir.0,StageCheck::Ready(&dir.1))?;g.check()?;publish_dir(&new_root,&target)?;
+    check_or_clean_stage(&dir.0,StageCheck::Ready(&dir.1))?;
+    let verified=encrypted_db(&new_root.join("account.db"),user_pass,false,true)?;
+    if identity(&verified,&login)?.account_id!=acct{return Err(BAD)}
+    for (member,proof) in dir.1.iter().zip(&proofs){
+        let key=Zeroizing::new(verified.query_row("SELECT secret FROM members WHERE id=?",[member],|r|r.get::<_,String>(0)).storage()?);
+        w12_copy::check_stage(&vault.path(member,false)?,&key,member,proof.as_ref(),&||g.check())?;
+    }
+    drop(verified);
+    g.check()?;publish_dir(&new_root,&target)?;
     // Commit point passed: a fully restored account is preserved even on power loss
     // or revocation immediately afterwards. Never auto-login or return a stale receipt.
     sync_dir(parent)?;checkpoint("published");g.check()?;
@@ -464,7 +476,16 @@ fn checkpoint(label:&str){
 fn checkpoint(_label:&str){}
 pub(crate) fn verify_settings_backup(v:&Vault,id:&str,pass:&str,g:&OperationGuard)->Result<()>{
     let db=input(v,id,pass)?;let tx=db.unchecked_transaction().storage()?;
-    inspect(&tx,g)?;tx.commit().storage()?;g.check()
+    let (m,_)=inspect(&tx,g)?;
+    let writer=staging::Writer::acquire(v)?;
+    for p in &m.members{
+        let part=staged_file(p,&tx,&writer,g)?;
+        let inner=open(&part.path,&p.archive_key,false,true)?;
+        current_format(&inner)?;
+        verify(&inner)?;
+        w12_copy::verify_backup(&inner,id,Some((&m.source_account,&p.member.source_member_id)),&||g.check())?;
+    }
+    tx.commit().storage()?;g.check()
 }
 impl Accounts{
     pub fn list_family_backups(&mut self,t:&str)->Result<Vec<String>>{

@@ -124,7 +124,7 @@ impl Default for P4DeviceSettings {
     test,
     all(
         debug_assertions,
-        any(feature = "p4-forecast-smoke", feature = "p4-forecast-live-candidate")
+        any(feature = "p4-forecast-smoke", feature = "p4-forecast-live-candidate",feature="p4-w12-history-candidate")
     )
 ))]
 impl P4DeviceSettings {
@@ -171,7 +171,7 @@ pub(crate) fn probe_policy(root: &Path, guard: impl Fn() -> Result<()>) -> Resul
 }
 /// True local weather preference scope, checked again at every credential
 /// gate. Neither city selection nor this revision alone authorizes networking.
-#[cfg(any(test, all(windows, debug_assertions, feature = "p4-weather-credentials-candidate")))]
+#[cfg(any(test, all(windows, debug_assertions, any(feature="p4-w12-history-candidate",feature = "p4-weather-credentials-candidate"))))]
 pub(crate) fn commercial_weather_policy(root:&Path,guard:impl Fn()->Result<()>)->Result<(City,u64)> {
     let view=sync(root,None,guard)?;
     if !view.preferences.weather_enabled || view.preferences.network_paused {
