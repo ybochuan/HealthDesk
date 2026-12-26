@@ -1,0 +1,201 @@
+{
+  "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+  "scope": "main-regression source listing, not proof of execution or coverage from other workflows.",
+  "entries": [
+    {
+      "path": "p1/web/tests/access-lifecycle.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/cabinet-links.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/family-backup.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/family-members.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/household-cabinet.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/medical-reference-focus.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/medical-reference.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/member-external-history.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/modal-keyboard.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/offline-family-import.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-analysis-send.browser.cjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-analysis-workbench.browser.cjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-commercial-weather-products.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-commercial-weather-workbench.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-commercial-weather.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-forecast.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-live-air.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-live-forecast.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-location-proposal.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-probe.browser.cjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-settings.browser.cjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-weather-credentials.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-weather-history.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-weather-providers.browser.mjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/p4-weather-workbench.browser.cjs",
+      "main_ci_case": "p4-dynamic",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/program-update.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/r3-family.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/r3-member.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/safety-candidate.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-business.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-center.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-entry.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-integration.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-navigation.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-preferences.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/settings-support.browser.cjs",
+      "main_ci_case": "not-directly-listed",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/v2-interaction-polish.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/window-chrome.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    },
+    {
+      "path": "p1/web/tests/window-shell.browser.cjs",
+      "main_ci_case": "explicit",
+      "status": "notRun"
+    }
+  ]
+}
