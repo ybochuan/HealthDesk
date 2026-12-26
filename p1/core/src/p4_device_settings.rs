@@ -109,12 +109,12 @@ impl Default for P4DeviceSettings {
         Self {
             revision: 0,
             preferences: Preferences::default(),
-            weather_runtime_available: cfg!(all(
+            weather_runtime_available: crate::legacy_weather_access_available() && cfg!(all(
                 debug_assertions,
                 feature = "p4-forecast-live-candidate"
             )),
             #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
-            air_runtime_available: true,
+            air_runtime_available: crate::legacy_weather_access_available(),
             location_runtime_available: cfg!(all(windows, debug_assertions, feature = "p4-location-candidate")),
             alert_runtime_available: false,
         }
@@ -478,7 +478,26 @@ mod tests {
         serde_json::from_value(input(rev)).unwrap()
     }
     #[test]
+    fn shared_mode_keeps_local_city_favorites_and_location_preference_without_old_send() -> Result<()> {
+        let d=Temp::new();
+        let mut a=Accounts::new(d.0.clone())?;
+        let f=a.authenticate("Shared weather local settings", "Synthetic device settings!",true)?;
+        let out=a.p4_device_settings(&f.token,Some(change(0)))?;
+        let val=serde_json::to_value(&out).unwrap();
+        assert_eq!(val["city"],"shenzhen");
+        assert_eq!(val["favorites"],json!(["beijing","shenzhen"]));
+        assert_eq!(val["autoLocate"],true);
+        assert_eq!(val["weatherRuntimeAvailable"],false);
+        #[cfg(all(debug_assertions,feature="p4-air-live-candidate"))]
+        assert_eq!(val["airRuntimeAvailable"],false);
+        assert_eq!(val["locationRuntimeAvailable"],cfg!(all(windows,debug_assertions,feature="p4-location-candidate")));
+        assert_eq!(a.p4_device_settings(&f.token,None)?,out);
+        Ok(())
+    }
+
+    #[test]
     fn absent_does_not_create_and_shared_after_reopen_but_stale_ticket_denied() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let d = Temp::new();
         let mut a = Accounts::new(d.0.clone())?;
         let first = a.authenticate("Device first", "Synthetic device first!", true)?;
@@ -538,6 +557,7 @@ mod tests {
     }
     #[test]
     fn simultaneous_initial_writers_only_one_commit() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let d = Temp::new();
         let rendezvous = std::sync::Barrier::new(2);
         let operation = || {
@@ -555,6 +575,7 @@ mod tests {
     }
     #[test]
     fn strict_dto_and_store_reject_unknowns_keep_foreign_file() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let mut v = input(0);
         v["longitude"] = json!(114.0);
         assert!(serde_json::from_value::<P4DeviceSettingsChange>(v).is_err());
@@ -585,6 +606,7 @@ mod tests {
     }
     #[test]
     fn stale_and_revoked_commits_preserve_previous_configuration() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let d = Temp::new();
         sync(&d.0, Some(change(0)), || Ok(())).unwrap();
         let bytes = fs::read(d.0.join(STATE)).unwrap();
@@ -600,6 +622,7 @@ mod tests {
     }
     #[test]
     fn commit_gate_and_late_delivery_have_distinct_outcomes() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         use std::cell::Cell;
         let d = Temp::new();
         let count = Cell::new(0);
@@ -622,6 +645,7 @@ mod tests {
     }
     #[test]
     fn foreign_future_unknown_and_overlarge_are_never_reinitialized() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let d = Temp::new();
         sync(&d.0, Some(change(0)), || Ok(())).unwrap();
         let path = d.0.join(STATE);
@@ -647,6 +671,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn fixed_paths_refuse_symlink_and_hard_link() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         use std::os::unix::fs::symlink;
         let d = Temp::new();
         let other = Temp::new();

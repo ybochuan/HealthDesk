@@ -96,6 +96,7 @@ fn local_server(
 }
 #[test]
 fn manual_single_public_get_exact_wire_no_credentials_and_single_delivery() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     let w = P4AirLive::default();
     assert!(w.prepare(&a, &t, 0, OK).is_err());
@@ -149,6 +150,7 @@ fn manual_single_public_get_exact_wire_no_credentials_and_single_delivery() -> R
 }
 #[test]
 fn provider_429_once_sanitized_and_ticket_consumed() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4AirLive::default();
@@ -176,6 +178,7 @@ fn provider_429_once_sanitized_and_ticket_consumed() -> Result<()> {
 }
 #[test]
 fn distinct_owner_tickets_stale_scope_pause_aba_and_cancel_are_rejected() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "beijing", false)?;
     let w = P4AirLive::default();
@@ -215,6 +218,7 @@ fn distinct_owner_tickets_stale_scope_pause_aba_and_cancel_are_rejected() -> Res
 }
 #[test]
 fn late_results_revoked_by_city_change_or_system_barrier() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4AirLive::default();
@@ -247,6 +251,7 @@ fn late_results_revoked_by_city_change_or_system_barrier() -> Result<()> {
 }
 #[test]
 fn native_session_lock_invalidates_a_running_reply() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4AirLive::default();
@@ -262,6 +267,7 @@ fn native_session_lock_invalidates_a_running_reply() -> Result<()> {
 }
 #[test]
 fn provider_revision_and_selection_also_gate_air() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4AirLive::default();

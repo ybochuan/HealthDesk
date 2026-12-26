@@ -24,6 +24,10 @@ pub(crate) enum Scope {
     Member,
 }
 impl Purpose {
+    pub(crate) fn legacy_weather_allowed(self) -> bool {
+        !matches!(self, Self::WeatherQuery | Self::WeatherCredentialedQuery)
+            || crate::legacy_weather_access_available()
+    }
     pub(crate) fn id(self) -> &'static str {
         match self {
             Self::WeatherQuery => "weather.query",
@@ -204,6 +208,9 @@ impl Authority {
 
 fn valid_request(s: &PolicySnapshot, r: &RequestStamp) -> bool {
     let b = &r.binding;
+    if !b.purpose.legacy_weather_allowed() {
+        return false;
+    }
     if !s.enabled
         || s.pause.paused
         || b.device_epoch != s.pause.epoch()
@@ -282,7 +289,7 @@ impl Grant {
     /// Future transport must present its *actual* stamped business bytes before sending;
     /// this confirms identity, not freshness. check_stamp still needs a fresh policy snapshot.
     pub(crate) fn verify_request(&self, actual: &RequestStamp) -> Result<()> {
-        if self.stamp != *actual {
+        if !actual.binding.purpose.legacy_weather_allowed() || self.stamp != *actual {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
         }
         Ok(())
@@ -370,6 +377,7 @@ mod tests {
 
     #[test]
     fn fresh_snapshot_and_reserved_or_existing_routes_cannot_issue() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         for p in [
             Purpose::WeatherQuery,
             Purpose::WeatherCredentialedQuery,
@@ -395,6 +403,7 @@ mod tests {
     }
     #[test]
     fn weather_confers_no_ai_and_os_location_is_independent() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let (mut s, req) = test_request(Purpose::WeatherQuery);
         s.confirmed = None;
         assert!(decide(&s, &req).is_ok());
@@ -411,6 +420,7 @@ mod tests {
     }
     #[test]
     fn pause_resume_invalidates_old_work_and_does_not_enable_anything() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let (mut s, mut req) = test_request(Purpose::WeatherQuery);
         let g = decide(&s, &req).unwrap();
         s.pause.set(true).unwrap();
@@ -441,6 +451,7 @@ mod tests {
     }
     #[test]
     fn probe_cannot_be_health_payload_and_private_scope_never_allowed() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         for (p, payload) in [
             (Purpose::AiModelTest, Payload::ConfirmedFacts),
             (Purpose::AiAnalysis, Payload::Private),
@@ -569,6 +580,7 @@ mod tests {
 
     #[test]
     fn device_invalidation_does_not_flip_preference_or_authorize_a_new_target() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let (mut s, mut r) = test_request(Purpose::WeatherQuery);
         let g = decide(&s, &r).unwrap();
         s.invalidate_device().unwrap();

@@ -30,7 +30,10 @@ test('synthetic SQL exact schema strings are still the actual old store contract
  }
  assert.match(legacy,/cleanup_available:\s*false/);
 });
-test('no old direct route rewrites or capability claim in independent candidate',()=>{
+test('old registered routes remain identifiable but closed in the immutable shared mode',()=>{
  for(const cmd of ['prepare_p4_commercial_weather','start_p4_commercial_weather','prepare_p4_weather_live','start_p4_weather_live','p4_save_weather_credential_host','p4_save_weather_credential_key','p4_revoke_weather_credential_key'])assert.match(main,new RegExp('\\b'+cmd+','));
- assert.match(legacy,/WeatherAccessMode[\s\S]*?SharedService/);
+ const mode=read('weather_access.rs');assert.match(mode,/WeatherAccessMode[\s\S]*?SharedService/);
+ for(const cmd of ['prepare_p4_commercial_weather','start_p4_commercial_weather','prepare_p4_weather_live','start_p4_weather_live','p4_save_weather_credential_host','p4_save_weather_credential_key','p4_revoke_weather_credential_key']){
+  const first=main.indexOf('fn '+cmd+'(');assert(first>=0);assert.match(main.slice(first,main.indexOf('\n}',first)+2),/require_legacy_weather_access/);
+ }
 });

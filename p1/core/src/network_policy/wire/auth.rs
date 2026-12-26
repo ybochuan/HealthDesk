@@ -240,6 +240,7 @@ impl HeaderAuth {
         stamp: &RequestStamp,
         secret: crate::network_policy::credentials::WeatherSendSecret,
     ) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         use crate::p4_weather_credentials::WeatherCredentialProvider;
         Self::seal_qweather(
             req,
@@ -272,6 +273,7 @@ impl HeaderAuth {
         stamp: &RequestStamp,
         secret: Zeroizing<Vec<u8>>,
     ) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         let q = req
             .qweather_instance()
             .ok_or(ec::AI_AUTHORIZATION_CHANGED)?;

@@ -144,6 +144,7 @@ impl P4ForecastLive {
         expected_revision: u64,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         let mut a = lock(accounts)?;
         let auth = a.capture_account(token)?;
@@ -198,6 +199,7 @@ impl P4ForecastLive {
         confirmed: bool,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         self.run(
             accounts,
             token,
@@ -223,6 +225,7 @@ impl P4ForecastLive {
             &CancelHandle,
         ) -> Result<TransientForecast>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         if !confirmed {
             return Err(ec::AI_PERMISSION_DENIED);
@@ -333,6 +336,7 @@ impl P4ForecastLive {
         ticket: &str,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<()> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         let mut a = lock(accounts)?;
         let mut slots = lock(&self.0)?;

@@ -17,6 +17,7 @@ impl VisualCrossingPlan {
     /// Always closed even if another provider is active; this source needs separate
     /// licensing/deployment approval and its own explicit permissions.
     pub(crate) fn prepare(_city: PublicCity) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         Err(ec::AI_PERMISSION_DENIED)
     }
     #[cfg(test)]
@@ -38,6 +39,7 @@ mod tests {
     use super::*;
     #[test]
     fn exact_target_release_gate_and_distinct_city_digest() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         assert!(matches!(
             VisualCrossingPlan::prepare(PublicCity::Shenzhen),
             Err(ec::AI_PERMISSION_DENIED)

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8')
 const main=read('../../core/src/main.rs'),owner=read('../../core/src/p4_weather_live.rs'),cargo=read('../../core/Cargo.toml')
-test('public manual forecast lives in independent debug candidate only',()=>{
+test('historical manual forecast remains separately compiled but shared mode keeps it closed',()=>{
  assert.match(cargo,/^p4-weather-providers-candidate=\["p4-settings-candidate"\]/m)
  assert.match(cargo,/^p4-forecast-live-candidate=\["p4-weather-providers-candidate"\]/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-weather-providers-candidate/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-forecast-live-candidate/m)
- assert.match(main,/fn p4_weather_live_available\(.*\)[^{]*\{\s*window\.label\(\) == MAIN_WINDOW && cfg!\(all\(debug_assertions, feature = "p4-forecast-live-candidate"\)\)/)
+ assert.match(main,/fn p4_weather_live_available\(.*\)[^{]*\{\s*healthdesk::legacy_weather_access_available\(\) && window\.label\(\) == MAIN_WINDOW && cfg!\(all\(debug_assertions, feature = "p4-forecast-live-candidate"\)\)/)
  for(const name of ['prepare_p4_weather_live','start_p4_weather_live','cancel_p4_weather_live']){
   assert.match(main,new RegExp('#\\[cfg\\(all\\(debug_assertions, feature = "p4-forecast-live-candidate"\\)\\)\\]\\s*#\\[tauri::command\\]\\s*(?:async )?fn '+name+'\\('))
   assert.match(main,new RegExp('#\\[cfg\\(all\\(debug_assertions, feature = "p4-forecast-live-candidate"\\)\\)\\]\\s*'+name+','))
@@ -23,11 +23,11 @@ test('native traffic uses only scoped frozen plans, one confirmation and revalid
  assert.match(main,/P4_FORECAST_LIVE\.start\(accounts\.inner\(\),&run_token,&run_ticket,confirmed,&\|\|check_stamp\(stamp\)\)/)
  assert.doesNotMatch(owner,/ureq::|reqwest::|Command::new\(/)
 })
-test('independent air candidate is debug-only with a separate native owner',()=>{
+test('historical air candidate remains separately compiled and shared mode keeps it closed',()=>{
  const air=read('../../core/src/p4_air_live.rs')
  assert.match(cargo,/^p4-air-live-candidate=\["p4-forecast-live-candidate"\]/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-air-live-candidate/m)
- assert.match(main,/fn p4_air_live_available\(.*\)[^{]*\{\s*window\.label\(\) == MAIN_WINDOW && cfg!\(all\(debug_assertions, feature = "p4-air-live-candidate"\)\)/)
+ assert.match(main,/fn p4_air_live_available\(.*\)[^{]*\{\s*healthdesk::legacy_weather_access_available\(\) && window\.label\(\) == MAIN_WINDOW && cfg!\(all\(debug_assertions, feature = "p4-air-live-candidate"\)\)/)
  for(const name of ['prepare_p4_air_live','start_p4_air_live','cancel_p4_air_live']){
   assert.match(main,new RegExp('#\\[cfg\\(all\\(debug_assertions, feature = "p4-air-live-candidate"\\)\\)\\]\\s*#\\[tauri::command\\]\\s*(?:async )?fn '+name+'\\('))
   assert.match(main,new RegExp('#\\[cfg\\(all\\(debug_assertions, feature = "p4-air-live-candidate"\\)\\)\\]\\s*'+name+','))
@@ -48,7 +48,7 @@ test('directory selection is local and native live owners recheck its revision',
 test('commercial weather credential IPC is separate Windows debug-only local configuration',()=>{
  assert.match(cargo,/^p4-weather-credentials-candidate=\["p4-weather-providers-candidate"\]/m)
  assert.doesNotMatch(cargo,/^default\s*=.*p4-weather-credentials-candidate/m)
- assert.match(main,/fn p4_weather_credentials_available[\s\S]*?cfg!\(all\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\)\)/)
+ assert.match(main,/fn p4_weather_credentials_available[\s\S]*?legacy_weather_access_available\(\)[\s\S]*?cfg!\(all\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\)\)/)
  for(const name of ['p4_weather_credential','p4_save_weather_credential_host','p4_save_weather_credential_key','p4_revoke_weather_credential_key']){
    assert.match(main,new RegExp('#\\[cfg\\(all\\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\\)\\)\\]\\s*#\\[tauri::command\\]\\s*fn '+name+'\\('))
    assert.match(main,new RegExp('#\\[cfg\\(all\\(windows,debug_assertions,feature="p4-weather-credentials-candidate"\\)\\)\\]\\s*'+name+','))
@@ -82,7 +82,7 @@ test('commercial real-request candidate never opens the daily root or generic pr
  assert.doesNotMatch(cargo,/^default\s*=.*(?:p4-weatherapi-live-candidate|p4-weather-qweather-extended-candidate)/m)
  assert.match(w,/fn prepare\(city: PublicCity\)[\s\S]*?cfg!\(all\(\s*windows,\s*debug_assertions,\s*feature = "p4-weatherapi-live-candidate"/)
  assert.doesNotMatch(main,/#\[tauri::command\]\s*(?:async )?fn (?:prepare|start)_p4_weatherapi_live/)
- assert.match(read('../../core/src/network_policy/endpoint/met_norway.rs'),/fn prepare\(_city: PublicCity\) -> Result<Self>\s*\{\s*Err\(ec::AI_PERMISSION_DENIED\)/)
+ assert.match(read('../../core/src/network_policy/endpoint/met_norway.rs'),/fn prepare\(_city: PublicCity\) -> Result<Self>\s*\{\s*crate::require_legacy_weather_access\(\)\?;\s*Err\(ec::AI_PERMISSION_DENIED\)/)
  assert.doesNotMatch(commercial,/ureq::|reqwest::|Command::new\(/)
 })
 

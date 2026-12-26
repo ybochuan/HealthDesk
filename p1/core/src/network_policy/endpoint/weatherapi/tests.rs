@@ -66,6 +66,7 @@ fn good_json() -> Vec<u8> {
 }
 #[test]
 fn closed_prepare_distinct_frozen_public_digest_and_generic_writer_no_bytes() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     if cfg!(all(
         windows,
         debug_assertions,
@@ -93,6 +94,7 @@ fn closed_prepare_distinct_frozen_public_digest_and_generic_writer_no_bytes() {
 }
 #[test]
 fn seal_rejects_changed_instance_scope_revision_digest_expiry_and_wrong_recipient() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let a = WeatherApiPlan::candidate(PublicCity::Shenzhen).unwrap();
     let b = WeatherApiPlan::candidate(PublicCity::Shenzhen).unwrap();
     let c = WeatherApiPlan::candidate(PublicCity::Beijing).unwrap();
@@ -147,6 +149,7 @@ fn seal_rejects_changed_instance_scope_revision_digest_expiry_and_wrong_recipien
 }
 #[test]
 fn response_requires_actual_header_check_and_failed_or_duplicate_check_poison() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let p = WeatherApiPlan::candidate(PublicCity::Shenzhen).unwrap();
     let s = stamp(&p);
     let good = good_json();
@@ -165,6 +168,7 @@ fn response_requires_actual_header_check_and_failed_or_duplicate_check_poison() 
 }
 #[test]
 fn only_typed_bounded_response_and_generic_error_no_key_echo() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let p = WeatherApiPlan::candidate(PublicCity::Shenzhen).unwrap();
     let s = stamp(&p);
     let checked = || {
@@ -381,6 +385,7 @@ mod sender {
     }
     #[test]
     fn exact_verified_fixed_san_tls_single_query_typed_result_and_single_charge() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let root = Temp::make();
         let calls = Cell::new(0);
         let plan = WeatherApiPlan::candidate(PublicCity::Shenzhen)?;
@@ -428,6 +433,7 @@ mod sender {
     }
     #[test]
     fn final_native_live_lookup_expiry_or_rollback_never_completes_weatherapi_job() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         for after in [NOW + 900, NOW - 1, NOW] {
             let root = Temp::make();
             let calls = Cell::new(0);
@@ -481,6 +487,7 @@ mod sender {
     }
     #[test]
     fn wrong_certificate_untrusted_and_other_tls_origin_never_get_permit_or_key() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let root = Temp::make();
         for (identity, trusted, other) in [
             (HOST, false, false),
@@ -537,6 +544,7 @@ mod sender {
     }
     #[test]
     fn actual_header_and_escaped_body_echo_invalid_encoding_cap_malformed_and_429() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let root = Temp::make();
         let calls = Cell::new(0);
         let mut raw = serde_json::to_value(
@@ -614,6 +622,7 @@ mod sender {
     }
     #[test]
     fn wrong_provider_receipt_expired_or_cancelled_charged_attempt_seals_no_bytes() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let root = Temp::make();
         let calls = Cell::new(0);
         for mode in 0..3 {
@@ -667,6 +676,7 @@ mod sender {
     #[test]
     fn same_provider_foreign_installation_receipt_preserves_charge_but_never_writes() -> Result<()>
     {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let authorized = Temp::make();
         let foreign = Temp::make();
         assert_ne!(authorized.1, foreign.1);
@@ -708,6 +718,7 @@ mod sender {
     }
     #[test]
     fn expired_stamp_and_pre_cancelled_never_resolve() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let root = Temp::make();
         let plan = WeatherApiPlan::candidate(PublicCity::Shenzhen)?;
         let (mut job, p, mut s) = prepared(&plan, root.1);

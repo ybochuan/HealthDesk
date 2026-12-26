@@ -48,7 +48,7 @@ test('registry, copy keys, inventory and docs/14 tables are in sync', () => {
   // B2, C1–C4, E2/W12 DTO and W-S1 serde/route/mode literals are not error codes. The legacy migration baseline stays fixed.
   assert.deepEqual(base.scan.byValue.get('disabled'), { count: 1, files: [{ path: 'p4_weather/service_owner.rs', count: 1 }] })
   assert.ok(r.inventory.nonErrorLiterals.includes('disabled'))
-  assert.equal(r.inventory.nonErrorLiteralOccurrences, 1447)
+  assert.equal(r.inventory.nonErrorLiteralOccurrences, 1457)
   assert.deepEqual([...r.domains].sort(), [...new Set(r.codes.map((c) => c.domain))].sort())
   assert.equal(new Set(r.codes.map((c) => c.code)).size, r.codes.length)
   assert.equal(new Set(r.codes.map((c) => c.messageKey)).size, r.codes.length)
@@ -314,7 +314,7 @@ test('applyScan rebuilds counts and non-error whitelist from a scan', () => {
   assert.equal(next.inventory.migratedLegacyLiterals, 65)
   assert.equal(next.inventory.migratedLegacyLiteralOccurrences, 481)
   assert.equal(next.inventory.legacyLiteralBaseline, 481)
-  assert.equal(next.inventory.nonErrorLiteralOccurrences, 1447)
+  assert.equal(next.inventory.nonErrorLiteralOccurrences, 1457)
 })
 
 test('applyScan records migration progress and enforces monotonic legacy literals', () => {

@@ -52,6 +52,8 @@ pub mod network_policy;
 mod p4_ai_probe;
 mod p4_ai_execution;
 mod p4_ai_registry;
+mod weather_access;
+pub use weather_access::{legacy_weather_access_available,require_legacy_weather_access};
 mod p4_weather;
 pub use p4_weather::service_owner::{WeatherServiceOwner, WeatherServiceCapabilities, ServiceSelection, ServiceStart, ServiceCancel};
 pub use p4_weather::service_legacy::{LegacyStatus,CleanupPrepare,CleanupPreview,CleanupConfirm,CleanupOutcome,CleanupCancel};

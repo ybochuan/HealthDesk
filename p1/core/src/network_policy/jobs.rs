@@ -112,7 +112,7 @@ impl std::fmt::Debug for Dispatch {
 impl Dispatch {
     /// Only a matching actual frozen request can redeem this one-use permit.
     pub(crate) fn consume_for(self, actual: &RequestStamp) -> Result<Attempt> {
-        if self.stamp != *actual || actual.binding.purpose == Purpose::WeatherCredentialedQuery {
+        if !actual.binding.purpose.legacy_weather_allowed() || self.stamp != *actual || actual.binding.purpose == Purpose::WeatherCredentialedQuery {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
         }
         Ok(self.attempt)
@@ -125,6 +125,7 @@ impl Dispatch {
         self,
         actual: &RequestStamp,
     ) -> Result<(Attempt, PendingWeatherKey)> {
+        crate::require_legacy_weather_access()?;
         if self.stamp != *actual || actual.binding.purpose != Purpose::WeatherCredentialedQuery {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
         }
@@ -161,6 +162,7 @@ pub(super) struct PendingWeatherKey {
 }
 impl PendingWeatherKey {
     pub(super) fn after_connect(self, actual: &RequestStamp) -> Result<WeatherKeyPermit> {
+        crate::require_legacy_weather_access()?;
         if self.stamp != *actual || self.attempt.job_id != actual.task_id {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
         }
@@ -186,6 +188,7 @@ pub(crate) struct WeatherKeyPermit {
 }
 impl WeatherKeyPermit {
     pub(crate) fn consume_for(self, actual: &RequestStamp) -> Result<Instant> {
+        crate::require_legacy_weather_access()?;
         if self.stamp != *actual || actual.binding.purpose != Purpose::WeatherCredentialedQuery {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
         }
@@ -544,6 +547,7 @@ mod tests {
     }
     #[test]
     fn replay_cannot_create_a_second_send_or_cross_task_or_purpose() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let now = Instant::now();
         let mut ids = issuer();
         let mut job = ids.create(Purpose::AiAnalysis, now).unwrap();
@@ -588,6 +592,7 @@ mod tests {
     }
     #[test]
     fn changed_actual_business_stamp_never_yields_a_send_permit() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let now = Instant::now();
         let (mut job, p, mut s) = ready(Purpose::WeatherQuery, now);
         s.request_digest[0] ^= 1;
@@ -645,6 +650,7 @@ mod tests {
     }
     #[test]
     fn stale_attempts_cannot_consume_another_retry_or_publish() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let now = Instant::now();
         let (mut job, p, s) = ready(Purpose::WeatherQuery, now);
         let a = job.dispatch(&p, &s).unwrap().into_attempt();
@@ -670,6 +676,7 @@ mod tests {
     }
     #[test]
     fn late_failed_attempt_cannot_publish_in_place_of_validated_attempt() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let now = Instant::now();
         let (mut job, p, s) = ready(Purpose::WeatherQuery, now);
         let a = job.dispatch(&p, &s).unwrap().into_attempt();
@@ -684,6 +691,7 @@ mod tests {
     }
     #[test]
     fn no_retry_for_ai_or_unknown_delivery_or_permanent_failure() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let now = Instant::now();
         for (purpose, cause) in [
             (Purpose::AiAnalysis, AttemptFailure::TransientBeforeSend),
@@ -715,6 +723,7 @@ mod tests {
     }
     #[test]
     fn connect_is_bounded_and_total_timeout_is_exclusive_and_not_extendable() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let start = Instant::now();
         let (mut job, mut p, s) = ready(Purpose::WeatherQuery, start);
         let a = job.dispatch(&p, &s).unwrap().into_attempt();
@@ -765,6 +774,7 @@ mod tests {
     }
     #[test]
     fn task_ids_unique_within_and_across_dispatcher_epochs_and_never_wrap() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let now = Instant::now();
         let mut first = issuer();
         let mut next = issuer();

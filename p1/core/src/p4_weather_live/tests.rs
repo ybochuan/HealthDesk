@@ -33,6 +33,7 @@ fn ticket(p: &Value) -> &str {
 }
 #[test]
 fn exact_three_public_gets_partial_decode_no_keys_and_no_replay() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     let w = P4ForecastLive::default();
     assert!(w.prepare(&a, &t, 0, OK).is_err());
@@ -121,6 +122,7 @@ fn exact_three_public_gets_partial_decode_no_keys_and_no_replay() -> Result<()> 
 }
 #[test]
 fn superseded_consent_cancel_and_new_session_cannot_deliver() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "beijing", false)?;
     let w = P4ForecastLive::default();
@@ -153,6 +155,7 @@ fn superseded_consent_cancel_and_new_session_cannot_deliver() -> Result<()> {
 }
 #[test]
 fn late_barrier_after_read_and_all_product_failures_never_publish() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4ForecastLive::default();
@@ -187,6 +190,7 @@ fn late_barrier_after_read_and_all_product_failures_never_publish() -> Result<()
 #[test]
 #[ignore]
 fn previously_acquired_public_city_samples_decode() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let dir = PathBuf::from(std::env::var_os("HD_PUBLIC_FORECAST_FIXTURES").unwrap());
     let at = std::env::var("HD_PUBLIC_FORECAST_RECEIVED")
         .unwrap()
@@ -202,6 +206,7 @@ fn previously_acquired_public_city_samples_decode() {
 }
 #[test]
 fn pause_aba_invalidates_prepared_ticket_new_city_cannot_accept_it() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4ForecastLive::default();
@@ -232,6 +237,7 @@ fn pause_aba_invalidates_prepared_ticket_new_city_cannot_accept_it() -> Result<(
 }
 #[test]
 fn source_scope_checked_after_last_result_and_before_ipc_delivery() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4ForecastLive::default();
@@ -258,6 +264,7 @@ fn source_scope_checked_after_last_result_and_before_ipc_delivery() -> Result<()
 }
 #[test]
 fn provider_change_alone_blocks_forecast_prepare_start_and_late_delivery() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_tmp, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let w = P4ForecastLive::default();

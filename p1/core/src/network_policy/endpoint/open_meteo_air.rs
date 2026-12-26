@@ -23,6 +23,7 @@ pub(crate) struct AirPlan {
 }
 impl AirPlan {
     pub(crate) fn candidate(city: PublicCity) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         Ok(Self {
             city,
             request: FrozenRequest {
@@ -54,6 +55,7 @@ impl AirPlan {
         live: &dyn Fn() -> Result<PolicySnapshot>,
         cancel: &CancelHandle,
     ) -> Result<TransientAir> {
+        crate::require_legacy_weather_access()?;
         if !cfg!(all(debug_assertions, feature = "p4-air-live-candidate")) {
             return Err(ec::AI_PERMISSION_DENIED);
         }
@@ -92,6 +94,7 @@ mod tests {
     use crate::p4_weather::open_meteo::ForecastProduct;
     #[test]
     fn air_uses_separate_origin_and_frozen_content() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let plan = AirPlan::candidate(PublicCity::Shenzhen).unwrap();
         assert!(plan.request.body().is_empty());
         assert_eq!(plan.request.method(), "GET");

@@ -79,6 +79,7 @@ impl QWeatherPlan {
         city: PublicCity,
         product: Product,
     ) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         #[cfg(any(
             test,
             all(
@@ -100,6 +101,7 @@ impl QWeatherPlan {
         city: PublicCity,
         product: Product,
     ) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         #[cfg(all(
             any(windows, test),
             debug_assertions,
@@ -120,6 +122,7 @@ impl QWeatherPlan {
         )
     ))]
     fn candidate(host: &DedicatedHost, city: PublicCity, product: Product) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         let path = match product.weather() {
             Some(p) => qweather_v1::Plan::candidate(host, city, p).path(),
             None => host.alert_at(city).path(),
@@ -187,6 +190,7 @@ impl QWeatherPlan {
             crate::p4_weather_providers::quota::Reservation,
         )>,
     ) -> Result<CurrentResult> {
+        crate::require_legacy_weather_access()?;
         if !matches!(self.product, Product::Current) {
             return Err(ec::AI_PERMISSION_DENIED);
         }
@@ -231,6 +235,7 @@ impl QWeatherPlan {
             crate::p4_weather_providers::quota::Reservation,
         )>,
     ) -> Result<qweather_products::Projection> {
+        crate::require_legacy_weather_access()?;
         if self.product.extended().is_none() {
             return Err(ec::AI_PERMISSION_DENIED);
         }

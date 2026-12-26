@@ -96,6 +96,7 @@ fn serve_with_hook(
 }
 #[test]
 fn exact_public_products_and_release_closed() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let host = DedicatedHost::parse(HOST).unwrap();
     assert!(QWeatherPlan::prepare(&host, PublicCity::Shenzhen, Product::Current).is_ok());
     assert!(QWeatherPlan::prepare(&host, PublicCity::Shenzhen, Product::Alerts).is_err());
@@ -124,6 +125,7 @@ fn exact_public_products_and_release_closed() -> Result<()> {
 }
 #[test]
 fn exact_authenticated_gzip_loopback_and_429_no_retry() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for status in [200, 429] {
         let (p, mut job, stamp, snap) = fixture(Product::Current)?;
         let (addr, h) = serve(&p, status, response());
@@ -153,6 +155,7 @@ fn exact_authenticated_gzip_loopback_and_429_no_retry() -> Result<()> {
 }
 #[test]
 fn per_request_seal_and_narrowed_auth_scope() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (p, _, stamp, _) = fixture(Product::Current)?;
     let host = DedicatedHost::parse(HOST).unwrap();
     let another = QWeatherPlan::candidate(&host, PublicCity::Shenzhen, Product::Current)?;
@@ -179,6 +182,7 @@ fn per_request_seal_and_narrowed_auth_scope() -> Result<()> {
 }
 #[test]
 fn no_confirm_or_cancel_no_network_no_key_resolution() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for cancelled in [false, true] {
         let (p, mut job, stamp, mut snap) = fixture(Product::Air)?;
         let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
@@ -207,6 +211,7 @@ fn no_confirm_or_cancel_no_network_no_key_resolution() -> Result<()> {
 }
 #[test]
 fn encoding_and_caps_are_qweather_only() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (p, _, stamp, _) = fixture(Product::Current)?;
     let auth = HeaderAuth::qweather_synthetic(&p.request, &stamp, Zeroizing::new(KEY.to_vec()))?;
     let bytes = response();
@@ -247,6 +252,7 @@ fn encoding_and_caps_are_qweather_only() -> Result<()> {
 
 #[test]
 fn provider_echo_in_raw_gzip_and_json_escaped_fields_is_rejected() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for raw in [
         format!(r#"{{"echo":"{}"}}"#, std::str::from_utf8(KEY).unwrap()),
         format!(
@@ -277,6 +283,7 @@ fn provider_echo_in_raw_gzip_and_json_escaped_fields_is_rejected() -> Result<()>
 }
 #[test]
 fn late_cancel_after_actual_send_no_result() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (p, mut job, stamp, snap) = fixture(Product::Current)?;
     let c = CancelHandle::default();
     let server_cancel = c.clone();
@@ -297,6 +304,7 @@ fn late_cancel_after_actual_send_no_result() -> Result<()> {
 }
 #[test]
 fn current_projection_rejects_dynamic_attribution_and_discards_metadata() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (p, _, _, _) = fixture(Product::Current)?;
     let now = chrono::Utc::now().format("%Y-%m-%dT%H:%MZ").to_string();
     let mut doc = json!({"metadata":{"tag":"untrusted-tag","attributions":["https://developer.qweather.com/attribution.html"]},"validTime":now,"temperature":{"value":12.3,"unit":"°C"}});
@@ -318,6 +326,7 @@ fn current_projection_rejects_dynamic_attribution_and_discards_metadata() -> Res
 
 #[test]
 fn failed_connect_never_resolves_key_or_debits_quota() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (p, mut job, stamp, snap) = fixture(Product::Current)?;
     let l = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let addr = l.local_addr().unwrap();
@@ -337,11 +346,13 @@ fn failed_connect_never_resolves_key_or_debits_quota() -> Result<()> {
 }
 #[test]
 fn wrong_provider_reservation_prevents_any_http_bytes() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     rejected_receipt_sends_no_bytes(crate::p4_weather_providers::Provider::Weatherapi, true)
 }
 
 #[test]
 fn same_provider_wrong_installation_reservation_prevents_any_http_bytes() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     rejected_receipt_sends_no_bytes(crate::p4_weather_providers::Provider::Qweather, false)
 }
 
@@ -416,6 +427,7 @@ fn rejected_receipt_sends_no_bytes(
 
 #[test]
 fn actual_first_write_guard_cannot_outlive_charged_start_grace() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     use crate::{
         p4_weather_credentials::WeatherCredentialProvider,
         p4_weather_providers::{quota, Provider},
@@ -530,6 +542,7 @@ fn extended_document(product: Product) -> serde_json::Value {
 
 #[test]
 fn extended_prepare_requires_its_own_feature_and_never_current_or_alerts() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let host = DedicatedHost::parse(HOST).unwrap();
     for product in [Product::Current, Product::Alerts] {
         assert!(matches!(
@@ -581,6 +594,7 @@ fn extended_prepare_requires_its_own_feature_and_never_current_or_alerts() -> Re
 #[test]
 fn extended_same_guarded_transport_returns_only_typed_partial_or_undated_projection() -> Result<()>
 {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     use crate::p4_weather::qweather_products::Payload;
     for product in [Product::Hourly24, Product::Daily7, Product::Air] {
         let (p, mut job, stamp, snap) = fixture(product)?;
@@ -644,6 +658,7 @@ fn extended_same_guarded_transport_returns_only_typed_partial_or_undated_project
 
 #[test]
 fn extended_rejects_wrong_product_stale_times_dynamic_attribution_and_echo() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut stale = extended_document(Product::Hourly24);
     stale["hours"][0]["forecastTime"] = json!("2020-01-01T00:00Z");
     let mut attribution = extended_document(Product::Hourly24);
@@ -702,6 +717,7 @@ fn extended_rejects_wrong_product_stale_times_dynamic_attribution_and_echo() -> 
 
 #[test]
 fn extended_never_decodes_current_or_alerts() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for product in [Product::Current, Product::Alerts] {
         let (p, _, _, _) = fixture(product)?;
         let response = BoundedResponse {
@@ -720,6 +736,7 @@ fn extended_never_decodes_current_or_alerts() -> Result<()> {
 #[cfg(all(debug_assertions, feature = "p4-weather-qweather-extended-candidate"))]
 #[test]
 fn actual_extended_entry_denies_current_and_alerts_before_resolving_or_connecting() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for product in [Product::Current, Product::Alerts] {
         let (p, mut job, stamp, snap) = fixture(product)?;
         let out = p.execute_extended(
@@ -747,6 +764,7 @@ fn actual_extended_entry_denies_current_and_alerts_before_resolving_or_connectin
 
 #[test]
 fn extended_expired_authority_or_other_product_stamp_never_dials_or_resolves_key() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for expired in [true, false] {
         let (hourly, mut job, stamp, mut snap) = fixture(Product::Hourly24)?;
         let host = DedicatedHost::parse(HOST).unwrap();
@@ -778,6 +796,7 @@ fn extended_expired_authority_or_other_product_stamp_never_dials_or_resolves_key
 
 #[test]
 fn extended_projection_final_live_lookup_expiry_or_rollback_never_completes_job() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     use crate::network_policy::jobs::State;
     for shift in [1, -1, 0] {
         let (p, mut job, stamp, snap) = fixture(Product::Air)?;
@@ -831,6 +850,7 @@ fn extended_projection_final_live_lookup_expiry_or_rollback_never_completes_job(
 
 #[test]
 fn current_projection_final_live_lookup_expiry_or_rollback_never_completes_job() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     use crate::network_policy::jobs::State;
     for shift in [1, -1, 0] {
         let (p, mut job, stamp, snap) = fixture(Product::Current)?;

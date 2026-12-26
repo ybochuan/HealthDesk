@@ -88,24 +88,8 @@ pub struct CleanupOutcome {
     provider_id: LegacyProvider,
     state: FinalState,
 }
-// Future native mode selection is not an IPC input. This policy fragment is a
-// tested requirement for the coordinated cutover (not yet mounted on legacy
-// live entrypoints). Compatibility preserves the existing isolated old gates.
-pub(crate) enum WeatherAccessMode {
-    Compatibility,
-    SharedService,
-}
-impl WeatherAccessMode {
-    pub(crate) fn old_send_allowed(&self) -> bool {
-        matches!(self, Self::Compatibility)
-    }
-    pub(crate) fn old_write_allowed(&self) -> bool {
-        matches!(self, Self::Compatibility)
-    }
-    pub(crate) fn fallback_allowed(&self) -> bool {
-        false
-    }
-}
+#[cfg(test)]
+pub(crate) use crate::weather_access::WeatherAccessMode;
 fn ticket(s: &str) -> Result<()> {
     if !(1..=96).contains(&s.len())
         || !s
