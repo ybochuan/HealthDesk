@@ -35,3 +35,9 @@
 - 复用已有 `Withdraw::now()` 的 thread-local **只撤销** 合成权利 hook，不添加任何许可、特征、真实supplier/producer。实际已存在 native W12 旧完整记录和健康核心、原先完整 Full v1 加密包；先在授权有效时准备 scope Full，撤回现有合成全部天气权限后，旧 Full 选择在真正确认阶段被拒（`internal.unavailable`），重新准备 Full 也被拒，无目标；不会自动退化 HealthOnly。仅另起明确独立 HealthOnly 选择后，原生受控备份可实际重建、回验新包含真实健康项/明确遗漏、固定空天气原件/链接/事件，原先 Full v1 与源档 bytes完整不变。**这是合成源真实动作门证据，不是真实供应商许可、接收者/家庭/生产API开放**。
 - 官方 Rust1.101.0由同云工具链恢复后只读复用，B3独占新Cargo/target；按上节重建同样实际SQLCipher core-only 副本（原有完整产品lock558→剪裁181项，逐项 name/version/source/checksum 与原 lock 一致，没有依赖漂移）。首次冷下载/编译后真实附加目标测试 **1/1、0 failed、641 filtered、2.71s exit0**，编译2m20s，首次裁剪lock重新解析/下载命令未带--locked，不将其写成 locked offline；日志 SHA256 `781e38eb424e476ad1a23366f50538eb240049f5164b2ec0bac8e06450e34563`。
 - 随即锁定离线 `cargo test --locked --offline --manifest-path <隔离>/p1/core/Cargo.toml --lib w12_s3b3_ -- --test-threads=1` **10/10、0 failed/ignored、632 filtered、27.30s exit0**，包含前两轮真实故障用例与追加权限撤销。日志 SHA256 `4a1f14e3cf52591885425f2295e9a5b4b121c35481a4e1332310ffaeba069c40`。本候选仅推进明确单成员合成 scope 备份和严格独立 readback；实际单成员显式恢复（HealthOnlyRestore）、新v2家庭清单及真实接收/合法发布 fence 仍闭锁。后续完整642用例与non-test lib结果另记录，不提前标全量通过。
+
+## 移交原生 Codex · 用户暂停天气开发
+
+在 `b1d0f233874c3d7d66500b7b12312906d50b8906` / tree `66222cc3e9250d02fe1c9180b264e12f7cede7b3` 实际专项10/10并逐项远端读回后，按用户最新指示暂停。第二次锁定离线完整core-only 642项回归正在运行时，已实际中断进程退出130；截断日志截至取消可见365个 `ok`、1个ignored、0个已见FAILED、**没有最终 test result；不得算成642全通过**，截断日志 SHA256 `17ce476f062fecb95598aba7870d6c56f2beab6ade4c824ba4e03fa215733a81`。该次non-test lib check未开始。保留第三轮1/1撤销专项和完整10/10专项的真实退出码/证据，不因用户暂停或云重建虚报全量。完整产品Tauri/OCR/Windows仍未验。
+
+接续建议：原生Codex先读取 AGENTS/两份PROGRESS 与本证据及 B1、B2、S3-A路线，保留同一实际已验产品代码（不自动合main/覆盖日用/真实数据），本机隔离执行当前候选完整锁定 core/native/前端集成和原错误码inventory同步；确认全部真实输出。随后分阶段设计/测试明确 HealthOnlyRestore（不能自动Full降级或凭新header自报接收者）；家庭v2加密外层逐已选成员精确scope/覆盖/源与目标证明、柜只一次；真实接收方许可、一次性确认、持久registered StageProof及授权提交/撤回线性化、中断清理和防迟到响应。禁止真实供应商授权继承/真实数据试验；真实Windows/供应商许可/签名与共享天气服务其它独立候选均以对应边界为准。本次只保全B3受控合成备份+独立读取，无新增生产IPC、正式部分恢复、家庭发布或外部流量。
