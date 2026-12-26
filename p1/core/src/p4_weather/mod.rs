@@ -40,3 +40,8 @@ mod service_runtime;
 pub(crate) mod service_owner;
 #[cfg(test)]
 mod service_owner_account_tests;
+
+pub(crate) mod service_legacy;
+mod service_legacy_accounts;
+#[cfg(test)]
+mod legacy_store_tests;

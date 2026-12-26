@@ -512,3 +512,47 @@ fn cancelled_or_revoked_during_os_read_never_releases_bytes() -> Result<()> {
     assert_eq!(os.reads, 1);
     Ok(())
 }
+#[test]
+fn new_legacy_metadata_is_read_only_and_cleanup_commands_stay_closed()->Result<()> {
+    let (_d,mut a,f)=setup()?;
+    let token=&f.token;
+    let before=serde_json::to_value(a.p4_weather_legacy_status(token)?).unwrap();
+    assert_eq!(before["cleanupAvailable"],false);
+    assert_eq!(before["providers"][0]["state"],"absent");
+    let mut os=Store::default();
+    a.p4_save_weather_credential_host(token,Q,0,HOST1)?;
+    let configured=serde_json::to_value(a.p4_weather_legacy_status(token)?).unwrap();
+    assert_eq!(configured["providers"][0]["state"],"configured");
+    a.save_weather_key_with(token,Q,1,0,key(),&mut os)?;
+    let seen=serde_json::to_value(a.p4_weather_legacy_status(token)?).unwrap();
+    assert_eq!(seen["providers"],serde_json::json!([{"providerId":"qweather","state":"bound-metadata"},{"providerId":"weatherapi","state":"absent"}]));
+    let serialized=serde_json::to_string(&seen).unwrap();
+    assert!(!serialized.contains(HOST1));assert!(!serialized.contains(os.entries.keys().next().unwrap()));
+    let prep=serde_json::from_value(serde_json::json!({"providerId":"qweather"})).unwrap();
+    assert!(a.p4_weather_legacy_prepare(token,prep).is_err());
+    let conf=serde_json::from_value(serde_json::json!({"ticket":"fixture-1","confirmed":true})).unwrap();
+    assert!(a.p4_weather_legacy_confirm(token,conf).is_err());
+    assert_eq!(os.entries.len(),1);
+    assert!(a.p4_weather_legacy_status("wrong-session").is_err());
+    Ok(())
+}
+
+
+#[test]
+fn weather_legacy_credentials_not_in_family_restore_scope()->Result<()> {
+    let (_d,mut a,f)=setup()?;
+    let mut os=Store::default();
+    a.p4_save_weather_credential_host(&f.token,Q,0,HOST1)?;
+    a.save_weather_key_with(&f.token,Q,1,0,key(),&mut os)?;
+    let bk_pass="Synthetic legacy-family archive!";
+    let bk=a.backup_family(&f.token,vec![f.self_member_id.clone()],bk_pass)?;
+    let preview=a.preview_family_backup(&f.token,&bk,bk_pass)?;
+    let fresh_pass="Synthetic legacy-family restored!";
+    a.restore_family(&f.token,&bk,bk_pass,"Legacy isolated restored household",fresh_pass,&preview.digest)?;
+    let fresh=a.authenticate("Legacy isolated restored household",fresh_pass,false)?;
+    let status=serde_json::to_value(a.p4_weather_legacy_status(&fresh.token)?).unwrap();
+    assert_eq!(status["providers"],serde_json::json!([{"providerId":"qweather","state":"absent"},{"providerId":"weatherapi","state":"absent"}]));
+    assert_eq!(os.entries.len(),1); // No delete or new copy in OS store.
+    assert!(a.p4_weather_legacy_status(&f.token).is_err());
+    Ok(())
+}
