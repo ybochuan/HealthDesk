@@ -1,0 +1,62 @@
+// Read-only audit probe appended only to an isolated Linux test harness.
+// The source version of export.rs remains byte-identical to the baseline.
+#[test]
+fn official_writer_source_boundary_negative_control() -> Result<()> {
+ let root = std::env::temp_dir().join(format!("hd-export-boundary-review-{}",crate::id()?));
+ let r=(|| {
+  let mut a=Accounts::new(root.clone())?;
+  let m=a.authenticate("Export source audit", "Synthetic export source audit!", true)?;
+  let t=a.enter(&m.token,&m.self_member_id)?.token;
+  let sentinel=W12Sentinel::seed(&mut a,&t)?;
+  // A legitimate selected ordinary measurement, derived from actual native Session.
+  let v=a.current()?;
+  let snap=v.export_snapshot(&t)?;
+  sentinel.absent_from(&serde_json::to_vec(&snap).storage()?);
+  assert_eq!(snap.session.entries.len(),1);
+  let entry=&snap.session.entries[0];
+  let day=entry.date.clone();
+  let scope=serde_json::json!(["en",day,day,["weight"],[format!("{}@1", entry.id)],""]).to_string();
+  let row=vec!["#1".into(),entry.date.clone(),entry.time.clone(),entry.zone.clone(),"Weight".into(),
+       entry.values.join(" / "),"kg".into(),"".into(),"Manual entry".into(),"".into(),"".into()];
+  let headers=["Ref","Date","Time","Time zone","Measurement","Value or status","Unit",
+       "Context","Source","Linked refs","Note (optional)"].into_iter().map(str::to_owned).collect();
+  let mut data=crate::ExportData{format:"json".into(),headers,rows:vec![row],scope};
+  for format in ["json","csv"] {
+   data.format=format.into();
+   let permit=v.prepare_export(&t,&snap.stamp,&data)?;
+   let name=v.commit_export(&t,&permit,&data)?;
+   let path=v.export_folder(&t)?.join(name);
+   let bytes=fs::read(path).storage()?;
+   sentinel.absent_from(&bytes);
+   assert!(String::from_utf8_lossy(&bytes).contains("61.20"));
+   assert_eq!(v.commit_export(&t,&permit,&data),Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
+  }
+  println!("POSITIVE ordinary CSV/JSON actual measurement from current member: files correct; W12 identifiers absent, replay denied");
+  // The caller has previously received the W12 sentinel from the dedicated owner.
+  // Keep headers, record selection, and stamp exactly ordinary. The old writer
+  // accepts arbitrary data-cell bytes if both renderer requests match, so a marker
+  // already known to this synthetic caller is smuggled as a purported ordinary source/note.
+  data.rows[0][10]=format!("Synthetic restricted-origin marker: {}",sentinel.id);
+  data.rows[0][8]=PROVIDER.into();
+  for format in ["json","csv"] {
+   data.format=format.into();
+   let permit=v.prepare_export(&t,&snap.stamp,&data)?;
+   let name=v.commit_export(&t,&permit,&data)?;
+   let bytes=fs::read(v.export_folder(&t)?.join(name)).storage()?;
+   assert!(String::from_utf8_lossy(&bytes).contains(&sentinel.id));
+   assert!(String::from_utf8_lossy(&bytes).contains(PROVIDER));
+   // The snapshot itself was clean and did not change.
+   assert_eq!(v.export_snapshot(&t)?.stamp,snap.stamp);
+   assert_eq!(v.commit_export(&t,&permit,&data),Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
+  }
+  println!("NEGATIVE source-boundary observation: same valid token + snapshot + ordinary headers/scope accepted two files with W12-only persisted identifier/provider introduced by caller; not a private-data read or arbitrary path bypass");
+  // Existing guards remain active: replace data only after authorizing and reject.
+  let permit=v.prepare_export(&t,&snap.stamp,&data)?;
+  data.rows[0][10]="changed after prepare".into();
+  assert_eq!(v.commit_export(&t,&permit,&data),Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
+  println!("CONTROL permit digest still detects post-prepare mutation; source was never validated at issuance");
+  Ok(())
+ })();
+ let _=fs::remove_dir_all(root);
+ r
+}
