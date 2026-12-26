@@ -8,32 +8,17 @@ pub(super) fn hex(bytes: [u8; 32]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-// Recheck closed policy and every redundant index before considering a duplicate.
-fn validate_row(row: &rusqlite::Row<'_>) -> Result<()> {
+// Integrity only: frozen evidence and every redundant index, not today's grant.
+fn validate_row(row: &rusqlite::Row<'_>) -> Result<HistoricalSource> {
     validate_projection(row, 0)
 }
-pub(super) fn validate_projection(row: &rusqlite::Row<'_>, offset: usize) -> Result<()> {
+pub(super) fn validate_projection(row: &rusqlite::Row<'_>, offset: usize) -> Result<HistoricalSource> {
     let text = |i: usize| row.get::<_, String>(offset + i).storage();
     let num = |i: usize| row.get::<_, i64>(offset + i).storage();
     let raw = text(12)?;
     let p: WeatherHistoryPayloadV1 = serde_json::from_str(&raw).map_err(|_| BAD)?;
     let k = p.keys().ok_or(BAD)?;
-    let origin = [
-        NativeOrigin::OpenMeteo,
-        NativeOrigin::WeatherApi,
-        NativeOrigin::QWeather,
-        NativeOrigin::MetNorway,
-        NativeOrigin::VisualCrossing,
-        #[cfg(any(
-            test,
-            all(windows, debug_assertions, feature = "p4-w12-history-candidate")
-        ))]
-        NativeOrigin::OwnedFixture,
-    ]
-    .into_iter()
-    .find(|o| o.provider_id() == p.provider_id)
-    .ok_or(BAD)?;
-    check_policy(origin, &p)?;
+    let evidence = HistoricalSource::known(&p).ok_or(BAD)?;
     let basis = match (p.basis, p.source_clock_kind) {
         OBSERVED if p.source_at_ms == p.applicable_at_ms => 0,
         ISSUED | INITIALIZED if p.valid_from_ms == p.applicable_at_ms => 1,
@@ -95,18 +80,29 @@ pub(super) fn validate_projection(row: &rusqlite::Row<'_>, offset: usize) -> Res
     {
         return Err(BAD);
     }
+    Ok(evidence)
+}
+
+fn require_access(evidence: HistoricalSource, access: journal::HistoryAccess) -> Result<()> {
+    if !evidence.permitted(access) {
+        return Err(ec::INTERNAL_UNAVAILABLE);
+    }
     Ok(())
 }
 
-fn check_policy(origin: NativeOrigin, p: &WeatherHistoryPayloadV1) -> Result<()> {
-    let rights = origin.archival_rights().ok_or(BAD)?;
-    if rights.terms != p.terms_version
-        || rights.policy != p.policy_id
-        || [rights.credit] != p.attributions
-    {
-        return Err(BAD);
-    }
-    Ok(())
+// W12 has exactly one authored fixture producer. Check this before any
+// historical lookup so a denied source cannot be detected by ID, count or links.
+// Future real-source policy needs a separately reviewed, per-source read plan.
+pub(super) fn require_fixture_access(access: journal::HistoryAccess) -> Result<()> {
+    require_access(HistoricalSource::OwnedFixtureV1, access)
+}
+
+pub(super) fn validate_projection_for_action(
+    row: &rusqlite::Row<'_>,
+    offset: usize,
+    access: journal::HistoryAccess,
+) -> Result<()> {
+    require_access(validate_projection(row, offset)?, access)
 }
 
 pub(crate) mod journal;
@@ -115,6 +111,7 @@ pub(super) fn verify(db: &Connection) -> Result<i64> {
 }
 
 pub(super) fn enable(tx: &Transaction<'_>, actor: &str, time: i64) -> Result<()> {
+    require_fixture_access(journal::HistoryAccess::Archive)?;
     schema::create(tx)?;
     tx.execute(
         "UPDATE weather_history_settings_v1 SET enabled=1,revision=2 WHERE slot=1 AND revision=1",
@@ -146,7 +143,8 @@ pub(super) fn save_with_links(
     if targets.len() > 16 {
         return Err(BAD);
     }
-    let count = verify(tx)?;
+    require_fixture_access(journal::HistoryAccess::Archive)?;
+    let count = journal::verify_for_action(tx, journal::HistoryAccess::Archive)?;
     if !journal::enabled(tx)? || !f.admitted() || !crate::is_id(actor) {
         return Err(BAD);
     }
@@ -197,7 +195,7 @@ pub(super) fn save_with_links(
     if !targets.is_empty() {
         journal::append_links(tx, &id, targets, actor, time, &op, 1)?;
     }
-    verify(tx)?;
+    journal::verify_for_action(tx, journal::HistoryAccess::Archive)?;
     if !gate() {
         return Err(ec::SESSION_LOCKED);
     }

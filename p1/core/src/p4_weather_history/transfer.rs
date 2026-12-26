@@ -20,6 +20,14 @@ pub(crate) enum CopyIntent<'a> {
         actor: &'a str,
     },
 }
+impl CopyIntent<'_> {
+    fn history_access(self) -> journal::HistoryAccess {
+        match self {
+            Self::Backup { .. } => journal::HistoryAccess::PrivateBackup,
+            Self::Restore { .. } => journal::HistoryAccess::LegacyRestore,
+        }
+    }
+}
 #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Manifest {
@@ -214,7 +222,7 @@ pub(crate) fn copy_guarded(
     gate: &impl Fn() -> Result<()>,
 ) -> Result<String> {
     gate()?;
-    journal::verify_all(source)?;
+    journal::verify_for_action(source, intent.history_access())?;
     to.execute_batch(DDL).storage()?;
     crate::same_layout(source, to)?;
     let mut initial = domains(source, gate)?;
@@ -310,7 +318,7 @@ pub(crate) fn copy_guarded(
             }
         }
     }
-    journal::verify_all(to)?;
+    journal::verify_for_action(to, intent.history_access())?;
     initial = domains(to, gate)?;
     gate()?;
     digest(&initial)
@@ -324,6 +332,7 @@ pub(crate) fn verify_output(
     if !layout(db)? || digest(&domains(db, gate)?)? != expected {
         return Err(BAD);
     }
+    journal::verify_for_action(db, intent.history_access())?;
     match intent {
         CopyIntent::Backup {
             account,
@@ -337,7 +346,6 @@ pub(crate) fn verify_output(
             }
         }
         CopyIntent::Restore { .. } => {
-            journal::verify_all(db)?;
             if journal::enabled(db)? {
                 return Err(BAD);
             }
@@ -368,6 +376,7 @@ pub(crate) fn record_backup(
 ) -> Result<()> {
     let db = crate::open(path, pass, false, true)?;
     let m = manifest(&db, backup, None, gate)?;
+    journal::verify_for_action(&db, journal::HistoryAccess::PrivateBackup)?;
     if m.source_member != member || m.source_account != account {
         return Err(BAD);
     }
@@ -439,7 +448,7 @@ pub(crate) fn proof(
     if !layout(&db)? {
         return Ok(None);
     }
-    journal::verify_all(&db)?;
+    journal::verify_for_action(&db, journal::HistoryAccess::LegacyRestore)?;
     if journal::enabled(&db)? {
         return Err(BAD);
     }
@@ -449,6 +458,7 @@ pub(crate) fn proof(
     }
     let (archive, backup, family) = source.ok_or(BAD)?;
     let source = manifest(archive, backup, family, gate)?;
+    journal::verify_for_action(archive, journal::HistoryAccess::LegacyRestore)?;
     Ok(Some(StageProof {
         source,
         policy: 1,
@@ -481,7 +491,7 @@ pub(crate) fn check_stage(
         return Err(BAD);
     }
     if let Some(p) = proof {
-        journal::verify_all(&db)?;
+        journal::verify_for_action(&db, journal::HistoryAccess::LegacyRestore)?;
         if journal::enabled(&db)? || digest(&domains(&db, gate)?)? != p.logical {
             return Err(BAD);
         }

@@ -182,7 +182,27 @@ enum Action {
     Link,
     Unlink,
 }
+// Not serde, not an authorization supplied by a renderer or by a manifest.
+#[derive(Clone, Copy)]
+pub(crate) enum HistoryAccess {
+    Read,
+    Archive,
+    PrivateBackup,
+    // Existing Restore has no proved same-account/recipient identity distinction.
+    // It can only operate on our unrestricted fixture in its isolated build;
+    // require both transfer permissions rather than treating either as authority.
+    LegacyRestore,
+}
+
 pub(crate) fn verify_all(db: &Connection) -> Result<i64> {
+    verify(db, None)
+}
+
+pub(crate) fn verify_for_action(db: &Connection, access: HistoryAccess) -> Result<i64> {
+    verify(db, Some(access))
+}
+
+fn verify(db: &Connection, access: Option<HistoryAccess>) -> Result<i64> {
     if !schema::layout(db)? {
         return Err(BAD);
     }
@@ -202,7 +222,10 @@ pub(crate) fn verify_all(db: &Connection) -> Result<i64> {
         if snapshots.len() == 4096 {
             return Err(BAD);
         }
-        validate_row(r)?;
+        let evidence = validate_row(r)?;
+        if let Some(access) = access {
+            require_access(evidence, access)?;
+        }
         snapshots.insert(
             r.get::<_, String>(0).storage()?,
             SnapshotState {
@@ -393,10 +416,19 @@ pub(crate) fn setting(
     actor: &str,
     time: i64,
 ) -> Result<()> {
-    verify_all(tx)?;
+    if on {
+        require_fixture_access(HistoryAccess::Archive)?;
+        verify_for_action(tx, HistoryAccess::Archive)?;
+    } else {
+        verify_all(tx)?;
+    }
     if restore&&on || tx.execute("UPDATE weather_history_settings_v1 SET enabled=?1,revision=revision+1 WHERE revision=?2 AND enabled<>?1 AND archive_kind=0",params![on,expected]).storage()?!=1{return Err(ec::RECORD_REVISION_CONFLICT)}
     tx.execute("INSERT INTO weather_history_event_v1 VALUES(NULL,?1,0,1,'settings',CASE WHEN ?2 THEN 'enable' WHEN ?3 THEN 'restoreDisable' ELSE 'disable' END,'1',?4,?4+1,?5,?6,'manual')",params![crate::id()?,on,restore,expected,time,actor]).storage()?;
-    verify_all(tx)?;
+    if on {
+        verify_for_action(tx, HistoryAccess::Archive)?;
+    } else {
+        verify_all(tx)?;
+    }
     Ok(())
 }
 pub(crate) fn validate_targets(db: &Connection, day: &str, targets: &[Target]) -> Result<()> {
@@ -422,7 +454,8 @@ pub(crate) fn attach(
     if !(1..=16).contains(&targets.len()) || !enabled(tx)? {
         return Err(BAD);
     }
-    verify_all(tx)?;
+    require_fixture_access(HistoryAccess::Archive)?;
+    verify_for_action(tx, HistoryAccess::Archive)?;
     append_links(tx, snapshot, targets, actor, time, &crate::id()?, 0)
 }
 pub(super) fn append_links(
@@ -462,7 +495,7 @@ pub(super) fn append_links(
         tx.execute("INSERT INTO weather_history_event_v1 VALUES(NULL,?,?,?,'link','link',?,0,1,?,?,'manual')",params![op,i+offset,targets.len()+offset,id,time,actor]).storage()?;
         ids.push(id);
     }
-    verify_all(tx)?;
+    verify_for_action(tx, HistoryAccess::Archive)?;
     Ok(ids)
 }
 pub(crate) fn retire(
@@ -473,7 +506,8 @@ pub(crate) fn retire(
     actor: &str,
     time: i64,
 ) -> Result<()> {
-    verify_all(tx)?;
+    require_fixture_access(HistoryAccess::Read)?;
+    verify_for_action(tx, HistoryAccess::Read)?;
     let changed=if link{
         tx.execute("UPDATE weather_context_link_v1 SET state=1,revision=2,changed_at_ms=?,changed_actor=? WHERE link_id=? AND revision=? AND state=0",params![time,actor,id,expected])
     }else{
@@ -483,11 +517,12 @@ pub(crate) fn retire(
         return Err(ec::RECORD_REVISION_CONFLICT);
     }
     tx.execute("INSERT INTO weather_history_event_v1 VALUES(NULL,?1,0,1,CASE WHEN ?2 THEN 'link' ELSE 'snapshot' END,CASE WHEN ?2 THEN 'unlink' ELSE 'void' END,?3,?6,?6+1,?4,?5,'manual')",params![crate::id()?,link,id,time,actor,expected]).storage()?;
-    verify_all(tx)?;
+    verify_for_action(tx, HistoryAccess::Read)?;
     Ok(())
 }
 pub(crate) fn resolve(db: &Connection, id: &str) -> Result<Option<Target>> {
-    verify_all(db)?;
+    require_fixture_access(HistoryAccess::Read)?;
+    verify_for_action(db, HistoryAccess::Read)?;
     let mut q=db.prepare("SELECT l.* FROM weather_context_link_v1 l JOIN weather_history_v1 s USING(snapshot_id) WHERE l.link_id=? AND l.state=0 AND s.state=0").storage()?;
     let mut rows = q.query([id]).storage()?;
     let Some(row) = rows.next().storage()? else {
@@ -566,6 +601,12 @@ impl Pages {
     ) -> Result<(Vec<Item>, Option<String>)> {
         if !(1..=50).contains(&limit) || session.is_empty() {
             return Err(BAD);
+        }
+        if !matches!(q, Query::Targets(_)) {
+            if let Err(e) = require_fixture_access(HistoryAccess::Read) {
+                self.0 = None;
+                return Err(e);
+            }
         }
         let exists = schema::layout(db)?;
         if !exists && !matches!(q, Query::Targets(_)) {
@@ -650,7 +691,7 @@ impl Pages {
                     ])
                     .storage()?;
                 while let Some(r) = rows.next().storage()? {
-                    validate_row(r)?;
+                    validate_projection_for_action(r, 0, HistoryAccess::Read)?;
                     items.push(Item::Snapshot {
                         id: r.get(0).storage()?,
                         day: r.get(6).storage()?,
@@ -704,7 +745,7 @@ impl Pages {
                     .storage()?;
                 while let Some(r) = rows.next().storage()? {
                     let t = target(r)?;
-                    validate_projection(r, 12)?;
+                    validate_projection_for_action(r, 12, HistoryAccess::Read)?;
                     let unlinked: bool = r.get(6).storage()?;
                     if !ledger.history.contains(&t)
                         || t.day != r.get::<_, String>(18).storage()?
@@ -750,9 +791,10 @@ pub(crate) fn revive(
     actor: &str,
     time: i64,
 ) -> Result<()> {
-    verify_all(tx)?;
+    require_fixture_access(HistoryAccess::Archive)?;
+    verify_for_action(tx, HistoryAccess::Archive)?;
     if !enabled(tx)?||tx.execute("UPDATE weather_history_v1 SET state=0,revision=revision+1 WHERE snapshot_id=? AND revision=? AND state=1",params![id,expected]).storage()?!=1{return Err(ec::RECORD_REVISION_CONFLICT)}
     tx.execute("INSERT INTO weather_history_event_v1 VALUES(NULL,?1,0,1,'snapshot','revive',?2,?3,?3+1,?4,?5,'manual')",params![crate::id()?,id,expected,time,actor]).storage()?;
-    verify_all(tx)?;
+    verify_for_action(tx, HistoryAccess::Archive)?;
     Ok(())
 }

@@ -4,12 +4,32 @@ use super::{runtime, store};
 use serde_json::{json, Value};
 use std::{cell::Cell, collections::BTreeSet, path::PathBuf};
 
-thread_local! { static DENIED: Cell<bool> = const { Cell::new(false) }; }
-pub(super) fn fixture_rights_withdrawn() -> bool { DENIED.with(Cell::get) }
+// Test-only negative hook. Each permit has a separate bit; AND gates are
+// deliberately conservative for the legacy transfer without recipient proof.
+const DISPLAY: u8 = 1;
+const ARCHIVE: u8 = 2;
+const RETAIN: u8 = 4;
+const BACKUP_RIGHT: u8 = 8;
+const FAMILY_RESTORE: u8 = 16;
+const ALL_RIGHTS: u8 = DISPLAY | ARCHIVE | RETAIN | BACKUP_RIGHT | FAMILY_RESTORE;
+thread_local! { static DENIED: Cell<u8> = const { Cell::new(0) }; }
+pub(super) fn fixture_access_withdrawn(access: super::journal::HistoryAccess) -> bool {
+    use super::journal::HistoryAccess::*;
+    let required = match access {
+        Read => DISPLAY | RETAIN,
+        // The only legacy producer issues a native displayed receipt.
+        Archive => DISPLAY | ARCHIVE | RETAIN,
+        PrivateBackup => RETAIN | BACKUP_RIGHT,
+        // Legacy Restore cannot prove same-account vs another recipient.
+        LegacyRestore => RETAIN | BACKUP_RIGHT | FAMILY_RESTORE,
+    };
+    DENIED.with(|v| v.get() & required != 0)
+}
 
-struct Withdraw(bool);
+struct Withdraw(u8);
 impl Withdraw {
-    fn now() -> Self { Self(DENIED.with(|v| v.replace(true))) }
+    fn only(bits: u8) -> Self { Self(DENIED.with(|v| v.replace(v.get() | bits))) }
+    fn now() -> Self { Self::only(ALL_RIGHTS) }
 }
 impl Drop for Withdraw {
     fn drop(&mut self) { DENIED.with(|v| v.set(self.0)); }
@@ -149,4 +169,137 @@ fn w12_h43_lapsed_fixture_denies_transfer_but_preserves_health_and_ordinary_back
     let historic = owner.dispatch(&mut a, &source.token, json!({"Detail":ids[0]})).unwrap();
     assert_eq!(historic[0]["sourceRevision"], "h42-rights-0");
     assert!(source.entries.iter().any(|r| r.id == entry));
+}
+
+
+// A change in current permission is not corruption of a historically verified row.
+// These assertions exercise the real store/journal, owner and member backup paths.
+#[test]
+fn w12_s3_revoked_history_integrity_without_read_or_mutation_authority() {
+    use super::journal::{self, Kind, Target};
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("History integrity fixture", PASS, true).unwrap();
+    let token = a.enter(&menu.token, &menu.self_member_id).unwrap().token;
+    let record = crate::id().unwrap();
+    a.current().unwrap().add(&token, serde_json::from_value(json!({
+        "id":record,"kind":"weight","date":"2026-12-24","time":"08:00","zone":"Asia/Shanghai",
+        "offset":480,"values":["61.20"],"context":"","note":""
+    })).unwrap()).unwrap();
+    let ids = seed(&mut a, &token, "integrity", 3);
+    let actor = crate::id().unwrap();
+    let target = Target { kind: Kind::Measurement, id:record, revision:1, day:"2026-12-24".into() };
+    let link = {
+        let tx = a.current().unwrap().db(&token).unwrap().transaction().unwrap();
+        let link = journal::attach(&tx, &ids[0], &[target.clone()], &actor, WHEN * 1000).unwrap().remove(0);
+        journal::retire(&tx, &ids[1], false, 1, &actor, WHEN * 1000).unwrap();
+        tx.commit().unwrap();
+        link
+    };
+    let counts = |db: &rusqlite::Connection| -> (i64, i64, i64) {
+        db.query_row("SELECT (SELECT count(*) FROM weather_history_v1),
+                 (SELECT count(*) FROM weather_context_link_v1),(SELECT count(*) FROM weather_history_event_v1)",
+            [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap()
+    };
+    let contents = |db: &rusqlite::Connection| -> Vec<(String,String)> {
+        let mut q = db.prepare("SELECT snapshot_id,payload FROM weather_history_v1 ORDER BY snapshot_id").unwrap();
+        let values = q.query_map([], |r| Ok((r.get(0)?,r.get(1)?))).unwrap().collect::<rusqlite::Result<Vec<_>>>().unwrap();
+        values
+    };
+    let (before_counts, before_content) = {
+        let db = a.current().unwrap().db(&token).unwrap();
+        (counts(db), contents(db))
+    };
+    let mut owner = runtime::Owner::default();
+    let detail = json!({"Detail":ids[0]});
+    let reverse = json!({"Page":{"query":{"Reverse":target},"cursor":null,"limit":50}});
+    let resolve = json!({"Resolve":{"id":link,"revision":1}});
+    assert!(owner.dispatch(&mut a, &token, detail.clone()).is_ok());
+    assert_eq!(owner.dispatch(&mut a, &token, reverse.clone()).unwrap()[0].as_array().unwrap().len(), 1);
+    assert!(!owner.dispatch(&mut a, &token, resolve.clone()).unwrap().is_null());
+    let mut fact = runtime::authored(WHEN).unwrap();
+    fact.revision = "new-unapproved-revision".into();
+
+    let blocked = Withdraw::now();
+    // Baseline fails this assertion even though not a single stored byte changed.
+    assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 3);
+    assert!(runtime::authored(WHEN).is_none());
+    for request in [detail, page(&["101"], &Value::Null), reverse, resolve] {
+        assert!(owner.dispatch(&mut a, &token, request).is_err());
+    }
+    {
+        let tx = a.current().unwrap().db(&token).unwrap().transaction().unwrap();
+        assert!(store::save(&tx, &fact, &actor, WHEN * 1000, || true).is_err());
+        assert!(journal::revive(&tx, &ids[1], 2, &actor, WHEN * 1000).is_err());
+        assert!(journal::attach(&tx, &ids[2], &[target], &actor, WHEN * 1000).is_err());
+        assert_eq!(counts(&tx), before_counts);
+        assert_eq!(contents(&tx), before_content);
+        tx.rollback().unwrap();
+    }
+    drop(blocked);
+    assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 3);
+    assert_eq!(contents(a.current().unwrap().db(&token).unwrap()), before_content);
+}
+
+#[test]
+fn w12_s3_revoked_old_backup_can_be_verified_without_copy_permission() {
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Backup integrity fixture", PASS, true).unwrap();
+    let member = menu.self_member_id.clone();
+    let token = a.enter(&menu.token, &member).unwrap().token;
+    seed(&mut a, &token, "backup-integrity", 1);
+    let backup = a.backup_member_with_receipt(&token, BACKUP).unwrap();
+    let backup_path = a.current().unwrap().path(&backup, true).unwrap();
+    let before = std::fs::read(&backup_path).unwrap();
+    let menu = a.leave(&token).unwrap();
+    let family = a.backup_family(&menu.token, vec![member.clone()], BACKUP).unwrap();
+    let preview = a.preview_family_backup(&menu.token, &family, BACKUP).unwrap();
+    let family_path = a.family_backup_folder(&menu.token).unwrap().join(format!("{family}.hdfamily"));
+    let family_before = std::fs::read(&family_path).unwrap();
+    a.settings_verify_backup(&menu.token, crate::BackupKind::Member, &backup, BACKUP).unwrap();
+    a.settings_verify_backup(&menu.token, crate::BackupKind::Family, &family, BACKUP).unwrap();
+
+    let _blocked = Withdraw::now();
+    // An integrity-only check is not an admission or transfer grant.
+    a.settings_verify_backup(&menu.token, crate::BackupKind::Member, &backup, BACKUP).unwrap();
+    a.settings_verify_backup(&menu.token, crate::BackupKind::Family, &family, BACKUP).unwrap();
+    assert!(a.add_member(&menu.token, "Denied copy", "restore", &backup, BACKUP).is_err());
+    let menu = a.refresh(&menu.token).unwrap();
+    assert_eq!(menu.members.len(), 1);
+    assert!(a.restore_family(&menu.token, &family, BACKUP, "Denied family", TARGET, &preview.digest).is_err());
+    let menu = a.refresh(&menu.token).unwrap();
+    assert!(a.backup_family(&menu.token, vec![member.clone()], BACKUP).is_err());
+    let token = a.enter(&menu.token, &member).unwrap().token;
+    assert!(a.backup_member_with_receipt(&token, BACKUP).is_err());
+    assert_eq!(std::fs::read(&backup_path).unwrap(), before);
+    assert_eq!(std::fs::read(&family_path).unwrap(), family_before);
+}
+
+#[test]
+fn w12_s3_recomputed_digest_cannot_mint_historical_source_evidence() {
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Historical source fixture", PASS, true).unwrap();
+    let token = a.enter(&menu.token, &menu.self_member_id).unwrap().token;
+    let ids = seed(&mut a, &token, "source", 1);
+    let tx = a.current().unwrap().db(&token).unwrap().transaction().unwrap();
+    let raw: String = tx.query_row("SELECT payload FROM weather_history_v1 WHERE snapshot_id=?",
+                                   [&ids[0]], |r| r.get(0)).unwrap();
+    for (policy, terms, attribution) in [
+        ("invented-policy", "fixture-unrestricted-v1", "HealthDesk synthetic fixture; no real weather"),
+        ("fixture-current-v1", "invented-terms", "HealthDesk synthetic fixture; no real weather"),
+        ("fixture-current-v1", "fixture-unrestricted-v1", "invented-credit"),
+    ] {
+        let mut p: super::WeatherHistoryPayloadV1 = serde_json::from_str(&raw).unwrap();
+        p.policy_id = policy;
+        p.terms_version = terms;
+        p.attributions = [attribution];
+        let key = p.keys().unwrap();
+        tx.execute("UPDATE weather_history_v1 SET payload=?,digest=? WHERE snapshot_id=?",
+            rusqlite::params![serde_json::to_string(&p).unwrap(), store::hex(key.digest), ids[0]]).unwrap();
+        assert!(store::verify(&tx).is_err());
+    }
+    tx.rollback().unwrap();
+    assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 1);
 }
