@@ -92,7 +92,7 @@ if(require.main===module)(async()=>{
         await reload.click();await s(p,'p4-wb-city').waitFor()
         assert.equal(await s(p,'p4-wb-status').getAttribute('data-state'),'unknown')
         for(const id of ['live-prepare','air-prepare','commercial-prepare'])assert.equal(await s(p,id).count(),0)
-        await p.evaluate(()=>{window.serviceUnknown=false;window.weatherDevice.weatherRuntimeAvailable=false;delete window.weatherDevice.airRuntimeAvailable;window.weatherDevice.locationRuntimeAvailable=false;window.holdRead=true})
+        await p.evaluate(()=>{window.serviceUnknown=false;window.weatherDevice.weatherRuntimeAvailable=false;window.weatherDevice.airRuntimeAvailable=false;window.weatherDevice.locationRuntimeAvailable=false;window.holdRead=true})
         await reload.click();await p.waitForFunction(()=>typeof window.finishWeatherRead==='function')
         await s(p,'p4-wb-configure').click();await s(p,'p4-city').waitFor()
         await p.evaluate(()=>{window.weatherDevice.city='shenzhen';window.weatherDevice.weatherEnabled=false;window.weatherDevice.revision++})

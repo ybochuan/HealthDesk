@@ -46,7 +46,19 @@ test('old true live/air/location bits are metadata discarded, but device prefere
  const old=oldDevice();const value=readLocalWeatherDevice(old)
  assert.deepEqual(value,{revision:7,weatherEnabled:true,autoLocate:true,notifyAlerts:true,networkPaused:false,city:'shenzhen',favorites:['beijing'],refresh:'m60',weatherRuntimeAvailable:false,locationRuntimeAvailable:false,alertRuntimeAvailable:false})
  value.favorites.push('shenzhen');assert.deepEqual(old.favorites,['beijing'])
- for(const mutate of [v=>v.weatherRuntimeAvailable='true',v=>v.airRuntimeAvailable=false,v=>v.locationRuntimeAvailable='true',v=>v.alertRuntimeAvailable=true,v=>v.city='other',v=>v.memberId='synthetic-forbidden']){
+ for(const mutate of [v=>v.weatherRuntimeAvailable='true',v=>v.airRuntimeAvailable='false',v=>v.airRuntimeAvailable=null,v=>v.locationRuntimeAvailable='true',v=>v.alertRuntimeAvailable=true,v=>v.city='other',v=>v.memberId='synthetic-forbidden']){
   const bad=oldDevice();mutate(bad);assert.throws(()=>readLocalWeatherDevice(bad))
  }
+})
+
+test('actual shared-mode air-candidate false bit is valid local metadata but never grants access',()=>{
+ const old=oldDevice()
+ const actual={...old,weatherRuntimeAvailable:false,airRuntimeAvailable:false,locationRuntimeAvailable:false}
+ const projected=readLocalWeatherDevice(actual)
+ assert.deepEqual(projected,readLocalWeatherDevice(old))
+ assert.equal(projected.weatherRuntimeAvailable,false)
+ assert.equal(projected.locationRuntimeAvailable,false)
+ assert.equal(Object.hasOwn(projected,'airRuntimeAvailable'),false)
+ const absent={...actual};delete absent.airRuntimeAvailable
+ assert.deepEqual(readLocalWeatherDevice(absent),projected)
 })

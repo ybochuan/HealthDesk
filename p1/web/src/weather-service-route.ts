@@ -37,12 +37,13 @@ export function parseLegacyWeatherStatus(v:unknown):ClosedLegacyWeatherStatus|nu
  return {schemaVersion:1,cleanupAvailable:false,providers:legacyWeatherProviders.map(id=>rows.find(r=>r.providerId===id)!)}
 }
 // Only the local device preference portion of the legacy DTO is used. A
-// retained true debug capability bit is NOT an application-service grant.
+// retained true debug capability bit or a shared-mode false bit is NOT an
+// application-service grant. Project either away; reject non-boolean values.
 // The old live/air/location probes are not called or trusted on this route.
 export function readLocalWeatherDevice(raw:unknown):DeviceView{
  if(!record(raw)||!Object.hasOwn(raw,'weatherRuntimeAvailable')||typeof raw.weatherRuntimeAvailable!=='boolean'||
  !Object.hasOwn(raw,'locationRuntimeAvailable')||typeof raw.locationRuntimeAvailable!=='boolean'||
- (Object.hasOwn(raw,'airRuntimeAvailable')&&raw.airRuntimeAvailable!==true))throw 'app.unexpected'
+ (Object.hasOwn(raw,'airRuntimeAvailable')&&typeof raw.airRuntimeAvailable!=='boolean'))throw 'app.unexpected'
  const {airRuntimeAvailable:oldAir,...local}=raw
  return parseDevice({...local,weatherRuntimeAvailable:false,locationRuntimeAvailable:false})
 }

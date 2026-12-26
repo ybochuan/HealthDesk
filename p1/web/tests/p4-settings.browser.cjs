@@ -6,7 +6,7 @@ const {chromium}=require(process.env.HEALTHDESK_PLAYWRIGHT||path.resolve('.p0/de
 const root=path.resolve('p1/web/dist')
 const server=http.createServer(async(req,res)=>{const pathname=new URL(req.url,'http://local').pathname,file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(root+path.sep))return res.writeHead(404).end();try{const data=await fs.readFile(file);res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream'}).end(data)}catch{res.writeHead(404).end()}})
 function candidate({enabled,keys}){
- const base=window.__TAURI_INTERNALS__.invoke;let profiles=[],device={revision:0,weatherEnabled:false,autoLocate:false,notifyAlerts:false,networkPaused:false,city:null,favorites:[],refresh:'manual',weatherRuntimeAvailable:false,locationRuntimeAvailable:false,alertRuntimeAvailable:false}
+ const base=window.__TAURI_INTERNALS__.invoke;let profiles=[],device={revision:0,weatherEnabled:false,autoLocate:false,notifyAlerts:false,networkPaused:false,city:null,favorites:[],refresh:'manual',weatherRuntimeAvailable:false,airRuntimeAvailable:false,locationRuntimeAvailable:false,alertRuntimeAvailable:false}
  const providerBook={revision:4,provider:'qweather',providers:[
  ['open-meteo','Open-Meteo','personalDebugCandidate','paidOrSelfHosted','nonePersonal',true,true],
  ['qweather','QWeather','notConnected','conditional','keyAndHost',false,false],
