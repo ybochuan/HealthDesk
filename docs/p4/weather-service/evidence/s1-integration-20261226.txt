@@ -1,0 +1,189 @@
+W-S1 integration, 2026-12-26: selected lines from actual run logs and per-command exit files. Raw logs hashed; cloud-only, synthetic, no real provider or health records. This is an evidence summary, not fabricated full raw logs.
+Basic staging a93a3adb1ab644514d8f625a23a82bd42ccb2619 tree e16402f9906abbd4606724b0b60988833b1821d0
+Owner merged base tree c6a0a9b8a73ee48dc4d497a83a7d96f2cd0bd532; final tested code changes inventory sync + actual synthetic cross-layer regression.
+Rust 1.101.0; Node v24.24.0; Chromium 143.0.7499.0; golden sha256 7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94
+
+Basic staging A/B/runtime/C/Web before owner
+--- broker: exit 0, raw SHA256 134c17ef5b04aaeea7f4ccbc95aaeb84f8f94fc7ef641a10c72838b48a6fce38
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 39.86s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 26 tests
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+running 11 tests
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- contract: exit 0, raw SHA256 7634b608d416dc428ff20de75222ec348aaa938d310042a68919682385cc6d96
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.24s
+running 23 tests
+requests: 17 shared wire vectors
+responses: 24 shared wire vectors
+errors: 10 shared wire vectors
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- runtime: exit 0, raw SHA256 18772418f5cb54944321a1a3f52301c4b614308975f348c115d385c0138cca87
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.05s
+running 22 tests
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- broker-release: exit 0, raw SHA256 cdbe9a48d2f63cf0415288c76cc4c630935ecc9e6cc897e79a6a93a8f3e23183
+    Finished `release` profile [optimized] target(s) in 52.16s
+--- contract-release: exit 0, raw SHA256 67ff8a76c1efef074b2d87242cfc062eef3b419c4bcdac064fbab3dbe52f97a1
+    Finished `release` profile [optimized] target(s) in 6.14s
+--- runtime-release: exit 0, raw SHA256 3e5ec399c7e7cd83773eee34f88374b25227b41df23027d3b3d4c2a9e6a9ec0b
+    Finished `release` profile [optimized] target(s) in 4.97s
+--- broker-fmt: exit 0, raw SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+--- contract-fmt: exit 0, raw SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+--- runtime-fmt: exit 1, raw SHA256 a493240e9cbb9e67384e69ffce77f1bea0cff8c8e78a699dafd7917c1c448c9b
+Diff in prior source/harness p1/core/tests/weather_service_runtime_s1/../../src/access_context.rs:1:
+Diff in prior source/harness p1/core/tests/weather_service_runtime_s1/../../src/access_context.rs:18:
+Diff in prior source/harness p1/core/tests/weather_service_runtime_s1/../../src/access_context.rs:27:
+Diff in prior source/harness p1/core/tests/weather_service_runtime_s1/../../src/access_context.rs:32:
+Diff in prior source/harness p1/core/tests/weather_service_runtime_s1/lib.rs:1:
+--- c-tests: exit 0, raw SHA256 5ce74de45deff336f7e091473c233e3725effdd09901d1a70833a6d1abe92dc8
+ℹ tests 21
+ℹ pass 21
+ℹ fail 0
+ℹ duration_ms 178.040822
+--- c-validator: exit 0, raw SHA256 d62d489560c38d499dc7677a6aa99a2e17c7669a93848e43739d436fc7467e73
+    "permitted": 0
+    "requestAccept": 2,
+    "requestReject": 15,
+    "responseAccept": 2,
+    "responseReject": 22,
+    "errorAccept": 4,
+    "errorReject": 6
+    "total": 36,
+    "notRun": 14,
+    "syntheticReady": 22,
+    "executed": 0
+--- web: exit 1, raw SHA256 bf0fda7411a2e2bb3af6ae0a78a6c95de4247a1614160f10f6aabbd0434ad6d0
+✖ registry, copy keys, inventory and docs/14 tables are in sync (8.514966ms)
+✖ applyScan rebuilds counts and non-error whitelist from a scan (2.713608ms)
+ℹ tests 383
+ℹ pass 381
+ℹ fail 2
+ℹ duration_ms 2786.988424
+✖ registry, copy keys, inventory and docs/14 tables are in sync (8.514966ms)
+  +   'inventory.nonErrorLiteralOccurrences=1426 应为 1442，请运行 --sync',
+  +   'inventory.filesScanned=132 应为 134，请运行 --sync'
+✖ applyScan rebuilds counts and non-error whitelist from a scan (2.713608ms)
+--- web-build: exit 0, raw SHA256 8d1db29a28c162116e73568723c2de6273080160016cfda48c4b1a3a3392e5a7
+✓ 6119 modules transformed.
+✓ built in 19.51s
+--- weather-ui-chromium: exit 0, raw SHA256 71d8a9862759631c30eae183172b9a0b42b3be3330a8ae609a44e23412d24699
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 1280 820 zh light normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 960 680 en dark normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 360 640 en light normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 390 740 zh dark normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 800 640 en dark forced-colors
+
+Owner inventory RED, original generator/guard retained
+--- owner-error-red: exit 1, raw SHA256 95ce4d580180e0275bcfedb0ef3b15f32247896cc53476a064d134caf5030ed7
+error-codes: 4 个问题
+  - p1/core 生产代码出现未登记的字面量 "disabled"：请判定为错误码（登记 legacy + 规范码）或非错误标识（加入 nonErrorLiterals）
+  - inventory.nonErrorLiterals 缺少扫描到的非错误字面量：disabled
+  - inventory.nonErrorLiteralOccurrences=1426 应为 1447，请运行 --sync
+  - inventory.filesScanned=132 应为 135，请运行 --sync
+
+Final actual combined independent tests
+--- final-broker: exit 0, raw SHA256 6147ed8642384941a8c5a1b48645ebb32d8cae76e641acab0a5ce4fd43b6dc48
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.49s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 26 tests
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+running 11 tests
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+running 7 tests
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 3 tests
+test actual_cancellation_on_both_sides_withholds_late_error_without_refund_or_replay ... ok
+test actual_broker_provider_revoke_retires_native_authority_from_its_error_envelope ... ok
+test actual_native_dispatch_actual_broker_miss_then_hit_delivers_once_without_extra_budget ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- final-broker-release: exit 0, raw SHA256 90c8a1a69c0155761cff4bfe0e61bbee007961d2b96729d2127c2e0c291489dd
+    Finished `release` profile [optimized] target(s) in 0.04s
+--- final-broker-fmt: exit 0, raw SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+--- final-contract: exit 0, raw SHA256 bd8b9acef0210eea70f67bda180760912aad2fa9f590de7c514498754f488996
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.68s
+running 23 tests
+requests: 17 shared wire vectors
+responses: 24 shared wire vectors
+errors: 10 shared wire vectors
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- final-contract-release: exit 0, raw SHA256 37b70fa17b6c57bd708c8822823cf21bbf3354c7754356f321efd71345ecb411
+    Finished `release` profile [optimized] target(s) in 0.20s
+--- final-runtime: exit 0, raw SHA256 2a169b395a1d8676b2d8ddae24b47effd506cdb4304a663656567b84f98b1084
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.79s
+running 22 tests
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- final-runtime-release: exit 0, raw SHA256 7dd0f1d3e1d0029595736d07cb6316643c8ffc18f58109915bf60b1204bb0eb7
+    Finished `release` profile [optimized] target(s) in 0.44s
+--- final-owner: exit 0, raw SHA256 a4de3ad6a485e002f61c7d0e8d84c4f8834361bc5f3b7cc801585dfdc990bdb2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.33s
+running 5 tests
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+--- final-owner-release: exit 0, raw SHA256 7e4691642f1a9f3131c91771dcaf21844451ab0109456aabb4601eebc0c80944
+    Finished `release` profile [optimized] target(s) in 0.29s
+--- final-wiring: exit 0, raw SHA256 4fd4600b1e882f708bc1e71a57f7f489da223d39a1655c2e4728b1e3d59dfc12
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ duration_ms 101.302197
+--- final-native-new-format: exit 0, raw SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+--- final-c-tests: exit 0, raw SHA256 d1ed40f96d5cef70c11e46bb419532d1498a49cb8835644e12149172c7ae2e67
+ℹ tests 21
+ℹ pass 21
+ℹ fail 0
+ℹ duration_ms 211.902749
+--- final-c-validator: exit 0, raw SHA256 d62d489560c38d499dc7677a6aa99a2e17c7669a93848e43739d436fc7467e73
+    "permitted": 0
+    "requestAccept": 2,
+    "requestReject": 15,
+    "responseAccept": 2,
+    "responseReject": 22,
+    "errorAccept": 4,
+    "errorReject": 6
+    "total": 36,
+    "notRun": 14,
+    "syntheticReady": 22,
+    "executed": 0
+--- final-error-codes: exit 0, raw SHA256 4e7dc7289fdecca4a34d9e799a2f6f08ce295954ad9add7799614f0f2f64a598
+error-codes: OK — 104 codes, 26 domains, 65 legacy literals (65 migrated, 0 occurrences remaining, 481 migrated of 481), 491 non-error literals, 135 files
+--- final-error-tests: exit 0, raw SHA256 6b1145414e304ff5e508e6322465ada415e451b501dd973f99acec7dd1f73b11
+ℹ tests 18
+ℹ pass 18
+ℹ fail 0
+ℹ duration_ms 638.872076
+--- final-web: exit 0, raw SHA256 d70219d19f83758317211afddbd465ba20de990888dc4bd2780d4e7e99505c6f
+ℹ tests 383
+ℹ pass 383
+ℹ fail 0
+ℹ duration_ms 3434.370097
+--- final-web-build: exit 0, raw SHA256 29472994bc1b38b02050533b17571361ed06d7531f3737ffef50d2a4d4843237
+✓ 6119 modules transformed.
+✓ built in 20.40s
+--- final-weather-ui-chromium: exit 0, raw SHA256 71d8a9862759631c30eae183172b9a0b42b3be3330a8ae609a44e23412d24699
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 1280 820 zh light normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 960 680 en dark normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 360 640 en light normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 390 740 zh dark normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 800 640 en dark forced-colors
+--- full-app-offline: exit 101, raw SHA256 1b3970fe6aae017494aef7d440c58c523f31074b8f15a97d52e82f3920c6ec56
+error: no matching package named `argon2` found
+--- full-real-accounts-offline: exit 101, raw SHA256 1b3970fe6aae017494aef7d440c58c523f31074b8f15a97d52e82f3920c6ec56
+error: no matching package named `argon2` found

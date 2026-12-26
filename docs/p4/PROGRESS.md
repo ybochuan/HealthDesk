@@ -1,5 +1,10 @@
 # P4 专项进度
 
+## 2026-12-26 · W-S1 云端共享天气整合及闭锁 owner（独立候选）
+
+- 已正常合入 S1 native lifecycle、设置合成预览、W12 scope审查及后续闭锁 owner（四父 staging `a93a3ad`，owner `022482e` 原12 blobs逐项保留）。新原生命令默认 disabled，无生产 grant/HTTP；独立预览不挂载生产设置。错误码盘点真实 RED 后使用原生成器同步 491/1447/135，104码/26域/65旧串481迁移0残留不变。
+- 最终云端实际 broker47/47（含3真实 broker↔Runtime 跨边）、native wire23/23（51 shared vectors）、Runtime22/22、Owner5/5、静态接线3/3、C21/21、Web383/383、实际Chromium5布局、Vue/Vite及四包Release通过。黄金、原截图不变。完整 core/真实Accounts离线编译缺argon2依赖 exit101，物理 Windows 未验；生产许可0、36项 WA正式执行0，UI挂载/旧入口迁移/W12实现/真实供应商/控制面待后续，不改 main/日用或触发远端完整CI。 详见 [整合验收及剩余门槛](weather-service/S1-INTEGRATION-20261226.md)。
+
 ## 2026-12-26 · W-S0 安全复审修补（独立合成候选）
 
 - 以 `c984952` 审查并复现时钟回拨/None 下取消及撤权未持久化、恢复后旧 grant 得发送票/缓存；新增实际 SQLite 负写失败和持久 cache 篡改负控。11 组 RED exit101→GREEN 11/11；负操作同 BEGIN IMMEDIATE 不动 high_water/预算，正向仍严格时钟，负写未知后本实例/clone 闭锁，旧 revision/nonce 不复活。缓存按 producer 规范化与原 scope/row expiry 重验，非密码学防任意篡改。见 [独立复审证据](weather-service/S0-SECURITY-REVIEW-20261226.md)。
