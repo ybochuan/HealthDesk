@@ -245,13 +245,23 @@ impl Success {
     }
     // Only the offline delivery fixture inspects the already-typed response.
     #[cfg(test)]
-    pub(crate) fn fixture_normalized(&self, q:&Query,hit:bool)->Result<Normalized>{
-        if self.schema_version!=1||self.status!="ok"||self.request_id!=q.request_id||
-          self.provider_id!=q.provider_id||self.city_id!=q.city_id||self.product!=q.product||
-          self.policy_revision!=q.policy_revision||self.cache_state!=if hit{"hit"}else{"miss"}{
-            return Err(ErrorCode::PermissionRevoked)
+    pub(crate) fn fixture_normalized(&self, q: &Query, hit: bool) -> Result<Normalized> {
+        if self.schema_version != 1
+            || self.status != "ok"
+            || self.request_id != q.request_id
+            || self.provider_id != q.provider_id
+            || self.city_id != q.city_id
+            || self.product != q.product
+            || self.policy_revision != q.policy_revision
+            || self.cache_state != if hit { "hit" } else { "miss" }
+        {
+            return Err(ErrorCode::PermissionRevoked);
         }
-        Ok(Normalized{result_id:self.result_id.clone(),source:self.source.clone(),values:self.values.clone()})
+        Ok(Normalized {
+            result_id: self.result_id.clone(),
+            source: self.source.clone(),
+            values: self.values.clone(),
+        })
     }
     pub fn result_id(&self) -> &str {
         &self.result_id

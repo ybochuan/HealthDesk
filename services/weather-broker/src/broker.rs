@@ -592,8 +592,8 @@ impl Broker {
         &self,
         ticket: SendTicket,
         obs: FixtureObservation,
-        on_done:impl FnOnce(&Connection,&Flight,&Dispatch,&Normalized,i64,i64)->Result<()>,
-        on_unknown:impl Fn(&Connection,&Flight)->Result<()>,
+        on_done: impl FnOnce(&Connection, &Flight, &Dispatch, &Normalized, i64, i64) -> Result<()>,
+        on_unknown: impl Fn(&Connection, &Flight) -> Result<()>,
     ) -> Result<Option<Success>> {
         let f = ticket.flight;
         if self.path != f.path {
