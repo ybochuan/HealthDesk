@@ -617,3 +617,51 @@ fn w12_s3b_explicit_health_only_and_health_only_restore_remain_closed() {
     assert!(!refused.exists());
     assert_eq!(std::fs::read(&old_path).unwrap(),before);
 }
+
+// B3 uses the existing withdrawn-only fixture policy switch; no new grant or
+// producer. Select Full before revocation, then explicitly choose HealthOnly.
+#[test]
+fn w12_s3b3_withdrawn_full_permission_still_allows_explicit_health_only() {
+    use crate::p4_weather_history::transfer::RequestedScope;
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Scoped rights B3 fixture", PASS, true).unwrap();
+    let member = a.enter(&menu.token, &menu.self_member_id).unwrap();
+    let entry=crate::id().unwrap();
+    a.current().unwrap().add(&member.token,serde_json::from_value(json!({
+        "id":entry,"kind":"weight","date":"2026-12-24","time":"08:00","zone":"Asia/Shanghai",
+        "offset":480,"values":["61.20"],"context":"","note":"Synthetic scoped-rights fixture"
+    })).unwrap()).unwrap();
+    let snapshots=seed(&mut a,&member.token,"b3-rights",1);
+    let full=a.backup_member_with_receipt(&member.token,BACKUP).unwrap();
+    let old_path=a.current().unwrap().path(&full,true).unwrap();
+    let old_bytes=std::fs::read(&old_path).unwrap();
+    let profile=a.current().unwrap().path(&member.profile,false).unwrap();
+    let old_source=std::fs::read(&profile).unwrap();
+    let full_plan=a.prepare_scope_fixture(&member.token,RequestedScope::Full).unwrap();
+    let blocked_backup=full_plan.backup_id().to_owned();
+    let withdrawal=Withdraw::now();
+    assert_eq!(a.confirm_scope_fixture(full_plan,RequestedScope::Full,BACKUP,&|_|Ok(())).err(),
+        Some(crate::error_codes::INTERNAL_UNAVAILABLE));
+    assert!(a.prepare_scope_fixture(&member.token,RequestedScope::Full).is_err());
+    assert!(!a.current().unwrap().path(&blocked_backup,true).unwrap().exists());
+    assert_eq!(a.current().unwrap().backup_ids().unwrap(),vec![full.clone()]);
+
+    let plan=a.prepare_scope_fixture(&member.token,RequestedScope::HealthOnly).unwrap();
+    let receipt=a.confirm_scope_fixture(plan,RequestedScope::HealthOnly,BACKUP,&|_|Ok(())).unwrap();
+    let path=a.current().unwrap().path(&receipt.backup_id,true).unwrap();
+    receipt.verify(&path,BACKUP,&||Ok(())).unwrap();
+    let db=crate::encrypted_db(&path,BACKUP,false,true).unwrap();
+    assert!(crate::read(&db).unwrap().iter().any(|e|e.id==entry));
+    let raw:String=db.query_row("SELECT payload FROM member_archive_scope_v2 WHERE slot=1",[],|r|r.get(0)).unwrap();
+    let metadata:Value=serde_json::from_str(&raw).unwrap();
+    assert_eq!(metadata["requestedScope"],"healthOnly");
+    assert_eq!(metadata["includedWeather"]["kind"],"omittedByExplicitScope");
+    assert!(!raw.contains(&snapshots[0]) && !raw.contains("healthdesk-owned-fixture"));
+    let counts:(i64,i64,i64)=db.query_row("SELECT (SELECT count(*) FROM weather_history_v1),(SELECT count(*) FROM weather_context_link_v1),(SELECT count(*) FROM weather_history_event_v1)",[],
+        |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+    assert_eq!(counts,(0,0,0));
+    assert_eq!(std::fs::read(&profile).unwrap(),old_source);
+    assert_eq!(std::fs::read(&old_path).unwrap(),old_bytes);
+    drop(withdrawal);
+}
