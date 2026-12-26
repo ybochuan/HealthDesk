@@ -37,3 +37,6 @@
 - 交叉性能复测 raw 保留：基线第二轮 CPU均值16.78%，10个启动 P50/P95 993.74/9667.30ms（首轮单个异常）；候选 CPU均值19.09%，951.07/1067.75ms；阅读 223.31/1234.82 对 241.65/735.72ms；查询 190.65/206.21 对 196.84/671.20ms（候选四个长尾）；详情 50.71/71.22 对 49.61/72.85ms；返回焦点 65.59/123.05 对 119.93/126.83ms。第一次详情长尾未重复，启动/阅读不构成稳定退化证据；返回中位数重复增加，与新增 auth 原生快照存在可检验关系，Q7继续分段优化。所有原始样本在 json，不能把 P95 或异常择优过滤。
 - Q8 首个确定缺口：Q-B新专项和已扩展的 family-backup/settings-support 未在常设 CI 内调用。已明确补 5 套路径，node --check 及所在 PowerShell run 段 parse、每套唯一声明检查通过，远端主线 CI 仍须合并后实际完整执行。
 - 并行深审持续：Q6 病程时间轴 DST 回拨时按墙钟排序（已合成复现），Q7 auth 无写尾部重复读取（待红绿小修），其他 Q4/Q8 发现尚待证实/方案。此轮候选文档不提前标未完成项通过。
+
+## Q-B 十页 OCR / NSIS 与 Q-C 新候选
+实际十页合成 OCR 90 eligible/found/current/date，0 missed、wrongColumn、anchorErrors、unflaggedMismatch，13 需核；19.624s 导入及 4.206s 自动核对。NSIS 13 个版本探针已编译执行退出0，本地独立 Microsoft WebView2 引导程序 Authenticode Valid/Microsoft signer；非干净 Windows 首装。5 个新接线浏览器在本机 Edge 退出0。Q-C 的本机构建、追加回归、窗口、病程、睡眠、活动以及原始性能对照见 [第二批专项](qa-second-batch.md)。

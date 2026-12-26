@@ -32,3 +32,6 @@
 ## Q-B / Windows 本机续验
 - [16 项修补候选报告](qa-repair-results.md)：独立候选 2fc7026；393 前端、11 套 Chromium 通过。
 - [Windows 本机专项证据](qa-local-windows-evidence.md) 与 [真实 WebView2 UI 性能原始样本](qa-native-ui-perf-20261226.json)：基线和候选值分开，初次长尾不删除；仍待完整实机与后续专项。
+
+## Q-C 第二批整合及 Windows 回归
+[第二批专项证据](qa-second-batch.md)：Q4/Q6/Q7/Q8 合并候选 171b32d，399/399、构建、27/27 工程合同（修复 CRLF 测试误判）、12 套 Chromium（云端6、本机6）与 5 组实际原生通过；前后候选 Q7 [原始性能](qa-q7-second-batch-perf-20261226.json) 无明确性能改善。主线与日用版未覆盖，48 项总验收尚未完成。

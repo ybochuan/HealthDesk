@@ -1639,3 +1639,7 @@ node p1/smoke.cjs
 ### 2026-12-20 · V2 人体虚线视图
 - [人体标距](design/v2/body-preview.png)和[指标视图](design/v2/indicators-preview.png)改用透明三维虚线，移除实体着色。保留旋转、成员体型和动态标注。
 - 设置 $env:HD_PLAYWRIGHT=(Resolve-Path .p0/design-tools/playwright/package).Path 后执行 node design/v2/check.cjs，Edge 853×480 和 1440×900 均通过。待视觉审阅，仅原型，未测原生缩放。
+
+## 2026-12-26 · Q-C 第二批专项修补与 Windows 补验（候选）
+- Q4 就诊确认和动态焦点、Q6 病程回拨排序、Q7 无写入 auth 省一次尾读、Q8 实际 OCR 二进制门禁，合并源 171b32d。Windows 前端399/399、构建、27/27 工程契约（CRLF 仅测试修复）、12 套 Chromium（云6、本机6）、实际原生窗口/病程/睡眠/运动/D5 5/5。详见 [第二批专项](docs/quality/qa-second-batch.md)。
+- Q7 同机旧新性能各一轮 10 次启动/30 次检索与详情，返回焦点 P50 117.63→116.13ms（非明显改善），真实客户区890×482，证据保留；Q-B 十页 OCR 90/90（13需核）与 NSIS 版本探针补记。未宣布全部48高层验收、生产开放或最终9.5。main/日用版未改变。

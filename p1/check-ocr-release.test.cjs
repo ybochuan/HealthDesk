@@ -6,7 +6,7 @@ const os = require('node:os')
 const path = require('node:path')
 const {createHash} = require('node:crypto')
 const {spawnSync} = require('node:child_process')
-const source = file => fs.readFileSync(path.join(__dirname, file), 'utf8')
+const source = file => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\r\n/g, '\n')
 const checker = path.join(__dirname, 'check-ocr-release.cjs')
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
