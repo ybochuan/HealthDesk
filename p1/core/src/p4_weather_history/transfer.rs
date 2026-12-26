@@ -5,15 +5,47 @@ use crate::p4_weather::journal;
 use rusqlite::{types::ValueRef, Transaction};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, io::Read, path::Path};
+// This is only the requested content coverage, never authority. No default:
+// each existing native route specifies Full explicitly; a future v2 request
+// must supply its scope. HealthOnly is not implemented by this candidate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum RequestedScope {
+    Full,
+    HealthOnly,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ScopeIntentV2 {
+    schema_version: u8,
+    requested_scope: RequestedScope,
+}
+
+/// Reserved request-intent parser, deliberately not a Tauri command or grant.
+/// Legacy call sites keep their existing signatures and explicitly use Full.
+pub(crate) fn parse_scope_intent(raw: &str) -> Result<RequestedScope> {
+    if raw.len() > 256 {
+        return Err(ec::INPUT_INVALID);
+    }
+    let request: ScopeIntentV2 = serde_json::from_str(raw).map_err(|_| ec::INPUT_INVALID)?;
+    if request.schema_version != 2 {
+        return Err(BAD);
+    }
+    Ok(request.requested_scope)
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum CopyIntent<'a> {
     Backup {
+        scope: RequestedScope,
         account: &'a str,
         member: &'a str,
         backup: &'a str,
         family: bool,
     },
     Restore {
+        scope: RequestedScope,
         backup: &'a str,
         family_source: Option<(&'a str, &'a str)>,
         target: &'a str,
@@ -21,6 +53,35 @@ pub(crate) enum CopyIntent<'a> {
     },
 }
 impl CopyIntent<'_> {
+    // Check even for ordinary members without the W12 bundle. Previously their
+    // mismatched typed Restore/Backup intents were silently ignored by the common copier.
+    fn validate(self, restore: bool) -> Result<()> {
+        let scope = match self {
+            Self::Backup { scope, account, member, backup, .. } => {
+                if restore || ![account, member, backup].into_iter().all(crate::is_id) {
+                    return Err(BAD);
+                }
+                scope
+            }
+            Self::Restore { scope, backup, family_source, target, actor } => {
+                if !restore
+                    || ![backup, target, actor].into_iter().all(crate::is_id)
+                    || family_source.is_some_and(|(a, m)| !crate::is_id(a) || !crate::is_id(m))
+                {
+                    return Err(BAD);
+                }
+                scope
+            }
+        };
+        if scope != RequestedScope::Full {
+            // HealthOnly backup and HealthOnlyRestore require a new encrypted
+            // coverage manifest, target proof and a separate explicit approval.
+            // Never run the existing full/ordinary copier as a fallback.
+            return Err(ec::INTERNAL_UNAVAILABLE);
+        }
+        Ok(())
+    }
+
     fn history_access(self) -> journal::HistoryAccess {
         match self {
             Self::Backup { .. } => journal::HistoryAccess::PrivateBackup,
@@ -28,6 +89,15 @@ impl CopyIntent<'_> {
         }
     }
 }
+
+/// Internal scope/layout preflight proof, not a new independent transfer
+/// permission. Only a live source read transaction can construct it; the actual
+/// copy rechecks permission and source manifest and does not accept raw intent.
+pub(crate) struct PreparedFullCopy<'source, 'intent> {
+    source: &'source Connection,
+    intent: CopyIntent<'intent>,
+}
+
 #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Manifest {
@@ -215,13 +285,50 @@ pub(crate) fn verify_backup(
     }
     gate()
 }
+pub(crate) fn preflight<'source, 'db, 'intent>(
+    snapshot: &'source Transaction<'db>,
+    restore: bool,
+    intent: Option<CopyIntent<'intent>>,
+    gate: &impl Fn() -> Result<()>,
+) -> Result<Option<PreparedFullCopy<'source, 'intent>>> {
+    gate()?;
+    if let Some(intent) = intent {
+        intent.validate(restore)?;
+    }
+    // The only None result means a known ordinary source, never "weather
+    // omitted" or "partial requested". Unsupported scope was rejected above.
+    if !layout(snapshot)? {
+        gate()?;
+        return Ok(None);
+    }
+    let intent = intent.ok_or(BAD)?;
+    let kind: i64 = snapshot.query_row(
+        "SELECT archive_kind FROM weather_history_settings_v1 WHERE slot=1",
+        [],
+        |r| r.get(0),
+    ).storage()?;
+    if kind != i64::from(restore) {
+        return Err(BAD);
+    }
+    journal::verify_for_action(snapshot, intent.history_access())?;
+    if let CopyIntent::Restore { backup, family_source, target, .. } = intent {
+        let m = manifest(snapshot, backup, family_source, gate)?;
+        if target == m.source_member {
+            return Err(BAD);
+        }
+    }
+    gate()?;
+    Ok(Some(PreparedFullCopy { source: snapshot, intent }))
+}
+
 pub(crate) fn copy_guarded(
-    source: &Connection,
     to: &Transaction<'_>,
-    intent: CopyIntent<'_>,
+    prepared: &PreparedFullCopy<'_, '_>,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<String> {
     gate()?;
+    let source = prepared.source;
+    let intent = prepared.intent;
     journal::verify_for_action(source, intent.history_access())?;
     to.execute_batch(DDL).storage()?;
     crate::same_layout(source, to)?;
@@ -260,6 +367,7 @@ pub(crate) fn copy_guarded(
             member,
             backup,
             family,
+            ..
         } => {
             if ![account, member, backup].iter().all(|s| crate::is_id(s)) || initial != rebuilt {
                 return Err(BAD);
@@ -289,6 +397,7 @@ pub(crate) fn copy_guarded(
             family_source,
             target,
             actor,
+            ..
         } => {
             let m = manifest(source, backup, family_source, gate)?;
             if !crate::is_id(actor) || !crate::is_id(target) || target == m.source_member {
@@ -325,10 +434,11 @@ pub(crate) fn copy_guarded(
 }
 pub(crate) fn verify_output(
     db: &Connection,
-    intent: CopyIntent<'_>,
+    prepared: &PreparedFullCopy<'_, '_>,
     expected: &str,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    let intent = prepared.intent;
     if !layout(db)? || digest(&domains(db, gate)?)? != expected {
         return Err(BAD);
     }
@@ -339,6 +449,7 @@ pub(crate) fn verify_output(
             member,
             backup,
             family,
+            ..
         } => {
             let m = manifest(db, backup, family.then_some((account, member)), gate)?;
             if m.source_account != account || m.source_member != member {

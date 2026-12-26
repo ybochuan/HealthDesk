@@ -56,7 +56,7 @@ mod p4_weather;
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
 pub use p4_weather::runtime::Owner as WeatherHistoryOwner;
 mod p4_weather_history;
-use p4_weather_history::transfer::{self as w12_copy,CopyIntent};
+use p4_weather_history::transfer::{self as w12_copy,CopyIntent,RequestedScope};
 mod p4_weather_providers;
 pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-credentials-candidate")))]
@@ -473,11 +473,9 @@ fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gat
 fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool,allow_legacy:bool,intent:Option<CopyIntent<'_>>,gate:impl Fn()->Result<()>) -> Result<Option<String>> {
     gate()?;
     let snapshot = source.unchecked_transaction().storage()?;
-    let transfer=if p4_weather_history::layout(source)? {
-        let mode=intent.ok_or(error_codes::RESTORE_SCHEMA_UNSUPPORTED)?;
-        if restore!=matches!(mode,CopyIntent::Restore{..}){return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
-        Some(mode)
-    }else{None};
+    // Scope/mode, W12 Full authorization and restore manifest must be
+    // preflighted before any destination database is created or populated.
+    let transfer=w12_copy::preflight(&snapshot,restore,intent,&gate)?;
     verify(source)?;
     gate()?;
     let entries = read(source)?;
@@ -541,7 +539,7 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     let records = member_records::copy(source, Some(&tx))?;
     let links = cabinet_links::copy(source, Some(&tx))?;
     let ingest = ingest_ledger::copy_guarded(source, Some(&tx), &gate)?;
-    let expected=transfer.map(|mode|w12_copy::copy_guarded(source,&tx,mode,&gate)).transpose()?;
+    let expected=transfer.as_ref().map(|mode|w12_copy::copy_guarded(&tx,mode,&gate)).transpose()?;
     gate()?;
     tx.commit().storage()?;
     drop(out);
@@ -549,7 +547,7 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     let check = open(tmp, pass, false, true)?;
     verify(&check)?;
     verify_copy_layout(source,&check,allow_legacy)?;
-    if let (Some(mode),Some(expected))=(transfer,expected.as_ref()){w12_copy::verify_output(&check,mode,&expected,&gate)?;}
+    if let (Some(mode),Some(expected))=(transfer.as_ref(),expected.as_ref()){w12_copy::verify_output(&check,mode,&expected,&gate)?;}
     gate()?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
@@ -575,6 +573,7 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
         reports::check_copy(source, &check, &report.id)?;
     }
     gate()?;
+    drop(transfer);
     snapshot.commit().storage()?;
     drop(check);
     gate()?;
@@ -815,7 +814,7 @@ impl Vault {
         self.backups()?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
-        let intent=source.map(|(account,member)| CopyIntent::Backup{account,member,backup:&name,family:false});
+        let intent=source.map(|(account,member)| CopyIntent::Backup{scope:RequestedScope::Full,account,member,backup:&name,family:false});
         copy_verified_with_policy(self.db(token)?,&stage.path,pass,false,false,intent,||guard.check())?;
         stage.sync()?;
         guard.check()?;

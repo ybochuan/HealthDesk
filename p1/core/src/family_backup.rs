@@ -194,7 +194,7 @@ fn backup(s:&SignedIn,ids:Vec<String>,omissions:&[String],pass:&str,g:&Operation
         let from=open(&path,&secret,false,true)?;current_format(&from)?;
         let part=writer.stage(&crate::id()?,false)?;
         let key=format!("{}{}",crate::id()?,crate::id()?);
-        let intent=CopyIntent::Backup{account:&s.identity.account_id,member:&member,backup:&id,family:true};
+        let intent=CopyIntent::Backup{scope:RequestedScope::Full,account:&s.identity.account_id,member:&member,backup:&id,family:true};
         copy_verified_with_policy(&from,&part.path,&key,false,false,Some(intent),||g.check())?;
         // The common verified copy has already proved exact layout equivalence.
         let (size,sha256)=chunks_from_file(&part.path,&member,&tx,g,remaining)?;
@@ -422,7 +422,7 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
         current_format(&inner)?;
         let member=new_id.clone();let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
         let dest=vault.path(&member,false)?;
-        let intent=CopyIntent::Restore{backup:name,family_source:Some((&m.source_account,&d.source_member_id)),target:&member,actor:&principal};
+        let intent=CopyIntent::Restore{scope:RequestedScope::Full,backup:name,family_source:Some((&m.source_account,&d.source_member_id)),target:&member,actor:&principal};
         let expected_member=copy_verified_with_policy(&inner,&dest,&secret,true,false,Some(intent),||g.check())?;
         let rebuilt=open(&dest,&secret,false,true)?;
         if alerts::load(&rebuilt,None)?.enabled{return Err(BAD);}drop(rebuilt);sync_file(&dest)?;

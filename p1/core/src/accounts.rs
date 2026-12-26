@@ -204,7 +204,7 @@ fn create_member(
         return Err(ec::PROFILE_EXISTS);
     }
     let expected=if let Some((src,backup)) = source {
-        let intent=CopyIntent::Restore{backup,family_source:None,target:&member,actor:principal};
+        let intent=CopyIntent::Restore{scope:RequestedScope::Full,backup,family_source:None,target:&member,actor:principal};
         copy_verified_with_policy(src,&stage.path,&key,true,false,Some(intent),&gate)?
     } else {
         open(&stage.path, &key, true, false)?;None

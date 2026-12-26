@@ -437,3 +437,183 @@ fn w12_s3_revoked_prepared_receipt_zero_writes_and_no_replay() {
     assert_eq!(call(json!({"Confirm":next})).unwrap()[1], true);
     assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 1);
 }
+
+#[test]
+fn w12_s3b_wrong_intent_on_an_ordinary_member_never_creates_target() {
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Scope mode fixture", PASS, true).unwrap();
+    let member = menu.self_member_id.clone();
+    let token = a.enter(&menu.token, &member).unwrap().token;
+    let account = crate::id().unwrap();
+    let backup = crate::id().unwrap();
+    let actor = crate::id().unwrap();
+    let target = crate::id().unwrap();
+    let db = a.current().unwrap().db(&token).unwrap();
+    assert!(!crate::p4_weather_history::layout(db).unwrap());
+    let path = root.0.join("wrong-typed-copy.hdb");
+    assert!(!path.exists());
+    let result = crate::copy_verified_with_policy(db, &path, BACKUP, false, false,
+        Some(crate::CopyIntent::Restore { scope:crate::RequestedScope::Full, backup:&backup, family_source:None, target:&target, actor:&actor }),
+        || Ok(()));
+    assert_eq!(result.err(), Some(crate::error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    assert!(!path.exists(), "wrong restore intent cannot publish or create a backup");
+    let result = crate::copy_verified_with_policy(db, &path, BACKUP, true, false,
+        Some(crate::CopyIntent::Backup { scope:crate::RequestedScope::Full, account:&account, member:&member, backup:&backup, family:false }),
+        || Ok(()));
+    assert_eq!(result.err(), Some(crate::error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    assert!(!path.exists(), "wrong backup intent cannot create a restored member");
+}
+
+#[test]
+fn w12_s3b_full_backup_denial_is_preflight_not_an_empty_staged_copy() {
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Scope blocked fixture", PASS, true).unwrap();
+    let member = menu.self_member_id.clone();
+    let token = a.enter(&menu.token, &member).unwrap().token;
+    let ids = seed(&mut a, &token, "preflight", 1);
+    let db = a.current().unwrap().db(&token).unwrap();
+    let original = db.path().unwrap().to_owned();
+    let old_bytes = std::fs::read(&original).unwrap();
+    let account = crate::id().unwrap();
+    let backup = crate::id().unwrap();
+    let path = root.0.join("blocked-full-copy.hdb");
+    let _blocked = Withdraw::only(BACKUP_RIGHT);
+    let result = crate::copy_verified_with_policy(db, &path, BACKUP, false, false,
+        Some(crate::CopyIntent::Backup { scope:crate::RequestedScope::Full, account:&account, member:&member, backup:&backup, family:false }),
+        || Ok(()));
+    assert_eq!(result.err(), Some(crate::error_codes::INTERNAL_UNAVAILABLE));
+    assert!(!path.exists(), "denied Full authorization must be detected before creating target bytes");
+    assert_eq!(std::fs::read(&original).unwrap(), old_bytes);
+    assert_eq!(store::verify(db).unwrap(), 1);
+    let id:String = db.query_row("SELECT snapshot_id FROM weather_history_v1", [], |r|r.get(0)).unwrap();
+    assert_eq!(id, ids[0]);
+}
+
+#[test]
+fn w12_s3b_full_restore_live_source_is_rejected_before_target_creation() {
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Scope source fixture", PASS, true).unwrap();
+    let token = a.enter(&menu.token, &menu.self_member_id).unwrap().token;
+    seed(&mut a, &token, "not-a-backup", 1);
+    let db = a.current().unwrap().db(&token).unwrap();
+    let original = db.path().unwrap().to_owned();
+    let old_bytes = std::fs::read(&original).unwrap();
+    let backup = crate::id().unwrap();
+    let actor = crate::id().unwrap();
+    let target = crate::id().unwrap();
+    let path = root.0.join("restore-from-live.hdb");
+    let result = crate::copy_verified_with_policy(db, &path, BACKUP, true,false,
+        Some(crate::CopyIntent::Restore { scope:crate::RequestedScope::Full, backup:&backup, family_source:None,target:&target,actor:&actor }),
+        || Ok(()));
+    assert_eq!(result.err(), Some(crate::error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    assert!(!path.exists(), "a live archive cannot be transformed into a Full restore");
+    assert_eq!(std::fs::read(&original).unwrap(), old_bytes);
+    assert_eq!(store::verify(db).unwrap(), 1);
+}
+
+#[test]
+fn w12_s3b_scope_request_v2_has_no_missing_default_or_claimed_authority() {
+    use crate::p4_weather_history::transfer::{parse_scope_intent, RequestedScope};
+    assert_eq!(parse_scope_intent(r#"{"schemaVersion":2,"requestedScope":"full"}"#).unwrap(),
+               RequestedScope::Full);
+    assert_eq!(parse_scope_intent(r#"{"schemaVersion":2,"requestedScope":"healthOnly"}"#).unwrap(),
+               RequestedScope::HealthOnly);
+    assert_eq!(parse_scope_intent(r#"{"schemaVersion":1,"requestedScope":"full"}"#),
+               Err(crate::error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    for raw in [
+        "{}",
+        r#"{"schemaVersion":2}"#,
+        r#"{"requestedScope":"full"}"#,
+        r#"{"schemaVersion":2,"requestedScope":null}"#,
+        r#"{"schemaVersion":2,"requestedScope":"Full"}"#,
+        r#"{"schemaVersion":2,"requestedScope":"automatic"}"#,
+        r#"{"schemaVersion":2,"requestedScope":"full","requestedScope":"healthOnly"}"#,
+        r#"{"schemaVersion":2,"schemaVersion":2,"requestedScope":"full"}"#,
+        r#"{"schemaVersion":2,"requestedScope":"healthOnly","recipientAuthorized":true}"#,
+        r#"{"schemaVersion":2,"requestedScope":"healthOnly","includeWeather":false}"#,
+        r#"{"schemaVersion":2,"requestedScope":"healthOnly","targetAccount":"self"}"#,
+    ] {
+        assert_eq!(parse_scope_intent(raw), Err(crate::error_codes::INPUT_INVALID), "{raw}");
+    }
+    assert_eq!(parse_scope_intent(&" ".repeat(257)), Err(crate::error_codes::INPUT_INVALID));
+}
+
+#[test]
+fn w12_s3b_explicit_health_only_and_health_only_restore_remain_closed() {
+    use crate::p4_weather_history::transfer::{parse_scope_intent, RequestedScope};
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Scope explicit fixture", PASS, true).unwrap();
+    let member = menu.self_member_id.clone();
+    let token = a.enter(&menu.token, &member).unwrap().token;
+    let account = crate::id().unwrap();
+    let backup = crate::id().unwrap();
+    let actor = crate::id().unwrap();
+    let target = crate::id().unwrap();
+    let partial = parse_scope_intent(r#"{"schemaVersion":2,"requestedScope":"healthOnly"}"#).unwrap();
+    let attempt = |db:&rusqlite::Connection, label:&str| {
+        let source_path = db.path().unwrap();
+        let source_before = std::fs::read(source_path).unwrap();
+        for (kind, mode) in [
+            (false, crate::CopyIntent::Backup { scope:partial, account:&account, member:&member, backup:&backup, family:false }),
+            (true, crate::CopyIntent::Restore { scope:partial, backup:&backup, family_source:None, target:&target, actor:&actor }),
+            (false, crate::CopyIntent::Backup { scope:partial, account:&account, member:&member, backup:&backup, family:true }),
+            (true, crate::CopyIntent::Restore { scope:partial, backup:&backup, family_source:Some((&account,&member)), target:&target, actor:&actor }),
+        ] {
+            let path = root.0.join(format!("scope-denied-{label}-{}.hdb",crate::id().unwrap()));
+            assert_eq!(crate::copy_verified_with_policy(db,&path,BACKUP,kind,false,Some(mode),||Ok(())).err(),
+                Some(crate::error_codes::INTERNAL_UNAVAILABLE));
+            assert!(!path.exists(), "No Full fallback or empty partial publication");
+        }
+        assert_eq!(std::fs::read(source_path).unwrap(), source_before);
+    };
+    {
+        let db = a.current().unwrap().db(&token).unwrap();
+        assert!(!crate::p4_weather_history::layout(db).unwrap());
+        attempt(db, "ordinary");
+        let path = root.0.join("explicit-full-ordinary.hdb");
+        let full = crate::CopyIntent::Backup { scope:RequestedScope::Full, account:&account, member:&member,
+            backup:&backup, family:false };
+        assert_eq!(crate::copy_verified_with_policy(db,&path,BACKUP,false,false,Some(full),||Ok(())).unwrap(), None);
+        let copied = crate::open(&path,BACKUP,false,true).unwrap();
+        assert!(!crate::p4_weather_history::layout(&copied).unwrap());
+    }
+    seed(&mut a,&token,"partial-not-ready",1);
+    {
+        let db = a.current().unwrap().db(&token).unwrap();
+        assert!(crate::p4_weather_history::layout(db).unwrap());
+        attempt(db, "weather");
+        assert_eq!(store::verify(db).unwrap(),1);
+    }
+    // Old Full compatibility: authenticated real v1 encrypted member archive.
+    // HealthOnlyRestore still fails even when the source is known valid Full.
+    let exported = a.backup_member_with_receipt(&token,BACKUP).unwrap();
+    let old_path = a.current().unwrap().path(&exported,true).unwrap();
+    let before=std::fs::read(&old_path).unwrap();
+    let archived = crate::open(&old_path,BACKUP,false,true).unwrap();
+    crate::w12_copy::verify_backup(&archived,&exported,None,&||Ok(())).unwrap();
+    assert_eq!(archived.query_row("SELECT json_extract(backup_manifest,'$.version') FROM weather_history_settings_v1",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+    assert_eq!(archived.query_row("SELECT json_type(backup_manifest,'$.requestedScope') IS NULL FROM weather_history_settings_v1",[],|r|r.get::<_,bool>(0)).unwrap(),true);
+    attempt(&archived, "authenticated-full");
+    let invalid = root.0.join("backup-of-already-archived-w12.hdb");
+    let full=crate::CopyIntent::Backup { scope:RequestedScope::Full, account:&account,member:&member,backup:&backup,family:false };
+    assert_eq!(crate::copy_verified_with_policy(&archived,&invalid,BACKUP,false,false,Some(full),||Ok(())).err(),
+               Some(crate::error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    assert!(!invalid.exists());
+    // A v1 payload cannot acquire a v2 scope by stuffing an extra field into
+    // its existing encrypted manifest. Preserve the original backup bytes.
+    let tampered = root.0.join("tampered-scope-v1.hdb");
+    std::fs::copy(&old_path,&tampered).unwrap();
+    let copy = crate::open(&tampered,BACKUP,false,false).unwrap();
+    copy.execute("UPDATE weather_history_settings_v1 SET backup_manifest=json_set(backup_manifest,'$.requestedScope','healthOnly')",[]).unwrap();
+    assert!(crate::w12_copy::verify_backup(&copy,&exported,None,&||Ok(())).is_err());
+    let refused = root.0.join("restore-tampered-old-scope.hdb");
+    let restore = crate::CopyIntent::Restore { scope:RequestedScope::Full, backup:&exported,
+        family_source:None,target:&target,actor:&actor };
+    assert!(crate::copy_verified_with_policy(&copy,&refused,BACKUP,true,false,Some(restore),||Ok(())).is_err());
+    assert!(!refused.exists());
+    assert_eq!(std::fs::read(&old_path).unwrap(),before);
+}
