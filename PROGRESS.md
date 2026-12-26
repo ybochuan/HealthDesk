@@ -1750,3 +1750,8 @@ node p1/smoke.cjs
 ## 源码开源许可 Apache-2.0（2026-12-26）
 
 项目所有者确认原创源码 Apache-2.0（当前自身仅小规模非商业测试）。标准 [LICENSE](LICENSE)、[NOTICE](NOTICE)、[第三方许可索引](THIRD-PARTY-NOTICES.md) 与 [分发审查](docs/35-开源许可与分发审查.md) 分别保留适用范围、原许可证及尚待审批事项。不得将源码许可延伸为品牌/第三方数据、医学参考资料、真实档案、凭据、供应商或运行时分发授权。新增依赖需核验版本许可证和原始通知；实际发行时补全精确成分/许可包，未审批不标正式发布。只改许可文档，不影响冻结产品源码。
+
+## 2026-12-26 主线资料归档与最终 CI 状态
+
+- 跨分支扫描发现基准 main 10 个无同名资料路径：医学参考 3 个旧编号内容已在 16–18 同步；撤权历史 checkpoint 1 份归档；许可候选的 6 个新资料路径待并入。详见 [专项复核](docs/36-主线资料归档专项复核.md)。
+- 最终 CI [51934571794](https://github.com/ybochuan/HealthDesk/actions/runs/51934571794) 前端与默认原生 671+54 通过（4 ignored）；P4 network 155/156，Windows member keyed loopback 返回 storage.failed，后续组合构建/Release 未运行。整合产品不宣称 CI 全绿，保留 main 与独立文档候选，待另行收尾。
