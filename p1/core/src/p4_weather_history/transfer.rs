@@ -157,6 +157,7 @@ type Domains = BTreeMap<String, (usize, String)>;
 // Digest typed cells, including all stored sequence numbers, IDs, and blobs.
 // Sort fixed-size row fingerprints to ignore physical SQLite insertion order.
 fn domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
+    scope_v2::reject_legacy_header(db)?;
     let mut out = BTreeMap::new();
     let mut names=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name LIMIT 257").storage()?;
     let mut rows = names.query([]).storage()?;
@@ -248,6 +249,7 @@ fn manifest(
     family: Option<(&str, &str)>,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<Manifest> {
+    scope_v2::reject_legacy_header(db)?;
     let raw:String=db.query_row("SELECT backup_manifest FROM weather_history_settings_v1 WHERE archive_kind=1 AND length(CAST(backup_manifest AS BLOB)) BETWEEN 1 AND 131072",[],|r|r.get(0)).map_err(|_|BAD)?;
     let m: Manifest = serde_json::from_str(&raw).map_err(|_| BAD)?;
     if m.version != 1
@@ -280,6 +282,7 @@ pub(crate) fn verify_backup(
     family: Option<(&str, &str)>,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    scope_v2::reject_legacy_header(db)?;
     if layout(db)? {
         manifest(db, backup, family, gate)?;
     }
@@ -295,6 +298,7 @@ pub(crate) fn preflight<'source, 'db, 'intent>(
     if let Some(intent) = intent {
         intent.validate(restore)?;
     }
+    scope_v2::reject_legacy_header(snapshot)?;
     // The only None result means a known ordinary source, never "weather
     // omitted" or "partial requested". Unsupported scope was rejected above.
     if !layout(snapshot)? {
@@ -509,6 +513,7 @@ pub(crate) fn check_known(
     backup: &str,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    scope_v2::reject_legacy_header(db)?;
     let mut q=account_db.prepare("SELECT member_id,source_account_id,source_manifest FROM events WHERE action='member.w12-backup' AND json_extract(CAST(source_manifest AS TEXT),'$.backup')=? LIMIT 2").storage()?;
     let mut rows = q.query([backup]).storage()?;
     if let Some(row) = rows.next().storage()? {

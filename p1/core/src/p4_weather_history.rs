@@ -2,6 +2,7 @@
 use crate::{error_codes as ec, Result, Storage};
 use rusqlite::Connection;
 pub(crate) mod transfer;
+pub(crate) mod scope_v2;
 
 const DDL: &str = r#"
 CREATE TABLE weather_history_settings_v1(
@@ -147,5 +148,91 @@ mod tests {
         drop(db);
         assert!(crate::open(&path, pass, false, true).is_err());
         std::fs::remove_file(path).unwrap();
+    }
+
+    // Existing v1 paths have no v2 reader/authority yet. Even a syntactically
+    // shaped scope header must not be mistaken for an ordinary live member or
+    // a verified old Full archive.
+    const B2_TEST_HEADER: &str = "CREATE TABLE member_archive_scope_v2(
+        slot INTEGER PRIMARY KEY CHECK(slot=1),
+        payload TEXT NOT NULL CHECK(length(CAST(payload AS BLOB)) BETWEEN 1 AND 131072),
+        digest TEXT NOT NULL CHECK(length(digest)=64 AND digest NOT GLOB '*[^a-f0-9]*')
+    ) STRICT;";
+    struct B2Scratch(std::path::PathBuf);
+    impl B2Scratch {
+        fn new() -> Self {
+            Self(std::env::temp_dir().join(format!("hd-w12-scope-b2-{}",crate::id().unwrap())))
+        }
+    }
+    impl Drop for B2Scratch {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+    const B2_PASS: &str = "Scope synthetic only!";
+    const B2_BACKUP: &str = "Scope archive only!";
+
+    fn inject_v2_shape(db: &Connection) {
+        db.execute_batch(B2_TEST_HEADER).unwrap();
+        db.execute("INSERT INTO member_archive_scope_v2 VALUES(1,?,?)",
+                   rusqlite::params![r#"{"version":2,"requestedScope":"healthOnly"}"#, "0".repeat(64)]).unwrap();
+    }
+
+    #[test]
+    fn w12_s3b2_live_profile_cannot_open_archive_only_scope_header() {
+        let root = B2Scratch::new();
+        let mut vault = crate::Vault::new(root.0.clone()).unwrap();
+        let session = vault.unlock(None,B2_PASS).unwrap();
+        let path = vault.path(&session.profile,false).unwrap();
+        inject_v2_shape(vault.db(&session.token).unwrap());
+        vault.lock();
+        let before = std::fs::read(&path).unwrap();
+        let result = vault.unlock(Some(session.profile),B2_PASS);
+        assert_eq!(result.err(),Some(BAD), "archive-only scope header must be refused by live open");
+        assert_eq!(std::fs::read(&path).unwrap(),before);
+    }
+
+    #[test]
+    fn w12_s3b2_legacy_settings_and_restore_cannot_validate_unknown_scope() {
+        let root = B2Scratch::new();
+        let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+        let menu = a.authenticate("Archive scope fixture",B2_PASS,true).unwrap();
+        let token = a.enter(&menu.token,&menu.self_member_id).unwrap().token;
+        let old = a.backup_member_with_receipt(&token,B2_BACKUP).unwrap();
+        let old_path = a.current().unwrap().path(&old,true).unwrap();
+        let old_bytes = std::fs::read(&old_path).unwrap();
+        let bad = crate::id().unwrap();
+        let bad_path = a.current().unwrap().path(&bad,true).unwrap();
+        std::fs::copy(&old_path,&bad_path).unwrap();
+        let forged = crate::encrypted_db(&bad_path,B2_BACKUP,false,false).unwrap();
+        inject_v2_shape(&forged);
+        drop(forged);
+        let before = std::fs::read(&bad_path).unwrap();
+        let menu = a.leave(&token).unwrap();
+        a.settings_verify_backup(&menu.token,crate::BackupKind::Member,&old,B2_BACKUP).unwrap();
+        assert_eq!(a.settings_verify_backup(&menu.token,crate::BackupKind::Member,&bad,B2_BACKUP).err(),
+                   Some(BAD), "an old scope-less reader must not verify a new format");
+        assert_eq!(a.add_member(&menu.token,"Not a v1 full","restore",&bad,B2_BACKUP).err(),Some(BAD));
+        assert_eq!(std::fs::read(&old_path).unwrap(),old_bytes);
+        assert_eq!(std::fs::read(&bad_path).unwrap(),before);
+    }
+
+    #[test]
+    fn w12_s3b2_raw_legacy_preflight_rejects_reserved_future_scope_before_target() {
+        let root = B2Scratch::new();
+        std::fs::create_dir(&root.0).unwrap();
+        let path = root.0.join("synthetic.hdb");
+        let source = crate::open(&path,B2_PASS,true,false).unwrap();
+        // Reject all future/reserved names and variants, not only exact v2.
+        source.execute_batch("CREATE TABLE MEMBER_ARCHIVE_SCOPE_V99(fake TEXT)").unwrap();
+        let before = std::fs::read(&path).unwrap();
+        let target = root.0.join("must-not-copy.hdb");
+        let account = crate::id().unwrap();
+        let member = crate::id().unwrap();
+        let backup = crate::id().unwrap();
+        let intent = crate::CopyIntent::Backup {
+            scope:crate::RequestedScope::Full,account:&account,member:&member,backup:&backup,family:false
+        };
+        assert_eq!(crate::copy_verified_with_policy(&source,&target,B2_BACKUP,false,false,Some(intent),||Ok(())).err(),Some(BAD));
+        assert!(!target.exists(), "reserved unknown format must not create a legacy output");
+        assert_eq!(std::fs::read(&path).unwrap(),before);
     }
 }

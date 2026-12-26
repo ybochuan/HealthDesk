@@ -319,6 +319,8 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
     opened
 }
 fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connection> {
+    // Archive-only v2 is never a live profile or a legacy read/restore source.
+    p4_weather_history::scope_v2::reject_legacy_header(&db)?;
     if create {
         db.execute_batch(SCHEMA).storage()?;
     }
