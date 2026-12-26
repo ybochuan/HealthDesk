@@ -60,7 +60,7 @@ pub use p4_weather::service_legacy::{LegacyStatus,CleanupPrepare,CleanupPreview,
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
 pub use p4_weather::runtime::Owner as WeatherHistoryOwner;
 mod p4_weather_history;
-use p4_weather_history::transfer::{self as w12_copy,CopyIntent};
+use p4_weather_history::transfer::{self as w12_copy,CopyIntent,RequestedScope};
 mod p4_weather_providers;
 pub use p4_weather_providers::{P4WeatherProviders,P4WeatherProviderChange};
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-weather-credentials-candidate")))]
@@ -323,6 +323,8 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
     opened
 }
 fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connection> {
+    // Archive-only v2 is never a live profile or a legacy read/restore source.
+    p4_weather_history::scope_v2::reject_legacy_header(&db)?;
     if create {
         db.execute_batch(SCHEMA).storage()?;
     }
@@ -477,16 +479,44 @@ fn copy_verified_guarded(source:&Connection,tmp:&Path,pass:&str,restore:bool,gat
 fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool,allow_legacy:bool,intent:Option<CopyIntent<'_>>,gate:impl Fn()->Result<()>) -> Result<Option<String>> {
     gate()?;
     let snapshot = source.unchecked_transaction().storage()?;
-    let transfer=if p4_weather_history::layout(source)? {
-        let mode=intent.ok_or(error_codes::RESTORE_SCHEMA_UNSUPPORTED)?;
-        if restore!=matches!(mode,CopyIntent::Restore{..}){return Err(error_codes::RESTORE_SCHEMA_UNSUPPORTED);}
-        Some(mode)
-    }else{None};
+    // Scope/mode, W12 Full authorization and restore manifest must be
+    // preflighted before any destination database is created or populated.
+    let transfer=w12_copy::preflight(&snapshot,restore,intent,&gate)?;
+    let expected = copy_rebuilt_known_core(
+        &snapshot,tmp,pass,restore,&gate,
+        |path,key|open(path,key,true,false),
+        |tx|transfer.as_ref().map(|mode|w12_copy::copy_guarded(tx,mode,&gate)).transpose(),
+        |path,key|open(path,key,false,true),
+        |check,expected|{
+            verify_copy_layout(&snapshot,check,allow_legacy)?;
+            if let (Some(mode),Some(expected))=(transfer.as_ref(),expected.as_ref()){
+                w12_copy::verify_output(check,mode,expected,&gate)?;
+            }
+            Ok(())
+        },
+    )?;
+    drop(transfer);
+    snapshot.commit().storage()?;
+    gate()?;
+    Ok(expected)
+}
+
+// Rebuild the same fixed, native core domains for every verified copy. The
+// calling owner must pin and authenticate the source transaction and supply
+// its exact extension-layout/proof check; no renderer or user SQL can enter.
+fn copy_rebuilt_known_core<T>(
+    source:&Connection,tmp:&Path,pass:&str,restore:bool,
+    gate:&impl Fn()->Result<()>,
+    create:impl FnOnce(&Path,&str)->Result<Connection>,
+    extend:impl FnOnce(&rusqlite::Transaction<'_>)->Result<T>,
+    reopen:impl FnOnce(&Path,&str)->Result<Connection>,
+    verify_extension:impl FnOnce(&Connection,&T)->Result<()>,
+)->Result<T>{
     verify(source)?;
     gate()?;
     let entries = read(source)?;
     // Rebuild a known schema. Never copy triggers or views from a supplied database.
-    let mut out = open(tmp, pass, true, false)?;
+    let mut out = create(tmp, pass)?;
     let tx = out.transaction().storage()?;
     for e in entries.iter().rev() {
         gate()?;
@@ -545,15 +575,14 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     let records = member_records::copy(source, Some(&tx))?;
     let links = cabinet_links::copy(source, Some(&tx))?;
     let ingest = ingest_ledger::copy_guarded(source, Some(&tx), &gate)?;
-    let expected=transfer.map(|mode|w12_copy::copy_guarded(source,&tx,mode,&gate)).transpose()?;
+    let expected=extend(&tx)?;
     gate()?;
     tx.commit().storage()?;
     drop(out);
     gate()?;
-    let check = open(tmp, pass, false, true)?;
+    let check = reopen(tmp, pass)?;
     verify(&check)?;
-    verify_copy_layout(source,&check,allow_legacy)?;
-    if let (Some(mode),Some(expected))=(transfer,expected.as_ref()){w12_copy::verify_output(&check,mode,&expected,&gate)?;}
+    verify_extension(&check,&expected)?;
     gate()?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
@@ -579,11 +608,11 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
         reports::check_copy(source, &check, &report.id)?;
     }
     gate()?;
-    snapshot.commit().storage()?;
     drop(check);
     gate()?;
     Ok(expected)
 }
+
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
         Self::with_barrier(root, AccessBarrier::default())
@@ -819,7 +848,7 @@ impl Vault {
         self.backups()?;
         let writer = staging::Writer::acquire(self)?;
         let stage = writer.stage(&name, false)?;
-        let intent=source.map(|(account,member)| CopyIntent::Backup{account,member,backup:&name,family:false});
+        let intent=source.map(|(account,member)| CopyIntent::Backup{scope:RequestedScope::Full,account,member,backup:&name,family:false});
         copy_verified_with_policy(self.db(token)?,&stage.path,pass,false,false,intent,||guard.check())?;
         stage.sync()?;
         guard.check()?;

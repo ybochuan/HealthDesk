@@ -129,7 +129,13 @@ impl Change {
         matches!(self, Self::Link { .. } | Self::Revive { .. })
     }
     fn validate(&self, db: &Connection) -> Result<()> {
-        journal::verify_all(db)?;
+        let access = if self.adds() {
+            journal::HistoryAccess::Archive
+        } else {
+            journal::HistoryAccess::Read
+        };
+        store::require_fixture_access(access)?;
+        journal::verify_for_action(db, access)?;
         let (id, rev) = match self {
             Self::Link {
                 snapshot, revision, ..
@@ -334,8 +340,11 @@ impl Owner {
             }
             Request::Settings => value(current)?,
             Request::Set { expected, enabled } => {
-                if enabled && !Self::fixture_allowed() {
-                    return Err(DENY);
+                if enabled {
+                    if !Self::fixture_allowed() {
+                        return Err(DENY);
+                    }
+                    store::require_fixture_access(journal::HistoryAccess::Archive)?;
                 }
                 if expected != current.revision || current.enabled == enabled {
                     return Err(STALE);
@@ -354,6 +363,7 @@ impl Owner {
                 if !current.enabled || current.revision != expected || !Self::fixture_allowed() {
                     return Err(DENY);
                 }
+                store::require_fixture_access(journal::HistoryAccess::Archive)?;
                 self.disarm();
                 if !self.slot.activate(a, t) {
                     return Err(DENY);
@@ -520,6 +530,12 @@ impl Owner {
                 cursor,
                 limit,
             } => {
+                if !matches!(query, Query::Targets(_)) {
+                    if let Err(e) = store::require_fixture_access(journal::HistoryAccess::Read) {
+                        self.pages = Pages::default();
+                        return Err(e);
+                    }
+                }
                 if current.revision == 0 && !matches!(query, Query::Targets(_)) {
                     value((Vec::<journal::Item>::new(), None::<String>))?
                 } else {
@@ -533,11 +549,12 @@ impl Owner {
                 }
             }
             Request::Detail(id) => {
+                store::require_fixture_access(journal::HistoryAccess::Read)?;
                 let db = a.current()?.db(t)?;
                 let mut statement=db.prepare("SELECT s.*,(SELECT count(*) FROM weather_context_link_v1 WHERE snapshot_id=?1) FROM weather_history_v1 s WHERE snapshot_id=?1").storage()?;
                 let mut rows = statement.query([id]).storage()?;
                 let row = rows.next().storage()?.ok_or(STALE)?;
-                store::validate_projection(row, 0)?;
+                store::validate_projection_for_action(row, 0, journal::HistoryAccess::Read)?;
                 let (raw, dead, rev, count): (String, bool, i64, i64) = (
                     row.get(12).storage()?,
                     row.get(13).storage()?,

@@ -5,21 +5,111 @@ use crate::p4_weather::journal;
 use rusqlite::{types::ValueRef, Transaction};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, io::Read, path::Path};
+// This is only the requested content coverage, never authority. No default:
+// each existing native route specifies Full explicitly; a future v2 request
+// must supply its scope. HealthOnly is not implemented by this candidate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum RequestedScope {
+    Full,
+    HealthOnly,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ScopeIntentV2 {
+    schema_version: u8,
+    requested_scope: RequestedScope,
+}
+
+/// Reserved request-intent parser, deliberately not a Tauri command or grant.
+/// Legacy call sites keep their existing signatures and explicitly use Full.
+pub(crate) fn parse_scope_intent(raw: &str) -> Result<RequestedScope> {
+    if raw.len() > 256 {
+        return Err(ec::INPUT_INVALID);
+    }
+    let request: ScopeIntentV2 = serde_json::from_str(raw).map_err(|_| ec::INPUT_INVALID)?;
+    if request.schema_version != 2 {
+        return Err(BAD);
+    }
+    Ok(request.requested_scope)
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum CopyIntent<'a> {
     Backup {
+        scope: RequestedScope,
         account: &'a str,
         member: &'a str,
         backup: &'a str,
         family: bool,
     },
     Restore {
+        scope: RequestedScope,
         backup: &'a str,
         family_source: Option<(&'a str, &'a str)>,
         target: &'a str,
         actor: &'a str,
     },
 }
+impl CopyIntent<'_> {
+    // Check even for ordinary members without the W12 bundle. Previously their
+    // mismatched typed Restore/Backup intents were silently ignored by the common copier.
+    fn validate(self, restore: bool) -> Result<()> {
+        let scope = match self {
+            Self::Backup {
+                scope,
+                account,
+                member,
+                backup,
+                ..
+            } => {
+                if restore || ![account, member, backup].into_iter().all(crate::is_id) {
+                    return Err(BAD);
+                }
+                scope
+            }
+            Self::Restore {
+                scope,
+                backup,
+                family_source,
+                target,
+                actor,
+            } => {
+                if !restore
+                    || ![backup, target, actor].into_iter().all(crate::is_id)
+                    || family_source.is_some_and(|(a, m)| !crate::is_id(a) || !crate::is_id(m))
+                {
+                    return Err(BAD);
+                }
+                scope
+            }
+        };
+        if scope != RequestedScope::Full {
+            // HealthOnly backup and HealthOnlyRestore require a new encrypted
+            // coverage manifest, target proof and a separate explicit approval.
+            // Never run the existing full/ordinary copier as a fallback.
+            return Err(ec::INTERNAL_UNAVAILABLE);
+        }
+        Ok(())
+    }
+
+    fn history_access(self) -> journal::HistoryAccess {
+        match self {
+            Self::Backup { .. } => journal::HistoryAccess::PrivateBackup,
+            Self::Restore { .. } => journal::HistoryAccess::LegacyRestore,
+        }
+    }
+}
+
+/// Internal scope/layout preflight proof, not a new independent transfer
+/// permission. Only a live source read transaction can construct it; the actual
+/// copy rechecks permission and source manifest and does not accept raw intent.
+pub(crate) struct PreparedFullCopy<'source, 'intent> {
+    source: &'source Connection,
+    intent: CopyIntent<'intent>,
+}
+
 #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Manifest {
@@ -75,16 +165,31 @@ pub(crate) fn file_hash(path: &Path, gate: &impl Fn() -> Result<()>) -> Result<S
     gate()?;
     Ok(hex(h.finalize()))
 }
-type Domains = BTreeMap<String, (usize, String)>;
+pub(super) type Domains = BTreeMap<String, (usize, String)>;
 // Digest typed cells, including all stored sequence numbers, IDs, and blobs.
 // Sort fixed-size row fingerprints to ignore physical SQLite insertion order.
-fn domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
+pub(super) fn domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
+    scope_v2::reject_legacy_header(db)?;
+    domains_impl(db, gate, false)
+}
+/// Only the exact, separately checked scope header is excluded from the
+/// domain digest. Legacy callers keep rejecting the entire reserved namespace.
+pub(super) fn scoped_domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
+    if !scope_v2::layout_header(db)? {
+        return Err(BAD);
+    }
+    domains_impl(db, gate, true)
+}
+fn domains_impl(db: &Connection, gate: &impl Fn() -> Result<()>, scoped: bool) -> Result<Domains> {
     let mut out = BTreeMap::new();
     let mut names=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name LIMIT 257").storage()?;
     let mut rows = names.query([]).storage()?;
     while let Some(row) = rows.next().storage()? {
         gate()?;
         let name: String = row.get(0).storage()?;
+        if scoped && name == "member_archive_scope_v2" {
+            continue;
+        }
         if out.len() >= 256
             || name.len() > 96
             || name.is_empty()
@@ -170,6 +275,7 @@ fn manifest(
     family: Option<(&str, &str)>,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<Manifest> {
+    scope_v2::reject_legacy_header(db)?;
     let raw:String=db.query_row("SELECT backup_manifest FROM weather_history_settings_v1 WHERE archive_kind=1 AND length(CAST(backup_manifest AS BLOB)) BETWEEN 1 AND 131072",[],|r|r.get(0)).map_err(|_|BAD)?;
     let m: Manifest = serde_json::from_str(&raw).map_err(|_| BAD)?;
     if m.version != 1
@@ -202,22 +308,72 @@ pub(crate) fn verify_backup(
     family: Option<(&str, &str)>,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    scope_v2::reject_legacy_header(db)?;
     if layout(db)? {
         manifest(db, backup, family, gate)?;
     }
     gate()
 }
-pub(crate) fn copy_guarded(
-    source: &Connection,
-    to: &Transaction<'_>,
-    intent: CopyIntent<'_>,
+pub(crate) fn preflight<'source, 'db, 'intent>(
+    snapshot: &'source Transaction<'db>,
+    restore: bool,
+    intent: Option<CopyIntent<'intent>>,
     gate: &impl Fn() -> Result<()>,
-) -> Result<String> {
+) -> Result<Option<PreparedFullCopy<'source, 'intent>>> {
     gate()?;
-    journal::verify_all(source)?;
+    if let Some(intent) = intent {
+        intent.validate(restore)?;
+    }
+    scope_v2::reject_legacy_header(snapshot)?;
+    // The only None result means a known ordinary source, never "weather
+    // omitted" or "partial requested". Unsupported scope was rejected above.
+    if !layout(snapshot)? {
+        gate()?;
+        return Ok(None);
+    }
+    let intent = intent.ok_or(BAD)?;
+    let kind: i64 = snapshot
+        .query_row(
+            "SELECT archive_kind FROM weather_history_settings_v1 WHERE slot=1",
+            [],
+            |r| r.get(0),
+        )
+        .storage()?;
+    if kind != i64::from(restore) {
+        return Err(BAD);
+    }
+    journal::verify_for_action(snapshot, intent.history_access())?;
+    if let CopyIntent::Restore {
+        backup,
+        family_source,
+        target,
+        ..
+    } = intent
+    {
+        let m = manifest(snapshot, backup, family_source, gate)?;
+        if target == m.source_member {
+            return Err(BAD);
+        }
+    }
+    gate()?;
+    Ok(Some(PreparedFullCopy {
+        source: snapshot,
+        intent,
+    }))
+}
+
+pub(super) fn rebuild_full_weather(
+    to: &Transaction<'_>,
+    prepared: &PreparedFullCopy<'_, '_>,
+    gate: &impl Fn() -> Result<()>,
+) -> Result<(Domains, Domains)> {
+    gate()?;
+    let source = prepared.source;
+    let intent = prepared.intent;
+    journal::verify_for_action(source, intent.history_access())?;
     to.execute_batch(DDL).storage()?;
     crate::same_layout(source, to)?;
-    let mut initial = domains(source, gate)?;
+    let initial = domains(source, gate)?;
     for table in [
         "weather_history_settings_v1",
         "weather_history_v1",
@@ -246,12 +402,23 @@ pub(crate) fn copy_guarded(
     if weather(&initial)? != weather(&rebuilt)? {
         return Err(BAD);
     }
+    Ok((initial, rebuilt))
+}
+pub(crate) fn copy_guarded(
+    to: &Transaction<'_>,
+    prepared: &PreparedFullCopy<'_, '_>,
+    gate: &impl Fn() -> Result<()>,
+) -> Result<String> {
+    let source = prepared.source;
+    let intent = prepared.intent;
+    let (mut initial, rebuilt) = rebuild_full_weather(to, prepared, gate)?;
     match intent {
         CopyIntent::Backup {
             account,
             member,
             backup,
             family,
+            ..
         } => {
             if ![account, member, backup].iter().all(|s| crate::is_id(s)) || initial != rebuilt {
                 return Err(BAD);
@@ -281,6 +448,7 @@ pub(crate) fn copy_guarded(
             family_source,
             target,
             actor,
+            ..
         } => {
             let m = manifest(source, backup, family_source, gate)?;
             if !crate::is_id(actor) || !crate::is_id(target) || target == m.source_member {
@@ -310,26 +478,29 @@ pub(crate) fn copy_guarded(
             }
         }
     }
-    journal::verify_all(to)?;
+    journal::verify_for_action(to, intent.history_access())?;
     initial = domains(to, gate)?;
     gate()?;
     digest(&initial)
 }
 pub(crate) fn verify_output(
     db: &Connection,
-    intent: CopyIntent<'_>,
+    prepared: &PreparedFullCopy<'_, '_>,
     expected: &str,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    let intent = prepared.intent;
     if !layout(db)? || digest(&domains(db, gate)?)? != expected {
         return Err(BAD);
     }
+    journal::verify_for_action(db, intent.history_access())?;
     match intent {
         CopyIntent::Backup {
             account,
             member,
             backup,
             family,
+            ..
         } => {
             let m = manifest(db, backup, family.then_some((account, member)), gate)?;
             if m.source_account != account || m.source_member != member {
@@ -337,7 +508,6 @@ pub(crate) fn verify_output(
             }
         }
         CopyIntent::Restore { .. } => {
-            journal::verify_all(db)?;
             if journal::enabled(db)? {
                 return Err(BAD);
             }
@@ -368,6 +538,7 @@ pub(crate) fn record_backup(
 ) -> Result<()> {
     let db = crate::open(path, pass, false, true)?;
     let m = manifest(&db, backup, None, gate)?;
+    journal::verify_for_action(&db, journal::HistoryAccess::PrivateBackup)?;
     if m.source_member != member || m.source_account != account {
         return Err(BAD);
     }
@@ -389,6 +560,7 @@ pub(crate) fn check_known(
     backup: &str,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    scope_v2::reject_legacy_header(db)?;
     let mut q=account_db.prepare("SELECT member_id,source_account_id,source_manifest FROM events WHERE action='member.w12-backup' AND json_extract(CAST(source_manifest AS TEXT),'$.backup')=? LIMIT 2").storage()?;
     let mut rows = q.query([backup]).storage()?;
     if let Some(row) = rows.next().storage()? {
@@ -439,7 +611,7 @@ pub(crate) fn proof(
     if !layout(&db)? {
         return Ok(None);
     }
-    journal::verify_all(&db)?;
+    journal::verify_for_action(&db, journal::HistoryAccess::LegacyRestore)?;
     if journal::enabled(&db)? {
         return Err(BAD);
     }
@@ -449,6 +621,7 @@ pub(crate) fn proof(
     }
     let (archive, backup, family) = source.ok_or(BAD)?;
     let source = manifest(archive, backup, family, gate)?;
+    journal::verify_for_action(archive, journal::HistoryAccess::LegacyRestore)?;
     Ok(Some(StageProof {
         source,
         policy: 1,
@@ -481,7 +654,7 @@ pub(crate) fn check_stage(
         return Err(BAD);
     }
     if let Some(p) = proof {
-        journal::verify_all(&db)?;
+        journal::verify_for_action(&db, journal::HistoryAccess::LegacyRestore)?;
         if journal::enabled(&db)? || digest(&domains(&db, gate)?)? != p.logical {
             return Err(BAD);
         }

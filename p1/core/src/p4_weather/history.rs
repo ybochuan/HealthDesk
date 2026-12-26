@@ -95,30 +95,63 @@ impl NativeOrigin {
         }
     }
     fn archival_rights(self) -> Option<Rights> {
-        // Public data licence and ability to retrieve or cache are not acceptance
-        // of the project's member-level retention/backup contract.
-        // Only the authored fixture may lose its test grant. No production origin
-        // or network policy is ever authorized by the test seam.
-        #[cfg(test)]
-        if matches!(self, Self::OwnedFixture) && closeout_tests::fixture_rights_withdrawn() {
-            return None;
-        }
+        // Only the existing authored producer may mint an archive. Historical
+        // evidence is not a grant, even when its exact version is recognized.
         match self {
             Self::OpenMeteo
             | Self::QWeather
             | Self::WeatherApi
             | Self::VisualCrossing
             | Self::MetNorway => None,
-            // An authored, unrestricted fixture, *not* an invented licence for vendor data.
             #[cfg(any(
                 test,
                 all(windows, debug_assertions, feature = "p4-w12-history-candidate")
             ))]
-            Self::OwnedFixture => Some(Rights {
-                policy: "fixture-current-v1",
-                terms: "fixture-unrestricted-v1",
-                credit: "HealthDesk synthetic fixture; no real weather",
-            }),
+            Self::OwnedFixture => HistoricalSource::OwnedFixtureV1
+                .permitted(journal::HistoryAccess::Archive)
+                .then_some(FIXTURE_RIGHTS),
+        }
+    }
+}
+
+const FIXTURE_RIGHTS: Rights = Rights {
+    policy: "fixture-current-v1",
+    terms: "fixture-unrestricted-v1",
+    credit: "HealthDesk synthetic fixture; no real weather",
+};
+
+// The persisted evidence dictionary can be recognized by a normal release even
+// when the producer is not compiled. It does not construct FrozenWeather or
+// grant any present-day access. No real supplier has an accepted historical
+// version in this application.
+#[derive(Clone, Copy)]
+enum HistoricalSource {
+    OwnedFixtureV1,
+}
+
+impl HistoricalSource {
+    fn known(p: &WeatherHistoryPayloadV1<'_>) -> Option<Self> {
+        (p.provider_id == "healthdesk-owned-fixture"
+            && p.product_id == CURRENT_PRODUCT
+            && p.policy_id == FIXTURE_RIGHTS.policy
+            && p.terms_version == FIXTURE_RIGHTS.terms
+            && p.attributions == [FIXTURE_RIGHTS.credit])
+            .then_some(Self::OwnedFixtureV1)
+    }
+
+    fn permitted(self, access: journal::HistoryAccess) -> bool {
+        match self {
+            Self::OwnedFixtureV1 => {
+                // A fixed, program-owned synthetic grant, never a vendor,
+                // service-gateway, restored archive or renderer assertion.
+                #[cfg(test)]
+                return !closeout_tests::fixture_access_withdrawn(access);
+                #[cfg(not(test))]
+                {
+                    let _ = access;
+                    cfg!(all(windows, debug_assertions, feature = "p4-w12-history-candidate"))
+                }
+            }
         }
     }
 }
@@ -465,7 +498,8 @@ mod synthetic_owner {
             let Some((wall, tick)) = clock.sample() else {
                 return false;
             };
-            self.deadline.live(wall, tick)
+            self.fact.admitted()
+                && self.deadline.live(wall, tick)
                 && jiff_tzdb::get(&self.fact.zone)
                     .and_then(|(_, raw)| tz::TimeZone::from_tz_data(raw).ok())
                     .and_then(|z| super::super::model::day_at(&z, wall / 1000).ok())
