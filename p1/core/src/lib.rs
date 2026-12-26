@@ -53,6 +53,7 @@ mod p4_ai_probe;
 mod p4_ai_execution;
 mod p4_ai_registry;
 mod p4_weather;
+pub use p4_weather::service_owner::{WeatherServiceOwner, WeatherServiceCapabilities, ServiceSelection, ServiceStart, ServiceCancel};
 #[cfg(any(test,all(windows,debug_assertions,feature="p4-w12-history-candidate")))]
 pub use p4_weather::runtime::Owner as WeatherHistoryOwner;
 mod p4_weather_history;
