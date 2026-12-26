@@ -379,6 +379,18 @@ impl Accounts {
             member_context_id:ctx,member_context_name:name};
         Ok((s,guard,actor))
     }
+    // Candidate projector only. Read the current account's selected ordinary
+    // member display name and revision; no renderer identity or secret needed.
+    pub(super) fn ordinary_export_member_name(&mut self,token:&str)->Result<crate::ordinary_export::MemberName>{
+        self.validate_member(token)?;
+        let s=self.signed()?;
+        let member=s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
+        let (display,revision)=s.db.query_row(
+            "SELECT display_name,revision FROM members WHERE id=? AND state='active'",[&member.id],
+            |r|Ok((r.get::<_,String>(0)?,r.get::<_,u32>(1)?))
+        ).optional().storage()?.ok_or(ec::SESSION_LOCKED)?;
+        Ok(crate::ordinary_export::MemberName{display,revision})
+    }
     pub fn read_household_cabinet(&mut self,token:&str)->Result<SharedCabinetBook> {
         let (s,g,_)=self.household(token)?;
         shared_cabinet::read(&s.db,&g)
