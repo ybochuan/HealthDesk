@@ -25,3 +25,7 @@
 | P7 | 旧 -OutputDirectory/Verify/独立 updater 签名候选合同，新的默认候选名称和清单 | 保持历史兼容，不伪装发布、不运行 installer |
 
 先写纯 Node/PowerShell 保守解析与合成测试（例如独立 validator 严格处理 Cargo JSON 及 manifest，不能作为可独立接受外部 manifest 的准入口），实际 Windows 工具链、缓存、构建和封包跟在定向 RED/GREEN 后。输出精确 SHA、feature 集、真实 artifact、原始失败/成功码和证据；不宣称来源清单不可伪造、不以此完成正式恢复或签名门槛。若资源/许可无法满足，以阻塞和明确缺项结束，绝不弱化条件。
+
+## 实施进展（独立候选）
+
+新增[源码实施与逐项证据](q8-default-build-provenance-implementation.md)，新默认候选入口只构建已知 Git commit/tree 的无特性独立 target，保留历史包及 updater。P1–P5/P7 合成/源码合同通过不代表真实 Windows 封包、P6 或发行权通过；原表作为实施前冻结合同保留。

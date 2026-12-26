@@ -35,3 +35,7 @@
 
 ## Q-C 第二批整合及 Windows 回归
 [第二批专项证据](qa-second-batch.md)：Q4/Q6/Q7/Q8 合并候选 171b32d，399/399、构建、27/27 工程合同（修复 CRLF 测试误判）、12 套 Chromium（云端6、本机6）与 5 组实际原生通过；前后候选 Q7 [原始性能](qa-q7-second-batch-perf-20261226.json) 无明确性能改善。主线与日用版未覆盖，48 项总验收尚未完成。
+
+## Q8 默认构建来源候选
+
+[源码实施与证据](q8-default-build-provenance-implementation.md)：独立默认验证候选专用入口和Git/Cargo实际来源/封存准入，新24、新旧44 Node 合成/源码合同通过；Windows实包、P6 原生闭集合成、发行签名/授权独立未验。

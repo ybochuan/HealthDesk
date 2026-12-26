@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q8 默认构建来源与封包准入（独立源码候选）
+
+- [七组实施证据](docs/quality/q8-default-build-provenance-implementation.md)：从49f7784新增单进程默认验证候选入口，确切 Git commit/tree/blob、独立新 target、两锁、Cargo root 零features及实际 artifact、OCR/已知运行时签名和摘要、全部封存输出、同卷无覆盖发布；不接受旧EXE/自报收据，不改历史包/Verify/独立updater，不运行安装程序。真实Windows构建/NSIS/P6/物理/签名/发行许可单列。
+- 首次17 RED至17 GREEN；复审新增4及2真实失败修正，最终24新Node测试、新旧44/44、完整Web399/399/Vite20.91s/error-code及P4契约通过；Linux非Windows入口真实exit1且无输出目录。常设CI仅加合成合同与PowerShell AST校验，未运行Windows或完整远端CI。原证据分母、最终评分及D6授权不变。
+
 ## 2026-12-26 · P5 前本机补验与 Q-B 首批质量候选（未合并）
 
 - 主线 `fb20490` / CI 51837671567 全绿，本机 main 已安全快进。实际 Windows 11 build 26300 150% DPI，前端376/376、Rust610+53/0/4，原生构建、V2/设置/报告/药箱/家庭备份/D5/R2/减少动效/键盘框选等合成 WebView2 通过。旧隐私与私密 smoke 定位更正复跑 PASS（原始失败保留），独立口令及家庭/成员恢复等详见[本机专项证据](docs/quality/qa-local-windows-evidence.md)。

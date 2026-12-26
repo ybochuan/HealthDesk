@@ -142,3 +142,5 @@
 - Windows 测试只用随机合成根，原生物理操作和合成 IPC 分开。涉及主机锁定/休眠/重启需安排用户配合，勿自动干扰。性能记录每轮完整原始值与环境、首次失败/长尾，不能用择优结果或云端数据宣称本机通过。未明确授权与实证的签名/供应商/真实手机/正式发行独立关闭。
 
 - Q4/Q6/Q7/Q8 第二批依据 [第二批专项证据](docs/quality/qa-second-batch.md) 与 [Q8 来源产物隔离计划](docs/quality/q8-package-provenance-plan.md)：状态焦点仅复用已有授权对话框；同日时间按绝对时刻排序；原生无写入 auth 可省尾读但尺寸写入时须复查；OCR 门禁校验实际构建产物且签名前完成，不用 cargo check 模拟 Release EXE。测试读 YAML/脚本需兼容 CRLF，严禁削弱门禁。实际性能、物理/签名/许可各自独立。
+
+- [Q8 默认构建来源准入](docs/quality/q8-default-build-provenance-implementation.md)：正式默认来源验证候选使用独立新 `package-stable-candidate.ps1` 入口，选定全 SHA 的 Git 树逐 blob 核对、离线锁定/实际零 features Cargo compiler-artifact、独立 target/封存/payload 摘要与同卷不覆盖发布；禁止共享旧EXE或手填收据，保留历史 development 候选、Verify 和 updater 独立合同。P6实际Windows默认闭集、真实安装/签名/发行许可单列。

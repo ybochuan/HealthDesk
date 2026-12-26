@@ -61,6 +61,11 @@ jobs:
           node --test p1/package-updater-candidate.test.cjs
           node --test p1/offline-webview-gate.test.cjs
           node --test p1/check-ocr-release.test.cjs
+          node --test p1/package-stable-provenance.test.cjs
+          $q8Tokens = $null
+          $q8Errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path p1/package-stable-candidate.ps1), [ref]$q8Tokens, [ref]$q8Errors) | Out-Null
+          if ($q8Errors.Count) { throw 'Default verification candidate PowerShell parse failed.' }
           node --test p1/validate-e2-commercial.test.cjs
           node --check p1/smoke.cjs
           $pw = Join-Path $env:RUNNER_TEMP 'hd-main-playwright'
