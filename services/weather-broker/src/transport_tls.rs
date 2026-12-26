@@ -175,6 +175,7 @@ impl LoopbackTls {
                         Err(_) => return Err(WireFailure::Io),
                     }
                 };
+                socket.set_nonblocking(false).map_err(|_| WireFailure::Io)?;
                 drop(listener); // single accept; no background or second client
                 let conn =
                     ServerConnection::new(self.server.clone()).map_err(|_| WireFailure::Tls)?;

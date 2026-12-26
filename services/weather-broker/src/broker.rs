@@ -37,6 +37,8 @@ pub struct Broker {
 }
 #[derive(Debug)]
 pub struct Flight {
+    #[cfg(test)]
+    transport_nonce: Option<String>,
     path: PathBuf,
     id: i64,
     identity: String,
@@ -489,7 +491,7 @@ impl Broker {
             let grant=verify_grant(db,identity,&q,now)?;
             let (g,p)=verify_scope(db,&q,&grant,now)?;
             let w=Windows::at(now)?;
-            let flight=|id|Admission::Flight(Flight{path:self.path.clone(),id,identity:identity.into(),query:q.clone(),generation:g});
+            let flight=|id|Admission::Flight(Flight{#[cfg(test)] transport_nonce:None,path:self.path.clone(),id,identity:identity.into(),query:q.clone(),generation:g});
             let key=scope_key(&q,g,w.day);
             if let Some(id)=grant.dispatch_id{
                 let d=dispatch(db,id)?;
@@ -570,6 +572,8 @@ impl Broker {
             }
             Ok(Some(SendTicket {
                 flight: Flight {
+                    #[cfg(test)]
+                    transport_nonce:f.transport_nonce.clone(),
                     path: f.path.clone(),
                     id: f.id,
                     identity: f.identity.clone(),
@@ -654,3 +658,4 @@ impl Broker {
 #[cfg(test)]
 #[path = "transport_fixture.rs"]
 mod transport_fixture;
+

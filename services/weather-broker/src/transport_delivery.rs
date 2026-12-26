@@ -197,7 +197,7 @@ fn delivery_state(db: &Connection, s: &Stored) -> Result<Option<String>> {
 impl TransportFixture {
     fn final_send_gate(&self, nonce: &str, ticket: &SendTicket) -> Result<SendBinding> {
         let f = &ticket.flight;
-        if f.path != self.broker.path {
+        if f.path != self.broker.path || f.transport_nonce.as_deref() != Some(nonce) {
             return Err(ErrorCode::PermissionRevoked);
         }
         self.broker.transaction(|db,now|{
@@ -231,7 +231,7 @@ impl TransportFixture {
         after_gate: impl FnOnce(),
         sender: impl FnOnce() -> Result<FixtureObservation>,
     ) -> Result<Option<PreparedDelivery>> {
-        if flight.path != self.broker.path {
+        if flight.path != self.broker.path || flight.transport_nonce.as_deref() != Some(nonce) {
             return Err(ErrorCode::PermissionRevoked);
         }
         // Avoid reserving another send for a mismatched transport authorization;

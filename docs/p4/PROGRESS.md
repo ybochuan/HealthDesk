@@ -1,5 +1,9 @@
 # P4 专项进度
 
+## 2026-12-26 · weather-final 独立整合
+
+[接续证据](weather-final-local.md) · 仅合成候选。受控 Broker 发送与取消按原始 transport nonce 绑定。不得以本轮回环测试作为真实供应商或部署授权。
+
 ## 2026-12-26 · P4 主线回归与天气重新设计独立候选（16:10）
 
 - 桌面专项 PR #11 已合入产品树 7eb372d2be82e39308937abdeaf8615653e16032；[main CI 51914175473](https://github.com/ybochuan/HealthDesk/actions/runs/51914175473) 全部成功，含 P4 组合与 Release。既有 P4 正式联网、真实供应商、物理与授权门槛不变。

@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · weather-final 独立整合
+
+[接续证据](docs/p4/weather-final-local.md) · 仅合成候选。受控 Broker 发送与取消按原始 transport nonce 绑定。不得以本轮回环测试作为真实供应商或部署授权。
+
 ## 2026-12-26 · 桌面专项主线收尾与候选交接（16:10 北京时间）
 
 - PR #11 精确候选 9a9bbce6f84ed28946d5d5086bd1787faf70ab97 已合入 main 7eb372d2be82e39308937abdeaf8615653e16032；合并后与候选零文件差异，D:\HealthDesk 已安全快进至同一产品树，保留原未跟踪附件。PR [51908024722](https://github.com/ybochuan/HealthDesk/actions/runs/51908024722) 与合后 main [51914175473](https://github.com/ybochuan/HealthDesk/actions/runs/51914175473) 全步骤 success：Web/合同/浏览器、OCR/MSVC、默认原生及构建、P4 组合、Release。48/144 原证据分母和最终评分 null 不因 CI 变更；物理 OS、干净 VM、签名、真实设备/供应商等仍分别待验。不替换日用版、不触真实档案。

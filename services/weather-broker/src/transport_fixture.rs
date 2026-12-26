@@ -342,7 +342,9 @@ impl TransportFixture {
    let s=stored(db,nonce)?;let c=&s.challenge;
    verify_packet(&s,q,raw,sig,true,&self.epoch)?;
    db.execute("UPDATE fixture_transport_grant SET cancelled=1 WHERE nonce=?1",[nonce])?;
-   db.execute("UPDATE authorized_nonce SET cancelled=1 WHERE identity=?1 AND nonce=?2 AND digest=?3 AND generation=?4",params![c.identity,c.request_id,c.typed_digest,c.policy_gen])?;
+   if s.spent {
+     db.execute("UPDATE authorized_nonce SET cancelled=1 WHERE identity=?1 AND nonce=?2 AND digest=?3 AND generation=?4 AND NOT EXISTS(SELECT 1 FROM fixture_transport_grant WHERE identity=?1 AND request_id=?2 AND typed_digest=?3 AND policy_gen=?4 AND spent=1 AND cancelled=0)",params![c.identity,c.request_id,c.typed_digest,c.policy_gen])?;
+   }
    Ok(())
   })
     }
@@ -402,7 +404,15 @@ impl TransportFixture {
         };
         // Still no production provider send or delivery. This test-internal
         // result exercises the existing broker's admission/atomic budgets only.
-        match self.broker.admit(&identity, body) {
+        self.admit_bound(&identity, body, nonce, &q)
+    }
+
+    fn admit_bound(&self, identity: &str, body: &[u8], nonce: &str, q: &Query) -> Outcome {
+        match self.broker.admit(identity, body) {
+            Ok(Admission::Flight(mut f)) => {
+                f.transport_nonce = Some(nonce.into());
+                Outcome::Admitted(Admission::Flight(f))
+            }
             Ok(v) => Outcome::Admitted(v),
             Err(e) => error(e, Some(q.request_id())),
         }

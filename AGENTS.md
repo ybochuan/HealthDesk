@@ -1,5 +1,9 @@
 # HealthDesk 项目协作指南
 
+## 2026-12-26 · weather-final 独立整合
+
+[接续证据](docs/p4/weather-final-local.md) · 仅合成候选。受控 Broker 发送与取消按原始 transport nonce 绑定。不得以本轮回环测试作为真实供应商或部署授权。
+
 ## 2026-12-26 · 主线验收与并行候选交接
 
 - 桌面专项 PR #11 精确产品树及合后 main 已经完整 CI 验证，见 [当前进度](PROGRESS.md) 与 [专项验收台账](docs/quality/README.md)。后续只在独立候选实施 Q8、天气和普通导出来源改造；合成、源码、完整 Windows、本机物理、供应商权利及正式开放要分开登记。不得用绿色 CI 替代物理验收或提高无证据评分。

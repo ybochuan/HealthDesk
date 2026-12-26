@@ -301,7 +301,9 @@ fn process_delivery_peer() {
     .unwrap();
     let r = TransportFixture::open(b.clone()).unwrap();
     if mode == "send" || mode == "crash" {
-        let Ok(Admission::Flight(f)) = b.admit(I, RAW) else {
+        let Outcome::Admitted(Admission::Flight(f)) =
+            r.admit_bound(I, RAW, &nonce, &Query::parse(RAW).unwrap())
+        else {
             println!("S4A3_LOST");
             return;
         };
@@ -566,4 +568,23 @@ fn wrong_transport_scope_never_consumes_a_send_for_another_flight() {
     assert_eq!(effects.load(Ordering::SeqCst), 0);
     let u = b.usage(Provider::VisualCrossing).unwrap();
     assert_eq!((u.daily_reserved, u.daily_consumed), (1, 0));
+}
+
+#[test]
+fn unspent_sibling_challenge_cannot_cancel_authorized_flight() {
+    let (_dir, _clock, b, r, k) = setup();
+    let sibling = r.issue(I, RAW).unwrap();
+    let (_c, f) = admit(&r, &k, RAW);
+    r.handle("POST", CANCEL, &headers_for(&sibling, &k, true), RAW);
+    assert!(b.begin_send(&f).unwrap().is_some());
+}
+
+#[test]
+fn spent_alias_cannot_use_another_ticket() {
+    let (_dir, _clock, b, r, k) = setup();
+    let (c, f) = admit(&r, &k, RAW);
+    let (alias, _) = admit(&r, &k, RAW);
+    assert!(r.send_fake(&alias.nonce, f, || {}, || {}, observe).is_err());
+    assert_eq!(b.usage(Provider::VisualCrossing).unwrap().daily_consumed, 0);
+    let _ = c;
 }

@@ -1,0 +1,2 @@
+/docs/p4/weather-service/fixtures/*.json text eol=lf
+/services/weather-broker/tests/fixtures/*.json text eol=lf
