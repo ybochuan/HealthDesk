@@ -1,0 +1,127 @@
+W-S0-C offline fixture integrity; no real supplier/network or WA runtime test
+9854057874e4cc86f994a37ffc88f8069468fb50
+v24.24.0
+7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94  docs/p4/weather-service/fixtures/wire-v1.json
+TAP version 13
+# Subtest: checked-in files freeze the complete registry, contract, policy cases and WA ledger
+ok 1 - checked-in files freeze the complete registry, contract, policy cases and WA ledger
+  ---
+  duration_ms: 0.928225
+  type: 'test'
+  ...
+# Subtest: strict registry contains five providers x all five products, all production rights pending or denied
+ok 2 - strict registry contains five providers x all five products, all production rights pending or denied
+  ---
+  duration_ms: 3.043533
+  type: 'test'
+  ...
+# Subtest: registry rejects wrong version, unknown fields and duplicate source/product IDs
+ok 3 - registry rejects wrong version, unknown fields and duplicate source/product IDs
+  ---
+  duration_ms: 3.518025
+  type: 'test'
+  ...
+# Subtest: registry cannot elevate public guidance, unknown cost or family recovery to production permission
+ok 4 - registry cannot elevate public guidance, unknown cost or family recovery to production permission
+  ---
+  duration_ms: 2.810722
+  type: 'test'
+  ...
+# Subtest: wire requests and response fixtures strictly cover positive current, nulls, wrong version, unknown fields, duplicate keys and privacy
+ok 5 - wire requests and response fixtures strictly cover positive current, nulls, wrong version, unknown fields, duplicate keys and privacy
+  ---
+  duration_ms: 7.525546
+  type: 'test'
+  ...
+# Subtest: wire validator detects tampered expectations and fixture identifiers rather than trusting labels
+ok 6 - wire validator detects tampered expectations and fixture identifiers rather than trusting labels
+  ---
+  duration_ms: 1.794806
+  type: 'test'
+  ...
+# Subtest: policy scenario oracle separates budget, source time, request and member scope, archive and encrypted restore/export
+ok 7 - policy scenario oracle separates budget, source time, request and member scope, archive and encrypted restore/export
+  ---
+  duration_ms: 4.463506
+  type: 'test'
+  ...
+# Subtest: policy assertions fail for a wrongly accepted stale, scope, quota or one-use W12 case
+ok 8 - policy assertions fail for a wrongly accepted stale, scope, quota or one-use W12 case
+  ---
+  duration_ms: 4.547582
+  type: 'test'
+  ...
+# Subtest: WA01..WA36 ledger remains all not-run/synthetic-ready, independent actual acceptance never inferred
+ok 9 - WA01..WA36 ledger remains all not-run/synthetic-ready, independent actual acceptance never inferred
+  ---
+  duration_ms: 6.424221
+  type: 'test'
+  ...
+# Subtest: private core-only backup never depends on undefined weather attribution or expired provider contract
+ok 10 - private core-only backup never depends on undefined weather attribution or expired provider contract
+  ---
+  duration_ms: 5.011909
+  type: 'test'
+  ...
+# Subtest: raw request whitespace cannot evade documented 4KiB input bound
+ok 11 - raw request whitespace cannot evade documented 4KiB input bound
+  ---
+  duration_ms: 1.942328
+  type: 'test'
+  ...
+# Subtest: provider service identity cannot switch to another provider credential mode
+ok 12 - provider service identity cannot switch to another provider credential mode
+  ---
+  duration_ms: 0.462224
+  type: 'test'
+  ...
+# Subtest: ledger phase assignments cannot drift from WA-number ranges
+ok 13 - ledger phase assignments cannot drift from WA-number ranges
+  ---
+  duration_ms: 0.52603
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 147.469097
+{
+  "registry": {
+    "providers": 5,
+    "products": 25,
+    "permitted": 0
+  },
+  "wire": {
+    "requestAccept": 2,
+    "requestReject": 15,
+    "responseAccept": 2,
+    "responseReject": 22,
+    "errorAccept": 4,
+    "errorReject": 6
+  },
+  "policy": {
+    "groups": [
+      "backup",
+      "default-deny",
+      "export",
+      "quota",
+      "scope",
+      "stale",
+      "w12"
+    ],
+    "accept": 9,
+    "reject": 50
+  },
+  "ledger": {
+    "total": 36,
+    "notRun": 14,
+    "syntheticReady": 22,
+    "executed": 0
+  }
+}
+EXIT=0

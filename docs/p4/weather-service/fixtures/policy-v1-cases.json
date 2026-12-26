@@ -1,0 +1,709 @@
+{
+  "schemaVersion": 1,
+  "fixtureOnly": true,
+  "oracleScope": "expected-policy-predicate-not-runtime",
+  "base": {
+    "operation": "display",
+    "mode": "synthetic-not-production",
+    "rights": {
+      "display": "allow",
+      "operationalCache": "allow",
+      "archiveNew": "allow",
+      "retainExisting": "allow",
+      "privateBackup": "allow",
+      "authorizedFamilyRestore": "allow",
+      "derivedExport": "pending",
+      "rawRedistribution": "deny"
+    },
+    "policy": {
+      "revision": "fixture-r1",
+      "leaseUntil": "2026-01-01T01:00:00Z",
+      "authorizedDestination": "first-party-fixture",
+      "hardCapVerified": true,
+      "costKnown": true,
+      "paidFallback": false
+    },
+    "task": {
+      "requestRevision": "fixture-r1",
+      "destination": "first-party-fixture",
+      "consent": true,
+      "activeSession": "synthetic-session-a",
+      "requestSession": "synthetic-session-a",
+      "cancelled": false,
+      "nonceState": "fresh",
+      "circuitOpen": false,
+      "online": true
+    },
+    "clock": {
+      "now": "2026-01-01T00:05:00Z",
+      "receivedAt": "2026-01-01T00:02:00Z",
+      "expiresAt": "2026-01-01T00:17:00Z",
+      "sourceAt": "2026-01-01T00:00:00Z"
+    },
+    "budget": {
+      "cap": 10,
+      "consumed": 8,
+      "reserved": 0,
+      "worstCase": 2,
+      "cacheHit": false,
+      "dispatchState": "not-sent"
+    },
+    "local": {
+      "member": "synthetic-member-a",
+      "receiptMember": "synthetic-member-a",
+      "receiptKind": "native-sealed",
+      "receiptUsed": false,
+      "receiptExpiresAt": "2026-01-01T00:06:00Z",
+      "receiptRevision": "fixture-r1",
+      "sourceDigest": "fixture-frozen-a",
+      "receiptDigest": "fixture-frozen-a",
+      "confirmed": true
+    },
+    "transfer": {
+      "scope": "complete-authorized",
+      "encrypted": true,
+      "recipientAuthorized": true,
+      "sameHouseholdAuthorized": true,
+      "attributionPreserved": true,
+      "manifestMatches": true,
+      "previousArchivePreserved": true,
+      "restoredLocked": true,
+      "oldGrantsRevived": false,
+      "includesUnlicensedWeather": false,
+      "explicitPartial": false,
+      "secondaryConfirmed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "default-deny-display",
+      "group": "default-deny",
+      "expected": "reject",
+      "overrides": {
+        "rights": {
+          "display": "pending"
+        }
+      }
+    },
+    {
+      "id": "default-deny-runtime",
+      "group": "default-deny",
+      "expected": "reject",
+      "overrides": {
+        "mode": "production"
+      }
+    },
+    {
+      "id": "display-synthetic",
+      "group": "scope",
+      "expected": "accept",
+      "overrides": {}
+    },
+    {
+      "id": "quota-exact-cap",
+      "group": "quota",
+      "expected": "accept",
+      "overrides": {}
+    },
+    {
+      "id": "quota-over-cap",
+      "group": "quota",
+      "expected": "reject",
+      "overrides": {
+        "budget": {
+          "consumed": 9
+        }
+      }
+    },
+    {
+      "id": "quota-reservation-counts",
+      "group": "quota",
+      "expected": "reject",
+      "overrides": {
+        "budget": {
+          "reserved": 1
+        }
+      }
+    },
+    {
+      "id": "quota-unknown-cost",
+      "group": "quota",
+      "expected": "reject",
+      "overrides": {
+        "policy": {
+          "costKnown": false
+        }
+      }
+    },
+    {
+      "id": "quota-no-hard-stop",
+      "group": "quota",
+      "expected": "reject",
+      "overrides": {
+        "policy": {
+          "hardCapVerified": false
+        }
+      }
+    },
+    {
+      "id": "quota-paid-fallback",
+      "group": "quota",
+      "expected": "reject",
+      "overrides": {
+        "policy": {
+          "paidFallback": true
+        }
+      }
+    },
+    {
+      "id": "quota-cache-hit-no-upstream",
+      "group": "quota",
+      "expected": "accept",
+      "overrides": {
+        "budget": {
+          "consumed": 10,
+          "cacheHit": true
+        }
+      }
+    },
+    {
+      "id": "quota-unknown-send-not-retry",
+      "group": "quota",
+      "expected": "reject",
+      "overrides": {
+        "budget": {
+          "dispatchState": "unknown"
+        }
+      }
+    },
+    {
+      "id": "stale-exact-expiry",
+      "group": "stale",
+      "expected": "reject",
+      "overrides": {
+        "clock": {
+          "now": "2026-01-01T00:17:00Z"
+        }
+      }
+    },
+    {
+      "id": "stale-future-received",
+      "group": "stale",
+      "expected": "reject",
+      "overrides": {
+        "clock": {
+          "receivedAt": "2026-01-01T00:06:00Z"
+        }
+      }
+    },
+    {
+      "id": "stale-clock-backward",
+      "group": "stale",
+      "expected": "reject",
+      "overrides": {
+        "clock": {
+          "now": "2026-01-01T00:01:00Z"
+        }
+      }
+    },
+    {
+      "id": "stale-source-after-receipt",
+      "group": "stale",
+      "expected": "reject",
+      "overrides": {
+        "clock": {
+          "sourceAt": "2026-01-01T00:03:00Z"
+        }
+      }
+    },
+    {
+      "id": "stale-source-expiry-before-receipt",
+      "group": "stale",
+      "expected": "reject",
+      "overrides": {
+        "clock": {
+          "expiresAt": "2026-01-01T00:01:00Z"
+        }
+      }
+    },
+    {
+      "id": "stale-policy-expired",
+      "group": "stale",
+      "expected": "reject",
+      "overrides": {
+        "policy": {
+          "leaseUntil": "2026-01-01T00:05:00Z"
+        }
+      }
+    },
+    {
+      "id": "scope-consent-denied",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "consent": false
+        }
+      }
+    },
+    {
+      "id": "scope-revoked-revision",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "requestRevision": "fixture-r0"
+        }
+      }
+    },
+    {
+      "id": "scope-destination",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "destination": "unreviewed-fixture"
+        }
+      }
+    },
+    {
+      "id": "scope-stale-session",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "requestSession": "synthetic-session-b"
+        }
+      }
+    },
+    {
+      "id": "scope-cancelled",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "cancelled": true
+        }
+      }
+    },
+    {
+      "id": "scope-replay-changed",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "nonceState": "changed"
+        }
+      }
+    },
+    {
+      "id": "scope-replay-exact-cache",
+      "group": "scope",
+      "expected": "accept",
+      "overrides": {
+        "task": {
+          "nonceState": "same-result"
+        },
+        "budget": {
+          "cacheHit": true
+        }
+      }
+    },
+    {
+      "id": "scope-replay-exact-no-cache",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "nonceState": "same-result"
+        }
+      }
+    },
+    {
+      "id": "scope-circuit-open",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "circuitOpen": true
+        }
+      }
+    },
+    {
+      "id": "scope-offline",
+      "group": "scope",
+      "expected": "reject",
+      "overrides": {
+        "task": {
+          "online": false
+        }
+      }
+    },
+    {
+      "id": "w12-sealed-current",
+      "group": "w12",
+      "expected": "accept",
+      "overrides": {
+        "operation": "archiveNew"
+      }
+    },
+    {
+      "id": "w12-temporary-ticket",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "receiptKind": "temporary-display-ticket"
+        }
+      }
+    },
+    {
+      "id": "w12-used-receipt",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "receiptUsed": true
+        }
+      }
+    },
+    {
+      "id": "w12-receipt-expired",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "receiptExpiresAt": "2026-01-01T00:05:00Z"
+        }
+      }
+    },
+    {
+      "id": "w12-cross-member",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "receiptMember": "synthetic-member-b"
+        }
+      }
+    },
+    {
+      "id": "w12-policy-revoked",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "receiptRevision": "fixture-r0"
+        }
+      }
+    },
+    {
+      "id": "w12-content-not-frozen",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "receiptDigest": "fixture-frozen-b"
+        }
+      }
+    },
+    {
+      "id": "w12-no-archive-right",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "rights": {
+          "archiveNew": "pending"
+        }
+      }
+    },
+    {
+      "id": "w12-not-confirmed",
+      "group": "w12",
+      "expected": "reject",
+      "overrides": {
+        "operation": "archiveNew",
+        "local": {
+          "confirmed": false
+        }
+      }
+    },
+    {
+      "id": "backup-private-complete",
+      "group": "backup",
+      "expected": "accept",
+      "overrides": {
+        "operation": "privateBackup",
+        "task": {
+          "online": false
+        }
+      }
+    },
+    {
+      "id": "backup-private-unknown-permission",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "privateBackup",
+        "rights": {
+          "privateBackup": "pending"
+        }
+      }
+    },
+    {
+      "id": "backup-private-unknown-source",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "privateBackup",
+        "transfer": {
+          "includesUnlicensedWeather": true
+        }
+      }
+    },
+    {
+      "id": "backup-private-retain-pending",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "privateBackup",
+        "rights": {
+          "retainExisting": "pending"
+        }
+      }
+    },
+    {
+      "id": "restore-authorized-family",
+      "group": "backup",
+      "expected": "accept",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "rights": {
+          "archiveNew": "deny"
+        },
+        "task": {
+          "online": false
+        }
+      }
+    },
+    {
+      "id": "restore-unknown-family-right",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "rights": {
+          "authorizedFamilyRestore": "pending"
+        }
+      }
+    },
+    {
+      "id": "restore-not-authorized",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "transfer": {
+          "sameHouseholdAuthorized": false
+        }
+      }
+    },
+    {
+      "id": "restore-recipient-not-authorized",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "transfer": {
+          "recipientAuthorized": false
+        }
+      }
+    },
+    {
+      "id": "restore-revives-grants",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "transfer": {
+          "oldGrantsRevived": true
+        }
+      }
+    },
+    {
+      "id": "restore-not-locked",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "transfer": {
+          "restoredLocked": false
+        }
+      }
+    },
+    {
+      "id": "restore-no-attribution",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "transfer": {
+          "attributionPreserved": false
+        }
+      }
+    },
+    {
+      "id": "restore-unverified-manifest",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "authorizedFamilyRestore",
+        "transfer": {
+          "manifestMatches": false
+        }
+      }
+    },
+    {
+      "id": "backup-not-encrypted",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "privateBackup",
+        "transfer": {
+          "encrypted": false
+        }
+      }
+    },
+    {
+      "id": "healthonly-explicit-unknown-weather",
+      "group": "backup",
+      "expected": "accept",
+      "overrides": {
+        "operation": "healthOnlyBackup",
+        "rights": {
+          "privateBackup": "pending",
+          "authorizedFamilyRestore": "pending"
+        },
+        "transfer": {
+          "scope": "health-only",
+          "explicitPartial": true
+        }
+      }
+    },
+    {
+      "id": "healthonly-no-disclosure",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "healthOnlyBackup",
+        "transfer": {
+          "scope": "health-only",
+          "explicitPartial": false
+        }
+      }
+    },
+    {
+      "id": "healthonly-misleading-manifest",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "healthOnlyBackup",
+        "transfer": {
+          "scope": "health-only",
+          "explicitPartial": true,
+          "manifestMatches": false
+        }
+      }
+    },
+    {
+      "id": "healthonly-weather-included",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "healthOnlyBackup",
+        "transfer": {
+          "scope": "health-only",
+          "explicitPartial": true,
+          "includesUnlicensedWeather": true
+        }
+      }
+    },
+    {
+      "id": "healthonly-original-lost",
+      "group": "backup",
+      "expected": "reject",
+      "overrides": {
+        "operation": "healthOnlyBackup",
+        "transfer": {
+          "scope": "health-only",
+          "explicitPartial": true,
+          "previousArchivePreserved": false
+        }
+      }
+    },
+    {
+      "id": "export-raw-always-denied",
+      "group": "export",
+      "expected": "reject",
+      "overrides": {
+        "operation": "rawRedistribution",
+        "rights": {
+          "rawRedistribution": "allow"
+        }
+      }
+    },
+    {
+      "id": "export-derived-pending",
+      "group": "export",
+      "expected": "reject",
+      "overrides": {
+        "operation": "derivedExport",
+        "transfer": {
+          "secondaryConfirmed": true
+        }
+      }
+    },
+    {
+      "id": "export-ordinary-excluded",
+      "group": "export",
+      "expected": "reject",
+      "overrides": {
+        "operation": "ordinaryExport"
+      }
+    },
+    {
+      "id": "export-ai-excluded",
+      "group": "export",
+      "expected": "reject",
+      "overrides": {
+        "operation": "aiExport"
+      }
+    },
+    {
+      "id": "healthonly-no-weather-attribution-required",
+      "group": "backup",
+      "expected": "accept",
+      "overrides": {
+        "operation": "healthOnlyBackup",
+        "rights": {
+          "privateBackup": "pending"
+        },
+        "policy": {
+          "leaseUntil": "2026-01-01T00:04:00Z"
+        },
+        "transfer": {
+          "scope": "health-only",
+          "explicitPartial": true,
+          "attributionPreserved": false
+        }
+      }
+    }
+  ]
+}

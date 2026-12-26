@@ -1,0 +1,1004 @@
+{
+  "schemaVersion": 1,
+  "fixtureOnly": true,
+  "now": "2026-01-01T00:05:00Z",
+  "requests": [
+    {
+      "id": "valid-current",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "valid-current-repeat-nonce",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-b",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "version-future",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 2,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "member-forbidden",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1",
+        "memberId": "synthetic-member-forbidden"
+      }
+    },
+    {
+      "id": "health-data-forbidden",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1",
+        "healthValues": [
+          {
+            "type": "fixture-only",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "coordinate-forbidden",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1",
+        "lat": 0
+      }
+    },
+    {
+      "id": "url-forbidden",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1",
+        "targetUrl": "https://fixture.invalid"
+      }
+    },
+    {
+      "id": "unreviewed-city",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "fixture-city-unknown",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "unreviewed-source",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "unknown-provider",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "source-wrong-case",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "VisualCrossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "product-not-current",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "daily7",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "history-not-implemented",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-history-lookup",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "history-date-forbidden",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1",
+        "date": "2026-01-01"
+      }
+    },
+    {
+      "id": "empty-nonce",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "wrong-type",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": "1",
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display",
+        "policyRevision": "fixture-r1"
+      }
+    },
+    {
+      "id": "missing-policy",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "purpose": "public-weather-display"
+      }
+    },
+    {
+      "id": "duplicate-field",
+      "expected": "reject",
+      "rawJson": "{\"schemaVersion\":1,\"schemaVersion\":1,\"requestId\":\"fixture-nonce-a\",\"providerId\":\"visual-crossing\",\"cityId\":\"shenzhen\",\"product\":\"current\",\"purpose\":\"public-weather-display\",\"policyRevision\":\"fixture-r1\"}"
+    }
+  ],
+  "responses": [
+    {
+      "id": "valid-current",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "valid-humidity-cache-hit",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "hit",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": 55
+        }
+      }
+    },
+    {
+      "id": "response-version",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 2,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-nonce-scope",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-b",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-provider-scope",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "qweather",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-city-scope",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "beijing",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-product-scope",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "forecast3",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-policy-scope",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r2",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-expired",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:05:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-received-in-future",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:07:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-source-in-future",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:03:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-expires-before-received",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:01:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-ttl-exceeds",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:01Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-wrong-zone",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "UTC",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-unfrozen-kind",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "forecast",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-freshness-not-reviewed",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-9999s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-missing-source-time",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-attribution-missing",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-unknown-source-field",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1",
+          "providerBody": "fixture-forbidden"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-missing-temperature",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": null,
+          "relativeHumidityPct": null
+        }
+      }
+    },
+    {
+      "id": "response-humidity-invalid",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": 101
+        }
+      }
+    },
+    {
+      "id": "response-values-extra",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null,
+          "healthValue": 1
+        }
+      }
+    },
+    {
+      "id": "response-extra-identity",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "ok",
+        "providerId": "visual-crossing",
+        "cityId": "shenzhen",
+        "product": "current",
+        "policyRevision": "fixture-r1",
+        "resultId": "fixture-content-001",
+        "source": {
+          "kind": "observation",
+          "timezone": "Asia/Shanghai",
+          "sourceAt": "2026-01-01T00:00:00Z",
+          "receivedAt": "2026-01-01T00:02:00Z",
+          "expiresAt": "2026-01-01T00:17:00Z",
+          "freshnessRule": "fixture-current-900s",
+          "attribution": "Fixture provider",
+          "licenseRevision": "fixture-license-r1"
+        },
+        "cacheState": "miss",
+        "values": {
+          "temperatureC": 21,
+          "relativeHumidityPct": null
+        },
+        "memberId": "synthetic-member-forbidden"
+      }
+    },
+    {
+      "id": "response-duplicate-key",
+      "expected": "reject",
+      "rawJson": "{\"status\":\"ok\",\"schemaVersion\":1,\"requestId\":\"fixture-nonce-a\",\"status\":\"ok\",\"providerId\":\"visual-crossing\",\"cityId\":\"shenzhen\",\"product\":\"current\",\"policyRevision\":\"fixture-r1\",\"resultId\":\"fixture-content-001\",\"source\":{\"kind\":\"observation\",\"timezone\":\"Asia/Shanghai\",\"sourceAt\":\"2026-01-01T00:00:00Z\",\"receivedAt\":\"2026-01-01T00:02:00Z\",\"expiresAt\":\"2026-01-01T00:17:00Z\",\"freshnessRule\":\"fixture-current-900s\",\"attribution\":\"Fixture provider\",\"licenseRevision\":\"fixture-license-r1\"},\"cacheState\":\"miss\",\"values\":{\"temperatureC\":21,\"relativeHumidityPct\":null}}"
+    }
+  ],
+  "errors": [
+    {
+      "id": "quota-exhausted",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "error",
+        "code": "weather_service_quota_exhausted"
+      }
+    },
+    {
+      "id": "rate-limited-cooldown",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "error",
+        "code": "weather_service_rate_limited",
+        "retryAt": "2026-01-01T00:06:00Z"
+      }
+    },
+    {
+      "id": "contract-invalid-no-bound-nonce",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": null,
+        "status": "error",
+        "code": "weather_service_contract_invalid"
+      }
+    },
+    {
+      "id": "license-pending",
+      "expected": "accept",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "error",
+        "code": "weather_service_license_pending"
+      }
+    },
+    {
+      "id": "error-unknown-code",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "error",
+        "code": "unknown"
+      }
+    },
+    {
+      "id": "error-null-nonce-wrong-type",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": null,
+        "status": "error",
+        "code": "weather_service_quota_exhausted"
+      }
+    },
+    {
+      "id": "error-old-nonce",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-b",
+        "status": "error",
+        "code": "weather_service_quota_exhausted"
+      }
+    },
+    {
+      "id": "error-provider-body-forbidden",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "error",
+        "code": "weather_service_quota_exhausted",
+        "providerBody": "fixture-forbidden"
+      }
+    },
+    {
+      "id": "error-invalid-retry-at",
+      "expected": "reject",
+      "message": {
+        "schemaVersion": 1,
+        "requestId": "fixture-nonce-a",
+        "status": "error",
+        "code": "weather_service_quota_exhausted",
+        "retryAt": "2026-01-01T00:06:00+08:00"
+      }
+    },
+    {
+      "id": "error-duplicate",
+      "expected": "reject",
+      "rawJson": "{\"code\":\"weather_service_quota_exhausted\",\"schemaVersion\":1,\"requestId\":\"fixture-nonce-a\",\"status\":\"error\",\"code\":\"weather_service_quota_exhausted\"}"
+    }
+  ]
+}

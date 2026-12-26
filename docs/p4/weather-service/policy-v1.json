@@ -1,0 +1,1042 @@
+{
+  "schemaVersion": 1,
+  "registryRevision": "s0c-20261226-default-closed-v1",
+  "baselineCommit": "9854057874e4cc86f994a37ffc88f8069468fb50",
+  "mode": "default-closed-design-registry",
+  "productionEnabled": false,
+  "serviceScope": "one-application-identity-per-provider",
+  "productDecision": {
+    "confirmedDate": "2026-12-26",
+    "familyPrivateRecovery": "design-approved-no-supplier-grant",
+    "policy": "encrypted-authorized-recipient-attributed-no-public-redistribution"
+  },
+  "providers": [
+    {
+      "providerId": "qweather",
+      "serviceMode": "application-service-account",
+      "credentialMode": "operator-project-key-and-reviewed-host",
+      "credentialStatus": "not-configured-in-fixture",
+      "commercialHostedFree": "pending",
+      "previousImplementation": "isolated-debug-multi-product",
+      "publicEvidence": {
+        "checkedDate": "2026-12-25",
+        "kind": "historical-guidance-review-not-contract-grant",
+        "sources": [
+          "https://dev.qweather.com/en/help/",
+          "https://www.qweather.com/terms/developers-eula"
+        ],
+        "summary": "公开目录与开发者条款待按具体商用套餐复核；应用专用项目、固定审核Host、实际免费硬停付、留存与备份/恢复均未确认。"
+      },
+      "policyRevision": "s0c-20261226-default-closed-v1",
+      "products": [
+        {
+          "product": "current",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "hourly24",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "daily7",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "airCurrent",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "forecast3",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        }
+      ]
+    },
+    {
+      "providerId": "visual-crossing",
+      "serviceMode": "application-service-account",
+      "credentialMode": "operator-project-key",
+      "credentialStatus": "not-configured-in-fixture",
+      "commercialHostedFree": "pending",
+      "previousImplementation": "isolated-wire-candidate",
+      "publicEvidence": {
+        "checkedDate": "2026-12-26",
+        "kind": "public-guidance-not-contract-grant",
+        "sources": [
+          "https://www.visualcrossing.com/resources/documentation/what-can-i-do-with-the-visual-crossing-weather-free-plan/",
+          "https://www.visualcrossing.com/resources/documentation/can-i-cache-and-store-visual-crossing-weather-data/",
+          "https://www.visualcrossing.com/weather-service-terms/",
+          "https://www.visualcrossing.com/resources/documentation/weather-data/how-to-properly-cite-or-attribute-visual-crossing-weather-data/"
+        ],
+        "summary": "公开说明支持受约束的单应用后台交付及应用内留存，须持久署名；免费硬停付、具体家庭私人备份/跨本地账号恢复、派生导出权限仍须逐项确证。禁止通用代理、多账户分摊及公开原始批量输出。"
+      },
+      "policyRevision": "s0c-20261226-default-closed-v1",
+      "products": [
+        {
+          "product": "current",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": 1800,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "hourly24",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": 21600,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "daily7",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": 21600,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "airCurrent",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "forecast3",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        }
+      ]
+    },
+    {
+      "providerId": "weatherapi",
+      "serviceMode": "application-service-account",
+      "credentialMode": "operator-project-key",
+      "credentialStatus": "not-configured-in-fixture",
+      "commercialHostedFree": "pending",
+      "previousImplementation": "isolated-forecast3-candidate",
+      "publicEvidence": {
+        "checkedDate": "2026-12-25",
+        "kind": "historical-guidance-review-not-contract-grant",
+        "sources": [
+          "https://www.weatherapi.com/pricing",
+          "https://www.weatherapi.com/terms"
+        ],
+        "summary": "当前只以三日预报候选为产品边界。套餐、免费硬停付、缓存、署名、长期留存、备份、恢复及输出按实际合同待核准；三日不能冒充七日。"
+      },
+      "policyRevision": "s0c-20261226-default-closed-v1",
+      "products": [
+        {
+          "product": "current",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "hourly24",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "daily7",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "airCurrent",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "forecast3",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        }
+      ]
+    },
+    {
+      "providerId": "met-norway",
+      "serviceMode": "application-identified-client",
+      "credentialMode": "operator-identified-client-no-key-required-if-approved",
+      "credentialStatus": "not-configured-in-fixture",
+      "commercialHostedFree": "pending",
+      "previousImplementation": "isolated-wire-candidate",
+      "publicEvidence": {
+        "checkedDate": "2026-12-25",
+        "kind": "historical-guidance-review-not-contract-grant",
+        "sources": [
+          "https://api.met.no/",
+          "https://docs.api.met.no/doc/TermsOfService.html"
+        ],
+        "summary": "核准运营应用标识、服务条件和地域及时间规则后才使用。公开数据许可证与托管API准入、长期档案、恢复和输出分别核对。"
+      },
+      "policyRevision": "s0c-20261226-default-closed-v1",
+      "products": [
+        {
+          "product": "current",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "hourly24",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "daily7",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "airCurrent",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "forecast3",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        }
+      ]
+    },
+    {
+      "providerId": "open-meteo",
+      "serviceMode": "application-commercial-or-approved-self-host",
+      "credentialMode": "operator-authorized-plan-dependent",
+      "credentialStatus": "not-configured-in-fixture",
+      "commercialHostedFree": "deny",
+      "previousImplementation": "personal-debug-only-noncommercial",
+      "publicEvidence": {
+        "checkedDate": "2026-12-25",
+        "kind": "historical-guidance-review-not-contract-grant",
+        "sources": [
+          "https://open-meteo.com/en/docs",
+          "https://open-meteo.com/en/terms"
+        ],
+        "summary": "原有托管免费个人非商业模式不得作为商用生产通道。后续合规商业计划或经批准自托管需另核许可、费用和模型归属。"
+      },
+      "policyRevision": "s0c-20261226-default-closed-v1",
+      "products": [
+        {
+          "product": "current",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "hourly24",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "daily7",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "airCurrent",
+          "productionEnabled": false,
+          "catalogStatus": "pending-review",
+          "capabilities": {
+            "display": "pending",
+            "operationalCache": "pending",
+            "archiveNew": "pending",
+            "retainExisting": "pending",
+            "privateBackup": "pending",
+            "authorizedFamilyRestore": "pending",
+            "derivedExport": "pending",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        },
+        {
+          "product": "forecast3",
+          "productionEnabled": false,
+          "catalogStatus": "not-proposed-in-s0",
+          "capabilities": {
+            "display": "deny",
+            "operationalCache": "deny",
+            "archiveNew": "deny",
+            "retainExisting": "deny",
+            "privateBackup": "deny",
+            "authorizedFamilyRestore": "deny",
+            "derivedExport": "deny",
+            "rawRedistribution": "deny"
+          },
+          "source": {
+            "plan": null,
+            "territory": null,
+            "termsRevision": null,
+            "licenseRevision": null,
+            "evidenceDigest": null,
+            "leaseUntil": null,
+            "attributionRule": null
+          },
+          "cost": {
+            "unit": null,
+            "hardCapVerified": false,
+            "freeHardCap": null,
+            "window": null,
+            "paidFallback": false
+          },
+          "ttl": {
+            "approvedMaxSeconds": null,
+            "publicGuidanceSeconds": null,
+            "publicGuidanceOnly": true,
+            "ruleId": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "9854057874e4cc86f994a37ffc88f8069468fb50",
+  "phase": "W-S0-C",
+  "semantics": "synthetic-ready only means fixture exists for a subset; no WA acceptance was executed",
+  "items": [
+    {
+      "wa": "WA01",
+      "stage": "WA1",
+      "title": "严格 schema/未知字段/出站禁止",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "requests/version-future",
+        "requests/member-forbidden",
+        "requests/duplicate-field",
+        "requests/coordinate-forbidden",
+        "requests/url-forbidden",
+        "requests/history-date-forbidden"
+      ],
+      "evidenceGap": "严格 schema fixture 可用；真实上游0次与泄露日志尚未执行"
+    },
+    {
+      "wa": "WA02",
+      "stage": "WA1",
+      "title": "固定 adapter 与解析/网关/上游网络异常",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "responses/response-values-extra",
+        "responses/response-humidity-invalid",
+        "responses/response-missing-temperature"
+      ],
+      "evidenceGap": "当前值形态负例；协议真实/压缩包/TLS/DNS未执行"
+    },
+    {
+      "wa": "WA03",
+      "stage": "WA1",
+      "title": "许可与成本门槛默认关闭",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/default-deny-display",
+        "policy/default-deny-runtime",
+        "policy/quota-no-hard-stop",
+        "policy/quota-unknown-cost"
+      ],
+      "evidenceGap": "合成能力/预算 oracle；实际许可/硬停付未获证"
+    },
+    {
+      "wa": "WA04",
+      "stage": "WA1",
+      "title": "100 并发单飞与唯一消费",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "无实际并发/事务证据，待A内核与集群沙箱"
+    },
+    {
+      "wa": "WA05",
+      "stage": "WA1",
+      "title": "不同粒度不合并、缓存 TTL",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "responses/response-city-scope",
+        "responses/response-provider-scope",
+        "responses/response-product-scope",
+        "policy/quota-cache-hit-no-upstream"
+      ],
+      "evidenceGap": "scope 与 cache 示例，真实键规范及并发读待执行"
+    },
+    {
+      "wa": "WA06",
+      "stage": "WA1",
+      "title": "跨实例全局预算窗口",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/quota-exact-cap",
+        "policy/quota-over-cap",
+        "policy/quota-reservation-counts",
+        "policy/quota-unknown-cost"
+      ],
+      "evidenceGap": "额度边界 oracle，跨实例/窗口/持久化待执行"
+    },
+    {
+      "wa": "WA07",
+      "stage": "WA1",
+      "title": "故障注入和未知消费",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/quota-unknown-send-not-retry"
+      ],
+      "evidenceGap": "未知发送 fixture，四个真实中断点待执行"
+    },
+    {
+      "wa": "WA08",
+      "stage": "WA1",
+      "title": "nonce/幂等/撤权",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/scope-replay-changed",
+        "policy/scope-replay-exact-cache",
+        "policy/scope-replay-exact-no-cache",
+        "responses/response-nonce-scope",
+        "policy/scope-revoked-revision"
+      ],
+      "evidenceGap": "nonce scope/replay/撤权 oracle；原生/服务真实重放待执行"
+    },
+    {
+      "wa": "WA09",
+      "stage": "WA1",
+      "title": "限流/并发取消",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/quota-over-cap",
+        "policy/scope-cancelled"
+      ],
+      "evidenceGap": "合成 quota/cancel 样例；压力/排队未执行"
+    },
+    {
+      "wa": "WA10",
+      "stage": "WA1",
+      "title": "熔断/冷却/半开",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/scope-circuit-open",
+        "errors/rate-limited-cooldown"
+      ],
+      "evidenceGap": "open/cooldown 字段样例，阈值/半开唯一实际未执行"
+    },
+    {
+      "wa": "WA11",
+      "stage": "WA1",
+      "title": "TTL/双时钟/时空/预警未知",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "responses/response-expired",
+        "responses/response-ttl-exceeds",
+        "responses/response-source-in-future",
+        "policy/stale-clock-backward",
+        "policy/stale-exact-expiry"
+      ],
+      "evidenceGap": "当前时间负控可用，所有预报/夏令时/预警尚未覆盖"
+    },
+    {
+      "wa": "WA12",
+      "stage": "WA1",
+      "title": "密钥轮换/策略代次/泄露扫描",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/scope-revoked-revision",
+        "responses/response-policy-scope"
+      ],
+      "evidenceGap": "策略rev反例；旋转/泄露扫描待执行"
+    },
+    {
+      "wa": "WA13",
+      "stage": "WA2",
+      "title": "本地天气凭据迁移",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "需新 native 迁移/真实WinCred"
+    },
+    {
+      "wa": "WA14",
+      "stage": "WA2",
+      "title": "关闭启动与总暂停",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "需实际启动/出站哨兵"
+    },
+    {
+      "wa": "WA15",
+      "stage": "WA2",
+      "title": "目的授权/实际出站字段",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/scope-consent-denied",
+        "policy/scope-destination",
+        "requests/member-forbidden",
+        "requests/health-data-forbidden"
+      ],
+      "evidenceGap": "有目的/字段负控；实际IPC与出站未运行"
+    },
+    {
+      "wa": "WA16",
+      "stage": "WA2",
+      "title": "成员代次/撤销/迟到交付",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/scope-stale-session",
+        "policy/scope-cancelled"
+      ],
+      "evidenceGap": "合成代次/取消；真实 OS 锁/休眠未运行"
+    },
+    {
+      "wa": "WA17",
+      "stage": "WA2",
+      "title": "中英主题窄窗/源状态",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "需Web/窗口实际用例"
+    },
+    {
+      "wa": "WA18",
+      "stage": "WA2",
+      "title": "离线/额度/错误提示与降级",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/scope-offline",
+        "errors/quota-exhausted",
+        "errors/license-pending",
+        "errors/error-unknown-code"
+      ],
+      "evidenceGap": "错误样本可用；真实UI降级未运行"
+    },
+    {
+      "wa": "WA19",
+      "stage": "WA2",
+      "title": "WinRT 一次定位建议",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "需实际定位批准与Windows物理验收"
+    },
+    {
+      "wa": "WA20",
+      "stage": "WA2",
+      "title": "清理公共缓存不影响归档",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "需真实SQLCipher历史摘要及缓存清除"
+    },
+    {
+      "wa": "WA21",
+      "stage": "WA3",
+      "title": "W12 原生封存许可与单次收据",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/w12-sealed-current",
+        "policy/w12-temporary-ticket",
+        "policy/w12-receipt-expired",
+        "policy/w12-used-receipt",
+        "policy/w12-no-archive-right",
+        "policy/w12-content-not-frozen"
+      ],
+      "evidenceGap": "合成oracle非native收据实现"
+    },
+    {
+      "wa": "WA22",
+      "stage": "WA3",
+      "title": "成员隔离/去重/修订",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/w12-cross-member"
+      ],
+      "evidenceGap": "仅 cross-member oracle；去重/历史SQL未运行"
+    },
+    {
+      "wa": "WA23",
+      "stage": "WA3",
+      "title": "私人加密备份完整验证",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/backup-private-complete",
+        "policy/backup-not-encrypted"
+      ],
+      "evidenceGap": "oracle非备份实现/SQLCipher/逐字节"
+    },
+    {
+      "wa": "WA24",
+      "stage": "WA3",
+      "title": "同家庭授权跨账号恢复",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/restore-authorized-family",
+        "policy/restore-not-authorized",
+        "policy/restore-recipient-not-authorized",
+        "policy/restore-revives-grants",
+        "policy/restore-not-locked",
+        "policy/restore-no-attribution"
+      ],
+      "evidenceGap": "oracle验证隔离原则；CopyIntent、身份映射/实际跨账号未实施"
+    },
+    {
+      "wa": "WA25",
+      "stage": "WA3",
+      "title": "未知源/explicit healthOnly",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/healthonly-explicit-unknown-weather",
+        "policy/healthonly-no-disclosure",
+        "policy/healthonly-weather-included",
+        "policy/healthonly-original-lost",
+        "policy/backup-private-unknown-permission",
+        "policy/healthonly-no-weather-attribution-required"
+      ],
+      "evidenceGap": "合成范围/manifest原则；真实备份还未实现"
+    },
+    {
+      "wa": "WA26",
+      "stage": "WA3",
+      "title": "备份恢复缺件/中断/撤权",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/restore-unverified-manifest"
+      ],
+      "evidenceGap": "manifest反例，不代表三处故障注入"
+    },
+    {
+      "wa": "WA27",
+      "stage": "WA3",
+      "title": "导出及原始天气公开输出隔离",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/export-raw-always-denied",
+        "policy/export-ordinary-excluded",
+        "policy/export-ai-excluded",
+        "policy/export-derived-pending"
+      ],
+      "evidenceGap": "合成禁止规则，实际导出/DLP/接口未执行"
+    },
+    {
+      "wa": "WA28",
+      "stage": "WA3",
+      "title": "能力撤销/合法历史保留",
+      "status": "synthetic-ready",
+      "fixtures": [
+        "policy/w12-no-archive-right",
+        "policy/backup-private-unknown-permission",
+        "policy/restore-unknown-family-right",
+        "policy/restore-authorized-family"
+      ],
+      "evidenceGap": "合成能力负控；真实策略变更和旧档保留待验"
+    },
+    {
+      "wa": "WA29",
+      "stage": "WA4",
+      "title": "运营商许可与真实硬停付",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "供应商合同、产品/区域、零额外费未确认"
+    },
+    {
+      "wa": "WA30",
+      "stage": "WA4",
+      "title": "供应商真实公共请求/计费/署名",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "未真实联网"
+    },
+    {
+      "wa": "WA31",
+      "stage": "WA4",
+      "title": "实际计费对账与零额外成本",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "未获准/实际账单对账"
+    },
+    {
+      "wa": "WA32",
+      "stage": "WA4",
+      "title": "服务部署重启/恢复/轮换",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "未选生产部署/区域/运维"
+    },
+    {
+      "wa": "WA33",
+      "stage": "WA4",
+      "title": "运营隐私/日志/区域/密钥",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "隐私/日志/秘钥运营制度待确认"
+    },
+    {
+      "wa": "WA34",
+      "stage": "WA5",
+      "title": "真实 Windows 锁休眠/窗口验收",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "未用真Windows测试"
+    },
+    {
+      "wa": "WA35",
+      "stage": "WA5",
+      "title": "真实安装包/诊断/旧凭据",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "未安装真实新包"
+    },
+    {
+      "wa": "WA36",
+      "stage": "WA5",
+      "title": "全量集成回归与上线关口",
+      "status": "not-run",
+      "fixtures": [],
+      "evidenceGap": "未整合/全量回归"
+    }
+  ]
+}
