@@ -192,6 +192,64 @@ impl Vault {
     }
 }
 
+
+/// Daily routine candidates derived from the validated plan and currently
+/// selected active night; the exporter binds all three source revisions.
+pub(super) struct RoutineExportView<'a>{
+    pub(super) day:&'a str,
+    pub(super) plan_operation:&'a str,
+    pub(super) plan_revision:usize,
+    pub(super) selection:Option<(&'a str,usize)>,
+    pub(super) source_index:usize,
+    pub(super) bed:&'a str,
+    pub(super) wake:&'a str,
+    pub(super) window:u16,
+    pub(super) within:bool,
+}
+pub(super) fn ordinary_export_records<'a>(events:&'a [RoutineEvent],sleeps:&[sleep::SleepExportView<'a>])->Result<Vec<RoutineExportView<'a>>>{
+    use chrono::{Datelike,Timelike,Weekday};
+    use std::collections::BTreeMap;
+    validate(events)?;
+    let mut plans=BTreeMap::new();
+    let mut picks=BTreeMap::new();
+    for e in events {
+        match &e.edit.rule{
+            Rule::Plan{..}=>{plans.insert(e.edit.date.as_str(),e);}
+            Rule::Select{..}=>{picks.insert(e.edit.date.as_str(),e);}
+        }
+    }
+    let mut nights:BTreeMap<&str,Vec<usize>>=BTreeMap::new();
+    for (i,s) in sleeps.iter().enumerate(){
+        if s.kind=="night"{nights.entry(s.end.date.as_str()).or_default().push(i);}
+    }
+    let day=|d:&str|NaiveDate::parse_from_str(d,"%Y-%m-%d").map_err(|_|ec::INPUT_INVALID);
+    let clock=|t:&str|chrono::NaiveTime::parse_from_str(t,"%H:%M").map(|t|i64::from(t.hour())*60+i64::from(t.minute())).map_err(|_|ec::INPUT_INVALID);
+    let mut out=vec![];
+    for (date,options) in nights.into_iter().rev(){
+        let Some((_,p))=plans.range(..=date).next_back()else{continue};
+        let Rule::Plan{weekday,weekend}=&p.edit.rule else{return Err(ec::INPUT_INVALID)};
+        let d=day(date)?;
+        let t=match d.weekday(){Weekday::Sat|Weekday::Sun=>weekend, _=>weekday};
+        let Some(t)=t.as_ref()else{continue};
+        let pick=picks.get(date).copied();
+        let (source_index,selection)=if let Some(pick)=pick{
+            let Rule::Select{record}=&pick.edit.rule else{return Err(ec::INPUT_INVALID)};
+            let Some(i)=options.iter().copied().find(|i|sleeps[*i].id==record)else{continue};
+            (i,Some((pick.edit.operation.as_str(),pick.edit.expected+1)))
+        }else if options.len()==1{(options[0],None)}else{continue};
+        let s=&sleeps[source_index];
+        let bed=clock(&t.bed)?;let wake=clock(&t.wake)?;
+        // Target deviation uses recorded wall days and scheduled wall times,
+        // not current timezone or today's clock. Duration is a separate fact.
+        let bed_delta=day(&s.start.date)?.signed_duration_since(d).num_days()*1440+clock(&s.start.time)?-bed+if bed>wake{1440}else{0};
+        let wake_delta=clock(&s.end.time)?-wake;
+        out.push(RoutineExportView{day:&s.end.date,plan_operation:&p.edit.operation,plan_revision:p.edit.expected+1,
+            selection,source_index,bed:&t.bed,wake:&t.wake,window:t.window,
+            within:bed_delta.abs().max(wake_delta.abs())<=i64::from(t.window)});
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -34,4 +34,20 @@ impl Locale {
   match state{"open"=>self.text("待复查","Pending"),"finish"=>self.text("已完成","Completed"),
   "dismiss"=>self.text("已忽略","Dismissed"),"review"=>self.text("需复核","Review needed"),_=>unreachable!("validated plan state")}
  }
+
+ pub(super) fn sport(self,k:&str)->crate::Result<&'static str>{
+  match k{
+   "walk"=>Ok(self.text("步行","Walking")),"run"=>Ok(self.text("跑步","Running")),
+   "cycle"=>Ok(self.text("骑行","Cycling")),"swim"=>Ok(self.text("游泳","Swimming")),
+   "strength"=>Ok(self.text("力量训练","Strength training")),"other"=>Ok(self.text("其他运动","Other exercise")),
+   _=>Err(crate::error_codes::INPUT_INVALID)
+  }
+ }
+ pub(super) fn sport_level(self,k:&str)->crate::Result<&'static str>{
+  match k{
+   "unknown"=>Ok(self.text("未填写","Unspecified")),"light"=>Ok(self.text("轻度","Light")),
+   "moderate"=>Ok(self.text("中等","Moderate")),"vigorous"=>Ok(self.text("高强度","Vigorous")),
+   _=>Err(crate::error_codes::INPUT_INVALID)
+  }
+ }
 }

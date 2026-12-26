@@ -1,4 +1,4 @@
-//! OV1 native projector for the first seven ordinary categories. No IPC or
+//! Ordinary native projector, OV2 temporal extension; remaining domains closed. No IPC or
 //! publication is registered; production export.rs remains the previous route
 //! until all 14 categories and the atomic OV2 cutover are verified.
 use crate::{Accounts,Session,Result,Storage,error_codes as ec};
@@ -10,6 +10,7 @@ use zeroize::Zeroizing;
 mod contract;
 use contract::*;
 mod labels;
+mod temporal;
 
 #[derive(Clone,Serialize)]
 pub(super) struct MemberName{
@@ -60,6 +61,8 @@ fn catalog(session:&Session,locale:Locale)->Result<Vec<Fact>>{
     optional:vec![],links:vec![],link_id:format!("{}:{}@{}",report.id,d.index,version)});
   }
  }
+ rows.extend(temporal::activity_facts(session,locale)?);
+ rows.extend(temporal::sleep_and_routine_facts(session,locale)?);
  // Follow-up state uses current ordinary daily/confirmed report revisions, not
  // whether those readings happen to be selected in the current output.
  let active:HashSet<_>=rows.iter().map(|r|r.link_id.as_str()).collect();
@@ -208,3 +211,6 @@ fn project_for_account(a:&mut Accounts,token:&str,request:&PrepareRequest)->Resu
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod temporal_tests;

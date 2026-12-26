@@ -1,0 +1,859 @@
+{
+  "categories": [
+    "sleep",
+    "activity",
+    "routine"
+  ],
+  "entry": "OV2 temporal synthetic only",
+  "from": "2026-10-31",
+  "memberName": "OV2 Temporal Member",
+  "notes": [
+    "00000000000000000000000000000067",
+    "0000000000000000000000000000012d@4"
+  ],
+  "session": {
+    "activities": [
+      {
+        "at": "2026-12-26T08:09:18.556Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "0000000000000000000000000000012d",
+          "operation": "00000000000000000000000000000bb9",
+          "reason": "",
+          "row": {
+            "distance": "0",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "Asia/Tokyo"
+            },
+            "intensity": "light",
+            "kind": "walk",
+            "midnights": [
+              540
+            ],
+            "note": "Synthetic exercise note",
+            "start": {
+              "date": "2026-10-31",
+              "offset": 540,
+              "time": "23:55",
+              "zone": "Asia/Tokyo"
+            },
+            "steps": "0"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.557284635+00:00",
+        "edit": {
+          "action": "tcxAttach",
+          "expected": 1,
+          "id": "0000000000000000000000000000012d",
+          "operation": "8458b38a01ff7034a72e6df8a7c230c5",
+          "reason": "b88160e91ba1c02a6ac20bd814643dfd",
+          "row": {
+            "distance": "1.400",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "+09:00"
+            },
+            "intensity": "unknown",
+            "kind": "run",
+            "midnights": [],
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:00",
+              "zone": "+09:00"
+            },
+            "steps": "2"
+          }
+        },
+        "tcx": {
+          "device": "Synthetic device",
+          "file": "hidden-src.tcx",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "id": "2026-11-01T00:00:00+09:00",
+          "index": 1,
+          "laps": [
+            {
+              "metres": "1400",
+              "seconds": "900.100",
+              "start": "2026-11-01T00:00:00+09:00",
+              "steps": "2"
+            }
+          ],
+          "sport": "Running"
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.557874238+00:00",
+        "edit": {
+          "action": "tcxSelect",
+          "expected": 2,
+          "id": "0000000000000000000000000000012d",
+          "operation": "6e269d96f765f73d96a0989ef3900158",
+          "reason": "8458b38a01ff7034a72e6df8a7c230c5",
+          "row": {
+            "distance": "1.400",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "+09:00"
+            },
+            "intensity": "unknown",
+            "kind": "run",
+            "midnights": [],
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:00",
+              "zone": "+09:00"
+            },
+            "steps": "2"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.558401911+00:00",
+        "edit": {
+          "action": "tcxUndo",
+          "expected": 3,
+          "id": "0000000000000000000000000000012d",
+          "operation": "c7efee6143b3b5efdbcc6b87d5656fba",
+          "reason": "b88160e91ba1c02a6ac20bd814643dfd",
+          "row": {
+            "distance": "0",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "Asia/Tokyo"
+            },
+            "intensity": "light",
+            "kind": "walk",
+            "midnights": [
+              540
+            ],
+            "note": "Synthetic exercise note",
+            "start": {
+              "date": "2026-10-31",
+              "offset": 540,
+              "time": "23:55",
+              "zone": "Asia/Tokyo"
+            },
+            "steps": "0"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.559035408+00:00",
+        "edit": {
+          "action": "tcxImport",
+          "expected": 0,
+          "id": "0000000000000000000000000000012e",
+          "operation": "6b16c2b3844a32b4ba48f7caef947a3c",
+          "reason": "dd9eaa9d2d08e81b3ccf9a77c9f7a3d9",
+          "row": {
+            "distance": "0.000",
+            "end": {
+              "date": "2026-11-02",
+              "offset": 480,
+              "time": "00:05",
+              "zone": "+08:00"
+            },
+            "intensity": "unknown",
+            "kind": "run",
+            "midnights": [
+              480
+            ],
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": 480,
+              "time": "23:50",
+              "zone": "+08:00"
+            },
+            "steps": ""
+          }
+        },
+        "tcx": {
+          "device": "Synthetic device",
+          "file": "hidden-src.tcx",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "id": "2026-11-01T23:50:00+08:00",
+          "index": 1,
+          "laps": [
+            {
+              "metres": "0",
+              "seconds": "900.100",
+              "start": "2026-11-01T23:50:00+08:00",
+              "steps": ""
+            }
+          ],
+          "sport": "Running"
+        }
+      }
+    ],
+    "changes": [],
+    "encounters": [],
+    "entries": [],
+    "episodes": [],
+    "follows": [],
+    "medications": [],
+    "reports": [],
+    "routines": [
+      {
+        "at": "2026-12-26T08:09:18.555Z",
+        "edit": {
+          "date": "2026-10-30",
+          "expected": 0,
+          "operation": "000000000000000000000000000000c8",
+          "rule": {
+            "kind": "plan",
+            "weekday": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 5
+            },
+            "weekend": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 5
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.555Z",
+        "edit": {
+          "date": "2026-10-30",
+          "expected": 1,
+          "operation": "000000000000000000000000000000c9",
+          "rule": {
+            "kind": "plan",
+            "weekday": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 30
+            },
+            "weekend": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 30
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.556Z",
+        "edit": {
+          "date": "2026-11-01",
+          "expected": 2,
+          "operation": "000000000000000000000000000000ca",
+          "rule": {
+            "kind": "select",
+            "record": "00000000000000000000000000000065"
+          }
+        }
+      }
+    ],
+    "sleeps": [
+      {
+        "at": "2026-12-26T08:09:18.551Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000065",
+          "operation": "000000000000000000000000000003e9",
+          "reason": "",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "07:00",
+              "zone": "America/New_York"
+            },
+            "kind": "night",
+            "note": "Manual source should be optional",
+            "start": {
+              "date": "2026-10-31",
+              "offset": -240,
+              "time": "23:00",
+              "zone": "America/New_York"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.552Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000066",
+          "operation": "000000000000000000000000000003ea",
+          "reason": "",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "14:00",
+              "zone": "America/New_York"
+            },
+            "kind": "night",
+            "note": "hidden nap alternative",
+            "start": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "13:00",
+              "zone": "America/New_York"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.552Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000067",
+          "operation": "000000000000000000000000000003eb",
+          "reason": "",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "16:20",
+              "zone": "America/New_York"
+            },
+            "kind": "nap",
+            "note": "Synthetic nap note",
+            "start": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "16:00",
+              "zone": "America/New_York"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.553097355+00:00",
+        "edit": {
+          "action": "sleepLink",
+          "expected": 1,
+          "id": "00000000000000000000000000000065",
+          "operation": "08e65160a842e6bad6181ee01c2e6580",
+          "reason": "74f5902e5d14006e4bc5f4f042b5db63",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "06:40",
+              "zone": "America/New_York -05:00"
+            },
+            "kind": "night",
+            "note": "",
+            "start": {
+              "date": "2026-10-31",
+              "offset": -240,
+              "time": "23:00",
+              "zone": "America/New_York -04:00"
+            }
+          }
+        },
+        "source": {
+          "algorithm": "v1",
+          "device": "Synthetic device",
+          "end": "2026-11-01T06:40:00-05:00",
+          "end_zone": "America/New_York",
+          "file": "hidden-src.csv",
+          "id": "night",
+          "index": 2,
+          "kind": "night",
+          "start": "2026-10-31T23:00:00-04:00",
+          "start_zone": "America/New_York"
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.553760395+00:00",
+        "edit": {
+          "action": "sleepSelect",
+          "expected": 2,
+          "id": "00000000000000000000000000000065",
+          "operation": "7fe64621525179fe290dc97132bb59d3",
+          "reason": "08e65160a842e6bad6181ee01c2e6580",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "06:40",
+              "zone": "America/New_York -05:00"
+            },
+            "kind": "night",
+            "note": "",
+            "start": {
+              "date": "2026-10-31",
+              "offset": -240,
+              "time": "23:00",
+              "zone": "America/New_York -04:00"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.554393492+00:00",
+        "edit": {
+          "action": "sleepImport",
+          "expected": 0,
+          "id": "00000000000000000000000000000068",
+          "operation": "20d78f5189e07cbfe022543b7442b951",
+          "reason": "f0755421133a6af183f5c68b2b3c2c5e",
+          "row": {
+            "end": {
+              "date": "2026-11-02",
+              "offset": -300,
+              "time": "07:00",
+              "zone": "America/New_York -05:00"
+            },
+            "kind": "night",
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "23:10",
+              "zone": "America/New_York -05:00"
+            }
+          }
+        },
+        "source": {
+          "algorithm": "v2",
+          "device": "Synthetic device",
+          "end": "2026-11-02T07:00:00-05:00",
+          "end_zone": "America/New_York",
+          "file": "hidden-src.csv",
+          "id": "removed night",
+          "index": 2,
+          "kind": "night",
+          "start": "2026-11-01T23:10:00-05:00",
+          "start_zone": "America/New_York"
+        }
+      },
+      {
+        "at": "2026-12-26T08:09:18.555141477+00:00",
+        "edit": {
+          "action": "sleepUndo",
+          "expected": 1,
+          "id": "00000000000000000000000000000068",
+          "operation": "cd26339ffe0189d1766ebe02f96854ac",
+          "reason": "f0755421133a6af183f5c68b2b3c2c5e",
+          "row": null
+        }
+      }
+    ]
+  },
+  "to": "2026-11-02",
+  "outputs": {
+    "zhAnonymous": {
+      "headers": [
+        "编号",
+        "日期",
+        "时间",
+        "时区",
+        "测量项目",
+        "读数或状态",
+        "原单位",
+        "测量场景",
+        "来源",
+        "关联编号",
+        "备注（可选）"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "午睡",
+          "20",
+          "分钟",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "手动记录",
+          "",
+          "Synthetic nap note"
+        ],
+        [
+          "#2",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "主睡眠",
+          "60",
+          "分钟",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#3",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "跑步",
+          "15",
+          "分钟",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · 未填写 · 0.000 km",
+          "TCX",
+          "",
+          ""
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "作息",
+          "窗口内",
+          "",
+          "23:00 → 07:00 ±30 分钟 · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "睡眠",
+          "#5",
+          ""
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "主睡眠",
+          "520",
+          "分钟",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          ""
+        ],
+        [
+          "#6",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "步行",
+          "20",
+          "分钟",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · 轻度 · 0 km · 0 运动步数",
+          "手动记录",
+          "",
+          "Synthetic exercise note"
+        ]
+      ]
+    },
+    "zhNamed": {
+      "headers": [
+        "编号",
+        "日期",
+        "时间",
+        "时区",
+        "测量项目",
+        "读数或状态",
+        "原单位",
+        "测量场景",
+        "来源",
+        "关联编号",
+        "备注（可选）",
+        "成员称呼"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "午睡",
+          "20",
+          "分钟",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "手动记录",
+          "",
+          "Synthetic nap note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#2",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "主睡眠",
+          "60",
+          "分钟",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#3",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "跑步",
+          "15",
+          "分钟",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · 未填写 · 0.000 km",
+          "TCX",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "作息",
+          "窗口内",
+          "",
+          "23:00 → 07:00 ±30 分钟 · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "睡眠",
+          "#5",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "主睡眠",
+          "520",
+          "分钟",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#6",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "步行",
+          "20",
+          "分钟",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · 轻度 · 0 km · 0 运动步数",
+          "手动记录",
+          "",
+          "Synthetic exercise note",
+          "OV2 Temporal Member"
+        ]
+      ]
+    },
+    "enAnonymous": {
+      "headers": [
+        "Ref",
+        "Date",
+        "Time",
+        "Time zone",
+        "Measurement",
+        "Value or status",
+        "Unit",
+        "Context",
+        "Source",
+        "Linked refs",
+        "Note (optional)"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "Nap",
+          "20",
+          "min",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "Manual entry",
+          "",
+          "Synthetic nap note"
+        ],
+        [
+          "#2",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "Main sleep",
+          "60",
+          "min",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#3",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "Running",
+          "15",
+          "min",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · Unspecified · 0.000 km",
+          "TCX",
+          "",
+          ""
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Routine",
+          "Within window",
+          "",
+          "23:00 → 07:00 ±30 min · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "Sleep",
+          "#5",
+          ""
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Main sleep",
+          "520",
+          "min",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          ""
+        ],
+        [
+          "#6",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "Walking",
+          "20",
+          "min",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · Light · 0 km · 0 Exercise steps",
+          "Manual entry",
+          "",
+          "Synthetic exercise note"
+        ]
+      ]
+    },
+    "enNamed": {
+      "headers": [
+        "Ref",
+        "Date",
+        "Time",
+        "Time zone",
+        "Measurement",
+        "Value or status",
+        "Unit",
+        "Context",
+        "Source",
+        "Linked refs",
+        "Note (optional)",
+        "Member name"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "Nap",
+          "20",
+          "min",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "Manual entry",
+          "",
+          "Synthetic nap note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#2",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "Main sleep",
+          "60",
+          "min",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#3",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "Running",
+          "15",
+          "min",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · Unspecified · 0.000 km",
+          "TCX",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Routine",
+          "Within window",
+          "",
+          "23:00 → 07:00 ±30 min · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "Sleep",
+          "#5",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Main sleep",
+          "520",
+          "min",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#6",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "Walking",
+          "20",
+          "min",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · Light · 0 km · 0 Exercise steps",
+          "Manual entry",
+          "",
+          "Synthetic exercise note",
+          "OV2 Temporal Member"
+        ]
+      ]
+    }
+  }
+}

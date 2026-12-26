@@ -33,6 +33,10 @@ impl<'de> Deserialize<'de> for Id {
 pub(super) struct Day(String);
 impl Day{
  pub(super) fn as_str(&self)->&str{&self.0}
+ pub(super) fn from_native(s:&str)->Result<Self>{
+  if s.len()!=10||!NaiveDate::parse_from_str(s,"%Y-%m-%d").is_ok_and(|v|v.to_string()==s){return Err(ec::INPUT_INVALID)}
+  Ok(Self(s.into()))
+ }
 }
 impl<'de> Deserialize<'de> for Day {
  fn deserialize<D:Deserializer<'de>>(d:D)->std::result::Result<Self,D::Error>{
@@ -58,7 +62,7 @@ pub(super) enum Locale{Zh,En}
 #[serde(rename_all="camelCase")]
 pub(super) enum Category{Bp,Pulse,Weight,Glucose,Temp,Labs,Plans,Sleep,Activity,Routine,Episode,Encounter,Medication,Reaction}
 impl Category {
- pub(super) fn implemented(self)->bool{matches!(self,Self::Bp|Self::Pulse|Self::Weight|Self::Glucose|Self::Temp|Self::Labs|Self::Plans)}
+ pub(super) fn implemented(self)->bool{matches!(self,Self::Bp|Self::Pulse|Self::Weight|Self::Glucose|Self::Temp|Self::Labs|Self::Plans|Self::Sleep|Self::Activity|Self::Routine)}
 }
 #[derive(Clone,Copy,Debug,Eq,PartialEq,Hash,Ord,PartialOrd,Serialize,Deserialize)]
 #[serde(rename_all="camelCase")]
@@ -187,7 +191,7 @@ impl OrdinaryExportSelectionV1{
   for s in &self.selected{
    s.row_ref.validate()?;
    if !seen.insert(s.row_ref.key())||s.optional_fields.iter().copied().collect::<HashSet<_>>().len()!=s.optional_fields.len()||
-    !matches!(&s.row_ref,RowRef::Daily{..}|RowRef::Lab{..}|RowRef::Follow{..}){return Err(ec::INPUT_INVALID)}
+    !matches!(&s.row_ref,RowRef::Daily{..}|RowRef::Lab{..}|RowRef::Follow{..}|RowRef::Sleep{..}|RowRef::Activity{..}|RowRef::Routine{..}){return Err(ec::INPUT_INVALID)}
   }
   if serde_json::to_vec(self).storage()?.len()>MAX_SCOPE{return Err(ec::EXPORT_TOO_LARGE)}
   Ok(())
