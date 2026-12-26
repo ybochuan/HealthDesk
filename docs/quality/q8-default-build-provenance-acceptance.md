@@ -29,3 +29,7 @@
 ## 实施进展（独立候选）
 
 新增[源码实施与逐项证据](q8-default-build-provenance-implementation.md)，新默认候选入口只构建已知 Git commit/tree 的无特性独立 target，保留历史包及 updater。P1–P5/P7 合成/源码合同通过不代表真实 Windows 封包、P6 或发行权通过；原表作为实施前冻结合同保留。
+
+## 2026-12-26 · 最终整合候选 293a855（本机收口）
+
+[后验同包证据](../34-桌面最终工程收尾验收.md) 记录精确构建源码、真实Windows默认封包、13探针、独立7件成员SHA、同包P6及两组业务补验。原清单 installation=notRun、releaseReady=false、nativeDefaultClosure=notRun、签名/外部授权未评估保持，后验通过不回写清单。干净VM/签名/正式发行仍独立待验。
