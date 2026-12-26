@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · P5 前最终桌面独立整合候选
+
+- 从 `0530743` 分别纳入天气 `2b080c9` 与 Q8 `7b24738`，保留两条独立验收的原始源码绑定、失败及成功记录；当前整合树需重新验收，不以独立候选历史结果代替。新增默认 P6 集中天气 deny-only IPC 负控及 Broker/fixture 持续回归门禁。正式供应商、手机端、物理 Windows、干净 VM、日用安装、签名与发行保持独立，main 不动。
+- 整合后本机错误码 104/26 域、P4 85 设计合同与5反例、天气 fixture 21/21（许可0）、48/144历史台账、根级合同 66/66 与 PowerShell AST、Web 417/417、vue-tsc/Vite build 均已实际通过；原生默认/组合/Broker、整合候选的实际封包和独立 P6 等继续待验。
+
 ## 2026-12-26 17:48 天气集中服务整合：本机工程候选收口
 
 - 集中天气服务账户 Broker、W12 加密范围备份恢复、WA27/OV3 原生普通导出一体化；旧任意 renderer 导出写入不再保留，普通发布仍限明确类型、当前成员、单次票、源数据版本。合成、默认关闭，不是正式开启。
@@ -17,6 +22,21 @@
 ## 2026-12-26 · weather-final 独立整合
 
 [接续证据](docs/p4/weather-final-local.md) · 仅合成候选。受控 Broker 发送与取消按原始 transport nonce 绑定。不得以本轮回环测试作为真实供应商或部署授权。
+
+## 2026-12-26 · Q8 独立候选：真实 Windows 默认构建、封包、P6 通过
+
+- [本机证据与未验边界](docs/quality/q8-windows-default-candidate-20261226.md)：构建源 `8dd7b74`，两项介质只准入本机隔离验收；922 个跟踪文件、275 个 web dist、实际默认 Rust/OCR/NSIS、13 个 WebView2 探针。安装器 349,768,056 B，SHA256 `377b9495…adc5e0f2`，实际 7/7 个内嵌成员独立流式核对一致。
+- 真 WebView2 以随机合成账号登录并验证 R3/私密/安全卡/P4/W12/updater 默认关闭，P6 exit 0；根级合同 66/66、Web 399/399。构建清单不回写后续 P6。安装器未运行、日用/真实档案未动、未合主线；干净 VM 安装升级、签名及分发权另验。
+
+## 2026-12-26 · Q8 Windows 介质取证（独立候选，待 Dot 审核）
+
+- [来源、命令、退出码与待验项](docs/quality/q8-windows-media-review.md)。WebView2 固定 WinGet x64 摘要与微软签名通过，ORT 官方归档及两个成员与登记缓存一致。仅修正测试夹具短路径。node --test 定向 37/37、p1 全部根级合同 64/64、Web npm test 399/399，exit 0。
+- 新入口拒绝未审介质 exit 1，无发布目录。两锁保留，实际构建、封包、P6、实机与签名待验。
+
+## 2026-12-26 · Q8 默认构建来源与封包准入（独立源码候选）
+
+- [七组实施证据](docs/quality/q8-default-build-provenance-implementation.md)：从49f7784新增单进程默认验证候选入口，确切 Git commit/tree/blob、独立新 target、两锁、Cargo root 零features及实际 artifact、OCR/已知运行时签名和摘要、全部封存输出、同卷无覆盖发布；不接受旧EXE/自报收据，不改历史包/Verify/独立updater，不运行安装程序。真实Windows构建/NSIS/P6/物理/签名/发行许可单列。
+- 首次17 RED至17 GREEN；复审新增4及2真实失败修正，最终24新Node测试、新旧44/44、完整Web399/399/Vite20.91s/error-code及P4契约通过；Linux非Windows入口真实exit1且无输出目录。常设CI仅加合成合同与PowerShell AST校验，未运行Windows或完整远端CI。原证据分母、最终评分及D6授权不变。
 
 ## 2026-12-26 · 桌面专项主线收尾与候选交接（16:10 北京时间）
 

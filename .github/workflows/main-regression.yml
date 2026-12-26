@@ -12,6 +12,8 @@ on:
       - 'docs/settings-registry.json'
       - 'docs/p4/*.json'
       - 'docs/p4/check-contract.mjs'
+      - 'docs/p4/weather-service/**'
+      - 'services/weather-broker/**'
       - '.github/workflows/main-regression.yml'
   pull_request:
     branches: [main]
@@ -24,6 +26,8 @@ on:
       - 'docs/settings-registry.json'
       - 'docs/p4/*.json'
       - 'docs/p4/check-contract.mjs'
+      - 'docs/p4/weather-service/**'
+      - 'services/weather-broker/**'
       - '.github/workflows/main-regression.yml'
   workflow_dispatch:
 
@@ -52,6 +56,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           node docs/p4/check-contract.mjs
+          node --test docs/p4/weather-service/check-fixtures.test.mjs
+          node docs/p4/weather-service/validate-fixtures.mjs
           node p1/web/scripts/error-codes.mjs --check
           Push-Location p1/web
           npm ci --no-audit --no-fund
@@ -61,6 +67,11 @@ jobs:
           node --test p1/package-updater-candidate.test.cjs
           node --test p1/offline-webview-gate.test.cjs
           node --test p1/check-ocr-release.test.cjs
+          node --test p1/package-stable-provenance.test.cjs
+          $q8Tokens = $null
+          $q8Errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path p1/package-stable-candidate.ps1), [ref]$q8Tokens, [ref]$q8Errors) | Out-Null
+          if ($q8Errors.Count) { throw 'Default verification candidate PowerShell parse failed.' }
           node --test p1/validate-e2-commercial.test.cjs
           node --check p1/smoke.cjs
           $pw = Join-Path $env:RUNNER_TEMP 'hd-main-playwright'
@@ -111,6 +122,8 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          # The Broker has its own Cargo manifest; desktop tests alone do not exercise it.
+          cargo test --locked --manifest-path services/weather-broker/Cargo.toml
           cargo test --locked --manifest-path p1/core/Cargo.toml --lib
           cargo test --locked --manifest-path p1/core/Cargo.toml --bins
           cargo build --locked --manifest-path p1/core/Cargo.toml

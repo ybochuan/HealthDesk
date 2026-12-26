@@ -5,7 +5,7 @@
 function selectSmokeFlow(mode){
  if(mode===undefined||mode==='')return run
  if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
- const flows={'w12-pressure':w12PressureFlow,w12:w12Flow,
+ const flows={'q8-default-closure':q8DefaultClosureFlow,'w12-pressure':w12PressureFlow,w12:w12Flow,
   'p4-forecast-smoke':p4ForecastFlow,'p4-local-timeline':p4LocalTimelineFlow,'p4-timeline-candidate':p4TimelineNativeFlow,
   'p4-analysis-transport-candidate':p4AnalysisTransportNativeFlow,'p4-evidence-candidate':p4EvidenceNativeFlow,
   'p4-runtime-candidate':p4RuntimeNativeFlow,'p4-settings-candidate':p4SettingsNativeFlow,'p4-settings-default':p4SettingsNativeFlow,
@@ -3999,6 +3999,55 @@ async function p4ForecastFlow(){
  assert.deepEqual(external,[])
  assert.deepEqual(errors,[])
  console.log('PASS real forecast IPC, draft and favorites, partial response, pause, lock and late delivery')
+}
+
+// Q8 P6: run only on independently packaged default EXE with an isolated
+// synthetic member. Check capability gates before read-only denial probes.
+async function q8DefaultClosureFlow(){
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ await launch();await signIn(true,'Q8 Synthetic Member')
+ const session=await chooseMemberForConflict(0)
+ const call=(command,args={})=>page.evaluate(([name,params])=>window.__TAURI_INTERNALS__.invoke(name,params),[command,args])
+ for(const command of ['device_candidate_enabled','safety_candidate_enabled','b2_candidate_enabled','p4_settings_available','p4_probe_available','p4_analysis_available','p4_analysis_send_available'])
+  assert.equal(await call(command),false,command)
+ assert.deepEqual(await call('p4_weather_history_available'),{read:false,saveCandidate:false})
+ // The merged first-party service is registered for discovery, but actual actions
+ // remain unavailable even for a valid synthetic member. Check closure before probes.
+ assert.deepEqual(await call('p4_weather_service_capabilities'),{
+  schemaVersion:1,mode:'disabled',runtimeAvailable:false,actualAuthorization:false,policyRevision:null,
+  allowedProviders:[],allowedCities:[],allowedProducts:[],display:false,operationalCache:false,
+  archiveNew:false,privateBackup:false,authorizedFamilyRestore:false,derivedExport:false,reason:'not-connected'
+ })
+ for(const command of ['p4_weather_providers_available','p4_weather_credentials_available','p4_commercial_weather_available',
+  'p4_weather_live_available','p4_air_live_available','p4_location_available'])assert.equal(await call(command),false,command)
+ assert.deepEqual(await call('p4_commercial_weather_products'),{qweather:[],weatherapi:[]})
+ // A default build has no W12 command registration. Match the locked Tauri
+ // response exactly: a timeout, invalid session or malformed request is not a pass.
+ const historyResult=await page.evaluate(async token=>{
+  try{await window.__TAURI_INTERNALS__.invoke('p4_weather_history',{token,view:null,request:'Open'});return 'unexpected success'}
+  catch(e){return typeof e==='string'?e:'unexpected error shape'}
+ },session.token)
+ assert.equal(historyResult,'Command p4_weather_history not found')
+ const updater=await call('app_update_info');assert.equal(updater.enabled,false);assert.equal(updater.lastAttempt,null)
+ // The valid member session matters: a generic expired/invalid-token rejection is not feature closure.
+ for(const [cmd,args,code] of [
+  ['device_registry',{token:session.token},'device.candidateDisabled'],
+  ['private_exists',{token:session.token},'private.previewUnavailable'],
+  ['private15_status',{token:session.token},'private.previewUnavailable'],
+  ['safety_status',{token:session.token},'private.previewUnavailable'],
+  ['p4_device_settings',{token:session.token,change:null},'ai.permissionDenied'],
+  ['app_update_transfer_status',{},'appUpdate.disabled'],
+  ['p4_weather_service_prepare',{token:session.token,request:{providerId:'visual-crossing',cityId:'shenzhen',product:'current'}},'internal.unavailable'],
+  ['p4_weather_service_start',{token:session.token,request:{ticket:'Q8-synthetic',confirmed:true}},'internal.unavailable'],
+  ['p4_weather_service_cancel',{token:session.token,request:{ticket:'Q8-synthetic'}},'internal.unavailable']
+ ]){
+  const result=await page.evaluate(async([name,params])=>{
+   try{await window.__TAURI_INTERNALS__.invoke(name,params);return 'unexpected success'}
+   catch(e){return e?.code??'unexpected error shape'}
+  },[cmd,args]);assert.equal(result,code,cmd)
+ }
+ assert.deepEqual(errors,[])
+ console.log('PASS default member login, R3, private preview, safety card, P4, W12, shared weather service and updater native closure; no external requests initiated by this test')
 }
 
 async function p4SettingsNativeFlow(){

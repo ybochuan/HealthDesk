@@ -117,6 +117,11 @@ function New-ProcessInfo([string]$Executable,[string[]]$Argv,[string]$Working,[S
 }
 function Invoke-Tool([string]$Executable,[string[]]$Argv,[string]$Working,[bool]$Capture=$false,[System.Collections.IDictionary]$Overrides=@{}) {
     $p=[Diagnostics.Process]::new(); $p.StartInfo=New-ProcessInfo $Executable $Argv $Working $Overrides
+    # git emits -z paths as raw UTF-8. A legacy console code page must not
+    # transform or alias a Chinese path before the exact tree checks.
+    if ($Capture -and [IO.Path]::GetFileNameWithoutExtension($Executable) -ieq 'git') {
+        $p.StartInfo.StandardOutputEncoding = [Text.UTF8Encoding]::new($false,$true)
+    }
     try {
         if (!$p.Start()) { Deny-E2 'toolFailed' }
         if ($Capture) { $stdout=$p.StandardOutput.ReadToEndAsync() }

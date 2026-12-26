@@ -173,3 +173,18 @@ test('git export-ignore from untracked info/attributes cannot silently remove ar
  assert.equal(r.status,0,r.stderr)
  assert.equal(r.stdout.trim(),'safe')
 }))
+
+test('Windows Git tree uses exact UTF-8 names irrespective of the console code page',{skip:process.platform!=='win32'},()=>{
+ const probe=String.raw`
+ [Console]::OutputEncoding=[Text.Encoding]::GetEncoding(936)
+ . $env:HD_E2_SCRIPT
+ $r=@{git=(Get-Command git.exe -CommandType Application | Select-Object -First 1).Source;root=$env:HD_E2_REPO;commit=$env:HD_E2_COMMIT}
+ $t=Check-ArchiveTree $r
+ $name=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:HD_E2_PATH))
+ if(!$t.files.ContainsKey($name)){throw 'UTF-8 path lost'}
+ 'exact'
+ `
+ const known=Buffer.from('docs/01-产品与交互设计.md','utf8').toString('base64')
+ const r=spawnSync(ps,['-NoLogo','-NoProfile','-NonInteractive','-Command',probe],{encoding:'utf8',env:{...process.env,HD_E2_SCRIPT:runner,HD_E2_REPO:repo,HD_E2_COMMIT:commit,HD_E2_PATH:known}})
+ assert.equal(r.status,0,r.stderr);assert.equal(r.stdout.trim(),'exact')
+})

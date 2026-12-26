@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "webView2": {
+    "status": "reviewed",
+    "reason": "Fixed media identity approved for isolated local verification candidates only; not authorization for redistribution or deployment.",
+    "review": {
+      "channel": "evergreen",
+      "delivery": "standalone-offline",
+      "architecture": "x64",
+      "sourcePage": "https://developer.microsoft.com/en-us/microsoft-edge/webview2/",
+      "sourceSelection": "Evergreen Standalone Installer x64",
+      "runtimeVersion": "159.0.4402.55",
+      "downloadUrl": "https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/43207df9-e138-4c66-b6d4-73b5f82d6702/MicrosoftEdgeWebView2RuntimeInstallerX64.exe",
+      "reviewedOn": "2026-12-26",
+      "evidencePath": "docs/quality/q8-windows-media-review.md",
+      "media": {
+        "size": 295406344,
+        "sha256": "00e9d4b9a1fc262393234092f4aa5ec565479caed2801d2df01634a7429674eb"
+      },
+      "signerThumbprint": "B2989172F6DC2A8DD97241B3E4DD10995A85CFA3",
+      "fileVersion": "1.3.327.23",
+      "productVersion": "1.3.327.23",
+      "productName": "Microsoft Edge Update"
+    },
+    "officialSource": "https://developer.microsoft.com/en-us/microsoft-edge/webview2/"
+  },
+  "ort": {
+    "status": "reviewed",
+    "reason": "Fixed media identity approved for isolated local verification candidates only; not authorization for redistribution or deployment.",
+    "review": {
+      "crateVersion": "2.0.0-rc.15",
+      "crateSha256": "8d22b0417f1838db5a3ac0b3f98dfe39f6fb73624aa0a27c6bbb5040b9c7db2b",
+      "distributionIndexSha256": "c97e3c8c098d9c704eb7e98bc568254bedd487fad9a61a7acb088d63e5de9675",
+      "archiveUrl": "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+directml.tar.lzma2",
+      "archive": {
+        "size": 32457673,
+        "sha256": "f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405"
+      },
+      "target": "x86_64-pc-windows-msvc",
+      "variant": "directml",
+      "evidencePath": "docs/quality/q8-windows-media-review.md",
+      "reviewedOn": "2026-12-26",
+      "staticLibrary": {
+        "size": 359948106,
+        "sha256": "62264c006c6071c95d0a2a08e50082015f8da1dfa2de08a8909086c6f76d0a47"
+      },
+      "directML": {
+        "size": 18527776,
+        "sha256": "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1"
+      }
+    },
+    "knownSource": {
+      "crateVersion": "2.0.0-rc.15",
+      "crateSha256": "8d22b0417f1838db5a3ac0b3f98dfe39f6fb73624aa0a27c6bbb5040b9c7db2b",
+      "distributionIndexSha256": "c97e3c8c098d9c704eb7e98bc568254bedd487fad9a61a7acb088d63e5de9675",
+      "archiveUrl": "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+directml.tar.lzma2",
+      "archiveSha256": "f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405",
+      "target": "x86_64-pc-windows-msvc",
+      "variant": "directml"
+    }
+  }
+}

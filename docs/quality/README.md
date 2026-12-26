@@ -1,5 +1,9 @@
 # Q0 / Q-A 桌面精修审查工作台
 
+## 2026-12-26 · Q8 独立 Windows 默认候选（未合入 main）
+
+[验收报告](q8-windows-default-candidate-20261226.md)：构建源 `8dd7b74` 的真实默认 EXE/NSIS、7 件静态读取、实际 P6 本机合成 IPC 已通过；不能替代干净 VM/签名/发行授权，原 Q1–Q8 分母和总评不变。
+
 ## 2026-12-26 · 最终专项主线合并与 CI 复验（16:10）
 
 - PR #11：精确 head 9a9bbce6f84ed28946d5d5086bd1787faf70ab97，[PR CI 51908024722](https://github.com/ybochuan/HealthDesk/actions/runs/51908024722) 全成功；合入 main 7eb372d2be82e39308937abdeaf8615653e16032，合后零文件差异。[main CI 51914175473](https://github.com/ybochuan/HealthDesk/actions/runs/51914175473) 全成功（Web/合同/浏览器、OCR/MSVC、原生与 build、P4组合及Release），本机快进并保留未跟踪附件。
@@ -41,6 +45,10 @@
 
 ## Q-C 第二批整合及 Windows 回归
 [第二批专项证据](qa-second-batch.md)：Q4/Q6/Q7/Q8 合并候选 171b32d，399/399、构建、27/27 工程合同（修复 CRLF 测试误判）、12 套 Chromium（云端6、本机6）与 5 组实际原生通过；前后候选 Q7 [原始性能](qa-q7-second-batch-perf-20261226.json) 无明确性能改善。主线与日用版未覆盖，48 项总验收尚未完成。
+
+## Q8 默认构建来源候选
+
+[源码实施与证据](q8-default-build-provenance-implementation.md)：独立默认验证候选专用入口和Git/Cargo实际来源/封存准入，新24、新旧44 Node 合成/源码合同通过；Windows实包、P6 原生闭集合成、发行签名/授权独立未验。
 
 ## Q-D 第三批修补与可核查验收台账
 - [第三批专项证据](qa-third-batch.md)：就诊、用药、病程、症状点状态切换及作息来源/重试的22条原焦点失败已在两个合成 Chromium 布局复现并修补；Q7 公共入口延迟图表加载，真实请求的 JS 原始字节减少约26.7%（Gate）/26.4%（医学参考），并非本机启动时延证明。[原始资源证据](qa-q7-third-batch-cold-assets-20261226.json)保留旧样本缺项与重建实际新运行。
