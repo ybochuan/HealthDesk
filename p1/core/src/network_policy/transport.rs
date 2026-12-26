@@ -1536,18 +1536,26 @@ mod tests {
                 let _ = std::fs::remove_dir_all(&self.0);
             }
         }
+        eprintln!("CI member-analysis stage: temp-root");
         let root = Temp(std::env::temp_dir().join(format!("hd-member-analysis-{}", crate::id()?)));
+        eprintln!("CI member-analysis stage: accounts-new");
         let mut a = Accounts::new(root.0.clone())?;
+        eprintln!("CI member-analysis stage: account-authenticate");
         let family = a.authenticate(
             "Synthetic member transport",
             "Synthetic-only account credential!",
             true,
         )?;
+        eprintln!("CI member-analysis stage: member-enter");
         let session = a.enter(&family.token, &family.self_member_id)?;
+        eprintln!("CI member-analysis stage: member-authority");
         let member = a.capture_member(&session.token)?;
+        eprintln!("CI member-analysis stage: account-authority");
         let account = a.capture_account(&session.token)?;
+        eprintln!("CI member-analysis stage: loopback-bind");
         let listener =
             TcpListener::bind(("127.0.0.1", 0)).map_err(|_| ec::AI_NETWORK_UNAVAILABLE)?;
+        eprintln!("CI member-analysis stage: recipient");
         let recipient = configure_target(
             CATALOG_VERSION,
             "custom",
@@ -1559,7 +1567,9 @@ mod tests {
                 class: NetworkClass::LoopbackHttp,
             },
         )?;
+        eprintln!("CI member-analysis stage: installation");
         let installation = installation::initialize(a.network_root())?;
+        eprintln!("CI member-analysis stage: member-binding");
         let (actor, deadline) = a.network_member_binding(&member, 8)?;
         struct Owner<'a> {
             a: Mutex<Accounts>,
@@ -1575,6 +1585,7 @@ mod tests {
                 }
             }
         }
+        eprintln!("CI member-analysis stage: credential-save");
         let key_revision = match kind {
             AuthKind::NoKey => 0,
             #[cfg(windows)]
@@ -1592,6 +1603,7 @@ mod tests {
             }
             _ => return Err(ec::INPUT_INVALID),
         };
+        eprintln!("CI member-analysis stage: credential-save-complete");
         let owner = Owner {
             a: Mutex::new(a),
             account: &account,
@@ -1614,13 +1626,16 @@ mod tests {
             }],
             comparisons: vec![],
         };
+        eprintln!("CI member-analysis stage: freeze-request");
         let request = FrozenRequest::service_analysis(&recipient, "test-model", &facts)?;
+        eprintln!("CI member-analysis stage: job-create");
         let mut job = JobIssuer::new()?.create(request.purpose(), Instant::now())?;
         let (mut policy, mut raw) = test_request_for(request.purpose(), job.id());
         raw.binding.actor = actor;
         raw.binding.installation = installation;
         raw.binding.secret_revision = key_revision;
         raw.binding.target = Target::Service(recipient.origin().into());
+        eprintln!("CI member-analysis stage: stamp");
         let stamp = request.stamp(
             &raw.binding,
             job.id(),
@@ -1629,6 +1644,7 @@ mod tests {
         policy.binding = Some(stamp.binding.clone());
         policy.confirmed = Some(stamp.clone());
         policy.authority_expires_at = Some(deadline);
+        eprintln!("CI member-analysis stage: authorize");
         job.authorize(decide(&policy, &stamp)?, &policy)?;
         let key_header = if kind == AuthKind::Bearer {
             "Authorization: Bearer synthetic-member-bridge-key\r\n"
@@ -1643,6 +1659,7 @@ mod tests {
             read_expected(&mut stream, &expected);
             reply(&mut stream);
         });
+        eprintln!("CI member-analysis stage: dispatch");
         let delivered = execute_service_analysis(
             &mut job,
             &request,
@@ -1665,6 +1682,7 @@ mod tests {
                 checked(response)
             },
         );
+        eprintln!("CI member-analysis stage: join");
         server.join().unwrap();
         if invalidate_before_publish {
             assert_eq!(delivered, Err(ec::AI_AUTHORIZATION_CHANGED));

@@ -112,9 +112,12 @@ mod platform {
         let mut out = null_mut();
         // SAFETY: target() exclusively creates NUL-terminated names; out is writable.
         if unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut out) } == 0 {
-            return if unsafe { GetLastError() } == ERROR_NOT_FOUND {
+            let error = unsafe { GetLastError() };
+            return if error == ERROR_NOT_FOUND {
                 Ok(None)
             } else {
+                #[cfg(test)]
+                eprintln!("CI WinCred read failed: OS status {error}");
                 Err(ec::STORAGE_FAILED)
             };
         }
@@ -163,6 +166,10 @@ mod platform {
         credential.Persist = CRED_PERSIST_LOCAL_MACHINE;
         // SAFETY: all pointers remain valid throughout the synchronous call.
         if unsafe { CredWriteW(&credential, 0) } == 0 {
+            #[cfg(test)]
+            eprintln!("CI WinCred write failed: OS status {}", unsafe {
+                GetLastError()
+            });
             Err(ec::STORAGE_FAILED)
         } else {
             Ok(())
