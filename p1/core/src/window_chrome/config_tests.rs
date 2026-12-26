@@ -50,6 +50,7 @@ fn capability_is_local_main_only_with_an_explicit_allow_list() {
         "is-visible",
         "outer-position",
         "outer-size",
+        "inner-size",
         "scale-factor",
         "set-size",
         "set-min-size",

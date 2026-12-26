@@ -12,6 +12,7 @@ const copy:Record<string,[string,string]>={
  fbRestore:['恢复为新账号','Restore as a new account'],
  fbFolder:['打开当前账号的家庭备份文件夹','Open this account’s family backup folder'],
  fbTransfer:['将 .hdfamily 文件手动放入此账号的家庭备份文件夹，然后刷新。不自动读取其他账号的备份。','Manually copy the .hdfamily file into this account’s family backup folder, then refresh. Backups from other accounts are not scanned automatically.'],
+ fbListFailed:['未能读取备份列表。请重新加载。','Couldn’t load the backup list. Reload.'],
  fbEmpty:['没有找到家庭备份文件。','No family backups found.'],
  fbMembers:['选择要纳入备份的成员','Choose members to include'],
  fbSelf:['本人档案必选','Your own profile is required'],

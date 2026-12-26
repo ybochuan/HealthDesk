@@ -49,9 +49,9 @@ import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,typ
 import Trend from './Trend.vue'
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
-const props=defineProps<{session:Session,member:Member,p4SettingsCandidate?:boolean,p4KeyAvailable?:boolean,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean|null}|null,programLastCheck?:import('./program-update').CheckReceipt|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
+const props=defineProps<{session:Session,member:Member,p4SettingsCandidate?:boolean,p4KeyAvailable?:boolean,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],pendingState:'loading'|'ready'|'error',pendingLoaded:boolean,pendingBusy:boolean,pendingActionError:string,mutatePending:(kind:'one'|'batch'|'snooze',keys:string[],minutes?:number)=>Promise<boolean>,programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean|null}|null,programLastCheck?:import('./program-update').CheckReceipt|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
 const theme=defineModel<string>('theme',{required:true})
-const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],closePolicy:[mode:'automatic'|'alwaysTray'],reloadClosePolicy:[],reloadProgramInfo:[],ack:[key:string],refreshAlerts:[]}>()
+const emit=defineEmits<{lock:[],family:[target?:FamilySettingsTarget],devicePreferences:[patch:Partial<DevicePreferences>],closePolicy:[mode:'automatic'|'alwaysTray'],reloadClosePolicy:[],reloadProgramInfo:[],refreshAlerts:[]}>()
 const {t,locale}=useI18n()
 const privatePreview=ref(false),privateV15=ref(false),safetyCandidateEnabled=ref(false)
 const b2Enabled=ref(false)
@@ -138,6 +138,7 @@ async function previewAlert(){
 const centerOpen=ref(!!props.pending?.length),bannerOpen=ref(0)
 const bell=ref<HTMLButtonElement>()
 const readyCount=computed(()=>props.pending?.filter(p=>!p.until).length??0)
+const visibleReadyCount=computed(()=>props.pendingState==='ready'?readyCount.value:0)
 watch(readyCount,(count,old)=>{if(count>old)centerOpen.value=true})
 function closeCenter(){centerOpen.value=false;snoozeKey.value='';bell.value?.focus()}
 function showCenter(){
@@ -156,7 +157,8 @@ onMounted(()=>window.addEventListener('hd-alert-open',openFromBanner))
 onUnmounted(()=>window.removeEventListener('hd-alert-open',openFromBanner))
 const routineModes=['both','bed','wake'] as const
 import {deadline,reminderTitles,todayAgenda,type AgendaRow,type ScheduleItem} from './agenda'
-const snoozeKey=ref(''),snoozeBusy=ref(false),snoozeError=ref('')
+const snoozeKey=ref('')
+const pendingBlocked=computed(()=>props.pendingBusy||props.pendingState!=='ready')
 function snoozeOptions(p:PendingAlert){
  const now=Date.now(),end=p.at+(p.kind==='follow'?120:15)*60000
  return [1,5,10,30,60].filter(n=>now+n*60000<=end&&new Date(now+n*60000).toDateString()===new Date(p.at).toDateString())
@@ -164,7 +166,7 @@ function snoozeOptions(p:PendingAlert){
 function closeSnooze(e:KeyboardEvent){
  const target=e.currentTarget as HTMLElement
  const trigger=target.closest('.alert-entry')?.querySelector<HTMLButtonElement>('[data-test=snooze-open]')
- snoozeKey.value='';snoozeError.value=''
+ snoozeKey.value=''
  trigger?.focus()
 }
 function escapeSnoozeToggle(e:KeyboardEvent,key:string){
@@ -173,17 +175,12 @@ function escapeSnoozeToggle(e:KeyboardEvent,key:string){
  closeSnooze(e)
 }
 function toggleSnooze(key:string){
- snoozeError.value=''
  snoozeKey.value=snoozeKey.value===key?'':key
 }
 async function snooze(key:string,minutes:number){
- if(snoozeBusy.value)return
- snoozeBusy.value=true
- try{
-  await invoke('snooze_alert',{token:props.session.token,key,minutes})
-  if(alive){snoozeKey.value='';emit('refreshAlerts')}
- }catch(e){snoozeError.value=isErrorCode(e,'alert.snoozeOutsideWindow')?errorMessageKey('alert.snoozeOutsideWindow'):'snoozeFailed'}
- finally{snoozeBusy.value=false}
+ if(pendingBlocked.value)return
+ const stamp=props.readGeneration()
+ if(await props.mutatePending('snooze',[key],minutes)&&alive&&stamp===props.readGeneration()&&snoozeKey.value===key)snoozeKey.value=''
 }
 function alertTime(at:number){return new Date(at).toLocaleString(locale.value==='zh'?'zh-CN':'en-US',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
 import BodySources from './BodySources.vue'
@@ -524,10 +521,29 @@ const follows=ref(props.session.follows)
 const reports=ref<Report[]>(props.session.reports)
 const pendingRows=computed(()=>reports.value.reduce((sum,r)=>sum+pending(r),0))
 const target=ref<{id:string,index:number}>()
-function updateReport(r:Report){
- const i=reports.value.findIndex(old=>old.id===r.id)
- if(i<0)reports.value.unshift(r)
- else reports.value[i]=r
+// A report commit belongs to this member session, not to the page that initiated it.
+const reportOwner={stamp:props.readGeneration(),token:props.session.token,member:props.member.id}
+const reportWriting=ref(false),reportDetached=ref(false),reportWriteError=ref('')
+watch(page,p=>{if(p!=='reports'&&reportWriting.value)reportDetached.value=true},{flush:'sync'})
+async function writeReport(write:(token:string)=>Promise<Report>){
+ const current=()=>alive&&reportOwner.stamp===props.readGeneration()&&reportOwner.token===props.session.token&&reportOwner.member===props.member.id
+ if(!current()||reportWriting.value)return
+ reportWriting.value=true;reportWriteError.value=''
+ try{
+  const result=await write(reportOwner.token)
+  if(!current())return
+  const i=reports.value.findIndex(old=>old.id===result.id)
+  if(i<0)reports.value.unshift(result)
+  else reports.value[i]=result
+  return result
+ }catch(e){
+  if(!current())return
+  if(!reportDetached.value)throw e
+  if(isLockedError(e))emit('lock')
+  else reportWriteError.value=presentError(e).messageKey
+ }finally{
+  if(current()){reportWriting.value=false;reportDetached.value=false}
+ }
 }
 const historyFilter=ref<Kind|'all'>('all')
 const visibleEntries=computed(()=>(page.value==='history'&&removed.value?state.value.removed:entries.value).filter(e=>e.date<=end.value&&(page.value==='overview'||historyFilter.value==='all'||e.kind===historyFilter.value)))
@@ -850,6 +866,8 @@ function focusSupport(id:string){
  const panel=id.startsWith('devices.')?'sc-ocr-panel':id==='about.errors'?'sc-errors-panel':id==='about.selfTest'||id==='about.diagnostics'?'sc-diagnostics-panel':'sc-notices-panel'
  const focusIds:Record<string,string>={'devices.ocrTest':'sc-ocr-test','about.project':'sc-project-page','about.errors':'sc-error-search','about.privacy':'sc-notice-privacy','about.terms':'sc-notice-terms','about.medical':'sc-notice-medical','about.notices':'sc-notice-licenses'}
  const target=document.querySelector<HTMLElement>('[data-test="'+panel+'"]')
+ const preview=id==='about.diagnostics'?target?.querySelector<HTMLElement>('[data-test=sc-diag-preview]'):null
+ if(preview){preview.scrollIntoView({block:'start'});preview.focus({preventScroll:true});return}
  const focus=focusIds[id]?target?.querySelector<HTMLElement>('[data-test="'+focusIds[id]+'"]'):target?.querySelector<HTMLElement>('button,input,summary')
  if(target){target.scrollIntoView({block:'start'});focus?.focus({preventScroll:true})}
 }
@@ -1133,7 +1151,7 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <div v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='familyCabinet'&&page!=='p4Weather'&&page!=='p4Analysis'" class="date"><DatePicker :key="locale" v-model="headerDate" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false" :allow-input="false"/><button v-if="headerDate!==today()" class="link" @click="headerDate=today()">{{t('today')}}</button></div></div>
  <div class="segment views" v-if="page==='overview'"><button :class="{on:view==='trend'}" :aria-pressed="view==='trend'" @click="setView('trend')"><ChartSpline/>{{t('trend')}}</button><button v-if="showMap" data-test="body-view" :class="{on:view==='body'}" :aria-pressed="view==='body'" @click="setView('body')"><PersonStanding/>{{t('body')}}</button><button data-test="activity-view" :class="{on:view==='activity'}" :aria-pressed="view==='activity'" @click="setView('activity')"><Activity/>{{t('activityOverview')}}</button></div>
  <div class="tools"><button class="outline" v-if="fromCalendar" data-test="cal-return" :disabled="cabinetPublishing" @click="go('calendar')"><ArrowLeft/>{{t('calendar')}}</button><button class="outline" v-else-if="page!=='overview'" data-test="back-overview" :disabled="cabinetPublishing" @click="backToOverview"><ArrowLeft/>{{t('back')}}</button>
- <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+' · '+readyCount" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="readyCount">{{readyCount}}</span></button>
+ <button ref="bell" class="ico inbox-bell" data-test="center-toggle" :aria-expanded="centerOpen" :title="t('notificationCenter')" :aria-label="t('notificationCenter')+(pendingState==='ready'?' · '+readyCount:'')" @click="centerOpen?closeCenter():showCenter()"><Bell/><span v-if="visibleReadyCount">{{visibleReadyCount}}</span></button>
  <button v-if="narrow||fold" :disabled="cabinetPublishing" class="member-switch" data-test="family" :title="t('switchMember')+' · '+memberDisplayName(member)" @click="emit('family')"><UsersRound/><span class="member-text">{{memberDisplayName(member)}}</span></button>
  <button v-if="page!=='reports'&&page!=='externalHistory'&&page!=='r3Inbox'&&page!=='visit'&&page!=='sleep'&&page!=='activity'&&page!=='routine'&&page!=='episode'&&page!=='encounter'&&page!=='medLog'&&page!=='familyCabinet'&&page!=='womenHealth'&&page!=='lifestyle'&&page!=='oralHealth'&&page!=='meals'&&page!=='p4Weather'&&page!=='p4Analysis'" class="primary" data-test="quick" @click="open('quick')"><Plus/>{{t('quick')}}</button></div>
  </header>
@@ -1144,20 +1162,20 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
    <P4WeatherWorkbench v-if="forecastSummary&&!settingsOpen" compact :key="session.token" :visible="true" :token="session.token" :read-generation="readGeneration" @lock="emit('lock')"/>
   </button><button v-if="analysisAvailable" ref="analysisLauncher" type="button" class="outline" data-test="p4-analysis-launch" @click="navigateFromMenu(()=>go('p4Analysis'))">{{analysisTitle}}</button><button class="outline" type="button" data-test="p4-open-weather" @click="openSettings('weather')">{{t('p4HomeWeather')}}</button><button class="outline" type="button" data-test="p4-open-services" @click="openSettings('ai')">{{t('p4HomeAi')}}</button></div>
  <FollowUps ref="sourcePlan" @created="oralPage?.attachPlan($event)" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
- <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :token="session.token" :private-mode="!!alertSettings?.inAppOnly" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
+ <NotificationCenter v-if="centerOpen" :banner-open="bannerOpen" :agenda="agenda" :agenda-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :items="props.pending??[]" :private-mode="!!alertSettings?.inAppOnly" :pending-state="pendingState" :pending-loaded="pendingLoaded" :action-blocked="pendingBlocked" :action-error="pendingActionError" :acknowledge-batch="keys=>mutatePending('batch',keys)" @refresh="emit('refreshAlerts')" @settings="showAlertSettings" @close="closeCenter" v-slot="{item:p}">
  <button :id="'item-'+p.key" class="pending-review" data-test="alert-source" :data-kind="p.kind" :aria-busy="locating" @click="locateReminder(p)"><span class="event-icon"><Pill v-if="p.kind==='medication'"/><AlarmClock v-else/></span><span class="event-name">{{t(reminderTitles[p.kind])}}<template v-if="doseLabels[p.key]"> · {{doseLabels[p.key]}}</template></span><span class="count">{{p.until?t('snoozeUntil',{time:alertTime(p.until)}):alertTime(p.at)}}</span><span class="ack">{{t('openReminder')}}</span><ChevronRight/></button>
- <button class="link" :data-test="p.until?'snoozed-alert':'pending-alert'" :data-kind="p.kind" @click="emit('ack',p.key)">{{t(p.until?'dismissSnooze':'pendingAck')}}</button>
- <button v-if="!p.until&&!p.snoozeBlocked" class="link" data-test="snooze-open" :aria-expanded="snoozeKey===p.key" :disabled="snoozeBusy" @click="toggleSnooze(p.key)" @keydown.esc="escapeSnoozeToggle($event,p.key)">{{t('snooze')}}</button>
+ <button class="link" :data-test="p.until?'snoozed-alert':'pending-alert'" :data-kind="p.kind" :disabled="pendingBlocked" @click="mutatePending('one',[p.key])">{{t(p.until?'dismissSnooze':'pendingAck')}}</button>
+ <button v-if="!p.until&&!p.snoozeBlocked" class="link" data-test="snooze-open" :aria-expanded="snoozeKey===p.key" :disabled="pendingBlocked" @click="toggleSnooze(p.key)" @keydown.esc="escapeSnoozeToggle($event,p.key)">{{t('snooze')}}</button>
  <div v-if="!p.until&&!p.snoozeBlocked&&snoozeKey===p.key" class="snooze-options" @keydown.esc.stop.prevent="closeSnooze">
  <p class="small">{{t('snoozeHint')}}</p>
- <button v-for="n in snoozeOptions(p)" :key="n" class="link" :disabled="snoozeBusy" :data-test="'snooze-'+n" @click="snooze(p.key,n)">{{t('snoozeFor',{n})}}</button>
- <span v-if="snoozeError||!snoozeOptions(p).length" role="status">{{t(snoozeError||errorMessageKey('alert.snoozeOutsideWindow'))}}</span>
+ <button v-for="n in snoozeOptions(p)" :key="n" class="link" :disabled="pendingBlocked" :data-test="'snooze-'+n" @click="snooze(p.key,n)">{{t('snoozeFor',{n})}}</button>
+ <span v-if="!snoozeOptions(p).length" role="status">{{t(errorMessageKey('alert.snoozeOutsideWindow'))}}</span>
  </div>
  </NotificationCenter>
 
 <template v-if="page==='overview'">
  <ActivityOverview v-if="view==='activity'" :date="end" :resume="activityResume" :events="activityEvents" :sleeps="sleeps" :name="memberDisplayName(member)" :role="member.role" :weight="bodyWeight?.values[0]" @family="emit('family')" @drilldown="openActivityDrilldown">
-  <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
+  <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="visibleReadyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  </ActivityOverview>
  <section v-else :class="{'map-grid':view==='body','trend-grid':view==='trend'}">
  <BodyMap v-if="view==='body'" :region="region" :readings="readings" :dark="dark" :weight="bodyWeight" :token="session.token" @lock="emit('lock')" @weight="pick('weight')" @select="chooseRegion"/>
@@ -1179,10 +1197,10 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <Trend v-else :rows="rangeRows[active]" :kind="active" :period="period" :scene="scenes[active]" :dark="dark" @quick="open('quick')" @detail="detail" @scene="scenes[active]=$event" @period="period=$event"/>
  <div class="map-actions spread" v-if="view==='body'&&mapped[region].length"><button class="outline" :disabled="!current(active)" @click="detail([current(active)!])">{{t('original')}}</button><button class="link" @click="setView('trend')">{{t('openTrend')}}<ChevronRight/></button></div>
  </div>
- <div v-if="view==='trend'" class="card today-card"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
+ <div v-if="view==='trend'" class="card today-card"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="visibleReadyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/>
  <button class="pending-review" @click="openSleep()"><Moon/>{{t('sleepWeek')}}<span class="count neutral-count">{{sleepDays}} / 7</span><ChevronRight/></button>
- <button class="pending-review" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count neutral-count">{{sportWeek.count}}</span><ChevronRight/></button>
- <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count" :class="{'neutral-count':!pendingRows}">{{pendingRows}}</span><ChevronRight/></button>
+ <button class="pending-review" :data-test="sportWeek.total?'activity-overview':undefined" @click="openActivity()"><Dumbbell/>{{t('activityWeek')}}<span class="count neutral-count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
+ <button class="pending-review" @click="go('reports')"><FileText/>{{t('reports')}}<span class="count" :class="{'neutral-count':!pendingRows}">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
  </div></section>
  <button v-if="atlasError" @click="syncAtlas()">{{t(atlasError)}} · {{t('atlasReload')}}</button>
  <BodySources v-if="view==='body'" :key="region" :title="t(regions[region])" :region="region" :items="atlasSources" :links="atlas.links[region]??{}" :busy="atlasBusy" :end="end" :period="period" @edit="syncAtlas" @open="inspectAtlas"/>
@@ -1194,9 +1212,11 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <div class="num">{{current(k)?.values.join(' / ')||'—'}}<span class="unit" v-if="current(k)">{{units[k]}}</span></div>
  <small>{{summary(current(k))}}</small>
  </button></section></div>
- <div class="card today-card" v-if="view==='body'"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="readyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/></div>
+ <div class="card today-card" v-if="view==='body'"> <TodayAgenda ref="todayPanel" :rows="todayRows" :pending-count="visibleReadyCount" :state="todayAgendaState" @calendar="todayCalendar" @inbox="openFromBanner" @locate="locateReminder" @retry="retryTodayAgenda"/></div>
  </template>
- <Reports v-if="page==='reports'" :reports="reports" :target="target" :token="session.token" :profile="memberDisplayName(member)" :refresh="refreshSession" @update="updateReport" @reference="compareLab" @lock="emit('lock')"/>
+ <p v-if="page==='reports'&&reportWriteError" role="alert">{{t(reportWriteError)}}</p>
+ <Reports v-if="page==='reports'&&!reportDetached" :reports="reports" :target="target" :token="session.token" :profile="memberDisplayName(member)" :refresh="refreshSession" :write="writeReport" @reference="compareLab" @lock="emit('lock')"/>
+ <p v-else-if="page==='reports'" role="status">{{t('waiting')}}</p>
  <template v-if="page==='calendar'">
  <HealthCalendar @meal="go('meals',{id:$event,index:0})" @oral="go('oralHealth',{id:$event,index:0})" :token="session.token" @life="go('lifestyle',{id:$event,index:0})" @lock="emit('lock')" :restore-reminder="calendarReminderFocus" :scheduled="agenda" :schedule-error="agendaError||agendaPaused" @retry-agenda="retryTodayAgenda" @locate="locateReminder" :restore-focus="calendarRestore" :date="end" :filters="calendarFilters" :entries="originals" :changes="changes" :reports="reports" :events="follows" :medications="medEvents" @medication="openMedication($event)" :encounters="encounterEvents" @encounter="openEncounter($event)" :episodes="episodes" @episode="openEpisode($event)" :routines="routines" @routine="openRoutine()" :activities="activityEvents" @activity="openActivity($event)" :sleeps="sleeps" @sleep="openSleep($event)" @select="end=$event" @reset="calendarFilters.category='all';calendarFilters.source='all'" @overview="calendarOverview" @daily="detail([$event])" @report="go('reports',$event)" @plan="calendarPlans?.show($event)"/>
  <FollowUps ref="calendarPlans" drawer-only :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
@@ -1232,12 +1252,12 @@ watch([page,settingsOpen,panel],()=>{if(page.value!=='p4Analysis'||settingsOpen.
  <button v-if="page==='overview'" class="link" @click="go('history')">{{t('more')}}<ChevronRight/></button>
  <div class="row" v-else><button class="outline" data-test="sheet-open" :disabled="sheetSaving" @click="importing=true">{{t('batch')}}</button><select v-model="historyFilter" class="scene" :aria-label="t('metric')"><option value="all">{{t('all')}}</option><option v-for="k in kinds" :key="k" :value="k">{{t(k)}}</option></select></div></div>
 
- <button v-if="page==='overview'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
- <button v-if="page==='overview'&&sleepDays" class="pending-review" @click="openSleep()"><span class="event-icon"><Moon/></span><span class="event-name">{{t('sleepWeek')}}</span><span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&view!=='trend'&&pendingRows" class="pending-review" @click="go('reports')"><span class="event-icon"><FileText/></span><span class="event-name">{{t('reports')}}</span><span class="count">{{pendingRows}} {{t('labPending')}}</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&view!=='trend'&&sleepDays" class="pending-review" @click="openSleep()"><span class="event-icon"><Moon/></span><span class="event-name">{{t('sleepWeek')}}</span><span class="count">{{sleepDays}} / 7</span><ChevronRight/></button>
  <button v-if="page==='overview'&&routineWeek.unplanned<7" data-test="routine-overview" class="pending-review" @click="openRoutine()"><span class="event-icon"><AlarmClock/></span><span class="event-name">{{t('rtWeek')}}</span><span class="count">{{routineWeek.valid?routineWeek.inside+' / '+routineWeek.valid:t('rtNoData')}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&episodeStats.total" data-test="episode-overview" class="pending-review" @click="openEpisode()"><span class="event-icon"><ListTree/></span><span class="event-name">{{t('episode')}}</span><span class="count">{{t('epCounts',episodeStats)}}</span><ChevronRight/></button>
  <button v-if="page==='overview'&&encountersShown.length" data-test="enc-overview" class="pending-review" @click="openEncounter(encountersShown[0].id)"><span class="event-icon"><Stethoscope/></span><span class="event-name">{{t('encounter')}} · {{encountersShown[0].row.hospital}}</span><span class="count">{{encountersShown[0].row.date}}</span><ChevronRight/></button>
- <button v-if="page==='overview'&&sportWeek.total" data-test="activity-overview" class="pending-review" @click="openActivity()"><span class="event-icon"><Dumbbell/></span><span class="event-name">{{t('activityWeek')}}</span><span class="count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
+ <button v-if="page==='overview'&&view!=='trend'&&sportWeek.total" data-test="activity-overview" class="pending-review" @click="openActivity()"><span class="event-icon"><Dumbbell/></span><span class="event-name">{{t('activityWeek')}}</span><span class="count">{{t('sportSummary',{n:sportWeek.count,m:sportWeek.total})}}</span><ChevronRight/></button>
  <FollowUps v-if="page==='overview'" :events="follows" :entries="entries" :changes="changes" :reports="reports" :token="session.token" :member="memberDisplayName(member)" :refresh="refreshSession" @update="updateFollow" @daily="detail([$event])" @report="go('reports',$event)" @lock="emit('lock')"/>
  <button class="event" v-for="e in displayEntries" :key="e.id" @click="detail([e])"><span class="event-icon" :style="{'--accent':'var(--'+tones[e.kind]+')'}"><component :is="icons[e.kind]"/></span>
  <span class="event-name">{{t(e.kind)}} {{e.context?t(e.context):''}}</span><strong>{{e.values.join(' / ')}} {{units[e.kind]}}</strong><time :title="e.zone+' · '+utcLabel(e.offset)">{{e.date}} {{e.time}}<small v-if="page==='history'" class="daily-offset">{{utcLabel(e.offset)}}</small></time><ChevronRight/></button>

@@ -12,8 +12,8 @@ import {pending,currentResults,fieldState,NOT_PROVIDED,MAX_CANDIDATES,type Actio
 import {ocrRows,lowConfidence,ocrUnitIssue,deskewAngle,recoverDeskewRows,type OcrLine} from './ocr'
 import {validNumber} from './model'
 import {inScope,scopes,correctedCount,changedFields,type Scope} from './reportReview'
-const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>}>()
-const emit=defineEmits<{update:[report:Report],lock:[],reference:[row:LabRow,source:{id:string,index:number,open:()=>void}]}>()
+const props=defineProps<{reports:Report[],profile:string,token:string,target?:{id:string,index:number},refresh:()=>Promise<boolean>,write:(operation:(token:string)=>Promise<Report>)=>Promise<Report|undefined>}>()
+const emit=defineEmits<{lock:[],reference:[row:LabRow,source:{id:string,index:number,open:()=>void}]}>()
 const {t,locale}=useI18n()
 const id=ref(props.target?.id||''),report=computed(()=>props.reports.find(r=>r.id===id.value))
 const file=ref<File>(),owner=ref(false),busy=ref(false),error=ref(''),ready=ref(false),stage=ref('')
@@ -53,6 +53,7 @@ const rows=computed(()=>{
  for(const d of results.value)list[d.index]={row:d.row,index:d.index,state:d.skip?'labSkipped':d.voided?'voided':'labDone'}
  return list
 })
+const canAppend=computed(()=>rows.value.length<MAX_CANDIDATES)
 const scope=ref<Scope>('all')
 const scopeNames={all:'d4All',pending:'labPending',attention:'d4Attention',date:'d4Date',page:'d4Page'}
 const filtered=computed(()=>rows.value.filter(item=>inScope(item,scope.value,page.value)))
@@ -85,9 +86,9 @@ async function commitChange(){
  const change={operation:crypto.randomUUID().replaceAll('-',''),index:c.index,expected:c.version,action:action.value,reason:reason.value.trim(),row:action.value==='correct'?d:null}
  busy.value=true;error.value=''
  try{
-  const result=await invoke<Report>('revise',{token:props.token,id:id.value,change})
-  if(!alive)return
-  emit('update',result);action.value=undefined;reason.value='';notice.value=true
+  const result=await props.write(token=>invoke<Report>('revise',{token,id:id.value,change}))
+  if(!alive||!result)return
+  action.value=undefined;reason.value='';notice.value=true
  }catch(e){
    if(isErrorCode(e,'record.revisionConflict')||isErrorCode(e,'record.stateConflict')||isErrorCode(e,'operation.conflict'))await reload(e)
   else failure(e)
@@ -175,9 +176,9 @@ async function store(){
   stage.value=''
   if(!alive)return
   if(items.length>MAX_CANDIDATES){error.value='pdfTooManyRows';discardTask();return}
-  const r=await invoke<Report>('import_pdf',{token:props.token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items,ocrIssues})
-  if(!alive)return
-  emit('update',r);file.value=undefined;owner.value=false
+  const r=await props.write(token=>invoke<Report>('import_pdf',{token,name:f.name,pages:doc.numPages,data:encoded(data),candidates:items,ocrIssues}))
+  if(!alive||!r)return
+  file.value=undefined;owner.value=false
   await nextTick();id.value=r.id
  }catch(e){stage.value='';failure(e)}finally{busy.value=false}
 }
@@ -317,12 +318,12 @@ function clearMarking(){
 }
 function toggleMarking(){
  if(marking.value){clearMarking();return}
- if(!ready.value||busy.value||action.value)return
+ if(!ready.value||busy.value||action.value||!canAppend.value)return
  start=[];markOrigin.value=undefined;markCursor.value=[500,500];marking.value=true
  void nextTick(()=>paper.value?.focus({preventScroll:true}))
 }
 function confirmMark(rect:number[],keyboard=false){
- if(!marking.value||!ready.value)return
+ if(!marking.value||!ready.value||!canAppend.value)return
  if(draft.value&&!decided.value)edits.set(index.value,draft.value)
  scope.value='all';clearMarking();index.value=rows.value.length;notice.value=false
  draft.value={page:page.value,rect,metric:'',date:'',value:'',unit:'',range:'',flag:'',context:''}
@@ -383,14 +384,15 @@ function advanceReview(result:Report,finished:number,skip:boolean){
 async function decide(skip:boolean){
  const r=report.value,d=draft.value
  if(!r||!d||busy.value||decided.value||!ready.value||page.value!==d.page)return
+ if(index.value>=r.candidates.length&&!canAppend.value){error.value='pdfManualRowLimit';return}
  if(!skip&&(!d.date||!d.metric.trim()||!d.unit.trim()||!validNumber(d.value))){error.value=errorMessageKey('report.pdfInputInvalid');return}
  busy.value=true;error.value=''
  try{
   const finished=index.value
   const decision={index:finished,skip,row:skip?r.candidates[finished]:d}
-  const result=await invoke<Report>('review',{token:props.token,id:r.id,decision})
-  if(alive&&id.value===r.id){
-   edits.delete(finished);emit('update',result);draft.value=decision.row
+  const result=await props.write(token=>invoke<Report>('review',{token,id:r.id,decision}))
+  if(alive&&result&&id.value===r.id){
+   edits.delete(finished);draft.value=decision.row
    advanceReview(result,finished,skip)
   }
  }catch(e){
@@ -445,8 +447,9 @@ async function decide(skip:boolean){
      <div class="row"><button :aria-label="t('labPage')+' -'" :disabled="page===1||busy" @click="page--"><ChevronLeft/></button>
      <span>{{page}} / {{report.pages}}</span><button :aria-label="t('labPage')+' +'" :disabled="page===report.pages||busy" @click="page++"><ChevronRight/></button></div>
      <select v-model="zoom" class="scene" :aria-label="t('labZoom')"><option v-for="z in [100,125,150,200]" :value="z">{{z}}%</option></select>
-     <button ref="markToggle" class="outline" :aria-pressed="marking" :disabled="busy||!ready||!!action" @click="toggleMarking"><Scan/>{{t(marking?'cancel':'labMark')}}</button>
+     <button ref="markToggle" class="outline" :aria-pressed="marking" :disabled="busy||!ready||!!action||!canAppend" @click="toggleMarking"><Scan/>{{t(marking?'cancel':'labMark')}}</button>
     </div>
+    <p v-if="!canAppend" class="small" role="status">{{t('pdfManualRowLimit')}}</p>
     <p v-if="marking" id="mark-help" class="small">{{t('markHint')}} {{t('markKeyboard')}}</p>
     <p v-if="marking&&markOrigin" class="sr" role="status">{{t('markCornerSet')}}</p>
     <div class="paper-scroll">

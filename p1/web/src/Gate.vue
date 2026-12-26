@@ -110,15 +110,16 @@ async function submit(){
  if(props.installingUpdate||props.updateBusy)return
  const f=props.family
  if(!f){
-  if(!username.value.trim()){error.value=presentError('member.nameInvalid').messageKey;return}
-  if(Array.from(password.value.trim()).length<10){error.value=presentError('auth.passwordInvalid').messageKey;return}
+  if(!username.value.trim()){error.value='gateUsernameRequired';return}
+  if(Array.from(password.value.trim()).length<10){error.value=mode.value==='login'?(password.value?'gateLoginPasswordCheck':'gateLoginPasswordRequired'):'shortPass';return}
   if(mode.value==='register'&&password.value!==again.value){error.value='passDiff';return}
   await run(async current=>{
    const data=await invoke<Family>('authenticate',{username:username.value.trim(),pass:password.value,register:mode.value==='register'})
    if(current())emit('authenticated',data)
   })
  }else if(mode.value==='accountSecurity'){
-  if(!currentPass.value||Array.from(password.value.trim()).length<10){error.value=presentError('auth.passwordInvalid').messageKey;return}
+  if(!currentPass.value){error.value='gateCurrentPasswordRequired';return}
+  if(Array.from(password.value.trim()).length<10){error.value='shortPass';return}
   if(password.value===currentPass.value){error.value='accountSamePass';return}
   if(password.value!==again.value){error.value='passDiff';return}
   await rotateMenu(async current=>{
