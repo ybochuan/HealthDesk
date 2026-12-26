@@ -117,10 +117,12 @@ fn global_pause_weather_off_old_consent_and_legacy_auth_cannot_prepare() {
 }
 #[test]
 fn same_member_new_session_a_b_a_and_old_handle_rejected() {
-    let (o, r) = ready();
+    let (_o, r) = ready();
     let (old, d) = started(&r);
-    o.install(&r, scope(8), Policy::Allowed);
-    o.install(&r, scope(7), Policy::Allowed);
+    let owner_b = Owner::new();
+    owner_b.install(&r, scope(8), Policy::Allowed);
+    let owner_a2 = Owner::new();
+    owner_a2.install(&r, scope(7), Policy::Allowed);
     let (new, nd) = started(&r);
     assert!(r.cancel(&old).is_err());
     assert!(d.cancelled());
@@ -134,8 +136,9 @@ fn same_member_new_session_a_b_a_and_old_handle_rejected() {
 }
 #[test]
 fn scope_change_invalidates_even_same_member_receipts() {
-    let (o, r) = ready();
     for i in 0..4 {
+        let (_old, r) = ready();
+        let o = Owner::new();
         let (t, d) = started(&r);
         let mut s = scope(7);
         match i {
@@ -144,7 +147,15 @@ fn scope_change_invalidates_even_same_member_receipts() {
             2 => s.policy_rev = 11,
             _ => s.consent_rev = 12,
         };
-        o.install(&r, s, Policy::Allowed);
+        let g = o.lease.guard(
+            o.barrier.clone(),
+            o.barrier.generation(),
+            Instant::now() + Duration::from_secs(60),
+        );
+        let result = r.install_fixture(s, Policy::Allowed, g);
+        // This owner is bound to one installation. A different installation
+        // must create a separate owner, not reset this owner's revision floor.
+        assert_eq!(result.is_ok(), i != 1);
         assert!(d.cancelled());
         let b = reply(d.request_id());
         assert!(r.finish(d, &b).is_err());
@@ -159,7 +170,9 @@ fn actual_os_barrier_lock_suspend_and_session_drop() {
     let b = reply(d.request_id());
     assert!(r.finish(d, &b).is_err());
     assert_eq!(r.state(), Status::Unavailable);
-    o.install(&r, scope(7), Policy::Allowed);
+    let mut fresh = scope(7);
+    fresh.consent_rev += 1;
+    o.install(&r, fresh, Policy::Allowed);
     let t = deliver(&r);
     drop(o);
     assert!(r.validate_delivery(&t).is_err());
@@ -174,7 +187,9 @@ fn explicit_invalidate_clears_pending_and_delivered() {
     let b = reply(d.request_id());
     assert!(r.finish(d, &b).is_err());
     assert!(r.cancel(&a).is_err());
-    o.install(&r, scope(7), Policy::Allowed);
+    let mut fresh = scope(7);
+    fresh.consent_rev += 1;
+    o.install(&r, fresh, Policy::Allowed);
     let t = deliver(&r);
     r.invalidate().unwrap();
     assert!(r.validate_delivery(&t).is_err());
@@ -201,10 +216,8 @@ fn cancel_matches_task_at_all_phases() {
 }
 #[test]
 fn monotonic_and_wall_timeouts_at_each_phase() {
-    let (o, r) = ready();
     for (w, m) in [(T + 60000, 1000), (T, 61000)] {
-        r.set_time(T, 1000);
-        o.install(&r, scope(7), Policy::Allowed);
+        let (_o, r) = ready();
         let p = r.prepare().unwrap();
         r.set_time(w, m);
         assert!(r.start(&p, true).is_err());
@@ -294,13 +307,12 @@ fn abandoned_worker_is_terminal_and_cancellable() {
 }
 #[test]
 fn disabled_or_revoked_server_policy_drops_local_context() {
-    let (o, r) = ready();
     for k in [
         "weather_service_disabled",
         "weather_service_permission_revoked",
         "weather_service_license_pending",
     ] {
-        o.install(&r, scope(7), Policy::Allowed);
+        let (o, r) = ready();
         let (_, d) = started(&r);
         let err = json!({"schemaVersion":1,"requestId":d.request_id(),"status":"error","code":k});
         assert_eq!(
@@ -311,6 +323,12 @@ fn disabled_or_revoked_server_policy_drops_local_context() {
         );
         assert_eq!(r.state(), Status::Unavailable);
         assert!(r.prepare().is_err());
+        let g = o.lease.guard(
+            o.barrier.clone(),
+            o.barrier.generation(),
+            Instant::now() + Duration::from_secs(60),
+        );
+        assert!(r.install_fixture(scope(7), Policy::Allowed, g).is_err());
     }
 }
 #[test]
@@ -322,4 +340,120 @@ fn a_pending_prepare_cannot_replace_active_authority_or_refresh_its_ttl() {
     assert!(r.validate_dispatch(&d).is_err());
     assert!(d.cancelled());
     assert!(r.validate_delivery(&t).is_err());
+}
+
+#[test]
+fn cancel_under_rollback_or_missing_clock_is_terminal() {
+    for missing in [false, true] {
+        let (_o, r) = ready();
+        let (t, d) = started(&r);
+        if missing {
+            r.set_time_missing();
+        } else {
+            r.set_time(T - 1, 1001);
+        }
+        assert!(r.cancel(&t).is_ok());
+        assert!(d.cancelled());
+        r.set_time(T + 1, 1002);
+        assert!(r.validate_dispatch(&d).is_err());
+        assert!(r.prepare().is_err());
+    }
+}
+#[test]
+fn explicit_denial_does_not_require_live_guard_or_clock_and_old_allow_cannot_revive() {
+    let (o, r) = ready();
+    let (_, d) = started(&r);
+    r.set_time_missing();
+    let mut denied = scope(7);
+    denied.policy_rev += 1;
+    let dead = o
+        .lease
+        .guard(o.barrier.clone(), o.barrier.generation(), Instant::now());
+    assert!(r.install_fixture(denied, Policy::Paused, dead).is_ok());
+    assert!(d.cancelled());
+    r.set_time(T + 1, 1002);
+    let fresh = || {
+        o.lease.guard(
+            o.barrier.clone(),
+            o.barrier.generation(),
+            Instant::now() + Duration::from_secs(60),
+        )
+    };
+    assert!(r
+        .install_fixture(scope(7), Policy::Allowed, fresh())
+        .is_err());
+    assert!(r.install_fixture(denied, Policy::Allowed, fresh()).is_err());
+    assert!(r.prepare().is_err());
+    denied.consent_rev += 1;
+    assert!(r.install_fixture(denied, Policy::Allowed, fresh()).is_ok());
+    assert!(r.prepare().is_ok());
+}
+#[test]
+fn higher_policy_revision_and_session_generation_cannot_roll_back() {
+    let (old, r) = ready();
+    let now = Owner::new();
+    let mut newer = scope(7);
+    newer.policy_rev += 1;
+    now.install(&r, newer, Policy::Allowed);
+    let (_, d) = started(&r);
+    let stamp = || {
+        old.lease.guard(
+            old.barrier.clone(),
+            old.barrier.generation(),
+            Instant::now() + Duration::from_secs(60),
+        )
+    };
+    assert!(r.install_fixture(newer, Policy::Allowed, stamp()).is_err());
+    assert!(d.cancelled());
+    let live = || {
+        now.lease.guard(
+            now.barrier.clone(),
+            now.barrier.generation(),
+            Instant::now() + Duration::from_secs(60),
+        )
+    };
+    assert!(r
+        .install_fixture(scope(7), Policy::Allowed, live())
+        .is_err());
+    assert!(r.prepare().is_err());
+}
+#[test]
+fn rollback_observed_during_prepare_rejects_reinstall_of_same_authority() {
+    let (o, r) = ready();
+    let (_t, d) = started(&r);
+    r.set_time(T - 1, 1002);
+    assert!(r.prepare().is_err());
+    assert!(d.cancelled());
+    r.set_time(T + 10, 1003);
+    let g = o.lease.guard(
+        o.barrier.clone(),
+        o.barrier.generation(),
+        Instant::now() + Duration::from_secs(60),
+    );
+    assert!(r.install_fixture(scope(7), Policy::Allowed, g).is_err());
+    assert!(r.prepare().is_err());
+}
+
+#[test]
+fn new_consent_cannot_reset_clock_high_water() {
+    let (o, r) = ready();
+    let (t, d) = started(&r);
+    r.set_time(T + 500, 1500);
+    assert!(r.validate_dispatch(&d).is_ok());
+    r.set_time(T + 100, 1600);
+    assert!(r.cancel(&t).is_ok());
+    let mut fresh = scope(7);
+    fresh.consent_rev += 1;
+    let g = || {
+        o.lease.guard(
+            o.barrier.clone(),
+            o.barrier.generation(),
+            Instant::now() + Duration::from_secs(60),
+        )
+    };
+    assert!(r.install_fixture(fresh, Policy::Allowed, g()).is_err());
+    r.set_time(T + 600, 1700);
+    assert!(r.install_fixture(scope(7), Policy::Allowed, g()).is_err());
+    assert!(r.install_fixture(fresh, Policy::Allowed, g()).is_ok());
+    assert!(r.prepare().is_ok());
 }

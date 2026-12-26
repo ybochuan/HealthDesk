@@ -136,6 +136,8 @@ enum Clock {
     },
     #[cfg(test)]
     Synthetic(Tick),
+    #[cfg(test)]
+    Missing,
 }
 impl Default for Clock {
     fn default() -> Self {
@@ -159,6 +161,8 @@ impl Clock {
             }),
             #[cfg(test)]
             Self::Synthetic(t) => Ok(*t),
+            #[cfg(test)]
+            Self::Missing => Err(Failure::Expired),
         }
     }
 }
@@ -227,12 +231,40 @@ impl Drop for Slot {
         self.client.revoke();
     }
 }
+#[cfg(test)]
+#[derive(Clone, Copy)]
+struct AuthorityFloor {
+    scope: Scope,
+    generation: u64,
+    policy_blocked: bool,
+}
+#[cfg(test)]
+impl AuthorityFloor {
+    fn monotonic(&self, n: Scope) -> bool {
+        self.scope.installation == n.installation
+            && n.policy_rev >= self.scope.policy_rev
+            && n.device_epoch >= self.scope.device_epoch
+            && n.consent_rev >= self.scope.consent_rev
+    }
+    fn advanced(&self, n: Scope) -> bool {
+        n.policy_rev > self.scope.policy_rev
+            || n.device_epoch > self.scope.device_epoch
+            || n.consent_rev > self.scope.consent_rev
+    }
+    fn same_actor(&self, n: Scope) -> bool {
+        n.account == self.scope.account
+            && n.principal == self.scope.principal
+            && n.member == self.scope.member
+    }
+}
 #[derive(Default)]
 struct Inner {
     context: Option<Context>,
     slot: Option<Slot>,
     clock: Clock,
     last: Option<Tick>,
+    #[cfg(test)]
+    floor: Option<AuthorityFloor>,
 }
 impl Inner {
     fn clear(&mut self) {
@@ -242,13 +274,24 @@ impl Inner {
         self.clear();
         self.context = None;
     }
+    fn block_policy(&mut self) {
+        self.retire();
+        #[cfg(test)]
+        if let Some(f) = &mut self.floor {
+            f.policy_blocked = true;
+        }
+    }
+    fn tick(&mut self) -> Result<Tick, Failure> {
+        let n = self.clock.now()?;
+        if let Some(prev) = self.last {
+            n.elapsed(prev)?;
+        }
+        self.last = Some(n);
+        Ok(n)
+    }
     fn current(&mut self) -> Result<Tick, Failure> {
         let result = (|| {
-            let n = self.clock.now()?;
-            if let Some(prev) = self.last {
-                n.elapsed(prev)?;
-            }
-            self.last = Some(n);
+            let n = self.tick()?;
             self.context.as_ref().ok_or(Failure::Disabled)?.check()?;
             Ok(n)
         })();
@@ -314,6 +357,10 @@ impl Runtime {
     pub(crate) fn set_time(&self, wall: i64, mono: u64) {
         self.0.lock().unwrap().clock = Clock::Synthetic(Tick { wall, mono });
     }
+    #[cfg(test)]
+    pub(crate) fn set_time_missing(&self) {
+        self.0.lock().unwrap().clock = Clock::Missing;
+    }
     // The test owner stands in for an authenticated, independently confirmed,
     // new first-party/native consent. No legacy policy, credential, or serializer
     // can call this. It is not available in a production compilation.
@@ -325,15 +372,54 @@ impl Runtime {
         guard: OperationGuard,
     ) -> Result<(), Failure> {
         let mut i = self.lock()?;
+        let was_live = i.context.as_ref().is_some_and(|c| c.check().is_ok());
         i.retire();
-        i.last = None; // Only explicit new synthetic context after transition.
+        // Negative policy is fail-closed even if the previous session guard
+        // expired or wall/steady time cannot be obtained. No read/send privilege.
+        if policy != Policy::Allowed {
+            i.block_policy();
+            if let Some(f) = &mut i.floor {
+                if scope.installation == f.scope.installation {
+                    f.scope.policy_rev = f.scope.policy_rev.max(scope.policy_rev);
+                    f.scope.device_epoch = f.scope.device_epoch.max(scope.device_epoch);
+                    f.scope.consent_rev = f.scope.consent_rev.max(scope.consent_rev);
+                }
+            } else if scope.installation != 0 {
+                i.floor = Some(AuthorityFloor {
+                    scope,
+                    generation: 0,
+                    policy_blocked: true,
+                });
+            }
+            return Ok(());
+        }
+        // Positive installation/reopening uses live native session and a
+        // nondecreasing clock, and never clears a remembered denial watermark.
         let (generation, _) = guard.network_stamp().map_err(|_| Failure::Revoked)?;
-        i.context = Some(Context {
+        if let Some(f) = i.floor {
+            if !f.monotonic(scope)
+                || generation < f.generation
+                || (!f.same_actor(scope) && generation <= f.generation)
+                || (f.policy_blocked && !f.advanced(scope))
+                || (!was_live && generation <= f.generation && !f.advanced(scope))
+            {
+                return Err(Failure::Revoked);
+            }
+        }
+        i.tick()?;
+        let next = Context {
             scope,
             policy,
             guard,
             generation,
+        };
+        next.check()?;
+        i.floor = Some(AuthorityFloor {
+            scope,
+            generation,
+            policy_blocked: false,
         });
+        i.context = Some(next);
         Ok(())
     }
     pub(crate) fn state(&self) -> Status {
@@ -473,7 +559,7 @@ impl Runtime {
                         _
                     )
                 ) {
-                    i.retire();
+                    i.block_policy();
                 } else {
                     i.clear();
                 }
@@ -506,8 +592,15 @@ impl Runtime {
     }
     pub(crate) fn cancel(&self, t: &Ticket) -> Result<(), Failure> {
         let mut i = self.lock()?;
-        i.require_ticket(t)?;
+        // An exact, process-local unforgeable handle only cancels its own
+        // work. Discard it before any clock/guard check: negative authority
+        // cannot depend on a live positive permit. Observe faults only to
+        // retire the context; they do not make successful cancellation fail.
+        if !i.slot.as_ref().is_some_and(|s| Arc::ptr_eq(&s.key, &t.0)) {
+            return Err(Failure::Revoked);
+        }
         i.clear();
+        let _ = i.current();
         Ok(())
     }
 }

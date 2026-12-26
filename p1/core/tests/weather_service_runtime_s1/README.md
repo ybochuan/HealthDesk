@@ -53,3 +53,25 @@ independent lock avoids modifying the application or broker package.
   hook is installed now. The returned weather-service error names are
   contract semantics pending shared registry integration. Real permission
   and actual Windows acceptance remain separate.
+
+## W-S1 clock/revocation follow-up
+
+Four additional negative controls were first reproduced against the exact
+original candidate: cancellation on missing/backwards clock, denial with
+an expired operation guard, old session/policy generations, and reopening
+a retired scope after the clock recovers. Cancellation now clears an
+exact process-local handle before any positive clock/guard check. A
+native deny/disable retires context and records a nondecreasing policy
+watermark without requiring the earlier positive permit. Clock faults
+retire context and preserve the high-water sample. A new login cannot
+alone undo a policy denial.
+
+The positive fixture owner binds one installation and requires
+nondecreasing installation-scoped policy, device epoch and consent
+revisions, monotonic native session serials, and a new serial for a changed
+member/principal/account. Following retirement it requires a fresh session
+or increased authorization revision; following deny, an independently
+reviewed policy/consent revision must advance. The production adapter must
+supply those monotonic snapshots from the trusted native owner (not raw
+per-account file revisions or stale renderer data). None of this creates a
+production permit or proves durable cross-process policy storage.
