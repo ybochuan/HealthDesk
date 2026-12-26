@@ -1,0 +1,37 @@
+OV1 RED, initial exact baseline 2e2406626b9cb86d489a8f279396a0e015507fef; actual Linux Rust 1.101.0 and SQLCipher using the isolated OV0 headless harness. Existing real Visit.ts/messages generated golden 4 variants, 8 rows each. Stub projector deliberately returned input.invalid. No production IPC changed. Initial source/worktree/toolchain lost upon cloud reset; conditions recorded from actual tool output, not reconstructed log. Further GREEN is pending.
+RED_EXIT=101
+    Finished `test` profile [unoptimized] target(s) in 21.70s
+     Running unittests src/lib.rs (hd-export-boundary-target/debug/build/healthdesk/ff7bf19146048e56/out/healthdesk-ff7bf19146048e56)
+
+running 6 tests
+Error: "input.invalid"
+test ordinary_export::tests::ov1_follow_relative_refs_and_note_choice ... FAILED
+
+thread 'ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control' (306) panicked at src/ordinary_export/tests.rs:127:2:
+assertion failed: f.run(f.req("en", "json", false)).is_ok()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control ... FAILED
+Error: "input.invalid"
+test ordinary_export::tests::ov1_print_is_preview_only_and_question_bound ... FAILED
+Error: "input.invalid"
+test ordinary_export::tests::ov1_actual_csv_formula_and_canonical_order ... FAILED
+
+thread 'ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields' (308) panicked at src/ordinary_export/tests.rs:85:2:
+assertion failed: f.run(f.req("en", "json", false)).is_ok()
+test ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields ... FAILED
+Error: "input.invalid"
+test ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision ... FAILED
+
+failures:
+
+failures:
+    ordinary_export::tests::ov1_actual_csv_formula_and_canonical_order
+    ordinary_export::tests::ov1_follow_relative_refs_and_note_choice
+    ordinary_export::tests::ov1_print_is_preview_only_and_question_bound
+    ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control
+    ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision
+    ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 614 filtered out; finished in 1.99s
+
+error: test failed, to rerun pass `--lib`

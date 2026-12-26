@@ -1,0 +1,113 @@
+OV2a exact base 2e29b09e8cd2900187a80571eeec37bfe6b34db5 / ad550b35fa04eef2da76c4b8d27f454321235c86.
+Rust 1.101.0 headless Linux from exact source candidate + only original OV1 harness host/OCR exclusions. Actual native SQLCipher Vault synthetic source operations; no user files, network or real supplier.
+DUMP fixture: actual
+DUMP_EXIT=0
+warning: `healthdesk` (lib test) generated 26 warnings (run `cargo fix --lib -p healthdesk --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 15.51s
+     Running unittests src/lib.rs (hd-ov1-target/debug/build/healthdesk/ff7bf19146048e56/out/healthdesk-ff7bf19146048e56)
+
+running 1 test
+OV2_TEMPORAL_GOLDEN_SOURCE={"categories":["sleep","activity","routine"],"entry":"OV2 temporal synthetic only","from":"2026-10-31","memberName":"OV2 Temporal Member","notes":["0000000000000000000000000
+test ordinary_export::temporal_tests::ov2_temporal_dump_native_session_for_golden ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 624 filtered out; finished in 0.84s
+
+
+Source/goldens: actual native Session fields only (no token/profile), generated via production visit.ts/messages, committed JSON synthetic.
+RED before updating actual projection:
+RED_EXIT=101
+
+running 3 tests
+OV2_TEMPORAL_GOLDEN_SOURCE={"categories":["sleep","activity","routine"],"entry":"OV2 temporal synthetic only","from":"2026-10-31","memberName":"OV2 Temporal Member","notes":["00000000000000000000000000000067","0000000000000000000000000000012d@4"],"session":{"activities":[{"at":"2
+test ordinary_export::temporal_tests::ov2_temporal_dump_native_session_for_golden ... ok
+Error: "input.invalid"
+test ordinary_export::temporal_tests::ov2_temporal_candidate_matches_actual_frontend_golden ... FAILED
+Error: "input.invalid"
+test ordinary_export::temporal_tests::ov2_temporal_undo_source_and_exact_routine_dependency_versions ... FAILED
+
+failures:
+
+failures:
+    ordinary_export::temporal_tests::ov2_temporal_candidate_matches_actual_frontend_golden
+    ordinary_export::temporal_tests::ov2_temporal_undo_source_and_exact_routine_dependency_versions
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 622 filtered out; finished in 0.90s
+
+error: test failed, to rerun pass `--lib`
+
+First GREEN:
+GREEN_EXIT=0
+156 +     Pending(()),
+    |
+
+warning: methods `invalidate` and `prune_expired` are never used
+   --> src/p4_location_runtime.rs:359:12
+    |
+162 | impl P4LocationRuntime {
+    | ---------------------- methods in this implementation
+...
+359 |     pub fn invalidate(&self) {
+    |            ^^^^^^^^^^
+...
+364 |     pub fn prune_expired(&self) {
+    |            ^^^^^^^^^^^^^
+
+warning: `healthdesk` (lib test) generated 26 warnings (run `cargo fix --lib -p healthdesk --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 17.63s
+     Running unittests src/lib.rs (hd-ov1-target/debug/build/healthdesk/ff7bf19146048e56/out/healthdesk-ff7bf19146048e56)
+
+running 12 tests
+test ordinary_export::tests::ov1_print_is_preview_only_and_question_bound ... ok
+test ordinary_export::tests::ov1_follow_relative_refs_and_note_choice ... ok
+test ordinary_export::tests::ov1_actual_csv_formula_and_canonical_order ... ok
+OV2_TEMPORAL_GOLDEN_SOURCE={"categories":["sleep","activity","routine"],"entry":"OV2 temporal synthetic only","from":"2026-10-31","memberName":"OV2 Temporal Member","notes":["00000000000000000000000000000067","0000000000000000000000000000012d@4"],"session":{"activities":[{"at":"2026-12-26T08:12:09.2
+test ordinary_export::temporal_tests::ov2_temporal_dump_native_session_for_golden ... ok
+test ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision ... ok
+test ordinary_export::temporal_tests::ov2_temporal_candidate_matches_actual_frontend_golden ... ok
+test ordinary_export::tests::ov1_report_void_and_restore_keep_follow_revision_stale ... ok
+test ordinary_export::temporal_tests::ov2_temporal_undo_source_and_exact_routine_dependency_versions ... ok
+test ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control ... ok
+test ordinary_export::tests::ov1_w12_persisted_marker_cannot_enter_candidate_selection ... ok
+test ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields ... ok
+test ordinary_export::tests::ov2a_future_refs_still_closed_and_missing_temporal_rows_rejected ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 613 filtered out; finished in 4.18s
+
+
+Exact business retest after whitespace/source refinement; original domain behavior unchanged:
+error-codes: synced — 104 codes, 65 legacy literals (65 migrated, 0 occurrences remaining, 481 migrated of 481), 524 non-error literals, 136 files
+error-codes: OK — 104 codes, 26 domains, 65 legacy literals (65 migrated, 0 occurrences remaining, 481 migrated of 481), 524 non-error literals, 136 files
+p1/web/tests/ordinary-export-ov1-golden.test.mjs:37: new blank line at EOF.
+SUITE ordinary_export:: EXIT=0
+test ordinary_export::tests::ov2a_future_refs_still_closed_and_missing_temporal_rows_rejected ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 613 filtered out; finished in 3.92s
+
+SUITE sleep::tests:: EXIT=0
+test sleep::tests::sleep_cross_midnight_overlap_lock_and_backup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 624 filtered out; finished in 0.93s
+
+SUITE sleep::sources::tests:: EXIT=0
+test sleep::sources::tests::linked_sleep_switch_void_restore_backup_and_undo ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 623 filtered out; finished in 1.20s
+
+SUITE activity::tests:: EXIT=0
+test activity::tests::activity_cross_midnight_overlap_lock_and_backup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 624 filtered out; finished in 1.24s
+
+SUITE activity::tcx::tests:: EXIT=0
+test activity::tcx::tests::import_switch_restore_undo_and_conflicts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 623 filtered out; finished in 1.47s
+
+SUITE routine::tests:: EXIT=0
+test routine::tests::routine_versions_lock_backup ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 624 filtered out; finished in 0.85s
+
+
+Node golden 3/3, official errors sync unchanged definitions. A trailing blank line in newly added Node test was removed before commit; no JS logic changed. The earlier diff-check warning was purely whitespace, rerun clean.
+NOT RUN: full suite after temporal-only improvement, Windows/Tauri/OCR host, real supplier, actual export IPC registration/new permit/file publication. Existing production writer arbitrary payload gap remains (OV0).

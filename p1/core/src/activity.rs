@@ -234,6 +234,74 @@ impl Vault {
     }
 }
 
+
+/// Native-only read projection for the ordinary exporter. The actual domain
+/// validator authenticates state transitions and source-derived row payloads;
+/// this read fold keeps only current effective values and provenance kind.
+pub(super) struct ActivityExportView<'a>{
+    pub(super) id:&'a str,
+    pub(super) revision:usize,
+    pub(super) kind:&'a str,
+    pub(super) intensity:&'a str,
+    pub(super) distance:&'a str,
+    pub(super) steps:&'a str,
+    pub(super) start:&'a Moment,
+    pub(super) end:&'a Moment,
+    pub(super) note:&'a str,
+    pub(super) source_imported:bool,
+    pub(super) minutes:i64,
+    end_minute:i64,
+}
+pub(super) fn ordinary_export_records(events:&[ActivityEvent])->Result<Vec<ActivityExportView<'_>>>{
+    validate(events)?;
+    struct State<'a>{id:&'a str,version:usize,active:bool,row:Option<&'a Activity>,primary:Option<&'a ActivityEvent>}
+    let mut order:Vec<State<'_>>=vec![];
+    let mut positions:HashMap<&str,usize>=HashMap::new();
+    let mut operations:HashMap<&str,&ActivityEvent>=HashMap::new();
+    let mut before:HashMap<(&str,&str),Option<&ActivityEvent>>=HashMap::new();
+    for event in events{
+        let e=&event.edit;
+        let index=*positions.entry(e.id.as_str()).or_insert_with(||{
+            order.push(State{id:&e.id,version:0,active:false,row:None,primary:None});
+            order.len()-1
+        });
+        let state=&mut order[index];
+        if event.tcx.is_some(){before.entry((e.id.as_str(),e.reason.as_str())).or_insert(state.primary);}
+        match e.action.as_str(){
+            "tcxAttach"=>{},
+            "tcxSelect"=>{
+                let chosen=operations.get(e.reason.as_str()).copied().ok_or(ec::RECORD_STATE_CONFLICT)?;
+                state.primary=Some(chosen);state.row=e.row.as_ref();
+            },
+            "tcxUndo"=>{
+                state.row=e.row.as_ref();
+                state.primary=before.get(&(e.id.as_str(),e.reason.as_str())).copied().flatten();
+                if state.row.is_none(){state.active=false;}
+            },
+            "voidResult"=>state.active=false,
+            "reinstate"=>state.active=true,
+            _=>{state.row=e.row.as_ref();state.primary=Some(event);state.active=true;}
+        }
+        state.version=e.expected+1;
+        operations.insert(&e.operation,event);
+    }
+    let mut result=Vec::new();
+    for state in order.into_iter().filter(|s|s.active){
+        let row=state.row.ok_or(ec::RECORD_STATE_CONFLICT)?;
+        let primary=state.primary.ok_or(ec::RECORD_STATE_CONFLICT)?;
+        // Source select/undo records are generated and validated natively; the
+        // lineage event must represent the same effective row, not a file label guess.
+        if primary.edit.row.as_ref()!=Some(row){return Err(ec::RECORD_STATE_CONFLICT)}
+        let (start,end)=row.range()?;
+        result.push(ActivityExportView{id:state.id,revision:state.version,kind:&row.kind,
+            intensity:&row.intensity,distance:&row.distance,steps:&row.steps,
+            start:&row.start,end:&row.end,note:&row.note,
+            source_imported:primary.tcx.is_some(),minutes:end-start,end_minute:end});
+    }
+    result.sort_by(|a,b|b.end.date.cmp(&a.end.date).then_with(||b.end_minute.cmp(&a.end_minute)).then_with(||a.id.cmp(b.id)));
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

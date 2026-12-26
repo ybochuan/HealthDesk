@@ -5,17 +5,17 @@ pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE encounter_events(seq INTEGER P
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Encounter {
-    date: String,
-    hospital: String,
-    department: String,
-    doctor: String,
-    reason: String,
-    diagnosis: String,
-    advice: String,
-    revisit: String,
-    note: String,
-    links: Vec<String>,
+pub(super) struct Encounter {
+    pub(super) date: String,
+    pub(super) hospital: String,
+    pub(super) department: String,
+    pub(super) doctor: String,
+    pub(super) reason: String,
+    pub(super) diagnosis: String,
+    pub(super) advice: String,
+    pub(super) revisit: String,
+    pub(super) note: String,
+    pub(super) links: Vec<String>,
 }
 impl Encounter {
     fn check(&self) -> Result<()> {
@@ -97,6 +97,35 @@ fn validate(events: &[EncounterEvent]) -> Result<()> {
         *version += 1;
     }
     Ok(())
+}
+
+/// Current active ordinary row and its exact native revision.
+pub(super) struct OrdinaryEncounterView<'a> {
+    pub(super) id: &'a str,
+    pub(super) revision: usize,
+    pub(super) row: &'a Encounter,
+    pub(super) body_operation: &'a str,
+}
+pub(super) fn ordinary_export_records(events: &[EncounterEvent]) -> Result<Vec<OrdinaryEncounterView<'_>>> {
+    validate(events)?;
+    let mut states = Vec::<(OrdinaryEncounterView<'_>, bool)>::new();
+    let mut positions = HashMap::new();
+    for event in events {
+        let c = &event.edit;
+        let i = *positions.entry(c.id.as_str()).or_insert(states.len());
+        if i == states.len() {
+            states.push((OrdinaryEncounterView { id: &c.id,revision: c.expected + 1,
+                row: c.row.as_ref().ok_or(ec::INPUT_INVALID)?, body_operation: &c.operation, }, true));
+        } else {
+            let (value, active) = &mut states[i];
+            value.revision = c.expected + 1;
+            if let Some(row) = &c.row { value.row = row; value.body_operation = &c.operation; }
+            *active = c.action != "voidResult";
+        }
+    }
+    let mut out: Vec<_> = states.into_iter().filter_map(|(row,active)| active.then_some(row)).collect();
+    out.sort_by(|a,b| b.row.date.cmp(&a.row.date));
+    Ok(out)
 }
 
 fn insert(db: &Connection, event: &EncounterEvent) -> Result<()> {

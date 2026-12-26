@@ -1,0 +1,27 @@
+#[test]
+fn ov3_legacy_renderer_shape_must_not_publish_w12_marker() -> crate::Result<()>{
+ use crate::{Accounts,Storage};
+ use serde_json::json;
+ let root=std::env::temp_dir().join(format!("hd-ov3-red-{}",crate::id()?));
+ let result=(||{
+  let mut a=Accounts::new(root.clone())?;
+  let m=a.authenticate("OV3 boundary","Synthetic export boundary!",true)?;
+  let token=a.enter(&m.token,&m.self_member_id)?.token;
+  let sentinel=crate::h41_egress_tests::W12Sentinel::seed(&mut a,&token)?;
+  let injected=sentinel.unsupported_batch(&json!({}));
+  let saved=a.current()?.export_snapshot(&token)?;
+  let e=&saved.session.entries[0];
+  let data=crate::ExportData{format:"json".into(),headers:vec!["Ref".into(),"Date".into(),"Measurement".into(),"Value".into(),"Source".into(),"Note".into()],
+   rows:vec![vec!["#1".into(),e.date.clone(),"Weight".into(),e.values[0].clone(),injected["weather_context"]["provider"].as_str().unwrap().into(),injected["weather_context"]["snapshot"].as_str().unwrap().into()]],scope:"Synthetic ordinary range".into()};
+  let v=a.current()?;
+  let permit=v.prepare_export(&token,&saved.stamp,&data)?;
+  let file=v.commit_export(&token,&permit,&data)?;
+  let bytes=std::fs::read(v.export_folder(&token)?.join(file)).storage()?;
+  assert!(bytes.windows(injected["weather_context"]["snapshot"].as_str().unwrap().len()).any(|x|x==injected["weather_context"]["snapshot"].as_str().unwrap().as_bytes()));
+  println!("OV3 RED: exact current real ordinary stamp accepted renderer-provided W12-only marker into the official JSON writer");
+  Err(crate::error_codes::INPUT_INVALID)
+ })();
+ let _=std::fs::remove_dir_all(root);
+ result
+}
+

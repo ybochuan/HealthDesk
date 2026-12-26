@@ -28,7 +28,7 @@ fn hash(data: &impl Serialize) -> Result<String> {
         .map(|b| format!("{b:02x}"))
         .collect())
 }
-fn csv_cell(s: &str) -> String {
+pub(super) fn csv_cell(s: &str) -> String {
     let guard = if s
         .trim_start_matches(|c: char| c.is_whitespace() || c.is_control() || c == '\u{feff}')
         .starts_with(['=', '+', '-', '@', '＝', '＋', '－', '＠'])

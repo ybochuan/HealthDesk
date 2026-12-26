@@ -5,7 +5,7 @@ pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE episode_events(seq INTEGER PRI
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
-enum Episode {
+pub(super) enum Episode {
     Course {
         name: String,
         source: String,
@@ -189,6 +189,67 @@ fn validate(events: &[EpisodeEvent]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Current ordinary rows only; child visibility follows the active parent.
+pub(super) struct OrdinaryEpisodeView<'a> {
+    pub(super) id: &'a str,
+    pub(super) revision: usize,
+    pub(super) row: &'a Episode,
+}
+pub(super) struct OrdinaryCaseView<'a> {
+    pub(super) course: OrdinaryEpisodeView<'a>,
+    pub(super) points: Vec<OrdinaryEpisodeView<'a>>,
+}
+pub(super) fn ordinary_export_records(events: &[EpisodeEvent]) -> Result<Vec<OrdinaryCaseView<'_>>> {
+    validate(events)?;
+    let mut states = Vec::<(OrdinaryEpisodeView<'_>, bool)>::new();
+    let mut positions = HashMap::new();
+    for event in events {
+        let c = &event.edit;
+        let i = *positions.entry(c.id.as_str()).or_insert(states.len());
+        if i == states.len() {
+            states.push((OrdinaryEpisodeView { id: &c.id, revision: c.expected + 1,
+                row: c.row.as_ref().ok_or(ec::INPUT_INVALID)? }, true));
+        } else {
+            let (value, active) = &mut states[i];
+            value.revision = c.expected + 1;
+            if let Some(row) = &c.row { value.row = row; }
+            *active = c.action != "voidResult";
+        }
+    }
+    let mut courses = Vec::new();
+    let mut active_courses = HashMap::new();
+    let mut children = Vec::new();
+    for (row, active) in states {
+        if !active { continue; }
+        match row.row {
+            Episode::Course { .. } => {
+                active_courses.insert(row.id, courses.len());
+                courses.push(OrdinaryCaseView { course: row, points: Vec::new() });
+            }
+            Episode::Symptom { .. } => children.push(row),
+        }
+    }
+    for point in children {
+        if let Episode::Symptom { parent, .. } = point.row {
+            if let Some(i) = active_courses.get(parent.as_str()) {
+                courses[*i].points.push(point);
+            }
+        }
+    }
+    for case in &mut courses {
+        case.points.sort_by(|a,b| match (a.row,b.row) {
+            (Episode::Symptom {date: da,utc: ua,..},Episode::Symptom {date: db,utc: ub,..}) =>
+                da.cmp(db).then_with(|| ua.cmp(ub)).then_with(|| a.id.cmp(b.id)),
+            _ => std::cmp::Ordering::Equal,
+        });
+    }
+    courses.sort_by(|a,b| match (a.course.row,b.course.row) {
+        (Episode::Course {start:a,..}, Episode::Course {start:b,..}) => b.cmp(a),
+        _ => std::cmp::Ordering::Equal,
+    });
+    Ok(courses)
 }
 
 fn insert(db: &Connection, event: &EpisodeEvent) -> Result<()> {

@@ -1,0 +1,789 @@
+{
+  "schemaVersion": 1,
+  "from": "2026-11-01",
+  "to": "2026-11-03",
+  "memberName": "OV1 Synthetic Member",
+  "originals": [
+    {
+      "id": "00000000000000000000000000000001",
+      "kind": "bp",
+      "values": [
+        "120.0",
+        "78.00"
+      ],
+      "date": "2026-11-01",
+      "time": "01:45",
+      "zone": "America/New_York",
+      "offset": -240,
+      "context": "left",
+      "note": "not-selected-bp-note"
+    },
+    {
+      "id": "00000000000000000000000000000002",
+      "kind": "bp",
+      "values": [
+        "121",
+        "79"
+      ],
+      "date": "2026-11-01",
+      "time": "01:15",
+      "zone": "America/New_York",
+      "offset": -300,
+      "context": "right",
+      "note": ""
+    },
+    {
+      "id": "00000000000000000000000000000003",
+      "kind": "pulse",
+      "values": [
+        "0"
+      ],
+      "date": "2026-11-01",
+      "time": "09:00",
+      "zone": "Asia/Shanghai",
+      "offset": 480,
+      "context": "",
+      "note": ""
+    },
+    {
+      "id": "00000000000000000000000000000004",
+      "kind": "weight",
+      "values": [
+        "61.20"
+      ],
+      "date": "2026-11-02",
+      "time": "08:30",
+      "zone": "Asia/Shanghai",
+      "offset": 480,
+      "context": "",
+      "note": " =1+1",
+      "source": "CSV · source-secret.csv",
+      "batch": "0000000000000000000000000000001e"
+    },
+    {
+      "id": "00000000000000000000000000000005",
+      "kind": "glucose",
+      "values": [
+        "5.200"
+      ],
+      "date": "2026-11-01",
+      "time": "10:00",
+      "zone": "Asia/Shanghai",
+      "offset": 480,
+      "context": "fasting",
+      "note": ""
+    },
+    {
+      "id": "00000000000000000000000000000006",
+      "kind": "temp",
+      "values": [
+        "36.50"
+      ],
+      "date": "2026-11-01",
+      "time": "10:10",
+      "zone": "Asia/Shanghai",
+      "offset": 480,
+      "context": "",
+      "note": ""
+    }
+  ],
+  "lab": {
+    "page": 1,
+    "rect": [
+      300,
+      605,
+      46,
+      40
+    ],
+    "metric": "Synthetic lab",
+    "date": "2026-11-02",
+    "value": "0.00",
+    "unit": "U",
+    "context": "Synthetic specimen",
+    "range": "not-selected-range",
+    "flag": "not-selected-flag"
+  },
+  "reportId": "00000000000000000000000000000028",
+  "planId": "00000000000000000000000000000029",
+  "categories": [
+    "bp",
+    "pulse",
+    "weight",
+    "glucose",
+    "temp",
+    "labs",
+    "plans"
+  ],
+  "session": {
+    "entries": [
+      {
+        "id": "00000000000000000000000000000006",
+        "kind": "temp",
+        "values": [
+          "36.50"
+        ],
+        "date": "2026-11-01",
+        "time": "10:10",
+        "zone": "Asia/Shanghai",
+        "offset": 480,
+        "context": "",
+        "note": ""
+      },
+      {
+        "id": "00000000000000000000000000000005",
+        "kind": "glucose",
+        "values": [
+          "5.200"
+        ],
+        "date": "2026-11-01",
+        "time": "10:00",
+        "zone": "Asia/Shanghai",
+        "offset": 480,
+        "context": "fasting",
+        "note": ""
+      },
+      {
+        "id": "00000000000000000000000000000004",
+        "kind": "weight",
+        "values": [
+          "61.20"
+        ],
+        "date": "2026-11-02",
+        "time": "08:30",
+        "zone": "Asia/Shanghai",
+        "offset": 480,
+        "context": "",
+        "note": " =1+1",
+        "source": "CSV · source-secret.csv",
+        "batch": "0000000000000000000000000000001e"
+      },
+      {
+        "id": "00000000000000000000000000000003",
+        "kind": "pulse",
+        "values": [
+          "0"
+        ],
+        "date": "2026-11-01",
+        "time": "09:00",
+        "zone": "Asia/Shanghai",
+        "offset": 480,
+        "context": "",
+        "note": ""
+      },
+      {
+        "id": "00000000000000000000000000000002",
+        "kind": "bp",
+        "values": [
+          "121",
+          "79"
+        ],
+        "date": "2026-11-01",
+        "time": "01:15",
+        "zone": "America/New_York",
+        "offset": -300,
+        "context": "right",
+        "note": ""
+      },
+      {
+        "id": "00000000000000000000000000000001",
+        "kind": "bp",
+        "values": [
+          "120.0",
+          "78.00"
+        ],
+        "date": "2026-11-01",
+        "time": "01:45",
+        "zone": "America/New_York",
+        "offset": -240,
+        "context": "left",
+        "note": "not-selected-bp-note"
+      }
+    ],
+    "changes": [],
+    "reports": [
+      {
+        "id": "00000000000000000000000000000028",
+        "name": "source-secret.pdf",
+        "pages": 1,
+        "candidates": [
+          {
+            "page": 1,
+            "rect": [
+              300,
+              605,
+              46,
+              40
+            ],
+            "metric": "Synthetic lab",
+            "date": "2026-11-02",
+            "value": "0.00",
+            "unit": "U",
+            "context": "Synthetic specimen",
+            "range": "not-selected-range",
+            "flag": "not-selected-flag"
+          }
+        ],
+        "decisions": [
+          {
+            "index": 0,
+            "row": {
+              "page": 1,
+              "rect": [
+                300,
+                605,
+                46,
+                40
+              ],
+              "metric": "Synthetic lab",
+              "date": "2026-11-02",
+              "value": "0.00",
+              "unit": "U",
+              "context": "Synthetic specimen",
+              "range": "not-selected-range",
+              "flag": "not-selected-flag"
+            },
+            "skip": false
+          }
+        ],
+        "audit": [],
+        "revisions": []
+      }
+    ],
+    "follows": [
+      {
+        "edit": {
+          "plan": "00000000000000000000000000000029",
+          "operation": "0000000000000000000000000000002a",
+          "expected": 0,
+          "action": "create",
+          "due": "2026-11-03",
+          "reason": "Synthetic follow reason",
+          "link": "00000000000000000000000000000001@1"
+        },
+        "at": ""
+      },
+      {
+        "edit": {
+          "plan": "00000000000000000000000000000029",
+          "operation": "0000000000000000000000000000002b",
+          "expected": 1,
+          "action": "finish",
+          "due": "",
+          "reason": "",
+          "link": "00000000000000000000000000000028:0@1"
+        },
+        "at": ""
+      }
+    ],
+    "activities": [],
+    "sleeps": [],
+    "routines": [],
+    "episodes": [],
+    "encounters": [],
+    "medications": []
+  },
+  "outputs": {
+    "zhAnonymous": {
+      "headers": [
+        "编号",
+        "日期",
+        "时间",
+        "时区",
+        "测量项目",
+        "读数或状态",
+        "原单位",
+        "测量场景",
+        "来源",
+        "关联编号",
+        "备注（可选）"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "复查计划",
+          "已完成",
+          "",
+          "截止日期",
+          "复查计划",
+          "#5 → #3",
+          "Synthetic follow reason"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "体重",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · 第1 #1",
+          "",
+          ""
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "血压",
+          "121 / 79",
+          "mmHg",
+          "右臂",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "血压",
+          "120.0 / 78.00",
+          "mmHg",
+          "左臂",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#6",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "体温",
+          "36.50",
+          "°C",
+          "",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#7",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "血糖",
+          "5.200",
+          "mmol/L",
+          "空腹",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#8",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "心率",
+          "0",
+          "bpm",
+          "",
+          "手动记录",
+          "",
+          ""
+        ]
+      ]
+    },
+    "zhNamed": {
+      "headers": [
+        "编号",
+        "日期",
+        "时间",
+        "时区",
+        "测量项目",
+        "读数或状态",
+        "原单位",
+        "测量场景",
+        "来源",
+        "关联编号",
+        "备注（可选）",
+        "成员称呼"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "复查计划",
+          "已完成",
+          "",
+          "截止日期",
+          "复查计划",
+          "#5 → #3",
+          "Synthetic follow reason",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "体重",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · 第1 #1",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "血压",
+          "121 / 79",
+          "mmHg",
+          "右臂",
+          "手动记录",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "血压",
+          "120.0 / 78.00",
+          "mmHg",
+          "左臂",
+          "手动记录",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#6",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "体温",
+          "36.50",
+          "°C",
+          "",
+          "手动记录",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#7",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "血糖",
+          "5.200",
+          "mmol/L",
+          "空腹",
+          "手动记录",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#8",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "心率",
+          "0",
+          "bpm",
+          "",
+          "手动记录",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ]
+      ]
+    },
+    "enAnonymous": {
+      "headers": [
+        "Ref",
+        "Date",
+        "Time",
+        "Time zone",
+        "Measurement",
+        "Value or status",
+        "Unit",
+        "Context",
+        "Source",
+        "Linked refs",
+        "Note (optional)"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "Follow-ups",
+          "Completed",
+          "",
+          "Due date",
+          "Follow-up",
+          "#5 → #3",
+          "Synthetic follow reason"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "Weight",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · p.1 #1",
+          "",
+          ""
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "Blood pressure",
+          "121 / 79",
+          "mmHg",
+          "Right arm",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "Blood pressure",
+          "120.0 / 78.00",
+          "mmHg",
+          "Left arm",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#6",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "Temperature",
+          "36.50",
+          "°C",
+          "",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#7",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "Glucose",
+          "5.200",
+          "mmol/L",
+          "Fasting",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#8",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "Heart rate",
+          "0",
+          "bpm",
+          "",
+          "Manual entry",
+          "",
+          ""
+        ]
+      ]
+    },
+    "enNamed": {
+      "headers": [
+        "Ref",
+        "Date",
+        "Time",
+        "Time zone",
+        "Measurement",
+        "Value or status",
+        "Unit",
+        "Context",
+        "Source",
+        "Linked refs",
+        "Note (optional)",
+        "Member name"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "Follow-ups",
+          "Completed",
+          "",
+          "Due date",
+          "Follow-up",
+          "#5 → #3",
+          "Synthetic follow reason",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "Weight",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · p.1 #1",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#4",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "Blood pressure",
+          "121 / 79",
+          "mmHg",
+          "Right arm",
+          "Manual entry",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#5",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "Blood pressure",
+          "120.0 / 78.00",
+          "mmHg",
+          "Left arm",
+          "Manual entry",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#6",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "Temperature",
+          "36.50",
+          "°C",
+          "",
+          "Manual entry",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#7",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "Glucose",
+          "5.200",
+          "mmol/L",
+          "Fasting",
+          "Manual entry",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ],
+        [
+          "#8",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "Heart rate",
+          "0",
+          "bpm",
+          "",
+          "Manual entry",
+          "",
+          "",
+          "OV1 Synthetic Member"
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,18 @@
+Exact old baseline: 71b58966ed2aaca93f841468b40a0bef91127ad9 / 8605012b28bf22c3edfc4b9d294d0d3e999f1425.
+Actual native expected RED after cloud reattachment; Rust stable 1.101.0, isolated Linux core/real SQLCipher; no Windows/Tauri/OCR host.
+    Finished `test` profile [unoptimized] target(s) in 3m 58s
+running 1 test
+OV3 RED: exact current real ordinary stamp accepted renderer-provided W12-only marker into the official JSON writer
+Error: "input.invalid"
+test ordinary_export::ov3_red::ov3_legacy_renderer_shape_must_not_publish_w12_marker ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 630 filtered out; finished in 0.99s
+error: test failed, to rerun pass `--lib`
+
+Actual static IPC contract RED (old shape; expected failure):
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /fn ordinary_export_catalog\([\s\S]*?request:\s*CatalogRequest/. Input:
+
+First Visit template application returned ValueError: substring not found; template and script remain drafts. No candidate compile/green. 
+Patch git apply --check --cached against old product index: EXIT 0.
