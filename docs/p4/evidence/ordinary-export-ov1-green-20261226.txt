@@ -1,0 +1,168 @@
+OV1 first seven categories verification, 2026-12-26
+Original base 2e2406626b9cb86d489a8f279396a0e015507fef; unverified recovery checkpoint 5a9e87281fec94614c20f7cabd590728281c6a5f / tree 76bc7cbf28ca41a03b544ea8a6873b76bbb9f0ef.
+Cloud reset after observed RED before GREEN. Toolchain and source recovered, no prior success inherited.
+Rust 1.101.0, x86_64 Linux headless library. Cargo manifest excludes Tauri, tauri-build, rapidocr-core and associated profile entries; disables build.rs, removes OCR module/re-export plus one OCR hardware test. All other native source files including accounts.rs, export.rs, native ordinary_export and its tests are exact candidate sources. Reduced Cargo.lock consists only of 181 original package/version/source/checksum tuples (base558), no new dependency versions. Actual SQLCipher native, no mocked data or provider/network. Isolated random synthetic accounts and no real data/credentials. Existing production route unchanged (only csv_cell visibility extended to native helper; no new IPC).
+RED initial original source fixture: 0/6, exit101 (separate raw evidence file).
+FIRST GREEN attempt actual compile success; 5/6 tests, failed expected fixture lookup (test omitted outputs nesting; right Null, not a data projection difference).
+537-
+538-warning: `healthdesk` (lib test) generated 26 warnings (run `cargo fix --lib -p healthdesk --tests` to apply 3 suggestions)
+539-    Finished `test` profile [unoptimized] target(s) in 4m 12s
+540-     Running unittests src/lib.rs (hd-ov1-target/debug/build/healthdesk/ff7bf19146048e56/out/healthdesk-ff7bf19146048e56)
+541-
+542:running 6 tests
+543:test ordinary_export::tests::ov1_print_is_preview_only_and_question_bound ... ok
+544-
+545-thread 'ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision' (13953) panicked at src/ordinary_export/tests.rs:53:3:
+546-assertion `left == right` failed
+547-  left: Array [String("编号"), String("日期"), String("时间"), String("时区"), String("测量项目"), String("读数或状态"), String("原单位"), String("测量场景"), String("来源"), String("关联编号"), String("备注（可选）")]
+548- right: Null
+549-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+550:test ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision ... FAILED
+551:test ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields ... ok
+552:test ordinary_export::tests::ov1_actual_csv_formula_and_canonical_order ... ok
+553:test ordinary_export::tests::ov1_follow_relative_refs_and_note_choice ... ok
+554:test ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control ... ok
+555-
+556:failures:
+557-
+558:failures:
+559-    ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision
+560-
+561:test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 613 filtered out; finished in 1.12s
+562-
+563:error: test failed, to rerun pass `--lib`
+test ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control ... ok
+
+failures:
+
+failures:
+    ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 613 filtered out; finished in 1.12s
+
+error: test failed, to rerun pass `--lib`
+
+SECOND actual rerun locked/offline after fixing only the fixture path and adding 3 negatives:
+GREEN_EXIT=0
+156 |     Pending(Instant),
+    |     ------- ^^^^^^^
+    |     |
+    |     field in this variant
+    |
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+    |
+156 -     Pending(Instant),
+156 +     Pending(()),
+    |
+
+warning: methods `invalidate` and `prune_expired` are never used
+   --> src/p4_location_runtime.rs:359:12
+    |
+162 | impl P4LocationRuntime {
+    | ---------------------- methods in this implementation
+...
+359 |     pub fn invalidate(&self) {
+    |            ^^^^^^^^^^
+...
+364 |     pub fn prune_expired(&self) {
+    |            ^^^^^^^^^^^^^
+
+warning: `healthdesk` (lib test) generated 26 warnings (run `cargo fix --lib -p healthdesk --tests` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 13.20s
+     Running unittests src/lib.rs (hd-ov1-target/debug/build/healthdesk/ff7bf19146048e56/out/healthdesk-ff7bf19146048e56)
+
+running 9 tests
+test ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields ... ok
+test ordinary_export::tests::ov1_report_void_and_restore_keep_follow_revision_stale ... ok
+test ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision ... ok
+test ordinary_export::tests::ov1_actual_csv_formula_and_canonical_order ... ok
+test ordinary_export::tests::ov1_w12_persisted_marker_cannot_enter_candidate_selection ... ok
+test ordinary_export::tests::ov1_print_is_preview_only_and_question_bound ... ok
+test ordinary_export::tests::ov1_follow_relative_refs_and_note_choice ... ok
+test ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control ... ok
+test ordinary_export::tests::ov1_frozen_future_refs_parse_but_never_enable_unimplemented_categories ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 613 filtered out; finished in 1.66s
+
+
+Controls as additionally actually observed with same harness:
+- scoped_export exit0, 1/1: preserved formula neutralization, one-shot, stale selected snapshot and locked state.
+- interrupted_export_removes_unpublished_plaintext_and_consumes_permit exit0, 1/1: existing staging/withdrawal checks.
+- w12_h41_diagnostic_file_excludes_stored_environment exit0, 1/1.
+- private_scope_lock_and_member_switch exit0, 1/1.
+Front-end Node golden comparison+production-route static negative 2/2. Full npm test first 399/401: exact failures expected locked literal counts 490→512 and 1426→1488, corrected only inventory baseline counts/comment after official --sync; definitions/codes/legacy unchanged, 104 codes/26 domains/65 migrated legacy/512 non-error/135 files. Full rerun:
+✔ navigation and backup share the accessible viewport-bounded dialog; settings uses its own workspace (1.134962ms)
+✔ closing a workspace dialog falls back to the visible navigation trigger (0.762867ms)
+✔ notification settings have an initial focus target before the async read completes (0.999765ms)
+✔ quick entry drawer has modal semantics and captures keyboard traversal (0.733284ms)
+ℹ tests 401
+ℹ suites 0
+ℹ pass 401
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6781.130525
+EXIT=0
+
+Actual Vue/Vite:
+dist/assets/P4AnalysisWorkbench-BcpCW_HO.js                                     38.68 kB │ gzip:  13.72 kB
+dist/assets/installSVGRenderer-YLHpt0o9.js                                     456.74 kB │ gzip: 157.29 kB
+dist/assets/Reports-CO115ftF.js                                                511.64 kB │ gzip: 157.20 kB
+dist/assets/index-CU1WYa0v.js                                                1,444.86 kB │ gzip: 451.13 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 20.93s
+BUILD_EXIT=0
+
+Full headless native suite (actual, same product source):
+NATIVE_ALL_EXIT=0
+test tests::undated_ocr_can_wait_or_skip_but_cannot_be_confirmed ... ok
+test tests::private_v15_safety_card_requires_confirmation_and_restores_privately ... ok
+test tests::version_one_profile_and_backup_keep_measurements ... ok
+test tests::restore_new_profile_and_reject_damage ... ok
+2026-12-26 17:02:51.260: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-12-26 17:02:51.260: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-12-26 17:02:51.260: ERROR CORE sqlcipher_codec_ctx_set_error 1
+2026-12-26 17:02:52.437: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-12-26 17:02:52.437: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-12-26 17:02:52.437: ERROR CORE sqlcipher_codec_ctx_set_error 1
+test tests::w12_bound_backup_interruption_never_publishes_unbound_file ... ok
+2026-12-26 17:02:53.613: ERROR CORE sqlcipher_page_cipher: hmac check failed for pgno=1
+2026-12-26 17:02:53.613: ERROR CORE sqlite3Codec: error decrypting page 1 data: 1
+2026-12-26 17:02:53.613: ERROR CORE sqlcipher_codec_ctx_set_error 1
+test tests::recovery_after_process_exit_at_three_boundaries ... ok
+test tests::w12_registered_stage_recovery_verifies_intent_and_digest ... ok
+test tests::private_v15_capacity_and_input_boundaries ... ok
+
+test result: ok. 618 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 81.39s
+
+
+SQLCipher HMAC/decrypt messages above are from expected corruption/wrong-key negative cases; overall exit0. Only the final added test file's trailing blank line was removed after this run, then the exact source was retested:
+TARGETED_EXIT=0
+     Running unittests src/lib.rs (hd-ov1-target/debug/build/healthdesk/ff7bf19146048e56/out/healthdesk-ff7bf19146048e56)
+
+running 9 tests
+test ordinary_export::tests::ov1_report_void_and_restore_keep_follow_revision_stale ... ok
+test ordinary_export::tests::ov1_print_is_preview_only_and_question_bound ... ok
+test ordinary_export::tests::ov1_actual_csv_formula_and_canonical_order ... ok
+test ordinary_export::tests::ov1_w12_persisted_marker_cannot_enter_candidate_selection ... ok
+test ordinary_export::tests::ov1_revision_range_and_cross_member_negative_control ... ok
+test ordinary_export::tests::ov1_seven_categories_golden_name_choice_and_precision ... ok
+test ordinary_export::tests::ov1_strict_contract_no_renderer_cells_or_unknown_fields ... ok
+test ordinary_export::tests::ov1_follow_relative_refs_and_note_choice ... ok
+test ordinary_export::tests::ov1_frozen_future_refs_parse_but_never_enable_unimplemented_categories ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 613 filtered out; finished in 1.93s
+
+
+LIB_CHECK_EXIT=0
+137 |     pub(crate) fn open_meteo_provider_revision(&mut self, token: &str) -> Result<u64> {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `healthdesk` (lib) generated 168 warnings (run `cargo fix --lib -p healthdesk` to apply 10 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 23.40s
+ No Windows/Tauri/OCR host, physical OS, true supplier or remote CI performed. No new registered IPC/permit/publication, seven remaining category projection unsupported. WA27 not closed.

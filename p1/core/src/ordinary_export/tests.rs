@@ -49,13 +49,15 @@ fn ov1_seven_categories_golden_name_choice_and_precision() -> Result<()> {
  for locale in ["zh","en"]{for named in [false,true]{
   let req=f.req(locale,"json",named);
   let p=f.run(req)?;
-  let expected=&f.gold[format!("{}{}",locale,if named{"Named"}else{"Anonymous"})];
+  let expected=&f.gold["outputs"][format!("{}{}",locale,if named{"Named"}else{"Anonymous"})];
   assert_eq!(json!(p.headers),expected["headers"]);
   assert_eq!(json!(p.rows),expected["rows"]);
   assert_eq!((p.selected_count,p.omitted_count),(8,0));
   let output:Value=serde_json::from_slice(&p.bytes).storage()?;
   assert_eq!(output["schema"],"HealthDesk/1");
   assert_eq!(output["records"].as_array().unwrap().len(),8);
+  let expected_records:Vec<_>=p.rows.iter().map(|row|p.headers.iter().zip(row).collect::<std::collections::BTreeMap<_,_>>()).collect();
+  assert_eq!(output["records"],json!(expected_records));
   assert_eq!(p.digest.len(),64);
   let body=String::from_utf8_lossy(&p.bytes);
   for omit in ["source-secret","not-selected","not-selected-bp-note"]{assert!(!body.contains(omit));}
@@ -181,5 +183,67 @@ fn ov1_print_is_preview_only_and_question_bound() -> Result<()> {
  assert_ne!(preview.digest,updated.digest);
  request["selection"]["printQuestion"]=json!("x".repeat(241));
  assert!(f.run(request).is_err());
+ Ok(())
+}
+
+#[test]
+fn ov1_w12_persisted_marker_cannot_enter_candidate_selection() -> Result<()> {
+ let mut f=Fixture::new()?;
+ let sentinel=crate::h41_egress_tests::W12Sentinel::seed(&mut f.a,&f.token)?;
+ f.current_stamp()?;
+ let legitimate=f.run(f.req("en","json",false))?;
+ sentinel.absent_from(&legitimate.bytes);
+ let injected=sentinel.unsupported_batch(&json!({}));
+ let raw_id=injected["weather_context"]["snapshot"].clone();
+ let raw_provider=injected["weather_context"]["provider"].clone();
+ let mut request=f.req("en","json",false);
+ request["selection"]["rows"]=json!([[raw_id,raw_provider]]);
+ assert_eq!(f.run(request).err(),Some(ec::INPUT_INVALID));
+ let mut request=f.req("en","json",false);
+ request["selection"]["selected"][0]["ref"]=json!({"kind":"weather","id":raw_id,"revision":1});
+ assert_eq!(f.run(request).err(),Some(ec::INPUT_INVALID));
+ assert!(!f.a.current()?.export_folder(&f.token)?.read_dir().storage()?.any(|e|e.is_ok()));
+ Ok(())
+}
+#[test]
+fn ov1_report_void_and_restore_keep_follow_revision_stale() -> Result<()> {
+ let mut f=Fixture::new()?;
+ f.a.current()?.revise(&f.token,&f.report,crate::Change{operation:crate::id()?,index:0,expected:1,action:"voidResult".into(),row:None,reason:"Synthetic result void".into()})?;
+ f.current_stamp()?;
+ assert_eq!(f.run(f.req("en","json",false)).err(),Some(ec::RECORD_STATE_CONFLICT));
+ let mut req=f.req("en","json",false);
+ req["selection"]["selected"]=json!([{"ref":{"kind":"follow","id":f.plan,"revision":2},"optionalFields":[]}]);
+ let row=f.run(req.clone())?;
+ assert_eq!(row.rows[0][5],"Review needed");
+ assert_eq!(row.rows[0][9],"");
+ f.a.current()?.revise(&f.token,&f.report,crate::Change{operation:crate::id()?,index:0,expected:2,action:"reinstate".into(),row:None,reason:"Synthetic result restore".into()})?;
+ f.current_stamp()?;
+ req["stamp"]=json!(f.stamp);
+ let row=f.run(req)?;
+ assert_eq!(row.rows[0][5],"Review needed","restored newer result must not revive pinned old revision");
+ Ok(())
+}
+#[test]
+fn ov1_frozen_future_refs_parse_but_never_enable_unimplemented_categories() -> Result<()> {
+ let mut f=Fixture::new()?;
+ let id=crate::id()?;
+ for k in ["sleep","activity","episode","symptom","encounter","medication","reaction"]{
+  let r=json!({"kind":k,"id":id,"revision":1});
+  let _:RowRef=serde_json::from_value(r.clone()).storage()?;
+  let mut req=f.req("en","json",false);
+  req["selection"]["selected"][0]["ref"]=r;
+  assert_eq!(f.run(req).err(),Some(ec::INPUT_INVALID));
+ }
+ let routine=json!({"kind":"routine","day":"2026-12-01","planOperation":id,"planRevision":1,"sleepId":id,"sleepRevision":1});
+ let _:RowRef=serde_json::from_value(routine.clone()).storage()?;
+ let mut req=f.req("en","json",false);
+ req["selection"]["selected"][0]["ref"]=routine;
+ assert_eq!(f.run(req).err(),Some(ec::INPUT_INVALID));
+ let mut repeated=f.req("en","print",false);
+ repeated["selection"]["selected"]=json!(vec![f.selected[0].clone();11]);
+ assert!(f.run(repeated).is_err());
+ let mut oversized=f.req("en","json",false);
+ oversized["selection"]["selected"]=json!(vec![f.selected[0].clone();50_001]);
+ assert!(serde_json::from_value::<PrepareRequest>(oversized).is_err());
  Ok(())
 }
