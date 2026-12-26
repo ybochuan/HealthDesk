@@ -1,6 +1,6 @@
 //! Strict, versioned, public-city-only wire contract. No network transport.
 use chrono::{DateTime, SecondsFormat, Utc};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use sha2::{Digest, Sha256};
 
 pub const MAX_QUERY_BYTES: usize = 4096;
@@ -178,10 +178,19 @@ impl ErrorEnvelope {
         }
     }
 }
+// Required-but-nullable fields remain explicit in persisted results. The
+// deserializer must not treat a missing field as a measured null.
+fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<T>, D::Error> {
+    Option::<T>::deserialize(deserializer)
+}
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Values {
+    #[serde(deserialize_with = "nullable")]
     pub temperature_c: Option<f64>,
+    #[serde(deserialize_with = "nullable")]
     pub relative_humidity_pct: Option<f64>,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

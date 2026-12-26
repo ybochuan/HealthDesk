@@ -9,7 +9,7 @@ use crate::{
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::{
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -30,6 +30,10 @@ pub trait Clock: Send + Sync {
 pub struct Broker {
     path: PathBuf,
     clock: Arc<dyn Clock>,
+    // Shared by clones of this synthetic instance. A failed negative write
+    // is not a durable revocation acknowledgement; do not allow this instance
+    // to resume positive work after an uncertain write.
+    negative_write_fence: Arc<Mutex<bool>>,
 }
 #[derive(Debug)]
 pub struct Flight {
@@ -56,6 +60,7 @@ struct Grant {
 }
 #[derive(Debug)]
 struct Dispatch {
+    provider: String,
     generation: i64,
     state: String,
     scope_key: String,
@@ -162,26 +167,85 @@ fn verify_scope(
     Ok((g, p))
 }
 fn dispatch(db: &Connection, id: i64) -> Result<Dispatch> {
-    db.query_row("SELECT generation,state,scope_key,deadline,day_start,month_start,cost,had_cache FROM provider_dispatch WHERE id=?1",[id],
-        |r|Ok(Dispatch{generation:r.get(0)?,state:r.get(1)?,scope_key:r.get(2)?,deadline:r.get(3)?,
-            day:r.get(4)?,month:r.get(5)?,cost:r.get(6)?,had_cache:r.get(7)?})).optional()?.ok_or(ErrorCode::SourceUnavailable)
+    db.query_row("SELECT provider,generation,state,scope_key,deadline,day_start,month_start,cost,had_cache FROM provider_dispatch WHERE id=?1",[id],
+        |r|Ok(Dispatch{provider:r.get(0)?,generation:r.get(1)?,state:r.get(2)?,scope_key:r.get(3)?,deadline:r.get(4)?,
+            day:r.get(5)?,month:r.get(6)?,cost:r.get(7)?,had_cache:r.get(8)?})).optional()?.ok_or(ErrorCode::SourceUnavailable)
 }
 fn scope_key(q: &Query, generation: i64, day: i64) -> String {
     // Fixed contract V1, city-directory V1 and normalized current field/unit variant.
     format!("v1|city-directory-v1|{}|{}|{}|public-weather-display|metric-observation-v1|{}|{generation}|{day}",
         q.provider().id(),q.product().id(),q.city().id(),q.revision())
 }
-fn payload(db: &Connection, id: i64, now: i64) -> Result<Option<Normalized>> {
+fn verify_dispatch_binding(d: &Dispatch, q: &Query, generation: i64) -> Result<()> {
+    if d.generation != generation {
+        return Err(ErrorCode::PermissionRevoked);
+    }
+    // Replays may legitimately use a still-fresh previous-day result. Bind
+    // to the original dispatch day, not to the day on which the row is read.
+    if d.provider != q.provider().id() || d.scope_key != scope_key(q, generation, d.day) {
+        return Err(ErrorCode::SourceUnavailable);
+    }
+    Ok(())
+}
+fn payload(
+    db: &Connection,
+    id: i64,
+    d: &Dispatch,
+    q: &Query,
+    p: &FixturePolicy,
+    now: i64,
+) -> Result<Option<Normalized>> {
+    // SQL alone cannot prove that stored JSON is still the same normalized
+    // fixture result. Recheck the exact stored scope, shape, source facts and
+    // expiry against the publication invariants. This is not cryptographic
+    // authenticity for an arbitrarily compromised ledger.
+    if d.state != "done" {
+        return Err(ErrorCode::SourceUnavailable);
+    }
     let value = db
         .query_row(
-            "SELECT body FROM normalized_result WHERE dispatch_id=?1 AND expires_at>?2",
+            "SELECT expires_at, CASE WHEN length(CAST(body AS BLOB))<=65536 THEN body END FROM normalized_result WHERE dispatch_id=?1 AND expires_at>?2",
             params![id, now],
-            |r| r.get::<_, String>(0),
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?)),
         )
         .optional()?;
-    value
-        .map(|v| serde_json::from_str(&v).map_err(|_| ErrorCode::SourceUnavailable))
-        .transpose()
+    let Some((row_expiry, body)) = value else {
+        return Ok(None);
+    };
+    if !d.had_cache || p.operational_cache != Capability::Allow {
+        return Err(ErrorCode::SourceUnavailable);
+    }
+    let body = body.ok_or(ErrorCode::SourceUnavailable)?;
+    let stored: Normalized =
+        serde_json::from_str(&body).map_err(|_| ErrorCode::SourceUnavailable)?;
+    // The producer writes canonical whole-second UTC instants internally.
+    // The external decoder may allow milliseconds, but these stored values
+    // must round-trip exactly to the producer's representation.
+    let instant = |s: &str| -> Result<i64> {
+        let ts = chrono::DateTime::parse_from_rfc3339(s)
+            .map_err(|_| ErrorCode::SourceUnavailable)?
+            .timestamp();
+        if contract::iso(ts).map_err(|_| ErrorCode::SourceUnavailable)? != s {
+            return Err(ErrorCode::SourceUnavailable);
+        }
+        Ok(ts)
+    };
+    let observation = FixtureObservation {
+        provider: q.provider(),
+        city: q.city(),
+        source_at: instant(&stored.source.source_at)?,
+        received_at: instant(&stored.source.received_at)?,
+        expires_at: instant(&stored.source.expires_at)?,
+        temperature_c: stored.values.temperature_c,
+        relative_humidity_pct: stored.values.relative_humidity_pct,
+    };
+    let (normalized, expiry) = observation
+        .normalize(q, p, now, id)
+        .map_err(|_| ErrorCode::SourceUnavailable)?;
+    if expiry != row_expiry || normalized != stored {
+        return Err(ErrorCode::SourceUnavailable);
+    }
+    Ok(Some(stored))
 }
 fn attach_grant(db: &Connection, identity: &str, q: &Query, id: i64, hit: bool) -> Result<()> {
     if db.execute("UPDATE authorized_nonce SET dispatch_id=?3,cache_hit=?4 WHERE identity=?1 AND nonce=?2 AND dispatch_id IS NULL AND cancelled=0",
@@ -234,12 +298,25 @@ impl Broker {
         let path = path
             .canonicalize()
             .map_err(|_| ErrorCode::SourceUnavailable)?;
-        Ok(Self { path, clock })
+        Ok(Self {
+            path,
+            clock,
+            negative_write_fence: Arc::new(Mutex::new(false)),
+        })
     }
     /// Durable clock high-water and all admission/budget/cache transitions are
     /// linearized by the same immediate transaction. The operation savepoint
     /// rolls back partial changes but does not forget a trusted later clock.
     fn transaction<T>(&self, f: impl FnOnce(&Connection, i64) -> Result<T>) -> Result<T> {
+        // The mutex serializes the local failure latch with positive
+        // transactions across clones. SQLite still linearizes other instances.
+        let fence = self
+            .negative_write_fence
+            .lock()
+            .map_err(|_| ErrorCode::SourceUnavailable)?;
+        if *fence {
+            return Err(ErrorCode::SourceUnavailable);
+        }
         let mut db = open_connection(&self.path)?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
@@ -273,6 +350,59 @@ impl Broker {
         tx.execute_batch("RELEASE broker_operation")?;
         tx.commit()?;
         result
+    }
+    /// Narrow negative authority transaction: never reads the untrusted
+    /// wall clock, advances/resets high_water, reserves, refunds or publishes
+    /// budget/data. It shares the same SQLite IMMEDIATE linearization point.
+    /// A storage error closes this instance and its clones to positive work.
+    /// Independent instances/restarts still require verified durable
+    /// revocation or an external control-plane stop if the write was unknown.
+    fn negative_transaction<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+        let mut fence = self
+            .negative_write_fence
+            .lock()
+            .map_err(|_| ErrorCode::SourceUnavailable)?;
+        let result: Result<T> = (|| {
+            let mut db = open_connection(&self.path)?;
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
+            let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
+            if app != APP_ID || version != SCHEMA {
+                return Err(ErrorCode::SourceUnavailable);
+            }
+            let result = f(&tx)?;
+            tx.commit()?;
+            Ok(result)
+        })();
+        if matches!(&result, Err(ErrorCode::SourceUnavailable)) {
+            *fence = true;
+        }
+        // An explicit successful retry of a negative operation may establish
+        // the durable denial, but does not silently reopen this instance.
+        result
+    }
+    /// Explicit fixture operator stop; always a downgrade, never an
+    /// alternative policy-installation entrance. Original revisions and
+    /// reservations/consumption remain as durable tombstones.
+    pub fn revoke_provider(&self, provider: Provider) -> Result<()> {
+        self.negative_transaction(|db| {
+            if let Some((generation, mut p)) = policy(db, provider)? {
+                if p.display != Capability::Deny || p.operational_cache != Capability::Deny {
+                    let next = generation.checked_add(1).ok_or(ErrorCode::SourceUnavailable)?;
+                    p.display = Capability::Deny;
+                    p.operational_cache = Capability::Deny;
+                    if db.execute(
+                        "UPDATE fixture_policy SET generation=?2,body=?3 WHERE provider=?1 AND generation=?4",
+                        params![provider.id(), next, serde_json::to_string(&p)?, generation],
+                    )? != 1 {
+                        return Err(ErrorCode::SourceUnavailable);
+                    }
+                }
+            }
+            db.execute("UPDATE authorized_nonce SET cancelled=1 WHERE provider=?1 AND cancelled=0",[provider.id()])?;
+            db.execute("DELETE FROM normalized_result WHERE dispatch_id IN(SELECT id FROM provider_dispatch WHERE provider=?1)",[provider.id()])?;
+            Ok(())
+        })
     }
     /// Explicit trusted fixture control-plane operation, never a wire method.
     /// Changes require a fresh revision; old revisions cannot be restored.
@@ -341,9 +471,9 @@ impl Broker {
             let key=scope_key(&q,g,w.day);
             if let Some(id)=grant.dispatch_id{
                 let d=dispatch(db,id)?;
-                if d.generation!=g{return Err(ErrorCode::PermissionRevoked)}
+                verify_dispatch_binding(&d,&q,g)?;
                 return match d.state.as_str(){
-                    "done"=>match payload(db,id,now)? {
+                    "done"=>match payload(db,id,&d,&q,&p,now)? {
                         Some(n) if p.operational_cache==Capability::Allow=>Ok(Admission::Ready(Success::from_normalized(&q,n,grant.hit))),
                         _ if d.had_cache=>Err(ErrorCode::Expired),
                         _=>Err(ErrorCode::SourceUnavailable)
@@ -355,9 +485,10 @@ impl Broker {
             let same=db.query_row("SELECT id FROM provider_dispatch WHERE scope_key=?1 ORDER BY id DESC LIMIT 1",[&key],|r|r.get::<_,i64>(0)).optional()?;
             if let Some(id)=same{
                 let d=dispatch(db,id)?;
+                verify_dispatch_binding(&d,&q,g)?;
                 match d.state.as_str(){
                     "done"=>if p.operational_cache==Capability::Allow {
-                        if let Some(n)=payload(db,id,now)?{
+                        if let Some(n)=payload(db,id,&d,&q,&p,now)?{
                             attach_grant(db,identity,&q,id,true)?;
                             return Ok(Admission::Ready(Success::from_normalized(&q,n,true)));
                         }
@@ -394,9 +525,7 @@ impl Broker {
                 return Err(ErrorCode::PermissionRevoked);
             }
             let d = dispatch(db, f.id)?;
-            if d.generation != g {
-                return Err(ErrorCode::PermissionRevoked);
-            }
+            verify_dispatch_binding(&d, &f.query, g)?;
             if d.state != "pending" {
                 return Ok(None);
             }
@@ -444,6 +573,7 @@ impl Broker {
             let failed=|code|->Result<Result<Option<Success>>>{set_unknown(db,f.id)?;Ok(Err(code))};
             let Some((g,p))=policy(db,f.query.provider())? else {return failed(ErrorCode::PermissionRevoked)};
             if g!=f.generation || p.revision!=f.query.revision(){return failed(ErrorCode::PermissionRevoked)}
+            if let Err(e)=verify_dispatch_binding(&d,&f.query,g){return failed(e)}
             if let Err(e)=p.admit(&f.query,now){return failed(e)}
             if now>=d.deadline{return failed(ErrorCode::Expired)}
             let active:i64=db.query_row("SELECT count(*) FROM authorized_nonce WHERE dispatch_id=?1 AND generation=?2 AND cancelled=0 AND expires_at>?3",
@@ -464,13 +594,13 @@ impl Broker {
         if self.path != ticket.flight.path {
             return Err(ErrorCode::PermissionRevoked);
         }
-        self.transaction(|db, _| set_unknown(db, ticket.flight.id))
+        self.negative_transaction(|db| set_unknown(db, ticket.flight.id))
     }
     pub fn cancel(&self, identity: &str, nonce: &str) -> Result<()> {
         if !contract::fixture_identity(identity) || !contract::identifier(nonce) {
             return Err(ErrorCode::ContractInvalid);
         }
-        self.transaction(|db, _| {
+        self.negative_transaction(|db| {
             if db.execute(
                 "UPDATE authorized_nonce SET cancelled=1 WHERE identity=?1 AND nonce=?2",
                 params![identity, nonce],
