@@ -1,0 +1,678 @@
+{
+  "schema_version": 1,
+  "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+  "scope": "Q-A first scoped audit; findings not fixed; no full Q1–Q8 acceptance",
+  "severity_counts": {
+    "P2": 10,
+    "P3": 5
+  },
+  "groups": [
+    {
+      "domain": "Q1",
+      "scope": "Q-A/Q1 first scoped read-only sample, not all-Q1 acceptance",
+      "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+      "auditedCheckout": "3cbad2cd7d3da8dc19ae780e4601212e5fc7ec3f (plan-only child of baseline)",
+      "method": "Production default Vue, mocked local IPC from official medical-reference.browser fixture, Chromium 143, loopback-only; fixture respects new windows and member boundaries; no live provider/real records or real Windows validation.",
+      "state": "fail",
+      "findings": [
+        {
+          "id": "Q1-01",
+          "title": "健康日历今日数字深色对比度 2.16:1",
+          "fileLines": "HealthCalendar.vue:136–137,190–191; v2.css:9–12",
+          "selector": ".grid button[aria-current=date] b",
+          "steps": "英语、深色、1280×720 进入健康日历月视图，比较今天日期的文本与背景。",
+          "expected": "今日日期的普通数字前景与底色至少 4.5:1。",
+          "actual": "两组深色实测前景 #fff、背景 #80b2ff，按 sRGB 相对亮度得到 2.15827:1。",
+          "cause": "今日局部选择器错误复用 --on（深色仍是白色），而非已有 --selected-ink。",
+          "minimalFix": "只替换今日数字前景为 --selected-ink；不要改变全局主色或引入健康状态色。",
+          "redGreen": "对正常/深色及选中/未选中今天，测最终颜色并断言 ≥4.5:1。",
+          "severity": "P2",
+          "state": "fail",
+          "confidence": "confirmed",
+          "buildMode": "default",
+          "evidence": "local synthetic UI Chromium rendered DOM; no product changes"
+        },
+        {
+          "id": "Q1-02",
+          "title": "医学参考的部分小字不响应设备字号",
+          "fileLines": "App.vue:125–127; device-preferences.ts:4–6; MedicalReference.vue:230–231,274,300,303",
+          "selector": ".catalog .rows .result-aliases; .reader-note p; .reader-note small",
+          "steps": "保存有效的 100% 与 125% 设备字号，分别从登录页进入公开参考库；测量结果名、匹配别名与页脚。",
+          "expected": "字号偏好等比例应用于检索别名、说明，不破坏独立滚动。",
+          "actual": "同一英文深色窗口，正文/结果名 14→17.5px 正常；结果别名 11→11px，页脚两级为 12→12px、11→11px；中文窄窗也复现固定尺度。",
+          "cause": "该组件的局部固定像素覆盖了产品 textScale。",
+          "minimalFix": "沿用 --hd-text-scale 缩放这些文本，允许页脚换行，必要时压缩非内容留白而非缩字体。",
+          "redGreen": "在 100/125% 对比 computed font-size，并从长详情滚动检查目录不动、窄窗页脚无裁切。",
+          "severity": "P2",
+          "state": "fail",
+          "confidence": "confirmed",
+          "buildMode": "default",
+          "evidence": "local synthetic UI Chromium rendered DOM; no product changes"
+        },
+        {
+          "id": "Q1-03",
+          "title": "健康日历无法通过标记区分饮食、口腔、生活指标",
+          "fileLines": "HealthCalendar.vue:72–74,136–141,193–203,214–216",
+          "selector": ".marks [data-mark]; .cal-key i",
+          "steps": "为今天分别注入口腔、饮食、生活指标各一条合成记录，进入月视图，比较三个符号和图例；读取当天按钮可访问名称。",
+          "expected": "不同类型在日期格与图例中具备一致可区分形状或文字，非只靠颜色；读屏可知道类型。",
+          "actual": "深色的三个标记在同一日格均为 8×8/圆角50%/无边框/同色，图例也完全相同；日格可访问名称仅 3 items。中文浅色窄屏亦然。日详情仍能区分，故非数据丢失或 P1。",
+          "cause": "四种通用标记与已有十余个类型映射不全；三类落入通用 i 样式。",
+          "minimalFix": "复用已有 Utensils/Smile/Droplets 或可区分的几何形状；格子和图例共用映射，日期可访问名称按存在的类别补文本。",
+          "redGreen": "三类单独及同日混合；普通/强制颜色测试，图例编码一致、名称含类别。",
+          "severity": "P2",
+          "state": "fail",
+          "confidence": "confirmed",
+          "buildMode": "default",
+          "evidence": "local synthetic UI Chromium rendered DOM; no product changes"
+        }
+      ],
+      "evidence": {
+        "build": "vue-tsc --noEmit + vite build; passed; 6119 modules",
+        "matrix": [
+          {
+            "width": 1280,
+            "height": 720,
+            "lang": "en",
+            "theme": "dark",
+            "scale": 100,
+            "public": {
+              "body": "14px",
+              ".catalog .rows strong": "14px",
+              ".result-aliases": "11px",
+              ".reader-note p": "12px",
+              ".reader-note small": "11px"
+            },
+            "cal": {
+              "today": [
+                "rgb(255, 255, 255)",
+                "rgb(128, 178, 255)"
+              ],
+              "label": "Sat, Dec 26, 2026 · 3 items",
+              "marks": [
+                [
+                  "meals",
+                  [
+                    "rgb(128, 178, 255)",
+                    "rgb(128, 178, 255)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "oralHealth",
+                  [
+                    "rgb(128, 178, 255)",
+                    "rgb(128, 178, 255)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "lifestyle",
+                  [
+                    "rgb(128, 178, 255)",
+                    "rgb(128, 178, 255)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ]
+              ],
+              "legend": [
+                [
+                  "meals",
+                  [
+                    "rgb(178, 181, 190)",
+                    "rgb(178, 181, 190)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "oralHealth",
+                  [
+                    "rgb(178, 181, 190)",
+                    "rgb(178, 181, 190)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "lifestyle",
+                  [
+                    "rgb(178, 181, 190)",
+                    "rgb(178, 181, 190)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ]
+              ]
+            },
+            "foreign": []
+          },
+          {
+            "width": 1280,
+            "height": 720,
+            "lang": "en",
+            "theme": "dark",
+            "scale": 125,
+            "public": {
+              "body": "17.5px",
+              ".catalog .rows strong": "17.5px",
+              ".result-aliases": "11px",
+              ".reader-note p": "12px",
+              ".reader-note small": "11px"
+            },
+            "cal": {
+              "today": [
+                "rgb(255, 255, 255)",
+                "rgb(128, 178, 255)"
+              ],
+              "label": "Sat, Dec 26, 2026 · 3 items",
+              "marks": [
+                [
+                  "meals",
+                  [
+                    "rgb(128, 178, 255)",
+                    "rgb(128, 178, 255)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "oralHealth",
+                  [
+                    "rgb(128, 178, 255)",
+                    "rgb(128, 178, 255)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "lifestyle",
+                  [
+                    "rgb(128, 178, 255)",
+                    "rgb(128, 178, 255)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ]
+              ],
+              "legend": [
+                [
+                  "meals",
+                  [
+                    "rgb(178, 181, 190)",
+                    "rgb(178, 181, 190)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "oralHealth",
+                  [
+                    "rgb(178, 181, 190)",
+                    "rgb(178, 181, 190)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "lifestyle",
+                  [
+                    "rgb(178, 181, 190)",
+                    "rgb(178, 181, 190)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ]
+              ]
+            },
+            "foreign": []
+          },
+          {
+            "width": 853,
+            "height": 480,
+            "lang": "zh",
+            "theme": "light",
+            "scale": 125,
+            "public": {
+              "body": "17.5px",
+              ".catalog .rows strong": "17.5px",
+              ".result-aliases": "11px",
+              ".reader-note p": "12px",
+              ".reader-note small": "11px"
+            },
+            "cal": {
+              "today": [
+                "rgb(255, 255, 255)",
+                "rgb(21, 93, 252)"
+              ],
+              "label": "2026年12月26日周六 · 3 项",
+              "marks": [
+                [
+                  "meals",
+                  [
+                    "rgb(21, 93, 252)",
+                    "rgb(21, 93, 252)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "oralHealth",
+                  [
+                    "rgb(21, 93, 252)",
+                    "rgb(21, 93, 252)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "lifestyle",
+                  [
+                    "rgb(21, 93, 252)",
+                    "rgb(21, 93, 252)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ]
+              ],
+              "legend": [
+                [
+                  "meals",
+                  [
+                    "rgb(104, 105, 109)",
+                    "rgb(104, 105, 109)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "oralHealth",
+                  [
+                    "rgb(104, 105, 109)",
+                    "rgb(104, 105, 109)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ],
+                [
+                  "lifestyle",
+                  [
+                    "rgb(104, 105, 109)",
+                    "rgb(104, 105, 109)",
+                    "8px",
+                    "8px",
+                    "50%",
+                    "none",
+                    "none"
+                  ]
+                ]
+              ]
+            },
+            "foreign": []
+          }
+        ],
+        "loopbackOnly": true,
+        "P4SyntheticBrowserRegression": {
+          "test": "p1/web/tests/p4-probe.browser.cjs",
+          "pass": 8,
+          "lines": [
+            "PASS strict capability false",
+            "PASS unavailable native credential store",
+            "PASS explicit stages, privacy, cancellation, stale profile and billing zh/light 1440x900",
+            "PASS explicit stages, privacy, cancellation, stale profile and billing en/dark 853x480",
+            "PASS explicit stages, privacy, cancellation, stale profile and billing zh/light 1280x720",
+            "PASS explicit stages, privacy, cancellation, stale profile and billing zh/dark 1280x720",
+            "PASS explicit stages, privacy, cancellation, stale profile and billing en/light 1280x720",
+            "PASS explicit stages, privacy, cancellation, stale profile and billing en/dark 1280x720"
+          ]
+        }
+      },
+      "unverified": [
+        "Physical Windows DPI/native chrome/forced-colors NOT proven",
+        "Whole application visual audit NOT complete",
+        "Candidate functional probe recorded separately; does not substitute for native supplier acceptance"
+      ]
+    },
+    {
+      "domain": "Q2",
+      "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+      "plan": "3cbad2c",
+      "scope": "Q-A 重点入口静态抽样＋原函数隔离探针；非全量扫描/Windows验收",
+      "actionCount": 31,
+      "findings": [
+        {
+          "id": "QA-Q2-01",
+          "severity": "P2",
+          "status": "source-confirmed",
+          "claim": "概览趋势和最近记录在相应有数据时重复三个成员目标。运动下方附时长摘要。",
+          "evidence": "Desk.vue:1158,1182–1185,1228,1235–1240",
+          "next": "有/无数据 × overview trend/body/activity 对照；仅同屏保留一个动作，不移除业务导航本身。"
+        },
+        {
+          "id": "QA-Q2-02",
+          "severity": "P2",
+          "status": "handler-probe-confirmed",
+          "claim": "单条确认双击发两次 IPC；批量在途仍可经单条发确认。批量全有或全拒绝，不推断健康数据双写。",
+          "evidence": "Desk.vue:1147–1149; App.vue:284–291; NotificationCenter.vue:40–48,88–95; desktop_alert.rs:81–88,204",
+          "next": "用合成队列同一键＋不同键、双击/Enter/失败重试验证，并在前端以键共享在途互斥。"
+        },
+        {
+          "id": "QA-Q2-03",
+          "severity": "P3",
+          "status": "handler-probe-confirmed",
+          "claim": "已有预览时，“脱敏诊断包”和“自检”仍聚焦同一运行自检按钮；不是绕开导出确认。",
+          "evidence": "Desk.vue:849–854,1283; SettingsSupportPanel.vue:73–82; settings-center-messages.ts:613,803",
+          "next": "无预览定位自检，有预览定位可聚焦标题或确认框；键盘/双语/返回再复验。"
+        }
+      ],
+      "notRun": [
+        "全页面+快捷键穷举",
+        "真正DOM/Windows键盘及辅助技术验收",
+        "真实文件、账号、健康数据、供应商请求、设备更新"
+      ],
+      "acceptance": "Q2-01/02/03/04/05/06 未整体验收，不能据此评分或宣布Q2完成。"
+    },
+    {
+      "domain": "Q3",
+      "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+      "diagnosis": "2 P2 state bugs, 3 P3 feedback/copy issues, 1 P3 usability improvement; not product fixes",
+      "findings": [
+        {
+          "id": "Q3-F01",
+          "priority": "P2",
+          "classification": "状态缺陷",
+          "surface": "提醒收件箱",
+          "source": "App.vue:90,218,270–282,403; Desk.vue:1147; NotificationCenter.vue:67–83; messages.ts:330",
+          "keys": "emptyCenter / emptyCategory",
+          "current_zh": "首次查询失败显示“暂无待查看或已延后的提醒。”；刷新失败继续无标记地显示旧列表。",
+          "current_en": "No pending or snoozed reminders. / stale prior list with no warning",
+          "suggested_zh": "暂时无法读取提醒。重试",
+          "suggested_en": "Couldn’t load reminders. Retry.",
+          "repair": "若同一成员已有成功结果，显示“更新失败，显示上次结果。” / “Refresh failed. Showing the last results.”；首次进入先用读取中，只有成功返回空才用 emptyCenter。重试不改提醒；换成员/锁定必须清掉旧快照，后台轮询不重复播报。",
+          "acceptance": "非锁定错误首次/后续、真空、重试成功、锁定、切换成员、过时响应。"
+        },
+        {
+          "id": "Q3-F02",
+          "priority": "P3",
+          "classification": "上下文反馈缺陷",
+          "surface": "登录/注册/修改口令",
+          "source": "Gate.vue:109–125,173–177; error-catalog.ts:25,27; messages.ts:414,416",
+          "keys": "errAuthPasswordInvalid / errMemberNameInvalid",
+          "current_zh": "登录短口令：“口令不符合要求，请按提示重新设置。”；空用户名：“请填写有效的名称。”",
+          "current_en": "“This password does not meet the requirements. Choose another.” / “Enter a valid name.”",
+          "suggested_zh": "请输入账户密码。 / 请输入用户名。",
+          "suggested_en": "Enter your account password. / Enter your username.",
+          "repair": "按字段和模式拆分；非空但过短的既有口令用“请检查账户密码后重试。/ Check your account password and try again.”；设新口令才展示长度要求，修改时漏旧密码直接点名当前密码。保持原有长度/鉴权/错误码与服务端模糊认证错误，不显示账号是否存在。",
+          "acceptance": "登录、注册、修改口令；两种语言；空用户名/空或短口令/缺当前口令/认证失败的提示分离。"
+        },
+        {
+          "id": "Q3-F03",
+          "priority": "P2",
+          "classification": "状态缺陷",
+          "surface": "家庭备份恢复选择器",
+          "source": "FamilyBackup.vue:14–15,23–31,40–47,108,132–138; family-backup-messages.ts:15",
+          "keys": "fbEmpty",
+          "current_zh": "首次备份枚举失败后，同时出现错误和“没有找到家庭备份文件。”",
+          "current_en": "Error + “No family backups found.”",
+          "suggested_zh": "未能读取备份列表。请重新加载。",
+          "suggested_en": "Couldn’t load the backup list. Reload.",
+          "repair": "维护列表本身的成功/失败状态，不能用通用 error 取代；仅成功零条用“没有找到…”。保留现有重新加载按钮、独立口令、恢复范围和新账号不覆盖确认；不据此推断备份损坏或消失。",
+          "acceptance": "首次拒绝、成功零条、成功有记录后再失败、重载恢复；失败不声称无文件。"
+        },
+        {
+          "id": "Q3-F04",
+          "priority": "P3",
+          "classification": "操作反馈缺陷",
+          "surface": "设置→关于与诊断→复制错误码",
+          "source": "SettingsSupportPanel.vue:14,19,54–58,103–104; settings-center-messages.ts:146–147; P4ProbePanel.vue:28–29,97",
+          "keys": "settingsCenterCopyCode / settingsCenterCopied",
+          "current_zh": "未复制与系统拒绝复制都不显示复制结果。",
+          "current_en": "No text distinguishes “not tried” from “copy denied”.",
+          "suggested_zh": "未能复制。请选中上方错误码手动复制。",
+          "suggested_en": "Couldn’t copy. Select and copy the code above.",
+          "repair": "复制结果分 idle/success/failure；保留可手选的脱敏码与可选追踪号。仅在实际有追踪号时才称“码与追踪号”，不展示原始错误或路径。获取新的错误或离开即清状态。",
+          "acceptance": "允许或拒绝系统剪贴板、无追踪号、存在脱敏追踪号、离页迟到。"
+        },
+        {
+          "id": "Q3-F05",
+          "priority": "P3",
+          "classification": "文案缺陷",
+          "surface": "设置→关于与诊断→错误码目录搜索",
+          "source": "SettingsSupportPanel.vue:15,85–90; settings-center-messages.ts:197–200",
+          "keys": "settingsCenterNoResults (错误目录不应复用)",
+          "current_zh": "没有匹配的设置",
+          "current_en": "No matching settings",
+          "suggested_zh": "没有匹配的错误码。请换个关键词。",
+          "suggested_en": "No matching error codes. Try another keyword.",
+          "repair": "新增错误目录专用键；设置搜索本身保留原键。可搜稳定错误码及本语言说明。",
+          "acceptance": "两语言，搜索实际存在/不存在的错误码，并与全局设置搜索空态对照。"
+        },
+        {
+          "id": "Q3-F06",
+          "priority": "P3",
+          "classification": "可用性优化（非功能故障）",
+          "surface": "提醒中心→设置入口",
+          "source": "NotificationCenter.vue:54–57; Desk.vue:1147; messages.ts:333,404",
+          "keys": "inAppOnly / alertSettings",
+          "current_zh": "启用仅应用内提醒时，设置按钮改名为策略状态“仅在应用内提醒”。",
+          "current_en": "In-app reminders only",
+          "suggested_zh": "提醒设置（状态另示：仅在应用内提醒）",
+          "suggested_en": "Reminder settings (show “In-app reminders only” separately)",
+          "repair": "保持按钮始终是动作。状态依旧可读，不能把现有姿态改成直接切换策略，或省略锁屏/中性通知说明。",
+          "acceptance": "切换两种模式，按钮可访问名称和目的地稳定、状态可读。"
+        }
+      ],
+      "synthetic": {
+        "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+        "method": "Read-only source-level execution of existing TS methods/template branch expressions with synthetic inputs; no DOM, native db, network provider or Windows device.",
+        "messages": {
+          "keysPerLocale": 2071,
+          "missingBlankOrNamedPlaceholderMismatches": 0
+        },
+        "results": [
+          {
+            "id": "Q3-01",
+            "scenario": "failed-first-read",
+            "observed": [
+              "暂无待查看或已延后的提醒。",
+              "No pending or snoozed reminders."
+            ]
+          },
+          {
+            "id": "Q3-01",
+            "scenario": "failed-refresh",
+            "observed": [
+              "prior-rows-unchanged-no-freshness-status"
+            ]
+          },
+          {
+            "id": "Q3-02",
+            "scenario": "login-short",
+            "observed": [
+              "口令不符合要求，请按提示重新设置。",
+              "This password does not meet the requirements. Choose another."
+            ]
+          },
+          {
+            "id": "Q3-02",
+            "scenario": "login-empty-username",
+            "observed": [
+              "请填写有效的名称。",
+              "Enter a valid name."
+            ]
+          },
+          {
+            "id": "Q3-03",
+            "scenario": "failed-list",
+            "observed": {
+              "banner": "errStorageFailed",
+              "empty": [
+                "没有找到家庭备份文件。",
+                "No family backups found."
+              ]
+            }
+          },
+          {
+            "id": "Q3-03",
+            "scenario": "successful-empty",
+            "observed": {
+              "banner": null,
+              "empty": [
+                "没有找到家庭备份文件。",
+                "No family backups found."
+              ]
+            }
+          },
+          {
+            "id": "Q3-04",
+            "scenario": "copy-ok",
+            "observed": [
+              "已复制",
+              "Copied"
+            ]
+          },
+          {
+            "id": "Q3-04",
+            "scenario": "clipboard-denied",
+            "observed": "no-copy-status"
+          },
+          {
+            "id": "Q3-05",
+            "scenario": "empty-error-code-search",
+            "observed": [
+              "没有匹配的设置",
+              "No matching settings"
+            ]
+          },
+          {
+            "id": "Q3-06",
+            "scenario": "standard",
+            "observed": [
+              "提醒设置",
+              "Reminder settings"
+            ]
+          },
+          {
+            "id": "Q3-06",
+            "scenario": "in-app-only",
+            "observed": [
+              "仅在应用内提醒",
+              "In-app reminders only"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "domain": "Q5",
+      "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+      "scope": "Q5 代码专项增量样本，不代表全仓全量通过；不含 A21/W12/updater 既修问题",
+      "findings": [
+        {
+          "id": "Q5-01",
+          "priority": "P2",
+          "title": "报告成功保存后普通导航可能保留同成员旧快照",
+          "confidence": "high",
+          "status": "静态双端确认，未跑真实桌面",
+          "paths": [
+            "p1/web/src/Reports.vue:88–90,105,178–180,391–395",
+            "p1/web/src/Desk.vue:524–531,695–697,939–953,1199",
+            "p1/core/src/reports.rs:337–345"
+          ],
+          "expected": "成功后同成员父层的待核对数和报告结果应更新；旧成员/旧会话的回应应丢弃。",
+          "actual": "点击核对、修订或完成导入后，在成功回包前跳到普通页面会卸载报告组件。回包受 alive 限制而不触发 update；Desk 不同步重新读取，在当前会话仍展示旧报告。数据库并未因导航丢失写入。",
+          "fix": "以会话代次为界限，把持久化成功和视图交互分离：父层接收同代次更新，已销毁的子层不再聚焦或弹提示；或明确序列化普通导航。",
+          "test": "推迟 review 成功回包，切到总览后释放；断言待核对数随原生结果变更且不需重新登录；换成员则不得更新。覆盖 revise 与 import_pdf。"
+        },
+        {
+          "id": "Q5-02",
+          "priority": "P2",
+          "title": "夏令时回拨重复小时内，睡眠和运动历史均按错误顺序排列",
+          "confidence": "high",
+          "status": "Node 24 运行实际两个 reducer 已复现",
+          "paths": [
+            "p1/web/src/sleep.ts:26,50",
+            "p1/web/src/activity.ts:28",
+            "p1/web/src/SleepPage.vue:24,56",
+            "p1/web/src/ActivityPage.vue:24,54"
+          ],
+          "expected": "同一记录地自然日按实际结束瞬间倒序，最新结束的记录排前，不改变跨午夜归属。",
+          "actual": "纽约 2026-11-01 合成记录：01:50（−04，05:50Z）排在 01:10（−05，06:10Z）之前。两个 reducer 都仅比较本地 HH:mm。",
+          "fix": "共享同自然日内采用 minute(end) 倒序的纯比较器，必要时用稳定 ID 破同值。",
+          "test": "至少附加回拨、同一墙钟不同 offset、普通日和同瞬间平局；断言周报归属不变。"
+        },
+        {
+          "id": "Q5-03",
+          "priority": "P2",
+          "title": "已满 500 行的报告仍引导用户填写不能保存的第 501 行",
+          "confidence": "high",
+          "status": "静态前后端容量合同确认",
+          "paths": [
+            "p1/web/src/Reports.vue:145,177,318–328,448,524–525",
+            "p1/web/src/reports.ts:3",
+            "p1/core/src/reports.rs:133–149"
+          ],
+          "expected": "导入 500 行合规，已有行可继续核对、修订；满额后应在用户开始手工框选前说明限制。",
+          "actual": "前端只在导入数据时检查 >500，手工框选仍以 rows.length 指定新行号，在 500 个候选的报告中形成 index=500，原生明确拒绝。",
+          "fix": "在按钮与处理函数中都检查实际行数（含后补行），并给可读容量提示，不降低原生限制。",
+          "test": "499 行后手工补到 500；尝试再添一次前就看到上限；已有 500 个待核对候选时仍能确认与修订其中之一。"
+        }
+      ],
+      "runtime": "synthetic only; node 24 and static source comparison; no Windows, network providers, real profiles, repo modifications"
+    }
+  ]
+}
