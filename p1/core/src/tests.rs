@@ -845,3 +845,5 @@ fn d3_time_validation_and_revision_conflict_preserve_originals()->Result<()> {
     assert_eq!(daily::list(db,&entries,None)?,events);
     Ok(())
 }
+
+mod scope_copy_tests;

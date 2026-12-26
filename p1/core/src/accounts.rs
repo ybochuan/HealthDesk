@@ -832,3 +832,30 @@ pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
 #[cfg(test)]
 #[path="d5_privacy_tests.rs"]
 mod d5_privacy_tests;
+
+#[cfg(test)]
+impl Accounts {
+    pub(crate) fn prepare_scope_fixture(
+        &mut self,token:&str,scope:crate::p4_weather_history::transfer::RequestedScope,
+    )->Result<crate::p4_weather_history::scope_v2::scope_copy::Selection>{
+        let authority=self.capture_member(token)?;
+        let (account,member)=(authority.account.clone(),authority.member.clone());
+        let source=self.current()?.db(token)?;
+        crate::p4_weather_history::scope_v2::scope_copy::Selection::prepare(
+            authority,account,member,scope,source,
+        )
+    }
+
+    pub(crate) fn confirm_scope_fixture(
+        &mut self,selection:crate::p4_weather_history::scope_v2::scope_copy::Selection,
+        scope:crate::p4_weather_history::transfer::RequestedScope,
+        pass:&str,
+        checkpoint:&impl Fn(crate::p4_weather_history::scope_v2::scope_copy::Checkpoint<'_>)->Result<()>,
+    )->Result<crate::p4_weather_history::scope_v2::scope_copy::StageProof>{
+        self.revalidate_member(selection.authority())?;
+        let token=selection.authority().token.clone();
+        crate::p4_weather_history::scope_v2::scope_copy::confirm(
+            self.current()?,&token,selection,scope,pass,checkpoint,
+        )
+    }
+}

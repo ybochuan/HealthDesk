@@ -566,3 +566,6 @@ fn seal_fixture(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+pub(crate) mod scope_copy;

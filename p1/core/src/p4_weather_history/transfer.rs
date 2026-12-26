@@ -362,18 +362,18 @@ pub(crate) fn preflight<'source, 'db, 'intent>(
     }))
 }
 
-pub(crate) fn copy_guarded(
+pub(super) fn rebuild_full_weather(
     to: &Transaction<'_>,
     prepared: &PreparedFullCopy<'_, '_>,
     gate: &impl Fn() -> Result<()>,
-) -> Result<String> {
+) -> Result<(Domains, Domains)> {
     gate()?;
     let source = prepared.source;
     let intent = prepared.intent;
     journal::verify_for_action(source, intent.history_access())?;
     to.execute_batch(DDL).storage()?;
     crate::same_layout(source, to)?;
-    let mut initial = domains(source, gate)?;
+    let initial = domains(source, gate)?;
     for table in [
         "weather_history_settings_v1",
         "weather_history_v1",
@@ -402,6 +402,16 @@ pub(crate) fn copy_guarded(
     if weather(&initial)? != weather(&rebuilt)? {
         return Err(BAD);
     }
+    Ok((initial, rebuilt))
+}
+pub(crate) fn copy_guarded(
+    to: &Transaction<'_>,
+    prepared: &PreparedFullCopy<'_, '_>,
+    gate: &impl Fn() -> Result<()>,
+) -> Result<String> {
+    let source = prepared.source;
+    let intent = prepared.intent;
+    let (mut initial, rebuilt) = rebuild_full_weather(to, prepared, gate)?;
     match intent {
         CopyIntent::Backup {
             account,

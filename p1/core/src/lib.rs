@@ -478,11 +478,41 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     // Scope/mode, W12 Full authorization and restore manifest must be
     // preflighted before any destination database is created or populated.
     let transfer=w12_copy::preflight(&snapshot,restore,intent,&gate)?;
+    let expected = copy_rebuilt_known_core(
+        &snapshot,tmp,pass,restore,&gate,
+        |path,key|open(path,key,true,false),
+        |tx|transfer.as_ref().map(|mode|w12_copy::copy_guarded(tx,mode,&gate)).transpose(),
+        |path,key|open(path,key,false,true),
+        |check,expected|{
+            verify_copy_layout(&snapshot,check,allow_legacy)?;
+            if let (Some(mode),Some(expected))=(transfer.as_ref(),expected.as_ref()){
+                w12_copy::verify_output(check,mode,expected,&gate)?;
+            }
+            Ok(())
+        },
+    )?;
+    drop(transfer);
+    snapshot.commit().storage()?;
+    gate()?;
+    Ok(expected)
+}
+
+// Rebuild the same fixed, native core domains for every verified copy. The
+// calling owner must pin and authenticate the source transaction and supply
+// its exact extension-layout/proof check; no renderer or user SQL can enter.
+fn copy_rebuilt_known_core<T>(
+    source:&Connection,tmp:&Path,pass:&str,restore:bool,
+    gate:&impl Fn()->Result<()>,
+    create:impl FnOnce(&Path,&str)->Result<Connection>,
+    extend:impl FnOnce(&rusqlite::Transaction<'_>)->Result<T>,
+    reopen:impl FnOnce(&Path,&str)->Result<Connection>,
+    verify_extension:impl FnOnce(&Connection,&T)->Result<()>,
+)->Result<T>{
     verify(source)?;
     gate()?;
     let entries = read(source)?;
     // Rebuild a known schema. Never copy triggers or views from a supplied database.
-    let mut out = open(tmp, pass, true, false)?;
+    let mut out = create(tmp, pass)?;
     let tx = out.transaction().storage()?;
     for e in entries.iter().rev() {
         gate()?;
@@ -541,15 +571,14 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
     let records = member_records::copy(source, Some(&tx))?;
     let links = cabinet_links::copy(source, Some(&tx))?;
     let ingest = ingest_ledger::copy_guarded(source, Some(&tx), &gate)?;
-    let expected=transfer.as_ref().map(|mode|w12_copy::copy_guarded(&tx,mode,&gate)).transpose()?;
+    let expected=extend(&tx)?;
     gate()?;
     tx.commit().storage()?;
     drop(out);
     gate()?;
-    let check = open(tmp, pass, false, true)?;
+    let check = reopen(tmp, pass)?;
     verify(&check)?;
-    verify_copy_layout(source,&check,allow_legacy)?;
-    if let (Some(mode),Some(expected))=(transfer.as_ref(),expected.as_ref()){w12_copy::verify_output(&check,mode,&expected,&gate)?;}
+    verify_extension(&check,&expected)?;
     gate()?;
     if read(&check)? != entries
         || body_profile::history(&check, None)? != sizes
@@ -575,12 +604,11 @@ fn copy_verified_with_policy(source:&Connection,tmp:&Path,pass:&str,restore:bool
         reports::check_copy(source, &check, &report.id)?;
     }
     gate()?;
-    drop(transfer);
-    snapshot.commit().storage()?;
     drop(check);
     gate()?;
     Ok(expected)
 }
+
 impl Vault {
     pub fn new(root: PathBuf) -> Result<Self> {
         Self::with_barrier(root, AccessBarrier::default())
