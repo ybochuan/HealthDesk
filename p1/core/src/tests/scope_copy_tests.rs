@@ -255,3 +255,273 @@ fn find_fixture_backup(root: &Path, name: &str) -> bool {
         }
     })
 }
+
+#[test]
+fn w12_s3b3_proof_rejects_identical_ciphertext_outside_its_owned_paths() -> Result<()> {
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let menu = a.authenticate("S3B3 proof path", PASS, true)?;
+    let member = a.enter(&menu.token, &menu.self_member_id)?;
+    a.current()?.add(&member.token, sample())?;
+    let selection = a.prepare_scope_fixture(&member.token, RequestedScope::Full)?;
+    let proof = a.confirm_scope_fixture(selection, RequestedScope::Full, BK, &continue_copy)?;
+    let path = a.current()?.path(&proof.backup_id, true)?;
+    let clone = dir.0.join(format!("{}.hdb", proof.backup_id));
+    fs::copy(&path, &clone).storage()?;
+    assert_eq!(fs::read(&path).storage()?, fs::read(&clone).storage()?);
+    assert!(
+        proof.verify(&clone, BK, &|| Ok(())).is_err(),
+        "same bytes at an unowned target path must not reuse stage proof"
+    );
+    proof.verify(&path, BK, &|| Ok(()))?;
+    Ok(())
+}
+
+#[test]
+fn w12_s3b3_actual_staged_cipher_and_header_tamper_cannot_publish() -> Result<()> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let menu = a.authenticate("S3B3 tamper stage", PASS, true)?;
+    let member = a.enter(&menu.token, &menu.self_member_id)?;
+    crate::h41_egress_tests::W12Sentinel::seed(&mut a, &member.token)?;
+    let old = a.backup_member_with_receipt(&member.token, BK)?;
+    let root = a.current()?.root.clone();
+    let source = a.current()?.path(&member.profile, false)?;
+    let original = fs::read(&source).storage()?;
+    let old_path = a.current()?.path(&old, true)?;
+    let old_bytes = fs::read(&old_path).storage()?;
+    for mutate_header in [true, false] {
+        let selection = a.prepare_scope_fixture(&member.token, RequestedScope::HealthOnly)?;
+        let name = selection.backup_id().to_owned();
+        let saw = std::cell::Cell::new(false);
+        let result = a.confirm_scope_fixture(selection, RequestedScope::HealthOnly, BK, &|phase| {
+            match phase {
+                Checkpoint::Verified(path) if mutate_header => {
+                    let db = encrypted_db(path, BK, false, false)?;
+                    db.execute(
+                        "UPDATE member_archive_scope_v2 SET digest=? WHERE slot=1",
+                        ["f".repeat(64)],
+                    )
+                    .storage()?;
+                    saw.set(true);
+                }
+                Checkpoint::Ready(path) if !mutate_header => {
+                    let mut file = fs::OpenOptions::new()
+                        .read(true)
+                        .write(true)
+                        .open(path)
+                        .storage()?;
+                    file.seek(SeekFrom::Start(128)).storage()?;
+                    let mut byte = [0];
+                    file.read_exact(&mut byte).storage()?;
+                    file.seek(SeekFrom::Start(128)).storage()?;
+                    file.write_all(&[byte[0] ^ 0x80]).storage()?;
+                    file.sync_all().storage()?;
+                    saw.set(true);
+                }
+                _ => {}
+            }
+            Ok(())
+        });
+        assert!(saw.get());
+        assert!(result.is_err());
+        check_no_archive(&mut a, &name)?;
+        assert_eq!(fs::read(&source).storage()?, original);
+        assert_eq!(fs::read(&old_path).storage()?, old_bytes);
+        assert!(root.join("backups").exists());
+    }
+    // A destination that already exists (created by the synthetic adversary)
+    // must not be deleted or overwritten, even after a valid staged copy.
+    let selection = a.prepare_scope_fixture(&member.token, RequestedScope::HealthOnly)?;
+    let name = selection.backup_id().to_owned();
+    let existing = a.current()?.path(&name, true)?;
+    let marker = b"preexisting-synthetic-bytes";
+    fs::write(&existing, marker).storage()?;
+    assert!(a
+        .confirm_scope_fixture(selection, RequestedScope::HealthOnly, BK, &continue_copy)
+        .is_err());
+    assert_eq!(fs::read(&existing).storage()?, marker);
+    assert!(!root
+        .join(".staging")
+        .join(&name)
+        .with_extension("copy")
+        .exists());
+    assert_eq!(fs::read(&source).storage()?, original);
+    assert_eq!(fs::read(&old_path).storage()?, old_bytes);
+    Ok(())
+}
+
+#[test]
+fn w12_s3b3_sqlcipher_disk_full_real_page_quota_leaves_no_target() -> Result<()> {
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let menu = a.authenticate("S3B3 disk limit", PASS, true)?;
+    let member = a.enter(&menu.token, &menu.self_member_id)?;
+    crate::h41_egress_tests::W12Sentinel::seed(&mut a, &member.token)?;
+    let pdf = include_bytes!("../../../../p0/fixtures/sample.pdf").to_vec();
+    a.current()?.import_pdf(
+        &member.token,
+        "scope-full.pdf".into(),
+        3,
+        pdf,
+        vec![],
+        Default::default(),
+    )?;
+    let source = a.current()?.path(&member.profile, false)?;
+    let original = fs::read(&source).storage()?;
+    let selection = a.prepare_scope_fixture(&member.token, RequestedScope::HealthOnly)?;
+    let name = selection.backup_id().to_owned();
+    let set = std::cell::Cell::new(false);
+    let reaching_writing = std::cell::Cell::new(false);
+    let result = a.confirm_scope_fixture(selection, RequestedScope::HealthOnly, BK, &|phase| {
+        if let Checkpoint::Destination(db) = phase {
+            let pages: i64 = db
+                .query_row("PRAGMA page_count", [], |r| r.get(0))
+                .storage()?;
+            let actual: i64 = db
+                .pragma_update_and_check(None, "max_page_count", pages, |r| r.get(0))
+                .storage()?;
+            assert_eq!(actual, pages);
+            set.set(true);
+        } else if matches!(phase, Checkpoint::Writing) {
+            reaching_writing.set(true);
+        }
+        Ok(())
+    });
+    assert!(set.get() && !reaching_writing.get());
+    assert_eq!(result.err(), Some(error_codes::STORAGE_FAILED));
+    check_no_archive(&mut a, &name)?;
+    assert_eq!(fs::read(&source).storage()?, original);
+    // Same actual source without page limit must succeed.
+    let retry = a.prepare_scope_fixture(&member.token, RequestedScope::HealthOnly)?;
+    let proof = a.confirm_scope_fixture(retry, RequestedScope::HealthOnly, BK, &continue_copy)?;
+    proof.verify(&a.current()?.path(&proof.backup_id, true)?, BK, &|| Ok(()))?;
+    assert_eq!(fs::read(&source).storage()?, original);
+    Ok(())
+}
+
+#[test]
+fn w12_s3b3_actual_inflight_revocation_before_owned_stage_publish() -> Result<()> {
+    for phase in ["writing", "verified", "ready"] {
+        let dir = folder();
+        let barrier = AccessBarrier::new();
+        let mut a = Accounts::new_with_barrier(dir.0.clone(), barrier.clone())?;
+        let menu = a.authenticate("S3B3 inflight revoke", PASS, true)?;
+        let member = a.enter(&menu.token, &menu.self_member_id)?;
+        crate::h41_egress_tests::W12Sentinel::seed(&mut a, &member.token)?;
+        let root = a.current()?.root.clone();
+        let profile = a.current()?.path(&member.profile, false)?;
+        let original = fs::read(&profile).storage()?;
+        let selection = a.prepare_scope_fixture(&member.token, RequestedScope::HealthOnly)?;
+        let name = selection.backup_id().to_owned();
+        let saw = std::cell::Cell::new(false);
+        let result = a.confirm_scope_fixture(selection, RequestedScope::HealthOnly, BK, &|state| {
+            if matches!(
+                (phase, state),
+                ("writing", Checkpoint::Writing)
+                    | ("verified", Checkpoint::Verified(_))
+                    | ("ready", Checkpoint::Ready(_))
+            ) {
+                saw.set(true);
+                barrier.invalidate();
+            }
+            Ok(())
+        });
+        assert!(saw.get());
+        assert_eq!(result.err(), Some(error_codes::SESSION_LOCKED));
+        assert!(!root.join("backups").join(format!("{name}.hdb")).exists());
+        assert!(!root.join(".staging").join(format!("{name}.copy")).exists());
+        assert_eq!(fs::read(&profile).storage()?, original);
+    }
+    Ok(())
+}
+
+// Independent native child process exits without Rust Drop at one of three
+// verified test-only copy phases; real OS handle release / later staging cleanup.
+#[test]
+fn w12_s3b3_interruption_worker() -> Result<()> {
+    let Some(root) = std::env::var_os("HD_S3B3_COPY_ROOT") else {
+        return Ok(());
+    };
+    assert_eq!(
+        std::thread::current().name(),
+        Some("tests::scope_copy_tests::w12_s3b3_interruption_worker")
+    );
+    let wanted = std::env::var("HD_S3B3_COPY_PHASE").map_err(|_| error_codes::INPUT_INVALID)?;
+    let mut a = Accounts::new(root.into())?;
+    let menu = a.authenticate("S3B3 crash fixture", PASS, false)?;
+    let member = a.enter(&menu.token, &menu.self_member_id)?;
+    let selection = a.prepare_scope_fixture(&member.token, RequestedScope::HealthOnly)?;
+    a.confirm_scope_fixture(selection, RequestedScope::HealthOnly, BK, &|state| {
+        if matches!(
+            (wanted.as_str(), state),
+            ("writing", Checkpoint::Writing)
+                | ("verified", Checkpoint::Verified(_))
+                | ("ready", Checkpoint::Ready(_))
+        ) {
+            std::process::exit(89);
+        }
+        Ok(())
+    })?;
+    panic!("expected interruption");
+}
+
+#[test]
+fn w12_s3b3_three_process_interruptions_only_discard_owned_partial_archives() -> Result<()> {
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let menu = a.authenticate("S3B3 crash fixture", PASS, true)?;
+    let member = a.enter(&menu.token, &menu.self_member_id)?;
+    crate::h41_egress_tests::W12Sentinel::seed(&mut a, &member.token)?;
+    let row = sample();
+    a.current()?.add(&member.token, row)?;
+    let old = a.backup_member_with_receipt(&member.token, BK)?;
+    let root = a.current()?.root.clone();
+    let profile = a.current()?.path(&member.profile, false)?;
+    let old_path = a.current()?.path(&old, true)?;
+    a.logout();
+    let original = fs::read(&profile).storage()?;
+    let old_bytes = fs::read(&old_path).storage()?;
+    for phase in ["writing", "verified", "ready"] {
+        let status = std::process::Command::new(std::env::current_exe().storage()?)
+            .args([
+                "--exact",
+                "tests::scope_copy_tests::w12_s3b3_interruption_worker",
+                "--nocapture",
+            ])
+            .env("HD_S3B3_COPY_ROOT", &dir.0)
+            .env("HD_S3B3_COPY_PHASE", phase)
+            .output()
+            .storage()?;
+        assert_eq!(
+            status.status.code(),
+            Some(89),
+            "phase {phase}: {}",
+            String::from_utf8_lossy(&status.stderr)
+        );
+        let stages: Vec<_> = fs::read_dir(root.join(".staging"))
+            .storage()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|v| v.to_str()) == Some("copy"))
+            .collect();
+        assert_eq!(stages.len(), 1);
+        let name = stages[0].file_stem().unwrap().to_str().unwrap();
+        assert!(!root.join("backups").join(format!("{name}.hdb")).exists());
+        let bytes = fs::read(&stages[0]).storage()?;
+        assert!(!bytes.starts_with(b"SQLite format"));
+        assert!(!bytes
+            .windows(b"SYNTHETIC-ONLY".len())
+            .any(|w| w == b"SYNTHETIC-ONLY"));
+        assert!(a.authenticate("S3B3 crash fixture", BK, false).is_err());
+        assert!(stages[0].exists());
+        let _menu = a.authenticate("S3B3 crash fixture", PASS, false)?;
+        assert_eq!(a.current()?.catalog()?.backups, vec![old.clone()]);
+        assert!(!stages[0].exists());
+        a.logout();
+        assert_eq!(fs::read(&profile).storage()?, original);
+        assert_eq!(fs::read(&old_path).storage()?, old_bytes);
+    }
+    Ok(())
+}

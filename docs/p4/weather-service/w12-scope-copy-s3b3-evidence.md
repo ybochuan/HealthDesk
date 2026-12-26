@@ -13,3 +13,17 @@
 - 真实 RED：只注册三条新实际行为测试及空test-only签名返回 `internal.unavailable`；先修了一条测试assert要求私密Store Debug的编译误用（不用输出敏感数据），随后实际执行 `cargo test --locked --offline --manifest-path <隔离>/p1/core/Cargo.toml --lib w12_s3b3_ -- --test-threads=1` **0/3、3 failed、3.60s exit101**，三条确因尚未实现新scope链返回 unavailable。日志 SHA256 `3228e16d915ec839f416c43c40efc1a34c51e3975ee4a1187bb8d4621fbd353b`。
 - 实际 GREEN 首轮同命令 **3/3、0 failed/ignored、632 filtered、12.84s exit0**。实际无 W12 普通源 Full/HealthOnly两明确scope；W12实际合成原件+关联、日常/实际PDF原始字节、真实私密独立凭据与140218 bytes加密PNG+关联、共享柜正控；新包确有/不含相应天气值，原源档与原旧Full文件逐字节不变；新header旧/live读路径拒绝。范围错配、用户选择后实际源记录变化、真实 AccessBarrier.invalidate 后拒绝且没有目标文件。日志 SHA256 `5266c066dedac66f99a0a6ec2c23d470a2d40d37031dca099139bf5be8fdce9a`。
 - 暂保全此3项合成实证，后续补stage路径/错误scope/改写内部header和加密 bytes、SQLite max_page_count实际DiskFull、独立进程三处中断与真实 in-flight guard，以及全量实际core与registry；未完成不写成通过。B3新路径目前仅单成员备份/独立读取的受控 fixture，**显式 HealthOnlyRestore、家庭外层 v2 每成员清单、新账号真实权限和registered stage持久恢复仍未开工**。
+
+## 第二轮真实故障注入：单成员自有 staging 与 StageProof
+
+首轮远端实现 `44f9c2769592fcb282a754f562f9d69818b17284` / tree `e93358b46560129067a68f6bb467a795aa502894` 的8项实际blob均读回。本轮继续同一个合成单成员路径；不将这些结果泛化至家庭外层/真实许可/正式双向恢复。
+
+- **真实新问题（RED）**：复制一份完全相同的加密 bytes 到另一个目录中相同备份ID文件名，原 StageProof 只确认 file hash/metadata/源身份，竟接受未拥有路径。新增负控后同一个真 SQLCipher core-only 命令实测 **8 passed、1 failed、0 ignored、632 filtered、23.53s，exit101**，唯一失败 `w12_s3b3_proof_rejects_identical_ciphertext_outside_its_owned_paths`（断言 line 272）。SHA256 `61633b13a3223fd76d714b9122a3610095812cb941fa959193309591cdd0226f`。前置一条使用Family私有字段的编译误用先改成真实native catalog查询，不把该次编译失败计作行为RED。
+- 最小修复：StageProof 在真实独立完成标记读取时同时冻结准确的自有 staging 路径与唯一通过 Vault 产生的目标发布路径；verify先拒绝其它路径，即使合法密文相同、备份ID相同。其余绑定保持完整 source account/member、scope、core schema/typed domain、实际包含域/hash/header与文件SHA；只允许 verifier 检查其自身 staging 或 exact destination。这不是跨机 recipient 权威。仍不注册生产 API 或文件路径入口。
+- **最终 GREEN** 同命令9/9（3首轮＋6追加，包括受控 worker 静态入口；三次真实子进程由正测试分别拉起），0 failed/ignored、632 filtered、22.98s exit0，日志 SHA256 `27ff48898d292821e0b03e2df1f76bff086a4c634462de2da1c06dae6b85b9a5`。
+- 实际错误 header digest 及在 Ready 边界翻转加密文件一字节均在发布前被重验拒绝。目标已存在：原未知但合成的预存文件逐字节不变、stage清除，绝不覆盖；旧 Full 备份和源账号成员档均逐字节不变。
+- 真实 SQLite `PRAGMA max_page_count` 限制新stage连接当前页数：含83KiB原报告PDF的实际 core copier 返回现有 `storage.failed`，不能到达 Writing checkpoint，stage/目标都不存在；取消上限的同一真实源重新备份通过，源bytes不变。此为合成真实 SQLCipher 页容量限制产生的DiskFull路径，不等于用户物理磁盘耗尽。
+- Writing（封包事务尚未commit）、Verified（真实密文关闭/sync/独立回验/生成proof）、Ready（proof已经复核但未publish）三处实际 `AccessBarrier.invalidate()` 在真实操作中返回 SESSION_LOCKED，精确目标与半成品均不存在，源bytes不变。仅此三处“发布前”撤权证据；**尚无生产持久注册/接收者/最终提交与撤权线性化点**，不得将发布后迟到撤权声称可回收合法备份。
+- 三处同样边界实际独立进程（精确测试worker＋本人生成合成根） `process::exit(89)`，不执行Rust drop，获得原生退出码89与唯一所属 .copy，未产生目标发布；错误口令不能启动清理，重新真实正确登录原生 writer.recover 仅丢弃此 owned .copy，catalog仅保留原 v1 backup；原源档/旧Full bytes始终一致。实际OS关闭进程与释放文件锁已证，物理断电、家庭外层中断及registered member恢复的新v2证明仍是未验。
+- 实际 `git diff --check` exit0，scope_copy.rs 和专属测试 rustfmt/check通过。当前公共错误码检查只报旧inventory等待总集成调整（非错误字面量 1426→1435，scanned files 132→134），未新增/修改错误码或降低规则；没有直接真实供应商、旧天气许可继承、正式跨账号或出域动作。
+- 后续开启显式 HealthOnlyRestore 必须同时实现真实持久源认证、精确v1/v2 source→新的成员身份/目标stage proof，单独审计允许的提醒/天气重新禁用、锁闭私密与共享柜不回滚，不能直接拿本轮 test-only 备份 proof 或原 sourceMember 名自报为外部接收方许可；Family逐成员scope外层、receiver、最终提交栅栏独立。完整Tauri/OCR/Windows仍未验。

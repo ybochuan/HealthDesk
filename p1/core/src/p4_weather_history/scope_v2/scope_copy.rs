@@ -4,7 +4,7 @@
 use super::*;
 use crate::{p4_weather::journal, MemberAuthority, Vault};
 use rusqlite::Transaction;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const SOURCE_DIGEST_DOMAIN: &[u8] = b"HealthDesk/member-archive-scope/v2/native-source-selection";
 
@@ -118,10 +118,13 @@ pub(crate) struct StageProof {
     file_digest: String,
     header_digest: String,
     included_digest: String,
+    owned_stage: PathBuf,
+    owned_destination: PathBuf,
 }
 impl StageProof {
     fn build(
         path: &Path,
+        destination: &Path,
         pass: &str,
         evidence: CoreEvidence,
         gate: &impl Fn() -> Result<()>,
@@ -140,6 +143,8 @@ impl StageProof {
             file_digest,
             header_digest,
             included_digest: m.included_member_digest,
+            owned_stage: path.to_owned(),
+            owned_destination: destination.to_owned(),
         })
     }
     pub(crate) fn verify(
@@ -149,7 +154,8 @@ impl StageProof {
         gate: &impl Fn() -> Result<()>,
     ) -> Result<()> {
         gate()?;
-        if self.backup_id != self.evidence.expected.backup
+        if (path != self.owned_stage && path != self.owned_destination)
+            || self.backup_id != self.evidence.expected.backup
             || transfer::file_hash(path, gate)? != self.file_digest
         {
             return Err(BAD);
@@ -245,7 +251,7 @@ pub(crate) fn confirm(
     }
     stage.sync()?;
     gate()?;
-    let proof = StageProof::build(&stage.path, pass, evidence, &gate)?;
+    let proof = StageProof::build(&stage.path, &dest, pass, evidence, &gate)?;
     checkpoint(Checkpoint::Verified(&stage.path))?;
     proof.verify(&stage.path, pass, &gate)?;
     checkpoint(Checkpoint::Ready(&stage.path))?;
