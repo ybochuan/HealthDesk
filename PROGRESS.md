@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q8 独立候选：真实 Windows 默认构建、封包、P6 通过
+
+- [本机证据与未验边界](docs/quality/q8-windows-default-candidate-20261226.md)：构建源 `8dd7b74`，两项介质只准入本机隔离验收；922 个跟踪文件、275 个 web dist、实际默认 Rust/OCR/NSIS、13 个 WebView2 探针。安装器 349,768,056 B，SHA256 `377b9495…adc5e0f2`，实际 7/7 个内嵌成员独立流式核对一致。
+- 真 WebView2 以随机合成账号登录并验证 R3/私密/安全卡/P4/W12/updater 默认关闭，P6 exit 0；根级合同 66/66、Web 399/399。构建清单不回写后续 P6。安装器未运行、日用/真实档案未动、未合主线；干净 VM 安装升级、签名及分发权另验。
+
 ## 2026-12-26 · Q8 Windows 介质取证（独立候选，待 Dot 审核）
 
 - [来源、命令、退出码与待验项](docs/quality/q8-windows-media-review.md)。WebView2 固定 WinGet x64 摘要与微软签名通过，ORT 官方归档及两个成员与登记缓存一致。仅修正测试夹具短路径。node --test 定向 37/37、p1 全部根级合同 64/64、Web npm test 399/399，exit 0。

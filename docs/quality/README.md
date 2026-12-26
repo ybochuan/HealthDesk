@@ -1,5 +1,9 @@
 # Q0 / Q-A 桌面精修审查工作台
 
+## 2026-12-26 · Q8 独立 Windows 默认候选（未合入 main）
+
+[验收报告](q8-windows-default-candidate-20261226.md)：构建源 `8dd7b74` 的真实默认 EXE/NSIS、7 件静态读取、实际 P6 本机合成 IPC 已通过；不能替代干净 VM/签名/发行授权，原 Q1–Q8 分母和总评不变。
+
 ## 2026-12-26 · 最终专项主线合并与 CI 复验（16:10）
 
 - PR #11：精确 head 9a9bbce6f84ed28946d5d5086bd1787faf70ab97，[PR CI 51908024722](https://github.com/ybochuan/HealthDesk/actions/runs/51908024722) 全成功；合入 main 7eb372d2be82e39308937abdeaf8615653e16032，合后零文件差异。[main CI 51914175473](https://github.com/ybochuan/HealthDesk/actions/runs/51914175473) 全成功（Web/合同/浏览器、OCR/MSVC、原生与 build、P4组合及Release），本机快进并保留未跟踪附件。
