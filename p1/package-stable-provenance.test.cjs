@@ -11,7 +11,7 @@ const rootId = 'path+file:///fixture/core#healthdesk@0.1.0'
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const blob = bytes => crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')
 const fixture = t => {
- const root = fs.mkdtempSync(path.join(os.tmpdir(),'hd-q8-fixture-'))
+ const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'hd-q8-fixture-'))
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
  const core=path.join(root,'core'), targetDir=path.join(root,'fresh-target')
  fs.mkdirSync(core)
