@@ -273,6 +273,7 @@ impl TransportFixture {
         let id = random_id()?;
         broker.transaction(|db, _| {
             db.execute_batch(DDL)?;
+            delivery::init_delivery(db)?;
             db.execute("INSERT INTO fixture_transport_meta VALUES(1,?1)", [&id])?;
             Ok(())
         })?;
@@ -283,6 +284,7 @@ impl TransportFixture {
             let e = epoch(db)?;
             let _ = count(db, "fixture_transport_grant")?;
             let _ = count(db, "fixture_transport_install")?;
+            delivery::check_delivery_schema(db)?;
             Ok(e)
         })?;
         Ok(Self { broker, epoch: id })
@@ -409,3 +411,9 @@ impl TransportFixture {
 
 #[path = "transport_fixture_tests.rs"]
 mod tests;
+
+#[path = "transport_delivery_tests.rs"]
+mod delivery_tests;
+
+#[path = "transport_delivery.rs"]
+mod delivery;

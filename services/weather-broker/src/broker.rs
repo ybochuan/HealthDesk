@@ -584,6 +584,17 @@ impl Broker {
     /// sender gets nothing, but another still-authorized waiter can read cache.
     /// Errors never refund consumed budget.
     pub fn complete(&self, ticket: SendTicket, obs: FixtureObservation) -> Result<Option<Success>> {
+        self.complete_with(ticket, obs, |_, _, _, _, _, _| Ok(()), |_, _| Ok(()))
+    }
+    // Shared broker completion transaction. The optional internal fixture
+    // control callbacks cannot publish outside this authority/savepoint.
+    fn complete_with(
+        &self,
+        ticket: SendTicket,
+        obs: FixtureObservation,
+        on_done:impl FnOnce(&Connection,&Flight,&Dispatch,&Normalized,i64,i64)->Result<()>,
+        on_unknown:impl Fn(&Connection,&Flight)->Result<()>,
+    ) -> Result<Option<Success>> {
         let f = ticket.flight;
         if self.path != f.path {
             return Err(ErrorCode::PermissionRevoked);
@@ -592,7 +603,7 @@ impl Broker {
             let d=dispatch(db,f.id)?;
             if d.state!="consumed" || d.generation!=f.generation{return Err(ErrorCode::SourceUnavailable)}
             // Commit consumed -> unknown even if source or policy validation fails.
-            let failed=|code|->Result<Result<Option<Success>>>{set_unknown(db,f.id)?;Ok(Err(code))};
+            let failed=|code|->Result<Result<Option<Success>>>{set_unknown(db,f.id)?;on_unknown(db,&f)?;Ok(Err(code))};
             let Some((g,p))=policy(db,f.query.provider())? else {return failed(ErrorCode::PermissionRevoked)};
             if g!=f.generation || p.revision!=f.query.revision(){return failed(ErrorCode::PermissionRevoked)}
             if let Err(e)=verify_dispatch_binding(&d,&f.query,g){return failed(e)}
@@ -602,11 +613,12 @@ impl Broker {
                 params![f.id,g,now],|r|r.get(0))?;
             if active==0{return failed(ErrorCode::PermissionRevoked)}
             let (n,expiry)=match obs.normalize(&f.query,&p,now,f.id){Ok(v)=>v,Err(e)=>return failed(e)};
+            on_done(db,&f,&d,&n,expiry,now)?;
             let hit_allowed=p.operational_cache==Capability::Allow;
             if hit_allowed {
                 db.execute("INSERT INTO normalized_result(dispatch_id,expires_at,body) VALUES(?1,?2,?3)",params![f.id,expiry,serde_json::to_string(&n)?])?;
             }
-            db.execute("UPDATE provider_dispatch SET state='done',had_cache=?2 WHERE id=?1 AND state='consumed'",params![f.id,hit_allowed])?;
+            if db.execute("UPDATE provider_dispatch SET state='done',had_cache=?2 WHERE id=?1 AND state='consumed'",params![f.id,hit_allowed])?!=1{return Err(ErrorCode::SourceUnavailable)}
             let sender=verify_grant(db,&f.identity,&f.query,now).is_ok_and(|x|x.generation==g && x.dispatch_id==Some(f.id));
             Ok(Ok(sender.then(||Success::from_normalized(&f.query,n,false))))
         })?
