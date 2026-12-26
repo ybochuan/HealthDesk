@@ -160,6 +160,7 @@ enum Plan {
 }
 impl Plan {
     fn prepare(product: CommercialProduct, c: &SavedWeatherCredential, city: City) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         if product.source() != c.provider || !product.enabled() {
             return Err(ec::AI_PERMISSION_DENIED);
         }
@@ -501,6 +502,9 @@ impl P4CommercialWeather {
     /// Capability describes only compiled candidate code. Native authorization,
     /// explicit activation, configured active Key and each individual preview are separate.
     pub fn products() -> Value {
+        if !crate::legacy_weather_access_available() {
+            return serde_json::json!({"qweather":[],"weatherapi":[]});
+        }
         let products = |provider| {
             CommercialProduct::ALL
                 .into_iter()
@@ -531,6 +535,7 @@ impl P4CommercialWeather {
         token: &str,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         let mut a = lock(accounts)?;
         let auth = a.capture_account(token)?;
@@ -554,6 +559,7 @@ impl P4CommercialWeather {
         confirmed: bool,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         if !confirmed {
             return Err(ec::AI_PERMISSION_DENIED);
         }
@@ -582,6 +588,7 @@ impl P4CommercialWeather {
         requested: Option<&str>,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         let mut a = lock(accounts)?;
         let auth = a.capture_account(token)?;
@@ -656,6 +663,7 @@ impl P4CommercialWeather {
         confirmed: bool,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         self.run(accounts, token, ticket, confirmed, guard, |s, job, live| {
             let root = lock(accounts)?.network_root().to_owned();
             let source = s.product.source();
@@ -743,6 +751,7 @@ impl P4CommercialWeather {
             &dyn Fn() -> Result<PolicySnapshot>,
         ) -> Result<CommercialData>,
     ) -> Result<Value> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         if !confirmed {
             return Err(ec::AI_PERMISSION_DENIED);
@@ -804,6 +813,7 @@ impl P4CommercialWeather {
         ticket: &str,
         guard: &dyn Fn() -> Result<()>,
     ) -> Result<()> {
+        crate::require_legacy_weather_access()?;
         guard()?;
         let mut a = lock(accounts)?;
         let mut slots = lock(&self.0)?;

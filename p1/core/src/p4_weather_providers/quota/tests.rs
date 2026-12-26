@@ -25,6 +25,7 @@ fn setup() -> Temp {
 }
 #[test]
 fn missing_foreign_or_corrupt_ledger_never_initialized_by_request() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     assert_eq!(
         reserve(&d.0, Provider::Qweather, T).unwrap_err(),
@@ -49,6 +50,7 @@ fn missing_foreign_or_corrupt_ledger_never_initialized_by_request() {
 }
 #[test]
 fn rolling_day_combines_sources_and_never_refunds() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     for i in 0..DAY_LIMIT {
         let provider = if i % 2 == 0 {
@@ -76,6 +78,7 @@ fn rolling_day_combines_sources_and_never_refunds() {
 }
 #[test]
 fn month_window_counts_the_full_oldest_hour() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     // Allow enough elapsed time for old day buckets to fully expire before each daily burst.
     // 30 groups of 120 separated by 25 hours fit within 31 days; no daily-reset bypass.
@@ -97,6 +100,7 @@ fn month_window_counts_the_full_oldest_hour() {
 }
 #[test]
 fn rollback_fails_closed_and_unknown_source_rejected() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let _ = reserve(&d.0, Provider::Qweather, T + 7200).unwrap();
     assert_eq!(
@@ -118,6 +122,7 @@ fn rollback_fails_closed_and_unknown_source_rejected() {
 
 #[test]
 fn confirmed_then_revoked_or_expired_or_mismatched_receipt_does_not_refund() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let before = read_ledger(&d.0).unwrap();
     let receipt = reserve_at(&d.0, Provider::Qweather, T, || Ok(())).unwrap();
@@ -179,6 +184,7 @@ fn confirmed_then_revoked_or_expired_or_mismatched_receipt_does_not_refund() {
 }
 #[test]
 fn parallel_last_two_attempts_have_exactly_one_durable_winner() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     for _ in 0..119 {
         let _ = reserve(&d.0, Provider::Qweather, T).unwrap();
@@ -186,10 +192,12 @@ fn parallel_last_two_attempts_have_exactly_one_durable_winner() {
     let go = std::sync::Barrier::new(2);
     std::thread::scope(|s| {
         let one = s.spawn(|| {
+            let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
             go.wait();
             reserve(&d.0, Provider::Qweather, T)
         });
         let two = s.spawn(|| {
+            let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
             go.wait();
             reserve(&d.0, Provider::Weatherapi, T)
         });
@@ -205,6 +213,7 @@ fn parallel_last_two_attempts_have_exactly_one_durable_winner() {
 }
 #[test]
 fn structurally_valid_mutated_count_checksum_rejected_and_no_sensitive_fields() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let _ = reserve(&d.0, Provider::Qweather, T).unwrap();
     let mut disk: serde_json::Value =
@@ -220,6 +229,7 @@ fn structurally_valid_mutated_count_checksum_rejected_and_no_sensitive_fields() 
 }
 #[test]
 fn authority_loss_after_atomic_publication_retains_charge() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let guard = || {
         if read_ledger(&d.0).unwrap().revision > 1 {
@@ -238,6 +248,7 @@ fn authority_loss_after_atomic_publication_retains_charge() {
 #[cfg(unix)]
 #[test]
 fn replacing_ledger_with_symlink_and_incomplete_first_activation_are_not_recovery() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let state = d.0.join(STATE);
     let target = d.0.join("other");
@@ -262,6 +273,7 @@ fn replacing_ledger_with_symlink_and_incomplete_first_activation_are_not_recover
 }
 #[test]
 fn denied_advanced_clock_is_sticky_and_month_does_not_reset_on_day_or_zone_boundary() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     for _ in 0..DAY_LIMIT {
         let _ = reserve(&d.0, Provider::Qweather, T + 600).unwrap();
@@ -279,6 +291,7 @@ fn denied_advanced_clock_is_sticky_and_month_does_not_reset_on_day_or_zone_bound
 
 #[test]
 fn preexisting_ai_install_can_do_attested_first_enrollment_but_ledger_and_lock_loss_cannot_reset() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     // The existing E1b installation identity may belong to a completely different service.
     fs::write(
@@ -306,6 +319,7 @@ fn preexisting_ai_install_can_do_attested_first_enrollment_but_ledger_and_lock_l
 
 #[test]
 fn durable_incomplete_enrollment_and_missing_or_changed_marker_are_never_repaired_by_request() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let enrollment = d.0.join("p4-weather-quota-enrollment-v1");
     // Simulate a native session loss immediately after publishing enrollment and before saving state.
@@ -343,6 +357,7 @@ fn durable_incomplete_enrollment_and_missing_or_changed_marker_are_never_repaire
 
 #[test]
 fn loss_of_entire_quota_layout_cannot_reenrol_installation() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let old = crate::network_policy::installation::initialize(&d.0).unwrap();
     provision_at(&d.0, T, || Ok(())).unwrap();
@@ -362,6 +377,7 @@ fn loss_of_entire_quota_layout_cannot_reenrol_installation() {
 
 #[test]
 fn quota_status_is_read_only_and_returns_rolling_combined_counts() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let before = fs::read_dir(&d.0).unwrap().count();
     assert_eq!(
@@ -410,6 +426,7 @@ fn quota_status_is_read_only_and_returns_rolling_combined_counts() {
 
 #[test]
 fn activation_without_identity_or_account_authority_never_creates_or_claims() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let id_path = d.0.join("network-installation-v1");
     let old = fs::read(&id_path).unwrap();
@@ -430,6 +447,7 @@ fn activation_without_identity_or_account_authority_never_creates_or_claims() {
 }
 #[test]
 fn activation_power_gap_and_legacy_rollback_do_not_reset_installation() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let id_path = d.0.join("network-installation-v1");
     let marker = d.0.join("network-installation-commercial-v1.lock");
@@ -466,6 +484,7 @@ fn activation_power_gap_and_legacy_rollback_do_not_reset_installation() {
 }
 #[test]
 fn cloned_quota_files_from_another_installation_do_not_bind() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let a = setup();
     let b = setup();
     let _ = reserve(&a.0, Provider::Qweather, T).unwrap();
@@ -485,15 +504,18 @@ fn cloned_quota_files_from_another_installation_do_not_bind() {
 }
 #[test]
 fn concurrent_activation_has_exactly_one_durable_identity_claim() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let old = installation::read(&d.0).unwrap();
     let go = std::sync::Barrier::new(2);
     std::thread::scope(|s| {
         let one = s.spawn(|| {
+            let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
             go.wait();
             activate_at(&d.0, T, || Ok(()))
         });
         let two = s.spawn(|| {
+            let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
             go.wait();
             activate_at(&d.0, T, || Ok(()))
         });
@@ -513,6 +535,7 @@ fn concurrent_activation_has_exactly_one_durable_identity_claim() {
 }
 #[test]
 fn move_only_receipt_checks_durable_charge_before_write_and_uses_real_clock() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     activate_once(&d.0, || Ok(())).unwrap();
     let pristine = fs::read(d.0.join(STATE)).unwrap();
@@ -532,6 +555,7 @@ fn move_only_receipt_checks_durable_charge_before_write_and_uses_real_clock() {
 
 #[test]
 fn earlier_receipt_cannot_start_after_shared_persisted_wall_highwater_moves() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let a = reserve(&d.0, Provider::Qweather, T).unwrap();
     let _ = reserve(&d.0, Provider::Weatherapi, T + 1).unwrap();
@@ -543,6 +567,7 @@ fn earlier_receipt_cannot_start_after_shared_persisted_wall_highwater_moves() {
 }
 #[test]
 fn highwater_change_during_final_authority_check_is_revalidated_before_write() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let a = reserve(&d.0, Provider::Qweather, T).unwrap();
     let n = std::cell::Cell::new(0);
@@ -565,6 +590,7 @@ fn highwater_change_during_final_authority_check_is_revalidated_before_write() {
 
 #[test]
 fn full_cutoff_hour_retains_charges_through_possible_job_delivery_delay() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     for _ in 0..DAY_LIMIT {
         let _ = reserve(&d.0, Provider::Qweather, T + HOUR - 1).unwrap();
@@ -590,6 +616,7 @@ fn full_cutoff_hour_retains_charges_through_possible_job_delivery_delay() {
 
 #[test]
 fn transport_write_deadline_never_renews_with_status_or_key_resolution() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = setup();
     let before = Instant::now();
     let receipt = reserve(&d.0, Provider::Qweather, T).unwrap();
@@ -606,6 +633,7 @@ fn transport_write_deadline_never_renews_with_status_or_key_resolution() {
 
 #[test]
 fn receipt_same_provider_wrong_request_installation_is_rejected_without_send_or_refund() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let a = Temp::new();
     let b = Temp::new();
     let aid = installation::read(&a.0).unwrap().unwrap();

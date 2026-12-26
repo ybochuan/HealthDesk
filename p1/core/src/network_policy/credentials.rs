@@ -320,6 +320,7 @@ fn drain(
     p: &mut impl SecretsProvider,
     g: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    crate::weather_access::require_legacy_credential_scope(&s.service)?;
     let mut q=sql(db.prepare("SELECT handle FROM main.p4_credential_gc WHERE account=?1 AND installation=?2 AND service=?3 ORDER BY handle LIMIT 5"))?;
     let handles = sql(sql(q.query_map(s.params(), |r| r.get::<_, String>(0)))?
         .collect::<rusqlite::Result<Vec<_>>>())?;
@@ -345,6 +346,7 @@ pub(crate) fn recover(
     p: &mut impl SecretsProvider,
     g: impl Fn() -> Result<()>,
 ) -> Result<()> {
+    crate::weather_access::require_legacy_credential_scope(&s.service)?;
     g()?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
     owner(&tx, s)?;
@@ -448,6 +450,7 @@ fn active_send_handle(
     stamp: &RequestStamp,
     use_case: SendUse,
 ) -> Result<String> {
+    crate::weather_access::require_legacy_credential_scope(&scope.service)?;
     let b = &stamp.binding;
     validate_send_scope(use_case, scope, &target.origin, stamp)?;
     if !target.send_bound || b.secret_revision == 0 {
@@ -558,6 +561,7 @@ fn for_authorized_send(
     gate: impl Fn() -> Result<()>,
     use_case: SendUse,
 ) -> Result<SendSecret> {
+    crate::weather_access::require_legacy_credential_scope(&scope.service)?;
     gate()?;
     let target = CredentialTarget::for_service(recipient, stamp.binding.endpoint_revision)?;
     let handle = active_send_handle(db, scope, &target, stamp, use_case)?;
@@ -611,6 +615,7 @@ mod weather_access {
             &mut self,
             permit: &WeatherVaultReadPermit<'_>,
         ) -> Result<Zeroizing<Vec<u8>>> {
+            crate::require_legacy_weather_access()?;
             // The low-level OS vault bridge receives only the already authorized opaque
             // handle. A weather permit is minted by a different route; no AI scope
             // predicate, ReadPermit constructor or SendSecret contract is broadened.
@@ -626,6 +631,7 @@ mod weather_access {
         host: &str,
         stamp: &RequestStamp,
     ) -> Result<CredentialTarget> {
+        crate::require_legacy_weather_access()?;
         let b = &stamp.binding;
         provider.validate_host(host)?;
         if b.purpose != Purpose::WeatherCredentialedQuery
@@ -657,6 +663,7 @@ mod weather_access {
         host: &str,
         stamp: &RequestStamp,
     ) -> Result<String> {
+        crate::require_legacy_weather_access()?;
         let b = &stamp.binding;
         let target = weather_target(provider, host, stamp)?;
         let Authority::Account { account, .. } = b.actor else {
@@ -703,6 +710,7 @@ mod weather_access {
             provider: WeatherCredentialProvider,
             host: &str,
         ) -> Result<Zeroizing<Vec<u8>>> {
+            crate::require_legacy_weather_access()?;
             if self.stamp != *stamp || self.target != weather_target(provider, host, stamp)? {
                 return Err(ec::AI_AUTHORIZATION_CHANGED);
             }
@@ -756,6 +764,7 @@ mod weather_access {
         gate: impl Fn() -> Result<()>,
         profile: impl Fn(&Connection) -> Result<()>,
     ) -> Result<WeatherSendSecret> {
+        crate::require_legacy_weather_access()?;
         let deadline = permit.consume_for(stamp)?;
         let check = || {
             gate()?;
@@ -807,6 +816,7 @@ pub(crate) fn status(
     p: &mut impl SecretsProvider,
     g: impl Fn() -> Result<()>,
 ) -> Result<Status> {
+    crate::weather_access::require_legacy_credential_scope(&s.service)?;
     g()?;
     let tx = sql(db.transaction())?;
     owner(&tx, s)?;
@@ -855,6 +865,7 @@ pub(crate) fn save_checked(
     g: impl Fn() -> Result<()>,
     profile: impl Fn(&Connection) -> Result<()>,
 ) -> Result<Status> {
+    crate::weather_access::require_legacy_credential_scope(&s.service)?;
     g()?;
     if secret.is_empty() || secret.len() > 2560 || (t.send_bound && !header_token(&secret)) {
         return Err(ec::INPUT_INVALID);
@@ -969,6 +980,7 @@ pub(crate) fn revoke_checked(
     g: impl Fn() -> Result<()>,
     profile: impl Fn(&Connection) -> Result<()>,
 ) -> Result<Status> {
+    crate::weather_access::require_legacy_credential_scope(&s.service)?;
     g()?;
     let tx = sql(db.transaction_with_behavior(TransactionBehavior::Immediate))?;
     owner(&tx, s)?;
@@ -1007,6 +1019,7 @@ fn finish(
     p: &mut impl SecretsProvider,
     g: &impl Fn() -> Result<()>,
 ) -> Result<Status> {
+    crate::weather_access::require_legacy_credential_scope(&s.service)?;
     g()?;
     // Committed metadata is not rolled back when OS cleanup fails. Report the pending
     // state, never a key ready for use; a failed guard is always surfaced on delivery.
@@ -1098,6 +1111,42 @@ mod tests {
     }
     fn key() -> Zeroizing<Vec<u8>> {
         Zeroizing::new(b"SYNTHETIC-API-SENTINEL".to_vec())
+    }
+
+    #[test]
+    fn shared_mode_preserves_both_legacy_scopes_and_pending_gc_while_ordinary_ai_works() -> Result<()> {
+        use crate::p4_weather_credentials::WeatherCredentialProvider::{Qweather,Weatherapi};
+        let (mut d, ai, ai_target, mut p)=fixture();
+        let q=CredentialScope::new(1,2,Qweather.service())?;
+        let w=CredentialScope::new(1,2,Weatherapi.service())?;
+        let qt=CredentialTarget::for_weather(Qweather,"example.qweatherapi.com",1)?;
+        let wt=CredentialTarget::for_weather(Weatherapi,"api.weatherapi.com",1)?;
+        {
+            let _fixture=crate::weather_access::legacy_fixture_scope();
+            save(&mut d,&q,&qt,0,key(),&mut p,guard)?;
+            save(&mut d,&w,&wt,0,key(),&mut p,guard)?;
+            p.fail_delete=true;
+            assert!(revoke(&mut d,&w,1,&mut p,guard)?.cleanup_pending);
+            p.fail_delete=false;
+        }
+        let protected=p.values.clone();
+        let before=p.writes.get();
+        for (scope,target,revision) in [(&q,&qt,1),(&w,&wt,2)] {
+            assert_eq!(save(&mut d,scope,target,revision,key(),&mut p,guard),Err(ec::INTERNAL_UNAVAILABLE));
+            assert_eq!(revoke(&mut d,scope,revision,&mut p,guard),Err(ec::INTERNAL_UNAVAILABLE));
+            assert_eq!(status(&mut d,scope,target,&mut p,guard),Err(ec::INTERNAL_UNAVAILABLE));
+            assert_eq!(recover(&mut d,scope,&mut p,guard),Err(ec::INTERNAL_UNAVAILABLE));
+        }
+        assert_eq!(p.writes.get(),before);
+        assert_eq!(p.values,protected);
+        assert!(profile_slot(&d,&q,Some(&qt))?.0.has_key);
+        assert!(profile_slot(&d,&w,Some(&wt))?.0.cleanup_pending);
+        assert!(save(&mut d,&ai,&ai_target,0,key(),&mut p,guard)?.has_key);
+        recover(&mut d,&ai,&mut p,guard)?;
+        for (handle,bytes) in &protected {
+            assert_eq!(p.values.get(handle),Some(bytes));
+        }
+        Ok(())
     }
 
     #[test]
@@ -1751,6 +1800,7 @@ mod tests {
     }
     #[test]
     fn second_sqlcipher_connection_revokes_weather_slot_during_os_read() -> Result<()> {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         use crate::network_policy::{
             grants::{decide, test_request_for},
             jobs::JobIssuer,
@@ -1841,6 +1891,7 @@ mod tests {
 #[cfg(test)]
 #[test]
 fn weather_administration_target_is_revision_bound_and_not_ai_send_bound() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     use crate::p4_weather_credentials::WeatherCredentialProvider::{Qweather, Weatherapi};
     let a = CredentialTarget::for_weather(Qweather, "example.qweatherapi.com", 1)?;
     let b = CredentialTarget::for_weather(Qweather, "example.qweatherapi.com", 2)?;

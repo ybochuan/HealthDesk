@@ -311,6 +311,7 @@ impl FrozenRequest {
         city_id: &str,
         products: &[WeatherProduct],
     ) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         if !(1..=12).contains(&city_id.len())
             || !city_id.bytes().all(|b| b.is_ascii_digit())
             || products.is_empty()
@@ -504,7 +505,8 @@ impl FrozenRequest {
         task_id: u128,
         expires_at: Instant,
     ) -> Result<RequestStamp> {
-        if task_id == 0
+        if !self.purpose().legacy_weather_allowed()
+            || task_id == 0
             || binding.purpose != self.purpose()
             || !matches!(&binding.target,Target::Service(origin) if origin==self.endpoint.origin())
         {
@@ -628,6 +630,7 @@ mod tests {
     }
     #[test]
     fn fixed_operations_only_and_canonical_weather_selection() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let ep =
             EndpointPolicy::new("https://p4.invalid", "/v1", NetworkClass::PublicHttps).unwrap();
         let w = FrozenRequest::weather(

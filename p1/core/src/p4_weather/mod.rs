@@ -32,3 +32,16 @@ pub(crate) mod alternative_forecasts;
 pub(crate) mod qweather_v1;
 
 pub(crate) mod qweather_products;
+
+// First-party native owner. Wire parser and lifecycle remain deny-only in production.
+#[path = "service_contract.rs"]
+mod contract;
+mod service_runtime;
+pub(crate) mod service_owner;
+#[cfg(test)]
+mod service_owner_account_tests;
+
+pub(crate) mod service_legacy;
+mod service_legacy_accounts;
+#[cfg(test)]
+mod legacy_store_tests;

@@ -333,9 +333,11 @@ fn status_at(root: &Path, t: i64) -> QR<QuotaStatus> {
 /// changes. Existing credential initialization must already have established a
 /// trusted identity. Claim is durable first, so every interruption remains blocked.
 pub(crate) fn activate_once(root: &Path, guard: impl Fn() -> Result<()>) -> QR<QuotaStatus> {
+    if !crate::legacy_weather_access_available() { return Err(QuotaError::Unavailable); }
     activate_at(root, now()?, guard)
 }
 fn activate_at(root: &Path, t: i64, guard: impl Fn() -> Result<()>) -> QR<QuotaStatus> {
+    if !crate::legacy_weather_access_available() { return Err(QuotaError::Unavailable); }
     live(&guard)?;
     if status_at(root, t)?.activation != QuotaActivation::NeedsActivation {
         return Err(QuotaError::Unavailable);
@@ -421,6 +423,7 @@ impl Reservation {
     /// Native transport can move the permit into the one-shot key resolver and
     /// consume it immediately before writing one actual HTTP request.
     fn consume_before_write(self, provider: Provider, guard: impl Fn() -> Result<()>) -> QR<()> {
+        if !crate::legacy_weather_access_available() { return Err(QuotaError::Unavailable); }
         self.check_start(provider, now()?, Instant::now())?;
         live(&guard)?;
         self.check_charge(now)?;
@@ -492,6 +495,7 @@ pub(crate) fn prepare_reservation(
     provider: Provider,
     guard: impl Fn() -> Result<()>,
 ) -> QR<Reservation> {
+    if !crate::legacy_weather_access_available() { return Err(QuotaError::Unavailable); }
     reserve_at(root, provider, now()?, guard)
 }
 fn reserve_at(
@@ -500,6 +504,7 @@ fn reserve_at(
     t: i64,
     guard: impl Fn() -> Result<()>,
 ) -> QR<Reservation> {
+    if !crate::legacy_weather_access_available() { return Err(QuotaError::Unavailable); }
     if !matches!(provider, Provider::Qweather | Provider::Weatherapi) {
         return Err(QuotaError::UnsupportedProvider);
     }

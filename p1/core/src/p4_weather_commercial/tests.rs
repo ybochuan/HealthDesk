@@ -28,6 +28,7 @@ fn select(a: &Mutex<Accounts>, t: &str, rev: u64, city: &str, paused: bool) -> R
 }
 #[test]
 fn no_preview_or_activation_without_selected_bound_credential() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, a, t) = setup()?;
     let owner = P4CommercialWeather::default();
     assert!(owner.prepare(&a, &t, 0, 0, None, OK).is_err());
@@ -41,6 +42,7 @@ fn no_preview_or_activation_without_selected_bound_credential() -> Result<()> {
 }
 #[test]
 fn quota_projection_never_contains_account_secret_or_raw_metadata() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let row = quota_json(3, 41);
     assert_eq!(
         row,
@@ -89,6 +91,7 @@ fn synthetic_current() -> CurrentResult {
 ))]
 #[test]
 fn explicit_activation_exact_preview_single_charge_delivery_and_replay_denial() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, a, t, o) = configured()?;
     assert_eq!(o.quota_status(&a, &t, OK)?["state"], "notActivated");
     assert!(o.prepare(&a, &t, 1, 1, None, OK).is_err());
@@ -154,6 +157,7 @@ fn explicit_activation_exact_preview_single_charge_delivery_and_replay_denial() 
 ))]
 #[test]
 fn pause_revoke_and_superseded_ticket_cannot_publish_or_refund() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, a, t, o) = configured()?;
     o.activate(&a, &t, 1, 1, true, OK)?;
     let old = o.prepare(&a, &t, 1, 1, None, OK)?;
@@ -206,6 +210,7 @@ fn pause_revoke_and_superseded_ticket_cannot_publish_or_refund() -> Result<()> {
 #[cfg(feature = "p4-weatherapi-live-candidate")]
 #[test]
 fn selected_weatherapi_can_activate_shared_quota_without_qweather() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
     let provider = WeatherCredentialProvider::Weatherapi;
@@ -258,6 +263,7 @@ fn finish_once(
 
 #[test]
 fn capability_manifest_has_only_the_compiled_products_and_no_authorization() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let expected_q = if cfg!(all(
         windows,
         debug_assertions,
@@ -321,6 +327,7 @@ fn capability_manifest_has_only_the_compiled_products_and_no_authorization() {
 ))]
 #[test]
 fn invalid_products_and_busy_slot_do_not_replace_or_charge_existing_ticket() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, a, t, o) = configured()?;
     o.activate(&a, &t, 1, 1, true, OK)?;
     let p = o.prepare(&a, &t, 1, 1, None, OK)?;
@@ -423,6 +430,7 @@ fn synthetic_extended(product: CommercialProduct, city: PublicCity) -> Result<Co
 #[test]
 fn every_qweather_product_has_independent_frozen_ticket_single_debit_and_safe_projection(
 ) -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, a, t, o) = configured()?;
     o.activate(&a, &t, 1, 1, true, OK)?;
     for (i, product) in [
@@ -564,6 +572,7 @@ fn synthetic_forecast(city: PublicCity, old: bool) -> Result<CommercialData> {
 #[cfg(feature = "p4-weatherapi-live-candidate")]
 #[test]
 fn weatherapi_fixed_only_free_forecast_tickets_and_expired_current_never_leak() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, a, t, o) = configured_weatherapi()?;
     o.activate(&a, &t, 1, 1, true, OK)?;
     assert_eq!(
@@ -628,6 +637,7 @@ fn weatherapi_fixed_only_free_forecast_tickets_and_expired_current_never_leak() 
 #[test]
 fn source_switch_and_aba_across_products_retires_ticket_without_new_installation_allowance(
 ) -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, a, t, o) = configured()?;
     o.activate(&a, &t, 1, 1, true, OK)?;
     let q = o.prepare(&a, &t, 1, 1, None, OK)?;

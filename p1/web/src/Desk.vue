@@ -17,10 +17,10 @@ import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
 import P2Dialog from './P2Dialog.vue'
 import SettingsCenter from './SettingsCenter.vue'
-import P4DevicePanel from './P4DevicePanel.vue'
+import P4DevicePanel from './P4ApplicationWeatherDevicePanel.vue'
 import type {Target as WeatherTarget} from './p4-weather-history'
 import {historyWords} from './p4-weather-history-messages'
-import P4WeatherWorkbench from './P4WeatherWorkbench.vue'
+import P4WeatherWorkbench from './P4ApplicationWeatherWorkbench.vue'
 import {evidenceCopy} from './p4-analysis-copy'
 const P4Timeline=defineAsyncComponent(()=>import('./P4Timeline.vue'))
 const P4AnalysisWorkbench=defineAsyncComponent(()=>import('./P4AnalysisWorkbench.vue'))

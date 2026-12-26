@@ -8,6 +8,16 @@
 - WA27/H41 普通导出来源专项独立 [方案2e24066](https://github.com/ybochuan/HealthDesk/commit/2e2406626b9cb86d489a8f279396a0e015507fef) 实际合成复现：旧writer只核自报内容形状/摘要，不验证行原生来源；不是未授权读取未知数据。OV1 [2e29b09](https://github.com/ybochuan/HealthDesk/commit/2e29b09e8cd2900187a80571eeec37bfe6b34db5) 前7类原生投影、9项定向和全库618通过，剩余7类继续独立开发；旧正式接口未切换。
 - 本条仅更新文档，不触发源码路径常设CI。各链接均为已存在的独立候选，不代表候选合并、实机通过、发布或权限开放。
 
+## 2026-12-26 · W-S4b 受控回环 TLS/原生响应合成合同（独立候选）
+
+- 在 S4a-3 `b4b2780` 的独立候选推进固定服务身份 TLS1.3、临时 CA/SAN、唯一回环HTTP1.1报文、原始 bytes PoP、原 Broker持久预算/final sender与交付CAS、独立签名响应；新增实际 native wire/runtime/access guard 源码直编。真实回环定向18/18，原 Broker完整90/90，Release/fmt/normal依赖隔离及C21/21、validator通过；保留两批RED和末次真实过期/回拨故障复审，最后native交付按共享合成权威钟再阻断。详见 [S4b专项证据](docs/p4/weather-service/S4B-NATIVE-TLS-INTEGRATION-20261226.md)。
+- 仅 cfg(test) 合成临时库/127.0.0.1随机端口/临时公钥证书，生产native/五家25产品/WA实际执行0不变，不真实调用供应商、不部署、不收费、不进main/日用。正式服务信任、注册/私有运营、独立恢复世代、真实跨主机时钟与 Windows/Tauri/OS 交付待另验。S4c继续按真实业务授权逐家核定，不启正式入口。
+
+## 2026-12-26 · W-S2 共享天气切换与旧配置隔离（独立云端候选）
+
+- 在独立 S1 合体 `5db3d80` 合并原生旧配置候选 `8454bd6`、UI `9ffb91d` 与已验当时主线 `7eb372d`，保留 Q1–Q8 及原候选树。实际候选在 native 编译固定 SharedService，旧直连、旧 Grant/jobs/传输/Key 操作和额度均闭锁；真实设置/工作台仅原生 disabled capabilities、旧元数据与本地偏好，cleanup=false。两处实际 RED→GREEN：原生旧合法授权仍可铸造，及 native air=false 合法 DTO 为 UI 拒绝。产品树 `2bfcf30ba2b61dfbb132d6af9e9e77802f3d3ab7` /`b06fc4cb`。
+- 真实云端合成独立 Rust broker47、wire23（C真实51 vectors）、runtime22、owner5、legacy10、cutover33，六组测试和 release check exit0；C21+validator、静态21、错误码门禁18、最终Web412/412及构建 exit0；13个定向实际 Chromium 脚本取得通过，其中最终设置7、工作台3、W12历史16及Q4/Q7/support复验通过，先前 Q4 一次失败保留，不替代 Windows。
+- 完整 core check 与 actual Accounts 测试因 isolated registry 缺 argon2 exit101；真实 Windows、旧可执行文件退出/防降级、WinCred、可信一次性 OS 定位、实际清理/HTTP/供应商身份许可与费用仍待验。WA36正式执行0、生产产品许可0；不改 main、不动日用、不真实调用供应商。不把 W12 S3 或 P5 算作本批。详见 [S2 实现、证据及后续门槛](docs/p4/weather-service/S2-INTEGRATION-20261226.md)。
 
 ## 2026-12-26 · Q-D 独立 Windows Rust 故障注入、在途撤权与 A21/W12 补验（候选）
 
@@ -44,6 +54,17 @@
 - W12 9e70100 本地未合并补验纳入候选，最新版实际 WebView2 复跑摘要/打印回调/CSV/JSON 哨兵隔离、应用锁、A/B/A 均通过，真实外发及 OS/供应商权限仍单列。安装/升级/E2合成合同20/20，Windows 合成原生性能 2/2 与240样本，[证据](docs/p4/evidence/pre-p5-windows-performance-20261226.json)。
 - [Q1–Q8 方案](docs/33-Q1-Q8桌面产品精修与专项验收实施方案.md) Q0/Q-A 盘点67界面入口/状态、69设置、48高层用例，15项发现；Q-B加本机150% DPI新增1项。独立源码候选 `2fc7026`（29文件），云端393/393、构建、11/11 Chromium，Windows 393/393、构建、错误码、契约85+5、原生 ACL 与真实150%修复回环通过。详见[首批修补报告](docs/quality/qa-repair-results.md)。
 - 本机候选 7/7 WebView2 通过，交叉性能复测保留四组原始值；启动/阅读/详情波动，返回焦点中位数仍有开销；5套新/扩展浏览器常设CI已接入（静态检查，待实际运行）。不将其当作已达9.5评分。Q4/Q6/Q7/Q8继续审查，系统锁屏/休眠、实横幅、VM及签名/真实服务许可、发行材料待独立验收。主线/日用安装未被本候选覆盖。
+
+## 2026-12-26 · W-S1 云端共享天气整合及闭锁 owner（独立候选）
+
+- 已正常合入 S1 native lifecycle、设置合成预览、W12 scope审查及后续闭锁 owner（四父 staging `a93a3ad`，owner `022482e` 原12 blobs逐项保留）。新原生命令默认 disabled，无生产 grant/HTTP；独立预览不挂载生产设置。错误码盘点真实 RED 后使用原生成器同步 491/1447/135，104码/26域/65旧串481迁移0残留不变。
+- 最终云端实际 broker47/47（含3真实 broker↔Runtime 跨边）、native wire23/23（51 shared vectors）、Runtime22/22、Owner5/5、静态接线3/3、C21/21、Web383/383、实际Chromium5布局、Vue/Vite及四包Release通过。黄金、原截图不变。完整 core/真实Accounts离线编译缺argon2依赖 exit101，物理 Windows 未验；生产许可0、36项 WA正式执行0，UI挂载/旧入口迁移/W12实现/真实供应商/控制面待后续，不改 main/日用或触发远端完整CI。 详见 [整合验收及剩余门槛](docs/p4/weather-service/S1-INTEGRATION-20261226.md)。
+
+## 2026-12-26 · 天气应用级服务账户决策（方案，未实施）
+
+- 用户确认五源统一应用级受控身份/全应用预算，废止逐用户天气 Host/Key 接入方向。新增 [可执行改造方案](docs/p4/28-E2天气应用级服务账户与气象代理改造方案.md)：实际原生/前端改造矩阵、独立网关部署、合成接口契约、权限与密钥轮换、配额/单飞/缓存/撤权、迁移与 UI、W12 独立留存和家庭授权私人备份/恢复、WA0–WA5 与 36 项验收。AI自带Key不变。
+- Visual Crossing 公开条款和本次供应商澄清支持按约束的应用内服务方案；具体免费硬停付、长期私有备份与授权跨账号恢复/导出等待逐项核准，不能推及其他供应商。用户明确确认家庭私人备份/授权接收方跨账号恢复按加密、授权、署名及不公开再分发推进（产品决议并非供应商进一步授予许可）。未确认源不新增 W12 历史或输出；已有档案保留不动，明确核心健康档案备份范围，不冒称完整。
+- 本轮只更新决策/工程计划，未修改运行功能、未接入或申请云服务、未测试真实上游、未开启天气。WA 测试全部待实施；历史候选与既有验证证据保持原语义。
 
 ## 2026-12-26 · P5 前桌面收尾首轮候选（开发中）
 

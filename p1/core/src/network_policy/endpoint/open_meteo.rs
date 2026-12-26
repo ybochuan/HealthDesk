@@ -25,12 +25,14 @@ pub(crate) struct ForecastPlan {
 impl ForecastPlan {
     /// Preview only after separate legal/coverage/usage approval; the ordinary build is disabled.
     pub(crate) fn prepare(city: PublicCity, product: ForecastProduct) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         if !PROVIDER_RELEASED {
             return Err(ec::AI_PERMISSION_DENIED);
         }
         Self::candidate(city, product)
     }
     pub(crate) fn candidate(city: PublicCity, product: ForecastProduct) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         let endpoint = EndpointPolicy::new(ORIGIN, "/v1", NetworkClass::PublicHttps)?;
         let (lat, lon) = city.rounded_hundredths();
         let coord = |n: u16| format!("{}.{:02}", n / 100, n % 100);
@@ -68,6 +70,7 @@ impl ForecastPlan {
         live: &dyn Fn() -> Result<PolicySnapshot>,
         cancel: &CancelHandle,
     ) -> Result<TransientForecast> {
+        crate::require_legacy_weather_access()?;
         if !PROVIDER_RELEASED {
             return Err(ec::AI_PERMISSION_DENIED);
         }
@@ -84,6 +87,7 @@ impl ForecastPlan {
         live: &dyn Fn() -> Result<PolicySnapshot>,
         cancel: &CancelHandle,
     ) -> Result<TransientForecast> {
+        crate::require_legacy_weather_access()?;
         if !cfg!(all(
             debug_assertions,
             feature = "p4-forecast-live-candidate"
@@ -133,6 +137,7 @@ mod tests {
     use crate::network_policy::grants::Purpose;
     #[test]
     fn release_gate_is_closed_and_forecast_request_scopes_content() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let first =
             ForecastPlan::candidate(PublicCity::Shenzhen, ForecastProduct::Current).unwrap();
         assert!(matches!(

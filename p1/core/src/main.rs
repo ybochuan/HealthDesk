@@ -272,6 +272,8 @@ type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 static BARRIER: std::sync::LazyLock<healthdesk::AccessBarrier> =
     std::sync::LazyLock::new(healthdesk::AccessBarrier::new);
 static OS: session_runtime::OsGate = session_runtime::OsGate::new();
+static P4_WEATHER_SERVICE: std::sync::LazyLock<healthdesk::WeatherServiceOwner> =
+    std::sync::LazyLock::new(healthdesk::WeatherServiceOwner::default);
 static P4_ANALYSIS_PREVIEWS: std::sync::LazyLock<Arc<healthdesk::P4AnalysisPreviews>> =
     std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisPreviews::default()));
 static P4_ANALYSIS_RUNTIME: std::sync::LazyLock<Arc<healthdesk::P4AnalysisRuntime>> =
@@ -316,6 +318,7 @@ fn p4_weather_history(window:tauri::WebviewWindow,state:State<'_>,token:String,v
     })
 }
 fn invalidate_forecast_live() {
+    let _=P4_WEATHER_SERVICE.invalidate();
     #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
     if let Ok(mut owner)=W12_OWNER.lock(){owner.invalidate();}
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
@@ -328,6 +331,7 @@ fn invalidate_forecast_live() {
     P4_AIR_LIVE.invalidate();
 }
 fn prune_forecast_live() {
+    P4_WEATHER_SERVICE.prune_expired();
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
     P4_COMMERCIAL_WEATHER.prune_expired();
     #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
@@ -1466,6 +1470,84 @@ fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
 
     })())
 }
+// First-party service discovery is local-only; actual requests remain unavailable.
+// These deny-only command shapes deliberately cannot reach a synthetic grant,
+// old provider transport, or member archive. The real owner is integrated only
+// for revocation/cleanup pending signed service and shared error-code review.
+#[tauri::command]
+fn p4_weather_service_capabilities(window:tauri::WebviewWindow)->healthdesk::WeatherServiceCapabilities{
+    P4_WEATHER_SERVICE.capabilities(window.label()==MAIN_WINDOW)
+}
+fn require_weather_service_window(window:&tauri::WebviewWindow)->Result<()>{
+    if window.label()!=MAIN_WINDOW{return Err(ec::APP_WINDOW_UNAVAILABLE);}
+    Ok(())
+}
+#[tauri::command]
+fn p4_weather_service_prepare(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::ServiceSelection)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_service_prepare",||{
+        require_weather_service_window(&window)?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let guard=accounts.current()?.operation_guard(&token)?;
+        accounts.revalidate_member(&authority)?;
+        P4_WEATHER_SERVICE.prepare(&guard,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_service_start(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::ServiceStart)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_service_start",||{
+        require_weather_service_window(&window)?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let guard=accounts.current()?.operation_guard(&token)?;
+        accounts.revalidate_member(&authority)?;
+        P4_WEATHER_SERVICE.start(&guard,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_service_cancel(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::ServiceCancel)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_service_cancel",||{
+        require_weather_service_window(&window)?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let guard=accounts.current()?.operation_guard(&token)?;
+        accounts.revalidate_member(&authority)?;
+        P4_WEATHER_SERVICE.cancel(&guard,request)
+    })
+}
+
+// Old weather credential metadata only. The new migration actions cannot
+// mint or execute real cleanup; the coordinated route cutover is separate.
+#[tauri::command]
+fn p4_weather_legacy_status(window:tauri::WebviewWindow,state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::LegacyStatus>{
+    guarded("p4_weather_legacy_status",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_status(&token)
+    })
+}
+#[tauri::command]
+fn p4_weather_legacy_prepare(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::CleanupPrepare)->healthdesk::CommandResult<healthdesk::CleanupPreview>{
+    guarded("p4_weather_legacy_prepare",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_prepare(&token,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_legacy_confirm(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::CleanupConfirm)->healthdesk::CommandResult<healthdesk::CleanupOutcome>{
+    guarded("p4_weather_legacy_confirm",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_confirm(&token,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_legacy_cancel(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::CleanupCancel)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_legacy_cancel",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_cancel(&token,request)
+    })
+}
+
+
 // Provider directory is a local preference, not a grant or a provider connection.
 #[tauri::command]
 fn p4_weather_providers_available(window:tauri::WebviewWindow)->bool {
@@ -1492,13 +1574,13 @@ fn p4_weather_providers(window:tauri::WebviewWindow,state:State<'_>,token:String
 // It does not activate a provider, grant a request, or return a Key.
 #[tauri::command]
 fn p4_weather_credentials_available(window:tauri::WebviewWindow)->bool {
-    window.label() == MAIN_WINDOW && cfg!(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))
+    healthdesk::legacy_weather_access_available() && window.label() == MAIN_WINDOW && cfg!(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))
 }
 #[cfg(all(windows,debug_assertions,feature="p4-weather-credentials-candidate"))]
 #[tauri::command]
 fn p4_weather_credential(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
     guarded("p4_weather_credential",||{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         vault(&state)?.p4_weather_credential(&token,provider)
     })
 }
@@ -1506,7 +1588,7 @@ fn p4_weather_credential(window:tauri::WebviewWindow,state:State<'_>,token:Strin
 #[tauri::command]
 fn p4_save_weather_credential_host(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider,expected_revision:u64,host:String)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
     guarded("p4_save_weather_credential_host",||{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let mut accounts=vault(&state)?;
         let result=accounts.p4_save_weather_credential_host(&token,provider,expected_revision,&host)?;
         invalidate_forecast_live(); drop(accounts);
@@ -1520,7 +1602,7 @@ fn p4_save_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,to
     // No Debug/error echoes, or URL containing the secret; native store owns this buffer.
     let secret=zeroize::Zeroizing::new(key.into_bytes());
     guarded("p4_save_weather_credential_key",||{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let mut accounts=vault(&state)?;
         let result=accounts.p4_save_weather_credential_key(&token,provider,expected_revision,expected_key_revision,secret)?;
         invalidate_forecast_live(); drop(accounts);
@@ -1532,7 +1614,7 @@ fn p4_save_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,to
 #[tauri::command]
 fn p4_revoke_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,token:String,provider:healthdesk::WeatherCredentialProvider,expected_revision:u64,expected_key_revision:u64)->healthdesk::CommandResult<healthdesk::WeatherCredentialProfile>{
     guarded("p4_revoke_weather_credential_key",||{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let mut accounts=vault(&state)?;
         let result=accounts.p4_revoke_weather_credential_key(&token,provider,expected_revision,expected_key_revision)?;
         invalidate_forecast_live(); drop(accounts);
@@ -1544,12 +1626,12 @@ fn p4_revoke_weather_credential_key(window:tauri::WebviewWindow,state:State<'_>,
 // Commercial first-hop authorization is separate from anonymous weather and AI.
 #[tauri::command]
 fn p4_commercial_weather_available(window:tauri::WebviewWindow)->bool {
-    window.label()==MAIN_WINDOW && cfg!(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))
+    healthdesk::legacy_weather_access_available() && window.label()==MAIN_WINDOW && cfg!(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))
 }
 #[tauri::command]
 fn p4_commercial_weather_products(window:tauri::WebviewWindow)->serde_json::Value {
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
-    if window.label()==MAIN_WINDOW { return healthdesk::P4CommercialWeather::products(); }
+    if healthdesk::legacy_weather_access_available() && window.label()==MAIN_WINDOW { return healthdesk::P4CommercialWeather::products(); }
     let _=window;
     serde_json::json!({"qweather":[],"weatherapi":[]})
 }
@@ -1557,7 +1639,7 @@ fn p4_commercial_weather_products(window:tauri::WebviewWindow)->serde_json::Valu
 #[tauri::command]
 fn p4_commercial_weather_quota_status(window:tauri::WebviewWindow,state:State<'_>,token:String)->healthdesk::CommandResult<serde_json::Value>{
     guarded("p4_commercial_weather_quota_status",||{
-        require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
         P4_COMMERCIAL_WEATHER.quota_status(state.inner(),&token,&||check_stamp(stamp))
     })
 }
@@ -1565,7 +1647,7 @@ fn p4_commercial_weather_quota_status(window:tauri::WebviewWindow,state:State<'_
 #[tauri::command]
 fn activate_p4_commercial_weather_quota(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64,expected_provider_revision:u64,confirmed:bool)->healthdesk::CommandResult<serde_json::Value>{
     guarded("activate_p4_commercial_weather_quota",||{
-        require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
         P4_COMMERCIAL_WEATHER.activate(state.inner(),&token,expected_revision,expected_provider_revision,confirmed,&||check_stamp(stamp))
     })
 }
@@ -1573,7 +1655,7 @@ fn activate_p4_commercial_weather_quota(window:tauri::WebviewWindow,state:State<
 #[tauri::command]
 fn prepare_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64,expected_provider_revision:u64,product:Option<String>)->healthdesk::CommandResult<serde_json::Value>{
     guarded("prepare_p4_commercial_weather",||{
-        require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
         P4_COMMERCIAL_WEATHER.prepare(state.inner(),&token,expected_revision,expected_provider_revision,product.as_deref(),&||check_stamp(stamp))
     })
 }
@@ -1581,7 +1663,7 @@ fn prepare_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,tok
 #[tauri::command]
 async fn start_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<serde_json::Value>{
     guarded_async("start_p4_commercial_weather",async move{
-        require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;let stamp=session_stamp()?;drop(vault(&state)?);
         let app=window.app_handle().clone();let run_token=token.clone();let run_ticket=ticket.clone();
         let value=tauri::async_runtime::spawn_blocking(move||{
             check_stamp(stamp)?;let accounts=app.state::<Mutex<Accounts>>();
@@ -1605,13 +1687,13 @@ fn cancel_p4_commercial_weather(window:tauri::WebviewWindow,state:State<'_>,toke
 // not a network permission. No IPC can supply arbitrary geography or endpoint.
 #[tauri::command]
 fn p4_weather_live_available(window:tauri::WebviewWindow)->bool {
-    window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-forecast-live-candidate"))
+    healthdesk::legacy_weather_access_available() && window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-forecast-live-candidate"))
 }
 #[cfg(all(debug_assertions, feature = "p4-forecast-live-candidate"))]
 #[tauri::command]
 fn prepare_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64)->healthdesk::CommandResult<serde_json::Value> {
     guarded("prepare_p4_weather_live",||{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let stamp=session_stamp()?;
         drop(vault(&state)?);
         P4_FORECAST_LIVE.prepare(state.inner(),&token,expected_revision,&||check_stamp(stamp))
@@ -1621,7 +1703,7 @@ fn prepare_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:Str
 #[tauri::command]
 async fn start_p4_weather_live(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<serde_json::Value> {
     guarded_async("start_p4_weather_live",async move{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let stamp=session_stamp()?;
         drop(vault(&state)?);
         let app=window.app_handle().clone();
@@ -1712,13 +1794,13 @@ fn cancel_p4_location(window:tauri::WebviewWindow,state:State<'_>,token:String,t
 // not a network permission. No IPC can supply arbitrary geography or endpoint.
 #[tauri::command]
 fn p4_air_live_available(window:tauri::WebviewWindow)->bool {
-    window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-air-live-candidate"))
+    healthdesk::legacy_weather_access_available() && window.label() == MAIN_WINDOW && cfg!(all(debug_assertions, feature = "p4-air-live-candidate"))
 }
 #[cfg(all(debug_assertions, feature = "p4-air-live-candidate"))]
 #[tauri::command]
 fn prepare_p4_air_live(window:tauri::WebviewWindow,state:State<'_>,token:String,expected_revision:u64)->healthdesk::CommandResult<serde_json::Value> {
     guarded("prepare_p4_air_live",||{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let stamp=session_stamp()?;
         drop(vault(&state)?);
         P4_AIR_LIVE.prepare(state.inner(),&token,expected_revision,&||check_stamp(stamp))
@@ -1728,7 +1810,7 @@ fn prepare_p4_air_live(window:tauri::WebviewWindow,state:State<'_>,token:String,
 #[tauri::command]
 async fn start_p4_air_live(window:tauri::WebviewWindow,state:State<'_>,token:String,ticket:String,confirmed:bool)->healthdesk::CommandResult<serde_json::Value> {
     guarded_async("start_p4_air_live",async move{
-        require_p4_settings(&window)?;
+        healthdesk::require_legacy_weather_access()?;require_p4_settings(&window)?;
         let stamp=session_stamp()?;
         drop(vault(&state)?);
         let app=window.app_handle().clone();
@@ -1914,6 +1996,7 @@ fn main() {
                     "tray-show"=>{if let Some(w)=app.get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}}
                     "tray-quit"=>{
                         OS.inhibit(0); BARRIER.invalidate(); private_preview::interrupt_all();
+                        let _=P4_WEATHER_SERVICE.invalidate();
                         desktop_alert::invalidate(); app.exit(0);
                     }
                     _=>{}
@@ -1932,7 +2015,7 @@ fn main() {
                         desktop_alert::request_lock(&hide_window,0);
                         let _=hide_window.hide();
                     } else {
-                        OS.inhibit(0); BARRIER.invalidate(); private_preview::interrupt_all(); desktop_alert::invalidate();
+                        OS.inhibit(0); BARRIER.invalidate(); private_preview::interrupt_all(); let _=P4_WEATHER_SERVICE.invalidate(); desktop_alert::invalidate();
                     }
                 }
             });
@@ -2054,6 +2137,14 @@ fn main() {
             p4_weather_history_available,
             #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
             p4_weather_history,
+            p4_weather_service_capabilities,
+            p4_weather_service_prepare,
+            p4_weather_service_start,
+            p4_weather_service_cancel,
+            p4_weather_legacy_status,
+            p4_weather_legacy_prepare,
+            p4_weather_legacy_confirm,
+            p4_weather_legacy_cancel,
             p4_weather_providers_available,
             #[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
             p4_weather_providers,

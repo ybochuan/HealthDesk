@@ -98,6 +98,7 @@ fn write_frame_mode<W: Write>(
     Ok(())
 }
 pub(crate) fn write_request<W: Write>(w: &mut W, req: &FrozenRequest) -> Result<(), WireError> {
+    if !req.purpose().legacy_weather_allowed() { return Err(WireError::Incompatible); }
     if req.requires_authorized_writer() {
         return Err(WireError::Incompatible);
     }
@@ -115,6 +116,7 @@ pub(crate) fn write_authorized_request<W: Write>(
     req: &FrozenRequest,
     auth: &HeaderAuth,
 ) -> Result<(), WireError> {
+    if !req.purpose().legacy_weather_allowed() { return Err(WireError::Incompatible); }
     if req.weatherapi_instance().is_some() {
         return Err(WireError::Incompatible);
     }

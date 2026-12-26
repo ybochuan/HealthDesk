@@ -76,6 +76,7 @@ pub(crate) struct MetPlan {
 impl MetPlan {
     /// No runtime approval just because a syntactically valid candidate exists.
     pub(crate) fn prepare(_city: PublicCity) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         Err(ec::AI_PERMISSION_DENIED)
     }
     pub(crate) fn origin(&self) -> &'static str {

@@ -7,10 +7,43 @@
 - W12 S3-A [79b6f1a](https://github.com/ybochuan/HealthDesk/commit/79b6f1a9ae15998bc8338dd2b1ba36f7dd4951da)历史完整性与当前权限分离；S3-B1 [2a2cde7](https://github.com/ybochuan/HealthDesk/commit/2a2cde7d0695dcab0698a577e32d23e629de8f78) 成员备份范围预检，已验619通过/0失败/4原ignore；Full保持兼容，HealthOnly、家庭v2、真实接收方授权不开放。
 - S4a [9201403](https://github.com/ybochuan/HealthDesk/commit/9201403fb23a1c30d086e5f7cccfb10b50675b8e) 合成服务签名/同SQLite核销与防重放，Broker55/55、Release和冻结C契约21/21。无真实发送/交付、TLS部署、供应商Key或费用。WA27 [OV1 2e29b09](https://github.com/ybochuan/HealthDesk/commit/2e29b09e8cd2900187a80571eeec37bfe6b34db5) 原生前7类导出投影已验，14类完整正式接口切换仍在独立开发。所有上述新候选均未合入主线或正式开放。
 
+## 2026-12-26 · W-S4b 受控回环 TLS/原生响应合成合同（独立候选）
+
+- 在 S4a-3 `b4b2780` 的独立候选推进固定服务身份 TLS1.3、临时 CA/SAN、唯一回环HTTP1.1报文、原始 bytes PoP、原 Broker持久预算/final sender与交付CAS、独立签名响应；新增实际 native wire/runtime/access guard 源码直编。真实回环定向18/18，原 Broker完整90/90，Release/fmt/normal依赖隔离及C21/21、validator通过；保留两批RED和末次真实过期/回拨故障复审，最后native交付按共享合成权威钟再阻断。详见 [S4b专项证据](weather-service/S4B-NATIVE-TLS-INTEGRATION-20261226.md)。
+- 仅 cfg(test) 合成临时库/127.0.0.1随机端口/临时公钥证书，生产native/五家25产品/WA实际执行0不变，不真实调用供应商、不部署、不收费、不进main/日用。正式服务信任、注册/私有运营、独立恢复世代、真实跨主机时钟与 Windows/Tauri/OS 交付待另验。S4c继续按真实业务授权逐家核定，不启正式入口。
+
+## 2026-12-26 · W-S2 共享天气切换与旧配置隔离（独立云端候选）
+
+- 在独立 S1 合体 `5db3d80` 合并原生旧配置候选 `8454bd6`、UI `9ffb91d` 与已验当时主线 `7eb372d`，保留 Q1–Q8 及原候选树。实际候选在 native 编译固定 SharedService，旧直连、旧 Grant/jobs/传输/Key 操作和额度均闭锁；真实设置/工作台仅原生 disabled capabilities、旧元数据与本地偏好，cleanup=false。两处实际 RED→GREEN：原生旧合法授权仍可铸造，及 native air=false 合法 DTO 为 UI 拒绝。产品树 `2bfcf30ba2b61dfbb132d6af9e9e77802f3d3ab7` /`b06fc4cb`。
+- 真实云端合成独立 Rust broker47、wire23（C真实51 vectors）、runtime22、owner5、legacy10、cutover33，六组测试和 release check exit0；C21+validator、静态21、错误码门禁18、最终Web412/412及构建 exit0；13个定向实际 Chromium 脚本取得通过，其中最终设置7、工作台3、W12历史16及Q4/Q7/support复验通过，先前 Q4 一次失败保留，不替代 Windows。
+- 完整 core check 与 actual Accounts 测试因 isolated registry 缺 argon2 exit101；真实 Windows、旧可执行文件退出/防降级、WinCred、可信一次性 OS 定位、实际清理/HTTP/供应商身份许可与费用仍待验。WA36正式执行0、生产产品许可0；不改 main、不动日用、不真实调用供应商。不把 W12 S3 或 P5 算作本批。详见 [S2 实现、证据及后续门槛](weather-service/S2-INTEGRATION-20261226.md)。
 
 ## 2026-12-26 · Windows 本机 P5 前补验证据
 - 本机主线 fb20490 完整默认 Windows Rust 610+53/0/4 及前端376/376，实际 W12 debug 合成脚本（旧本地 9e70100 补验纳入候选）通过；H41 普通就诊摘要/打印回调/CSV/JSON 无环境历史哨兵，应用锁/解锁和成员 A/B/A 不串档。另有云端 AI/诊断/R3 合成证据，不能冒充真实供应商或打印。
 - [Windows 原生240个样本](evidence/pre-p5-windows-performance-20261226.json) 2/2 PASS，天气热/重开P95 0.152/0.888ms，AI历史热/重进 0.871/2.008ms，回环首读/最终交付 91.422/103.826ms。与真实 UI、外部供应商、权限/许可分开；原始证据见[本机专项](../quality/qa-local-windows-evidence.md)。P4真实开放仍未改变。
+
+## 2026-12-26 · W-S1 云端共享天气整合及闭锁 owner（独立候选）
+
+- 已正常合入 S1 native lifecycle、设置合成预览、W12 scope审查及后续闭锁 owner（四父 staging `a93a3ad`，owner `022482e` 原12 blobs逐项保留）。新原生命令默认 disabled，无生产 grant/HTTP；独立预览不挂载生产设置。错误码盘点真实 RED 后使用原生成器同步 491/1447/135，104码/26域/65旧串481迁移0残留不变。
+- 最终云端实际 broker47/47（含3真实 broker↔Runtime 跨边）、native wire23/23（51 shared vectors）、Runtime22/22、Owner5/5、静态接线3/3、C21/21、Web383/383、实际Chromium5布局、Vue/Vite及四包Release通过。黄金、原截图不变。完整 core/真实Accounts离线编译缺argon2依赖 exit101，物理 Windows 未验；生产许可0、36项 WA正式执行0，UI挂载/旧入口迁移/W12实现/真实供应商/控制面待后续，不改 main/日用或触发远端完整CI。 详见 [整合验收及剩余门槛](weather-service/S1-INTEGRATION-20261226.md)。
+
+## 2026-12-26 · W-S0 安全复审修补（独立合成候选）
+
+- 以 `c984952` 审查并复现时钟回拨/None 下取消及撤权未持久化、恢复后旧 grant 得发送票/缓存；新增实际 SQLite 负写失败和持久 cache 篡改负控。11 组 RED exit101→GREEN 11/11；负操作同 BEGIN IMMEDIATE 不动 high_water/预算，正向仍严格时钟，负写未知后本实例/clone 闭锁，旧 revision/nonce 不复活。缓存按 producer 规范化与原 scope/row expiry 重验，非密码学防任意篡改。见 [独立复审证据](weather-service/S0-SECURITY-REVIEW-20261226.md)。
+- 正常合入独立 C `7438e5a` 的两个 checker/test 文件，校准 1–96 ASCII、精确 UTC Z 0–3 小数；只读解析边界，A 仍产整秒、无真实 retryAt。最终实际 A 原26+跨7+新11=44/44、B 23/23（51 vectors）、C 21/21（原17+4）、两包 fmt 和 Release check、validator 通过。冻结黄金 SHA256 `7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94` 与 B 原五文件不变。
+- 所有生产源仍0获许可；失败的负向写跨进程/重启全局阻断必须独立控制面停机并权威读回，账本密码学身份/完整性、真实发送交付栅栏、W-S1/W-S2/物理验收另审。本轮只更新独立天气整合候选，无 main、远端完整 CI、本机、真实档案及供应商操作。
+
+## 2026-12-26 · W-S0 A/B/C 云端合成整合候选
+
+- 用户同意独立云端并行，不占本机 HealthDesk 收尾。以方案 `9854057` 正常无冲突多父合并已封存 A `4ebf04e`、B `405aebf`、C `47bee0a`，原25个不重叠 blob 核对且原独立分支保持不变。详见 [整合证据](weather-service/S0-INTEGRATION-20261226.md)；重复 golden wire 字节一致，SHA256 `7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94`。
+- 真实 A producer→B native 跨边 RED 4/7，明确三处差异（全null、sourceAt+1800、240s TTL错误标签）；只修候选 producer，B原5文件不变，C原黄金不变，静态 checker 4项RED→GREEN校准至少一有效值/源时间/署名/数值界限。最终 A 原26/26 + 跨边7/7，B 23/23含实际51 vectors，C 17/17；两包独立 Cargo Release/格式与 C validator 通过，全源生产许可仍0。真实临时SQLite/100并发/子进程中断只为合成证据。
+- 尚未接入生产 HTTP、原生IPC/owner/设置、旧直连下线、W12授权备份及真实供应商、费用、署名与部署许可；WA正式验收不冒称已通过。此候选不进主线、不启动远端完整CI、不改日用及真实健康档案，待 W-S1 / W-S2 与主线独立收尾。
+
+## 2026-12-26 · 天气应用级服务账户决策（方案，未实施）
+
+- 用户确认五源统一应用级受控身份/全应用预算，废止逐用户天气 Host/Key 接入方向。新增 [可执行改造方案](28-E2天气应用级服务账户与气象代理改造方案.md)：实际原生/前端改造矩阵、独立网关部署、合成接口契约、权限与密钥轮换、配额/单飞/缓存/撤权、迁移与 UI、W12 独立留存和家庭授权私人备份/恢复、WA0–WA5 与 36 项验收。AI自带Key不变。
+- Visual Crossing 公开条款和本次供应商澄清支持按约束的应用内服务方案；具体免费硬停付、长期私有备份与授权跨账号恢复/导出等待逐项核准，不能推及其他供应商。用户明确确认家庭私人备份/授权接收方跨账号恢复按加密、授权、署名及不公开再分发推进（产品决议并非供应商进一步授予许可）。未确认源不新增 W12 历史或输出；已有档案保留不动，明确核心健康档案备份范围，不冒称完整。
+- 本轮只更新决策/工程计划，未修改运行功能、未接入或申请云服务、未测试真实上游、未开启天气。WA 测试全部待实施；历史候选与既有验证证据保持原语义。
 
 ## 2026-12-26 · P5 前专项云端补验（整合中）
 

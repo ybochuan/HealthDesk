@@ -65,6 +65,7 @@ fn first(s: &mut MetState, h: &Headers) {
 }
 #[test]
 fn terms_contact_and_fixed_identified_request_are_mandatory() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     assert!(MetPlan::prepare(PublicCity::Shenzhen).is_err());
     for (rev, human, verified, contact) in [
         ("2025-01-01", true, true, Some(CONTACT)),
@@ -131,6 +132,7 @@ fn terms_contact_and_fixed_identified_request_are_mandatory() {
 }
 #[test]
 fn refresh_waits_longer_of_expires_and_three_hours_even_if_display_stale() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut s = state();
     let mut h = Headers::good(NOW);
     h.expires = http(NOW + 4 * 3600);
@@ -146,6 +148,7 @@ fn refresh_waits_longer_of_expires_and_three_hours_even_if_display_stale() {
 }
 #[test]
 fn conditional_304_does_not_reissue_forecast_or_rejuvenate_model() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut s = state();
     let h = Headers::good(NOW);
     first(&mut s, &h);
@@ -165,6 +168,7 @@ fn conditional_304_does_not_reissue_forecast_or_rejuvenate_model() {
 }
 #[test]
 fn missing_validator_never_fabricates_conditional_request() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut s = state();
     let mut h = Headers::good(NOW);
     h.last_modified = None;
@@ -178,6 +182,7 @@ fn missing_validator_never_fabricates_conditional_request() {
 }
 #[test]
 fn invalid_headers_provider_times_and_size_never_auto_retry() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for case in 0..13 {
         let mut s = state();
         let p = s.begin_candidate(NOW).unwrap();
@@ -215,6 +220,7 @@ fn invalid_headers_provider_times_and_size_never_auto_retry() {
 }
 #[test]
 fn wrong_304_body_changed_validator_and_nonfinal_status_fail_closed() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     for case in 0..4 {
         let mut s = state();
         let h = Headers::good(NOW);
@@ -238,6 +244,7 @@ fn wrong_304_body_changed_validator_and_nonfinal_status_fail_closed() {
 }
 #[test]
 fn wrong_ticket_cancel_and_rollback_preserve_no_extra_attempt() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut a = state();
     let mut b = state();
     let p = a.begin_candidate(NOW).unwrap();
@@ -270,6 +277,7 @@ fn wrong_ticket_cancel_and_rollback_preserve_no_extra_attempt() {
 }
 #[test]
 fn clear_and_retention_expiry_never_reset_cooldown() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut s = state();
     first(&mut s, &Headers::good(NOW));
     s.discard_cached();
@@ -290,6 +298,7 @@ fn clear_and_retention_expiry_never_reset_cooldown() {
 
 #[test]
 fn must_revalidate_withholds_http_stale_view_and_304_inherits_omitted_policy() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut s = state();
     let mut h = Headers::good(NOW);
     h.cache_control = Some("public, max-age=600, must-revalidate".into());
@@ -309,6 +318,7 @@ fn must_revalidate_withholds_http_stale_view_and_304_inherits_omitted_policy() {
 
 #[test]
 fn delayed_response_and_clearing_pending_candidate_never_grant_retry() {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let mut s = state();
     let p = s.begin_candidate(NOW).unwrap();
     let received = NOW + 121;

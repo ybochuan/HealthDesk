@@ -62,6 +62,7 @@ fn bounded_fresh(
     stamp: &RequestStamp,
     cap: &Cell<Instant>,
 ) -> Result<PolicySnapshot> {
+    if !stamp.binding.purpose.legacy_weather_allowed() { return Err(ec::AI_AUTHORIZATION_CHANGED); }
     let mut current = fresh(live, cancel)?;
     let mut limit = cap.get().min(stamp.expires_at);
     if stamp.binding.purpose.scope() != Scope::Device {
@@ -85,6 +86,7 @@ fn actual_gate(
     cancel: &CancelHandle,
     cap: &Cell<Instant>,
 ) -> Result<()> {
+    if !stamp.binding.purpose.legacy_weather_allowed() { return Err(ec::AI_AUTHORIZATION_CHANGED); }
     cap.set(cap.get().min(attempt.total_deadline()));
     let current = bounded_fresh(live, cancel, stamp, cap)?;
     decide(&current, stamp).map(|_| ()).map_err(|code| {
@@ -371,6 +373,7 @@ fn execute_qweather_with<T>(
     final_check: impl FnOnce(&T) -> Result<()>,
     connect: &Connector<'_>,
 ) -> Result<T> {
+    crate::require_legacy_weather_access()?;
     use super::grants::Purpose;
     use crate::p4_weather_providers::Provider;
     if approved.task_id != job.id() {
@@ -544,6 +547,7 @@ fn execute_weatherapi_with(
     connect: &Connector<'_>,
     clock: impl Fn() -> i64,
 ) -> Result<crate::p4_weather::alternative_forecasts::WeatherApiForecast> {
+    crate::require_legacy_weather_access()?;
     use super::{endpoint::weatherapi::SecretQuery, grants::Purpose};
     use crate::p4_weather_providers::Provider;
     if approved.task_id != job.id() {
@@ -957,6 +961,7 @@ fn execute_with_auth<T>(
     connect: &Connector<'_>,
     mut resolve: Option<&mut AuthResolver<'_>>,
 ) -> Result<T> {
+    if !approved.binding.purpose.legacy_weather_allowed() || !request.purpose().legacy_weather_allowed() { stop(job, ec::AI_PERMISSION_DENIED); return Err(ec::AI_PERMISSION_DENIED); }
     // An unrelated ticket cannot mutate this job. For the current job a changed
     // purpose, origin, or digest invalidates the old preview and its dispatch.
     if approved.task_id != job.id() {
@@ -2042,6 +2047,7 @@ mod tests {
     }
     #[test]
     fn unknown_delivery_never_retries_weather_after_a_real_request() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let second = listener.try_clone().unwrap();
         let req = FrozenRequest::weather(
@@ -2076,6 +2082,7 @@ mod tests {
     }
     #[test]
     fn public_weather_before_send_retries_at_most_twice_and_ai_never_retries() {
+        let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let ep = local(&listener, false);
         use std::sync::atomic::AtomicUsize;

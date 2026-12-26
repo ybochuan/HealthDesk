@@ -299,6 +299,7 @@ fn key_fence(
     scope: &CredentialScope,
     target: &CredentialTarget,
 ) -> Result<()> {
+    crate::require_legacy_weather_access()?;
     let live = expected(db, root, account, provider, revision)?;
     if live.target()?.as_ref() != Some(target) {
         return Err(ec::AI_AUTHORIZATION_CHANGED);
@@ -320,6 +321,7 @@ fn weather_fence(
     stamp: &RequestStamp,
     gate: impl Fn() -> Result<()>,
 ) -> Result<Stored> {
+    crate::require_legacy_weather_access()?;
     gate()?;
     let b = &stamp.binding;
     if b.purpose != Purpose::WeatherCredentialedQuery
@@ -400,6 +402,7 @@ impl Accounts {
         provider: WeatherCredentialProvider,
         expected_revision: u64,
     ) -> Result<SavedWeatherCredential> {
+        crate::require_legacy_weather_access()?;
         let root = self.network_root().to_owned();
         self.with_network_account(auth, |db, account, _| {
             let tx = db.transaction().storage()?;
@@ -435,6 +438,7 @@ impl Accounts {
         stamp: &RequestStamp,
         gate: impl Fn() -> Result<()>,
     ) -> Result<Instant> {
+        crate::require_legacy_weather_access()?;
         gate()?;
         let (actual, deadline) =
             self.network_account_binding(auth, stamp.binding.consent_revision)?;
@@ -482,6 +486,7 @@ impl Accounts {
         reader: &mut impl credentials::WeatherSecretsProvider,
         gate: impl Fn() -> Result<()>,
     ) -> Result<credentials::WeatherSendSecret> {
+        crate::require_legacy_weather_access()?;
         let cap = self.weather_credential_current(auth, provider, city, stamp, &gate)?;
         let root = self.network_root().to_owned();
         let check = || {
@@ -545,6 +550,7 @@ impl Accounts {
         permit: WeatherKeyPermit,
         gate: impl Fn() -> Result<()>,
     ) -> Result<credentials::WeatherSendSecret> {
+        crate::require_legacy_weather_access()?;
         if !cfg!(all(
             windows,
             debug_assertions,
@@ -598,11 +604,44 @@ impl Accounts {
             &mut Fake::default(),
         )
     }
+    /// Status-only projection of precisely the two historical weather providers.
+    /// Do not return Host, key revision, credential handle, account or install.
+    /// BoundMetadata describes DB metadata only, never a WinCred presence read.
+    pub(crate) fn weather_legacy_metadata(
+        &mut self, auth:&AccountNetworkAuthority,
+    )->Result<crate::p4_weather::service_legacy::LegacyStatus>{
+        use crate::p4_weather::service_legacy::{LegacyState,LegacyStatus};
+        let root=self.network_root().to_owned();
+        self.with_network_account(auth,|db,account,g|{
+            let tx=db.transaction().storage()?;
+            let state=|provider|{
+                let found=(|| -> Result<LegacyState>{
+                    let row=get(&tx,&root,account,provider)?;
+                    let target=row.target()?;
+                    let (key,occupied,mismatch)=slot(&tx,&root,account,&row,target.as_ref())?;
+                    Ok(if mismatch || key.revision>MAX_REVISION {LegacyState::Unknown}
+                        else if key.cleanup_pending{LegacyState::CleanupPending}
+                        else if key.has_key{LegacyState::BoundMetadata}
+                        else if row.revision==0&&!occupied{LegacyState::Absent}
+                        else if row.revision>0{LegacyState::Configured}
+                        else{LegacyState::Unknown})
+                })();
+                found.unwrap_or(LegacyState::Unknown)
+            };
+            let q=state(WeatherCredentialProvider::Qweather);
+            let w=state(WeatherCredentialProvider::Weatherapi);
+            g.check()?; tx.commit().storage()?;
+            g.check()?; Ok(LegacyStatus::from_states(q,w))
+        })
+    }
+
+
     pub fn p4_weather_credential(
         &mut self,
         token: &str,
         provider: WeatherCredentialProvider,
     ) -> Result<WeatherCredentialProfile> {
+        crate::require_legacy_weather_access()?;
         let auth = self.capture_account(token)?;
         let root = self.network_root().to_owned();
         self.with_network_account(&auth, |db, account, _| {
@@ -619,6 +658,7 @@ impl Accounts {
         expected_revision: u64,
         host: &str,
     ) -> Result<WeatherCredentialProfile> {
+        crate::require_legacy_weather_access()?;
         provider.validate_host(host)?;
         let auth = self.capture_account(token)?;
         let root = self.network_root().to_owned();
@@ -695,6 +735,7 @@ impl Accounts {
         key: Zeroizing<Vec<u8>>,
         os: &mut impl SecretsProvider,
     ) -> Result<WeatherCredentialProfile> {
+        crate::require_legacy_weather_access()?;
         if key.is_empty() || key.len() > 128 || !key.iter().all(u8::is_ascii_alphanumeric) {
             return Err(ec::INPUT_INVALID);
         }
@@ -726,6 +767,7 @@ impl Accounts {
         expected_key_revision: u64,
         key: Zeroizing<Vec<u8>>,
     ) -> Result<WeatherCredentialProfile> {
+        crate::require_legacy_weather_access()?;
         if !cfg!(windows) {
             return Err(ec::INTERNAL_UNAVAILABLE);
         }
@@ -746,6 +788,7 @@ impl Accounts {
         key_revision: u64,
         os: &mut impl SecretsProvider,
     ) -> Result<WeatherCredentialProfile> {
+        crate::require_legacy_weather_access()?;
         next(key_revision)?;
         let (auth, account, _) = self.key_subject_weather(token, provider, revision)?;
         let root = self.network_root().to_owned();
@@ -775,6 +818,7 @@ impl Accounts {
         expected_revision: u64,
         expected_key_revision: u64,
     ) -> Result<WeatherCredentialProfile> {
+        crate::require_legacy_weather_access()?;
         if !cfg!(windows) {
             return Err(ec::INTERNAL_UNAVAILABLE);
         }

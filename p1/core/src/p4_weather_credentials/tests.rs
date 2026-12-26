@@ -62,6 +62,7 @@ fn key() -> Zeroizing<Vec<u8>> {
 
 #[test]
 fn exact_closed_providers_and_host_grammar_no_connection_or_key_in_dto() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, mut a, f) = setup()?;
     let read = a.p4_weather_credential(&f.token, Q)?;
     assert_eq!(
@@ -114,6 +115,7 @@ fn exact_closed_providers_and_host_grammar_no_connection_or_key_in_dto() -> Resu
 }
 #[test]
 fn exact_host_and_key_cas_old_key_and_aba_do_not_rebind() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, mut a, f) = setup()?;
     let t = &f.token;
     let mut os = Store::default();
@@ -186,6 +188,7 @@ fn exact_host_and_key_cas_old_key_and_aba_do_not_rebind() -> Result<()> {
 }
 #[test]
 fn cleanup_pending_never_counts_as_key_or_permits_host_change() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, mut a, f) = setup()?;
     let t = &f.token;
     let mut os = Store::default();
@@ -207,6 +210,7 @@ fn cleanup_pending_never_counts_as_key_or_permits_host_change() -> Result<()> {
 }
 #[test]
 fn lock_member_switch_installation_and_account_never_transfer_host_or_key() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (d, mut a, f) = setup()?;
     let mut os = Store::default();
     a.p4_save_weather_credential_host(&f.token, Q, 0, HOST1)?;
@@ -246,6 +250,7 @@ fn lock_member_switch_installation_and_account_never_transfer_host_or_key() -> R
 }
 #[test]
 fn family_restore_excludes_host_metadata_and_weather_key() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, mut a, f) = setup()?;
     let mut os = Store::default();
     a.p4_save_weather_credential_host(&f.token, Q, 0, HOST1)?;
@@ -360,6 +365,7 @@ fn approved(
 }
 #[test]
 fn commercial_weather_requires_explicit_account_grant_and_sealed_single_dispatch() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, mut a, f, mut os) = ready_commercial()?;
     let auth = a.capture_account(&f.token)?;
     let (mut job, mut p, s) = stamped_job(&mut a, &auth)?;
@@ -389,6 +395,7 @@ fn commercial_weather_requires_explicit_account_grant_and_sealed_single_dispatch
 #[test]
 fn exact_native_host_city_revision_provider_and_dispatch_digest_reject_before_os_read() -> Result<()>
 {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, mut a, f, mut os) = ready_commercial()?;
     let auth = a.capture_account(&f.token)?;
     let (s, permit) = approved(&mut a, &auth)?;
@@ -436,6 +443,7 @@ fn exact_native_host_city_revision_provider_and_dispatch_digest_reject_before_os
 }
 #[test]
 fn pause_provider_aba_and_member_switch_revoke_read_authority() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let (_d, mut a, f, mut os) = ready_commercial()?;
     let t = &f.token;
     let auth = a.capture_account(t)?;
@@ -464,6 +472,7 @@ fn pause_provider_aba_and_member_switch_revoke_read_authority() -> Result<()> {
 }
 #[test]
 fn cancelled_or_revoked_during_os_read_never_releases_bytes() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     use std::cell::Cell;
     struct Reader<'a> {
         os: &'a mut Store,
@@ -510,5 +519,75 @@ fn cancelled_or_revoked_during_os_read_never_releases_bytes() -> Result<()> {
         .resolve_weather_with(&auth, Q, City::Shenzhen, &s, permit, &mut os, || Ok(()))
         .is_err());
     assert_eq!(os.reads, 1);
+    Ok(())
+}
+#[test]
+fn new_legacy_metadata_is_read_only_and_cleanup_commands_stay_closed()->Result<()> {
+    let (_d,mut a,f)=setup()?;
+    let token=&f.token;
+    let before=serde_json::to_value(a.p4_weather_legacy_status(token)?).unwrap();
+    assert_eq!(before["cleanupAvailable"],false);
+    assert_eq!(before["providers"][0]["state"],"absent");
+    let mut os=Store::default();
+    let legacy = crate::weather_access::legacy_fixture_scope();
+    a.p4_save_weather_credential_host(token,Q,0,HOST1)?;
+    let configured=serde_json::to_value(a.p4_weather_legacy_status(token)?).unwrap();
+    assert_eq!(configured["providers"][0]["state"],"configured");
+    a.save_weather_key_with(token,Q,1,0,key(),&mut os)?;
+    drop(legacy);
+    assert!(a.p4_weather_credential(token,Q).is_err());
+    assert!(a.p4_save_weather_credential_host(token,Q,1,HOST2).is_err());
+    assert!(a.save_weather_key_with(token,Q,1,1,key(),&mut os).is_err());
+    assert!(a.revoke_weather_key_with(token,Q,1,1,&mut os).is_err());
+    let seen=serde_json::to_value(a.p4_weather_legacy_status(token)?).unwrap();
+    assert_eq!(seen["providers"],serde_json::json!([{"providerId":"qweather","state":"bound-metadata"},{"providerId":"weatherapi","state":"absent"}]));
+    let serialized=serde_json::to_string(&seen).unwrap();
+    assert!(!serialized.contains(HOST1));assert!(!serialized.contains(os.entries.keys().next().unwrap()));
+    let prep=serde_json::from_value(serde_json::json!({"providerId":"qweather"})).unwrap();
+    assert!(a.p4_weather_legacy_prepare(token,prep).is_err());
+    let conf=serde_json::from_value(serde_json::json!({"ticket":"fixture-1","confirmed":true})).unwrap();
+    assert!(a.p4_weather_legacy_confirm(token,conf).is_err());
+    assert_eq!(os.entries.len(),1);
+    assert!(a.p4_weather_legacy_status("wrong-session").is_err());
+    Ok(())
+}
+
+
+#[test]
+fn weather_legacy_credentials_not_in_family_restore_scope()->Result<()> {
+    let (_d,mut a,f)=setup()?;
+    let mut os=Store::default();
+    let legacy = crate::weather_access::legacy_fixture_scope();
+    a.p4_save_weather_credential_host(&f.token,Q,0,HOST1)?;
+    a.save_weather_key_with(&f.token,Q,1,0,key(),&mut os)?;
+    drop(legacy);
+    let bk_pass="Synthetic legacy-family archive!";
+    let bk=a.backup_family(&f.token,vec![f.self_member_id.clone()],bk_pass)?;
+    let preview=a.preview_family_backup(&f.token,&bk,bk_pass)?;
+    let fresh_pass="Synthetic legacy-family restored!";
+    a.restore_family(&f.token,&bk,bk_pass,"Legacy isolated restored household",fresh_pass,&preview.digest)?;
+    let fresh=a.authenticate("Legacy isolated restored household",fresh_pass,false)?;
+    let status=serde_json::to_value(a.p4_weather_legacy_status(&fresh.token)?).unwrap();
+    assert_eq!(status["providers"],serde_json::json!([{"providerId":"qweather","state":"absent"},{"providerId":"weatherapi","state":"absent"}]));
+    assert_eq!(os.entries.len(),1); // No delete or new copy in OS store.
+    assert!(a.p4_weather_legacy_status(&f.token).is_err());
+    Ok(())
+}
+
+
+#[test]
+fn shared_mode_retires_stamped_old_key_permit_before_any_os_read() -> Result<()> {
+    let legacy=crate::weather_access::legacy_fixture_scope();
+    let (_d,mut a,f,mut os)=ready_commercial()?;
+    let auth=a.capture_account(&f.token)?;
+    let (stamp,permit)=approved(&mut a,&auth)?;
+    drop(legacy);
+    assert!(a.saved_weather_credential(&auth,Q,1).is_err());
+    assert!(a.weather_credential_current(&auth,Q,City::Shenzhen,&stamp,||Ok(())).is_err());
+    assert!(a.resolve_weather_with(&auth,Q,City::Shenzhen,&stamp,permit,&mut os,||Ok(())).is_err());
+    assert_eq!(os.reads,0);
+    let seen=serde_json::to_value(a.p4_weather_legacy_status(&f.token)?).unwrap();
+    assert_eq!(seen["providers"][0]["state"],"bound-metadata");
+    assert_eq!(os.entries.len(),1);
     Ok(())
 }

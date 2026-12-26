@@ -23,6 +23,7 @@ fn change(rev: u64, provider: Provider) -> P4WeatherProviderChange {
 }
 #[test]
 fn directory_is_closed_and_noncommercial_candidate_not_misrepresented() -> Result<()> {
+    let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
     let d = Temp::new();
     let s = sync(&d.0, None, || Ok(()))?;
     assert_eq!(s, Selection::default());
@@ -218,5 +219,23 @@ fn aborted_initial_save_or_stale_revision_cannot_poison_pristine_choice() -> Res
         sync(&d.0, Some(change(0, Provider::Qweather)), || Ok(()))?.revision,
         1
     );
+    Ok(())
+}
+
+
+#[test]
+fn shared_mode_keeps_local_provider_selection_but_never_advertises_old_direct_access() -> Result<()> {
+    let d = Temp::new();
+    let next=sync(&d.0,Some(change(0,Provider::Qweather)),||Ok(()))?;
+    assert_eq!(next.provider,Provider::Qweather);
+    let reopened=sync(&d.0,None,||Ok(()))?;
+    assert_eq!(reopened,next);
+    let view=serde_json::to_value(P4WeatherProviders::from(reopened)).unwrap();
+    assert_eq!(view["provider"],"qweather");
+    for row in view["providers"].as_array().unwrap() {
+        assert_eq!(row["forecastRuntimeAvailable"],false);
+        assert_eq!(row["airRuntimeAvailable"],false);
+        assert_eq!(row["status"],"notConnected");
+    }
     Ok(())
 }

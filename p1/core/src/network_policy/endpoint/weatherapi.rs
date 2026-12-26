@@ -34,6 +34,7 @@ pub(crate) struct WeatherApiPlan {
 impl WeatherApiPlan {
     /// Independent WeatherAPI feature; a QWeather-only build cannot send here.
     pub(crate) fn prepare(city: PublicCity) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         if !cfg!(all(
             windows,
             debug_assertions,
@@ -62,6 +63,7 @@ impl WeatherApiPlan {
         )
             -> Result<crate::network_policy::transport::WeatherApiResolveResult>,
     ) -> Result<WeatherApiForecast> {
+        crate::require_legacy_weather_access()?;
         crate::network_policy::transport::execute_weatherapi(
             job, self, approved, live, cancel, resolve,
         )
@@ -69,6 +71,7 @@ impl WeatherApiPlan {
     /// Secret-free immutable native candidate. Its public digest is bound to a
     /// distinct instance and later to the exact credential revision by the stamp.
     pub(crate) fn candidate(city: PublicCity) -> Result<Self> {
+        crate::require_legacy_weather_access()?;
         let (origin, path, public_query) = weatherapi_public_descriptor(city);
         if origin != ORIGIN || path != PATH {
             return Err(ec::AI_AUTHORIZATION_CHANGED);
@@ -190,6 +193,7 @@ impl SecretQuery {
         stamp: &RequestStamp,
         stream: &mut BoundedStream<'_>,
     ) -> Result<ResponseGuard> {
+        crate::require_legacy_weather_access()?;
         self.exact(plan, stamp)?;
         if !stream.exact_tls_origin(ORIGIN) || stream.may_have_sent() {
             return Err(ec::AI_AUTHORIZATION_CHANGED);

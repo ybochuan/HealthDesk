@@ -55,12 +55,12 @@ impl Provider {
             Self::MetNorway=>("MET Norway","identifiedClient","https://api.met.no/","https://docs.api.met.no/doc/TermsOfService.html"),
             Self::Weatherapi=>("WeatherAPI.com","projectKey","https://www.weatherapi.com/pricing","https://www.weatherapi.com/terms"),
         };
-        let forecast_runtime_available = self == Self::OpenMeteo
+        let forecast_runtime_available = crate::legacy_weather_access_available() && self == Self::OpenMeteo
             && cfg!(all(
                 debug_assertions,
                 feature = "p4-forecast-live-candidate"
             ));
-        let air_runtime_available = self == Self::OpenMeteo
+        let air_runtime_available = crate::legacy_weather_access_available() && self == Self::OpenMeteo
             && cfg!(all(debug_assertions, feature = "p4-air-live-candidate"));
         ProviderRow {
             id: self,
