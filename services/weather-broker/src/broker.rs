@@ -112,7 +112,32 @@ fn count(db: &Connection, table: &str) -> Result<i64> {
     let sql = format!("SELECT count(*) FROM {table}");
     Ok(db.query_row(&sql, [], |r| r.get(0))?)
 }
+fn valid_schema(db: &Connection, version: i64) -> Result<bool> {
+    let n: i64 = db.query_row(
+        "SELECT count(*) FROM sqlite_schema WHERE type='table' AND name GLOB 'fixture_operator_*'",
+        [],
+        |r| r.get(0),
+    )?;
+    #[cfg(test)]
+    if version == 2 {
+        return operator::layout(db, n);
+    }
+    Ok(version == SCHEMA && n == 0)
+}
+#[cfg(test)]
+#[path = "operator.rs"]
+mod operator;
+
 fn policy(db: &Connection, provider: Provider) -> Result<Option<(i64, FixturePolicy)>> {
+    let pair = raw_policy(db, provider)?;
+    #[cfg(test)]
+    if operator::managed(db)? {
+        operator::verified(db, provider, &pair)?;
+    }
+    Ok(pair)
+}
+
+fn raw_policy(db: &Connection, provider: Provider) -> Result<Option<(i64, FixturePolicy)>> {
     let row = db
         .query_row(
             "SELECT generation,body FROM fixture_policy WHERE provider=?1",
@@ -275,7 +300,16 @@ fn authorize_nonce(
         return Err(ErrorCode::Expired);
     }
     let digest = q.digest()?;
-    let generation = policy(db, q.provider())?.map_or(0, |(g, _)| g);
+    let current = policy(db, q.provider())?;
+    #[cfg(test)]
+    if operator::managed(db)? {
+        let (_, p) = current.as_ref().ok_or(ErrorCode::LicensePending)?;
+        p.admit(q, now)?;
+        if expires_at > p.expires_at {
+            return Err(ErrorCode::Expired);
+        }
+    }
+    let generation = current.map_or(0, |(g, _)| g);
     let previous=db.query_row("SELECT digest,generation,expires_at,cancelled FROM authorized_nonce WHERE identity=?1 AND nonce=?2",
                 params![identity,q.request_id()],|r|Ok((r.get::<_,Vec<u8>>(0)?,r.get::<_,i64>(1)?,
                     r.get::<_,i64>(2)?,r.get::<_,bool>(3)?))).optional()?;
@@ -329,7 +363,7 @@ impl Broker {
             tx.execute_batch(DDL)?;
             tx.pragma_update(None, "application_id", APP_ID)?;
             tx.pragma_update(None, "user_version", SCHEMA)?;
-        } else if app != APP_ID || version != SCHEMA {
+        } else if app != APP_ID || !valid_schema(&tx, version)? {
             return Err(ErrorCode::SourceUnavailable);
         }
         // An unexpectedly missing clock row is not a fresh budget.
@@ -365,7 +399,7 @@ impl Broker {
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        if app != APP_ID || version != SCHEMA {
+        if app != APP_ID || !valid_schema(&tx, version)? {
             return Err(ErrorCode::SourceUnavailable);
         }
         let now = self
@@ -411,7 +445,7 @@ impl Broker {
             let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
             let app: i64 = tx.pragma_query_value(None, "application_id", |r| r.get(0))?;
             let version: i64 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
-            if app != APP_ID || version != SCHEMA {
+            if app != APP_ID || !valid_schema(&tx, version)? {
                 return Err(ErrorCode::SourceUnavailable);
             }
             let result = f(&tx)?;
@@ -430,47 +464,81 @@ impl Broker {
     /// reservations/consumption remain as durable tombstones.
     pub fn revoke_provider(&self, provider: Provider) -> Result<()> {
         self.negative_transaction(|db| {
-            if let Some((generation, mut p)) = policy(db, provider)? {
-                if p.display != Capability::Deny || p.operational_cache != Capability::Deny {
-                    let next = generation.checked_add(1).ok_or(ErrorCode::SourceUnavailable)?;
-                    p.display = Capability::Deny;
-                    p.operational_cache = Capability::Deny;
-                    if db.execute(
+            #[cfg(test)]
+            if operator::managed(db)? {
+                return operator::stop(db, provider, None).map(|_| ());
+            }
+            Self::stop_tx(db, provider)
+        })
+    }
+    fn stop_tx(db: &Connection, provider: Provider) -> Result<()> {
+        if let Some((generation, mut p)) = policy(db, provider)? {
+            if p.display != Capability::Deny || p.operational_cache != Capability::Deny {
+                let next = generation
+                    .checked_add(1)
+                    .ok_or(ErrorCode::SourceUnavailable)?;
+                p.display = Capability::Deny;
+                p.operational_cache = Capability::Deny;
+                if db.execute(
                         "UPDATE fixture_policy SET generation=?2,body=?3 WHERE provider=?1 AND generation=?4",
                         params![provider.id(), next, serde_json::to_string(&p)?, generation],
                     )? != 1 {
                         return Err(ErrorCode::SourceUnavailable);
                     }
-                }
             }
-            db.execute("UPDATE authorized_nonce SET cancelled=1 WHERE provider=?1 AND cancelled=0",[provider.id()])?;
-            db.execute("DELETE FROM normalized_result WHERE dispatch_id IN(SELECT id FROM provider_dispatch WHERE provider=?1)",[provider.id()])?;
-            Ok(())
-        })
+        }
+        db.execute(
+            "UPDATE authorized_nonce SET cancelled=1 WHERE provider=?1 AND cancelled=0",
+            [provider.id()],
+        )?;
+        db.execute("DELETE FROM normalized_result WHERE dispatch_id IN(SELECT id FROM provider_dispatch WHERE provider=?1)",[provider.id()])?;
+        Ok(())
     }
     /// Explicit trusted fixture control-plane operation, never a wire method.
     /// Changes require a fresh revision; old revisions cannot be restored.
     pub fn install_fixture_policy(&self, p: FixturePolicy) -> Result<()> {
         p.structural_check()?;
-        self.transaction(|db,_|{
-            let current=policy(db,p.provider)?;
-            if let Some((_,prior))=&current{if prior.revision==p.revision{
-                return if prior==&p {Ok(())} else {Err(ErrorCode::ContractInvalid)};
-            }}
-            let used:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM fixture_policy_revision WHERE provider=?1 AND revision=?2)",
+        self.transaction(|db, _| {
+            #[cfg(test)]
+            if operator::managed(db)? {
+                return Err(ErrorCode::PermissionRevoked);
+            }
+            Self::install_tx(db, p)
+        })
+    }
+    fn install_tx(db: &Connection, p: FixturePolicy) -> Result<()> {
+        let current = policy(db, p.provider)?;
+        if let Some((_, prior)) = &current {
+            if prior.revision == p.revision {
+                return if prior == &p {
+                    Ok(())
+                } else {
+                    Err(ErrorCode::ContractInvalid)
+                };
+            }
+        }
+        let used:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM fixture_policy_revision WHERE provider=?1 AND revision=?2)",
                 params![p.provider.id(),p.revision],|r|r.get(0))?;
-            if used{return Err(ErrorCode::PermissionRevoked)}
-            if count(db,"fixture_policy_revision")?>=MAX_RECORDS{return Err(ErrorCode::RateLimited)}
-            let generation=current.map_or(Ok(1),|(g,_)|g.checked_add(1).ok_or(ErrorCode::SourceUnavailable))?;
-            db.execute("INSERT INTO fixture_policy_revision(provider,revision) VALUES(?1,?2)",params![p.provider.id(),p.revision])?;
-            db.execute("INSERT INTO fixture_policy(provider,revision,generation,body) VALUES(?1,?2,?3,?4)
+        if used {
+            return Err(ErrorCode::PermissionRevoked);
+        }
+        if count(db, "fixture_policy_revision")? >= MAX_RECORDS {
+            return Err(ErrorCode::RateLimited);
+        }
+        let generation = current.map_or(Ok(1), |(g, _)| {
+            g.checked_add(1).ok_or(ErrorCode::SourceUnavailable)
+        })?;
+        db.execute(
+            "INSERT INTO fixture_policy_revision(provider,revision) VALUES(?1,?2)",
+            params![p.provider.id(), p.revision],
+        )?;
+        db.execute("INSERT INTO fixture_policy(provider,revision,generation,body) VALUES(?1,?2,?3,?4)
                 ON CONFLICT(provider) DO UPDATE SET revision=excluded.revision,generation=excluded.generation,body=excluded.body",
                 params![p.provider.id(),p.revision,generation,serde_json::to_string(&p)?])?;
-            // A changed policy invalidates old normalized public payloads. Old
-            // receipts/budget/unknown sends are never reset.
-            db.execute("DELETE FROM normalized_result WHERE dispatch_id IN(SELECT id FROM provider_dispatch WHERE provider=?1)",[p.provider.id()])?;
-            Ok(())
-        })
+        // A changed policy invalidates old normalized public payloads. Old
+        // receipts/budget/unknown sends are never reset.
+        db.execute("DELETE FROM normalized_result WHERE dispatch_id IN(SELECT id FROM provider_dispatch WHERE provider=?1)",[p.provider.id()])?;
+        Ok(())
     }
     /// Test harness authorization, not an authentication endpoint. Identity is
     /// out-of-wire and restricted to synthetic IDs. A nonce binds the exact
@@ -573,7 +641,7 @@ impl Broker {
             Ok(Some(SendTicket {
                 flight: Flight {
                     #[cfg(test)]
-                    transport_nonce:f.transport_nonce.clone(),
+                    transport_nonce: f.transport_nonce.clone(),
                     path: f.path.clone(),
                     id: f.id,
                     identity: f.identity.clone(),
@@ -658,4 +726,3 @@ impl Broker {
 #[cfg(test)]
 #[path = "transport_fixture.rs"]
 mod transport_fixture;
-
