@@ -10,7 +10,7 @@ function selectSmokeFlow(mode){
   'p4-analysis-transport-candidate':p4AnalysisTransportNativeFlow,'p4-evidence-candidate':p4EvidenceNativeFlow,
   'p4-runtime-candidate':p4RuntimeNativeFlow,'p4-settings-candidate':p4SettingsNativeFlow,'p4-settings-default':p4SettingsNativeFlow,
   'settings-center':settingsCenterNativeFlow,b2:b2Flow,'b-line':bLineFlow,'safety-card':safetyCardFlow,
-  'reference-display':referenceDisplayFlow,v2:v2Flow,'household-cabinet':householdCabinetFlow,'family-backup':familyBackupFlow,
+  'reference-display':referenceDisplayFlow,'conflict-native':conflictNativeFlow,'visit-privacy-native':visitPrivacyFlow,'calendar-legend-native':calendarLegendFlow,v2:v2Flow,'household-cabinet':householdCabinetFlow,'family-backup':familyBackupFlow,
   'r2-family-import':r2FamilyImportFlow,'private-space':privateSpaceFlow,privacy:privacyFlow,'d5-week':d5WeekFlow,'p2-week':weekFlow,
   'routine-alert':routineAlertFlow,'calendar-agenda':doseFlow,center:doseFlow,dose:doseFlow,snooze:doseFlow,
   medication:medicationFlow,encounter:encounterFlow,episode:episodeFlow,routine:routineFlow,activity:activityFlow,tcx:activityFlow,
@@ -348,8 +348,13 @@ async function dailyFlow(){
   await click('[data-test=daily-'+action+']')
   if(action==='correct')await fill('.daily-edit .pair input','121.0','77')
   await fill('[data-test=daily-reason] input','Synthetic '+action)
+  const committed=waitNativeResult('edit_daily')
   await click('[data-test=daily-save]')
-  await page.waitForSelector('.t-dialog',{state:'hidden'})
+  const response=await committed
+  assert(response.ok(),'native daily edit response failed')
+  const updated=await response.json()
+  assert(Array.isArray(updated)&&updated.at(-1).edit.action===action,'daily native action must be committed')
+  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
  }
  await change('correct')
  assert.match(await page.locator('.hero .value').innerText(),/121\.0/)
@@ -359,6 +364,7 @@ async function dailyFlow(){
  assert.match(await page.locator('.atlas').innerText(),/121\.0/)
  await click('.views button:first-child')
  await change('voidResult')
+ await page.waitForFunction(()=>document.querySelectorAll('.event').length===0)
  assert.equal(await page.locator('.event').count(),0)
  await page.waitForSelector('#plot .empty')
  await click('aside nav button:nth-child(2)')
@@ -374,94 +380,116 @@ async function dailyFlow(){
  await page.waitForSelector('.t-dialog',{state:'hidden'})
  console.log('PASS: corrected BP, trend, feed, body, void and restore, four versions')
 }
-// A second app process shares the same synthetic test root and writes through the real UI.
-async function secondInstance(){
- const server=net.createServer()
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
- const port=server.address().port
- await new Promise(resolve=>server.close(resolve))
- const proc=spawn(app,[],{windowsHide:true,env:{...process.env,HEALTHDESK_TEST_ID:id,WEBVIEW2_USER_DATA_FOLDER:dir+'-wv2',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port}})
- const address='http://127.0.0.1:'+port
- for(let i=0;i<160;i++){
-  if(proc.exitCode!==null)throw Error('Second desktop exited '+proc.exitCode)
-  try{if((await fetch(address+'/json/version')).ok)break}catch{}
-  await delay(250)
- }
- const b=await chromium.connectOverCDP(address,{timeout:15000})
- let p
- for(let i=0;i<100;i++){
-  p=b.contexts()[0]?.pages().find(x=>x.url().startsWith('http://tauri.localhost/')||x.url().startsWith('https://tauri.localhost/'))
-  if(p)break
-  await delay(100)
- }
- if(!p)throw Error('Missing second desktop page')
- p.setDefaultTimeout(12000)
- await p.waitForSelector('.gate')
- await p.setViewportSize({width:1440,height:900})
- await p.locator('[data-test=username] input').fill('Lin')
- await p.locator('.gate input[type=password]').first().fill(pass)
- await p.locator('.gate button[type=submit]').click()
- await p.waitForSelector('.person')
- await p.locator('.person').nth(2).click()
- await p.waitForSelector('#app')
- return {proc,browser:b,page:p}
+// RootLease intentionally rejects a second process on the same data root.
+// Keep the stale UI draft in the sole legitimate session while a second
+// actual native IPC commits a competing revision. No mock or product bypass.
+// Observe only the legitimate enter response of this synthetic UI. Token stays
+// in the test process memory, never logged, persisted, or synthesized.
+async function chooseMemberForConflict(n=0){
+ const received=page.waitForResponse(response=>{
+  const u=new URL(response.url())
+  return (u.hostname==='ipc.localhost'||u.protocol==='ipc:')&&u.pathname==='/enter'&&response.request().method()==='POST'
+ },{timeout:15000})
+ await chooseMember(n)
+ const response=await received
+ assert(response.ok(),'synthetic native enter response failed')
+ const session=await response.json()
+ assert(typeof session.token==='string'&&session.profile&&session.member?.id,'missing legitimate native session response')
+ assert.equal(session.profile,session.member.id)
+ return {token:session.token,profile:session.profile,memberId:session.member.id,memberName:session.member.name}
 }
-async function stopSecond(s){await stopDesktop(s.browser,s.proc,500)}
-async function conflictFlow(){
+async function conflictFlow(captured){
  await page.setViewportSize({width:1440,height:900})
- const second=await secondInstance()
- try{
-  const p2=second.page
-  // The second window corrects the daily record while this dialog still holds an older draft.
-  await click('.event')
-  await click('[data-test=daily-correct]')
-  await fill('.daily-edit .pair input','122','78')
-  await fill('[data-test=daily-reason] input','Synthetic stale draft')
-  await p2.locator('.event').first().click()
-  await p2.locator('[data-test=daily-correct]').click()
-  await p2.locator('.daily-edit .pair input').nth(0).fill('118')
-  await p2.locator('.daily-edit .pair input').nth(1).fill('76')
-  await p2.locator('[data-test=daily-reason] input').fill('Synthetic competing change')
-  await p2.locator('[data-test=daily-save]').click()
-  await p2.waitForSelector('.t-dialog',{state:'hidden'})
-  assert.match(await p2.locator('.event').first().innerText(),/118.*76/)
-  await click('[data-test=daily-save]')
-  await page.locator('.t-dialog [role=alert]').filter({hasText:/latest version is loaded|已载入最新版本/}).waitFor()
-  assert.match(await page.locator('.t-dialog .daily-edit').innerText(),/v5\b/)
-  assert.match(await page.locator('.t-dialog .num').innerText(),/118.*76/)
-  await page.keyboard.press('Escape')
-  await page.waitForSelector('.t-dialog',{state:'hidden'})
-  assert.match(await page.locator('.event').first().innerText(),/118.*76/)
-  console.log('PASS: stale daily revision reloads the latest version')
-  // The second window corrects the confirmed lab row while the report form holds an older draft.
-  await click('[data-test=reports]')
-  await click('.report-file')
-  await page.waitForSelector('.paper .anchor')
-  await click('.review-row')
-  await page.waitForSelector('.review-row.done')
-  await click('[data-test=correct]')
-  await fill('[data-test=value-field] input','5.25')
-  await fill('[data-test=reason] input','Synthetic stale report draft')
-  await p2.locator('[data-test=reports]').click()
-  await p2.locator('.report-file').first().click()
-  await p2.waitForSelector('.paper .anchor')
-  await p2.locator('.review-row').first().click()
-  await p2.waitForSelector('.review-row.done')
-  await p2.locator('[data-test=correct]').click()
-  await p2.locator('[data-test=value-field] input').fill('5.15')
-  await p2.locator('[data-test=reason] input').fill('Synthetic competing report')
-  await p2.locator('[data-test=commit-change]').click()
-  await p2.waitForSelector('[data-test=commit-change]',{state:'detached'})
-  assert.equal(await p2.locator('[data-test=value-field] input').inputValue(),'5.15')
-  await click('[data-test=commit-change]')
-  await page.locator('.pdf-work [role=alert]').filter({hasText:/latest version is loaded|已载入最新版本/}).waitFor()
-  assert.equal(await page.locator('[data-test=value-field] input').inputValue(),'5.15')
-  assert.match(await page.locator('.changes').innerText(),/v5\b/)
-  assert.equal(await page.locator('[data-test=commit-change]').count(),0)
-  await shot('conflict-refreshed')
-  await click('aside nav button:first-child')
-  console.log('PASS: stale report revision reloads the latest version')
- }finally{await stopSecond(second)}
+ const token=captured.token
+ const invoke=(cmd,args={})=>page.evaluate(({cmd,args})=>window.__TAURI_INTERNALS__.invoke(cmd,args),{cmd,args})
+ const snapshot=()=>invoke('refresh_session',{token})
+ const operation=()=>randomUUID().replaceAll('-','')
+ const staleReply=cmd=>page.waitForResponse(r=>{const u=new URL(r.url());return (u.hostname==='ipc.localhost'||u.protocol==='ipc:')&&u.pathname==='/'+cmd&&r.request().method()==='POST'})
+ const conflictText=/This record has changed\. Reload and review before trying again\.|记录已更新，请重新加载并核对后再试。/
+ const original=await snapshot()
+ assert.equal(original.profile,captured.profile)
+ assert.equal(original.entries.length,1,'the synthetic conflict fixture must contain exactly one daily row')
+ const rowId=original.entries[0].id
+ const history=original.changes.filter(c=>c.edit.row.id===rowId)
+ assert.equal(history.length,3,'daily fixture starts with v4')
+ const current=history.at(-1).edit.row
+ assert.deepEqual(current.values,['121.0','77'])
+ // Competing native command writes v5 while the legitimate Vue dialog still
+ // holds a v4 draft. Its own stale submission must be rejected, then reloaded.
+ await click('.event')
+ await click('[data-test=daily-correct]')
+ await fill('.daily-edit .pair input','122','78')
+ await fill('[data-test=daily-reason] input','Synthetic stale draft')
+ const edit={operation:operation(),expected:history.length+1,action:'correct',reason:'Synthetic competing change',row:{...current,values:['118','76']}}
+ const updated=await invoke('edit_daily',{token,edit})
+ const dailyHistory=updated.filter(c=>c.edit.row.id===rowId)
+ assert.equal(dailyHistory.length,4)
+ assert.deepEqual(dailyHistory.at(-1).edit.row.values,['118','76'])
+ const dailyRejected=staleReply('edit_daily')
+ await click('[data-test=daily-save]')
+ assert.equal((await (await dailyRejected).json()).code,'record.revisionConflict')
+ await page.locator('.t-dialog [role=alert]').filter({hasText:conflictText}).waitFor()
+ assert.match(await page.locator('.t-dialog .daily-edit').innerText(),/v5\b/)
+ assert.match(await page.locator('.t-dialog .num').innerText(),/118.*76/)
+ await click('[data-test=daily-correct]')
+ assert.deepEqual(await page.locator('.daily-edit .pair input').evaluateAll(nodes=>[nodes[0].value,nodes[1].value]),['118','76'])
+ await click('.daily-edit form button[type=button]')
+ await page.locator('[data-test=daily-correct]').waitFor()
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('.t-dialog',{state:'hidden'})
+ assert.match(await page.locator('.event').first().innerText(),/118.*76/)
+ const afterDaily=await snapshot()
+ const persistedDaily=afterDaily.changes.filter(c=>c.edit.row.id===rowId)
+ assert.deepEqual(persistedDaily,dailyHistory,'stale draft must not append another native revision')
+ console.log('PASS: stale daily revision reloads the latest version after actual native competing write')
+ // Same scenario for the first confirmed lab row, with a second native
+ // revise command and exact persistent history checks.
+ assert.equal(afterDaily.reports.length,1,'conflict fixture has one synthetic report')
+ const report=afterDaily.reports[0],decision=report.decisions.find(d=>d.index===0&&!d.skip)
+ assert(decision,'confirmed first lab row')
+ const revisions=(report.revisions??[]).filter(r=>r.change.index===0)
+ assert.equal(revisions.length,3,'lab fixture starts with v4')
+ const lab=revisions.reduce((row,r)=>r.change.row??row,decision.row)
+ assert.equal(lab.value,'5.2')
+ await click('[data-test=reports]')
+ await click('.report-file')
+ await page.waitForSelector('.paper .anchor')
+ await click('.review-row')
+ await page.waitForSelector('.review-row.done')
+ await click('[data-test=correct]')
+ await fill('[data-test=value-field] input','5.25')
+ await fill('[data-test=reason] input','Synthetic stale report draft')
+ const change={operation:operation(),index:decision.index,expected:revisions.length+1,action:'correct',reason:'Synthetic competing report',row:{...lab,value:'5.15'}}
+ const newReport=await invoke('revise',{token,id:report.id,change})
+ const newRevisions=newReport.revisions.filter(r=>r.change.index===0)
+ assert.equal(newRevisions.length,4)
+ assert.equal(newRevisions.at(-1).change.row.value,'5.15')
+ const reportRejected=staleReply('revise')
+ await click('[data-test=commit-change]')
+ assert.equal((await (await reportRejected).json()).code,'record.revisionConflict')
+ await page.locator('.pdf-work [role=alert]').filter({hasText:conflictText}).waitFor()
+ assert.equal(await page.locator('[data-test=value-field] input').inputValue(),'5.15')
+ assert.match(await page.locator('.changes').innerText(),/v5\b/)
+ assert.equal(await page.locator('[data-test=commit-change]').count(),0)
+ await click('[data-test=correct]')
+ assert.equal(await page.locator('[data-test=value-field] input').inputValue(),'5.15')
+ await click('.change-box .row.wrap button:first-child')
+ await page.locator('[data-test=commit-change]').waitFor({state:'hidden'})
+ const persisted=(await snapshot()).reports.find(r=>r.id===report.id)
+ assert.deepEqual(persisted.revisions,newReport.revisions,'stale report submission must not append another native revision')
+ await shot('conflict-refreshed')
+ await click('aside nav button:first-child')
+ console.log('PASS: stale report revision reloads the latest version after actual native competing write')
+}
+async function conflictNativeFlow(){
+ await launch()
+ await signIn(true)
+ const captured=await chooseMemberForConflict()
+ await add()
+ await dailyFlow()
+ await reportFlow()
+ await conflictFlow(captured)
+ assert.deepEqual(errors,[])
 }
 async function ocrFlow(){
  await page.setViewportSize({width:1440,height:900})
@@ -655,7 +683,97 @@ async function relinkFollowUp(){
  assert.equal(await page.locator('[data-test=value-field] input').inputValue(),'318')
  console.log('PASS: body overview reopens stale plan, links only confirmed OCR result and navigates to its source')
 }
-async function visitFlow(){
+// The printed/exported scope is anonymous by default; controls and the
+// family switcher may show the current member, whose name is obtained from
+// a legitimate synthetic native enter response (not styled innerText).
+async function anonymousVisit(owner){
+ const paper=page.locator('.visit-paper')
+ await paper.waitFor()
+ assert.equal(await page.locator('[data-test=visit-name]').isChecked(),false)
+ assert(!(await paper.textContent()).toLocaleLowerCase().includes(owner.toLocaleLowerCase()),'anonymous paper contains the synthetic member name')
+ assert.equal(await page.locator('.visit-paper h1 span').count(),0)
+}
+async function checkVisitName(owner){
+ await anonymousVisit(owner)
+ await page.locator('[data-test=visit-name]').check()
+ assert.equal((await page.locator('.visit-paper h1 span').textContent()).trim(),'· '+owner)
+ await page.locator('[data-test=visit-name]').uncheck()
+ await anonymousVisit(owner)
+}
+function waitNativeResult(cmd){
+ return page.waitForResponse(r=>{
+  const u=new URL(r.url())
+  return (u.hostname==='ipc.localhost'||u.protocol==='ipc:')&&u.pathname==='/'+cmd&&r.request().method()==='POST'
+ },{timeout:15000})
+}
+async function visitPrivacyGuard(captured,index,otherIndex){
+ const owner=captured.memberName
+ assert(owner)
+ await click('[data-test=format-print]')
+ await page.locator('.visit-paper tbody tr').first().waitFor()
+ await anonymousVisit(owner)
+ await page.locator('[data-test=visit-name]').check()
+ const prepared=waitNativeResult('prepare_export')
+ await click('[data-test=visit-output]')
+ await page.locator('[data-test=visit-accept]').waitFor()
+ const response=await prepared
+ assert(response.ok())
+ const ticket=await response.json(),request=response.request().postDataJSON()
+ assert(/^[a-f0-9]{32}$/.test(ticket)&&request.token===captured.token)
+ assert(request.data.rows.length&&request.data.rows.every(row=>row.at(-1)===owner),'named consent must bind the exact synthetic member')
+ const locked=waitNativeResult('lock')
+ // Plain test Event goes through App.lock() and actual native lock; not Win+L.
+ await page.evaluate(()=>window.dispatchEvent(new Event('hd-session-lock')))
+ assert((await locked).ok())
+ await page.waitForSelector('[data-test=locked-password] input')
+ assert.equal(await page.locator('.visit-paper,[data-test=visit-accept]').count(),0)
+ const oldPermit=(token)=>page.evaluate(async({token,permit,data})=>{
+  try{await window.__TAURI_INTERNALS__.invoke('commit_export',{token,permit,data});return 'unexpected-success'}
+  catch(e){return e?.code}
+ },{token,permit:ticket,data:request.data})
+ assert.equal(await oldPermit(captured.token),'session.locked')
+ const resumed=waitNativeResult('resume_locked')
+ await fill('[data-test=locked-password] input',pass)
+ await click('[data-test=resume-locked]')
+ const session=await (await resumed).json()
+ assert.equal(session.profile,captured.profile);assert.notEqual(session.token,captured.token)
+ await page.waitForSelector('[data-test=family]')
+ assert.equal(await oldPermit(session.token),'export.confirmationExpired')
+ await click('[data-test=visit]')
+ await anonymousVisit(owner)
+ assert.equal(await page.locator('[data-test=visit-question]').inputValue(),'')
+ await click('[data-test=family]')
+ const b=await chooseMemberForConflict(otherIndex)
+ assert.notEqual(b.profile,captured.profile)
+ assert.equal(await oldPermit(b.token),'export.confirmationExpired')
+ await click('[data-test=visit]')
+ await anonymousVisit(b.memberName)
+ assert(!(await page.locator('.visit-paper').textContent()).toLocaleLowerCase().includes(owner.toLocaleLowerCase()))
+ await click('[data-test=family]')
+ const a=await chooseMemberForConflict(index)
+ assert.equal(a.profile,captured.profile)
+ assert.notEqual(a.token,captured.token)
+ await click('[data-test=visit]')
+ await anonymousVisit(owner)
+ console.log('PASS: explicit named visit preview and actual native permit revoked at application lock; reentry/member switch reset to anonymous')
+}
+async function visitPrivacyFlow(){
+ await launch()
+ await signIn(true)
+ await click('[data-test=add-member]')
+ await fill('[data-test=member-name] input','Synthetic Other')
+ await page.locator('.gate select').selectOption('child')
+ await click('.gate button[type=submit]')
+ await page.waitForSelector('.person:nth-child(2)')
+ const captured=await chooseMemberForConflict(0)
+ await add()
+ await click('[data-test=visit]')
+ await page.locator('.visit-paper tbody tr').first().waitFor()
+ await checkVisitName(captured.memberName)
+ await visitPrivacyGuard(captured,0,1)
+ assert.deepEqual(errors,[])
+}
+async function visitFlow(captured){
  await page.setViewportSize({width:1440,height:900})
  await click('[data-test=visit]')
  await page.waitForSelector('.visit-paper tbody tr')
@@ -675,11 +793,10 @@ async function visitFlow(){
   }
  }
 
- const owner=await page.locator('[data-test=family]').innerText()
+ const owner=captured.memberName
+ assert(owner)
  assert.doesNotMatch(await page.locator('.visit-paper').innerText(),/Synthetic entry|Synthetic follow-up|\.pdf/)
- await click('[data-test=visit-name]')
- assert((await page.locator('.visit-paper h1').innerText()).includes(owner.trim()))
- await click('[data-test=visit-name]')
+ await checkVisitName(owner)
  await click('[data-test=scope-bp]')
  assert.equal(await page.locator('.visit-paper tbody').getByText(/Blood pressure/).count(),0)
  await click('[data-test=scope-bp]')
@@ -709,10 +826,12 @@ async function visitFlow(){
   assert.equal(files.length,1)
   const content=fs.readFileSync(path.join(dir,files[0]),'utf8')
   assert.doesNotMatch(content,/Synthetic entry|Synthetic follow-up|Synthetic visit question|\.pdf|\.csv|Current member/)
+   assert(!content.toLocaleLowerCase().includes(owner.toLocaleLowerCase()),'anonymous export contains member name')
   if(format==='json')assert.equal(JSON.parse(content).records.length,await page.locator('.detail-grid tbody tr').count())
   else assert(content.startsWith('\ufeff'))
  }
  console.log('PASS: visit summary, 8 layouts, print request, single A4 page via Chromium, CSV and JSON without private text')
+ await visitPrivacyGuard(captured,2,1)
 }
 
 async function visitSwapFlow(){
@@ -743,6 +862,80 @@ async function visitSwapFlow(){
  console.log('PASS: ten-item A4 cap, swap and individual note opt-in')
 }
 
+// Current Q1 legend contract: 7/8px border-box geometric marks, including
+// the rotated reminder's 8*sqrt(2) visual footprint, and three distinct
+// SVG category shapes (12px attributes, global .lucide CSS 18px). Outer legend rows may wrap, not an individual label.
+async function assertCalendarLegend(mode,context){
+ if(mode==='day'){
+  assert.equal(await page.locator('.cal-key').count(),0,'the day agenda has no month/week legend')
+  return
+ }
+ const found=await page.evaluate(()=>{
+  const root=document.querySelector('.cal-key')
+  if(!root)throw Error('calendar legend missing')
+  const rr=root.getBoundingClientRect(),labels={},shapes={},issues=[],visual=[],measured=[]
+  const check=(condition,why)=>{if(!condition)issues.push(why)}
+  const near=(a,b)=>Math.abs(a-b)<=0.25
+  const inside=(r,b,x=0,y=0)=>r.left>=b.left-x-0.25&&r.right<=b.right+x+0.25&&r.top>=b.top-y-0.25&&r.bottom<=b.bottom+y+0.25
+  const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>0.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0.5
+  const shape=el=>{
+   const s=getComputedStyle(el)
+   return el.tagName.toLowerCase()==='svg'?[...el.children].map(n=>n.outerHTML.replace(/\s+(data-v-[\w-]+|key)="[^"]*"/g,'')).join(''):[s.width,s.height,s.borderRadius,s.borderStyle,s.borderWidth,s.transform].join('|')
+  }
+  for(const mark of root.querySelectorAll('[data-mark]')){
+   const kind=mark.dataset.mark,style=getComputedStyle(mark),rect=mark.getBoundingClientRect(),row=mark.parentElement,rowRect=row.getBoundingClientRect()
+   const svg=mark.tagName.toLowerCase()==='svg',base=svg?18:['activity','plan'].includes(kind)?7:8
+   const rotation=['activity','plan','reminder'].includes(kind)
+   const projected=rotation?base*Math.SQRT2:base,overhang=(projected-base)/2
+   const matrix=style.transform==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(style.transform)
+   check(style.boxSizing==='border-box',kind+' base box-sizing')
+   check(near(parseFloat(style.width),base)&&near(parseFloat(style.height),base),kind+' exact base '+style.width+'×'+style.height)
+   check(near(Math.abs(matrix.a),rotation?Math.SQRT1_2:1)&&near(Math.abs(matrix.b),rotation?Math.SQRT1_2:0),kind+' transform')
+   check(near(rect.width,projected)&&near(rect.height,projected),kind+' projected footprint '+rect.width+'×'+rect.height)
+   check(['meals','oralHealth','lifestyle'].includes(kind)===svg,kind+' expected marker type')
+   if(svg)check(mark.classList.contains('lucide')&&mark.getAttribute('width')==='12'&&mark.getAttribute('height')==='12',kind+' component size/global icon CSS contract')
+   check(mark.getAttribute('aria-hidden')==='true',kind+' icon must be decorative beside its accessible label')
+   const textNodes=[...row.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim())
+   const label=textNodes.map(n=>n.textContent.trim()).join(' ')
+   labels[kind]=label;shapes[kind]=shape(mark)
+   check(!!label,kind+' missing visible name')
+   if(textNodes.length){
+    const range=document.createRange()
+    range.setStart(textNodes[0],0);range.setEnd(textNodes.at(-1),textNodes.at(-1).textContent.length)
+    const textRect=range.getBoundingClientRect()
+    check(range.getClientRects().length===1,kind+' label wraps within its own item')
+    check(inside(textRect,rowRect)&&inside(rowRect,rr),kind+' label/item clipped')
+    check(!overlaps(rect,textRect),kind+' icon overlaps label')
+    check(inside(rect,rowRect,overhang,overhang)&&inside(rect,rr,overhang,overhang),kind+' transformed icon outside its geometrical overhang')
+    visual.push({kind,rect:{left:Math.min(rect.left,textRect.left),right:Math.max(rect.right,textRect.right),top:Math.min(rect.top,textRect.top),bottom:Math.max(rect.bottom,textRect.bottom)}})
+   }
+   measured.push([kind,base,Math.round(rect.width*100)/100,Math.round(rect.height*100)/100])
+  }
+  for(let i=0;i<visual.length;i++)for(let j=i+1;j<visual.length;j++)check(!overlaps(visual[i].rect,visual[j].rect),visual[i].kind+' overlaps '+visual[j].kind)
+  const expected=['meals','oralHealth','lifestyle','reminder','daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction']
+  check(JSON.stringify(Object.keys(labels))===JSON.stringify(expected),'missing/reordered calendar categories')
+  check(new Set(expected.slice(0,3).map(k=>shapes[k])).size===3,'non-color lifecycle markers must remain distinct')
+  for(const day of document.querySelectorAll('.grid button[data-date]')){
+   const accessible=day.getAttribute('aria-label')||''
+   for(const mark of day.querySelectorAll('.marks [data-mark]')){
+    const kind=mark.dataset.mark
+    check(accessible.includes(labels[kind]),kind+' missing accessible date name')
+    check(shape(mark)===shapes[kind],kind+' date and legend geometry differ')
+   }
+  }
+  return {measured,issues}
+ })
+ assert.deepEqual(found.issues,[],context+' calendar legend visibility/semantics')
+ if(context==='853,480,zh,light,week')console.log('CALENDAR_LEGEND_NATIVE '+JSON.stringify(found.measured))
+}
+async function calendarLegendFlow(){
+ await launch()
+ await signIn(true)
+ await chooseMember()
+ await add()
+ await calendarFlow()
+ assert.deepEqual(errors,[])
+}
 async function calendarFlow(){
  await page.setViewportSize({width:1440,height:900})
  await click('aside nav button:nth-child(2)')
@@ -785,7 +978,7 @@ async function calendarFlow(){
    for(const mode of ['week','day','month']){
     await click('[data-test=cal-'+mode+']')
     await page.evaluate(()=>window.scrollTo(0,0))
-    assert(await page.locator('.cal-key i').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height<=11)))
+    await assertCalendarLegend(mode,[width,height,lang,theme,mode].join(','))
     if(mode==='month'||(lang==='zh'&&theme==='light'))await shot(['calendar',mode,width,lang,theme].join('-'))
     assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth+1&&document.querySelector('main').scrollWidth<=document.querySelector('main').clientWidth+1),[width,lang,theme,mode].join('-'))
    }
@@ -800,8 +993,14 @@ async function calendarFlow(){
  await page.waitForSelector('.daily-edit')
  await click('[data-test=daily-voidResult]')
  await fill('[data-test=daily-reason] input','Synthetic calendar void')
+ const committed=waitNativeResult('edit_daily')
  await click('[data-test=daily-save]')
+ const response=await committed
+ assert(response.ok())
+ const events=await response.json()
+ assert(Array.isArray(events)&&events.at(-1).edit.action==='voidResult')
  await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+ await page.waitForFunction(expected=>document.querySelectorAll('.cal-event[data-kind=daily]').length===expected,n-1)
  assert.equal(await readings.count(),n-1)
  await click('[data-test=cal-clear]')
  await click('[data-test=cal-week]')
@@ -934,7 +1133,7 @@ async function run(){
  await fill(passwords,backupPass);await click('.gate button[type=submit]')
  await page.waitForSelector('.person:nth-child(3)')
  assert.equal(await page.locator('.person').count(),3)
- await chooseMember(2)
+ const captured=await chooseMemberForConflict(2)
  await page.setViewportSize({width:853,height:480})
  await click('.event')
  await click('.daily-edit summary')
@@ -949,12 +1148,12 @@ async function run(){
  assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true)
  await shot('compact')
  await checkLayouts()
- await conflictFlow()
+ await conflictFlow(captured)
  await ocrFlow()
  await sheetFlow()
  await followFlow()
  await relinkFollowUp()
- await visitFlow()
+ await visitFlow(captured)
  await visitSwapFlow()
  await calendarFlow()
  await calendarLinks()
@@ -4242,7 +4441,7 @@ execute().catch(async e=>{
   const prefix='ps-'
   console.log(await page.evaluate(prefix=>[...document.querySelectorAll('[data-test^="'+prefix+'"],[data-test=private-panel] [role=alert]')].map(el=>el.dataset.test||el.textContent),prefix))
  }
- console.error(mode==='p2-week'?e.stack:e.message,errors)
+ console.error(!mode||['p2-week','conflict-native','visit-privacy-native','calendar-legend-native'].includes(mode)?e.stack:e.message,errors)
  if(mode!=='b2'&&mode!=='b-line'&&mode!=='safety-card'&&mode!=='private-space'&&mode!=='household-cabinet'&&mode!=='family-backup'&&mode!=='r2-family-import'&&mode!=='privacy'&&page&&!page.isClosed()&&fs.existsSync(dir)){
  console.log((await page.locator('body').innerText().catch(()=>'' )).slice(0,450))
  await shot('failed').catch(()=>{})

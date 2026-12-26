@@ -1,0 +1,2975 @@
+{
+  "schema_version": 1,
+  "as_of_product_and_evidence_commit": "33000ba0f994c4f180c8d6a5648a7422ed27d926",
+  "plan_commit": "3cbad2cd7d3da8dc19ae780e4601212e5fc7ec3f",
+  "q0_baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+  "source_candidate_validated": "171b32db4a1ce1b55fbb5baf2a48670f282202b1",
+  "candidate_relation": "33000ba adds evidence/docs and check-ocr-release.test.cjs CRLF normalization only; tested product tree same as 171b32d. 0e344cc local evidence does not automatically pass later changed paths. Later Q4/Q7 changes not included.",
+  "status": "proposed_denominator_await_review",
+  "denominator_policy": "Keep 48 original predicate IDs and weights. Split each into exactly 3 nonoverlapping-in-row predicate clusters before another acceptance run (18 per Q, 144 total). Each cluster is equal weight within Q, no inferred pass from a global green suite. The mapping is a versioned proposal for root/user review; do not overwrite original Q0 acceptance.json or claim final product score. No exclusions via notApplicableReviewed at this date.",
+  "weights": {
+    "Q1": 15,
+    "Q2": 15,
+    "Q3": 10,
+    "Q4": 12,
+    "Q5": 14,
+    "Q6": 16,
+    "Q7": 10,
+    "Q8": 8
+  },
+  "target": 95,
+  "final_score": null,
+  "scoring": {
+    "pass_credit": 1,
+    "non_pass_credit": 0,
+    "plan_formula": "sum weight(Q) * pass_subcases(Q)/18",
+    "engineering_formula": "only independently scoped physical or authorization clusters are reported in separate gate denominator; sum weight(Q) * pass_engineering(Q)/engineering_subcases(Q). The proposed split is not a waiver of any hard gate.",
+    "interpretation": "Weighted evidence floor only. Partial is zero until required assertions all directly evidenced. Source, historical, mock, native synthetic, actual physical and authorization differ. 95/100 requires frozen applicable denominator, actual high-risk tests, no unresolved applicable P0/P1, current main CI and evidence; no commercial-release implication. Not a release-readiness score."
+  },
+  "summary": {
+    "highLevelCases": 48,
+    "highLevelByState": {
+      "partial": 45,
+      "notRun": 2,
+      "blocked": 1
+    },
+    "frozenProposedSubcases": 144,
+    "subcaseByStatus": {
+      "pass": 45,
+      "partial": 73,
+      "notRun": 16,
+      "physicalRequired": 7,
+      "blocked": 1,
+      "authorizationRequired": 2
+    },
+    "byDomain": {
+      "engineering": {
+        "denominator": 133,
+        "pass": 43,
+        "states": {
+          "pass": 43,
+          "partial": 73,
+          "notRun": 16,
+          "blocked": 1
+        }
+      },
+      "physical": {
+        "denominator": 9,
+        "pass": 2,
+        "states": {
+          "pass": 2,
+          "physicalRequired": 7
+        }
+      },
+      "authorization": {
+        "denominator": 2,
+        "pass": 0,
+        "states": {
+          "authorizationRequired": 2
+        }
+      }
+    },
+    "byQ": {
+      "Q1": {
+        "weight": 15,
+        "frozenDenominator": 18,
+        "pass": 7,
+        "partial": 8,
+        "notPassed": 11,
+        "engineeringDenominator": 15,
+        "engineeringPass": 6,
+        "allStatus": {
+          "pass": 7,
+          "partial": 8,
+          "notRun": 1,
+          "physicalRequired": 2
+        },
+        "planEvidenceFloor": 5.8333,
+        "engineeringEvidenceFloor": 6
+      },
+      "Q2": {
+        "weight": 15,
+        "frozenDenominator": 18,
+        "pass": 4,
+        "partial": 12,
+        "notPassed": 14,
+        "engineeringDenominator": 18,
+        "engineeringPass": 4,
+        "allStatus": {
+          "partial": 12,
+          "notRun": 2,
+          "pass": 4
+        },
+        "planEvidenceFloor": 3.3333,
+        "engineeringEvidenceFloor": 3.3333
+      },
+      "Q3": {
+        "weight": 10,
+        "frozenDenominator": 18,
+        "pass": 7,
+        "partial": 10,
+        "notPassed": 11,
+        "engineeringDenominator": 18,
+        "engineeringPass": 7,
+        "allStatus": {
+          "partial": 10,
+          "notRun": 1,
+          "pass": 7
+        },
+        "planEvidenceFloor": 3.8889,
+        "engineeringEvidenceFloor": 3.8889
+      },
+      "Q4": {
+        "weight": 12,
+        "frozenDenominator": 18,
+        "pass": 10,
+        "partial": 8,
+        "notPassed": 8,
+        "engineeringDenominator": 18,
+        "engineeringPass": 10,
+        "allStatus": {
+          "partial": 8,
+          "pass": 10
+        },
+        "planEvidenceFloor": 6.6667,
+        "engineeringEvidenceFloor": 6.6667
+      },
+      "Q5": {
+        "weight": 14,
+        "frozenDenominator": 18,
+        "pass": 6,
+        "partial": 8,
+        "notPassed": 12,
+        "engineeringDenominator": 18,
+        "engineeringPass": 6,
+        "allStatus": {
+          "partial": 8,
+          "notRun": 4,
+          "pass": 6
+        },
+        "planEvidenceFloor": 4.6667,
+        "engineeringEvidenceFloor": 4.6667
+      },
+      "Q6": {
+        "weight": 16,
+        "frozenDenominator": 18,
+        "pass": 7,
+        "partial": 10,
+        "notPassed": 11,
+        "engineeringDenominator": 17,
+        "engineeringPass": 7,
+        "allStatus": {
+          "partial": 10,
+          "pass": 7,
+          "physicalRequired": 1
+        },
+        "planEvidenceFloor": 6.2222,
+        "engineeringEvidenceFloor": 6.5882
+      },
+      "Q7": {
+        "weight": 10,
+        "frozenDenominator": 18,
+        "pass": 2,
+        "partial": 10,
+        "notPassed": 16,
+        "engineeringDenominator": 18,
+        "engineeringPass": 2,
+        "allStatus": {
+          "partial": 10,
+          "notRun": 6,
+          "pass": 2
+        },
+        "planEvidenceFloor": 1.1111,
+        "engineeringEvidenceFloor": 1.1111
+      },
+      "Q8": {
+        "weight": 8,
+        "frozenDenominator": 18,
+        "pass": 2,
+        "partial": 7,
+        "notPassed": 16,
+        "engineeringDenominator": 11,
+        "engineeringPass": 1,
+        "allStatus": {
+          "partial": 7,
+          "pass": 2,
+          "notRun": 2,
+          "physicalRequired": 4,
+          "blocked": 1,
+          "authorizationRequired": 2
+        },
+        "planEvidenceFloor": 0.8889,
+        "engineeringEvidenceFloor": 0.7273
+      }
+    },
+    "weightedAllEvidenceFloor": 32.6111,
+    "weightedEngineeringEvidenceFloor": 32.9822
+  },
+  "hard_gates": {
+    "p0_p1": "No confirmed P0/P1 among sampled findings; global applicable high-risk audit not proven. Any failure blocks affected capability.",
+    "data_auth_integrity": "Partial; explicitly repeat current native cross-member/backup/recovery/raw facts/external-sentinel negative controls before closure.",
+    "main_ci": "notRun for final main; historical main CI 51837671567 green only.",
+    "physical_release": "Independent gate remains open; 7 physical subcases not passed and 2 authorization subcases not passed; physical/auth not waived by engineering floor.",
+    "build_provenance": "Q8-05.b blocked (planned, not implemented)."
+  },
+  "evidence_catalog": {
+    "PAGES": {
+      "path": "docs/quality/page-inventory.json",
+      "locator": "all",
+      "measuredAt": "fb20490 / plan 3cbad2c",
+      "evidenceClass": "sourceOnly",
+      "meaning": "67 UI surface/state entries, 69 settings; enumeration not runtime coverage.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "ACTIONS": {
+      "path": "docs/quality/qa-action-inventory.csv",
+      "locator": "rows 2–32",
+      "measuredAt": "fb20490",
+      "evidenceClass": "sourceOnly",
+      "meaning": "31 sampled logical actions; not all interactive controls.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "COPY": {
+      "path": "docs/quality/qa-q3-evidence.md",
+      "locator": "L3–68",
+      "measuredAt": "fb20490",
+      "evidenceClass": "sourceAndFunctionProbe",
+      "meaning": "Six bilingual problems; 2,071 global keys/parity and 11 function branches, not all locale dictionaries.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QA1": {
+      "path": "docs/quality/qa-q1-evidence.md",
+      "locator": "L3–51",
+      "measuredAt": "fb20490",
+      "evidenceClass": "chromiumMock",
+      "meaning": "Actual calendar/ref styles, 100/125 text scale, dark/compact layouts; pre-fix observations.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q1FIX": {
+      "path": "docs/quality/qa-repair-results.md",
+      "locator": "L7–8,13",
+      "measuredAt": "2fc7026; suites rerun at 171b32d",
+      "evidenceClass": "chromiumMock",
+      "meaning": "Calendar contrast/shape/ARIA and reference font/scroll repaired; 26 targeted assertions; window simulator separate.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q2FIX": {
+      "path": "docs/quality/qa-repair-results.md",
+      "locator": "L9,13",
+      "measuredAt": "2fc7026; suite rerun at 171b32d",
+      "evidenceClass": "chromiumMockAndFunction",
+      "meaning": "Three overview routes, state/read failure/writes, diagnostic focus, reminder name; 9 targeted plus bilingual mock browser.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q3FIX": {
+      "path": "docs/quality/qa-repair-results.md",
+      "locator": "L9–10,13",
+      "measuredAt": "2fc7026; suites rerun at 171b32d",
+      "evidenceClass": "chromiumMockAndFunction",
+      "meaning": "Authentication feedback, backup list state, copy failures, error directory empty and fixed reminder settings title.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q5FIX": {
+      "path": "docs/quality/qa-repair-results.md",
+      "locator": "L11,13",
+      "measuredAt": "2fc7026; suite rerun at 171b32d",
+      "evidenceClass": "chromiumMockAndReducer",
+      "meaning": "Detached report commit, owner ABA, 499/500 capacity, sleep/activity repeated-hour ordering; 10 browser and four reducer tests.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q4FIX": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L7,14",
+      "measuredAt": "171b32d",
+      "evidenceClass": "chromiumMock+windowsNativeSynthetic",
+      "meaning": "Visit confirmation focus, sleep/activity void focus, TodayAgenda disappearing current focus, two locales/12 modal combinations; actual sleep/activity 8-layout smoke.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "EPFIX": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L8",
+      "measuredAt": "171b32d",
+      "evidenceClass": "functionSSR+windowsNativeSynthetic",
+      "meaning": "Episode repeated-hour UTC, offsets, stable tie, history/void/restore, calendar/restart, 8 layouts; 9 targeted.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "WIN150": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L9",
+      "measuredAt": "171b32d",
+      "evidenceClass": "physicalObservedWindows",
+      "meaning": "One actual 150% screen client/frame return and position, maximization/restore, scroll and focus; controller 24/24 synthetic separately.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QB150": {
+      "path": "docs/quality/qa-local-windows-evidence.md",
+      "locator": "L18–20,29–31",
+      "measuredAt": "2fc7026 and earlier fb20490",
+      "evidenceClass": "physicalObservedWindows",
+      "meaning": "Initial real mismatch; corrected native round trip on same 150% monitor; ACL scoped read-only.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QCBUILD": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L10,13–14",
+      "measuredAt": "171b32d; CRLF test repair recorded 33000ba",
+      "evidenceClass": "actualBuildAndNode",
+      "meaning": "399 frontend, Vue/Vite, Rust default debug build, OCR exe four fixed bytes and DirectML, 27 engineering contract tests.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QCWEB": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L14",
+      "measuredAt": "171b32d",
+      "evidenceClass": "chromiumMock",
+      "meaning": "12 named scripts: 6 cloud confirmed and 6 independent local repeats; not physical Windows; no new remote CI.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QCOPACK": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L10,13–15",
+      "measuredAt": "171b32d/33000ba test-only CRLF",
+      "evidenceClass": "actualWindowsArtifact+nodeContract",
+      "meaning": "Embedded 4 pinned assets, DirectML, packaging before write, 27 contracts; NSIS 13 version probes and Microsoft WebView installer signature not clean install.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QBOCR": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L15",
+      "measuredAt": "2fc7026; OCR/report product path unchanged by 171b32d",
+      "evidenceClass": "windowsNativeSynthetic",
+      "meaning": "10-page synthetic OCR 90/90 eligible/found/current/date; 0 missed/wrong column/anchor errors/unflagged mismatch; 13 need review; elapsed 19.624s and 4.206s.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QCPERF": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L16",
+      "measuredAt": "2fc7026→171b32d",
+      "evidenceClass": "windowsNativeSyntheticTiming",
+      "meaning": "Each 10 new process/profile, 30 query/detail; no OS cache clearing, uneven load; no stable speed improvement, tail retained.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "D5": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L17",
+      "measuredAt": "171b32d",
+      "evidenceClass": "windowsNativeSynthetic",
+      "meaning": "Actual seven-day synthetic D5 C1–C4, undo, zero/missing, cross-midnight diet, member isolation/recovery; not 168h.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "BASEOPS": {
+      "path": "docs/quality/qa-local-windows-evidence.md",
+      "locator": "L7–9,15",
+      "measuredAt": "fb20490",
+      "evidenceClass": "historicalWindowsNativeSynthetic",
+      "meaning": "610 lib+53 bin/4 ignored, V2/settings/report/cabinet/family/D5, privacy helper corrected and 176 files, R2/keyboard/reduced-motion; historical baseline.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QBNATIVE": {
+      "path": "docs/quality/qa-local-windows-evidence.md",
+      "locator": "L35–36",
+      "measuredAt": "2fc7026; not transferred to all current cases",
+      "evidenceClass": "historicalWindowsNativeSynthetic",
+      "meaning": "7 actual WebView2 V2/settings/ref-range/family/privacy/private/reminders, 219 synthetic files, separate credential, neutral page, simulated reminder, not OS lock or Shell.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "W12": {
+      "path": "docs/quality/qa-local-windows-evidence.md",
+      "locator": "L10",
+      "measuredAt": "fb20490+local 9e70100",
+      "evidenceClass": "historicalWindowsNativeSynthetic",
+      "meaning": "W12 H41 actual local normal visit/print callback/CSV/JSON sentinel, normal record positive, application lock and A/B/A.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "PERFNATIVE": {
+      "path": "docs/quality/qa-local-windows-evidence.md",
+      "locator": "L13",
+      "measuredAt": "fb20490 native; P4 synthetic only",
+      "evidenceClass": "historicalWindowsNativeSyntheticTiming",
+      "meaning": "240 samples, cache/AI history, loopback first/final/ACK/worker stop; not actual supplier or GUI input.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "P5H": {
+      "path": "docs/32-P5前桌面收尾与验收账本.md",
+      "locator": "L57–59",
+      "measuredAt": "98b427f historical native harness",
+      "evidenceClass": "historicalLinuxSQLCipherSynthetic",
+      "meaning": "A21 two restore/old nonce negatives, H40 sleep/TCX import+undo; H41 synthetic sentinel; H42/H43 bounded family/source rights fixture; multi-city 1GiB positive not run.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "P5PKG": {
+      "path": "docs/32-P5前桌面收尾与验收账本.md",
+      "locator": "L43–49,53–55",
+      "measuredAt": "fd5b3b5/98b427f evidence",
+      "evidenceClass": "sourceAndHistoricalSynthetic",
+      "meaning": "Dependency lock 541 entries, logo license reference, OCR pinned version/bytes, NSIS after-install and updater CAS tests; not full redistribution license inventory or installed app provenance.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "PHYS": {
+      "path": "docs/32-P5前桌面收尾与验收账本.md",
+      "locator": "L23–29; docs/quality/qa-local-windows-evidence.md L22–26",
+      "measuredAt": "historical open gates",
+      "evidenceClass": "physicalGate",
+      "meaning": "Win+L, suspend, visible Shell, other DPI/multi-screen, VM, hardware printer, full process external observations remain separate; user machine not disturbed.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "AUTH": {
+      "path": "docs/32-P5前桌面收尾与验收账本.md",
+      "locator": "L35–39,46–49",
+      "measuredAt": "historical open gates",
+      "evidenceClass": "authorizationGate",
+      "meaning": "Supplier/license/AI fees, D6签名, legal/medical content approval; no approval inferred.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "PROV": {
+      "path": "docs/quality/q8-package-provenance-plan.md",
+      "locator": "L3–32",
+      "measuredAt": "2fc7026 plan retained 33000ba",
+      "evidenceClass": "sourceOnlyPlan",
+      "meaning": "Default build source/feature attestation gap recorded/deferred implementation; no candidate package falsely certified.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "CI": {
+      "path": "docs/quality/README.md",
+      "locator": "L7,36–37; .github/workflows/main-regression.yml",
+      "measuredAt": "fb20490 old main CI 51837671567; candidate 33000ba source",
+      "evidenceClass": "sourceAndHistoricalCI",
+      "meaning": "Old main green only; 5+Q4 explicit suites and OCR gate added; not a new main CI run.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "SCOPE": {
+      "path": "docs/quality/qa-second-batch.md",
+      "locator": "L3,18; docs/quality/README.md L36–37",
+      "measuredAt": "33000ba evidence-only latest",
+      "evidenceClass": "sourceOnly",
+      "meaning": "Candidate not main or daily; complete 48 case closure not asserted.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q6SRC": {
+      "path": "p1/web/src/medication.ts",
+      "locator": "L17; p1/web/src/agenda.ts L10–33; p1/web/src/HouseholdCabinet.vue L19–40; p1/core/src/desktop_alert.rs L34–38",
+      "measuredAt": "source reviewed 2fc7026",
+      "evidenceClass": "sourceOnly",
+      "meaning": "Medication UTC sorting, agenda natural day and native ordering, cabinet links token/epoch/request generation; no native cross-member execution inferred.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "BASECI": {
+      "path": "docs/32-P5前桌面收尾与验收账本.md",
+      "locator": "L62–64; docs/quality/qa-local-windows-evidence.md L7",
+      "measuredAt": "98b427f/fb20490 historical",
+      "evidenceClass": "historicalNativeAndCI",
+      "meaning": "Linux isolated native 609 with explicit exclusions; Windows baseline 610 lib/53 bins; not automatic current Rust full default + combined CI.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "Q7RAW": {
+      "path": "docs/quality/qa-native-ui-perf-20261226.json",
+      "locator": "raw paired baseline/Q-B samples; docs/quality/qa-local-windows-evidence.md L16,32,37",
+      "measuredAt": "fb20490/2fc7026",
+      "evidenceClass": "windowsNativeSyntheticTiming",
+      "meaning": "Repeated observations and tails, no filtered outliers; current performance not judged via one median.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    },
+    "QCCONTRACT": {
+      "path": "https://github.com/ybochuan/HealthDesk/commit/171b32db4a1ce1b55fbb5baf2a48670f282202b1",
+      "locator": "commit message; docs/quality/qa-second-batch.md L13–14 corroborates local run",
+      "measuredAt": "171b32d actual integrated candidate",
+      "evidenceClass": "actualBuildAndNode",
+      "meaning": "Recorded full frontend/build, P4 contract and error-code check; local second batch fills cloud browser/E2 missing exits.",
+      "ledgerReadAt": "33000ba0f994c4f180c8d6a5648a7422ed27d926"
+    }
+  },
+  "cases": [
+    {
+      "id": "Q1-01",
+      "name": "视觉规范",
+      "predicate": "核对可达页面及共享组件计算样式，偏离 token 要有理由；不回退历史 V1 配色或错误替代品牌字体",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q1-01.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "日历今日前景/底色与类别标记在选中、非选中强制颜色场景符合共享 token/4.5:1、非仅颜色",
+          "evidenceIds": [
+            "QA1",
+            "Q1FIX",
+            "QCWEB"
+          ],
+          "observed": "Q1实际计算样式26个修复断言并在最终12套之一复跑退出0",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q1-01.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "医学参考正文、别名与页脚按100/125%字号同比缩放，不混用旧固定字阶",
+          "evidenceIds": [
+            "QA1",
+            "Q1FIX",
+            "QCWEB"
+          ],
+          "observed": "修复前后实际 computed-size 与独立参考回归确认",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q1-01.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其余可达表面与共享组件逐页核计算样式、记录 token 偏离及V1配色",
+          "evidenceIds": [
+            "PAGES",
+            "QA1"
+          ],
+          "observed": "已枚举67入口/状态；只抽了日历与参考页面",
+          "remaining": "逐67表面判适用状态，逐页计算样式/token例外登记并执行",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q1-02",
+      "name": "宽窄布局",
+      "predicate": "1440×900、1280×720、853×480、700×400，下限受实际工作区约束；主要操作/内容无意外横向溢出或遮挡，控件和面板按需求独立滚动",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q1-02.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "1440×900、1280×720、853×480、700×400窗壳的导航、参考进入/返回和已有模态键盘路径",
+          "evidenceIds": [
+            "WIN150",
+            "QCWEB",
+            "Q4FIX"
+          ],
+          "observed": "window-shell四尺寸、modal-keyboard三宽度×中英深浅12组合退出0",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q1-02.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "所有已接通表面在四目标视窗主要操作可见、无意外横溢和遮挡",
+          "evidenceIds": [
+            "PAGES",
+            "QBNATIVE",
+            "Q4FIX"
+          ],
+          "observed": "私密/睡眠/活动各8布局、有代表性浏览器窗壳；非逐页溢出矩阵",
+          "remaining": "以67源登记中运行可达者为准，记录尺寸/语言/状态 overflow 与操作边界；补表格长内容",
+          "credit": 0
+        },
+        {
+          "id": "Q1-02.c",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "公开参考目录与详情独立滚动、底部/搜索区不随正文滚动",
+          "evidenceIds": [
+            "Q1FIX",
+            "QCWEB",
+            "WIN150"
+          ],
+          "observed": "Chromium独立轴测试与真实150% scroll/返回成功",
+          "remaining": "",
+          "credit": 1
+        }
+      ]
+    },
+    {
+      "id": "Q1-03",
+      "name": "语言与主题",
+      "predicate": "中英×深浅，在同一实际数据集上核对标题/按钮/提示/图表；长英文、长药名、长文件名有适当换行/可访问原串",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q1-03.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "指定日历/参考及模态双语明暗组合的主题、字号和可访问标记",
+          "evidenceIds": [
+            "Q1FIX",
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "双语明暗与强制颜色、12模态组合现成回归",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q1-03.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其余工作台、Gate、设置、候选、私密在同一合成模板上的标题/提示/图表中英×深浅",
+          "evidenceIds": [
+            "PAGES",
+            "COPY",
+            "QBNATIVE"
+          ],
+          "observed": "若干双语主题运行与全局词典基线；不是同一全页数据集矩阵",
+          "remaining": "补统一合成档第4维明暗与语言对应逐页截图/断言，局部字典纳入",
+          "credit": 0
+        },
+        {
+          "id": "Q1-03.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "长英文、长药名、长文件名布局与可访问原串",
+          "evidenceIds": [],
+          "observed": "未见专门长字符串矩阵的通过记录",
+          "remaining": "每个适用表单和列表注入长字段，检查换行/截断提示/无裁切",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q1-04",
+      "name": "品牌与视觉层级",
+      "predicate": "统一品牌资产、颜色反馈、字体和图标；Kaushan 只限品牌，正文系统字体；不把健康值标红绿风险",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q1-04.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "Kaushan 仅品牌轮廓，正文系统字体，品牌资产及图标一致",
+          "evidenceIds": [
+            "P5PKG",
+            "PAGES"
+          ],
+          "observed": "品牌README含OFL、字标为轮廓的静态记录",
+          "remaining": "逐可达窗口实际字体/图标/品牌测量，默认/深浅资产核对",
+          "credit": 0
+        },
+        {
+          "id": "Q1-04.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "全站视觉语义对齐，主次和状态色不把健康值标风险红绿",
+          "evidenceIds": [
+            "QA1",
+            "Q1FIX",
+            "PAGES"
+          ],
+          "observed": "日历非仅色编码已修，整体视觉规范仅源/样本",
+          "remaining": "逐图表、读数、原报告flag和健康卡复核显示语义",
+          "credit": 0
+        },
+        {
+          "id": "Q1-04.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "输入、图标、窗口按钮 hover/focus/disabled及视觉层级一致",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "代表窗口/键盘/减少动态路径已试",
+          "remaining": "核对所有共享控件及工作台/登录窗不同状态视觉",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q1-05",
+      "name": "图表与内容密度",
+      "predicate": "零值/缺测、日期、轴标签、图例、深浅主题与读数焦点可读；表格/卡片的空间不被重复标题与空白占用",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q1-05.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "图表零值/缺测与跨日展示真实且可读，区别未知/缺省",
+          "evidenceIds": [
+            "D5",
+            "Q1FIX"
+          ],
+          "observed": "最新D5实际记录零值/缺测和跨日归属，日历图例通过；不能据此推断全部图表可读性",
+          "remaining": "逐图表核轴/缺测断线/零点对比与tooltip，在中英深浅/窄窗执行",
+          "credit": 0
+        },
+        {
+          "id": "Q1-05.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "7/30/90趋势轴标签、图例、图表日期/读数焦点及浅深可读性",
+          "evidenceIds": [
+            "D5",
+            "Q1FIX",
+            "BASEOPS"
+          ],
+          "observed": "部分日历、测量趋势、D5与参考展示已覆盖；未见完整图表轴/resize矩阵",
+          "remaining": "固定记录逐类型/时间窗/深浅测焦点与标签，不以D5替代全部",
+          "credit": 0
+        },
+        {
+          "id": "Q1-05.c",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "趋势概览三处睡眠/运动/报告重复入口消除且保留摘要",
+          "evidenceIds": [
+            "Q2FIX",
+            "QCWEB"
+          ],
+          "observed": "实际Vue双语，保留45分钟摘要及唯一入口",
+          "remaining": "",
+          "credit": 1
+        }
+      ]
+    },
+    {
+      "id": "Q1-06",
+      "name": "物理窗口",
+      "predicate": "Win11/Win10 可用机型100/125/150% DPI、多屏负坐标、最大化还原、登录圆角/工作台矩形、独立参考回跳；云端浏览器可先验，但物理项单列",
+      "state": "partial",
+      "open_gate_types": [
+        "physicalRequired"
+      ],
+      "subcases": [
+        {
+          "id": "Q1-06.a",
+          "domain": "physical",
+          "status": "pass",
+          "assertion": "Windows11同一150%物理显示器 auth客户区/外框/位置还原、公开阅读、max/restore与合法回焦",
+          "evidenceIds": [
+            "QB150",
+            "WIN150"
+          ],
+          "observed": "实际客户890×482/外框1357×736/位置602,316，阅读1280×810，稳定回环",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q1-06.b",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "Windows可用设备100/125及其他150%显示器、多屏负坐标与边缘拖拽的物理矩阵",
+          "evidenceIds": [
+            "PHYS",
+            "WIN150"
+          ],
+          "observed": "只有一个实际150%屏和模拟多DPI；未执行其他真实显示器",
+          "remaining": "预约真实多屏/其他DPI/负坐标测工作区、drag、resize和按键",
+          "credit": 0
+        },
+        {
+          "id": "Q1-06.c",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "Win10/Win11支持机型循环登录圆角、工作台矩形及不同系统显示配置",
+          "evidenceIds": [
+            "WIN150",
+            "PHYS"
+          ],
+          "observed": "Win11单机原生回环及模拟；Win10/多种系统窗口实际证据不足",
+          "remaining": "按可用支持系统真实观察窗口、DWM及焦点，明确不可用环境",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-01",
+      "name": "页面动作完整登记",
+      "predicate": "每一可交互业务入口都有 action_id 与结果，键盘隐含入口/菜单/图标被计入；生产和候选分开",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q2-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "全部业务动作 action_id、权限域、结果、主次及回焦完整登记",
+          "evidenceIds": [
+            "ACTIONS",
+            "PAGES"
+          ],
+          "observed": "31重点动作/67入口台账，非全控件完整性",
+          "remaining": "以67表面运行可达者逐动作扩表并去重，记录扫描覆盖率",
+          "credit": 0
+        },
+        {
+          "id": "Q2-01.b",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "每个键盘隐含入口、菜单折叠、图标及快捷键纳入动作清单",
+          "evidenceIds": [
+            "ACTIONS"
+          ],
+          "observed": "已有纸面若干快捷项，未全量枚举",
+          "remaining": "全站键盘与菜单映射 action_id，逐权限状态负控",
+          "credit": 0
+        },
+        {
+          "id": "Q2-01.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "动作生产/独立候选/保留/延期的可达权限按真实运行核对",
+          "evidenceIds": [
+            "PAGES",
+            "SCOPE"
+          ],
+          "observed": "源枚举和候选关闭设计，未按全部profile运行",
+          "remaining": "默认/显式候选执行记录每项可达、不可达原因及权威命令",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-02",
+      "name": "主次操作层级",
+      "predicate": "每个明确流程仅一个首选 primary；必要次级操作可见，关闭/返回/取消优先位置一致",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q2-02.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "每个流程仅一个主操作，不删必要次级操作、层级一致",
+          "evidenceIds": [
+            "ACTIONS",
+            "Q2FIX",
+            "Q4FIX"
+          ],
+          "observed": "概览3重复及若干对话框已调整",
+          "remaining": "逐表单/卡片/弹窗主次按钮审核，截图+键盘次序",
+          "credit": 0
+        },
+        {
+          "id": "Q2-02.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "Q4就诊明文导出P2Dialog初始取消、焦点捕获及忙态，关闭/返回安全",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "实际组件q4-interaction双语及旧模态12组合",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q2-02.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "其余关闭/返回/取消位置与首选primary在宽窄及中英一致",
+          "evidenceIds": [
+            "PAGES"
+          ],
+          "observed": "源清单不足以证明流程层级",
+          "remaining": "补各非Q4目标表单视觉与焦点次序",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-03",
+      "name": "冗余消除",
+      "predicate": "已确认 D1/D5 问题无残留；对保留 D2/D3 给出场景理由且两入口使用同一真正权威命令或明确独立范围",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q2-03.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "已确认概览睡眠/运动/报告重复导航移除，保留业务摘要与目的地",
+          "evidenceIds": [
+            "Q2FIX",
+            "QCWEB"
+          ],
+          "observed": "双语mock Vue组合、运动分钟及唯一入口实际通过",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q2-03.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其他D1/D5重复入口/元素逐项排查且历史问题无残留",
+          "evidenceIds": [
+            "ACTIONS",
+            "Q2FIX"
+          ],
+          "observed": "仅31动作抽样和确认问题修复",
+          "remaining": "完成动作全表，逐同目标/重复效果判定并核运行",
+          "credit": 0
+        },
+        {
+          "id": "Q2-03.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "合法D2/D3快捷入口给去留理由，复用权威业务命令或独立范围",
+          "evidenceIds": [
+            "ACTIONS",
+            "Q6SRC"
+          ],
+          "observed": "已有公共参考/成员比对、家庭/单员备份等分域理由，尚未实跑全量",
+          "remaining": "同一路由多入口对照IPC/token/二次确认/失败与结果，留存理由",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-04",
+      "name": "操作保护",
+      "predicate": "连点、Enter重复、双入口同时触发、取消、失败重试，写入/导出/备份/外发不重复；不削弱二次确认",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q2-04.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "单条/批量/稍后提醒共享在途互斥，失败保留旧结果或真空，旧代次不交付",
+          "evidenceIds": [
+            "Q2FIX",
+            "QCWEB"
+          ],
+          "observed": "9定向与双语mock IPC，确认不重复、错误和迟到结果",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q2-04.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其他写入（报告、测量、药箱、恢复）重复Enter/点击、失败重试、取消时仅一次事实",
+          "evidenceIds": [
+            "Q5FIX",
+            "Q4FIX",
+            "QBNATIVE"
+          ],
+          "observed": "报告迟到/容量及若干恢复负控，其他写入不全",
+          "remaining": "各原生命令选择同一操作键/版本，重复提交后核实际行数/流水/回执",
+          "credit": 0
+        },
+        {
+          "id": "Q2-04.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "敏感导出、备份、外发重复触发及撤权，保持实际范围二次确认",
+          "evidenceIds": [
+            "Q4FIX",
+            "QBNATIVE",
+            "P5H"
+          ],
+          "observed": "就诊明文确认与A21历史许可负控样本；不等于全部外发",
+          "remaining": "当前候选合成导出/备份/AI预览与提交竞争、数据版本/摘要校验",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-05",
+      "name": "导航与焦点",
+      "predicate": "搜索/折叠/隐藏/修改导航顺序后，同一操作不变成失效隐藏按钮；返回到来源/当前合法焦点",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q2-05.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "导航搜索/折叠/隐藏/重排后合法操作仍可达且非候选隐藏",
+          "evidenceIds": [
+            "PAGES",
+            "QCWEB",
+            "QBNATIVE"
+          ],
+          "observed": "源登记和部分窗口/设置体验，没全部重排矩阵",
+          "remaining": "按导航顺序、搜索/隐藏换成员逐状态验证入口与权限负控",
+          "credit": 0
+        },
+        {
+          "id": "Q2-05.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "公开参考返回同合法触发器，诊断预览和自检分别回/入焦点",
+          "evidenceIds": [
+            "Q2FIX",
+            "WIN150",
+            "QCWEB"
+          ],
+          "observed": "实际Vue双语焦点和150%真窗口Esc回焦通过",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q2-05.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "各列表/今日安排/作废后回合法焦点，所有入口返回来源",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "睡眠/活动/就诊/今日路径确定修补通过，其他页面未全跑",
+          "remaining": "按67入口可达流补返回、删除、筛选、失败重试焦点",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-06",
+      "name": "候选与权限",
+      "predicate": "未经授权不出现伪按钮、占位计数或可访问成员名称；候选动作不通过快捷按钮绕过默认关闭和原生校验",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q2-06.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "未授予的候选动作不暴露伪按钮/占位/原生快捷绕过",
+          "evidenceIds": [
+            "PAGES",
+            "BASEOPS",
+            "QCWEB"
+          ],
+          "observed": "访问生命周期mock和历史真实隔离；无所有feature闭集当前证据",
+          "remaining": "默认+各feature独立启用/撤权，直接IPC和快捷路径负控",
+          "credit": 0
+        },
+        {
+          "id": "Q2-06.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "家庭/成员/私密入口及锁定页面无越权成员标签、数量或原件预览",
+          "evidenceIds": [
+            "QBNATIVE",
+            "W12",
+            "BASEOPS"
+          ],
+          "observed": "旧候选219/176文件和W12 A/B/A，无证据证明当前所有表面",
+          "remaining": "最新候选合成owner-A/B/A与独立凭据、缓存/页面/数据库溯源负控",
+          "credit": 0
+        },
+        {
+          "id": "Q2-06.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "公开查阅无成员态、设置/引用/程序更新候选原生权限一致",
+          "evidenceIds": [
+            "WIN150",
+            "QCWEB",
+            "PROV"
+          ],
+          "observed": "公开阅读无成员IPC的模拟与真窗口，其他候选默认发布来源待证明",
+          "remaining": "检查默认/候选IPC与发行闭集，直接调用及恢复旧许可拒绝",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-01",
+      "name": "文字盘点",
+      "predicate": "全部可达页面/弹窗错误态纳入清单；每处缩写/删除注明重复项或展开位置，禁止没有依据的大批替换",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q3-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "逐可见文案/错误态有双语盘点与原文/建议/去留理由",
+          "evidenceIds": [
+            "COPY",
+            "PAGES"
+          ],
+          "observed": "仅六条双语详细盘点、全局键基线，并非全页文字",
+          "remaining": "按67可达状态登记所有标题、提示、按钮、确认与错误",
+          "credit": 0
+        },
+        {
+          "id": "Q3-01.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "已批准的六项目标文案按明确原因修正，不做盲目大批替换",
+          "evidenceIds": [
+            "COPY",
+            "Q2FIX",
+            "Q3FIX",
+            "QCWEB"
+          ],
+          "observed": "六条源与建议及定向实际通过；范围外文案未系统审阅",
+          "remaining": "对其余删减/折叠文案逐项理由、翻译与不可删披露审核",
+          "credit": 0
+        },
+        {
+          "id": "Q3-01.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "全项目局部词典、临时标签、空态、帮助/关于行文去重且审阅结束",
+          "evidenceIds": [
+            "PAGES",
+            "COPY"
+          ],
+          "observed": "初筛覆盖全局键，不包含全部组件局部词典与声明",
+          "remaining": "全量抽取可达字符串、标正式/草稿和需人工评审项",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-02",
+      "name": "术语",
+      "predicate": "账户、成员、私密凭据、档案、共享药箱、实际用药、作废/恢复、导入/写入、更新/签名等统一语义",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q3-02.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "账户登录/注册/修改口令的空字段和已有密码反馈区分且不泄露账号",
+          "evidenceIds": [
+            "Q3FIX",
+            "QCWEB"
+          ],
+          "observed": "双语合成feedback、保留原生鉴权及模糊错误",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-02.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "账户、成员、私密凭据、档案、共享药箱、实际用药、作废/恢复术语一致",
+          "evidenceIds": [
+            "ACTIONS",
+            "COPY",
+            "QBNATIVE"
+          ],
+          "observed": "部分源对照及旧实际家庭/private恢复",
+          "remaining": "建立中英术语词典并逐页面比较、保留业务语义",
+          "credit": 0
+        },
+        {
+          "id": "Q3-02.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "导入与写入、内容更新与程序更新、签名、正式与候选声明语义一致",
+          "evidenceIds": [
+            "COPY",
+            "PROV",
+            "P5PKG"
+          ],
+          "observed": "历史设计规范和两类更新源入口；非全站术语验收",
+          "remaining": "按术语表检查设置/导入/导出/安装和候选状态文本",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-03",
+      "name": "中英同步",
+      "predicate": "对每项变更同时校验 zh/en 键、插值、复数/格式与可访问名称；无新缺失键、原文字段不被翻译",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q3-03.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "首批实际修改的登录/提醒/家庭备份/诊断信息双语键、可见名称一致",
+          "evidenceIds": [
+            "Q2FIX",
+            "Q3FIX",
+            "QCWEB"
+          ],
+          "observed": "核心定向两语言真实Vue与浏览器通过",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-03.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "全部全局与组件局部zh/en键、插值、复数、格式与名称无遗漏",
+          "evidenceIds": [
+            "COPY",
+            "QCBUILD"
+          ],
+          "observed": "2071全局基线无漏/插值不一致；最新399 tests不证明局部全盘",
+          "remaining": "对当前源码全局与局部键差异、动态插值/长文本执行冻结断言",
+          "credit": 0
+        },
+        {
+          "id": "Q3-03.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "报告参考范围、原文标记与用户原文字段在中英显示均保持原文，不机翻或推断",
+          "evidenceIds": [
+            "QBOCR",
+            "QBNATIVE",
+            "COPY"
+          ],
+          "observed": "真实OCR锚点及参考字段展示有证；未见相同原文样本两语言逐字节并列",
+          "remaining": "同一报告/备注在zh/en切换，原文、range/flag及单位逐字比对",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-04",
+      "name": "状态正确",
+      "predicate": "0/未知/未授权/无数据/过期/失败/保存中等独立状态；界面语言不夸大候选或错误成功",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q3-04.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "提醒初次读取失败、旧结果、真空、重试与当前scope区别",
+          "evidenceIds": [
+            "Q2FIX",
+            "QCWEB"
+          ],
+          "observed": "真实handler与双语Vue注入失败/旧结果/重试",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-04.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "家庭备份读取失败不冒充没有文件、真空/重载及状态正确",
+          "evidenceIds": [
+            "Q3FIX",
+            "QCWEB"
+          ],
+          "observed": "真实Vue family-backup双语组在本机复跑",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-04.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其它0、未知、未授权、过期、忙态、候选成功/失败均独立真实表达",
+          "evidenceIds": [
+            "D5",
+            "COPY",
+            "P5H"
+          ],
+          "observed": "D5零/缺测通过，部分网络合同与W12历史，尚非全模块状态机覆盖",
+          "remaining": "所有状态清单，依次注入IPC失败/候选禁用/未授权/超时和空值",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-05",
+      "name": "错误与帮助",
+      "predicate": "重要错误说明原因与可行处理、隐私保护，错误码注册表不分叉；短错误可直接看，详细技术帮助按需展开",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q3-05.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "单一错误码目录及静态生成检查一致",
+          "evidenceIds": [
+            "QCBUILD",
+            "QCWEB"
+          ],
+          "observed": "当前候选错误码104/26、65旧串归零检查exit0；不推导全部日志安全",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-05.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "诊断复制失败/迟到、无匹配错误码专用空态及安全帮助文本",
+          "evidenceIds": [
+            "Q3FIX",
+            "QCWEB"
+          ],
+          "observed": "settings-support双语mock及脱敏追踪号相关测试",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-05.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其余重要错误原因/建议、隐私保护、真实系统剪贴板与可展开技术帮助",
+          "evidenceIds": [
+            "COPY",
+            "QBNATIVE",
+            "PHYS"
+          ],
+          "observed": "错误目录和部分脱敏负控；真实剪贴板及全域提示未独立核",
+          "remaining": "逐关键错误真实IPC/拒绝/重试、日志/剪贴板负控，避免健康正文",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-06",
+      "name": "必要披露",
+      "predicate": "与 Q2/Q6 核对关键确认的范围、明文导出、撤权、费用、医学参考条件及声明均保持可读且完整",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q3-06.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "家庭备份范围/独立凭据与就诊明文导出二次确认保持完整，Q4确认焦点安全",
+          "evidenceIds": [
+            "Q3FIX",
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "家庭恢复两语言、就诊明文确认双语mock，保留披露",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q3-06.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "普通导出、撤权、医学参考条件及原报告来源、隐私告知的所有流程不删",
+          "evidenceIds": [
+            "COPY",
+            "QBOCR",
+            "W12",
+            "P5H"
+          ],
+          "observed": "报告源与W12历史隔离/旧授权有样本；其它危敏导出未逐页",
+          "remaining": "按实际选中字段/原件/错误/恢复/撤权核对确认与明文结果",
+          "credit": 0
+        },
+        {
+          "id": "Q3-06.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "AI发送范围/潜在费用及候选状态、关于页声明的必要披露均保持可读且不冒充已生效",
+          "evidenceIds": [
+            "COPY",
+            "AUTH",
+            "P5PKG"
+          ],
+          "observed": "已查源码和草稿/实质权利边界；未全量执行候选发送前确认/声明可见性",
+          "remaining": "仅合成AI事实/费用未知负控，候选发送预览逐字段/取消/确认，并审阅声明文案；实际授权另列Q8-05",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q4-01",
+      "name": "组件边界",
+      "predicate": "样式与纯显示组件不持有成员密钥/判断业务权限；业务状态及错误由合法主流程提供，不新增全局健康缓存",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q4-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "样式/显示组件不持成员密钥、健康权限由原生权威判断",
+          "evidenceIds": [
+            "PAGES",
+            "Q6SRC",
+            "BASEOPS"
+          ],
+          "observed": "已有源边界与历史权限负控，非完整依赖扫描",
+          "remaining": "逐组件/IPC追踪密钥、业务权限与renderer缓存；负控构造伪造scope",
+          "credit": 0
+        },
+        {
+          "id": "Q4-01.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "Q4就诊导出确认复用共享P2Dialog，由业务层提供忙态/确认与数据",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "具体组件重用且两语言真实Vue确认焦点与忙态通过",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-01.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "共享组件不引入全局健康缓存、状态/异常由各合法主流程提供",
+          "evidenceIds": [
+            "QBNATIVE",
+            "W12",
+            "Q5FIX"
+          ],
+          "observed": "旧候选无哨兵泄露验证、报告父会话状态修复；全模块不完整",
+          "remaining": "最新全部敏感组件关闭/切换/卸载，浏览器存储、对象URL及IPC回流审计",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q4-02",
+      "name": "表单",
+      "predicate": "标题、字段标签、必填、单位、日期、输入错误、取消/保存、键盘提交一致；失败保留草稿但锁定/换成员清除",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q4-02.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "各业务表单题、字段名、必填、单位、日期、错误与键盘提交",
+          "evidenceIds": [
+            "QCWEB",
+            "Q4FIX"
+          ],
+          "observed": "12种模态键盘组合、Q4目标表单；不是所有字段语义矩阵",
+          "remaining": "逐所有可写模块字段/格式/边界/Enter/Esc及母子表单审阅",
+          "credit": 0
+        },
+        {
+          "id": "Q4-02.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "睡眠/运动作废后旧按钮消失时新增控件回焦，取消与忙态不误写",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "Q4双语及原生睡眠/运动8布局+作废恢复成功",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-02.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "各表单失败保留草稿、锁定/换成员清除、不会复活迟到错误或保存",
+          "evidenceIds": [
+            "Q5FIX",
+            "QBNATIVE",
+            "Q4FIX"
+          ],
+          "observed": "报告/就诊/私密部分模拟及旧实际正负控",
+          "remaining": "全关键写入延迟后导航/锁/切换，原生读取确认数据与草稿边界",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q4-03",
+      "name": "搜索与列表",
+      "predicate": "独立滚动、关键词/分类、清空、选中、分页或连续加载按产品实际语义；未知/重复数据不推断，焦点在新结果可达",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q4-03.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "公开参考独立目录详情滚动、关键词/分类、清空/选中及结果焦点",
+          "evidenceIds": [
+            "Q1FIX",
+            "QCWEB",
+            "WIN150"
+          ],
+          "observed": "medical-reference+focus独立实际Vue脚本、本机150%独立滚动回跳",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-03.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其它列表（设置、健康记录、药箱、外部、W12）搜索/筛选/分页及未知重复语义",
+          "evidenceIds": [
+            "QBNATIVE",
+            "P5H",
+            "Q3FIX"
+          ],
+          "observed": "部分搜索、W12历史分页50+1旧样本；非全部列表及当前代次",
+          "remaining": "逐页固定数量/空列表/重复/关键词/分页和离页late结果断言",
+          "credit": 0
+        },
+        {
+          "id": "Q4-03.c",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "今日待办动态移除当前焦点时才回到合法控件，非任意滚动抢焦",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "Q4 actual component 两语言及锁定迟到负控",
+          "remaining": "",
+          "credit": 1
+        }
+      ]
+    },
+    {
+      "id": "Q4-04",
+      "name": "弹窗/抽屉",
+      "predicate": "阻断层、Esc/关闭、Tab限制、返回焦点、确认层及后台遮罩；锁定优先于占用中的弹窗和迟到回包",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q4-04.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "modal-keyboard 3宽度×双语×明暗12组的Esc、Tab/ShiftTab及回焦",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "本机补跑12/12，真实Vue事件链与mock IPC",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-04.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "就诊明文导出P2Dialog遮罩、初始取消、忙态、锁定迟到时不复活",
+          "evidenceIds": [
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "Q4两语言实际浏览器回归可定位复现",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-04.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其余所有抽屉、嵌套确认、模态层及真实锁定优先/迟到响应",
+          "evidenceIds": [
+            "QBNATIVE",
+            "Q5FIX",
+            "QCWEB"
+          ],
+          "observed": "部分锁定/权限和报告ABA；未逐弹窗嵌套与后台覆盖",
+          "remaining": "在合成档对其余所有 modal/drawer逐级ESC/锁/切换和回焦",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q4-05",
+      "name": "无障碍",
+      "predicate": "纯图标按钮有双语可访问名；Tab/Enter/Space/方向键适宜、焦点可见；减少动态和高对比度功能不丢失",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q4-05.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "日历非仅颜色分类与可访问名，深浅/强制颜色下仍区分",
+          "evidenceIds": [
+            "QA1",
+            "Q1FIX",
+            "QCWEB"
+          ],
+          "observed": "实际渲染26个断言，并入Q1视觉回归",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-05.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "已测试模态键盘Tab/ShiftTab、参考焦点和减少动态下选定流程不丢功能",
+          "evidenceIds": [
+            "QCWEB",
+            "Q4FIX",
+            "BASEOPS"
+          ],
+          "observed": "v2交互、modal12、参考focus；明确只是列出的流程",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-05.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "全部纯图标双语名称、键盘模式与焦点可见，实际读屏/高对比度全表面",
+          "evidenceIds": [
+            "ACTIONS",
+            "PAGES",
+            "Q4FIX"
+          ],
+          "observed": "重点动作及窗口/日历样例；未全覆盖",
+          "remaining": "逐可达控件的语义名称、ARIA tree、Space/方向键和高对比度",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q4-06",
+      "name": "反馈",
+      "predicate": "加载、取消、重试、错误与成功的中性反馈，不仅靠颜色/动画；候选操作与网络授权严格如实",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q4-06.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "提醒/家庭备份失败与真空、诊断复制失败及重新尝试有中性反馈",
+          "evidenceIds": [
+            "Q2FIX",
+            "Q3FIX",
+            "QCWEB"
+          ],
+          "observed": "真实双语Vue目标状态通过",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-06.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "报告达到500行容量、仍核对已有行，正常/错误/迟到结果明确",
+          "evidenceIds": [
+            "Q5FIX",
+            "QCWEB"
+          ],
+          "observed": "10报告场景含499→500、离页成功及ABA",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q4-06.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "所有加载、取消/重试、成功/错误反馈和候选网络状态不夸大",
+          "evidenceIds": [
+            "COPY",
+            "P5H",
+            "QBNATIVE"
+          ],
+          "observed": "有目标提示、P4合成历史合同，未完整状态覆盖",
+          "remaining": "各网络与业务入口注入加载/取消/权限拒绝/网络失败/实际提交结果",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q5-01",
+      "name": "入口与层次",
+      "predicate": "真实调用图与依赖方向清晰，前端→原生/原生业务→存储；模型/记录不得反向依赖 UI，原生授权不从 WebView 自报字段推断",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q5-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "实际前端→Tauri IPC→原生业务→存储调用图及依赖方向登记",
+          "evidenceIds": [
+            "PAGES",
+            "ACTIONS",
+            "Q6SRC"
+          ],
+          "observed": "页面与动作抽样、药箱/用药若干源码链，可追溯但非完整调用图",
+          "remaining": "按每个注册命令绘制调用/权限/存储受影响域、反向依赖检查",
+          "credit": 0
+        },
+        {
+          "id": "Q5-01.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "原生权限不信任WebView自报owner/用途/敏感字段",
+          "evidenceIds": [
+            "Q6SRC",
+            "P5H",
+            "BASEOPS"
+          ],
+          "observed": "历史SQLCipher权限负控、当前源码token/代次和成员库；不等于所有IPC",
+          "remaining": "最新默认和独立feature逐授权链直接IPC伪造owner/过期/跨人负控",
+          "credit": 0
+        },
+        {
+          "id": "Q5-01.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "模型、数据库、业务模块无UI反向依赖且完整技术层/功能切片边界审阅",
+          "evidenceIds": [
+            "PAGES"
+          ],
+          "observed": "有源清单，无当前全架构依赖图和循环检测结果",
+          "remaining": "扫描Rust/Vue module graph，记录边界违规与保留理由",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q5-02",
+      "name": "重复代码",
+      "predicate": "高价值重复（重复状态机、重复提交、重复查询/同类验证）有证据，能在不改变范围时复用；仅相似外观/风险不同不合并",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q5-02.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "已确认的同类提醒互斥、报告写入归属、重复小时排序修复不改变功能范围",
+          "evidenceIds": [
+            "Q2FIX",
+            "Q5FIX",
+            "EPFIX",
+            "QCWEB"
+          ],
+          "observed": "真实RED/GREEN及最终浏览器/原生病程通过",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q5-02.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "可证明的 Auth 重复尾部原生读取 4→3；实际校正写入仍最终重读",
+          "evidenceIds": [
+            "WIN150",
+            "QCPERF"
+          ],
+          "observed": "window-controller24/24及真实150%返回；仅操作次数改善，不称性能收益",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q5-02.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其它高价值重复状态机、验证/查询及特殊边界的保留决议",
+          "evidenceIds": [
+            "ACTIONS",
+            "Q6SRC",
+            "PAGES"
+          ],
+          "observed": "首轮重复抽样和具体局部修复；未完整重复实现需要性矩阵",
+          "remaining": "全模块并列命令与状态机，按权限/事务语义决定去留，负控后才收敛",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q5-03",
+      "name": "死代码和遗留",
+      "predicate": "`TODO/FIXME`、不可达组件、旧 feature、过时路径、unused 依赖分为“历史证据/真正未引用/候选保留/待判定”；删除前有调用链负控、构建及测试，不删历史方案与测试为降数量",
+      "state": "notRun",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q5-03.a",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "TODO/FIXME及不可达组件按历史证据、保留候选、真未引用、待判定分类",
+          "evidenceIds": [
+            "PAGES"
+          ],
+          "observed": "初始页面登记不是死代码/工具扫描结果",
+          "remaining": "全集扫描 TODO、引用、静态/动态route，记录实际出处和决策",
+          "credit": 0
+        },
+        {
+          "id": "Q5-03.b",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "旧feature、路径、依赖是否真正未引用须有调用链及负控，不误删历史",
+          "evidenceIds": [
+            "PROV",
+            "P5PKG"
+          ],
+          "observed": "发行来源计划与依赖lock清单并非死代码证明",
+          "remaining": "核 cargo feature 图、动态导入和脚本入口，删除前用户审阅/负控",
+          "credit": 0
+        },
+        {
+          "id": "Q5-03.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "遗留处理后全量构建和相邻测试确认，保留所有必要历史方案",
+          "evidenceIds": [
+            "QCBUILD"
+          ],
+          "observed": "构建通过但尚未执行遗留分类及特定清理",
+          "remaining": "完成分类后仅安全改动，复跑现有测试和文件/命令可达性负控",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q5-04",
+      "name": "错误码和日志",
+      "predicate": "`docs/error-codes.json` 单一源，`error-codes.mjs --check` 全绿；无裸露 SQL/健康正文/Key/路径日志，诊断范围保持脱敏",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q5-04.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "docs/error-codes.json单一源、当前error-codes.mjs --check通过",
+          "evidenceIds": [
+            "QCBUILD",
+            "QCCONTRACT"
+          ],
+          "observed": "104码/26域、65旧串及132文件检查无剩余错误串",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q5-04.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "诊断范围脱敏，错误反馈不暴露SQL/Key/路径/健康正文",
+          "evidenceIds": [
+            "Q3FIX",
+            "P5H",
+            "QBNATIVE"
+          ],
+          "observed": "错误目录与部分实际文件/哨兵扫描有证；非所有日志/全进程输出",
+          "remaining": "从当前合成故障导出日志/诊断/IPC，逐敏感哨兵及错误码负控",
+          "credit": 0
+        },
+        {
+          "id": "Q5-04.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "跨模块真实错误及失败后可观察反馈完整且不新增敏感日志",
+          "evidenceIds": [
+            "Q2FIX",
+            "Q3FIX",
+            "Q5FIX",
+            "Q4FIX"
+          ],
+          "observed": "目标错误路径通过，其余模块、原生日志全表面未逐条复验",
+          "remaining": "映射所有重要errorCode、返回值及持久化错误审计，保留脱敏路径",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q5-05",
+      "name": "并发与生命周期",
+      "predicate": "锁定/暂停/切成员/退出/取消/OS 事件，旧响应不交付；双击、事务、审计、取消、临时文件、恢复原子性真实测试，不扩大 IPC 权限/候选 feature",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q5-05.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "报告写成功在同成员普通导航仍刷新，锁/切成员/ABA旧结果不交付，容量不误导",
+          "evidenceIds": [
+            "Q5FIX",
+            "QCWEB"
+          ],
+          "observed": "10场景最新整合通过，owner/代次约束的负控明确",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q5-05.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "提醒共享在途、锁定/切换、失败重试及关键对话框锁定迟到逻辑保持安全",
+          "evidenceIds": [
+            "Q2FIX",
+            "Q4FIX",
+            "QCWEB"
+          ],
+          "observed": "单条/批量防重、旧结果与Q4注入锁状态；仅合成应用层",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q5-05.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "其它事务、取消、审计、临时文件、恢复原子性以及OS事件的授权和清除",
+          "evidenceIds": [
+            "P5H",
+            "BASEOPS",
+            "PHYS"
+          ],
+          "observed": "历史SQLCipher失败回滚/恢复、原生session测试；实际OS门槛Q8-03未过",
+          "remaining": "当前默认/候选关键写、外发/锁事件、撤销/恢复中断，比较实际行数/临时文件/审计；物理Win+L单列Q8-03",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q5-06",
+      "name": "依赖与构建",
+      "predicate": "npm/Cargo 锁定，候选和默认闭集，检查版本/依赖图/许可证和构建错误；不顺手升级或移除实际需要的依赖，发行清单按 Q8 独立核实",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q5-06.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "当前npm lock构建与前端回归、错误码及合同检查通过，未顺手升级",
+          "evidenceIds": [
+            "QCBUILD",
+            "QCWEB",
+            "QCCONTRACT"
+          ],
+          "observed": "399/399、vue-tsc/Vite、E0合同及不变锁文件",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q5-06.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "完整 Rust 锁定默认及显式候选/Release、feature闭集与原生依赖图",
+          "evidenceIds": [
+            "QCBUILD",
+            "BASECI",
+            "PROV"
+          ],
+          "observed": "当前默认debug编译/OCR字节；旧基线610+53；当前完整默认/组合/Release及独立target来源还缺",
+          "remaining": "新主线完整默认、组合bin/lib、Release构建，真实默认EXE闭集负控",
+          "credit": 0
+        },
+        {
+          "id": "Q5-06.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "依赖图/许可元数据和实际可分发文件清单对应、保留必需资产",
+          "evidenceIds": [
+            "P5PKG",
+            "QCOPACK",
+            "PROV"
+          ],
+          "observed": "锁定541项与四资产验证；实际发行清单尚未完",
+          "remaining": "建立实际构建物清单+license原文与notices，权利审批单列Q8-05",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q6-01",
+      "name": "账户/家庭/私密",
+      "predicate": "注册→登录→建成员→切成员→锁定/返回→恢复；成员 A/B/A，私密单独口令与撤权，失败仍原库不变；共享药箱只一份，个人服药/女性健康不串档",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q6-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "注册→登录→新增/切成员→锁定返回→恢复/A-B-A，隔离档案和撤权",
+          "evidenceIds": [
+            "BASEOPS",
+            "QBNATIVE",
+            "QCWEB",
+            "W12"
+          ],
+          "observed": "历史真实家人/私密测试和当前mock access-lifecycle；未将跨全链最新原生所有场景合并证明",
+          "remaining": "最新独立成员A/B/A，注册/重置/锁定/恢复失败负控，对照所有数据库/旧备份哈希",
+          "credit": 0
+        },
+        {
+          "id": "Q6-01.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "私密凭据单独、安全卡/原件/链接及旧权限撤销，失败不改原库",
+          "evidenceIds": [
+            "QBNATIVE",
+            "P5H",
+            "BASEOPS"
+          ],
+          "observed": "旧候选独立口令恢复及218/219文件无泄露，历史A21两项；新候选需定向实际重跑",
+          "remaining": "最新备份恢复、二次私密授权、误凭据、作废后权限和原件逐字节比对",
+          "credit": 0
+        },
+        {
+          "id": "Q6-01.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "家庭药箱只有一份，个人用药/女性健康和普通成员记录相互隔离",
+          "evidenceIds": [
+            "BASEOPS",
+            "D5",
+            "Q6SRC"
+          ],
+          "observed": "历史家庭药箱/实际最新D5成员隔离，源码cabinet links代次；未见本候选女性健康-药箱完整双成员对照",
+          "remaining": "A/B同时药箱清单/余额一致，成员服药/女性健康记录互不可读，恢复只作用预期层",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q6-02",
+      "name": "测量/趋势/日历",
+      "predicate": "日常录入、同日多值、跨午夜/夏令时、修订、作废/恢复、筛选/零缺测、趋势定位回原值；查看不改资料，旧焦点/选择不错误复活",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q6-02.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "七天合成日常指标/记录录入、撤销且零值与缺测保持数据语义",
+          "evidenceIds": [
+            "D5"
+          ],
+          "observed": "最新实际WebView2/native d5-week已核零缺测与撤销；生活专题跨日另映射Q6-05",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q6-02.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "测量同日多值、实际日变化/夏令时、修订/作废恢复、趋势/日历精确归属",
+          "evidenceIds": [
+            "EPFIX",
+            "Q5FIX",
+            "D5",
+            "BASEOPS"
+          ],
+          "observed": "睡眠/运动/病程回拨、D5零缺测；所有核心测量同日重复与day-boundary不全",
+          "remaining": "固定两成员同日多值/跨午夜及UTC重复小时，趋势/日历/恢复逐原值校验",
+          "credit": 0
+        },
+        {
+          "id": "Q6-02.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "各种筛选、原值回源与焦点、查看不写数据且旧选择不复活",
+          "evidenceIds": [
+            "QBOCR",
+            "QCWEB",
+            "BASEOPS"
+          ],
+          "observed": "参考范围/来源、部分测量与键盘焦点及报告ABA；完整业务矩阵未证",
+          "remaining": "最新测量/趋势/日历按ID回源，记录进入前后行数/版本、锁定/切换清理",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q6-03",
+      "name": "报告/OCR/外部导入",
+      "predicate": "选择合成原件→候选识别→人工确认→历史/趋势→回源→撤销/冲突；原报告范围/标记不猜、不覆盖，重复导入幂等，错成员/异常格式拒绝",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q6-03.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "十页合成OCR选源、人工核对候选数量和原文锚点；错误列/漏项/未标注错配无；可疑需核",
+          "evidenceIds": [
+            "QBOCR"
+          ],
+          "observed": "90/90已发现、0错列/漏项/锚点错误/未标注错配，13条待核；二批OCR产品路径无变化",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q6-03.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "报告追加500行上限、已有行校验与原报告range/flag展示/跳转保持",
+          "evidenceIds": [
+            "Q5FIX",
+            "QBOCR",
+            "QCWEB",
+            "QBNATIVE"
+          ],
+          "observed": "当前q5-reports十场景，前批真实参考区间与来源测试未受报告路径改动",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q6-03.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "全部外部导入/撤销/更正、重复幂等、错成员和异常格式拒绝且原件不覆盖",
+          "evidenceIds": [
+            "P5H",
+            "BASEOPS",
+            "Q5FIX"
+          ],
+          "observed": "H40 TCX/睡眠组合和R2槽历史，当前报告负控；其它来源不全",
+          "remaining": "现行 Apple/CSV/TCX/R2等支持格式的正负控/去重/冲突/撤销，原件与备份哈希",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q6-04",
+      "name": "病程/就诊/用药/提醒",
+      "predicate": "创建/关联/解绑/修订/撤权→日历/复查→提醒后台、点击只返回合法界面；家庭药箱库存流水、盘点与实际用药无自动扣减；过期和未知区分",
+      "state": "partial",
+      "open_gate_types": [
+        "physicalRequired"
+      ],
+      "subcases": [
+        {
+          "id": "Q6-04.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "病程创建/时间轴DST、更正、作废与恢复、日历、重启和两次01:30 offset",
+          "evidenceIds": [
+            "EPFIX"
+          ],
+          "observed": "定向9/9、实际原生episode退出0及8布局",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q6-04.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "就诊/用药与病程/日历/复查关联解绑、过期未知、共享药箱流水/盘点和服药不自动扣减",
+          "evidenceIds": [
+            "Q4FIX",
+            "BASEOPS",
+            "Q6SRC",
+            "D5"
+          ],
+          "observed": "历史实际药箱、当前就诊确认与病程/七天测试、源码域分离；全链数据流水未齐",
+          "remaining": "最新A/B场景创建关联、撤销/更正/账实与库存前后核对，所有过期/未知状态负控",
+          "credit": 0
+        },
+        {
+          "id": "Q6-04.c",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "实际后台托盘、系统锁屏真实横幅与点击先解锁，确认不改变健康记录",
+          "evidenceIds": [
+            "QBNATIVE",
+            "PHYS"
+          ],
+          "observed": "历史真实应用内提醒click合成测试、未取得真实横幅/物理证据",
+          "remaining": "预约Windows可见横幅、关窗托盘后真实到期、Win+L中性文案、解锁前零写入",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q6-05",
+      "name": "生活/专题/总览",
+      "predicate": "睡眠、活动、饮食、口腔、生活指标与人体总览，来源和关系可回查，缺失不预测，跨日口径一致；关联仅表达上下文不推断因果",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q6-05.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "最新D5七天生活C1–C4、口腔/饮食跨午夜归属与家庭成员恢复流程",
+          "evidenceIds": [
+            "D5"
+          ],
+          "observed": "实际Windows WebView2/native IPC七天合成场景退出0，不是连续七天；零缺测指标另映射Q6-02",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q6-05.b",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "睡眠/活动作废/恢复后可达焦点及回拨结束排序，同日实际UTC顺序",
+          "evidenceIds": [
+            "Q4FIX",
+            "Q5FIX",
+            "QCWEB"
+          ],
+          "observed": "真实8布局、作废恢复及前端回拨排序测试/最新报告套件",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q6-05.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "口腔、生活指标、饮食、女性健康、人体总览全来源/链接回查和未知不预测、上下文不推断因果",
+          "evidenceIds": [
+            "D5",
+            "BASEOPS",
+            "Q6SRC"
+          ],
+          "observed": "D5覆盖C1–C4代表流程、成员隔离；全专题、全部来源/引用规则未逐项核",
+          "remaining": "按每一模块创建→链接/解绑→查看原值/来源→作废恢复，断言关联不是自动诊断",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q6-06",
+      "name": "设置/备份/参考/扩展",
+      "predicate": "设置搜索、默认/重置、备份/还原、导出、参考内容失败保留旧库、候选 W12/AI/天气合成失败与授权；A21旧许可不继承、H41不泄露。独立程序更新候选不等于签名升级通过",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q6-06.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "设置搜索、默认/重置、成员/家庭备份还原、导出、参考内容更新失败保留旧库",
+          "evidenceIds": [
+            "QBNATIVE",
+            "QCWEB",
+            "PROV"
+          ],
+          "observed": "部分真实设置/家备，当前mock reference/update脚本；不覆盖全部设置与实际内容更新失败",
+          "remaining": "逐69设置真实scope默认/重置，全部备份/导出原生失败，参考库更新/损坏原字节不变",
+          "credit": 0
+        },
+        {
+          "id": "Q6-06.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "候选W12/AI/天气合成失败、授权/撤权、A21旧许可不继承、H41普通外发无哨兵",
+          "evidenceIds": [
+            "W12",
+            "P5H",
+            "PERFNATIVE"
+          ],
+          "observed": "历史LinuxSQLCipher及Windows实际W12 H41/A-B-A，二批Visit有变应复验打印回调",
+          "remaining": "当前显式合成feature复跑真实原生A21/H41、W12历史相关输出、AI确认/撤权和天气失败",
+          "credit": 0
+        },
+        {
+          "id": "Q6-06.c",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "独立程序更新/离线安装工程候选合同当前通过，候选不被表述为签名真实升级",
+          "evidenceIds": [
+            "QCOPACK",
+            "QCBUILD",
+            "SCOPE"
+          ],
+          "observed": "27/27工程合同包括更新候选、离线检测与E2合成；候选状态明确不等于签名升级；发行/真实许可另列Q8-05",
+          "remaining": "",
+          "credit": 1
+        }
+      ]
+    },
+    {
+      "id": "Q7-01",
+      "name": "冷启动/锁定恢复",
+      "predicate": "本机真实 HDD/SSD 情况、启动到可交互、登录到成员页面、反复重开；不自动加载过多成员档，不后台调用供应商",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q7-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "本机冷启动到交互、登录进入档案，HDD/SSD与重开等条件按固定采样",
+          "evidenceIds": [
+            "QCPERF",
+            "Q7RAW"
+          ],
+          "observed": "10独立新进程/profile但未清OS缓存；auth读数4→3无稳定性能改善",
+          "remaining": "固定实际磁盘、负载、冷/热和进入成员阶段，10独立启动+30热态基准",
+          "credit": 0
+        },
+        {
+          "id": "Q7-01.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "Auth无后续写入少1次读取，真实DPI纠正仍测最终窗口与正确焦点",
+          "evidenceIds": [
+            "WIN150",
+            "QCPERF"
+          ],
+          "observed": "控制器4→3确定性测试+真实150%通过；返回P50/P95前后116–127ms无明显改善",
+          "remaining": "固定同负载分段IPC/render时间，确认尾部预算无退化；不把调用数当耗时达标",
+          "credit": 0
+        },
+        {
+          "id": "Q7-01.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "进入档案不预载过多成员、不后台调用真实供应商，快速重开资源受控",
+          "evidenceIds": [
+            "BASEOPS",
+            "WIN150",
+            "QCWEB"
+          ],
+          "observed": "隔离样本无外部page request和访问生命周期，未测实际磁盘/各profile预加载数量",
+          "remaining": "记录冷/热各成员DB读取计数与进程网络/句柄、无本机密钥与外发",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q7-02",
+      "name": "页面与图表",
+      "predicate": "7/30/90 日合成记录、切换类型、图表 resize、窗口切换；比较渲染前后 P95，重点掉帧/长任务",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q7-02.a",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "7/30/90日不同密度数据、类型切换与图表resize量化P95",
+          "evidenceIds": [
+            "D5"
+          ],
+          "observed": "D5功能覆盖非性能计时证据",
+          "remaining": "固定不同容量与视窗，热30次切换/resize，保留P50/P95/最大、CPU/RSS",
+          "credit": 0
+        },
+        {
+          "id": "Q7-02.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "实际窗口切换、阅读展开、最大化恢复测耗时且功能无误",
+          "evidenceIds": [
+            "WIN150",
+            "QCPERF"
+          ],
+          "observed": "真实窗口回环与部分UI时延测量，无全部页面切换性能",
+          "remaining": "工作台各模块往返分段、同负载P95和长任务，保存raw",
+          "credit": 0
+        },
+        {
+          "id": "Q7-02.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "图表与大卡片主线程掉帧、长任务、resize动画及高分辨率负载",
+          "evidenceIds": [],
+          "observed": "未见固定图表GPU/帧率与LongTask原始样本",
+          "remaining": "用真实合成3种时间窗追踪LongTask/帧率/CPU，不以截图说明性能",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q7-03",
+      "name": "大列表/查询/参考",
+      "predicate": "固定数量/分页，独立正文滚动、查询响应、快速输入取消、离页迟到；W12/参考及 P4 已定原生目标与实际 UI 端到端分测",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q7-03.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "实际参考库查询及详情固定30次、独立scroll、前后对照全部原始样本保留",
+          "evidenceIds": [
+            "QCPERF",
+            "WIN150"
+          ],
+          "observed": "CDP轮询50ms和debounce160ms、无清缓存、负载差异和回退尾部如实记录；仅完成测量",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q7-03.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "W12满容量、多页列表/详情/多来源及P4原生与实际UI分段性能",
+          "evidenceIds": [
+            "P5H",
+            "PERFNATIVE",
+            "QCPERF"
+          ],
+          "observed": "历史W12 H42双员50+1与240原生缓存/AI样本；未当前满容量UI/1GiB实物",
+          "remaining": "同候选固定W12 4096快照分页、实际大列表/多城、P4 UI与原生耗时并列",
+          "credit": 0
+        },
+        {
+          "id": "Q7-03.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "各大列表快速输入取消、离页迟到、分页上限与测量明确",
+          "evidenceIds": [
+            "QCWEB",
+            "Q2FIX",
+            "P5H"
+          ],
+          "observed": "部分参考焦点/异步读取、W12历史分页，其他列表取消/资源泄露未测",
+          "remaining": "逐大列表长查询快速清空/切成员，比较取消前后、离页late不交付与P95",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q7-04",
+      "name": "OCR/导入/备份",
+      "predicate": "固定多页样本、导入量、满容量分项；记录时间、峰值 RSS、文件大小及中断清理；在等待时 UI 可取消/反馈（按真实可取消能力）",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q7-04.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "固定十页合成OCR导入和自动核对计时，质量数量同步记录",
+          "evidenceIds": [
+            "QBOCR"
+          ],
+          "observed": "19.624s导入/4.206s核对，90/90、13待核，非真实用户档案",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q7-04.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "实际导入/备份满容量速度、文件大小、峰值RSS及中断清理",
+          "evidenceIds": [
+            "P5H",
+            "PERFNATIVE",
+            "QBOCR"
+          ],
+          "observed": "历史W12清单限额与OCR计时而无统一RSS、文件大小、满容量家庭实际",
+          "remaining": "按固定合成文件/记录容量30热+新进程，记录字节、峰值RSS、容量/失败原子性",
+          "credit": 0
+        },
+        {
+          "id": "Q7-04.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "等待时可取消/反馈，按实际可取消能力测任务中断及无残留",
+          "evidenceIds": [
+            "Q4FIX",
+            "Q2FIX",
+            "QCWEB"
+          ],
+          "observed": "前端忙态/重试和P4历史loopback取消，非OCR/备份进程中断",
+          "remaining": "测试 OCR/导入/备份实际阶段取消和不能取消说明，核临时文件/数据库完整性",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q7-05",
+      "name": "长时运行",
+      "predicate": "合成档案连续切人/页面/关窗托盘/锁定恢复，观测资源趋势、句柄/监听器/对象 URL/计时器，收集前后 RAM/CPU；非168小时测试不得声称七天真实运行",
+      "state": "notRun",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q7-05.a",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "合成档案连续切成员/页面、关窗托盘、锁定恢复的长时压力运行",
+          "evidenceIds": [
+            "D5",
+            "QBNATIVE"
+          ],
+          "observed": "已有七天合成记录流程，不是连续长时运行",
+          "remaining": "批准时段进行至少可核实的独立长时压力，记录实际持续时间与操作次数",
+          "credit": 0
+        },
+        {
+          "id": "Q7-05.b",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "长时句柄、监听器、对象URL/计时器资源趋势和清理",
+          "evidenceIds": [],
+          "observed": "没有稳态资源与泄露趋势原始数据",
+          "remaining": "固定合成脚本周期采样句柄/renderer资源/计时器，保存前后差",
+          "credit": 0
+        },
+        {
+          "id": "Q7-05.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "连续运行前后RAM/CPU/缓存/锁定及托盘资源基线阈值",
+          "evidenceIds": [
+            "QCPERF"
+          ],
+          "observed": "短时UI性能测量有CPU和无清理失败；不能代替长时走势",
+          "remaining": "固定运行时间及操作频率，采样曲线/垃圾回收/后期负载，并明确不是168h",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q7-06",
+      "name": "包体与资源",
+      "predicate": "统计 dist JS/CSS、PDF.js、OCR模型和 Windows 包，识别大块原因，按真实加载边界复用 lazy load；不删除必需模型/字体许可、不砍兼容性换体积",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q7-06.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "dist JS/CSS chunk、PDF.js/OCR/包体大小按实际产物盘点",
+          "evidenceIds": [
+            "QCBUILD",
+            "P5PKG"
+          ],
+          "observed": "Vite构建存在大chunk警告、锁定资产已登记，缺当前完整大小/启动加载图",
+          "remaining": "记录dist每文件压缩/实际加载与Windows分发EXE/模型/DLL体积",
+          "credit": 0
+        },
+        {
+          "id": "Q7-06.b",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "按实际加载边界定位大块原因、lazy-load与重复库，而不删兼容性",
+          "evidenceIds": [
+            "PAGES",
+            "QCBUILD"
+          ],
+          "observed": "源有async组件、构建警告；没有bundle因果及真实加载分析",
+          "remaining": "bundle分析与网络/资源图、冷启动对照、保留OCR与模态功能回归",
+          "credit": 0
+        },
+        {
+          "id": "Q7-06.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "必要OCR/字体与运行时资产字节不被为体积砍掉，兼容/许可限制守住",
+          "evidenceIds": [
+            "QCOPACK",
+            "P5PKG",
+            "AUTH"
+          ],
+          "observed": "四固定OCR及DirectML实际校验与品牌许可来源；正式分发权另审",
+          "remaining": "列真实包体全部授权/运行时文件，逐兼容模型与资产来源负控",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q8-01",
+      "name": "清单与审计终态",
+      "predicate": "Q1–Q8 48项总清单、扩展页面子项、问题台账、修复 SHA 与证据真实，P0/P1 未解决时阻断该能力；延期项有原因、负责人、复验方式",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q8-01.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "48高层与固定适用子项证据映射、分母可复算且每项未验明确",
+          "evidenceIds": [
+            "PAGES",
+            "SCOPE"
+          ],
+          "observed": "此新增映射供冻结审阅；未假定全部验收完或替代原Q0",
+          "remaining": "主代理/用户复核冻结144子项，再逐补证后状态更新及再评分",
+          "credit": 0
+        },
+        {
+          "id": "Q8-01.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "发现/修复SHA、根因、证据、P0/P1不得带病关闭，高风险全流程独立复查",
+          "evidenceIds": [
+            "Q1FIX",
+            "Q2FIX",
+            "Q5FIX",
+            "Q4FIX",
+            "EPFIX",
+            "PROV"
+          ],
+          "observed": "首批16发现和二批具证据修补；限定样本不代表无全域P0/P1",
+          "remaining": "汇总后续所有发现、独立过高风险IPC/真实恢复，阻断未覆盖的危险能力",
+          "credit": 0
+        },
+        {
+          "id": "Q8-01.c",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "未验/延期原因、负责人、复验方式明确且未获授权的功能不开放",
+          "evidenceIds": [
+            "PHYS",
+            "AUTH",
+            "PROV",
+            "SCOPE"
+          ],
+          "observed": "开放门槛及来源证明方案有记录，本台账列最低推进人",
+          "remaining": "用户复核延期决定与具体验收安排，按负责人及日期维护",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q8-02",
+      "name": "自动化回归",
+      "predicate": "完整 `npm test`/`npm run build`、错误码、P4冻结契约、Rust默认及显式候选、现有全套 browser 脚本/隔离构建、主线 CI；严格区分快速测试/隔离 native/真实 WebView2/物理操作",
+      "state": "partial",
+      "open_gate_types": [],
+      "subcases": [
+        {
+          "id": "Q8-02.a",
+          "domain": "engineering",
+          "status": "pass",
+          "assertion": "当前npm全量/build、错误码、P4冻结契约及工程契约回归",
+          "evidenceIds": [
+            "QCBUILD",
+            "QCWEB",
+            "QCCONTRACT"
+          ],
+          "observed": "399/399、Vue/Vite、104/26目录、85+5、27/27合同，CRLF仅修测试",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q8-02.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "当前Rust默认与显式候选全量、全部browser脚本/隔离WebView2及原生构建",
+          "evidenceIds": [
+            "QCBUILD",
+            "QCWEB",
+            "BASECI"
+          ],
+          "observed": "12套指定Chrome/Edge复跑齐、真实默认debug编译/OCR与5组业务；旧基线完整Rust不可泛化",
+          "remaining": "最终合并候选/主线运行完整Rust默认/显式合并features、全套P4及现有browser清单、实际隔离Native",
+          "credit": 0
+        },
+        {
+          "id": "Q8-02.c",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "最新整合最终主线CI完整绿灯，自动化入口登记独立验证",
+          "evidenceIds": [
+            "CI",
+            "SCOPE"
+          ],
+          "observed": "旧main绿，新增Q1/Q2/Q4/Q5/family/settings及OCR gate已接线，不存在本版本main CI",
+          "remaining": "所有当前修复及文档合并一次，固定SHA完整workflow实际绿",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q8-03",
+      "name": "Windows 真机",
+      "predicate": "非管理员 WebView2 隔离安装与原生交互；窗口/多屏/DPI、锁屏与休眠、通知横幅点击、后台托盘；只用合成账户。会影响用户整机的操作安排时间，不自动锁机/休眠/重启",
+      "state": "partial",
+      "open_gate_types": [
+        "physicalRequired"
+      ],
+      "subcases": [
+        {
+          "id": "Q8-03.a",
+          "domain": "physical",
+          "status": "pass",
+          "assertion": "非管理员本机合成隔离档案实际 WebView2 启动与原生业务交互，而非仅浏览器 mock",
+          "evidenceIds": [
+            "QCBUILD",
+            "D5",
+            "BASEOPS"
+          ],
+          "observed": "实际 Windows 候选 debug 与合成独立根、病程/睡眠/运动/D5 等原生业务通过；窗口几何另在 Q1-06 单独评分。",
+          "remaining": "",
+          "credit": 1
+        },
+        {
+          "id": "Q8-03.b",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "真实不同DPI、多屏负坐标、支持系统及窗口工作区边界物理复验",
+          "evidenceIds": [
+            "PHYS",
+            "WIN150"
+          ],
+          "observed": "仅一个150%真实屏；模拟不是其他DPI/多屏",
+          "remaining": "预约其他100/125/150%与多屏负坐标、drag/max/restore、支持Windows测试",
+          "credit": 0
+        },
+        {
+          "id": "Q8-03.c",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "真实Win+L、休眠、可见Shell横幅点击、关窗托盘及恢复不自动解锁",
+          "evidenceIds": [
+            "PHYS",
+            "QBNATIVE"
+          ],
+          "observed": "真实应用锁模拟/中性文案已验，真实OS事件与Shell可见未验",
+          "remaining": "用户授权整机操作时段，在独立合成档依次Win+L/唤醒/真实横幅/点击，原生写入前后哈希",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q8-04",
+      "name": "备份恢复与失败",
+      "predicate": "单成员/家庭、独立私密、安全卡、共享药箱、普通资料、便携恢复和中断/磁盘不足；源与旧备份保持不动、撤权不继承。真实数据不作为测试输入",
+      "state": "partial",
+      "open_gate_types": [
+        "physicalRequired"
+      ],
+      "subcases": [
+        {
+          "id": "Q8-04.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "单成员/家庭与私密、安全卡、共享药箱、普通记录的完整恢复作用域及旧许可不继承",
+          "evidenceIds": [
+            "QBNATIVE",
+            "P5H",
+            "D5"
+          ],
+          "observed": "历史实际家庭/私密、A21旧许可2/2、最新D5，未证明当前全部组合",
+          "remaining": "最新默认+私密显式候选所有恢复模式，源/旧包字节、授权矩阵、原件/历史逐条比对",
+          "credit": 0
+        },
+        {
+          "id": "Q8-04.b",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "恢复备份中断/磁盘不足、缺件/损坏、清理和原子失败不发布",
+          "evidenceIds": [
+            "P5H",
+            "BASEOPS",
+            "W12"
+          ],
+          "observed": "老版H40 TCX回滚与备份原子性/历史恢复样例，未见当前总故障矩阵",
+          "remaining": "在独立临时profile模拟空间不足/多阶段中断，不破坏源和旧包，逐字节核验",
+          "credit": 0
+        },
+        {
+          "id": "Q8-04.c",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "隔离环境便携加密备份恢复至新安装/新账号，并验证原范围与凭据",
+          "evidenceIds": [
+            "PHYS",
+            "QBNATIVE"
+          ],
+          "observed": "同机隔离恢复有证据，干净VM便携转移未验",
+          "remaining": "干净VM使用合成包、新账号/独立私密口令，原字节与权限比对",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q8-05",
+      "name": "交付包",
+      "predicate": "隔离干净 Win11 无WebView2 断网安装、版本登记、失败不发布；程序更新签名拒绝/安全回退仍按 D6 单列，依赖/模型许可证、医学参考审查及正式声明按真实范围审批",
+      "state": "blocked",
+      "open_gate_types": [
+        "physicalRequired",
+        "blocked",
+        "authorizationRequired"
+      ],
+      "subcases": [
+        {
+          "id": "Q8-05.a",
+          "domain": "physical",
+          "status": "physicalRequired",
+          "assertion": "无WebView2干净Win11断网安装、运行时检查、失败不复制/发布、卸载保留",
+          "evidenceIds": [
+            "QCOPACK",
+            "PHYS"
+          ],
+          "observed": "13版本探针和微软引导签名Valid，合成后置条件；未实装无WebView2 VM",
+          "remaining": "独立VM快照、断网首装与失败回滚/卸载保留，禁止卸宿主运行时",
+          "credit": 0
+        },
+        {
+          "id": "Q8-05.b",
+          "domain": "engineering",
+          "status": "blocked",
+          "assertion": "默认发布候选具备当前commit/target/根feature/实际EXE来源证明、相同模型和DLL，防混包",
+          "evidenceIds": [
+            "PROV",
+            "QCOPACK"
+          ],
+          "observed": "实际OCR完整性4/4通过；默认打包来源门禁仅方案，未实施证明",
+          "remaining": "独立staging/新target、实际compiler-artifact证明、签前哈希和闭集负控；保留旧日用命令",
+          "credit": 0
+        },
+        {
+          "id": "Q8-05.c",
+          "domain": "authorization",
+          "status": "authorizationRequired",
+          "assertion": "实际签名链/D6升级失败拒绝与回退、依赖/模型/医学参考再分发权及正式声明",
+          "evidenceIds": [
+            "AUTH",
+            "P5PKG",
+            "PROV"
+          ],
+          "observed": "授权与签名暂缓，现仅工程契约、许可元数据/原始部分文件",
+          "remaining": "明确签名/真实升级及法律/医学/模型与运行时再分发批准，独立验证",
+          "credit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q8-06",
+      "name": "文档与冻结",
+      "predicate": "回写 AGENTS、PROGRESS、现行 UI 规范、专项台账和已知限制；最终主线 CI 绿灯后才形成 Windows 基线；日用覆盖单独授权，保留恢复路径，不以环境或法律未确认项宣布商业发布",
+      "state": "partial",
+      "open_gate_types": [
+        "authorizationRequired"
+      ],
+      "subcases": [
+        {
+          "id": "Q8-06.a",
+          "domain": "engineering",
+          "status": "partial",
+          "assertion": "AGENTS/PROGRESS/P4、现行UI规范、专项台账同步事实及已知限制",
+          "evidenceIds": [
+            "SCOPE",
+            "CI",
+            "PROV"
+          ],
+          "observed": "33000ba更新协作/进度/部分文档、此新增台账；尚非所有规范与最新冻结版本",
+          "remaining": "root统一回写第三批证据/视觉规范/原有验收JSON与release-checklist；保留历史",
+          "credit": 0
+        },
+        {
+          "id": "Q8-06.b",
+          "domain": "engineering",
+          "status": "notRun",
+          "assertion": "最终主线完整CI绿灯后冻结真实可追溯的Windows候选产物及恢复路径",
+          "evidenceIds": [
+            "CI",
+            "SCOPE",
+            "PROV"
+          ],
+          "observed": "旧main绿、独立候选已验证部分；未合main，未生成最终冻结基线",
+          "remaining": "新main CI实际完成、锁定源tree/产物sha/必要许可，隔离安装并保存恢复路径",
+          "credit": 0
+        },
+        {
+          "id": "Q8-06.c",
+          "domain": "authorization",
+          "status": "authorizationRequired",
+          "assertion": "覆盖日用版单独授权、真实发布范围不夸大环境与法律许可状态",
+          "evidenceIds": [
+            "AUTH",
+            "SCOPE"
+          ],
+          "observed": "本轮未覆盖日用、未正式发行；授权边界正确但未请求/批准此动作",
+          "remaining": "用户明确同意日用覆盖与目标版本、先可恢复副本及真实门槛；正式发行另审批",
+          "credit": 0
+        }
+      ]
+    }
+  ],
+  "minimum_next_batches": [
+    {
+      "rank": 1,
+      "title": "硬门槛：当前候选权限、原始事实与恢复故障矩阵",
+      "ids": [
+        "Q2-06",
+        "Q4-01",
+        "Q5-01",
+        "Q5-05",
+        "Q6-01",
+        "Q6-02",
+        "Q6-03",
+        "Q6-04",
+        "Q6-05",
+        "Q6-06",
+        "Q8-04"
+      ],
+      "owner": "root / Windows隔离环境与原生审查代理",
+      "method": "选同一合成A/B/A，普通/私密/共享、记录写入重复/撤销/跨日和原件字节、合成备份与旧许可、原生锁代次、H41/A21，核行数、revision、备份SHA、输出哨兵及失败后无坏发布。优先在最新源SHA实际执行。物理OS见独立门槛。",
+      "stop": "实际权限或原始事实失败立刻阻断受影响功能；不为得分放宽原生边界。"
+    },
+    {
+      "rank": 2,
+      "title": "自动化与来源证据，一次最终主线回归",
+      "ids": [
+        "Q5-06",
+        "Q8-01",
+        "Q8-02",
+        "Q8-05",
+        "Q8-06"
+      ],
+      "owner": "root / 工程发布代理",
+      "method": "按独立来源准入方案设计并红绿验证默认构建/目标feature/真实EXE；当前源码完整 Rust 默认+显式候选/Release、全部实际登记的browser/P4及合同/真WebView2；主线最终仅一次完整CI，记录源码与产物tree/哈希。现有非正式日用构建合同不拆。",
+      "stop": "无默认产物来源证明不封默认稳定候选；无当前主线CI和权限/真实性证据不称收口。"
+    },
+    {
+      "rank": 3,
+      "title": "视觉、动作、文案、组件逐页全矩阵（不另造功能）",
+      "ids": [
+        "Q1-01",
+        "Q1-02",
+        "Q1-03",
+        "Q1-04",
+        "Q1-05",
+        "Q2-01",
+        "Q2-02",
+        "Q2-03",
+        "Q2-04",
+        "Q2-05",
+        "Q3-01",
+        "Q3-02",
+        "Q3-03",
+        "Q3-04",
+        "Q3-05",
+        "Q3-06",
+        "Q4-02",
+        "Q4-03",
+        "Q4-04",
+        "Q4-05",
+        "Q4-06",
+        "Q5-02",
+        "Q5-03",
+        "Q5-04"
+      ],
+      "owner": "独立前端/可访问性与代码审查代理",
+      "method": "先冻结运行可达表面（67源码入口/状态不等真正页面，69设置；31动作只是样本、6文案问题不是全量）。按四视窗×中英×深浅/高对比度的适用组合，固定长字段、空/错误/加载/忙态/失败/锁代次；每个页面动作/词条/焦点绑定证据ID。按实际调用图分类遗留，无负控不删除。",
+      "stop": "不盲目清空注册表/按钮/提示，保留医护来源、授权、明文、风险告知。"
+    },
+    {
+      "rank": 4,
+      "title": "性能固定样本、峰值与长时资源",
+      "ids": [
+        "Q7-01",
+        "Q7-02",
+        "Q7-03",
+        "Q7-04",
+        "Q7-05",
+        "Q7-06"
+      ],
+      "owner": "root / Windows性能隔离代理",
+      "method": "相同产物、磁盘/显示器/负载/时间窗；7/30/90日、30热/10独立进程、峰RSS/文件大小/句柄；当前已测返回116.13/127.79ms与旧117.63/127.07ms不算明显优胜。保存raw outlier，测连续运行实际时长。固定预算经用户确认，不用估测。",
+      "stop": "不以减少一次IPC冒充真实时延达标；未测168小时不声称七天真实运行。"
+    },
+    {
+      "rank": 5,
+      "title": "独立物理与外部权利门槛（可与工程安全补验并行）",
+      "ids": [
+        "Q1-06",
+        "Q6-04",
+        "Q8-03",
+        "Q8-04",
+        "Q8-05",
+        "Q8-06"
+      ],
+      "owner": "root + 用户安排物理时段 / 供应商、签名与许可权责人",
+      "method": "一次实际多DPI/多屏、Win+L、休眠/唤醒、可见Shell/托盘、隔离干净VM离线安装及便携恢复；不得自动锁机或卸宿主WebView2。真实供应商/AI费用、签名升级、正式声明与再分发审批先获批准。",
+      "stop": "没有实际设备/许可排期就保留门槛；请求和取得授权分开，不构造虚假签名或许可。"
+    }
+  ],
+  "refresh_policy": [
+    "When candidate source or test changes, preserve prior evidence with exact SHA, compare changed paths and relevant test semantics, rerun affected child assertions; mark historical/partial on uncertain carry-forward.",
+    "A child only receives pass if a named scenario directly proves its limited assertion; note actual window/OS/subsystem and synthetic data. No source-only credit or credit for an aggregate 399/399 summary.",
+    "To remove a truly inapplicable frozen child, document original contract, reason, reviewer, explicit approval and both old/new denominators; never drop due to failure, unavailable machine or authorization.",
+    "Do not delete original Q0 acceptance.json; use this proposed map for future evidence and, after review, synchronize status by a separate documented transition."
+  ]
+}

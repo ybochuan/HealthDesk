@@ -1,5 +1,13 @@
 # P4 专项进度
 
+## 2026-12-26 · P4 主线回归与天气重新设计独立候选（16:10）
+
+- 桌面专项 PR #11 已合入产品树 7eb372d2be82e39308937abdeaf8615653e16032；[main CI 51914175473](https://github.com/ybochuan/HealthDesk/actions/runs/51914175473) 全部成功，含 P4 组合与 Release。既有 P4 正式联网、真实供应商、物理与授权门槛不变。
+- 集中服务 W-S2 [64ec379](https://github.com/ybochuan/HealthDesk/commit/64ec379dda27cb5cc1e1293fa96adf23a05dc9ea) 独立候选已完成云端合成整合（412/412 Web，140项独立Rust，13定向Chromium脚本），旧直连/Key入口深层关闭，完整Tauri与Windows待验，真实服务仍关闭。
+- W12 S3-A [79b6f1a](https://github.com/ybochuan/HealthDesk/commit/79b6f1a9ae15998bc8338dd2b1ba36f7dd4951da)历史完整性与当前权限分离；S3-B1 [2a2cde7](https://github.com/ybochuan/HealthDesk/commit/2a2cde7d0695dcab0698a577e32d23e629de8f78) 成员备份范围预检，已验619通过/0失败/4原ignore；Full保持兼容，HealthOnly、家庭v2、真实接收方授权不开放。
+- S4a [9201403](https://github.com/ybochuan/HealthDesk/commit/9201403fb23a1c30d086e5f7cccfb10b50675b8e) 合成服务签名/同SQLite核销与防重放，Broker55/55、Release和冻结C契约21/21。无真实发送/交付、TLS部署、供应商Key或费用。WA27 [OV1 2e29b09](https://github.com/ybochuan/HealthDesk/commit/2e29b09e8cd2900187a80571eeec37bfe6b34db5) 原生前7类导出投影已验，14类完整正式接口切换仍在独立开发。所有上述新候选均未合入主线或正式开放。
+
+
 ## 2026-12-26 · Windows 本机 P5 前补验证据
 - 本机主线 fb20490 完整默认 Windows Rust 610+53/0/4 及前端376/376，实际 W12 debug 合成脚本（旧本地 9e70100 补验纳入候选）通过；H41 普通就诊摘要/打印回调/CSV/JSON 无环境历史哨兵，应用锁/解锁和成员 A/B/A 不串档。另有云端 AI/诊断/R3 合成证据，不能冒充真实供应商或打印。
 - [Windows 原生240个样本](evidence/pre-p5-windows-performance-20261226.json) 2/2 PASS，天气热/重开P95 0.152/0.888ms，AI历史热/重进 0.871/2.008ms，回环首读/最终交付 91.422/103.826ms。与真实 UI、外部供应商、权限/许可分开；原始证据见[本机专项](../quality/qa-local-windows-evidence.md)。P4真实开放仍未改变。
