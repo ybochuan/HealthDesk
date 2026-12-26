@@ -1,0 +1,54 @@
+W-S1 cloud UI synthetic preview; no real vendor, IPC or authorization
+47bee0a853de40c659a4610ed33b38bf1cd63d91
+v24.24.0
+Chromium 143.0.7499.0
+--- Historical observed evidence before cloud transport failure (raw originals lost; not a recreated raw log) ---
+Baseline npm test 376/376; first six RED explicitly missing module; GREEN6; later revoke/cache negative RED6/7 -> GREEN7.
+Actual first browser failed cancel focus, then failed check feedback location; fixed and subsequent 5/5.
+First full npm test failed existing errors.test.mjs:116 frontend modules route migrated codes through errors.ts instead of raw comparisons; actual offenders [weather-service-settings.ts], expected []; scanner matched !==<revoked>. Pure synthetic status changed to permission-revoked, registry unchanged.
+First final observed npm test383/383, vite build21.17s, error-codes104/26/65, real Chromium5/5. Cloud disconnected during archive; originals unavailable.
+--- Recovered actual source SHA256 ---
+e79a8487c8f21f88575ac872703997f8ce6f697564ff3f9fdf9c1307f696f108  p1/web/src/P4WeatherServiceSettings.vue
+0b4c1f72107c11c71d3d52212e1e3cdbd069b25b8cac0ca6f726d2271738a6a9  p1/web/src/weather-service-settings.ts
+c91a3a9de452ef45a8103f8b47f62caf08c483ce3131e4cc1a99a2a810a22aca  p1/web/src/weather-service-settings-copy.ts
+456595efef800a22f538d49eb99f2bb49a7d3f030569c10f6af1aa60dd68a585  p1/web/tests/weather-service-settings.test.mjs
+0f8fd7085139f2b1ad43e07b6d6e1d6c2e970cd82c42370ff78d8701365ef8dc  p1/web/tests/weather-service-settings.browser.mjs
+c7737bddfee0663f0caa27e518299586929abc76789944b2c9a7b05ffff97a1b  p1/web/tests/fixtures/weather-service-settings-preview.ts
+--- Recovered actual full test summary ---
+ℹ tests 383
+ℹ suites 0
+ℹ pass 383
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2830.581069
+--- Recovered actual build summary ---
+dist/assets/ActivityPage-T08j1xl6.js                                            26.86 kB │ gzip:   9.36 kB
+dist/assets/B2Candidate-DjBKbWXy.js                                             29.83 kB │ gzip:   9.79 kB
+dist/assets/HouseholdCabinet-DOh4fxK_.js                                        32.18 kB │ gzip:   9.78 kB
+dist/assets/P4AnalysisWorkbench-fw2kSAgw.js                                     38.67 kB │ gzip:  13.72 kB
+dist/assets/Reports-BVU9KA5x.js                                                511.38 kB │ gzip: 157.12 kB
+dist/assets/index-BEweoNtU.js                                                1,965.80 kB │ gzip: 631.38 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 19.37s
+--- Recovered actual error catalog validation ---
+error-codes: OK — 104 codes, 26 domains, 65 legacy literals (65 migrated, 0 occurrences remaining, 481 migrated of 481), 490 non-error literals, 132 files
+--- Recovered actual browser stdout ---
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 1280 820 zh light normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 960 680 en dark normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 360 640 en light normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 390 740 zh dark normal
+PASS synthetic service settings, no IPC/network, scoped controls, keyboard and layout 800 640 en dark forced-colors
+--- Newly generated screenshot SHA256 (synthetic only) ---
+85cea6cf0f90d1a68eb934a1db4cb658f6d7b4959149e9fe77340f799c6e6a7d  docs/p4/weather-service/evidence/settings-s1/weather-settings-en-dark-800-hc.png
+96abc3e87c61702bff99414f99549870cfa2c24a3931b82de7fdb9abf627ddf7  docs/p4/weather-service/evidence/settings-s1/weather-settings-en-dark-960.png
+56a5cb226232257c6f805fb7bd0d25462c3c631a38996b82c215659a9df7d485  docs/p4/weather-service/evidence/settings-s1/weather-settings-en-light-360.png
+60b8e93d5bd62a91861462dcfb254bf47ae66b9b94dffea6f418e0f115824fc9  docs/p4/weather-service/evidence/settings-s1/weather-settings-zh-dark-390.png
+20b98d38190806572e5063db25e6fb6a078da87e3b8e34b6ed082c00bff50310  docs/p4/weather-service/evidence/settings-s1/weather-settings-zh-light-1280.png
+98ac9e2261045c93a9b60d7ceedf9fef5078bd1fe9c2f92f2c64fa47267f2dc5  docs/p4/weather-service/evidence/settings-s1/weather-settings-zh-migration-1280.png
+2e132c1686104fe169fa300769c383cc06fe6d25d6bae3b7eb1d019a7c4bd3a1  docs/p4/weather-service/evidence/settings-s1/weather-settings-zh-quota-1280.png
