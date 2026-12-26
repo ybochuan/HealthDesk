@@ -10,7 +10,8 @@ const PRODUCTS=['current','hourly24','daily7','airCurrent','forecast3'];
 const RIGHTS=['display','operationalCache','archiveNew','retainExisting','privateBackup','authorizedFamilyRestore','derivedExport','rawRedistribution'];
 const ERRORS=['weather_service_disabled','weather_service_contract_invalid','weather_service_permission_revoked','weather_service_license_pending','weather_service_rate_limited','weather_service_quota_exhausted','weather_service_source_unavailable','weather_service_circuit_open','weather_service_expired'];
 const POLICY_REV='s0c-20261226-default-closed-v1';
-const fixtureToken=v=>typeof v==='string' && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+// Reader contract matches both native implementations: ASCII bytes, 1..96.
+const fixtureToken=v=>typeof v==='string'&&v.length>=1&&v.length<=96&&!/[^A-Za-z0-9_-]/.test(v);
 const isObject=v=>v!==null && typeof v==='object' && !Array.isArray(v);
 const condition=(ok,ctx,msg)=>assert.ok(ok,ctx+' '+msg);
 const exact=(obj,fields,ctx,optional=[])=>{
@@ -19,9 +20,15 @@ const exact=(obj,fields,ctx,optional=[])=>{
 };
 const string=(s,ctx,max=256)=>condition(typeof s==='string'&&s.trim().length>0&&s.length<=max&&!/[\x00-\x1f\x7f]/.test(s),ctx,'invalid string');
 const instant=(s,ctx)=>{
-  condition(typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(s),ctx,'UTC seconds required');
-  const n=Date.parse(s);
-  condition(Number.isFinite(n)&&new Date(n).toISOString().replace('.000Z','Z')===s,ctx,'invalid UTC date');
+  // A produces UTC whole seconds; the B reader also accepts 1..3 fractional
+  // digits for source times and retryAt. Preserve exact milliseconds.
+  const m=typeof s==='string'?/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?Z$/.exec(s):null;
+  condition(m!==null&&m[0]===s,ctx,'UTC Z seconds or 1..3 fractional digits required');
+  const canonical=m[1]+'.'+(m[2]??'').padEnd(3,'0')+'Z';
+  const n=Date.parse(canonical);
+  // JS Date.parse can normalize impossible dates or 24:00. Round-trip
+  // against the exact accepted precision, never normalize away invalid input.
+  condition(Number.isFinite(n)&&new Date(n).toISOString()===canonical,ctx,'invalid UTC date');
   return n;
 };
 const unique=(xs,ctx)=>condition(new Set(xs).size===xs.length,ctx,'duplicate identifier');
