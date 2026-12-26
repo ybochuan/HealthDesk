@@ -1,0 +1,1034 @@
+diff --git a/p1/core/src/accounts.rs b/p1/core/src/accounts.rs
+index a94e778..16eed9e 100644
+--- a/p1/core/src/accounts.rs
++++ b/p1/core/src/accounts.rs
+@@ -379,7 +379,7 @@ impl Accounts {
+             member_context_id:ctx,member_context_name:name};
+         Ok((s,guard,actor))
+     }
+-    // Candidate projector only. Read the current account's selected ordinary
++    // Read the current account's selected ordinary
+     // member display name and revision; no renderer identity or secret needed.
+     pub(super) fn ordinary_export_member_name(&mut self,token:&str)->Result<crate::ordinary_export::MemberName>{
+         self.validate_member(token)?;
+diff --git a/p1/core/src/export.rs b/p1/core/src/export.rs
+index 7e7f578..c885b12 100644
+--- a/p1/core/src/export.rs
++++ b/p1/core/src/export.rs
+@@ -8,20 +8,6 @@ pub struct ExportSnapshot {
+     pub session: Session,
+     pub stamp: String,
+ }
+-#[derive(Deserialize, Serialize, Clone)]
+-#[serde(deny_unknown_fields)]
+-pub struct ExportData {
+-    pub format: String,
+-    pub headers: Vec<String>,
+-    pub rows: Vec<Vec<String>>,
+-    pub scope: String,
+-}
+-pub(super) struct Permit {
+-    nonce: String,
+-    stamp: String,
+-    digest: String,
+-    created: Instant,
+-}
+ fn hash(data: &impl Serialize) -> Result<String> {
+     Ok(Sha256::digest(serde_json::to_vec(data).storage()?)
+         .iter()
+@@ -39,58 +25,6 @@ pub(super) fn csv_cell(s: &str) -> String {
+     };
+     format!("\"{guard}{}\"", s.replace('"', "\"\""))
+ }
+-impl ExportData {
+-    fn verify(&self) -> Result<()> {
+-        if !matches!(self.format.as_str(), "csv" | "json" | "print")
+-            || self.headers.is_empty()
+-            || self.headers.len() > 32
+-            || self.rows.is_empty()
+-            || self.rows.len() > 50000
+-            || self.rows.iter().any(|r| r.len() != self.headers.len())
+-            || self.scope.len() > 4 * 1024 * 1024
+-            || self
+-                .rows
+-                .iter()
+-                .flatten()
+-                .chain(&self.headers)
+-                .map(|s| s.len())
+-                .sum::<usize>()
+-                > 16 * 1024 * 1024
+-        {
+-            return Err(ec::EXPORT_TOO_LARGE);
+-        }
+-        Ok(())
+-    }
+-    fn bytes(&self) -> Result<Vec<u8>> {
+-        if self.format == "json" {
+-            let records: Vec<_> = self
+-                .rows
+-                .iter()
+-                .map(|r| {
+-                    self.headers
+-                        .iter()
+-                        .zip(r)
+-                        .collect::<std::collections::BTreeMap<_, _>>()
+-                })
+-                .collect();
+-            return serde_json::to_vec_pretty(
+-                &serde_json::json!({"schema":"HealthDesk/1","records":records}),
+-            )
+-            .storage();
+-        }
+-        let mut out = String::from("\u{feff}");
+-        for row in std::iter::once(&self.headers).chain(&self.rows) {
+-            out.push_str(
+-                &row.iter()
+-                    .map(|s| csv_cell(s))
+-                    .collect::<Vec<_>>()
+-                    .join(","),
+-            );
+-            out.push_str("\r\n");
+-        }
+-        Ok(out.into_bytes())
+-    }
+-}
+ impl Vault {
+     pub fn export_snapshot(&mut self, token: &str) -> Result<ExportSnapshot> {
+         let guard = self.operation_guard(token)?;
+@@ -99,28 +33,6 @@ impl Vault {
+         guard.check()?;
+         Ok(ExportSnapshot { stamp, session })
+     }
+-    pub fn prepare_export(
+-        &mut self,
+-        token: &str,
+-        stamp: &str,
+-        data: &ExportData,
+-    ) -> Result<String> {
+-        let guard = self.operation_guard(token)?;
+-        if self.export_snapshot(token)?.stamp != stamp {
+-            return Err(ec::EXPORT_CONFIRMATION_EXPIRED);
+-        }
+-        data.verify()?;
+-        let nonce = id()?;
+-        let digest=hash(data)?;
+-        guard.check()?;
+-        self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.permit = Some(Permit {
+-            nonce: nonce.clone(),
+-            stamp: stamp.into(),
+-            digest,
+-            created: Instant::now(),
+-        });
+-        Ok(nonce)
+-    }
+     pub fn export_folder(&mut self, token: &str) -> Result<PathBuf> {
+         let guard=self.operation_guard(token)?;
+         let folder = self
+@@ -132,37 +44,6 @@ impl Vault {
+         guard.check()?;
+         Ok(folder)
+     }
+-    pub fn commit_export(&mut self, token: &str, nonce: &str, data: &ExportData) -> Result<String> {
+-        self.commit_export_guarded(token, nonce, data, || false)
+-    }
+-    pub fn commit_export_guarded(
+-        &mut self, token: &str, nonce: &str, data: &ExportData,
+-        interrupted: impl Fn() -> bool,
+-    ) -> Result<String> {
+-        let guard = self.operation_guard(token)?;
+-        let permit = self
+-            .active
+-            .as_mut()
+-            .ok_or(crate::error_codes::SESSION_LOCKED)?
+-            .permit
+-            .take()
+-            .ok_or(ec::EXPORT_CONFIRMATION_EXPIRED)?;
+-        if permit.nonce != nonce
+-            || permit.created.elapsed() > Duration::from_secs(120)
+-            || permit.digest != hash(data)?
+-            || permit.stamp != self.export_snapshot(token)?.stamp
+-        {
+-            return Err(ec::EXPORT_CONFIRMATION_EXPIRED);
+-        }
+-        if data.format == "print" {
+-            guard.check()?;
+-            if interrupted() { return Err(ec::SESSION_LOCKED); }
+-            return Ok(String::new());
+-        }
+-        let bytes = zeroize::Zeroizing::new(data.bytes()?);
+-        self.write_guarded_export(token, &guard, &data.format, &bytes, interrupted)
+-    }
+-
+     // Stage only a new, user-authorized export; no partial data at the final
+     // path. Recheck after writing/fsync and again immediately after publication.
+     // Ordinary error paths remove our unpublished .partial file. A file already
+@@ -209,18 +90,18 @@ mod lifecycle_tests {
+     fn interrupted_export_removes_unpublished_plaintext_and_consumes_permit() -> Result<()> {
+         let root = std::env::temp_dir().join(format!("hd-ia2-export-{}", id()?));
+         let result = (|| {
+-            let mut v = Vault::new(root.clone())?;
+-            let session = v.unlock(None, "Synthetic export pass!")?;
+-            let token = &session.token;
+-            let data = ExportData {
+-                format: "json".into(),
+-                headers: vec!["Metric".into()],
+-                rows: vec![vec!["Synthetic".into()]],
+-                scope: "synthetic".into(),
+-            };
+-            let stamp = v.export_snapshot(token)?.stamp;
+-            let permit = v.prepare_export(token,&stamp,&data)?;
+-            let folder = v.export_folder(token)?;
++            let mut a=Accounts::new(root.clone())?;
++            let m=a.authenticate("Synthetic lifecycle export","Synthetic export pass!",true)?;
++            let session=a.enter(&m.token,&m.self_member_id)?;
++            let token=&session.token;
++            let entry:Entry=serde_json::from_value(serde_json::json!({"id":id()?,"kind":"weight","date":"2026-12-18","time":"08:00","zone":"UTC","offset":0,"values":["61.20"],"context":"","note":"Synthetic"})).storage()?;
++            a.current()?.add(token,entry.clone())?;
++            let stamp=a.current()?.export_snapshot(token)?.stamp;
++            let data:crate::PrepareRequest=serde_json::from_value(serde_json::json!({"stamp":stamp,"selection":{"schemaVersion":1,"locale":"en","format":"json","from":entry.date,"to":entry.date,"categories":["weight"],"selected":[{"ref":{"kind":"daily","id":entry.id,"revision":1},"optionalFields":["note"]}],"includeMemberName":false}})).storage()?;
++            let permit=a.prepare_ordinary_export(token,&data)?;
++            let commit:crate::CommitRequest=serde_json::from_value(serde_json::json!({"permit":permit.permit,"digest":permit.digest})).storage()?;
++            let folder=a.current()?.export_folder(token)?;
++            let vault_root=a.current()?.root.clone();
+             let checks = Cell::new(0);
+             // Simulate native lifecycle invalidation at delivery boundary.
+             let interrupted = || {
+@@ -233,12 +114,12 @@ mod lifecycle_tests {
+                 }
+                 checks.get() >= 3
+             };
+-            assert_eq!(v.commit_export_guarded(token,&permit,&data,interrupted), Err(ec::SESSION_LOCKED));
++            assert_eq!(a.commit_ordinary_export_guarded(token,&commit,interrupted), Err(ec::SESSION_LOCKED));
+             assert!(checks.get() >= 3);
+-            assert!(fs::read_dir(v.export_folder(token)?).storage()?.next().is_none());
+-            assert!(matches!(v.commit_export(token,&permit,&data),Err(ec::EXPORT_CONFIRMATION_EXPIRED)));
++            assert!(fs::read_dir(a.current()?.export_folder(token)?).storage()?.next().is_none());
++            assert!(matches!(a.commit_ordinary_export(token,&commit),Err(ec::EXPORT_CONFIRMATION_EXPIRED)));
+             // No orphan plaintext from our aborted staging operation.
+-            let staged = root.join(".staging");
++            let staged = vault_root.join(".staging");
+             if staged.exists() {
+                 assert!(fs::read_dir(&staged).storage()?.all(|e| e.is_ok_and(|e|e.file_name()=="writer.lock")));
+             }
+diff --git a/p1/core/src/lib.rs b/p1/core/src/lib.rs
+index 35420d5..7079f19 100644
+--- a/p1/core/src/lib.rs
++++ b/p1/core/src/lib.rs
+@@ -15,11 +15,11 @@ mod alerts;
+ pub use alerts::{Alerts,ReminderOccurrence,in_delivery_window};
+ mod daily;
+ mod export;
+-#[allow(dead_code)]
+ mod ordinary_export;
+ mod follow;
+ pub use daily::{Edit, Event, DailyGroup};
+-pub use export::{ExportData, ExportSnapshot};
++pub use export::ExportSnapshot;
++pub use ordinary_export::{CatalogRequest,PrepareRequest,CommitRequest,CancelRequest,OrdinaryExportCatalog,OrdinaryExportPreview};
+ pub use follow::{Follow, FollowEvent};
+ mod ocr;
+ pub use ocr::{OcrLine, OcrService};
+@@ -179,7 +179,7 @@ struct Opened {
+     profile: String,
+     token: String,
+     last: Instant,
+-    permit: Option<export::Permit>,
++    permit: Option<ordinary_export::Permit>,
+     private: Option<private_space::Grant>,
+     pending_private: Option<private_space::Pending>,
+     private_access: private_space::access::Access,
+diff --git a/p1/core/src/main.rs b/p1/core/src/main.rs
+index 55bee4d..d07d8d3 100644
+--- a/p1/core/src/main.rs
++++ b/p1/core/src/main.rs
+@@ -15,7 +15,7 @@ use healthdesk::{ActivityChange, ActivityEvent};
+ use healthdesk::{Change, Decision, Follow, FollowEvent, LabRow, Report};
+ use healthdesk::{EncounterChange, EncounterEvent};
+ use healthdesk::{EpisodeChange, EpisodeEvent};
+-use healthdesk::{ExportData, ExportSnapshot};
++use healthdesk::{CatalogRequest, PrepareRequest, CommitRequest, CancelRequest, OrdinaryExportCatalog, OrdinaryExportPreview, ExportSnapshot};
+ use healthdesk::{MedicationChange, MedicationEvent};
+ use healthdesk::{RoutineChange, RoutineEvent};
+ use healthdesk::{SleepChange, SleepEvent};
+@@ -590,31 +590,31 @@ async fn export_snapshot(state: State<'_>, token: String) -> healthdesk::Command
+     }).await
+ }
+ #[tauri::command]
++async fn ordinary_export_catalog(state: State<'_>, token: String, request: CatalogRequest) -> healthdesk::CommandResult<OrdinaryExportCatalog>{
++    guarded_async("ordinary_export_catalog", async move {
++    vault(&state)?.ordinary_export_catalog(&token,&request)
++    }).await
++}
++#[tauri::command]
+ async fn prepare_export(
+-    state: State<'_>,
+-    token: String,
+-    stamp: String,
+-    data: ExportData,
+-) -> healthdesk::CommandResult<String>{
++    state: State<'_>, token: String, request: PrepareRequest,
++) -> healthdesk::CommandResult<OrdinaryExportPreview>{
+     guarded_async("prepare_export", async move {
+-    vault(&state)?
+-        .current()?
+-        .prepare_export(&token, &stamp, &data)
+-
++    vault(&state)?.prepare_ordinary_export(&token,&request)
+     }).await
+ }
+ #[tauri::command]
+ async fn commit_export(
+-    state: State<'_>,
+-    token: String,
+-    permit: String,
+-    data: ExportData,
++    state: State<'_>, token: String, request: CommitRequest,
+ ) -> healthdesk::CommandResult<String>{
+     guarded_async("commit_export", async move {
+-    let mut accounts=vault(&state)?;
+-    let auth=accounts.capture_member(&token)?;
+-    accounts.current()?.commit_export_guarded(&token, &permit, &data, || auth.check().is_err())
+-
++    vault(&state)?.commit_ordinary_export(&token,&request)
++    }).await
++}
++#[tauri::command]
++async fn cancel_export(state: State<'_>, token: String, request: CancelRequest) -> healthdesk::CommandResult<bool>{
++    guarded_async("cancel_export", async move {
++    vault(&state)?.cancel_ordinary_export(&token,&request)
+     }).await
+ }
+ #[tauri::command]
+@@ -2125,8 +2125,10 @@ fn main() {
+             settings_last_backup,settings_storage,settings_backup_ids,settings_verify_backup,settings_ocr_status,settings_ocr_test,settings_diagnostics,settings_export_diagnostics,settings_open_diagnostics_folder,settings_project_page,
+             backup,
+             export_snapshot,
++            ordinary_export_catalog,
+             prepare_export,
+             commit_export,
++            cancel_export,
+             export_folder,
+             backup_folder
+         ])
+diff --git a/p1/core/src/ordinary_export.rs b/p1/core/src/ordinary_export.rs
+index c5bf708..5423903 100644
+--- a/p1/core/src/ordinary_export.rs
++++ b/p1/core/src/ordinary_export.rs
+@@ -1,13 +1,15 @@
+-//! Native projector of all 14 ordinary categories. No IPC or publication is
+-//! registered; production export.rs remains the previous route until OV3
+-//! atomically replaces it after full acceptance.
+-use crate::{Accounts,Session,Result,Storage,error_codes as ec};
++//! Native ordinary export discovery, selection, confirmation and publication.
++//! All 14 categories are reconstructed from the current verified Vault; the
++//! renderer cannot provide any output cell, source label or destination path.
++use crate::{Accounts,MemberAuthority,Session,Result,Storage,error_codes as ec};
++use std::time::{Duration,Instant};
+ use sha2::{Digest,Sha256};
+ use serde::Serialize;
+ use std::{collections::{HashMap,HashSet,BTreeMap},num::NonZeroUsize,io::Write};
+ use zeroize::Zeroizing;
+ 
+ mod contract;
++pub use contract::{CatalogRequest,PrepareRequest,CommitRequest,CancelRequest};
+ use contract::*;
+ mod labels;
+ mod temporal;
+@@ -21,12 +23,14 @@ pub(super) struct MemberName{
+ pub(super) struct Projection{
+  pub(super) headers:Vec<String>,
+  pub(super) rows:Vec<Vec<String>>,
++ pub(super) row_meta:Vec<RowMeta>,
+  pub(super) bytes:Zeroizing<Vec<u8>>,
+  pub(super) digest:String,
+  pub(super) selected_count:usize,
+  pub(super) omitted_count:usize,
+ }
+-#[derive(Clone)]
++#[derive(Clone,Serialize)]
++#[serde(rename_all="camelCase")]
+ struct Fact{
+  row_ref:RowRef,category:Category,date:String,time:String,zone:String,offset:Option<i32>,
+  metric:String,value:String,unit:String,context:String,source:String,
+@@ -40,7 +44,7 @@ fn category(s:&str)->Result<Category>{
+ fn measurement_link(raw:&str)->String{
+  if raw.contains(':'){format!("lab:{raw}")}else{format!("daily:{raw}")}
+ }
+-fn catalog(session:&Session,s:&OrdinaryExportSelectionV1)->Result<Vec<Fact>>{
++fn catalog(session:&Session,s:&CatalogRequest)->Result<Vec<Fact>>{
+  let locale=s.locale;
+  let mut rows=Vec::new();
+  let edits:HashMap<_,_>=session.changes.iter().map(|e|(e.edit.row.id.as_str(),&e.edit)).collect();
+@@ -122,7 +126,7 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
+  s.validate()?;
+  if req.stamp!=snapshot.stamp{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
+  if s.include_member_name!=name.is_some(){return Err(ec::SESSION_LOCKED)}
+- let facts=catalog(&snapshot.session,s)?;
++ let facts=catalog(&snapshot.session,&CatalogRequest::for_selection(s))?;
+  let catalog:HashMap<_,_>=facts.iter().map(|f|(f.row_ref.key(),f)).collect();
+  let mut selected:HashMap<_,_>=HashMap::new();
+  for x in &s.selected{
+@@ -139,6 +143,7 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
+  let headers=s.locale.headers(name.is_some());
+  let mut size=headers.iter().map(String::len).sum::<usize>();
+  let mut rows=Vec::with_capacity(chosen.len());
++ let row_meta=chosen.iter().map(|f|RowMeta{category:f.category,offset:f.offset}).collect::<Vec<_>>();
+  let mut canonical=s.clone();
+  canonical.categories.sort();
+  canonical.selected.clear();
+@@ -159,9 +164,9 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
+  // (only when chosen) account-provided member name/revision; no caller cells.
+  let payload_digest=hex(Sha256::digest(&*bytes));
+  let mut d=DigestWriter(Sha256::new());
+- serde_json::to_writer(&mut d,&(1u8,&snapshot.stamp,&canonical,&name,&headers,&rows,payload_digest)).storage()?;
++ serde_json::to_writer(&mut d,&(1u8,&snapshot.stamp,&canonical,&name,&headers,&rows,&row_meta,chosen.len(),eligible-chosen.len(),payload_digest)).storage()?;
+  let digest=hex(d.0.finalize());
+- Ok(Projection{headers,rows,bytes,digest,selected_count:chosen.len(),omitted_count:eligible-chosen.len()})
++ Ok(Projection{headers,rows,row_meta,bytes,digest,selected_count:chosen.len(),omitted_count:eligible-chosen.len()})
+ }
+ fn hex(b:impl AsRef<[u8]>)->String{b.as_ref().iter().map(|v|format!("{v:02x}")).collect()}
+ struct DigestWriter(Sha256);
+@@ -204,17 +209,131 @@ fn encode(format:Format,headers:&[String],rows:&[Vec<String>])->Result<Zeroizing
+  }
+  Ok(out.bytes)
+ }
+-// This internal API is called only by candidate tests today. The existing
+-// renderer-facing prepare/commit are deliberately unchanged until OV3.
+-fn project_for_account(a:&mut Accounts,token:&str,request:&PrepareRequest)->Result<Projection>{
++/// Row attributes used only to render the frozen, native print comparisons.
++#[derive(Clone,Serialize)]
++#[serde(rename_all="camelCase")]
++pub(super) struct RowMeta{
++ category:Category,
++ offset:Option<i32>,
++}
++#[derive(Serialize)]
++#[serde(rename_all="camelCase")]
++pub struct OrdinaryExportCatalog{
++ schema_version:u8,
++ pub(super) stamp:String,
++ rows:Vec<Fact>,
++}
++#[derive(Serialize)]
++#[serde(rename_all="camelCase")]
++pub struct OrdinaryExportPreview{
++ schema_version:u8,
++ pub(crate) permit:String,
++ pub(crate) digest:String,
++ pub(crate) headers:Vec<String>,
++ pub(crate) rows:Vec<Vec<String>>,
++ row_meta:Vec<RowMeta>,
++ format:Format,
++ member_name:Option<String>,
++ print_question:Option<String>,
++ selected_count:usize,
++ omitted_count:usize,
++}
++/// Owned by the currently open Vault only; never serialized. MemberAuthority
++/// includes the account, actor, member, epoch, token and original native guard.
++pub(super) struct Permit{
++ nonce:String,
++ request:PrepareRequest,
++ digest:String,
++ created:Instant,
++ authority:MemberAuthority,
++}
++fn project_for_authority(a:&mut Accounts,token:&str,request:&PrepareRequest,authority:&MemberAuthority)->Result<Projection>{
+  request.selection.validate()?;
+- let authority=a.capture_member(token)?;
++ a.revalidate_member(authority)?;
+  let name=if request.selection.include_member_name{Some(a.ordinary_export_member_name(token)?)}else{None};
+  let snapshot=a.current()?.export_snapshot(token)?;
+  let p=project(snapshot,request,name)?;
+- a.revalidate_member(&authority)?;
++ a.revalidate_member(authority)?;
+  Ok(p)
+ }
++#[cfg(test)]
++fn project_for_account(a:&mut Accounts,token:&str,request:&PrepareRequest)->Result<Projection>{
++ let authority=a.capture_member(token)?;
++ project_for_authority(a,token,request,&authority)
++}
++/// Count the true serialized catalog size without retaining a second plaintext
++/// copy. Narrow the range explicitly on capacity errors; never truncate rows.
++struct CatalogLimit(usize);
++impl Write for CatalogLimit{
++ fn write(&mut self,b:&[u8])->std::io::Result<usize>{
++  self.0=self.0.checked_add(b.len()).ok_or_else(||std::io::Error::other("ordinary catalog capacity"))?;
++  if self.0>32*1024*1024{return Err(std::io::Error::other("ordinary catalog capacity"))}
++  Ok(b.len())
++ }
++ fn flush(&mut self)->std::io::Result<()>{Ok(())}
++}
++impl Accounts{
++ pub fn ordinary_export_catalog(&mut self,token:&str,request:&CatalogRequest)->Result<OrdinaryExportCatalog>{
++  request.validate()?;
++  let authority=self.capture_member(token)?;
++  let snapshot=self.current()?.export_snapshot(token)?;
++  let rows=catalog(&snapshot.session,request)?.into_iter().filter(|f|f.date.as_str()>=request.from.as_str()&&f.date.as_str()<=request.to.as_str()).collect::<Vec<_>>();
++  if rows.len()>MAX_ROWS{return Err(ec::EXPORT_TOO_LARGE)}
++  let result=OrdinaryExportCatalog{schema_version:1,stamp:snapshot.stamp,rows};
++  serde_json::to_writer(CatalogLimit(0),&result).map_err(|_|ec::EXPORT_TOO_LARGE)?;
++  self.revalidate_member(&authority)?;
++  Ok(result)
++ }
++ pub fn prepare_ordinary_export(&mut self,token:&str,request:&PrepareRequest)->Result<OrdinaryExportPreview>{
++  let authority=self.capture_member(token)?;
++  // A new authenticated attempt supersedes any preceding preview in this
++  // open member. Invalid tokens never access the actual current permit.
++  self.current()?.checked(token)?.permit=None;
++  let p=project_for_authority(self,token,request,&authority)?;
++  let nonce=crate::id()?;
++  let choice=&request.selection;
++  let member_name=if choice.include_member_name{p.rows.first().and_then(|r|r.last()).cloned()}else{None};
++  let preview=OrdinaryExportPreview{schema_version:1,permit:nonce.clone(),digest:p.digest.clone(),headers:p.headers,rows:p.rows,
++   row_meta:p.row_meta,format:choice.format,member_name,print_question:choice.print_question.clone(),
++   selected_count:p.selected_count,omitted_count:p.omitted_count};
++  self.revalidate_member(&authority)?;
++  self.current()?.checked(token)?.permit=Some(Permit{nonce,request:request.clone(),digest:p.digest,created:Instant::now(),authority});
++  Ok(preview)
++ }
++ pub fn cancel_ordinary_export(&mut self,token:&str,request:&CancelRequest)->Result<bool>{
++  self.validate_member(token)?;
++  let active=self.current()?.checked(token)?;
++  if !active.permit.as_ref().is_some_and(|p|p.nonce==request.permit.as_str()){return Ok(false)}
++  active.permit=None;
++  Ok(true)
++ }
++ pub fn commit_ordinary_export(&mut self,token:&str,request:&CommitRequest)->Result<String>{
++  self.commit_ordinary_export_guarded(token,request,||false)
++ }
++ pub(crate) fn commit_ordinary_export_guarded(&mut self,token:&str,request:&CommitRequest,interrupted:impl Fn()->bool)->Result<String>{
++  let current=self.capture_member(token)?;
++  let active=self.current()?.checked(token)?;
++  // A stale nonce (including a late cancel/commit) cannot consume a newer ticket.
++  if !active.permit.as_ref().is_some_and(|p|p.nonce==request.permit.as_str()){return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
++  let permit=active.permit.take().ok_or(ec::EXPORT_CONFIRMATION_EXPIRED)?;
++  if permit.created.elapsed()>Duration::from_secs(120)||permit.digest!=request.digest{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
++  self.revalidate_member(&permit.authority)?;
++  let p=project_for_authority(self,token,&permit.request,&permit.authority)?;
++  if p.digest!=permit.digest{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
++  self.revalidate_member(&current)?;
++  self.revalidate_member(&permit.authority)?;
++  if permit.created.elapsed()>Duration::from_secs(120){return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
++  if permit.request.selection.format==Format::Print{
++   if interrupted(){return Err(ec::SESSION_LOCKED)}
++   return Ok(String::new())
++  }
++  let extension=match permit.request.selection.format{Format::Csv=>"csv",Format::Json=>"json",Format::Print=>return Err(ec::INPUT_INVALID)};
++  let guard=self.current()?.operation_guard(token)?;
++  self.current()?.write_guarded_export(token,&guard,extension,&p.bytes,||{
++   current.check().is_err()||permit.authority.check().is_err()||interrupted()
++  })
++ }
++}
+ 
+ #[cfg(test)]
+ mod tests;
+@@ -224,3 +343,6 @@ mod temporal_tests;
+ 
+ #[cfg(test)]
+ mod clinical_tests;
++
++#[cfg(test)]
++mod publication_tests;
+diff --git a/p1/core/src/ordinary_export/clinical.rs b/p1/core/src/ordinary_export/clinical.rs
+index 960002e..f003359 100644
+--- a/p1/core/src/ordinary_export/clinical.rs
++++ b/p1/core/src/ordinary_export/clinical.rs
+@@ -3,8 +3,8 @@ use super::*;
+ use crate::{episode,encounter,medication};
+ 
+ fn linked_id(domain:&str,id:&str,rev:usize)->String{format!("{domain}:{id}@{rev}")}
+-fn in_range(day:&str,s:&OrdinaryExportSelectionV1)->bool{day>=s.from.as_str()&&day<=s.to.as_str()}
+-pub(super) fn episode_facts(session:&Session,s:&OrdinaryExportSelectionV1)->Result<Vec<Fact>>{
++fn in_range(day:&str,s:&CatalogRequest)->bool{day>=s.from.as_str()&&day<=s.to.as_str()}
++pub(super) fn episode_facts(session:&Session,s:&CatalogRequest)->Result<Vec<Fact>>{
+     let locale=s.locale;
+     let mut out=Vec::new();
+     for c in episode::ordinary_export_records(&session.episodes)?{
+@@ -34,7 +34,7 @@ pub(super) fn episode_facts(session:&Session,s:&OrdinaryExportSelectionV1)->Resu
+ fn optional_label(fields:&mut Vec<(OptionalField,String)>,field:OptionalField,label:&str,raw:&str){
+     if !raw.is_empty(){fields.push((field,format!("{label} · {raw}")))}
+ }
+-pub(super) fn encounter_and_medication_facts(session:&Session,rows:&mut Vec<Fact>,s:&OrdinaryExportSelectionV1)->Result<()>{
++pub(super) fn encounter_and_medication_facts(session:&Session,rows:&mut Vec<Fact>,s:&CatalogRequest)->Result<()>{
+     let locale=s.locale;
+     // Build domain-specific current references before collecting associations.
+     // Identical opaque IDs in independent domain tables must not alias.
+diff --git a/p1/core/src/ordinary_export/clinical_tests.rs b/p1/core/src/ordinary_export/clinical_tests.rs
+index 54f2330..a2526fa 100644
+--- a/p1/core/src/ordinary_export/clinical_tests.rs
++++ b/p1/core/src/ordinary_export/clinical_tests.rs
+@@ -16,9 +16,9 @@ fn dose(name:&str,frequency:&str,start:&str,end:&str,adherence:&str,stop:&str,no
+ fn reaction(name:&str,note:&str,links:Vec<String>)->Value{
+  json!({"kind":"reaction","name":name,"date":"2026-11-02","time":"09:00","zone":"Asia/Shanghai","offset":480,"utc":"2026-11-02T01:00:00Z","dose":"","frequency":"","start":"","end":"","adherence":"","stop":"","note":note,"links":links})
+ }
+-struct ClinicalFixture{t:TemporalFixture,refs:Vec<Value>,plan:String,encounter_links:Vec<String>,notes:Vec<String>}
++pub(super) struct ClinicalFixture{pub(super) t:TemporalFixture,refs:Vec<Value>,plan:String,encounter_links:Vec<String>,notes:Vec<String>}
+ impl ClinicalFixture{
+- fn new()->Result<Self>{
++ pub(super) fn new()->Result<Self>{
+   let mut t=TemporalFixture::new()?;
+   let mut refs=t.refs.clone();
+   let base:Value=serde_json::from_str(include_str!("../../../../docs/p4/evidence/ordinary-export-ov1-golden.json")).storage()?;
+@@ -64,7 +64,7 @@ impl ClinicalFixture{
+   Ok(Self{t,refs,plan,encounter_links:links,notes})
+  }
+  fn categories()->Vec<&'static str>{vec!["bp","pulse","weight","glucose","temp","labs","plans","sleep","activity","routine","episode","encounter","medication","reaction"]}
+- fn req(&self,locale:&str,format:&str,named:bool)->Value{
++ pub(super) fn req(&self,locale:&str,format:&str,named:bool)->Value{
+   json!({"stamp":self.t.stamp,"selection":{"schemaVersion":1,"from":"2026-10-31","to":"2026-11-03","locale":locale,"format":format,"categories":Self::categories(),"selected":self.refs,"includeMemberName":named}})
+  }
+  fn run(&mut self,req:Value)->Result<Projection>{
+diff --git a/p1/core/src/ordinary_export/contract.rs b/p1/core/src/ordinary_export/contract.rs
+index 73af060..53624bf 100644
+--- a/p1/core/src/ordinary_export/contract.rs
++++ b/p1/core/src/ordinary_export/contract.rs
+@@ -173,7 +173,7 @@ pub(super) struct OrdinaryExportSelectionV1{
+ }
+ #[derive(Clone,Debug,Serialize,Deserialize)]
+ #[serde(rename_all="camelCase",deny_unknown_fields)]
+-pub(super) struct PrepareRequest{
++pub struct PrepareRequest{
+  #[serde(deserialize_with="stamp")]
+  pub(super) stamp:String,
+  pub(super) selection:OrdinaryExportSelectionV1,
+@@ -193,3 +193,34 @@ impl OrdinaryExportSelectionV1{
+   Ok(())
+  }
+ }
++
++/// The catalog is a read-only discovery request; no caller-supplied row values.
++#[derive(Clone,Debug,Serialize,Deserialize)]
++#[serde(rename_all="camelCase",deny_unknown_fields)]
++pub struct CatalogRequest{
++ pub(super) schema_version:u8,
++ pub(super) locale:Locale,
++ pub(super) from:Day,
++ pub(super) to:Day,
++}
++impl CatalogRequest{
++ pub(super) fn validate(&self)->Result<()>{
++  if self.schema_version!=1||self.from>self.to{return Err(ec::INPUT_INVALID)}
++  Ok(())
++ }
++ pub(super) fn for_selection(s:&OrdinaryExportSelectionV1)->Self{
++  Self{schema_version:s.schema_version,locale:s.locale,from:s.from.clone(),to:s.to.clone()}
++ }
++}
++#[derive(Debug,Deserialize)]
++#[serde(rename_all="camelCase",deny_unknown_fields)]
++pub struct CommitRequest{
++ pub(super) permit:Id,
++ #[serde(deserialize_with="stamp")]
++ pub(super) digest:String,
++}
++#[derive(Debug,Deserialize)]
++#[serde(rename_all="camelCase",deny_unknown_fields)]
++pub struct CancelRequest{
++ pub(super) permit:Id,
++}
+diff --git a/p1/core/src/private_tests.rs b/p1/core/src/private_tests.rs
+index b6e2a95..56f2964 100644
+--- a/p1/core/src/private_tests.rs
++++ b/p1/core/src/private_tests.rs
+@@ -12,6 +12,7 @@ fn private_scope_lock_and_member_switch() -> Result<()> {
+     let v = accounts.current()?;
+     let t = &first.token;
+     let marker = format!("Synthetic-私密-{}", id()?);
++    let entry=sample();v.add(t,entry.clone())?;
+     let before = serde_json::to_string(&v.refresh(t)?).storage()?;
+     let recovery = v.create_private(t, CARD, PRIVATE_PASS, &marker)?;
+     assert_eq!(serde_json::to_string(&v.refresh(t)?).storage()?, before);
+@@ -32,16 +33,11 @@ fn private_scope_lock_and_member_switch() -> Result<()> {
+     v.lock_private(t)?;
+     assert!(v.read_private(t, CARD, &grant).is_err());
+     let grant = v.unlock_private(t, CARD, Recovery(&recovery))?;
+-    let data = ExportData {
+-        format: "print".into(),
+-        headers: vec!["Field".into()],
+-        rows: vec![vec!["Synthetic".into()]],
+-        scope: "ordinary".into(),
+-    };
+-    let stamp = v.export_snapshot(t)?.stamp;
+-    let permit = v.prepare_export(t, &stamp, &data)?;
+-    v.active.as_mut().unwrap().private.as_mut().unwrap().issued -= Duration::from_secs(301);
+-    assert_eq!(v.commit_export(t, &permit, &data), Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
++    let data=ordinary_entry_request(&mut accounts,t,&entry,"print",false)?;
++    let permit=accounts.prepare_ordinary_export(t,&data)?;
++    accounts.current()?.active.as_mut().unwrap().private.as_mut().unwrap().issued -= Duration::from_secs(301);
++    assert_eq!(accounts.commit_ordinary_export(t,&ordinary_commit(&permit)),Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
++    let v=accounts.current()?;
+     assert!(v.read_private(t, CARD, &grant).is_err());
+     assert!(v.active.as_ref().unwrap().private.is_none());
+     let grant = v.unlock_private(t, CARD, Recovery(&recovery))?;
+diff --git a/p1/core/src/recovery_tests.rs b/p1/core/src/recovery_tests.rs
+index 8ee0ad0..eb8cffc 100644
+--- a/p1/core/src/recovery_tests.rs
++++ b/p1/core/src/recovery_tests.rs
+@@ -297,42 +297,35 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
+     );
+     let public = serde_json::to_string(&v.export_snapshot(&copy.token)?).storage()?;
+     assert!(public.contains(&entry.note) && !public.contains(&marker));
+-    let data = ExportData {
+-        format: "json".into(),
+-        headers: vec!["Note".into()],
+-        rows: vec![vec![entry.note.clone()]],
+-        scope: "synthetic".into(),
+-    };
+     let vault = account.current()?;
+     let temp: i64 = vault
+         .db(&copy.token)?
+         .query_row("PRAGMA temp_store", [], |r| r.get(0))
+         .storage()?;
+     assert_eq!(temp, 2);
+-    let stamp = vault.export_snapshot(&copy.token)?.stamp;
+-    let permit = vault.prepare_export(&copy.token, &stamp, &data)?;
++    let data=ordinary_entry_request(&mut account,&copy.token,&entry,"json",true)?;
++    let permit=account.prepare_ordinary_export(&copy.token,&data)?;
+     let menu = account.leave(&copy.token)?;
+     let self_session = account.enter(&menu.token, &menu.members[0].id)?;
+     assert_eq!(self_session.entries, vec![local.clone()]);
+-    let vault = account.current()?;
+     assert_eq!(
+-        vault.commit_export(&copy.token, &permit, &data),
++        account.commit_ordinary_export(&copy.token,&ordinary_commit(&permit)),
+         Err(crate::error_codes::SESSION_LOCKED)
+     );
+     assert_eq!(
+-        vault.commit_export(&self_session.token, &permit, &data),
++        account.commit_ordinary_export(&self_session.token,&ordinary_commit(&permit)),
+         Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED)
+     );
+-    assert!(!vault.root.join("exports").exists());
++    assert!(!account.current()?.root.join("exports").exists());
+     assert!(!contains_marker(&destination.0, &entry.note));
+     assert!(!contains_marker(&destination.0, &local.note));
+     let menu = account.leave(&self_session.token)?;
+     let copy = account.enter(&menu.token, &menu.members[1].id)?;
+-    let vault = account.current()?;
+-    let stamp = vault.export_snapshot(&copy.token)?.stamp;
+-    let permit = vault.prepare_export(&copy.token, &stamp, &data)?;
+-    let file = vault.commit_export(&copy.token, &permit, &data)?;
+-    let export = vault.export_folder(&copy.token)?.join(file);
++    let data=ordinary_entry_request(&mut account,&copy.token,&entry,"json",true)?;
++    let permit=account.prepare_ordinary_export(&copy.token,&data)?;
++    let file=account.commit_ordinary_export(&copy.token,&ordinary_commit(&permit))?;
++    let vault=account.current()?;
++    let export=vault.export_folder(&copy.token)?.join(file);
+     let output = fs::read_to_string(export).storage()?;
+     assert!(output.contains(&entry.note) && !output.contains(&local.note));
+     assert!(!contains_marker(&destination.0, &marker));
+diff --git a/p1/core/src/tests.rs b/p1/core/src/tests.rs
+index e9108f4..95e1024 100644
+--- a/p1/core/src/tests.rs
++++ b/p1/core/src/tests.rs
+@@ -693,36 +693,42 @@ fn follow_roundtrip() -> Result<()> {
+     Ok(())
+ }
+ 
++fn ordinary_entry_request(a:&mut Accounts,token:&str,entry:&Entry,format:&str,note:bool)->Result<PrepareRequest>{
++    let stamp=a.current()?.export_snapshot(token)?.stamp;
++    serde_json::from_value(serde_json::json!({"stamp":stamp,"selection":{"schemaVersion":1,"locale":"en","format":format,
++        "from":entry.date,"to":entry.date,"categories":[entry.kind],"selected":[{"ref":{"kind":"daily","id":entry.id,"revision":1},
++            "optionalFields":if note{vec!["note"]}else{vec![]}}],"includeMemberName":false}})).storage()
++}
++fn ordinary_commit(p:&OrdinaryExportPreview)->CommitRequest{
++    serde_json::from_value(serde_json::json!({"permit":p.permit,"digest":p.digest})).unwrap()
++}
+ #[test]
+ fn scoped_export() -> Result<()> {
+-    let dir = folder();
+-    let mut v = Vault::new(dir.0.clone())?;
+-    let s = v.unlock(None, PASS)?;
+-    let t = &s.token;
+-    v.add(t, sample())?;
+-    let stamp = v.export_snapshot(t)?.stamp;
+-    let mut data = ExportData {
+-        format: "csv".into(),
+-        headers: vec!["Note".into()],
+-        rows: vec![vec![" =1+1".into()]],
+-        scope: "test".into(),
+-    };
+-    let permit = v.prepare_export(t, &stamp, &data)?;
+-    let name = v.commit_export(t, &permit, &data)?;
+-    assert!(fs::read_to_string(v.export_folder(t)?.join(name))
+-        .unwrap()
+-        .contains("\"' =1+1\""));
+-    assert!(v.commit_export(t, &permit, &data).is_err());
+-    let permit = v.prepare_export(t, &stamp, &data)?;
+-    data.format = "json".into();
+-    assert!(v.commit_export(t, &permit, &data).is_err());
+-    let permit = v.prepare_export(t, &stamp, &data)?;
+-    v.add(t, sample())?;
+-    assert!(v.commit_export(t, &permit, &data).is_err());
+-    let stamp = v.export_snapshot(t)?.stamp;
+-    let permit = v.prepare_export(t, &stamp, &data)?;
+-    v.lock();
+-    assert!(v.commit_export(t, &permit, &data).is_err());
++    let dir=folder();
++    let mut a=Accounts::new(dir.0.clone())?;
++    let m=a.authenticate("Synthetic scoped export",PASS,true)?;
++    let t=a.enter(&m.token,&m.self_member_id)?.token;
++    let mut entry=sample();
++    entry.note=" =1+1".into();
++    a.current()?.add(&t,entry.clone())?;
++    let request=ordinary_entry_request(&mut a,&t,&entry,"csv",true)?;
++    let permit=a.prepare_ordinary_export(&t,&request)?;
++    let name=a.commit_ordinary_export(&t,&ordinary_commit(&permit))?;
++    assert!(fs::read_to_string(a.current()?.export_folder(&t)?.join(name)).unwrap().contains("\"' =1+1\""));
++    assert!(a.commit_ordinary_export(&t,&ordinary_commit(&permit)).is_err());
++    let permit=a.prepare_ordinary_export(&t,&request)?;
++    let json=ordinary_entry_request(&mut a,&t,&entry,"json",true)?;
++    let replacement=a.prepare_ordinary_export(&t,&json)?;
++    assert_ne!(permit.digest,replacement.digest);
++    let bad:CommitRequest=serde_json::from_value(serde_json::json!({"permit":replacement.permit,"digest":permit.digest})).storage()?;
++    assert!(a.commit_ordinary_export(&t,&bad).is_err());
++    let permit=a.prepare_ordinary_export(&t,&json)?;
++    a.current()?.add(&t,sample())?;
++    assert!(a.commit_ordinary_export(&t,&ordinary_commit(&permit)).is_err());
++    let json=ordinary_entry_request(&mut a,&t,&entry,"json",true)?;
++    let permit=a.prepare_ordinary_export(&t,&json)?;
++    a.lock_current();
++    assert!(a.commit_ordinary_export(&t,&ordinary_commit(&permit)).is_err());
+     Ok(())
+ }
+ 
+diff --git a/p1/core/src/ordinary_export/publication_tests.rs b/p1/core/src/ordinary_export/publication_tests.rs
+new file mode 100644
+index 0000000..0769e2a
+--- /dev/null
++++ b/p1/core/src/ordinary_export/publication_tests.rs
+@@ -0,0 +1,138 @@
++//! OV3 actual Accounts/Vault publication contract (synthetic archives only).
++use super::*;
++use super::clinical_tests::ClinicalFixture;
++use crate::{Accounts,Storage,Result};
++use crate::error_codes as ec;
++use serde_json::{json,Value};
++fn request(p:Value)->Result<PrepareRequest>{serde_json::from_value(p).map_err(|_|ec::INPUT_INVALID)}
++fn commit(p:&OrdinaryExportPreview)->CommitRequest{
++ serde_json::from_value(json!({"permit":p.permit,"digest":p.digest})).unwrap()
++}
++fn cancel(p:&OrdinaryExportPreview)->CancelRequest{
++ serde_json::from_value(json!({"permit":p.permit})).unwrap()
++}
++fn catalog(locale:&str,from:&str,to:&str)->CatalogRequest{
++ serde_json::from_value(json!({"schemaVersion":1,"locale":locale,"from":from,"to":to})).unwrap()
++}
++#[test]
++fn ov3_actual_fourteen_category_preview_and_file_bytes_match_native_golden()->Result<()>{
++ let mut f=ClinicalFixture::new()?;
++ for locale in ["zh","en"]{for named in [false,true]{
++  let t=f.t.token.clone();
++  let dir=f.t.a.current()?.export_folder(&t)?;
++  let c=f.t.a.ordinary_export_catalog(&t,&catalog(locale,"2026-10-31","2026-11-03"))?;
++  assert_eq!(c.rows.len(),22);
++  assert_eq!(c.stamp,f.t.stamp);
++  for format in ["json","csv"]{
++   let r=request(f.req(locale,format,named))?;
++   let expected=project_for_account(&mut f.t.a,&t,&r)?;
++   let p=f.t.a.prepare_ordinary_export(&t,&r)?;
++   assert_eq!(p.headers,expected.headers);assert_eq!(p.rows,expected.rows);
++   assert_eq!(p.row_meta.len(),p.rows.len());assert_eq!(p.selected_count,22);assert_eq!(p.omitted_count,0);
++   assert_eq!(p.digest,expected.digest);assert_eq!(p.member_name.is_some(),named);
++   let receipt=f.t.a.commit_ordinary_export(&t,&commit(&p))?;
++   assert!(receipt.ends_with(&format!(".{format}")));
++   let bytes=std::fs::read(dir.join(&receipt)).storage()?;
++   assert_eq!(bytes.as_slice(),expected.bytes.as_slice());
++   assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&p)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++  }
++ }}
++ Ok(())
++}
++#[test]
++fn ov3_old_raw_shape_and_w12_markers_cannot_enter_official_writer()->Result<()>{
++ let root=std::env::temp_dir().join(format!("hd-ov3-w12-{}",crate::id()?));
++ let result=(||{
++  let mut a=Accounts::new(root.clone())?;
++  let m=a.authenticate("OV3 W12 boundary","Synthetic ordinary only!",true)?;
++  let t=a.enter(&m.token,&m.self_member_id)?.token;
++  let sentinel=crate::h41_egress_tests::W12Sentinel::seed(&mut a,&t)?;
++  let snap=a.current()?.export_snapshot(&t)?;
++  let e=&snap.session.entries[0];
++  let c=a.ordinary_export_catalog(&t,&catalog("en",&e.date,&e.date))?;
++  sentinel.absent_from(&serde_json::to_vec(&c).storage()?);
++  assert_eq!(c.rows.len(),1);
++  let injected=sentinel.unsupported_batch(&json!({}));
++  let raw=json!({"stamp":snap.stamp,"data":{"format":"json","headers":["Ref","Source","Note"],"rows":[["#1",injected["weather_context"]["provider"],injected["weather_context"]["snapshot"]]],"scope":"ordinary"}});
++  assert!(serde_json::from_value::<PrepareRequest>(raw.clone()).is_err());
++  let valid=json!({"stamp":snap.stamp,"selection":{"schemaVersion":1,"locale":"en","format":"json","from":e.date,"to":e.date,"categories":["weight"],
++   "selected":[{"ref":c.rows[0].row_ref,"optionalFields":[]}],"includeMemberName":false}});
++  for injection in [
++   ("rows",raw["data"]["rows"].clone()),("headers",raw["data"]["headers"].clone()),
++   ("scope",raw["data"]["scope"].clone()),("weather_context",injected["weather_context"].clone())
++  ]{
++   let mut bad=valid.clone();
++   bad["selection"][injection.0]=injection.1;
++   assert!(request(bad).is_err());
++  }
++  let mut bad=valid.clone();
++  bad["selection"]["selected"][0]["ref"]=json!({"kind":"weather","id":injected["weather_context"]["snapshot"],"revision":1});
++  assert!(request(bad).is_err());
++  for format in ["json","csv"]{
++   let mut req=valid.clone();req["selection"]["format"]=json!(format);
++   let p=a.prepare_ordinary_export(&t,&request(req)?)?;
++   sentinel.absent_from(&serde_json::to_vec(&p).storage()?);
++   assert!(serde_json::from_value::<CommitRequest>(json!({"permit":p.permit,"digest":p.digest,"data":raw["data"]})).is_err());
++   let name=a.commit_ordinary_export(&t,&commit(&p))?;
++   let bytes=std::fs::read(a.current()?.export_folder(&t)?.join(name)).storage()?;
++   sentinel.absent_from(&bytes);assert!(String::from_utf8_lossy(&bytes).contains("61.20"));
++  }
++  Ok(())
++ })();
++ let _=std::fs::remove_dir_all(root);
++ result
++}
++#[test]
++fn ov3_permits_one_use_exact_nonce_digest_expiry_and_relock()->Result<()>{
++ let mut f=ClinicalFixture::new()?;
++ let t=f.t.token.clone();
++ let r=request(f.req("en","csv",false))?;
++ let first=f.t.a.prepare_ordinary_export(&t,&r)?;
++ let second=f.t.a.prepare_ordinary_export(&t,&r)?;
++ assert_ne!(first.permit,second.permit);
++ assert!(!f.t.a.cancel_ordinary_export(&t,&cancel(&first))?);
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&first)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ assert!(f.t.a.cancel_ordinary_export(&t,&cancel(&second))?);
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&second)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ let p=f.t.a.prepare_ordinary_export(&t,&r)?;
++ let mut bad=commit(&p);bad.digest="a".repeat(64);
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&bad),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&p)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ let p=f.t.a.prepare_ordinary_export(&t,&r)?;
++ f.t.a.current()?.active.as_mut().unwrap().permit.as_mut().unwrap().created-=std::time::Duration::from_secs(121);
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&p)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ let p=f.t.a.prepare_ordinary_export(&t,&r)?;
++ let family=f.t.a.leave(&t)?;
++ let b=f.t.a.enter(&family.token,&family.self_member_id)?;
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&p)),Err(ec::SESSION_LOCKED));
++ assert_eq!(f.t.a.commit_ordinary_export(&b.token,&commit(&p)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ assert!(std::fs::read_dir(f.t.a.current()?.export_folder(&b.token)?).storage()?.next().is_none());
++ Ok(())
++}
++#[test]
++fn ov3_source_change_interrupt_and_print_never_publish_unconfirmed_files()->Result<()>{
++ let mut f=ClinicalFixture::new()?;
++ let t=f.t.token.clone();
++ let r=request(f.req("en","json",true))?;
++ let p=f.t.a.prepare_ordinary_export(&t,&r)?;
++ let mut row=f.t.a.current()?.refresh(&t)?.entries[0].clone();
++ row.values[0]="124".into();
++ f.t.a.current()?.edit_daily(&t,crate::Edit{operation:crate::id()?,expected:1,action:"correct".into(),reason:"Synthetic source changed".into(),row})?;
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&p)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ let folder=f.t.a.current()?.export_folder(&t)?;
++ assert!(std::fs::read_dir(&folder).storage()?.next().is_none());
++ let c=f.t.a.ordinary_export_catalog(&t,&catalog("en","2026-10-31","2026-11-03"))?;
++ let mut pick=json!({"stamp":c.stamp,"selection":{"schemaVersion":1,"locale":"en","format":"print","from":"2026-10-31","to":"2026-11-03","categories":["bp"],"selected":[{"ref":c.rows.iter().find(|f|f.category==Category::Bp).unwrap().row_ref,"optionalFields":[]}],"includeMemberName":false,"printQuestion":"Synthetic question"}});
++ let print=f.t.a.prepare_ordinary_export(&t,&request(pick.clone())?)?;
++ assert_eq!(print.print_question.as_deref(),Some("Synthetic question"));
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&print))?,"");
++ assert!(std::fs::read_dir(&folder).storage()?.next().is_none());
++ pick["selection"]["format"]=json!("csv");pick["selection"].as_object_mut().unwrap().remove("printQuestion");
++ let p=f.t.a.prepare_ordinary_export(&t,&request(pick)?)?;
++ let checks=std::cell::Cell::new(0);
++ let interrupted=||{checks.set(checks.get()+1);checks.get()>=3};
++ assert_eq!(f.t.a.commit_ordinary_export_guarded(&t,&commit(&p),interrupted),Err(ec::SESSION_LOCKED));
++ assert!(std::fs::read_dir(&folder).storage()?.next().is_none());
++ assert_eq!(f.t.a.commit_ordinary_export(&t,&commit(&p)),Err(ec::EXPORT_CONFIRMATION_EXPIRED));
++ Ok(())
++}
+diff --git a/p1/web/src/ordinary-export.ts b/p1/web/src/ordinary-export.ts
+new file mode 100644
+index 0000000..a160757
+--- /dev/null
++++ b/p1/web/src/ordinary-export.ts
+@@ -0,0 +1,64 @@
++import type {Category,Fact} from './visit'
++export type ExportFormat='print'|'csv'|'json'
++export type ExportLocale='zh'|'en'
++export type OptionalField='note'|'reason'|'doctor'|'diagnosis'|'advice'|'revisit'|'frequency'|'adherence'|'start'|'end'|'stop'
++type PlainKind='daily'|'follow'|'sleep'|'activity'|'episode'|'symptom'|'encounter'|'medication'|'reaction'
++export type RowRef={kind:PlainKind,id:string,revision:number}|{kind:'lab',reportId:string,index:number,revision:number}|{
++ kind:'routine',day:string,planOperation:string,planRevision:number,sleepId:string,sleepRevision:number,selectionOperation:string|null,selectionRevision:number|null
++}
++export type CatalogRequest={schemaVersion:1,locale:ExportLocale,from:string,to:string}
++export type CatalogFact={rowRef:RowRef,category:Category,date:string,time:string,zone:string,offset:number|null,
++ metric:string,value:string,unit:string,context:string,source:string,optional:[OptionalField,string][],links:string[],linkId:string}
++export type Catalog={schemaVersion:1,stamp:string,rows:CatalogFact[]}
++export type SelectableFact=Fact&{rowRef:RowRef,optional:CatalogFact['optional']}
++export type Selection={schemaVersion:1,locale:ExportLocale,format:ExportFormat,from:string,to:string,categories:Category[],
++ selected:{ref:RowRef,optionalFields:OptionalField[]}[],includeMemberName:boolean,printQuestion?:string}
++export type PrepareRequest={stamp:string,selection:Selection}
++export type Preview={schemaVersion:1,permit:string,digest:string,headers:string[],rows:string[][],
++ rowMeta:{category:Category,offset:number|null}[],format:ExportFormat,memberName:string|null,printQuestion:string|null,selectedCount:number,omittedCount:number}
++const categories=new Set<Category>(['bp','pulse','weight','glucose','temp','labs','plans','sleep','activity','routine','episode','encounter','medication','reaction'])
++const optionKeys=new Set<OptionalField>(['note','reason','doctor','diagnosis','advice','revisit','frequency','adherence','start','end','stop'])
++const isId=(id:unknown)=>typeof id==='string'&&/^[0-9a-f]{32}$/.test(id)
++const isDigest=(id:unknown)=>typeof id==='string'&&/^[0-9a-f]{64}$/.test(id)
++const positive=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0
++const zeroOrMore=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0
++const offset=(n:unknown)=>n===null||(typeof n==='number'&&Number.isInteger(n))
++function validRef(r:RowRef):boolean{
++ if(!r||typeof r!=='object')return false
++ if(r.kind==='routine')return /^\d{4}-\d{2}-\d{2}$/.test(r.day)&&isId(r.planOperation)&&positive(r.planRevision)&&isId(r.sleepId)&&positive(r.sleepRevision)&&
++  ((r.selectionOperation===null&&r.selectionRevision===null)||(isId(r.selectionOperation)&&positive(r.selectionRevision)))
++ if(r.kind==='lab')return isId(r.reportId)&&zeroOrMore(r.index)&&positive(r.revision)
++ return ['daily','follow','sleep','activity','episode','symptom','encounter','medication','reaction'].includes(r.kind)&&isId(r.id)&&positive(r.revision)
++}
++export function validCatalog(c:Catalog,request:CatalogRequest):boolean{
++ return !!c&&c.schemaVersion===1&&isDigest(c.stamp)&&Array.isArray(c.rows)&&c.rows.length<=50000&&
++  new Set(c.rows.map(r=>r.linkId)).size===c.rows.length&&c.rows.every(r=>
++   categories.has(r.category)&&validRef(r.rowRef)&&typeof r.linkId==='string'&&r.linkId.length>0&&
++   [r.date,r.time,r.zone,r.metric,r.value,r.unit,r.context,r.source].every(v=>typeof v==='string')&&
++   r.date>=request.from&&r.date<=request.to&&offset(r.offset)&&Array.isArray(r.links)&&r.links.every(v=>typeof v==='string')&&
++   Array.isArray(r.optional)&&r.optional.every(v=>Array.isArray(v)&&v.length===2&&optionKeys.has(v[0])&&typeof v[1]==='string'))
++}
++export function catalogFacts(rows:CatalogFact[]):SelectableFact[]{
++ return rows.map(r=>{
++  const clinical=['encounter','medication','reaction'].includes(r.category)
++  return {id:r.linkId,rowRef:r.rowRef,optional:r.optional,category:r.category,date:r.date,time:r.time,zone:r.zone,offset:r.offset??undefined,
++   metric:r.metric,value:r.value,unit:r.unit,context:r.context,source:r.source,links:r.links,
++   note:clinical?'':r.optional[0]?.[1]??'',privateFields:clinical?r.optional.map(([key,text])=>({key,text})):undefined}
++ })
++}
++export function selectRefs(rows:SelectableFact[],notes:Set<string>):Selection['selected']{
++ return rows.map(r=>({ref:r.rowRef,optionalFields:r.optional.filter(([key])=>notes.has(r.privateFields?r.id+':'+key:r.id)).map(([key])=>key)}))
++}
++export function validPreview(p:Preview,request:PrepareRequest,eligible:number):boolean{
++ const s=request.selection
++ return !!p&&p.schemaVersion===1&&isId(p.permit)&&isDigest(p.digest)&&p.format===s.format&&
++  p.selectedCount===s.selected.length&&p.omittedCount===eligible-p.selectedCount&&zeroOrMore(p.omittedCount)&&
++  (s.includeMemberName?(typeof p.memberName==='string'&&p.memberName.length>0):p.memberName===null)&&
++  p.printQuestion===(s.printQuestion??null)&&Array.isArray(p.headers)&&p.headers.length===(s.includeMemberName?12:11)&&p.headers.every(x=>typeof x==='string')&&
++  Array.isArray(p.rows)&&p.rows.length===p.selectedCount&&p.rows.every((row,i)=>Array.isArray(row)&&row.length===p.headers.length&&row[0]==='#'+(i+1)&&row.every(x=>typeof x==='string')&&
++   (!s.includeMemberName||row[11]===p.memberName))&&Array.isArray(p.rowMeta)&&p.rowMeta.length===p.rows.length&&p.rowMeta.every(r=>categories.has(r.category)&&offset(r.offset))
++}
++export function previewFacts(p:Preview):(Fact&{ref:string,related:string})[]{
++ return p.rows.map((row,i)=>({id:row[0]!,ref:row[0]!,category:p.rowMeta[i]!.category,offset:p.rowMeta[i]!.offset??undefined,
++  date:row[1]!,time:row[2]!,zone:row[3]!,metric:row[4]!,value:row[5]!,unit:row[6]!,context:row[7]!,source:row[8]!,related:row[9]!,note:row[10]!,links:[]}))
++}
+diff --git a/p1/web/tests/ordinary-export-ov3.test.mjs b/p1/web/tests/ordinary-export-ov3.test.mjs
+new file mode 100644
+index 0000000..4fa3b29
+--- /dev/null
++++ b/p1/web/tests/ordinary-export-ov3.test.mjs
+@@ -0,0 +1,17 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs'
++const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')
++test('OV3 formal writer has exactly the closed native selection and permit DTO IPC, no raw ExportData or parallel fallback',()=>{
++ const main=read('../../core/src/main.rs'),low=read('../../core/src/export.rs'),lib=read('../../core/src/lib.rs'),visit=read('../src/Visit.vue')
++ assert.match(main,/fn ordinary_export_catalog\([\s\S]*?request:\s*CatalogRequest/)
++ assert.match(main,/fn prepare_export\([\s\S]*?request:\s*PrepareRequest/)
++ assert.match(main,/fn commit_export\([\s\S]*?request:\s*CommitRequest/)
++ assert.match(main,/fn cancel_export\([\s\S]*?request:\s*CancelRequest/)
++ assert.doesNotMatch(main+low+lib,/\bExportData\b/)
++ assert.doesNotMatch(main,/\.prepare_export\(&token|\.commit_export_guarded\(&token/)
++ assert.match(visit,/'ordinary_export_catalog'/)
++ assert.match(visit,/'prepare_export'\s*,\s*\{token:[^,]+,request/)
++ assert.match(visit,/'commit_export'\s*,\s*\{token:[^,]+,request/)
++ assert.doesNotMatch(visit,/'(?:prepare|commit)_export'[\s\S]{0,80}\bdata:/)
++})
