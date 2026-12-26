@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q-D 独立 Windows Rust 故障注入、在途撤权与 A21/W12 补验（候选）
+
+- 精确8631682候选（产品76e6007），新独立默认 Rust `cargo test --locked --offline --lib --no-run` 冷编589.7s、exit0，不动共享target；新test EXE SHA256 E2AB63E0…，实际614名单中精确选21项，21/21、0失败/跳过、22.67s。单成员 writing/verified/registered 独立子进程exit86、家庭 member-staged/ready/published exit87、SQLCipher max_page_count实际DiskFull、缺块/坏包/错内钥/未来schema、源/旧包及私密原件字节不变；真实原生私密、报告、普通导出、账号在途 guard 的前后提交/迟到结果、旧许可及重开负控，A21成员/家庭恢复与W12确认三边界、暂存/绑定备份中断均实际通过。实际原生test不等于系统物理锁/休眠/断电或显式feature运行时。详见[逐项证据和真实命令](docs/quality/qa-native-recovery-faults-20261226.md)。
+- 仅新增文档，不重复构建日用或跑完整远端CI。原33000ba之48/144/33证据基线与最后评分null不改；本轮其它593 lib tests、binary harness、显式safety等feature实际GUI验收、Q8来源证明、系统/手机/供应商/签名、VM和物理断电/空间耗尽仍分别登记。
+
 ## 2026-12-26 · Q-D 原生普通成员/恢复与验收夹具深化（独立候选）
 
 - 本机产品树仍76e6007，复制并验SHA256的默认debug EXE 963CBC6… 与DirectML。新合成原生小夹具：同root第二进程exit101及专用诊断，A/B/A九项旧token与三项旧permit拒绝、合法B导出正控；缺件/坏包/错口令三拒绝无新成员、原包/坏副本/A/B四SHA不变、正确还原新成员及旧授权拒绝。纠正首轮错口令名字非法的假负控后，以明确原生错误码正式复验exit0。
