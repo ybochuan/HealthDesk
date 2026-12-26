@@ -39,8 +39,14 @@ unimplemented.
   unit, territory, terms, hard-stop or zone closes admission. Policy/ID
   changes cannot create another account budget ledger for the same window.
 - The trusted harness time source is out-of-wire. Its high water is durable,
-  even when an operation is rejected. Rollback/unknown time closes new
-  operations. Policy revisions are single-use, and old authorization is
+  even when an operation is rejected. Rollback/unknown time closes positive
+  operations. The explicit negative operations `cancel`, `revoke_provider` and
+  `mark_unknown` instead use the same IMMEDIATE transaction without a wall
+  clock, changing only durable denial/unknown state and never refunding,
+  reserving or advancing high water. A negative storage failure closes
+  this fixture instance and its clones to positive operations; that latch
+  is not a proof of global revocation across independently opened instances
+  or restarts. Policy revisions are single-use, and old authorization is
   not revived; a request digest binds its short-lived nonce and identity.
 - A shipment is represented by a durable single-flight dispatch. Before a
   non-cloneable synthetic send ticket can leave `begin_send`, all four
@@ -59,7 +65,12 @@ unimplemented.
   are not a valid current observation. Cache-denied display returns one result to the
   still-authorized sender without persisting payload. Invalid or cancelled
   delivery does not undo consumption. Expired payloads and old policy
-  payloads are not returned.
+  payloads are not returned. Cache reads revalidate the stored dispatch
+  scope, required nullable fields, canonical source, value ranges and
+  row/body expiry using the producer normalization invariants. Malformed
+  rows fail closed, with no repeated upstream work. This is not a
+  cryptographically authenticated snapshot or proof against arbitrary
+  valid-shaped rewrites or ledger rollback.
 - Nonce, dispatch, policy history and window tables are bounded and fail
   closed rather than silently resurrecting old retries. A synthetic
   in-flight deadline and per-install new-grant limit apply.

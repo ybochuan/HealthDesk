@@ -204,3 +204,103 @@ test('S0 integration: finite out-of-range temperatures are not reviewed current 
   }
   validateWireSet(wire);
 });
+
+test('wire request and result IDs match the native inclusive ASCII 1..96 byte bound', async () => {
+  const {validateWireSet}=await suite();
+  const wire=load('fixtures/wire-v1.json');
+  for(const [id,value,expected] of [
+    ['empty','','reject'],
+    ['len1','a','accept'],
+    ['len7','a'.repeat(7),'accept'],
+    ['len8','a'.repeat(8),'accept'],
+    ['len64','a'.repeat(64),'accept'],
+    ['len65','a'.repeat(65),'accept'],
+    ['len96','a'.repeat(96),'accept'],
+    ['len97','a'.repeat(97),'reject'],
+    ['allowed-alphabet','A_-9','accept'],
+    ['space','fixture token','reject'],
+    ['unicode','fixture-天气','reject'],
+    ['newline','fixture-token\n','reject'],
+    ['dot','fixture.token','reject'],
+    ['slash','fixture/token','reject']
+  ]){
+    const request=clone(wire.requests[0].message);
+    request.requestId=value;
+    wire.requests.push({id:'request-id-'+id,expected,message:request});
+    const response=clone(wire.responses[0].message);
+    response.resultId=value;
+    wire.responses.push({id:'result-id-'+id,expected,message:response});
+  }
+  validateWireSet(wire);
+});
+
+test('wire reader accepts canonical UTC Z timestamps with zero to three fractional digits', async () => {
+  const {validateWireSet}=await suite();
+  const wire=load('fixtures/wire-v1.json');
+  for(const [i,fraction] of ['','.1','.12','.123'].entries()){
+    const message=clone(wire.responses[0].message);
+    message.source.sourceAt='2026-01-01T00:00:00'+fraction+'Z';
+    message.source.receivedAt='2026-01-01T00:02:00'+fraction+'Z';
+    message.source.expiresAt='2026-01-01T00:17:00'+fraction+'Z';
+    wire.responses.push({id:'source-precision-'+i,expected:'accept',message});
+    const error=clone(wire.errors.find(f=>f.expected==='accept'&&f.message?.retryAt).message);
+    error.retryAt='2026-01-01T00:06:00'+fraction+'Z';
+    wire.errors.push({id:'retry-precision-'+i,expected:'accept',message:error});
+  }
+  validateWireSet(wire);
+});
+
+test('wire freshness uses exact milliseconds and never rounds an expiry or source/receipt clock', async () => {
+  const {validateWireSet}=await suite();
+  const wire=load('fixtures/wire-v1.json');
+  for(const [id,sourceAt,receivedAt,expiresAt,expected] of [
+    ['expires-equal-now','2026-01-01T00:00:00Z','2026-01-01T00:02:00Z','2026-01-01T00:05:00.000Z','reject'],
+    ['expires-one-ms-later','2026-01-01T00:00:00Z','2026-01-01T00:02:00Z','2026-01-01T00:05:00.001Z','accept'],
+    ['future-receipt','2026-01-01T00:00:00Z','2026-01-01T00:05:00.001Z','2026-01-01T00:06:00Z','reject'],
+    ['source-after-receipt','2026-01-01T00:02:00.001Z','2026-01-01T00:02:00Z','2026-01-01T00:06:00Z','reject'],
+    ['ttl-at-bound','2026-01-01T00:00:00Z','2026-01-01T00:02:00.123Z','2026-01-01T00:17:00.123Z','accept'],
+    ['ttl-one-ms-over','2026-01-01T00:00:00Z','2026-01-01T00:02:00.123Z','2026-01-01T00:17:00.124Z','reject'],
+    ['source-at-bound','2025-12-31T23:35:00.001Z','2026-01-01T00:04:00Z','2026-01-01T00:05:00.001Z','accept'],
+    ['source-one-ms-over','2025-12-31T23:35:00.001Z','2026-01-01T00:04:00Z','2026-01-01T00:05:00.002Z','reject']
+  ]){
+    const message=clone(wire.responses[0].message);
+    Object.assign(message.source,{sourceAt,receivedAt,expiresAt});
+    wire.responses.push({id:'millisecond-'+id,expected,message});
+  }
+  validateWireSet(wire);
+});
+
+test('wire UTC parser rejects normalized or ambiguous times and impossible dates', async () => {
+  const {validateWireSet}=await suite();
+  const wire=load('fixtures/wire-v1.json');
+  const cases=[
+    ['too-precise','2026-01-01T00:06:00.1234Z'],
+    ['empty-fraction','2026-01-01T00:06:00.Z'],
+    ['zero-offset','2026-01-01T00:06:00+00:00'],
+    ['nonzero-offset','2026-01-01T08:06:00+08:00'],
+    ['lowercase-z','2026-01-01T00:06:00z'],
+    ['lowercase-t','2026-01-01t00:06:00Z'],
+    ['no-seconds','2026-01-01T00:06Z'],
+    ['trailing-newline','2026-01-01T00:06:00Z\n'],
+    ['leading-space',' 2026-01-01T00:06:00Z'],
+    ['invalid-february','2026-02-30T00:06:00.1Z'],
+    ['invalid-nonleap','2025-02-29T00:06:00.12Z'],
+    ['invalid-month','2026-13-01T00:06:00.123Z'],
+    ['day-zero','2026-01-00T00:06:00Z'],
+    ['end-of-day-normalization','2026-01-01T24:00:00Z'],
+    ['minute-60','2026-01-01T00:60:00Z'],
+    ['leap-second','2026-01-01T00:06:60Z']
+  ];
+  for(const [id,value] of cases){
+    const error=clone(wire.errors.find(f=>f.expected==='accept'&&f.message?.retryAt).message);
+    error.retryAt=value;
+    wire.errors.push({id:'invalid-retry-'+id,expected:'reject',message:error});
+    const response=clone(wire.responses[0].message);
+    response.source.sourceAt=value;
+    wire.responses.push({id:'invalid-source-'+id,expected:'reject',message:response});
+  }
+  const leap=clone(wire.errors.find(f=>f.expected==='accept'&&f.message?.retryAt).message);
+  leap.retryAt='2024-02-29T00:06:00.123Z';
+  wire.errors.push({id:'valid-leap-day',expected:'accept',message:leap});
+  validateWireSet(wire);
+});

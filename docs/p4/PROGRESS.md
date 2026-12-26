@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-26 · W-S0 安全复审修补（独立合成候选）
+
+- 以 `c984952` 审查并复现时钟回拨/None 下取消及撤权未持久化、恢复后旧 grant 得发送票/缓存；新增实际 SQLite 负写失败和持久 cache 篡改负控。11 组 RED exit101→GREEN 11/11；负操作同 BEGIN IMMEDIATE 不动 high_water/预算，正向仍严格时钟，负写未知后本实例/clone 闭锁，旧 revision/nonce 不复活。缓存按 producer 规范化与原 scope/row expiry 重验，非密码学防任意篡改。见 [独立复审证据](weather-service/S0-SECURITY-REVIEW-20261226.md)。
+- 正常合入独立 C `7438e5a` 的两个 checker/test 文件，校准 1–96 ASCII、精确 UTC Z 0–3 小数；只读解析边界，A 仍产整秒、无真实 retryAt。最终实际 A 原26+跨7+新11=44/44、B 23/23（51 vectors）、C 21/21（原17+4）、两包 fmt 和 Release check、validator 通过。冻结黄金 SHA256 `7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94` 与 B 原五文件不变。
+- 所有生产源仍0获许可；失败的负向写跨进程/重启全局阻断必须独立控制面停机并权威读回，账本密码学身份/完整性、真实发送交付栅栏、W-S1/W-S2/物理验收另审。本轮只更新独立天气整合候选，无 main、远端完整 CI、本机、真实档案及供应商操作。
+
 ## 2026-12-26 · W-S0 A/B/C 云端合成整合候选
 
 - 用户同意独立云端并行，不占本机 HealthDesk 收尾。以方案 `9854057` 正常无冲突多父合并已封存 A `4ebf04e`、B `405aebf`、C `47bee0a`，原25个不重叠 blob 核对且原独立分支保持不变。详见 [整合证据](weather-service/S0-INTEGRATION-20261226.md)；重复 golden wire 字节一致，SHA256 `7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94`。
