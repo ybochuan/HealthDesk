@@ -1,0 +1,55 @@
+W-S2 source-only tree: 48483c9b85c134a383c18c108d84a1b622a8477c
+base: 5db3d8099ab38c18af92b6d8117c7b66d3d7ca88
+Environment: isolated Linux cloud, Node v24.24.0, Chromium 143.0.7499.0, actual Vue dist, loopback synthetic fixtures only; no provider/network/physical Windows/native credential testing.
+HISTORY OF FIRST CONTAINER (observed, log/screenshot ephemeral after cloud restart):
+- base npm 383/383; targeted RED 0/5 missing implementation; GREEN 5/5.
+- candidate npm 388/388; TS/Vite build passed (20.47s).
+- actual SettingsCenter browser first pass standard hidden, then synthetic provider availability mock failed (timeout); adjusted mock, actual login/Desk settings 7/7, including standard hidden and 6 candidate zh/en, light/dark, wide/narrow groups plus AI original behavior. No external requests or old weather routes. Raw output and screenshots were lost with container; no screenshot reconstructed or asserted here. Workbench standard pass was observed but full workbench was incomplete at restart.
+RECOVERY (actual rerun, exact eight stored git blobs verified):
+targeted 5/5; git diff --check exit0
+TEST=0 BUILD=0 CODES=0
+✔ navigation and backup share the accessible viewport-bounded dialog; settings uses its own workspace (0.634063ms)
+✔ closing a workspace dialog falls back to the visible navigation trigger (0.353631ms)
+✔ notification settings have an initial focus target before the async read completes (0.336516ms)
+✔ quick entry drawer has modal semantics and captures keyboard traversal (0.458438ms)
+ℹ tests 388
+ℹ suites 0
+ℹ pass 388
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3044.798005
+dist/assets/Reports-BGnJI7gY.js                                                511.38 kB │ gzip: 157.12 kB
+dist/assets/index-CvDu0hXP.js                                                1,893.59 kB │ gzip: 610.49 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 20.36s
+error-codes: OK — 104 codes, 26 domains, 65 legacy literals (65 migrated, 0 occurrences remaining, 481 migrated of 481), 491 non-error literals, 135 files
+
+WORKBENCH=0
+PASS standard build hides weather workbench
+PASS candidate weather workbench zh 1440×900, fail-closed, settings return, stale read and zero external requests
+PASS candidate weather workbench en 853×480, fail-closed, settings return, stale read and zero external requests
+HISTORY=0
+PASS 1440 900 zh light
+PASS 1440 900 zh dark
+PASS 1440 900 en light
+PASS 1440 900 en dark
+PASS 1280 720 zh light
+PASS 1280 720 zh dark
+PASS 1280 720 en light
+PASS 1280 720 en dark
+PASS 853 480 zh light
+PASS 853 480 zh dark
+PASS 853 480 en light
+PASS 853 480 en dark
+PASS 360 740 zh light
+PASS 360 740 zh dark
+PASS 360 740 en light
+PASS 360 740 en dark
+
+NOT RUN: actual Windows/Tauri runtime, old WinCred physical cleanup, real supplier, remote CI, true operational service, full settings rerun after recovery. No production source patch changed on recovery.

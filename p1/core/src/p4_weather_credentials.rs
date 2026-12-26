@@ -598,6 +598,38 @@ impl Accounts {
             &mut Fake::default(),
         )
     }
+    /// Status-only projection of precisely the two historical weather providers.
+    /// Do not return Host, key revision, credential handle, account or install.
+    /// BoundMetadata describes DB metadata only, never a WinCred presence read.
+    pub(crate) fn weather_legacy_metadata(
+        &mut self, auth:&AccountNetworkAuthority,
+    )->Result<crate::p4_weather::service_legacy::LegacyStatus>{
+        use crate::p4_weather::service_legacy::{LegacyState,LegacyStatus};
+        let root=self.network_root().to_owned();
+        self.with_network_account(auth,|db,account,g|{
+            let tx=db.transaction().storage()?;
+            let state=|provider|{
+                let found=(|| -> Result<LegacyState>{
+                    let row=get(&tx,&root,account,provider)?;
+                    let target=row.target()?;
+                    let (key,occupied,mismatch)=slot(&tx,&root,account,&row,target.as_ref())?;
+                    Ok(if mismatch || key.revision>MAX_REVISION {LegacyState::Unknown}
+                        else if key.cleanup_pending{LegacyState::CleanupPending}
+                        else if key.has_key{LegacyState::BoundMetadata}
+                        else if row.revision==0&&!occupied{LegacyState::Absent}
+                        else if row.revision>0{LegacyState::Configured}
+                        else{LegacyState::Unknown})
+                })();
+                found.unwrap_or(LegacyState::Unknown)
+            };
+            let q=state(WeatherCredentialProvider::Qweather);
+            let w=state(WeatherCredentialProvider::Weatherapi);
+            g.check()?; tx.commit().storage()?;
+            g.check()?; Ok(LegacyStatus::from_states(q,w))
+        })
+    }
+
+
     pub fn p4_weather_credential(
         &mut self,
         token: &str,

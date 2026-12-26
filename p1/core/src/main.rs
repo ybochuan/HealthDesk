@@ -1516,6 +1516,38 @@ fn p4_weather_service_cancel(window:tauri::WebviewWindow,state:State<'_>,token:S
     })
 }
 
+// Old weather credential metadata only. The new migration actions cannot
+// mint or execute real cleanup; the coordinated route cutover is separate.
+#[tauri::command]
+fn p4_weather_legacy_status(window:tauri::WebviewWindow,state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::LegacyStatus>{
+    guarded("p4_weather_legacy_status",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_status(&token)
+    })
+}
+#[tauri::command]
+fn p4_weather_legacy_prepare(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::CleanupPrepare)->healthdesk::CommandResult<healthdesk::CleanupPreview>{
+    guarded("p4_weather_legacy_prepare",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_prepare(&token,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_legacy_confirm(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::CleanupConfirm)->healthdesk::CommandResult<healthdesk::CleanupOutcome>{
+    guarded("p4_weather_legacy_confirm",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_confirm(&token,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_legacy_cancel(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::CleanupCancel)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_legacy_cancel",||{
+        require_weather_service_window(&window)?;
+        vault(&state)?.p4_weather_legacy_cancel(&token,request)
+    })
+}
+
+
 // Provider directory is a local preference, not a grant or a provider connection.
 #[tauri::command]
 fn p4_weather_providers_available(window:tauri::WebviewWindow)->bool {
@@ -2109,6 +2141,10 @@ fn main() {
             p4_weather_service_prepare,
             p4_weather_service_start,
             p4_weather_service_cancel,
+            p4_weather_legacy_status,
+            p4_weather_legacy_prepare,
+            p4_weather_legacy_confirm,
+            p4_weather_legacy_cancel,
             p4_weather_providers_available,
             #[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
             p4_weather_providers,
