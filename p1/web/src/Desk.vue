@@ -11,7 +11,7 @@ import type {ReferenceReading} from './medical-reference-view'
 import {pending,type LabPoint,type LabRow,type Report} from './reports'
 import FollowUps from './FollowUps.vue'
 import DoseReminders from './DoseReminders.vue'
-import LabTrends from './LabTrends.vue'
+const LabTrends=defineAsyncComponent(()=>import('./LabTrends.vue'))
 import TodayAgenda from './TodayAgenda.vue'
 import PrivateSpace from './PrivateSpace.vue'
 import PrivateSpaceV15 from './PrivateSpaceV15.vue'
@@ -46,7 +46,7 @@ import {activityDrilldownDate,type ActivityDrilldown,type ActivityNavigation} fr
 import {sidebarFold,manualFoldForResize} from './workspace-nav'
 import {CARD_MIN,CARD_MAX,parseCardCache} from './cards'
 import {daily,latest,localDate,kinds,units,contexts,validNumber,type Session,type Entry,type Kind,type PendingAlert,type AlertSettings} from './model'
-import Trend from './Trend.vue'
+const Trend=defineAsyncComponent(()=>import('./Trend.vue'))
 import BodyMap from './BodyMap.vue'
 import Spark from './Spark.vue'
 const props=defineProps<{session:Session,member:Member,p4SettingsCandidate?:boolean,p4KeyAvailable?:boolean,r3Candidate?:boolean,readGeneration:()=>number,dark:boolean,pending?:PendingAlert[],pendingState:'loading'|'ready'|'error',pendingLoaded:boolean,pendingBusy:boolean,pendingActionError:string,mutatePending:(kind:'one'|'batch'|'snooze',keys:string[],minutes?:number)=>Promise<boolean>,programUpdates?:boolean,programVersion?:string,programLastAttempt?:{targetVersion:string;applied:boolean|null}|null,programLastCheck?:import('./program-update').CheckReceipt|null,devicePrefs:DevicePreferences,deviceSaveFailed:boolean,windowMemoryError:boolean,closePolicy:'automatic'|'alwaysTray'|null,closePolicyBusy:boolean,closePolicyError:boolean}>()
