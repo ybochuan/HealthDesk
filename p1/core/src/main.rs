@@ -272,6 +272,8 @@ type State<'a> = tauri::State<'a, Mutex<Accounts>>;
 static BARRIER: std::sync::LazyLock<healthdesk::AccessBarrier> =
     std::sync::LazyLock::new(healthdesk::AccessBarrier::new);
 static OS: session_runtime::OsGate = session_runtime::OsGate::new();
+static P4_WEATHER_SERVICE: std::sync::LazyLock<healthdesk::WeatherServiceOwner> =
+    std::sync::LazyLock::new(healthdesk::WeatherServiceOwner::default);
 static P4_ANALYSIS_PREVIEWS: std::sync::LazyLock<Arc<healthdesk::P4AnalysisPreviews>> =
     std::sync::LazyLock::new(||Arc::new(healthdesk::P4AnalysisPreviews::default()));
 static P4_ANALYSIS_RUNTIME: std::sync::LazyLock<Arc<healthdesk::P4AnalysisRuntime>> =
@@ -316,6 +318,7 @@ fn p4_weather_history(window:tauri::WebviewWindow,state:State<'_>,token:String,v
     })
 }
 fn invalidate_forecast_live() {
+    let _=P4_WEATHER_SERVICE.invalidate();
     #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
     if let Ok(mut owner)=W12_OWNER.lock(){owner.invalidate();}
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
@@ -328,6 +331,7 @@ fn invalidate_forecast_live() {
     P4_AIR_LIVE.invalidate();
 }
 fn prune_forecast_live() {
+    P4_WEATHER_SERVICE.prune_expired();
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
     P4_COMMERCIAL_WEATHER.prune_expired();
     #[cfg(all(windows, debug_assertions, feature = "p4-location-candidate"))]
@@ -1466,6 +1470,52 @@ fn suspend_alerts(state:State<'_>)-> healthdesk::CommandResult<()>{
 
     })())
 }
+// First-party service discovery is local-only; actual requests remain unavailable.
+// These deny-only command shapes deliberately cannot reach a synthetic grant,
+// old provider transport, or member archive. The real owner is integrated only
+// for revocation/cleanup pending signed service and shared error-code review.
+#[tauri::command]
+fn p4_weather_service_capabilities(window:tauri::WebviewWindow)->healthdesk::WeatherServiceCapabilities{
+    P4_WEATHER_SERVICE.capabilities(window.label()==MAIN_WINDOW)
+}
+fn require_weather_service_window(window:&tauri::WebviewWindow)->Result<()>{
+    if window.label()!=MAIN_WINDOW{return Err(ec::APP_WINDOW_UNAVAILABLE);}
+    Ok(())
+}
+#[tauri::command]
+fn p4_weather_service_prepare(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::ServiceSelection)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_service_prepare",||{
+        require_weather_service_window(&window)?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let guard=accounts.current()?.operation_guard(&token)?;
+        accounts.revalidate_member(&authority)?;
+        P4_WEATHER_SERVICE.prepare(&guard,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_service_start(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::ServiceStart)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_service_start",||{
+        require_weather_service_window(&window)?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let guard=accounts.current()?.operation_guard(&token)?;
+        accounts.revalidate_member(&authority)?;
+        P4_WEATHER_SERVICE.start(&guard,request)
+    })
+}
+#[tauri::command]
+fn p4_weather_service_cancel(window:tauri::WebviewWindow,state:State<'_>,token:String,request:healthdesk::ServiceCancel)->healthdesk::CommandResult<()>{
+    guarded("p4_weather_service_cancel",||{
+        require_weather_service_window(&window)?;
+        let mut accounts=vault(&state)?;
+        let authority=accounts.capture_member(&token)?;
+        let guard=accounts.current()?.operation_guard(&token)?;
+        accounts.revalidate_member(&authority)?;
+        P4_WEATHER_SERVICE.cancel(&guard,request)
+    })
+}
+
 // Provider directory is a local preference, not a grant or a provider connection.
 #[tauri::command]
 fn p4_weather_providers_available(window:tauri::WebviewWindow)->bool {
@@ -1914,6 +1964,7 @@ fn main() {
                     "tray-show"=>{if let Some(w)=app.get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}}
                     "tray-quit"=>{
                         OS.inhibit(0); BARRIER.invalidate(); private_preview::interrupt_all();
+                        let _=P4_WEATHER_SERVICE.invalidate();
                         desktop_alert::invalidate(); app.exit(0);
                     }
                     _=>{}
@@ -1932,7 +1983,7 @@ fn main() {
                         desktop_alert::request_lock(&hide_window,0);
                         let _=hide_window.hide();
                     } else {
-                        OS.inhibit(0); BARRIER.invalidate(); private_preview::interrupt_all(); desktop_alert::invalidate();
+                        OS.inhibit(0); BARRIER.invalidate(); private_preview::interrupt_all(); let _=P4_WEATHER_SERVICE.invalidate(); desktop_alert::invalidate();
                     }
                 }
             });
@@ -2054,6 +2105,10 @@ fn main() {
             p4_weather_history_available,
             #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
             p4_weather_history,
+            p4_weather_service_capabilities,
+            p4_weather_service_prepare,
+            p4_weather_service_start,
+            p4_weather_service_cancel,
             p4_weather_providers_available,
             #[cfg(all(debug_assertions, feature = "p4-weather-providers-candidate"))]
             p4_weather_providers,

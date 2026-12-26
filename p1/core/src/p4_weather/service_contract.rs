@@ -27,7 +27,7 @@ const MAX_PERMIT_MS: u64 = 60_000;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
-enum Provider {
+pub(super) enum Provider {
     OpenMeteo,
     Qweather,
     VisualCrossing,
@@ -36,13 +36,13 @@ enum Provider {
 }
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
-enum City {
+pub(super) enum City {
     Shenzhen,
     Beijing,
 }
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-enum Product {
+pub(super) enum Product {
     Current,
     Hourly24,
     Daily7,
