@@ -42,3 +42,6 @@
 - Q8 默认封包来源证明独立待办，交接文档见第三批报告。候选未合并main/未覆盖日用版，真实物理/供应商授权与签名仍独立；常设CI新增脚本不等于已运行。
 
 - 第三批组合 [Windows 补验](qa-third-batch.md#6-windows-实际组合候选补验1244-北京) 前端399/399、27工程合同、三套Edge专项含7场景、5原生业务 smoke 与实际 OCR 门禁，真实[首图对照原始数据](qa-q7-third-batch-native-workbench-20261226.json) 5+5 样本仅探索，保留负载差异与启动长尾。基线台账与物理/授权/全CI仍独立。
+
+## Q-D 本机追加权限与恢复证据
+[新增证据差量与最小待验包](qa-third-batch-delta-270c1b1.md)：精确270c1b1前一产品树、本机同一合成隔离EXE再验证 privacy、family-backup、private-space、R2、reminder、household-cabinet 六组全部退出0（累计第三批11原生业务组）。原生安全卡候选 L/U=false，真实Shell/手机/系统锁屏/新安装不由合成替代。原33000ba证据基线、48/144拟定分母、最终评分null不变；剩余跨成员复合、旧许可、备份失败和完整原生/CI分开。

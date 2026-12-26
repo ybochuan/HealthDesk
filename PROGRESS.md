@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q-D 原生权限、家庭和恢复补验（候选）
+
+- 当前产品76e6007、文档基线270c1b1，同一合成隔离Windows debug EXE 963cbc6…，新增 privacy、family-backup、private-space、R2、reminder、household-cabinet六个实际WebView2/native IPC组，全部exit0（第三批累计11原生业务组）。隐私扫描180合成文件；私密扫描226文件、独立凭据、PNG字节/链接/历史、合成恢复保持锁定；家庭定向恢复保留库存/新ID、R2三槽同名/重放/错成员/跨账号，药箱共库存/流水/旧令牌/便携柜恢复、提醒默认关闭/测试锁定事件/错密码拒绝与只读回执。
+- [新增证据差量及最小验收包](docs/quality/qa-third-batch-delta-270c1b1.md)保留原33000ba的48/144子项分母及最终评分null。家庭额外 safety candidate L/U=false，便携柜同机合成，提醒测试事件不是真Shell；未验复合A/B/A、真实OS/设备/厂商、恢复故障及默认封包来源/完整CI不提前宣布完成。主线、日用安装、真实健康档案不动。
+
+
 ## 2026-12-26 · 第三批专项组合实际 Windows 补验（候选）
 - 76e6007 产品源码组合 + 52f9f8f 台账文档，真实 Windows 399/399、Vue/Vite、27项工程合同、实际 Edge Q4/Q7 七场景、5组 native 合成（encounter/medication/episode/routine/V2）；真实 OCR EXE四模型及DirectML、PowerShell CI路径AST通过。详见 [第三批本机证据](docs/quality/qa-third-batch.md)，全远端CI仍未运行。
 - Q7 真实浏览器初始资源 -26.71%，同机探索性5+5首图数据、性能长尾及不同CPU负载如实 [原始记录](docs/quality/qa-q7-third-batch-native-workbench-20261226.json)，尚不证明稳定加速。48高层/144子项台账保留原33000ba基线，最终评分null。Q8独立来源合同49f7784，Codex额度待恢复，未改旧打包流程或日用安装。
