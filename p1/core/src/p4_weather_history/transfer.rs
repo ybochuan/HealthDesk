@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, io::Read, path::Path};
 // This is only the requested content coverage, never authority. No default:
 // each existing native route specifies Full explicitly; a future v2 request
 // must supply its scope. HealthOnly is not implemented by this candidate.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum RequestedScope {
     Full,
@@ -57,13 +57,25 @@ impl CopyIntent<'_> {
     // mismatched typed Restore/Backup intents were silently ignored by the common copier.
     fn validate(self, restore: bool) -> Result<()> {
         let scope = match self {
-            Self::Backup { scope, account, member, backup, .. } => {
+            Self::Backup {
+                scope,
+                account,
+                member,
+                backup,
+                ..
+            } => {
                 if restore || ![account, member, backup].into_iter().all(crate::is_id) {
                     return Err(BAD);
                 }
                 scope
             }
-            Self::Restore { scope, backup, family_source, target, actor } => {
+            Self::Restore {
+                scope,
+                backup,
+                family_source,
+                target,
+                actor,
+            } => {
                 if !restore
                     || ![backup, target, actor].into_iter().all(crate::is_id)
                     || family_source.is_some_and(|(a, m)| !crate::is_id(a) || !crate::is_id(m))
@@ -153,17 +165,31 @@ pub(crate) fn file_hash(path: &Path, gate: &impl Fn() -> Result<()>) -> Result<S
     gate()?;
     Ok(hex(h.finalize()))
 }
-type Domains = BTreeMap<String, (usize, String)>;
+pub(super) type Domains = BTreeMap<String, (usize, String)>;
 // Digest typed cells, including all stored sequence numbers, IDs, and blobs.
 // Sort fixed-size row fingerprints to ignore physical SQLite insertion order.
-fn domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
+pub(super) fn domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
     scope_v2::reject_legacy_header(db)?;
+    domains_impl(db, gate, false)
+}
+/// Only the exact, separately checked scope header is excluded from the
+/// domain digest. Legacy callers keep rejecting the entire reserved namespace.
+pub(super) fn scoped_domains(db: &Connection, gate: &impl Fn() -> Result<()>) -> Result<Domains> {
+    if !scope_v2::layout_header(db)? {
+        return Err(BAD);
+    }
+    domains_impl(db, gate, true)
+}
+fn domains_impl(db: &Connection, gate: &impl Fn() -> Result<()>, scoped: bool) -> Result<Domains> {
     let mut out = BTreeMap::new();
     let mut names=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name LIMIT 257").storage()?;
     let mut rows = names.query([]).storage()?;
     while let Some(row) = rows.next().storage()? {
         gate()?;
         let name: String = row.get(0).storage()?;
+        if scoped && name == "member_archive_scope_v2" {
+            continue;
+        }
         if out.len() >= 256
             || name.len() > 96
             || name.is_empty()
@@ -306,23 +332,34 @@ pub(crate) fn preflight<'source, 'db, 'intent>(
         return Ok(None);
     }
     let intent = intent.ok_or(BAD)?;
-    let kind: i64 = snapshot.query_row(
-        "SELECT archive_kind FROM weather_history_settings_v1 WHERE slot=1",
-        [],
-        |r| r.get(0),
-    ).storage()?;
+    let kind: i64 = snapshot
+        .query_row(
+            "SELECT archive_kind FROM weather_history_settings_v1 WHERE slot=1",
+            [],
+            |r| r.get(0),
+        )
+        .storage()?;
     if kind != i64::from(restore) {
         return Err(BAD);
     }
     journal::verify_for_action(snapshot, intent.history_access())?;
-    if let CopyIntent::Restore { backup, family_source, target, .. } = intent {
+    if let CopyIntent::Restore {
+        backup,
+        family_source,
+        target,
+        ..
+    } = intent
+    {
         let m = manifest(snapshot, backup, family_source, gate)?;
         if target == m.source_member {
             return Err(BAD);
         }
     }
     gate()?;
-    Ok(Some(PreparedFullCopy { source: snapshot, intent }))
+    Ok(Some(PreparedFullCopy {
+        source: snapshot,
+        intent,
+    }))
 }
 
 pub(crate) fn copy_guarded(
