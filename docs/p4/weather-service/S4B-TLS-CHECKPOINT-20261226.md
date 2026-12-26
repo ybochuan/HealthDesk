@@ -1,0 +1,10 @@
+# W-S4b-1 实际回环 TLS/HTTP 合成传输检查点（2026-12-26）
+
+独立候选基线 `b4b27809c103242f65730d6503a4f49563b8a93a`，tree `dc10a88614338bb8f8513f4e2a3374cfafdfa76e`。接续 [S4a3](S4A3-DELIVERY-CHECKPOINT-20261226.md) 与独立 [S4 计划](https://github.com/ybochuan/HealthDesk/blob/docs/weather-broker-transport-s4-20261226/docs/p4/weather-service/S4-BROKER-TRANSPORT-PLAN-20261226.md)。**仅合成候选第一批，native 真实源整合第二批待验，正式运行闭锁。**
+
+- 仅原 Broker `#[cfg(test)]` 子模块新增 `transport_tls.rs` 和定向测试；3 个依赖 rustls 0.23.49（ring、std）、httparse 1.10.1、rcgen 0.13.2 和独立 lock 锁定，均为 dev 依赖，复用 core 相同版本；release 无新增入口。运行时临时 CA/服务器证书 SAN `weather.healthdesk.invalid`、临时安装 Ed25519/client proof 与独立临时响应 issuer。只有 127.0.0.1:OS随机端口单连接，TLS1.3/ALPN http/1.1、无 DNS/公网/真实供应商、无早期数据、无继续连接，4s 绝对 I/O 截止，无系统信任 fallback。测试传输使用 TLS 1.3 close_notify 半关限定单报文，非生产通用 HTTP 协议服务器。固定 Host、仅 capabilities/query/cancel；httparse + 单 Content-Length、16KiB头/64头、4KiB 请求和64KiB响应；拒歧义长度/编码/Host/未知路由/绝对路径、转发头、尾随、截断与重定向；不允许任意地址/反代。
+- 请求原始 bytes 严格由原 S4a proof 验证，broker 持久 nonce/预算/最后发送/规范结果/交付唯一 CAS 未改。成功响应使用独立临时 Ed25519 issuer 对域、原 challenge（epoch/generation/nonce/原始及语义请求摘要/方法、路径/期限）、HTTP status、实际 response bytes SHA256 签名。无绑定错误不进入 native 成功分支，capabilities 恒 synthetic+disabled，cancel 只负撤权。已提交而响应丢失，已消费仍保留且不重发；物理网络写不可与数据库事务原子化，已发送不可召回；没有真实主体、服务信任根、供应商、生产费用或授权。根本恢复/跨机单调控制未证。
+- 实际本地 Rust/Cargo 1.101.0，原72/72基线；TDD RED exit101 缺 `transport_tls.rs`（log SHA256 a9f6bf8d349adab373def56148e0022962fdf4f391c66b844cc50dc7d07c6340），GREEN 9/9（745ba6e7993f3f4a5dca16fa7b10f7c0afb6c022145f1a8e77fd422eeb4be150，初版两编译警告）；format 后9/9零失败跳过/0.93s（9ba0c734e948ee000a8828c2dfa02daceedfaf4f64db5f9e301900d09e749b6f），本次 scoped cargo fmt --check 通过。真回环验证错 CA、错 SAN、错 SNI，正常 caps/query、签名错误、重复/畸形/超限请求、路由和 framing、cancel、撤权/过期/回拨、unknown/已发布丢响应/拒重放、TLS后本机最终 gate 拒写。未开放任何网络/发布能力，不声明全量 native/Tauri/Windows 验收。
+- 下一批实际编译同源 native contract/runtime/access guard，接真实 TLS 响应及双钟/切换/锁/取消/错签与异常 JSON；补完整 Broker/C/Release/fmt。冻结 C wire-v1 及原五家25产品正式允许0、WA真实执行0 不变。独立候选不合 main、不动原 S4a/S4a3/S2/S3。
+
+复核命令：`cargo test --locked --offline --manifest-path services/weather-broker/Cargo.toml --lib transport_fixture::tls`。

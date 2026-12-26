@@ -417,3 +417,6 @@ mod delivery_tests;
 
 #[path = "transport_delivery.rs"]
 mod delivery;
+
+#[path = "transport_tls.rs"]
+mod tls;
