@@ -337,3 +337,25 @@ test('review: orchestrator applies committed media admission before createRun an
  assert.match(run,/p.verifyReviewedWebView2\(/);assert.match(run,/p.verifyReviewedOrt\(/);assert.match(run,/p.verifySourceStage\(/)
  assert.match(run,/requiredReceipt:'publication-verified.json'/);assert.match(run,/unusable-publication/)
 })
+
+test('real Git archive preserves tracked LF blobs with Windows autocrlf enabled',t=>{
+ const f=fixture(t),{execFileSync}=require('node:child_process')
+ const repo=path.join(f.root,'repo');fs.mkdirSync(repo)
+ const git=args=>execFileSync('git',args,{cwd:repo,stdio:['ignore','pipe','pipe']})
+ git(['init','-q']);git(['config','core.autocrlf','true'])
+ fs.writeFileSync(path.join(repo,'sample.txt'),'line one\nline two\n')
+ git(['-c','core.autocrlf=false','add','--','sample.txt'])
+ git(['-c','user.name=Q8 Fixture','-c','user.email=q8@example.invalid','-c','commit.gpgsign=false','commit','-q','-m','synthetic'])
+ const commit=git(['rev-parse','HEAD']).toString().trim(),expected=git(['cat-file','blob',commit+':sample.txt'])
+ function content(zip){
+  // This single-file fixture has an ordinary ZIP central directory.
+  const central=zip.indexOf(Buffer.from([0x50,0x4b,0x01,0x02]));assert.ok(central>=0)
+  const pos=zip.readUInt32LE(central+42),size=zip.readUInt32LE(central+20)
+  const offset=pos+30+zip.readUInt16LE(pos+26)+zip.readUInt16LE(pos+28)
+  const data=zip.subarray(offset,offset+size),method=zip.readUInt16LE(central+10)
+  assert.ok([0,8].includes(method));return method===0?data:require('node:zlib').inflateRawSync(data)
+ }
+ const unpinned=content(git(['archive','--format=zip',commit]));assert.notDeepEqual(unpinned,expected)
+ const out=path.join(f.root,'exact.zip');git(load().defaultArchiveArgs(commit,out))
+ assert.deepEqual(content(fs.readFileSync(out)),expected)
+})

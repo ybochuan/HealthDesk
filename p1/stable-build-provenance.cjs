@@ -446,4 +446,9 @@ function auditMsvcPaths(info,flavor=path){
  }
  return paths
 }
-module.exports={auditMsvcPaths,requireReviewedMedia,verifyReviewedWebView2,verifyReviewedOrt,verifySourceStage,TARGET,CLASSIFICATION,MODEL_NAMES,CRT_NAMES,sha,parseInvocation,assertOrigin,assertAbsolute,assertWithin,samePath,within,existingPath,absent,createRun,parseTree,digestFile,verifyFile,copyVerified,inventory,verifyInventory,verifyTree,verifyEntryScript,parseMetadata,parseArtifacts,parseModelPins,stageModels,requireWindowsPE,requireX64PE,publishNewDirectory,assertEnvironment}
+// Windows Git installations commonly default to autocrlf=true. Pin only this
+// archive invocation; every extracted byte must still match the committed blob.
+function defaultArchiveArgs(commit,archive) {
+ return ['-c','core.autocrlf=false','-c','core.eol=lf','archive','--format=zip','--output',archive,commit]
+}
+module.exports={defaultArchiveArgs,auditMsvcPaths,requireReviewedMedia,verifyReviewedWebView2,verifyReviewedOrt,verifySourceStage,TARGET,CLASSIFICATION,MODEL_NAMES,CRT_NAMES,sha,parseInvocation,assertOrigin,assertAbsolute,assertWithin,samePath,within,existingPath,absent,createRun,parseTree,digestFile,verifyFile,copyVerified,inventory,verifyInventory,verifyTree,verifyEntryScript,parseMetadata,parseArtifacts,parseModelPins,stageModels,requireWindowsPE,requireX64PE,publishNewDirectory,assertEnvironment}

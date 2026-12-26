@@ -197,7 +197,7 @@ function runDefaultCandidate(args){
   // Metadata resolves the full lock, not --no-deps; fresh target does not yet have a binary.
   p.absent(run.targetDir)
   const archive=path.join(run.root,'source.zip')
-  git(['archive','--format=zip','--output',archive,commit])
+  git(p.defaultArchiveArgs(commit,archive))
   const archiveDigest=p.digestFile(archive);p.absent(run.source)
   ps(`
    Add-Type -AssemblyName System.IO.Compression.FileSystem
