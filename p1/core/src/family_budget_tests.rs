@@ -11,6 +11,7 @@ fn envelope(sizes: &[u64]) -> Manifest {
         self_source: ident(1),
         ledger_digest: "4".repeat(64),
         members: sizes.iter().enumerate().map(|(i, size)| Packed {
+            binding:None,
             member: FamilyMemberPreview {
                 source_member_id: ident(i + 1),
                 name: format!("Fixture {}", i + 1),

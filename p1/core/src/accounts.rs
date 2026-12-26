@@ -182,6 +182,7 @@ pub(crate) fn accounts_root(root:&Path)->PathBuf{root.join("accounts")}
 fn valid_name(name: &str) -> bool {
     (1..=32).contains(&name.chars().count()) && !name.chars().any(char::is_control)
 }
+use crate::p4_weather_history::scope_v2::{self,RestoreMode};
 fn create_member(
     db: &Connection,
     vault: &Vault,
@@ -191,6 +192,7 @@ fn create_member(
     origin: &str,
     principal: &str,
     source: Option<(&Connection,&str)>,
+    scoped:Option<(&scope_v2::Binding,RestoreMode)>,
     gate: impl Fn()->Result<()>,
 ) -> Result<String> {
     let member = id()?;
@@ -203,6 +205,10 @@ fn create_member(
     if path.try_exists().storage()? {
         return Err(ec::PROFILE_EXISTS);
     }
+    let proof=if let Some((binding,mode))=scoped{
+        let (src,_)=source.ok_or(ec::INPUT_INVALID)?;
+        Some(scope_v2::restore_member(src,&stage.path,&key,&member,principal,binding,mode,&gate)?)
+    }else{
     let expected=if let Some((src,backup)) = source {
         let intent=CopyIntent::Restore{scope:RequestedScope::Full,backup,family_source:None,target:&member,actor:principal};
         copy_verified_with_policy(src,&stage.path,&key,true,false,Some(intent),&gate)?
@@ -210,7 +216,9 @@ fn create_member(
         open(&stage.path, &key, true, false)?;None
     };
     stage.sync()?;
-    let proof=if source.is_some(){w12_copy::proof(&stage.path,&key,&member,expected.as_deref(),source.map(|(db,id)|(db,id,None)),&gate)?}else{None};
+    if source.is_some(){w12_copy::proof(&stage.path,&key,&member,expected.as_deref(),source.map(|(db,id)|(db,id,None)),&gate)?}else{None}
+    };
+    stage.sync()?;
     if let Some(p)=&proof{
         tx.execute("INSERT INTO events(action,principal_id,member_id,source_manifest) VALUES('member.w12-stage',?,?,?)",
             params![principal,member,serde_json::to_vec(p).storage()?]).storage()?;
@@ -709,7 +717,22 @@ impl Accounts {
         let s=self.menu(token)?;
         let guard=s.account_guard();
         if let Some(db)=&src{w12_copy::check_known(&s.db,db,&s.vault.path(source,true)?,source,&||guard.check())?;}
-        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref().map(|db|(db,source)),||guard.check())?;
+        create_member(&s.db,&s.vault,name,relation,label,origin,&s.identity.owner_principal_id,src.as_ref().map(|db|(db,source)),None,||guard.check())?;
+        self.family()
+    }
+    #[cfg(test)]
+    pub(crate) fn restore_scoped_member(&mut self,token:&str,name:&str,proof:&scope_v2::scope_copy::StageProof,pass:&str,mode:RestoreMode)->Result<Family>{
+        let s=self.menu(token)?;
+        let guard=s.account_guard();
+        names(name,"")?;
+        let binding=proof.binding();
+        if !binding.matches(&s.identity.account_id,None,&proof.backup_id){return Err(ec::INPUT_INVALID)}
+        let path=s.vault.path(&proof.backup_id,true)?;
+        proof.verify(&path,pass,&||guard.check())?;
+        let db=encrypted_db(&path,pass,false,true)?;
+        family_backup::current_format(&db)?;
+        create_member(&s.db,&s.vault,name,"unspecified","","restore",&s.identity.owner_principal_id,
+          Some((&db,&proof.backup_id)),Some((&binding,mode)),||guard.check())?;
         self.family()
     }
     pub fn edit_member(&mut self,token:&str,member:&str,expected_revision:u32,name:&str,role:&str,label:&str) -> Result<Family> {
@@ -845,8 +868,42 @@ pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
 #[path="d5_privacy_tests.rs"]
 mod d5_privacy_tests;
 
-#[cfg(test)]
+#[derive(serde::Serialize,serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScopeReceipt{backup:String,file:String,binding:scope_v2::Binding}
 impl Accounts {
+    pub(crate) fn publish_scoped_member(&mut self,selection:scope_v2::scope_copy::Selection,scope:RequestedScope,pass:&str)->Result<String>{
+        self.revalidate_member(selection.authority())?;
+        let auth=self.capture_member(&selection.authority().token)?;
+        let s=self.signed()?;
+        let db=&s.db;
+        let proof=scope_v2::scope_copy::confirm(&mut s.vault,&auth.token,selection,scope,pass,|p|{
+            let receipt=ScopeReceipt{backup:p.backup_id.clone(),file:p.file_digest.clone(),binding:p.binding()};
+            let tx=immediate(db)?;
+            tx.execute("INSERT INTO events(action,principal_id,member_id,source_account_id,source_manifest) VALUES('member.scope-v2',?,?,?,?)",
+                params![auth.actor,auth.member,auth.account,serde_json::to_vec(&receipt).storage()?]).storage()?;
+            auth.check()?;
+            tx.commit().storage()
+        },&|_|Ok(()))?;
+        auth.check()?;
+        Ok(proof.backup_id)
+    }
+    pub(crate) fn restore_member_receipt(&mut self,token:&str,name:&str,id:&str,pass:&str,mode:RestoreMode)->Result<Family>{
+        let s=self.menu(token)?;
+        let guard=s.account_guard();
+        names(name,"")?;
+        let path=s.vault.path(id,true)?;
+        let raw:Vec<u8>=s.db.query_row("SELECT source_manifest FROM events WHERE action='member.scope-v2' AND source_account_id=? AND json_extract(CAST(source_manifest AS TEXT),'$.backup')=? GROUP BY source_account_id HAVING count(*)=1",
+            params![s.identity.account_id,id],|r|r.get(0)).storage()?;
+        let receipt:ScopeReceipt=serde_json::from_slice(&raw).storage()?;
+        let gate=||guard.check();
+        if receipt.backup!=id||!receipt.binding.matches(&s.identity.account_id,None,id)||receipt.file!=w12_copy::file_hash(&path,&gate)?{return Err(ec::RESTORE_CONFLICT)}
+        let db=encrypted_db(&path,pass,false,true)?;
+        family_backup::current_format(&db)?;
+        create_member(&s.db,&s.vault,name,"unspecified","","restore",&s.identity.owner_principal_id,
+            Some((&db,id)),Some((&receipt.binding,mode)),gate)?;
+        self.family()
+    }
     pub(crate) fn prepare_scope_fixture(
         &mut self,token:&str,scope:crate::p4_weather_history::transfer::RequestedScope,
     )->Result<crate::p4_weather_history::scope_v2::scope_copy::Selection>{
@@ -858,6 +915,7 @@ impl Accounts {
         )
     }
 
+    #[cfg(test)]
     pub(crate) fn confirm_scope_fixture(
         &mut self,selection:crate::p4_weather_history::scope_v2::scope_copy::Selection,
         scope:crate::p4_weather_history::transfer::RequestedScope,
@@ -867,7 +925,7 @@ impl Accounts {
         self.revalidate_member(selection.authority())?;
         let token=selection.authority().token.clone();
         crate::p4_weather_history::scope_v2::scope_copy::confirm(
-            self.current()?,&token,selection,scope,pass,checkpoint,
+            self.current()?,&token,selection,scope,pass,|_|Ok(()),checkpoint,
         )
     }
 }

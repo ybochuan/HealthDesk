@@ -13,6 +13,7 @@ const MEMBER_COUNT:usize=64;
 const MANIFEST_LIMIT:usize=128*1024;
 const MANIFEST_SQL:&str="CREATE TABLE family_manifest(slot INTEGER PRIMARY KEY CHECK(slot=1), payload TEXT NOT NULL, digest TEXT NOT NULL)";
 const CHUNKS_SQL:&str="CREATE TABLE family_chunk(member TEXT NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(member,n)) WITHOUT ROWID";
+const FMT2:&str="HealthDesk-family-snapshot/2";
 const FMT:&str="HealthDesk-family-snapshot/1";
 const BAD:&str=ec::INPUT_INVALID;
 
@@ -21,7 +22,7 @@ const BAD:&str=ec::INPUT_INVALID;
 pub struct FamilyMemberPreview {pub source_member_id:String,pub name:String,pub label:String,pub role:String,pub state:String}
 #[derive(Serialize)]
 #[serde(rename_all="camelCase")]
-pub struct FamilyBackupPreview {pub digest:String,pub members:Vec<FamilyMemberPreview>,pub self_source_member_id:String,pub includes_household_cabinet:bool}
+pub struct FamilyBackupPreview {#[serde(skip_serializing_if="Option::is_none")] scopes:Option<std::collections::BTreeMap<String,RequestedScope>>,pub digest:String,pub members:Vec<FamilyMemberPreview>,pub self_source_member_id:String,pub includes_household_cabinet:bool}
 #[derive(Serialize)]
 #[serde(rename_all="camelCase")]
 pub struct FamilyMemberMapping {pub source_member_id:String,pub target_member_id:String}
@@ -30,7 +31,7 @@ pub struct FamilyMemberMapping {pub source_member_id:String,pub target_member_id
 pub struct FamilyRestoreReceipt {pub account_id:String,pub new_username:String,pub members:Vec<FamilyMemberMapping>}
 #[derive(Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Packed {member:FamilyMemberPreview, archive_key:String, size:u64, sha256:String}
+struct Packed {#[serde(default,skip_serializing_if="Option::is_none")] binding:Option<scope_v2::Binding>,member:FamilyMemberPreview, archive_key:String, size:u64, sha256:String}
 impl Drop for Packed {fn drop(&mut self){use zeroize::Zeroize;self.archive_key.zeroize();}}
 #[derive(Serialize,Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,7 +69,7 @@ fn list(v:&Vault,g:&OperationGuard)->Result<Vec<String>>{
     items.sort_unstable_by(|a,b|b.cmp(a));g.check()?;Ok(items.into_iter().map(|(_,id)|id).collect())
 }
 fn validate_manifest(m:&Manifest)->Result<()>{
-    if m.format!=FMT||!m.complete||!is_hex(&m.source_account,32)||!is_hex(&m.self_source,32)
+    if !matches!(m.format.as_str(),FMT|FMT2)||m.members.iter().any(|p|p.binding.is_some()!=(m.format==FMT2))||!m.complete||!is_hex(&m.source_account,32)||!is_hex(&m.self_source,32)
         ||!is_hex(&m.ledger_digest,64)||m.members.is_empty()||m.members.len()>MEMBER_COUNT{return Err(BAD);}
     let mut prev=None;let mut total=0u64;let mut found=false;
     let mut labels:Vec<(String,String)>=vec![];
@@ -137,7 +138,7 @@ pub(super) fn current_format(db:&Connection)->Result<()>{
     if !(11..=15).contains(&version){return Err(ec::RESTORE_SCHEMA_UNSUPPORTED);}Ok(())
 }
 fn preview(m:Manifest,digest:String)->FamilyBackupPreview{
-    FamilyBackupPreview{members:m.members.iter().map(|x|x.member.clone()).collect(),digest,
+    FamilyBackupPreview{scopes:m.members.iter().map(|p|p.binding.as_ref().map(|b|(p.member.source_member_id.clone(),b.scope()))).collect(),members:m.members.iter().map(|x|x.member.clone()).collect(),digest,
        self_source_member_id:m.self_source,includes_household_cabinet:true}
 }
 fn chunks_from_file(path:&Path,member:&str,db:&Connection,g:&OperationGuard,remaining:u64)->Result<(u64,String)>{
@@ -154,7 +155,7 @@ fn chunks_from_file(path:&Path,member:&str,db:&Connection,g:&OperationGuard,rema
     if f.read(&mut buf[..1]).storage()?!=0{return Err(BAD);}
     Ok((size,hex(&h.finalize())))
 }
-fn backup(s:&SignedIn,ids:Vec<String>,omissions:&[String],pass:&str,g:&OperationGuard)->Result<String>{
+fn backup(s:&SignedIn,scopes:Option<&std::collections::BTreeMap<String,RequestedScope>>,ids:Vec<String>,omissions:&[String],pass:&str,g:&OperationGuard)->Result<String>{
     if !valid_pass(pass){return Err(ec::AUTH_PASSWORD_INVALID);}
     let n=ids.len();let selected:BTreeSet<_>=ids.into_iter().collect();
     if selected.len()!=n||n>MEMBER_COUNT||!selected.contains(&s.identity.self_member_id)
@@ -195,12 +196,17 @@ fn backup(s:&SignedIn,ids:Vec<String>,omissions:&[String],pass:&str,g:&Operation
         let part=writer.stage(&crate::id()?,false)?;
         let key=format!("{}{}",crate::id()?,crate::id()?);
         let intent=CopyIntent::Backup{scope:RequestedScope::Full,account:&s.identity.account_id,member:&member,backup:&id,family:true};
-        copy_verified_with_policy(&from,&part.path,&key,false,false,Some(intent),||g.check())?;
+        let binding=if let Some(choices)=scopes {
+            Some(scope_v2::pack(&from,&part.path,&key,&s.identity.account_id,&member,&id,*choices.get(&member).ok_or(BAD)?,&||g.check())?)
+        }else{
+            copy_verified_with_policy(&from,&part.path,&key,false,false,Some(intent),||g.check())?;
+            None
+        };
         // The common verified copy has already proved exact layout equivalence.
         let (size,sha256)=chunks_from_file(&part.path,&member,&tx,g,remaining)?;
-        remaining-=size;members.push(Packed{member:d,archive_key:key,size,sha256});
+        remaining-=size;members.push(Packed{binding,member:d,archive_key:key,size,sha256});
     }
-    let m=Manifest{format:FMT.into(),source_account:s.identity.account_id.clone(),self_source:s.identity.self_member_id.clone(),ledger_digest,members,complete:true};
+    let m=Manifest{format:if scopes.is_some(){FMT2}else{FMT}.into(),source_account:s.identity.account_id.clone(),self_source:s.identity.self_member_id.clone(),ledger_digest,members,complete:true};
     validate_manifest(&m)?;
     let payload=Zeroizing::new(serde_json::to_string(&m).storage()?);let digest=fingerprint(payload.as_bytes());
     tx.execute("INSERT INTO family_manifest VALUES(1,?,?)",params![payload.as_str(),digest]).storage()?;
@@ -385,7 +391,7 @@ fn staged_file<'a>(p:&Packed,db:&Connection,writer:&'a staging::Writer,g:&Operat
     stream_chunks(db,p,g,|bytes|out.write_all(bytes).storage())?;
     out.sync_all().storage()?;drop(out);Ok(part)
 }
-fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&str,g:&OperationGuard)->Result<FamilyRestoreReceipt>{
+fn restore(s:&SignedIn,modes:Option<&std::collections::BTreeMap<String,RestoreMode>>,name:&str,pass:&str,user:&str,user_pass:&str,expected:&str,g:&OperationGuard)->Result<FamilyRestoreReceipt>{
     let user=user.trim();let login=user.to_lowercase();
     if !valid_name(&login)||!valid_name(user){return Err(ec::MEMBER_NAME_INVALID);}
     if !valid_pass(user_pass)||user_pass==pass{return Err(ec::AUTH_PASSWORD_INVALID);}
@@ -398,6 +404,15 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
     let snapshot=source.unchecked_transaction().storage()?;
     let (m,digest)=inspect(&snapshot,g)?;
     if digest!=expected{return Err(ec::RESTORE_CONFLICT);}
+    if modes.is_some_and(|map|map.len()!=m.members.len()){return Err(BAD)}
+    for p in &m.members{
+        let id=&p.member.source_member_id;
+        match (&p.binding,modes){
+            (None,None)=>{},
+            (Some(b),Some(map)) if b.matches(&m.source_account,Some(id),name)&&map.get(id).is_some_and(|mode|*mode==RestoreMode::HealthOnlyRestore||b.scope()==RequestedScope::Full)=>{},
+            _=>return Err(BAD),
+        }
+    }
     let dir=stage(&s.vault,m.members.len())?;
     let new_root=dir.0.join("account");let vault=Vault::new(new_root.clone())?;
     let acct=crate::id()?;let principal=crate::id()?;
@@ -418,15 +433,21 @@ fn restore(s:&SignedIn,name:&str,pass:&str,user:&str,user_pass:&str,expected:&st
     for (p,new_id) in m.members.iter().zip(&dir.1) {
         g.check()?;let d=&p.member;
         let part=staged_file(p,&snapshot,&writer,g)?;
-        let inner=open(&part.path,&p.archive_key,false,true)?;
+        let inner=if p.binding.is_some(){encrypted_db(&part.path,&p.archive_key,false,true)?}else{open(&part.path,&p.archive_key,false,true)?};
         current_format(&inner)?;
         let member=new_id.clone();let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
         let dest=vault.path(&member,false)?;
         let intent=CopyIntent::Restore{scope:RequestedScope::Full,backup:name,family_source:Some((&m.source_account,&d.source_member_id)),target:&member,actor:&principal};
+        if let Some(binding)=&p.binding{
+            let mode=*modes.and_then(|map|map.get(&d.source_member_id)).ok_or(BAD)?;
+            proofs.push(Some(scope_v2::restore_member(&inner,&dest,&secret,&member,&principal,binding,mode,&||g.check())?));
+            sync_file(&dest)?;
+        }else{
         let expected_member=copy_verified_with_policy(&inner,&dest,&secret,true,false,Some(intent),||g.check())?;
         let rebuilt=open(&dest,&secret,false,true)?;
         if alerts::load(&rebuilt,None)?.enabled{return Err(BAD);}drop(rebuilt);sync_file(&dest)?;
         proofs.push(w12_copy::proof(&dest,&secret,&member,expected_member.as_deref(),Some((&inner,name,Some((&m.source_account,&d.source_member_id)))),&||g.check())?);
+        }
         if member==d.source_member_id || acct==m.source_account{return Err(ec::STORAGE_FAILED);}
         let origin=if d.source_member_id==m.self_source{self_id=Some(member.clone());"registration"}else{"restore"};
         check_name(&tx,&d.name,&d.label,"")?;
@@ -480,10 +501,13 @@ pub(crate) fn verify_settings_backup(v:&Vault,id:&str,pass:&str,g:&OperationGuar
     let writer=staging::Writer::acquire(v)?;
     for p in &m.members{
         let part=staged_file(p,&tx,&writer,g)?;
-        let inner=open(&part.path,&p.archive_key,false,true)?;
+        let inner=if p.binding.is_some(){encrypted_db(&part.path,&p.archive_key,false,true)?}else{open(&part.path,&p.archive_key,false,true)?};
         current_format(&inner)?;
         verify(&inner)?;
-        w12_copy::verify_backup(&inner,id,Some((&m.source_account,&p.member.source_member_id)),&||g.check())?;
+        if let Some(b)=&p.binding{
+            if !b.matches(&m.source_account,Some(&p.member.source_member_id),id){return Err(BAD)}
+            scope_v2::verify_scope(&inner,b,&||g.check())?;
+        }else{w12_copy::verify_backup(&inner,id,Some((&m.source_account,&p.member.source_member_id)),&||g.check())?;}
     }
     tx.commit().storage()?;g.check()
 }
@@ -494,11 +518,23 @@ impl Accounts{
     pub fn family_backup_folder(&mut self,t:&str)->Result<PathBuf>{
         let s=self.menu(t)?;let g=s.account_guard();let dir=folder(&s.vault)?;g.check()?;Ok(dir)
     }
+    pub(crate) fn backup_scoped_family(&mut self,t:&str,choices:Vec<(String,RequestedScope)>,pass:&str)->Result<String>{
+        let s=self.menu(t)?;let g=s.account_guard();
+        let ids=choices.iter().map(|(id,_)|id.clone()).collect();
+        backup(s,Some(&choices.into_iter().collect()),ids,&[],pass,&g)
+    }
+    pub(crate) fn restore_scoped_family(&mut self,t:&str,id:&str,pass:&str,user:&str,password:&str,digest:&str,choices:Vec<(String,RestoreMode)>)->Result<FamilyRestoreReceipt>{
+        let s=self.menu(t)?;let g=s.account_guard();
+        let count=choices.len();
+        let modes:std::collections::BTreeMap<_,_>=choices.into_iter().collect();
+        if modes.len()!=count{return Err(BAD)}
+        restore(s,Some(&modes),id,pass,user,password,digest,&g)
+    }
     pub fn backup_family(&mut self,t:&str,member_ids:Vec<String>,pass:&str)->Result<String>{
         self.backup_family_confirmed(t,member_ids,&[],pass)
     }
     pub fn backup_family_confirmed(&mut self,t:&str,member_ids:Vec<String>,omissions:&[String],pass:&str)->Result<String>{
-        let s=self.menu(t)?;let g=s.account_guard();backup(s,member_ids,omissions,pass,&g)
+        let s=self.menu(t)?;let g=s.account_guard();backup(s,None,member_ids,omissions,pass,&g)
     }
     pub fn preview_family_backup(&mut self,t:&str,id:&str,pass:&str)->Result<FamilyBackupPreview>{
         let s=self.menu(t)?;let g=s.account_guard();let db=input(&s.vault,id,pass)?;
@@ -506,7 +542,7 @@ impl Accounts{
         Ok(preview(m,d))
     }
     pub fn restore_family(&mut self,t:&str,id:&str,pass:&str,new_username:&str,new_pass:&str,expected_digest:&str)->Result<FamilyRestoreReceipt>{
-        let s=self.menu(t)?;let g=s.account_guard();restore(s,id,pass,new_username,new_pass,expected_digest,&g)
+        let s=self.menu(t)?;let g=s.account_guard();restore(s,None,id,pass,new_username,new_pass,expected_digest,&g)
     }
 }
 

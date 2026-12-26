@@ -525,3 +525,124 @@ fn w12_s3b3_three_process_interruptions_only_discard_owned_partial_archives() ->
     }
     Ok(())
 }
+
+#[test]
+fn s3c_member_explicit_health_only_restore_keeps_original_and_rejects_full() -> Result<()> {
+    use crate::p4_weather_history::scope_v2::RestoreMode::*;
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let m = a.authenticate("Scoped owner", PASS, true)?;
+    let session = a.enter(&m.token, &m.self_member_id)?;
+    let _marker = crate::h41_egress_tests::W12Sentinel::seed(&mut a, &session.token)?;
+    let row = sample();
+    a.current()?.add(&session.token, row.clone())?;
+    let rows = read(a.current()?.db(&session.token)?)?;
+    let selection = a.prepare_scope_fixture(&session.token, RequestedScope::HealthOnly)?;
+    let proof =
+        a.confirm_scope_fixture(selection, RequestedScope::HealthOnly, BK, &continue_copy)?;
+    let path = a.current()?.path(&proof.backup_id, true)?;
+    let bytes = fs::read(&path).storage()?;
+    let menu = a.leave(&session.token)?;
+    assert!(a
+        .restore_scoped_member(&menu.token, "Wrong", &proof, BK, Full)
+        .is_err());
+    let restored =
+        a.restore_scoped_member(&menu.token, "Restored", &proof, BK, HealthOnlyRestore)?;
+    let target = restored
+        .members
+        .iter()
+        .find(|m| m.id != menu.self_member_id)
+        .unwrap();
+    let target = a.enter(&restored.token, &target.id)?;
+    let db = a.current()?.db(&target.token)?;
+    assert_eq!(read(db)?, rows);
+    assert!(!crate::p4_weather_history::layout(db)?);
+    assert_eq!(bytes, fs::read(path).storage()?);
+    Ok(())
+}
+#[test]
+fn s3c_family_mixed_scope_no_silent_fallback_and_isolated_members() -> Result<()> {
+    use crate::p4_weather_history::scope_v2::RestoreMode::*;
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let m = a.authenticate("Scoped family", PASS, true)?;
+    let mut m = a.add_member(&m.token, "Other", "child", "", "")?;
+    let me = m.self_member_id.clone();
+    let other = m.members.iter().find(|r| r.id != me).unwrap().id.clone();
+    let mut expected = vec![];
+    for id in [&me, &other] {
+        let s = a.enter(&m.token, id)?;
+        let _marker = if id == &me {
+            crate::h41_egress_tests::W12Sentinel::seed(&mut a, &s.token)?
+        } else {
+            crate::h41_egress_tests::W12Sentinel::seed_configured(&mut a, &s.token)?
+        };
+        a.current()?.add(&s.token, sample())?;
+        expected.push(read(a.current()?.db(&s.token)?)?);
+        m = a.leave(&s.token)?;
+    }
+    let pack = a.backup_scoped_family(
+        &m.token,
+        vec![
+            (me.clone(), RequestedScope::Full),
+            (other.clone(), RequestedScope::HealthOnly),
+        ],
+        BK,
+    )?;
+    let preview = a.preview_family_backup(&m.token, &pack, BK)?;
+    let run = |a: &mut Accounts, mode| {
+        a.restore_scoped_family(
+            &m.token,
+            &pack,
+            BK,
+            "Scoped target",
+            "Separate synthetic pass!",
+            &preview.digest,
+            vec![(me.clone(), Full), (other.clone(), mode)],
+        )
+    };
+    assert!(run(&mut a, Full).is_err());
+    let receipt = run(&mut a, HealthOnlyRestore)?;
+    let mut target = a.authenticate("Scoped target", "Separate synthetic pass!", false)?;
+    assert_ne!(target.account_id, m.account_id);
+    for (i, src) in [me, other].iter().enumerate() {
+        let id = &receipt
+            .members
+            .iter()
+            .find(|r| r.source_member_id == *src)
+            .unwrap()
+            .target_member_id;
+        assert_ne!(src, id);
+        let s = a.enter(&target.token, id)?;
+        let db = a.current()?.db(&s.token)?;
+        assert_eq!(read(db)?, expected[i]);
+        assert_eq!(crate::p4_weather_history::layout(db)?, i == 0);
+        target = a.leave(&s.token)?;
+    }
+    Ok(())
+}
+#[test]
+fn s3c_durable_receipt_full_archive_can_explicitly_restore_health_after_relogin() -> Result<()> {
+    use crate::p4_weather_history::scope_v2::RestoreMode::*;
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let m = a.authenticate("Durable owner", PASS, true)?;
+    let s = a.enter(&m.token, &m.self_member_id)?;
+    let _marker = crate::h41_egress_tests::W12Sentinel::seed(&mut a, &s.token)?;
+    let rows = read(a.current()?.db(&s.token)?)?;
+    let selection = a.prepare_scope_fixture(&s.token, RequestedScope::Full)?;
+    let backup = a.publish_scoped_member(selection, RequestedScope::Full, BK)?;
+    drop(a);
+    let mut a = Accounts::new(dir.0.clone())?;
+    let m = a.authenticate("Durable owner", PASS, false)?;
+    assert!(a
+        .restore_member_receipt(&m.token, "Bad", &backup, PASS, HealthOnlyRestore)
+        .is_err());
+    let m = a.restore_member_receipt(&m.token, "New", &backup, BK, HealthOnlyRestore)?;
+    let tgt = m.members.iter().find(|m| m.id != s.profile).unwrap();
+    let t = a.enter(&m.token, &tgt.id)?;
+    let db = a.current()?.db(&t.token)?;
+    assert_eq!(read(db)?, rows);
+    assert!(!crate::p4_weather_history::layout(db)?);
+    Ok(())
+}

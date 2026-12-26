@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, io::Read, path::Path};
 // This is only the requested content coverage, never authority. No default:
 // each existing native route specifies Full explicitly; a future v2 request
-// must supply its scope. HealthOnly is not implemented by this candidate.
+// must supply its scope. HealthOnly is handled only by the separate scoped owner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum RequestedScope {
@@ -374,30 +374,7 @@ pub(super) fn rebuild_full_weather(
     to.execute_batch(DDL).storage()?;
     crate::same_layout(source, to)?;
     let initial = domains(source, gate)?;
-    for table in [
-        "weather_history_settings_v1",
-        "weather_history_v1",
-        "weather_context_link_v1",
-        "weather_history_event_v1",
-    ] {
-        let mut q = source
-            .prepare(&format!("SELECT * FROM {table}"))
-            .storage()?;
-        let n = q.column_count();
-        let marks = vec!["?"; n].join(",");
-        let mut ins = to
-            .prepare(&format!("INSERT INTO {table} VALUES({marks})"))
-            .storage()?;
-        let mut rows = q.query([]).storage()?;
-        while let Some(r) = rows.next().storage()? {
-            gate()?;
-            let values = (0..n)
-                .map(|i| r.get::<_, rusqlite::types::Value>(i))
-                .collect::<rusqlite::Result<Vec<_>>>()
-                .storage()?;
-            ins.execute(rusqlite::params_from_iter(values)).storage()?;
-        }
-    }
+    copy_weather_rows(source, to, gate)?;
     let rebuilt = domains(to, gate)?;
     if weather(&initial)? != weather(&rebuilt)? {
         return Err(BAD);
@@ -454,28 +431,7 @@ pub(crate) fn copy_guarded(
             if !crate::is_id(actor) || !crate::is_id(target) || target == m.source_member {
                 return Err(BAD);
             }
-            to.execute(
-                "UPDATE weather_history_settings_v1 SET archive_kind=0,backup_manifest=NULL",
-                [],
-            )
-            .storage()?;
-            if journal::enabled(to)? {
-                let rev = to
-                    .query_row(
-                        "SELECT revision FROM weather_history_settings_v1",
-                        [],
-                        |r| r.get(0),
-                    )
-                    .storage()?;
-                journal::setting(
-                    to,
-                    rev,
-                    false,
-                    true,
-                    actor,
-                    chrono::Utc::now().timestamp_millis(),
-                )?;
-            }
+            lock_restored_weather(to, actor)?;
         }
     }
     journal::verify_for_action(to, intent.history_access())?;
@@ -589,12 +545,18 @@ pub(crate) fn check_known(
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct StageProof {
+pub(crate) struct LegacyStageProof {
     policy: u32,
     source: Manifest,
     file: String,
     logical: String,
     member: String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+pub(crate) enum StageProof {
+    Legacy(LegacyStageProof),
+    Scoped(scope_v2::TargetProof),
 }
 pub(crate) fn proof(
     path: &Path,
@@ -622,13 +584,13 @@ pub(crate) fn proof(
     let (archive, backup, family) = source.ok_or(BAD)?;
     let source = manifest(archive, backup, family, gate)?;
     journal::verify_for_action(archive, journal::HistoryAccess::LegacyRestore)?;
-    Ok(Some(StageProof {
+    Ok(Some(StageProof::Legacy(LegacyStageProof {
         source,
         policy: 1,
         file: file_hash(path, gate)?,
         logical,
         member: member.into(),
-    }))
+    })))
 }
 pub(crate) fn check_stage(
     path: &Path,
@@ -637,6 +599,11 @@ pub(crate) fn check_stage(
     proof: Option<&StageProof>,
     gate: &impl Fn() -> Result<()>,
 ) -> Result<()> {
+    let proof = match proof {
+        Some(StageProof::Scoped(p)) => return p.check(path, key, member, gate),
+        Some(StageProof::Legacy(p)) => Some(p),
+        None => None,
+    };
     gate()?;
     if let Some(p) = proof {
         if p.policy != 1
@@ -685,4 +652,61 @@ pub(crate) fn registered(
         return Err(BAD);
     }
     check_stage(path, key, member, p.as_ref(), gate)
+}
+
+pub(super) fn copy_weather_rows(
+    source: &Connection,
+    to: &Transaction<'_>,
+    gate: &impl Fn() -> Result<()>,
+) -> Result<()> {
+    for table in [
+        "weather_history_settings_v1",
+        "weather_history_v1",
+        "weather_context_link_v1",
+        "weather_history_event_v1",
+    ] {
+        let mut q = source
+            .prepare(&format!("SELECT * FROM {table}"))
+            .storage()?;
+        let n = q.column_count();
+        let marks = vec!["?"; n].join(",");
+        let mut ins = to
+            .prepare(&format!("INSERT INTO {table} VALUES({marks})"))
+            .storage()?;
+        let mut rows = q.query([]).storage()?;
+        while let Some(r) = rows.next().storage()? {
+            gate()?;
+            let values = (0..n)
+                .map(|i| r.get::<_, rusqlite::types::Value>(i))
+                .collect::<rusqlite::Result<Vec<_>>>()
+                .storage()?;
+            ins.execute(rusqlite::params_from_iter(values)).storage()?;
+        }
+    }
+    Ok(())
+}
+pub(super) fn lock_restored_weather(to: &Transaction<'_>, actor: &str) -> Result<()> {
+    to.execute(
+        "UPDATE weather_history_settings_v1 SET archive_kind=0,backup_manifest=NULL",
+        [],
+    )
+    .storage()?;
+    if journal::enabled(to)? {
+        let rev = to
+            .query_row(
+                "SELECT revision FROM weather_history_settings_v1",
+                [],
+                |r| r.get(0),
+            )
+            .storage()?;
+        journal::setting(
+            to,
+            rev,
+            false,
+            true,
+            actor,
+            chrono::Utc::now().timestamp_millis(),
+        )?;
+    }
+    Ok(())
 }

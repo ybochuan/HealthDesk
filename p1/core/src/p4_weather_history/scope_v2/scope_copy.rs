@@ -1,6 +1,4 @@
-//! B3 single-member native staged archive candidate, compiled only for tests.
-//! The synthetic API cannot be used by a production route to publish or restore
-//! real v2 archives. Source/target authority comes from Accounts, not the header.
+//! Native scoped staging. Failure injection is supplied only by test callers.
 use super::*;
 use crate::{p4_weather::journal, MemberAuthority, Vault};
 use rusqlite::Transaction;
@@ -67,7 +65,7 @@ impl Selection {
     }
 }
 
-fn preflight_source<'a, 'db, 'expected>(
+pub(super) fn preflight_source<'a, 'db, 'expected>(
     snapshot: &'a Transaction<'db>,
     expected: &'expected ExpectedArchive,
     gate: &impl Fn() -> Result<()>,
@@ -76,7 +74,7 @@ fn preflight_source<'a, 'db, 'expected>(
     check_isolated(snapshot)?;
     reject_legacy_header(snapshot)?;
     check_encrypted_file(snapshot)?;
-    if !expected.valid() || expected.family || expected.source == SourceWeather::PreviouslyOmitted {
+    if !expected.valid() || expected.source == SourceWeather::PreviouslyOmitted {
         return Err(BAD);
     }
     let weather = super::super::layout(snapshot)?;
@@ -99,7 +97,7 @@ fn preflight_source<'a, 'db, 'expected>(
             account: &expected.account,
             member: &expected.member,
             backup: &expected.backup,
-            family: false,
+            family: expected.family,
         };
         // Use the existing real Full action gate, no Synthetic "true" flag.
         transfer::preflight(snapshot, false, Some(intent), gate)
@@ -115,14 +113,14 @@ fn preflight_source<'a, 'db, 'expected>(
 pub(crate) struct StageProof {
     pub(crate) backup_id: String,
     evidence: CoreEvidence,
-    file_digest: String,
+    pub(crate) file_digest: String,
     header_digest: String,
     included_digest: String,
     owned_stage: PathBuf,
     owned_destination: PathBuf,
 }
 impl StageProof {
-    fn build(
+    pub(super) fn build(
         path: &Path,
         destination: &Path,
         pass: &str,
@@ -146,6 +144,9 @@ impl StageProof {
             owned_stage: path.to_owned(),
             owned_destination: destination.to_owned(),
         })
+    }
+    pub(crate) fn binding(&self) -> super::Binding {
+        super::Binding::new(self.evidence.expected.clone(), self.header_digest.clone())
     }
     pub(crate) fn verify(
         &self,
@@ -190,6 +191,7 @@ pub(crate) fn confirm(
     selection: Selection,
     requested: RequestedScope,
     pass: &str,
+    bind: impl FnOnce(&StageProof) -> Result<()>,
     checkpoint: &impl Fn(Checkpoint<'_>) -> Result<()>,
 ) -> Result<StageProof> {
     let Selection {
@@ -255,8 +257,9 @@ pub(crate) fn confirm(
     checkpoint(Checkpoint::Verified(&stage.path))?;
     proof.verify(&stage.path, pass, &gate)?;
     checkpoint(Checkpoint::Ready(&stage.path))?;
-    // Re-read exact authenticated bytes and the still-live guard. This is not
-    // claimed as a production atomic commit/revocation fence; B3 is test-only.
+    // Re-read exact authenticated bytes and the still-live guard. Bind before publication.
+    proof.verify(&stage.path, pass, &gate)?;
+    bind(&proof)?;
     proof.verify(&stage.path, pass, &gate)?;
     gate()?;
     stage.finish(&dest)?;

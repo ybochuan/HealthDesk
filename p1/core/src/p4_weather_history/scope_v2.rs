@@ -1,6 +1,6 @@
 //! Archive-only scope metadata namespace. Legacy readers/copiers must reject it,
 //! not infer Full from the absence of the old W12 bundle.
-#![allow(dead_code)] // Unmounted v2 reader reserved for the next staged-archive candidate.
+#![allow(dead_code)] // Crate-private scoped candidate, no default IPC.
 use crate::{error_codes as ec, Result, Storage};
 use rusqlite::Connection;
 
@@ -28,7 +28,7 @@ fn temp_reserved(db: &Connection) -> Result<bool> {
     .storage()
 }
 
-/// This candidate intentionally has no v2 archive copy/restore route. Both
+/// Only the explicitly scoped owner may read this archive. Both
 /// ordinary live profiles and every legacy Full reader fail closed even if a
 /// scope header's bytes or its case/future version otherwise look valid.
 pub(crate) fn reject_legacy_header(db: &Connection) -> Result<()> {
@@ -38,10 +38,7 @@ pub(crate) fn reject_legacy_header(db: &Connection) -> Result<()> {
     Ok(())
 }
 
-// Reserved v2 schema/reader contract. A future staged archive owner must
-// construct independent native evidence before readback; public/live/legacy
-// readers still reject all of it. The only constructor and writer today are
-// compiled exclusively for synthetic tests.
+// Caller binds the independently held receipt or authenticated family envelope.
 use super::transfer::{self, Domains, RequestedScope};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -221,7 +218,8 @@ fn pointer(digest: &str) -> Result<String> {
 
 // Expected fields are supplied by an independent owned native proof, never
 // parsed from the same header and accepted back as authorization.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq,Serialize,Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ExpectedArchive {
     account: String,
     member: String,
@@ -231,7 +229,6 @@ struct ExpectedArchive {
     scope: RequestedScope,
     source: SourceWeather,
 }
-#[cfg(test)]
 type FixtureInput = ExpectedArchive;
 impl ExpectedArchive {
     fn valid(&self) -> bool {
@@ -306,7 +303,6 @@ struct CoreEvidence {
     complete_weather: Option<(i64, i64, Domains)>,
 }
 impl CoreEvidence {
-    #[cfg(test)]
     fn capture_fixture(
         db: &Connection,
         expected: &FixtureInput,
@@ -465,9 +461,7 @@ fn read_metadata(
     Ok(m)
 }
 
-// Test-only sealer for a newly owned encrypted staging fixture. No source copy,
-// public archive publication, or real transfer authorization occurs here.
-#[cfg(test)]
+// Seal only a native-owned encrypted stage. Authorization is checked by its owner.
 fn seal_fixture(
     tx: &rusqlite::Transaction<'_>,
     evidence: &CoreEvidence,
@@ -567,5 +561,6 @@ fn seal_fixture(
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
 pub(crate) mod scope_copy;
+mod restore;
+pub(crate) use restore::{verify_scope,pack,Binding,RestoreMode,TargetProof,restore_member};

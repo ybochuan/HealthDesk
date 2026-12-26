@@ -22,6 +22,9 @@ impl W12Sentinel {
             "notifyAlerts":false,"networkPaused":false,"city":"shenzhen",
             "favorites":["shenzhen"],"refresh":"manual"
         })).unwrap()))?;
+        Self::seed_configured(a,token)
+    }
+    pub(crate) fn seed_configured(a:&mut Accounts,token:&str)->Result<Self>{
         let mut owner = WeatherHistoryOwner::default();
         let view = owner.dispatch_view(a, token, None, json!("Open"))?;
         let mut call = |a: &mut Accounts, request| owner.dispatch_view(a, token, view.as_str(), request);
