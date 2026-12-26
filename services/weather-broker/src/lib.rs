@@ -16,3 +16,8 @@ pub enum Admission {
     Flight(Flight),
     Ready(Success),
 }
+
+#[cfg(test)]
+mod native_fixture;
+#[cfg(test)]
+use native_fixture::access_context;

@@ -542,3 +542,102 @@ fn serve(
 }
 #[path = "transport_tls_tests.rs"]
 mod tests;
+
+// This is a test-only adapter joining the existing desktop application's real
+// wire parser and native session runtime to the loopback broker. The caller's
+// trusted synthetic fixture supplies both the CA and the independent issuer
+// verification key. Never use the request body/response to choose trust.
+#[allow(clippy::too_many_arguments)]
+fn native_query(
+    tls: &LoopbackTls,
+    ca: &CertificateDer<'static>,
+    issuer_key: &[u8],
+    signer: &Ed25519KeyPair,
+    challenge: &Challenge,
+    runtime: &crate::native_fixture::runtime::Runtime,
+    ticket: &crate::native_fixture::runtime::Ticket,
+    dispatch: crate::native_fixture::runtime::Dispatch,
+    sample_fixture_authority_time: impl Fn() -> i64,
+    after_tls: impl FnOnce(),
+    handler: impl FnOnce(&[u8]) -> WireResult<Vec<u8>> + Send,
+    after_response: impl FnOnce(),
+    before_delivery: impl FnOnce(),
+) -> WireResult<crate::native_fixture::contract::Display> {
+    use ring::signature::KeyPair;
+    let result = (|| {
+        if dispatch.route() != ("POST", QUERY)
+            || challenge.request_id != dispatch.request_id()
+            || challenge.raw_digest != hash(dispatch.body())
+            || challenge.key_digest != hash(signer.public_key().as_ref())
+        {
+            return Err(WireFailure::Denied);
+        }
+        runtime
+            .validate_dispatch(&dispatch)
+            .map_err(|_| WireFailure::Denied)?;
+        let packet = query_frame(challenge, signer, dispatch.body(), false);
+        let received = tls.exchange(
+            ca,
+            HOST,
+            &packet,
+            || {
+                after_tls();
+                runtime
+                    .validate_dispatch(&dispatch)
+                    .map_err(|_| WireFailure::Denied)
+            },
+            handler,
+        )?;
+        after_response();
+        runtime
+            .validate_dispatch(&dispatch)
+            .map_err(|_| WireFailure::Denied)?;
+        let response = decode_reply(&received)?;
+        let verified_at = sample_fixture_authority_time();
+        let body = verify_success(
+            &response,
+            challenge,
+            dispatch.body(),
+            issuer_key,
+            verified_at,
+        )?;
+        // This first positive response profile accepts only a signed 200/ok.
+        // A signed error body paired with success status must not drive the
+        // native error state machine. Full native typed, bounded JSON decoding
+        // still follows; this discriminator does not replace it.
+        #[derive(serde::Deserialize)]
+        struct PositiveStatus {
+            status: String,
+        }
+        let status: PositiveStatus =
+            serde_json::from_slice(&body).map_err(|_| WireFailure::Malformed)?;
+        if status.status != "ok" {
+            return Err(WireFailure::Denied);
+        }
+        runtime
+            .finish(dispatch, &body)
+            .map_err(|_| WireFailure::Denied)?;
+        before_delivery();
+        // Do not let local processing extend a shorter service challenge.
+        // These observations come from the shared synthetic test clock; a
+        // real cross-host time proof and protected floor remain future work.
+        let before = sample_fixture_authority_time();
+        if before < verified_at || before >= challenge.expires_at {
+            return Err(WireFailure::Denied);
+        }
+        let display = runtime
+            .validate_delivery(ticket)
+            .map_err(|_| WireFailure::Denied)?;
+        let after = sample_fixture_authority_time();
+        if after < before || after >= challenge.expires_at {
+            return Err(WireFailure::Denied);
+        }
+        Ok(display)
+    })();
+    if result.is_err() {
+        // Discard only this exact local ticket. No retry, fallback or trusted
+        // remote success inferred from unbound errors/disconnects.
+        let _ = runtime.cancel(ticket);
+    }
+    result
+}
