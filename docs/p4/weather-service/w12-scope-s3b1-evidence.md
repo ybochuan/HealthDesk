@@ -58,3 +58,33 @@ B2：冻结 v2 内清单及 source/core/copied layout digest，先用 actual SQL
 - 实际 **GREEN 5/5，exit0**：同步上述五个实际修改文件（其中 lib.rs 仅临时副本按 A 剔除 OCR 两行），相同命令执行，0失败/忽略、618过滤，28.67s编译，4.23s测试。上述三条原始问题修复，另两条严格 v2 请求/危险 HealthOnly 拒绝、真实旧 v1 兼容。实际验证普通、有效 W12 当前档案、已认证旧 Full 包的 member/family Backup 与 Restore 明确 HealthOnly 全部不创建目标、不静默降级及源字节不变；普通显式 Full 真正重建成功，旧 v1 无 scope 可核验、加未登记 scope 字段即拒绝恢复，而旧包原字节不变。日志 SHA256 `478e0b280536afd3b51d125c3fe7eed26b81dacb1927ce5f5b3255d659e77965`。
 - `git diff --check` exit0。公共错误码检查实为 exit1：唯一差异是新合成测试非错误字面量实例计数 1426→1428；没有新错误码/类别/新增旧串。按分工不擅自改公共注册表、同步测量白名单或扫描逻辑；S2/Q等最终整合按实际合并源码运行 `--sync` 与 `--check`。
 - 保全当前真实 GREEN 源码/证据后仍需实际扩展回归；不预报尚未运行的结果、不标 WA25 通过、未合 main。S3-B2/v2加密真实 HealthOnly 写入或恢复、接收者证明、完整发布线性化点及真实来源权限均保持未实施。
+
+## 5. 实际追加全部默认核心回归（B1 代码未修改）
+
+同一 B1 精确产品源码、同一 A 派生的独立 Linux SQLCipher core-only 副本：
+
+- `cargo test --locked --offline --manifest-path <隔离副本>/p1/core/Cargo.toml --lib -- --test-threads=4`，**623项，619 passed、0 failed、4 ignored、0 filtered，125.24s，exit0**。包括实际 W12 以及其他账户、成员隔离、家庭/共享柜、原件私密、旧格式保留、恢复中断、AI/R3 合成回归。日志 SHA256 `2878767f08d5c6421c25094796b95e31f7f59b820ab8bd34a77637ea5abfdc20`。
+- 四个原明确忽略未强开：`pre_p5_perf_recent_report_and_analysis_transport`（合成性能）、`w12_capacity_pressure`（大容量压力）、`pre_p5_perf_weather_file_cache`（文件缓存性能）、`previously_acquired_public_city_samples_decode`（已有公共样本开发复验，不能当真实来源权限）。测试故障注入中的预期 SQLCipher HMAC/磁盘错误不等于失败，最终退出码/统计如上。
+- `cargo check --locked --offline --manifest-path <隔离副本>/p1/core/Cargo.toml --lib` 非test默认 Linux 原生库 exit0，11.28s；预留 `ScopeIntentV2/parse_scope_intent` 没有实际注册入口产生未使用警告属预期。日志 SHA256 `3a094b36bc295ffd8c46374f2ebf47dab8829d63b812713fd25ff17e65f16ac2`。
+- 一条真实 OCR 引擎识别测试和 Tauri GUI/native Windows 显式feature没有编译或执行；4 ignored/原OCR/Tauri排除不能写成已完成。临时 core 副本不保留真实用户数据，不触碰日用 Windows、网络接口、主线/远端CI。本批公共错误码 inventory 仍需总整合按实际 union 同步，仅多2个非错误字面量出现次数，不修改错误语义。
+- B1 的“拒绝前不创建目标数据库”实测为统一**成员** copier 的目标数据库。旧家庭外层依然先建立自己的合法加密暂存容器/新账号暂存，再逐员预检和复制，失败无发布，不能宣称整个家庭包没有写过此前许可的暂存内容；B3应在写外层及共享柜前完成确切所选集合和逐成员预检，保留故障后只清自己的半成品。
+
+## 6. B2 存储方向决议（已同意规划，当前 B1 不实现）
+
+统一一个加密**归档包专用** v2 scope header 作为唯一权威，适用有/无 W12 域的所有新格式包。Live profile 禁止出现该表或相关未知/伪造 schema 对象；既有 v1 包继续按严格 v1 读，旧路不接受凭新增字段伪装的 v2 范围。以下是下一批冻结/验证的候选DDL，不是此版现有表：
+
+```sql
+CREATE TABLE member_archive_scope_v2(
+ slot INTEGER PRIMARY KEY CHECK(slot=1),
+ payload TEXT NOT NULL CHECK(length(CAST(payload AS BLOB)) BETWEEN 1 AND 131072),
+ digest TEXT NOT NULL CHECK(length(digest)=64 AND digest NOT GLOB '*[^a-f0-9]*')
+) STRICT;
+```
+
+候选 canonical digest 采用 `SHA256("HealthDesk-member-archive-scope/2" || NUL || canonical manifest JSON)`（明确与 v1 域分离），schemaVersion/format 固定2，不接受缺字段、未知字段/重复键或伪造目标身份。Core 域白名单由现有原生实际版本 DDL 与 copy 验证器限定，manifest `coreDomains/coreDigest/includedMemberDigest` 对真实包含范围做 typed-cell 摘要；header 自身和精确已验证的 W12 manifest pointer 从递归 digest 中剔除，不能按任意名称/前缀过滤。若 W12 四表存在且归档 kind=1，既有 settings.backup_manifest 只保存严格 v2 header digest 指针，不能保存第二套相冲突范围。
+
+Coverage 使用封闭带标签枚举，避免缺值默认：
+- Full + NoWeatherPresent：已验证源无 W12，目标无 W12；或 Full + Complete：含全部受权 W12 原件和历史/关联/audit，含四域实际摘要。
+- HealthOnly + NoWeatherPresent：明确用户请求 HealthOnly、源真无 W12；仍有 v2 header，不被还原成旧默认 Full。
+- HealthOnly + OmittedByExplicitScope：有原 W12 或继承明确省略 lineage，目标保留严格初始 disabled 空四表；受保护 omissionReason 封闭枚举。**只含固定目标空骨架及健康域摘要，不能包含原气象 payload/原摘要/原数量/源与记录 ID、关联及事件**。原 Full 包/源档字节不改；源侧计划与原封包验证内部有界比较原 Full 摘要，不把原气象摘要迁入新 HealthOnly 包或接收方回执。Core 摘要、实际包含域和覆盖应与 manifest 相互证明，不能靠自报布尔/范围。
+- 所有 v2/HealthOnly 路线在本批 B1 保持 unavailable。B2先代码化精确 DDL、header解析/实际SQLCipher合成负控、live/旧路拒绝及 v1兼容，未验证同一账户受权范围和 per-member Family manifest 与 source/target+提交 proof 时绝不启用 partial API。
