@@ -1,5 +1,11 @@
 # P4 专项进度
 
+## 2026-12-26 · W-S2 共享天气切换与旧配置隔离（独立云端候选）
+
+- 在独立 S1 合体 `5db3d80` 合并原生旧配置候选 `8454bd6`、UI `9ffb91d` 与已验当时主线 `7eb372d`，保留 Q1–Q8 及原候选树。实际候选在 native 编译固定 SharedService，旧直连、旧 Grant/jobs/传输/Key 操作和额度均闭锁；真实设置/工作台仅原生 disabled capabilities、旧元数据与本地偏好，cleanup=false。两处实际 RED→GREEN：原生旧合法授权仍可铸造，及 native air=false 合法 DTO 为 UI 拒绝。产品树 `2bfcf30ba2b61dfbb132d6af9e9e77802f3d3ab7` /`b06fc4cb`。
+- 真实云端合成独立 Rust broker47、wire23（C真实51 vectors）、runtime22、owner5、legacy10、cutover33，六组测试和 release check exit0；C21+validator、静态21、错误码门禁18、最终Web412/412及构建 exit0；13个定向实际 Chromium 脚本取得通过，其中最终设置7、工作台3、W12历史16及Q4/Q7/support复验通过，先前 Q4 一次失败保留，不替代 Windows。
+- 完整 core check 与 actual Accounts 测试因 isolated registry 缺 argon2 exit101；真实 Windows、旧可执行文件退出/防降级、WinCred、可信一次性 OS 定位、实际清理/HTTP/供应商身份许可与费用仍待验。WA36正式执行0、生产产品许可0；不改 main、不动日用、不真实调用供应商。不把 W12 S3 或 P5 算作本批。详见 [S2 实现、证据及后续门槛](weather-service/S2-INTEGRATION-20261226.md)。
+
 ## 2026-12-26 · Windows 本机 P5 前补验证据
 - 本机主线 fb20490 完整默认 Windows Rust 610+53/0/4 及前端376/376，实际 W12 debug 合成脚本（旧本地 9e70100 补验纳入候选）通过；H41 普通就诊摘要/打印回调/CSV/JSON 无环境历史哨兵，应用锁/解锁和成员 A/B/A 不串档。另有云端 AI/诊断/R3 合成证据，不能冒充真实供应商或打印。
 - [Windows 原生240个样本](evidence/pre-p5-windows-performance-20261226.json) 2/2 PASS，天气热/重开P95 0.152/0.888ms，AI历史热/重进 0.871/2.008ms，回环首读/最终交付 91.422/103.826ms。与真实 UI、外部供应商、权限/许可分开；原始证据见[本机专项](../quality/qa-local-windows-evidence.md)。P4真实开放仍未改变。

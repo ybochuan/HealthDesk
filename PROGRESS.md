@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · W-S2 共享天气切换与旧配置隔离（独立云端候选）
+
+- 在独立 S1 合体 `5db3d80` 合并原生旧配置候选 `8454bd6`、UI `9ffb91d` 与已验当时主线 `7eb372d`，保留 Q1–Q8 及原候选树。实际候选在 native 编译固定 SharedService，旧直连、旧 Grant/jobs/传输/Key 操作和额度均闭锁；真实设置/工作台仅原生 disabled capabilities、旧元数据与本地偏好，cleanup=false。两处实际 RED→GREEN：原生旧合法授权仍可铸造，及 native air=false 合法 DTO 为 UI 拒绝。产品树 `2bfcf30ba2b61dfbb132d6af9e9e77802f3d3ab7` /`b06fc4cb`。
+- 真实云端合成独立 Rust broker47、wire23（C真实51 vectors）、runtime22、owner5、legacy10、cutover33，六组测试和 release check exit0；C21+validator、静态21、错误码门禁18、最终Web412/412及构建 exit0；13个定向实际 Chromium 脚本取得通过，其中最终设置7、工作台3、W12历史16及Q4/Q7/support复验通过，先前 Q4 一次失败保留，不替代 Windows。
+- 完整 core check 与 actual Accounts 测试因 isolated registry 缺 argon2 exit101；真实 Windows、旧可执行文件退出/防降级、WinCred、可信一次性 OS 定位、实际清理/HTTP/供应商身份许可与费用仍待验。WA36正式执行0、生产产品许可0；不改 main、不动日用、不真实调用供应商。不把 W12 S3 或 P5 算作本批。详见 [S2 实现、证据及后续门槛](docs/p4/weather-service/S2-INTEGRATION-20261226.md)。
+
 ## 2026-12-26 · Q-D 独立 Windows Rust 故障注入、在途撤权与 A21/W12 补验（候选）
 
 - 精确8631682候选（产品76e6007），新独立默认 Rust `cargo test --locked --offline --lib --no-run` 冷编589.7s、exit0，不动共享target；新test EXE SHA256 E2AB63E0…，实际614名单中精确选21项，21/21、0失败/跳过、22.67s。单成员 writing/verified/registered 独立子进程exit86、家庭 member-staged/ready/published exit87、SQLCipher max_page_count实际DiskFull、缺块/坏包/错内钥/未来schema、源/旧包及私密原件字节不变；真实原生私密、报告、普通导出、账号在途 guard 的前后提交/迟到结果、旧许可及重开负控，A21成员/家庭恢复与W12确认三边界、暂存/绑定备份中断均实际通过。实际原生test不等于系统物理锁/休眠/断电或显式feature运行时。详见[逐项证据和真实命令](docs/quality/qa-native-recovery-faults-20261226.md)。

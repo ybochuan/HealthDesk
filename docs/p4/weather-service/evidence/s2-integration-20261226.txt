@@ -1,0 +1,433 @@
+S2 integration candidate; 2026-12-26; synthetic only; cloud Linux, Rust 1.101.0, real Chromium 143; no supplier, OS credential, actual health data or real Windows test.
+Initial product tree 13d487aac0eb3f14260b53078d115485013f84c7; final product tree b06fc4cb9178ffb7f613c9934f2acadcdbfcf1ad.
+Golden wire 7873334dc3782949e54d82f1f22d9c11345f31f3b91d109bee4e54f9f1bcfe94; actual C JSON via HEALTHDESK_SYNTHETIC_WEATHER_WIRE.
+Evidence contains actual selected log excerpts; SHA256 is of original log bytes. Exit codes from completed processes. No formal WA or full application pass claim.
+
+[mode-red] exit 1 · log SHA256 7a3d0c0e00a42ca10db7b024f52c5ef257a8e521e445cea51f3304f8dd58ea2a
+staging cc42012; node --test p1/core/tests/weather_access_cutover_s2/wiring.test.cjs
+✖ immutable shared-service production mode with explicit test-only compatibility (0.72402ms)
+✖ legacy main window discovery and every positive old route stop before account or transport (0.87394ms)
+✖ actual legacy owner, account credentials and local OS-key read are gated too (0.231579ms)
+✖ policy grants, single-use dispatch and key permit refuse old purpose independent of UI (0.209207ms)
+✖ old endpoints and actual send fence are blocked without weakening AI (0.256466ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105.155758
+✖ failing tests:
+✖ immutable shared-service production mode with explicit test-only compatibility (0.72402ms)
+✖ legacy main window discovery and every positive old route stop before account or transport (0.87394ms)
+✖ actual legacy owner, account credentials and local OS-key read are gated too (0.231579ms)
+✖ policy grants, single-use dispatch and key permit refuse old purpose independent of UI (0.209207ms)
+✖ old endpoints and actual send fence are blocked without weakening AI (0.256466ms)
+
+[mode-rust-red] exit 101 · log SHA256 c404bc1a0e6f701558d6f7d389288a425af5eeff7c19804bf951b34e5a9e4c30
+staging cc42012; cargo test new valid legacy grant negative controls
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+error: test failed, to rerun pass `--lib`
+
+[mode-rust-green-first] exit 101 · log SHA256 5a9e02de727a291de76da0b0813a855f6105d455882f955e696deb2050cb971c
+test authoring failure: nonexistent job.deliver, corrected to begin_validation/publish
+error: could not compile `weather-access-cutover-s2-tests` (lib test) due to 1 previous error
+
+[mode-rust-green] exit 0 · log SHA256 fd8e5b63e0132373aec6b8e9aa97cd13ff4671e07abece4245a7c234694cb51d
+cargo test --locked --offline --manifest-path p1/core/tests/weather_access_cutover_s2/Cargo.toml
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[mode-static-green] exit 0 · log SHA256 85109fab315e0232522e549c00e8e9e46059408b3f60e655b79575e13c00308e
+node --test cutover wiring, legacy wiring, p4-live-weather-boundary.test.mjs
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 140.799773
+
+[airfalse-red-unit] exit 1 · log SHA256 5096eb4f49e8780971c7060dc380de72b6f6bdd778e26b315b14bcc9ce477608
+node --experimental-strip-types --test p1/web/tests/weather-service-route.test.mjs before parser repair
+✖ actual shared-mode air-candidate false bit is valid local metadata but never grants access (0.309374ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169.768477
+✖ failing tests:
+✖ actual shared-mode air-candidate false bit is valid local metadata but never grants access (0.309374ms)
+
+[airfalse-red-browser] exit 1 · log SHA256 6961ec7d070aaa0becec246fb4fcc6823150d90a52b8a0995634823e1cc12941
+node p1/web/tests/p4-settings.browser.cjs before parser repair
+PASS default build has no P4 operations
+locator.selectOption: Timeout 9000ms exceeded.
+Call log:
+
+[airfalse-green-unit] exit 0 · log SHA256 097d7ab39aafc8e6a15b4028400eab1a9a04daaeee58337befd478375d82cb12
+node --experimental-strip-types --test p1/web/tests/weather-service-route.test.mjs after parser repair
+✔ actual shared-mode air-candidate false bit is valid local metadata but never grants access (0.220172ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 210.206872
+
+[error-check] exit 0 · log SHA256 e72be15e10c67ab909ed973531e9803aad34f5432c6548a231ae55427405b498
+node p1/web/scripts/error-codes.mjs --check
+error-codes: OK — 104 codes, 26 domains, 65 legacy literals (65 migrated, 0 occurrences remaining, 481 migrated of 481), 491 non-error literals, 138 files
+
+[error-tests] exit 0 · log SHA256 f79596cf1f3e60dc1695a8c06270d19dc78a617d1f56bd911df43f590205aa94
+node --test p1/web/tests/error-codes.test.mjs
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 809.455907
+
+[broker-test] exit 0 · log SHA256 92d4092c8ba26675bbf3ee207a5539fb44c2ca07caf338aa640bb0411eb4c2b2
+cargo test --locked --offline --manifest-path services/weather-broker/Cargo.toml -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.34s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[broker-release] exit 0 · log SHA256 aec1e273f4666f88b9284db1f470c34ea7e30452c4b661a77889f6647aea94f1
+cargo check --locked --offline --release --manifest-path services/weather-broker/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 58.00s
+
+[contract-test] exit 0 · log SHA256 f65eb1017c55e7e23825f4b551007313e54856ddbfc6c3d25e2624cfdff39564
+cargo test --locked --offline --manifest-path p1/core/tests/weather_service_contract_s0b/Cargo.toml --features shared-fixture -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.75s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[contract-release] exit 0 · log SHA256 4946098749d0af96fad73c88a9c9490a81a258f8740f95d6f2f19d9a444c5149
+cargo check --locked --offline --release --manifest-path p1/core/tests/weather_service_contract_s0b/Cargo.toml --features shared-fixture
+    Finished `release` profile [optimized] target(s) in 4.31s
+
+[runtime-test] exit 0 · log SHA256 0a72304158e8cfa2c107865bce91d4c5a1c5f159242f87b15d011999e70cf64d
+cargo test --locked --offline --manifest-path p1/core/tests/weather_service_runtime_s1/Cargo.toml -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[runtime-release] exit 0 · log SHA256 d2dbfba56b99c1c4c570094f3aed2715eb452cdb705afd762cbc0ced2ea53991
+cargo check --locked --offline --release --manifest-path p1/core/tests/weather_service_runtime_s1/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 0.37s
+
+[owner-test] exit 0 · log SHA256 cb5c8e4803a2e3a9ad61b0b1997ec46f06268cfe6147148d6634875fe00e1aff
+cargo test --locked --offline --manifest-path p1/core/tests/weather_service_owner_s1/Cargo.toml -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[owner-release] exit 0 · log SHA256 97a978b17111c5e16efa5e14d0976a618d0b669832f6922ae2c0b00ab79a1c48
+cargo check --locked --offline --release --manifest-path p1/core/tests/weather_service_owner_s1/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 0.34s
+
+[legacy-test] exit 0 · log SHA256 18ad55b778364c3b8424357611682ed2ec0785da7b9acc5e435754367c9de7bc
+cargo test --locked --offline --manifest-path p1/core/tests/weather_legacy_migration_s2/Cargo.toml -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.86s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[legacy-release] exit 0 · log SHA256 57838a1db528f7d7599bba4d6e05fed648f76a762fabb71dfb6038fdbf1c53f3
+cargo check --locked --offline --release --manifest-path p1/core/tests/weather_legacy_migration_s2/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 0.11s
+
+[cutover-test] exit 0 · log SHA256 798a9b02695f4aa1272f5d9077b4f3a64b7c3af6fd3a37f9f7509337db526b14
+cargo test --locked --offline --manifest-path p1/core/tests/weather_access_cutover_s2/Cargo.toml -- --nocapture
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[cutover-release] exit 0 · log SHA256 96b2ece4e0b79aa714f1b01ba267a65da24497c6e3512152acddb6c19be83795
+cargo check --locked --offline --release --manifest-path p1/core/tests/weather_access_cutover_s2/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 0.10s
+
+[broker-fmt] exit 1 · log SHA256 8a1ef615d9804b2859d7f1d061b9f302fc43a0855f478e793809d01bf5bf2a78
+initial cargo fmt launcher unavailable without RUSTUP_HOME/RUSTUP_TOOLCHAIN; not a code fmt failure
+error: rustup could not choose a version of cargo-fmt to run, because one wasn't specified explicitly, and no default is configured.
+
+[broker-fmt-final] exit 0 · log SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+explicit Rust 1.101.0 cargo-fmt --manifest-path services/weather-broker/Cargo.toml -- --check
+
+[cutover-parse] exit 0 · log SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+37 changed Rust files parsed via rustfmt --edition 2021 --emit stdout --config skip_children=true; not type-check
+
+[c-fixtures-test] exit 0 · log SHA256 14d1117de4e5c7e6e0a923b38b7ed0a7ba4ea9b08d000a3178ad581542b56a6e
+node --test docs/p4/weather-service/check-fixtures.test.mjs
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 527.031857
+
+[final-c-validator] exit 0 · log SHA256 d62d489560c38d499dc7677a6aa99a2e17c7669a93848e43739d436fc7467e73
+node docs/p4/weather-service/validate-fixtures.mjs
+    "providers": 5,
+    "products": 25,
+    "permitted": 0
+    "requestAccept": 2,
+    "requestReject": 15,
+    "responseAccept": 2,
+    "responseReject": 22,
+    "errorAccept": 4,
+    "errorReject": 6
+    "accept": 9,
+    "reject": 50
+    "total": 36,
+    "notRun": 14,
+    "syntheticReady": 22,
+    "executed": 0
+
+[final-native-static] exit 0 · log SHA256 fe4f04bfd39196a8bebed5d3e46ce55a12ec65073ef758e68d4fd8a89d7e5eaa
+node --test cutover wiring, legacy wiring, owner wiring, p4-live-weather-boundary.test.mjs
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169.312145
+
+[full-core-check] exit 101 · log SHA256 9ce390142bb132f1cb9d40d4efd6608e72d3acc07d1523d3a0090a65c3b5b570
+cargo check --locked --offline --manifest-path p1/core/Cargo.toml
+error: no matching package named `argon2` found
+
+[full-core-account] exit 101 · log SHA256 9ce390142bb132f1cb9d40d4efd6608e72d3acc07d1523d3a0090a65c3b5b570
+cargo test --locked --offline --manifest-path p1/core/Cargo.toml --lib legacy_store
+error: no matching package named `argon2` found
+
+[web-test] exit 0 · log SHA256 03f697267f588cdf86ed8f2be3d9ff9d44ba0551d59ba332b03bfe173910d380
+initial (cd p1/web && npm test)
+ℹ tests 411
+ℹ suites 0
+ℹ pass 411
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8553.736164
+
+[web-build] exit 0 · log SHA256 62d049ad827264579643542cdaf524bab4dace8afce7cb3d8d7f63f1cf7f266d
+initial (cd p1/web && npm run build)
+✓ built in 21.43s
+
+[web-final-test] exit 0 · log SHA256 37e51289dba553df97cb5ecc7bee7e87af9ad9df6bbc70f14ad9eedd72bef9c7
+final (cd p1/web && npm test)
+✔ actual shared-mode air-candidate false bit is valid local metadata but never grants access (0.281453ms)
+ℹ tests 412
+ℹ suites 0
+ℹ pass 412
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7678.931946
+
+[web-final-build] exit 0 · log SHA256 5fe517c81f47d25e478cf31c91a5d3e0e294fef7be828a60a3ea9e8854dab720
+final (cd p1/web && npm run build)
+✓ built in 23.30s
+
+[p4-settings.browser.cjs] exit 0 · log SHA256 fd98348f26933d395c5ea2e3cb617019b7a658a4c69d7f2c1e33ac1db540d74c
+initial node p1/web/tests/p4-settings.browser.cjs
+PASS default build has no P4 operations
+PASS signed-in candidate zh/light 1440×900 / credentials true
+PASS signed-in candidate en/dark 853×480 / credentials false
+PASS signed-in candidate zh/light 1280×720 / credentials true
+PASS signed-in candidate zh/dark 1280×720 / credentials true
+PASS signed-in candidate en/light 1280×720 / credentials true
+PASS signed-in candidate en/dark 1280×720 / credentials true
+
+[p4-weather-workbench.browser.cjs] exit 0 · log SHA256 b16380ee5d0560daf758c4a8de70d149fa99a25aa0e501fba85b2e9287288e48
+initial node p1/web/tests/p4-weather-workbench.browser.cjs
+PASS standard build hides weather workbench
+PASS candidate weather workbench zh 1440×900, fail-closed, settings return, stale read and zero external requests
+PASS candidate weather workbench en 853×480, fail-closed, settings return, stale read and zero external requests
+
+[p4-weather-history.browser.mjs] exit 0 · log SHA256 8dad5a1825639ebe26cbe5d6f08144409f6af52319d76fddfd90ac8afe66131a
+initial node p1/web/tests/p4-weather-history.browser.mjs
+PASS 1440 900 zh light
+PASS 1440 900 zh dark
+PASS 1440 900 en light
+PASS 1440 900 en dark
+PASS 1280 720 zh light
+PASS 1280 720 zh dark
+PASS 1280 720 en light
+PASS 1280 720 en dark
+PASS 853 480 zh light
+PASS 853 480 zh dark
+PASS 853 480 en light
+PASS 853 480 en dark
+PASS 360 740 zh light
+PASS 360 740 zh dark
+PASS 360 740 en light
+PASS 360 740 en dark
+
+[p4-location-proposal.browser.mjs] exit 0 · log SHA256 56db88a0e77c087a7f62493b7c4d6919bc2c5f0503432d0e2d7813dd79aed426
+initial node p1/web/tests/p4-location-proposal.browser.mjs
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel zh light 1440 900
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel en dark 853 480
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel en light 360 640
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel zh light 1280 720
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel zh dark 1280 720
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel en light 1280 720
+PASS location candidate permission, explicit confirmation, draft only, stale/cancel en dark 1280 720
+
+[p4-weather-credentials.browser.mjs] exit 0 · log SHA256 52e72dc83b4d509c210b2dd0c6a22f09d9f6f65e07e0f08680dac2456c4581ec
+initial node p1/web/tests/p4-weather-credentials.browser.mjs
+PASS weather credential settings, host binding, immediate key clear & stale scope zh light 1440 900
+PASS weather credential settings, host binding, immediate key clear & stale scope en dark 853 480
+PASS weather credential settings, host binding, immediate key clear & stale scope en light 360 640
+
+[p4-weather-providers.browser.mjs] exit 0 · log SHA256 2f637721116ab884d715d6afcd0fc53d37dd1ab9b2de779decb38cc9f3bbb66a
+initial node p1/web/tests/p4-weather-providers.browser.mjs
+PASS provider selector, CAS, no fallback, strict capability and stale read zh light 1440 900
+PASS provider selector, CAS, no fallback, strict capability and stale read en dark 853 480
+PASS provider selector, CAS, no fallback, strict capability and stale read en light 360 640
+
+[p4-commercial-weather-workbench.browser.mjs] exit 0 · log SHA256 af9bd55c3f3601130c6bfb92caac99c83a4ca14740362131cbd9367978a43b99
+initial node p1/web/tests/p4-commercial-weather-workbench.browser.mjs
+PASS actual workbench commercial gate, paused/scope/compact, zero send zh light 1440 900
+PASS actual workbench commercial gate, paused/scope/compact, zero send en dark 853 480
+
+[p4-commercial-weather-products.browser.mjs] exit 0 · log SHA256 1c37234aea3d337b5f742dae899af91980402d5f93b03fe44df8f640d821784d
+initial node p1/web/tests/p4-commercial-weather-products.browser.mjs
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed zh light 1440 900
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed en dark 853 480
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed en light 360 640
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed zh light 1280 720
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed zh dark 1280 720
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed en light 1280 720
+PASS actual commercial products, one consent each, partial rows, native provider switch & fail closed en dark 1280 720
+
+[q1-a-visual.browser.cjs] exit 0 · log SHA256 8178f497b980d1b5be0bc0e49ec695e4132c1d120ab2f328ca3142559ffc8e92
+initial node p1/web/tests/q1-a-visual.browser.cjs
+PASS reference independent scroll en 100
+PASS Q1-01 en selected 100
+PASS Q1-01 en not selected 100
+PASS Q1-03 en 100 forced-colors none
+PASS Q1-03 en 100 forced-colors active
+PASS loopback only
+PASS Q1-02 en 1280px text scale
+PASS reference independent scroll en 125
+PASS Q1-01 en selected 125
+PASS Q1-01 en not selected 125
+PASS Q1-03 en 125 forced-colors none
+PASS Q1-03 en 125 forced-colors active
+PASS loopback only
+PASS reference independent scroll zh 100
+PASS Q1-01 zh selected 100
+PASS Q1-01 zh not selected 100
+PASS Q1-03 zh 100 forced-colors none
+PASS Q1-03 zh 100 forced-colors active
+PASS loopback only
+PASS Q1-02 zh 853px text scale
+PASS reference independent scroll zh 125
+PASS Q1-01 zh selected 125
+PASS Q1-01 zh not selected 125
+PASS Q1-03 zh 125 forced-colors none
+PASS Q1-03 zh 125 forced-colors active
+PASS loopback only
+
+[q4-interaction.browser.cjs] exit 0 · log SHA256 af578d20f00d567818745b9d7dc600f0834216face683e7b5df0c24d0ce9d240
+initial node p1/web/tests/q4-interaction.browser.cjs
+Q4 checked 1440 900 zh light
+Q4 checked 853 480 en dark
+
+[q4-record-routine.browser.cjs] exit 1 · log SHA256 9a682cfe76dd7e45a09ada0cb1184226e197a56fd2e1780f7e471dce67b0051e
+initial node p1/web/tests/q4-record-routine.browser.cjs
+locator.fill: Timeout 7000ms exceeded.
+Call log:
+
+[q7-cold-chart-loading.browser.cjs] exit 0 · log SHA256 e2acb696b618834629fa22aa571da1d538f07082cbe3298f69dd40278436848c
+initial node p1/web/tests/q7-cold-chart-loading.browser.cjs
+PASS delayed chart loading cannot republish a locked member
+{"lang":"en","theme":"dark","chartChunks":["LabTrends-y-qhrFH4.js","Trend-B5xB_X6R.js"],"gate":{"javascriptBytes":1372589,"cssBytes":259044,"files":["/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"lookup":{"javascriptBytes":1393996,"cssBytes":268146,"files":["/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"overview":{"javascriptBytes":1918633,"cssBytes":269561,"files":["/assets/LabTrends-MG-1aeRi.css","/assets/LabTrends-y-qhrFH4.js","/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/Trend-B5xB_X6R.js","/assets/dataSample-CvTtwYIT.js","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css","/assets/install-drNWSQJ7.js","/assets/installSVGRenderer-YLHpt0o9.js"]}}
+{"lang":"zh","theme":"light","chartChunks":["LabTrends-y-qhrFH4.js","Trend-B5xB_X6R.js"],"gate":{"javascriptBytes":1372589,"cssBytes":259044,"files":["/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"lookup":{"javascriptBytes":1393996,"cssBytes":268146,"files":["/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"overview":{"javascriptBytes":1918633,"cssBytes":269561,"files":["/assets/LabTrends-MG-1aeRi.css","/assets/LabTrends-y-qhrFH4.js","/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/Trend-B5xB_X6R.js","/assets/dataSample-CvTtwYIT.js","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css","/assets/install-drNWSQJ7.js","/assets/installSVGRenderer-YLHpt0o9.js"]}}
+
+[settings-support.browser.cjs] exit 0 · log SHA256 e917579476a451cbfb48fee42b796c60df7d36f55d823eb2d9811ce43716b023
+initial node p1/web/tests/settings-support.browser.cjs
+PASS S3b support and scoped backup verification 1440 900 zh light
+PASS S3b support and scoped backup verification 853 480 en dark
+
+[final-p4-settings.browser.cjs] exit 0 · log SHA256 fd98348f26933d395c5ea2e3cb617019b7a658a4c69d7f2c1e33ac1db540d74c
+final stable build node p1/web/tests/p4-settings.browser.cjs
+PASS default build has no P4 operations
+PASS signed-in candidate zh/light 1440×900 / credentials true
+PASS signed-in candidate en/dark 853×480 / credentials false
+PASS signed-in candidate zh/light 1280×720 / credentials true
+PASS signed-in candidate zh/dark 1280×720 / credentials true
+PASS signed-in candidate en/light 1280×720 / credentials true
+PASS signed-in candidate en/dark 1280×720 / credentials true
+
+[final-p4-weather-workbench.browser.cjs] exit 0 · log SHA256 b16380ee5d0560daf758c4a8de70d149fa99a25aa0e501fba85b2e9287288e48
+final stable build node p1/web/tests/p4-weather-workbench.browser.cjs
+PASS standard build hides weather workbench
+PASS candidate weather workbench zh 1440×900, fail-closed, settings return, stale read and zero external requests
+PASS candidate weather workbench en 853×480, fail-closed, settings return, stale read and zero external requests
+
+[final-p4-weather-history.browser.mjs] exit 0 · log SHA256 8dad5a1825639ebe26cbe5d6f08144409f6af52319d76fddfd90ac8afe66131a
+final stable build node p1/web/tests/p4-weather-history.browser.mjs
+PASS 1440 900 zh light
+PASS 1440 900 zh dark
+PASS 1440 900 en light
+PASS 1440 900 en dark
+PASS 1280 720 zh light
+PASS 1280 720 zh dark
+PASS 1280 720 en light
+PASS 1280 720 en dark
+PASS 853 480 zh light
+PASS 853 480 zh dark
+PASS 853 480 en light
+PASS 853 480 en dark
+PASS 360 740 zh light
+PASS 360 740 zh dark
+PASS 360 740 en light
+PASS 360 740 en dark
+
+[final-q4-interaction.browser.cjs] exit 0 · log SHA256 af578d20f00d567818745b9d7dc600f0834216face683e7b5df0c24d0ce9d240
+final stable build node p1/web/tests/q4-interaction.browser.cjs
+Q4 checked 1440 900 zh light
+Q4 checked 853 480 en dark
+
+[final-q4-record-routine.browser.cjs] exit 0 · log SHA256 552f776eb76a2d4315e6b1cab5f6749f8399567a1d70e2d07f1ab3202086e6c5
+final stable build node p1/web/tests/q4-record-routine.browser.cjs
+Q4 record/routine checked 1440 900 zh light
+Q4 record/routine checked 853 480 en dark
+
+[final-q7-cold-chart-loading.browser.cjs] exit 0 · log SHA256 e2acb696b618834629fa22aa571da1d538f07082cbe3298f69dd40278436848c
+final stable build node p1/web/tests/q7-cold-chart-loading.browser.cjs
+PASS delayed chart loading cannot republish a locked member
+{"lang":"en","theme":"dark","chartChunks":["LabTrends-y-qhrFH4.js","Trend-B5xB_X6R.js"],"gate":{"javascriptBytes":1372589,"cssBytes":259044,"files":["/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"lookup":{"javascriptBytes":1393996,"cssBytes":268146,"files":["/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"overview":{"javascriptBytes":1918633,"cssBytes":269561,"files":["/assets/LabTrends-MG-1aeRi.css","/assets/LabTrends-y-qhrFH4.js","/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/Trend-B5xB_X6R.js","/assets/dataSample-CvTtwYIT.js","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css","/assets/install-drNWSQJ7.js","/assets/installSVGRenderer-YLHpt0o9.js"]}}
+{"lang":"zh","theme":"light","chartChunks":["LabTrends-y-qhrFH4.js","Trend-B5xB_X6R.js"],"gate":{"javascriptBytes":1372589,"cssBytes":259044,"files":["/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"lookup":{"javascriptBytes":1393996,"cssBytes":268146,"files":["/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css"]},"overview":{"javascriptBytes":1918633,"cssBytes":269561,"files":["/assets/LabTrends-MG-1aeRi.css","/assets/LabTrends-y-qhrFH4.js","/assets/MedicalReference-Dc-Eibc4.js","/assets/MedicalReference-DwRSHiaz.css","/assets/Trend-B5xB_X6R.js","/assets/dataSample-CvTtwYIT.js","/assets/index-CkB-u2uW.js","/assets/index-DM31MJoy.css","/assets/install-drNWSQJ7.js","/assets/installSVGRenderer-YLHpt0o9.js"]}}
+
+[final-settings-support.browser.cjs] exit 0 · log SHA256 e917579476a451cbfb48fee42b796c60df7d36f55d823eb2d9811ce43716b023
+final stable build node p1/web/tests/settings-support.browser.cjs
+PASS S3b support and scoped backup verification 1440 900 zh light
+PASS S3b support and scoped backup verification 853 480 en dark
