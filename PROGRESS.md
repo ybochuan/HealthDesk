@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q-D 原生普通成员/恢复与验收夹具深化（独立候选）
+
+- 本机产品树仍76e6007，复制并验SHA256的默认debug EXE 963CBC6… 与DirectML。新合成原生小夹具：同root第二进程exit101及专用诊断，A/B/A九项旧token与三项旧permit拒绝、合法B导出正控；缺件/坏包/错口令三拒绝无新成员、原包/坏副本/A/B四SHA不变、正确还原新成员及旧授权拒绝。纠正首轮错口令名字非法的假负控后，以明确原生错误码正式复验exit0。
+- 既有默认验收原第二实例要求违反现行RootLease、旧摘要取按钮文本当原成员名、旧日历图例≤11和异步立即count等被发现并仅修测试。当前真实native revision竞争，旧UI草稿record.revisionConflict、刷新v5/原数据且不追加陈旧历史；就诊匿名→显式命名→应用锁旧permit拒绝、重入切人清理；24原生日历布局按投影和非色标签无重叠/遮挡复验。三套定向原生通过；完整default的各次真实退出与原始失败见[独立证据](docs/quality/qa-native-scope-recovery-20261226.md)。精确package.json test直跑399/399、dispatcher4/4；最终完整default第五轮实际HD_SMOKE_PASS/exit0，原4次全程exit1与独立前置测试失败保留；最后各原生业务小组通过，不把曾经失败的一轮记绿。
+- 原33000ba的48/144/33台账、各门槛及最终评分null不改。仍需完整当前Rust故障/显式feature编译、耐久在途撤权、盘满/三处中断、真实OS/手机/新安装/来源证明和正式权利，未变main或日用。
+
 ## 2026-12-26 · Q-D 原生权限、家庭和恢复补验（候选）
 
 - 当前产品76e6007、文档基线270c1b1，同一合成隔离Windows debug EXE 963cbc6…，新增 privacy、family-backup、private-space、R2、reminder、household-cabinet六个实际WebView2/native IPC组，全部exit0（第三批累计11原生业务组）。隐私扫描180合成文件；私密扫描226文件、独立凭据、PNG字节/链接/历史、合成恢复保持锁定；家庭定向恢复保留库存/新ID、R2三槽同名/重放/错成员/跨账号，药箱共库存/流水/旧令牌/便携柜恢复、提醒默认关闭/测试锁定事件/错密码拒绝与只读回执。
