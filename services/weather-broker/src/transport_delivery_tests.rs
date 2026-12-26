@@ -99,6 +99,47 @@ fn consumed(b: &Broker) {
     )
 }
 #[test]
+fn another_city_becoming_unknown_between_consumption_and_final_send_blocks_fake_egress() {
+    let d = tempfile::tempdir().unwrap();
+    let clock = Arc::new(ClockAt(AtomicI64::new(NOW)));
+    let b = Broker::open(&d.path().join("broker.sqlite"), clock).unwrap();
+    crate::broker::operator::tests::install_managed_delivery_fixture(&b, "fixture-delivery-r1");
+    let r = TransportFixture::initialize(b.clone()).unwrap();
+    let k = signer();
+    r.register(I, k.public_key().as_ref()).unwrap();
+    let (_, a) = admit(&r, &k, RAW);
+    let other = String::from_utf8(raw_b())
+        .unwrap()
+        .replace("shenzhen", "beijing");
+    let (c, f) = admit(&r, &k, other.as_bytes());
+    let t = b.begin_send(&a).unwrap().unwrap();
+    let effects = AtomicUsize::new(0);
+    assert!(r
+        .send_fake(
+            &c.nonce,
+            f,
+            || b.mark_unknown(t).unwrap(),
+            || (),
+            || {
+                effects.fetch_add(1, Ordering::SeqCst);
+                observe()
+            }
+        )
+        .is_err());
+    assert_eq!(effects.load(Ordering::SeqCst), 0);
+    let u = b.usage(Provider::VisualCrossing).unwrap();
+    assert_eq!(
+        (
+            u.daily_reserved,
+            u.daily_consumed,
+            u.monthly_reserved,
+            u.monthly_consumed
+        ),
+        (0, 6, 0, 6)
+    );
+}
+
+#[test]
 fn revocation_before_final_send_permits_zero_fake_effects_and_keeps_consumption() {
     let (_d, _clock, b, r, k) = setup();
     let (c, f) = admit(&r, &k, RAW);

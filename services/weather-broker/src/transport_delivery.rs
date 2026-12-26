@@ -203,6 +203,7 @@ impl TransportFixture {
         self.broker.transaction(|db,now|{
    let(s,_,p,d)=active(db,&self.epoch,nonce,&f.query,&f.identity,f.id,now)?;
    if d.state!="consumed"||f.generation!=d.generation{return Err(ErrorCode::PermissionRevoked)}
+   operator::ensure_spend_known(db, f.query.provider(), now)?;
    budget_is_consumed(db,&p,&f.query,&d,now)?;
    if count(db,"fixture_send_control")?>=MAX_RECORDS{return Err(ErrorCode::RateLimited)}
    let l=SendBinding{dispatch_id:f.id,epoch:self.epoch.clone(),nonce:nonce.into(),identity:f.identity.clone(),request_id:f.query.request_id().into(),generation:d.generation,scope_key:d.scope_key,cost:d.cost,day:d.day,month:d.month,binding:binding_digest(&s)};

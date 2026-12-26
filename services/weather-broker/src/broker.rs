@@ -595,6 +595,8 @@ impl Broker {
             let outstanding:i64=db.query_row("SELECT count(*) FROM provider_dispatch WHERE state IN ('pending','consumed') AND deadline>?1",[now],|r|r.get(0))?;
             if outstanding>=MAX_IN_FLIGHT || count(db,"provider_dispatch")?>=MAX_RECORDS
                 || count(db,"provider_budget_window")?>=MAX_RECORDS-4{return Err(ErrorCode::RateLimited)}
+            #[cfg(test)]
+            operator::ensure_spend_known(db, q.provider(), now)?;
             budget::reserve(db,&p,q.product(),w)?;
             db.execute("INSERT INTO provider_dispatch(scope_key,provider,generation,state,deadline,day_start,month_start,cost)
                 VALUES(?1,?2,?3,'pending',?4,?5,?6,?7)",params![key,q.provider().id(),g,now+FLIGHT_SECONDS,w.day,w.month,p.worst_cost])?;
@@ -630,6 +632,8 @@ impl Broker {
             {
                 return Err(ErrorCode::Expired);
             }
+            #[cfg(test)]
+            operator::ensure_spend_known(db, f.query.provider(), now)?;
             budget::consume(db, f.query.provider(), f.query.product(), w, d.cost)?;
             if db.execute(
                 "UPDATE provider_dispatch SET state='consumed' WHERE id=?1 AND state='pending'",

@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 const BAD: ErrorCode = ErrorCode::SourceUnavailable;
 const DENY: ErrorCode = ErrorCode::LicensePending;
 #[path = "operator_tests.rs"]
-mod tests;
+pub(super) mod tests;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 enum Region {
     Unknown,
@@ -236,6 +236,22 @@ pub(super) fn layout(db: &Connection, n: i64) -> Result<bool> {
 pub(super) fn managed(db: &Connection) -> Result<bool> {
     Ok(db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? == 2)
 }
+/// A shared account cannot incur another charge until its earlier spend is
+/// settled. A lost consumed ticket becomes indeterminate at its deadline.
+/// A month rollover or policy rotation is not evidence of reconciliation.
+pub(super) fn ensure_spend_known(db: &Connection, p: Provider, now: i64) -> Result<()> {
+    if managed(db)?
+        && db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM provider_dispatch WHERE provider=?1
+         AND (state='unknown' OR (state='consumed' AND deadline<=?2)))",
+            params![p.id(), now],
+            |r| r.get::<_, bool>(0),
+        )?
+    {
+        return Err(BAD);
+    }
+    Ok(())
+}
 pub(super) struct Current {
     generation: i64,
     state: String,
@@ -265,6 +281,17 @@ pub(super) fn verified(
         [p.id()],
         |r| r.get(0),
     )?;
+    // Each activation creates exactly one immutable revision marker; a revoke
+    // shares the preceding revision. Missing history cannot reopen an old ID.
+    let markers_match: bool = db.query_row(
+        "SELECT (SELECT count(*) FROM fixture_policy_revision WHERE provider=?1)
+          = (SELECT count(*) FROM fixture_operator_audit WHERE provider=?1 AND state='active')",
+        [p.id()],
+        |r| r.get(0),
+    )?;
+    if !markers_match {
+        return Err(BAD);
+    }
     let Some((generation, state, body, digest)) = row else {
         return if pair.is_none() && history == 0 {
             Ok(None)
@@ -274,7 +301,15 @@ pub(super) fn verified(
     };
     let config: ApprovedPolicy = serde_json::from_slice(&body).map_err(|_| BAD)?;
     let audit:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM fixture_operator_audit WHERE provider=?1 AND generation=?2 AND state=?3 AND digest=?4)",params![p.id(),generation,state,digest],|r|r.get(0))?;
-    if history != generation
+    let indexed: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM fixture_policy p JOIN fixture_policy_revision r
+         ON r.provider=p.provider AND r.revision=p.revision
+         WHERE p.provider=?1 AND p.revision=?2)",
+        params![p.id(), config.revision],
+        |r| r.get(0),
+    )?;
+    if !indexed
+        || history != generation
         || !audit
         || !matches!(state.as_str(), "active" | "revoked")
         || digest != Sha256::digest(&body).to_vec()

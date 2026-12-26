@@ -116,6 +116,12 @@ fn flight(b: &Broker, identity: &str, q: &[u8]) -> Flight {
         _ => panic!("expected new flight"),
     }
 }
+// Shared only by the in-process final-send integration test.
+pub(in crate::broker) fn install_managed_delivery_fixture(b: &Broker, revision: &str) {
+    let ctl = OperatorFixture::initialize(b.clone()).unwrap();
+    let cfg = make(Provider::VisualCrossing, revision);
+    ctl.apply(None, &serde_json::to_vec(&cfg).unwrap()).unwrap();
+}
 fn observe(p: Provider, city: City) -> FixtureObservation {
     FixtureObservation {
         provider: p,
@@ -449,4 +455,92 @@ fn stored_projection_or_schema_downgrade_cannot_grant_or_reanimate() {
     s.sql(|db| db.pragma_update(None, "user_version", 1).unwrap());
     assert!(Broker::open(&s.broker.path, s.clock.clone()).is_err());
     assert!(s.broker.admit(I, &q).is_err());
+}
+
+#[test]
+fn unknown_spend_blocks_new_reservations_and_pending_sends_across_cities() {
+    let s = Setup::new();
+    let p = make(Provider::Qweather, "fixture-qw-a");
+    s.install(&p, None).unwrap();
+    let q = grant(&s.broker, I, &p, "fixture-uncertain", City::Shenzhen);
+    let r = grant(&s.broker, J, &p, "fixture-other", City::Beijing);
+    let a = flight(&s.broker, I, &q);
+    let b = flight(&s.broker, J, &r);
+    let t = s.broker.begin_send(&a).unwrap().unwrap();
+    s.broker.mark_unknown(t).unwrap();
+    assert!(s.broker.begin_send(&b).is_err());
+    let u = s.broker.usage(p.provider).unwrap();
+    assert_eq!((u.daily_consumed, u.daily_reserved), (1, 1));
+}
+
+#[test]
+fn uncertain_provider_rejects_a_fresh_city_on_reopen_but_other_account_remains_usable() {
+    for abandoned in [false, true] {
+        let s = Setup::new();
+        let p = make(Provider::Qweather, "fixture-qw-a");
+        let other = make(Provider::VisualCrossing, "fixture-vc-a");
+        s.install(&p, None).unwrap();
+        s.install(&other, None).unwrap();
+        let a = grant(&s.broker, I, &p, "fixture-uncertain", City::Shenzhen);
+        let t = s
+            .broker
+            .begin_send(&flight(&s.broker, I, &a))
+            .unwrap()
+            .unwrap();
+        if abandoned {
+            drop(t); // process lost a consumed dispatch; no completion observed
+            s.clock.0.store(NOW + FLIGHT_SECONDS, Ordering::SeqCst);
+        } else {
+            s.broker.mark_unknown(t).unwrap();
+        }
+        let b = Broker::open(&s.broker.path, s.clock.clone()).unwrap();
+        let r = grant(&b, J, &p, "fixture-new-city", City::Beijing);
+        assert!(b.admit(J, &r).is_err());
+        let u = b.usage(p.provider).unwrap();
+        assert_eq!(
+            (
+                u.daily_reserved,
+                u.daily_consumed,
+                u.monthly_reserved,
+                u.monthly_consumed
+            ),
+            (0, 1, 0, 1)
+        );
+        let r = grant(&b, I, &other, "fixture-separate-account", City::Beijing);
+        complete(&b, &other, &r, I, City::Beijing);
+        assert_eq!(b.usage(other.provider).unwrap().daily_consumed, 3);
+    }
+}
+
+#[test]
+fn dropping_old_revision_marker_cannot_reopen_a_retired_revision() {
+    let s = Setup::new();
+    let p = make(Provider::Qweather, "fixture-qw-a");
+    s.install(&p, None).unwrap();
+    let second = revise(&p, "fixture-qw-b", 2);
+    s.install(&second, Some(1)).unwrap();
+    s.sql(|db| {
+        db.execute(
+            "DELETE FROM fixture_policy_revision WHERE provider=?1 AND revision=?2",
+            params![p.provider.id(), p.revision],
+        )
+        .unwrap()
+    });
+    assert!(s.op.status(p.provider).is_err());
+    assert!(s.install(&revise(&p, "fixture-qw-a", 2), Some(2)).is_err());
+}
+
+#[test]
+fn damaged_policy_revision_index_or_missing_tombstone_blocks_authorization() {
+    for sql in [
+        "UPDATE fixture_policy SET revision='fixture-other'",
+        "DELETE FROM fixture_policy_revision",
+    ] {
+        let s = Setup::new();
+        let p = make(Provider::Qweather, "fixture-qw-a");
+        s.install(&p, None).unwrap();
+        s.sql(|db| db.execute_batch(sql).unwrap());
+        let q = raw(p.provider, &p.revision, "fixture-query", City::Shenzhen);
+        assert!(s.broker.authorize_fixture(I, &q, NOW + 60).is_err());
+    }
 }
