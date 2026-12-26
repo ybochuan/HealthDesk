@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
-import {invoke} from '@tauri-apps/api/core'
 import {Bell,Check,Settings2,X,ChevronRight,CalendarDays} from 'lucide-vue-next'
 import type {PendingAlert} from './model'
 
 import {agendaDays,deadline,reminderTitles,type AgendaRow,type Period} from './agenda'
-const props=defineProps<{bannerOpen:number,agenda:AgendaRow[],agendaError:boolean,items:PendingAlert[],token:string,privateMode:boolean}>()
+const props=defineProps<{bannerOpen:number,agenda:AgendaRow[],agendaError:boolean,items:PendingAlert[],token?:string,privateMode:boolean,pendingState?:'loading'|'ready'|'error',pendingLoaded?:boolean,actionBlocked?:boolean,actionError?:string,acknowledgeBatch?:(keys:string[])=>Promise<boolean>}>()
 const emit=defineEmits<{locate:[item:AgendaRow],refresh:[],settings:[],close:[],retryAgenda:[]}>()
 const {t,locale}=useI18n()
 const periods=['agendaInbox','today','agendaTomorrow','agendaWeek'] as const
@@ -24,7 +23,7 @@ watch(()=>props.bannerOpen,(value,previous)=>{
  void nextTick(()=>heading.value?.focus({preventScroll:true}))
 },{immediate:true})
 const selected=ref<string[]>([])
-const busy=ref(false),error=ref(false)
+const busy=ref(false)
 function matches(p:PendingAlert){return filter.value==='allAlerts'||filter.value===(p.kind==='bed'||p.kind==='wake'?'routine':p.kind)}
 const visible=computed(()=>props.items.filter(matches))
 const ready=computed(()=>visible.value.filter(p=>!p.until))
@@ -32,28 +31,25 @@ const groups=computed(()=>[
  {name:'pendingAlerts',rows:ready.value},
  {name:'deferredAlerts',rows:visible.value.filter(p=>p.until).sort((a,b)=>a.until!-b.until!)}
 ])
-watch([filter,period],()=>{selected.value=[];error.value=false})
+watch([filter,period],()=>{selected.value=[]})
 watch(ready,rows=>{
  const keys=new Set(rows.map(p=>p.key))
  selected.value=selected.value.filter(key=>keys.has(key))
 })
 async function acknowledge(){
- if(busy.value||!selected.value.length)return
+ if(busy.value||props.actionBlocked||!selected.value.length||!props.acknowledgeBatch)return
  busy.value=true
- error.value=false
- try{
-  await invoke('acknowledge_batch',{token:props.token,keys:[...selected.value]})
-  selected.value=[]
- }catch{error.value=true}
- finally{busy.value=false;emit('refresh')}
+ try{if(await props.acknowledgeBatch([...selected.value]))selected.value=[]}
+ finally{busy.value=false}
 }
 </script>
 <template>
  <section id="notification-center" class="card alert-inbox" data-test="pending-alerts" :aria-label="t('notificationCenter')" @keydown.esc.stop="emit('close')">
   <div class="spread wrap">
    <h3 ref="heading" tabindex="-1" class="row"><Bell :size="18"/>{{t('notificationCenter')}}</h3>
-   <div class="row">
-    <button class="link" data-test="center-settings" @click="emit('settings')"><Settings2 :size="16"/>{{t(privateMode?'inAppOnly':'alertSettings')}}</button>
+   <div class="row wrap">
+    <small v-if="privateMode" data-test="center-private-status">{{t('inAppOnly')}}</small>
+    <button class="link" data-test="center-settings" @click="emit('settings')"><Settings2 :size="16"/>{{t('alertSettings')}}</button>
     <button class="ico" :aria-label="t('close')" @click="emit('close')"><X/></button>
    </div>
   </div>
@@ -78,20 +74,25 @@ async function acknowledge(){
    </div>
   </template>
   <template v-else>
-  <p v-if="!visible.length" class="small" role="status">{{t(items.length?'emptyCategory':'emptyCenter')}}</p>
-  <p v-else class="small">{{t('centerHint')}}</p>
-  <p v-if="error" role="alert">{{t('batchFailed')}}</p>
+  <div v-if="pendingState==='error'" class="row wrap">
+   <p class="small" role="status" data-test="pending-read-error">{{t(pendingLoaded?'pendingReadStale':'pendingReadFailed')}}</p>
+   <button class="link" type="button" data-test="pending-read-retry" @click="emit('refresh')">{{t('routineSyncRetry')}}</button>
+  </div>
+  <p v-else-if="pendingState==='loading'" class="small" role="status">{{t('pendingReadLoading')}}</p>
+  <p v-else-if="!visible.length" class="small" role="status">{{t(items.length?'emptyCategory':'emptyCenter')}}</p>
+  <p v-if="visible.length" class="small">{{t('centerHint')}}</p>
+  <p v-if="actionError" role="alert">{{t(actionError)}}</p>
   <template v-for="group in groups" :key="group.name">
    <div v-if="group.rows.length" :data-test="group.name" class="inbox-group">
     <div class="spread wrap">
      <b>{{t(group.name)}} · {{group.rows.length}}</b>
      <div v-if="group.name==='pendingAlerts'" class="row wrap">
-      <label class="row"><input type="checkbox" data-test="select-visible" :checked="selected.length===ready.length" :indeterminate="selected.length>0&&selected.length<ready.length" :disabled="busy" @change="selected=selected.length===ready.length?[]:ready.map(p=>p.key)"/>{{t('selectVisible')}}</label>
-      <button class="link" data-test="batch-ack" :disabled="busy||!selected.length" @click="acknowledge"><Check :size="16"/>{{t('batchAck',{n:selected.length})}}</button>
+      <label class="row"><input type="checkbox" data-test="select-visible" :checked="selected.length===ready.length" :indeterminate="selected.length>0&&selected.length<ready.length" :disabled="busy||actionBlocked" @change="selected=selected.length===ready.length?[]:ready.map(p=>p.key)"/>{{t('selectVisible')}}</label>
+      <button class="link" data-test="batch-ack" :disabled="busy||actionBlocked||!selected.length" @click="acknowledge"><Check :size="16"/>{{t('batchAck',{n:selected.length})}}</button>
      </div>
     </div>
     <div v-for="p in group.rows" :key="p.key" class="alert-entry">
-     <input v-if="!p.until" type="checkbox" data-test="select-alert" :aria-labelledby="'item-'+p.key" :value="p.key" v-model="selected" :disabled="busy"/>
+     <input v-if="!p.until" type="checkbox" data-test="select-alert" :aria-labelledby="'item-'+p.key" :value="p.key" v-model="selected" :disabled="busy||actionBlocked"/>
      <slot :item="p"/>
      <p v-if="p.bannerFailed" class="small" role="status" data-test="banner-failed">{{t('bannerFailed')}}</p>
     </div>

@@ -31,6 +31,7 @@ const mode=ref<EncounterChange['action']|''>(''),busy=ref(false),error=ref(''),r
 const draft=ref<Encounter>()
 const editing=ref<EncounterRecord>()
 const uuid=()=>crypto.randomUUID().replaceAll('-','')
+const recordRoot=ref<HTMLElement>(),newButton=ref<HTMLButtonElement>()
 let live=true,origin:HTMLElement|null=null
 onBeforeUnmount(()=>live=false)
 function show(action:EncounterChange['action'],record?:EncounterRecord){
@@ -42,9 +43,19 @@ function show(action:EncounterChange['action'],record?:EncounterRecord){
  search.value='';reason.value='';error.value='';mode.value=action
 }
 function close(){
- if(busy.value)return
+ if(busy.value||!mode.value)return
+ const opener=origin
+ origin=null
  mode.value=''
- void nextTick(()=>origin?.focus({preventScroll:true}))
+ void nextTick(()=>{
+  if(!live||mode.value)return
+  if(opener&&opener!==document.body&&opener.isConnected&&opener.getClientRects().length&&!opener.matches(':disabled')){
+   opener.focus({preventScroll:true})
+   if(document.activeElement===opener)return
+  }
+  const selected=recordRoot.value?.querySelector<HTMLElement>('button[data-test=enc-item][aria-pressed=true]')
+  ;(selected??newButton.value)?.focus()
+ })
 }
 async function save(){
  const action=mode.value,old=editing.value
@@ -78,10 +89,10 @@ async function save(){
 }
 </script>
 <template>
-<section class="stack encounters">
+<section ref="recordRoot" class="stack encounters">
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small>
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
- <button class="primary" data-test="enc-new" @click="show('create')"><Plus/>{{t('encNew')}}</button></div></div>
+ <button ref="newButton" class="primary" data-test="enc-new" @click="show('create')"><Plus/>{{t('encNew')}}</button></div></div>
  <RecordTimeline :rows="items.map(c=>({id:c.id,date:fmt(c.row.date),name:c.row.hospital,detail:c.row.department+' '+c.row.doctor}))" :current="current?.id" @select="chosen=$event"/>
  <div class="layout">
  <div class="card stack">

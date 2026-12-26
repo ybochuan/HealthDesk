@@ -23,7 +23,7 @@ export function sleeping(events:SleepEvent[]){
   history.push(event)
   records.set(edit.id,{id:edit.id,row,primary,voided:edit.action==='voidResult',history})
  }
- return [...records.values()].sort((a,b)=>b.row.end.date.localeCompare(a.row.end.date)||b.row.end.time.localeCompare(a.row.end.time))
+ return [...records.values()].sort(newestEnd)
 }
 export function sleepSources(record:SleepRecord){
  const removed=new Set(record.history.filter(e=>e.edit.action==='sleepUndo').map(e=>e.edit.reason))
@@ -48,6 +48,10 @@ export function sleepBatches(events:SleepEvent[]){
  })
 }
 export const minute=(m:Moment)=>Date.parse(m.date+'T'+m.time+':00Z')/60000-m.offset
+// Preserve the recorded calendar day; within it, distinguish repeated local times by their frozen offsets.
+export function newestEnd(a:{id:string,row:{end:Moment}},b:{id:string,row:{end:Moment}}){
+ return b.row.end.date.localeCompare(a.row.end.date)||minute(b.row.end)-minute(a.row.end)||a.id.localeCompare(b.id)
+}
 export const duration=(row:Pick<Sleep,'start'|'end'>)=>minute(row.end)-minute(row.start)
 export function sleepWeek(records:SleepRecord[],cutoff:string){
  const days=new Map<string,{night:number,nap:number,count:number}>()

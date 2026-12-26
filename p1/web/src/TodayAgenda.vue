@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref,watch} from 'vue'
+import {ref,watch,onBeforeUpdate,onUpdated} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {Bell,CalendarDays,ChevronDown,ChevronRight,Clock3,AlarmClock,Pill,CalendarClock} from 'lucide-vue-next'
 import {deadline,reminderTitles,type AgendaRow} from './agenda'
@@ -10,7 +10,19 @@ const props=defineProps<{
 }>()
 const emit=defineEmits<{calendar:[],inbox:[],locate:[row:AgendaRow],retry:[]}>()
 const {t,locale}=useI18n()
-const expanded=ref(false)
+const expanded=ref(false),agendaRoot=ref<HTMLElement>()
+let focusedBefore:HTMLElement|null=null
+onBeforeUpdate(()=>{
+ const active=document.activeElement
+ focusedBefore=active instanceof HTMLElement&&agendaRoot.value?.contains(active)?active:null
+})
+onUpdated(()=>{
+ const previous=focusedBefore,active=document.activeElement
+ focusedBefore=null
+ if(!previous||previous.isConnected||active&&active!==document.body||!agendaRoot.value?.isConnected)return
+ const fallback=agendaRoot.value.querySelector<HTMLElement>('[data-test=today-next], [data-test=today-retry]')??calendarButton.value
+ fallback?.focus({preventScroll:true})
+})
 const toggle=ref<HTMLButtonElement>()
 const calendarButton=ref<HTMLButtonElement>()
 defineExpose({focusCalendar:()=>calendarButton.value?.focus()})
@@ -25,7 +37,7 @@ function collapse(){
 const timeText=(row:AgendaRow)=>new Date(deadline(row)).toLocaleTimeString(locale.value==='zh'?'zh-CN':'en-US',{hour:'2-digit',minute:'2-digit'})
 </script>
 <template>
- <section class="today-agenda stack" aria-labelledby="today-agenda-title" data-test="today-agenda">
+ <section ref="agendaRoot" class="today-agenda stack" aria-labelledby="today-agenda-title" data-test="today-agenda">
   <div class="spread wrap">
    <h4 id="today-agenda-title" class="row"><CalendarDays :size="18" aria-hidden="true"/>{{t('todaySchedule')}}</h4>
    <button type="button" class="link" ref="calendarButton" data-test="today-calendar" @click="emit('calendar')">{{t('todayOpenCalendar')}}<ChevronRight :size="16" aria-hidden="true"/></button>

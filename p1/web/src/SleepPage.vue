@@ -60,6 +60,7 @@ const current=computed(()=>records.value.find(item=>item.id===chosen.value))
 const form=ref({kind:'night' as Sleep['kind'],startDate:'',startTime:'',endDate:'',endTime:'',note:'',reason:''})
 const error=ref(''),busy=ref(false)
 const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
+const newButton=ref<HTMLButtonElement>()
 let origin:HTMLElement|null=null,live=true
 onBeforeUnmount(()=>{live=false;resize?.disconnect();theme?.disconnect();chart?.dispose()})
 function show(action:typeof mode.value,item?:SleepRecord){
@@ -74,7 +75,11 @@ onMounted(()=>{if(props.newNight)show('create')})
 const close=()=>{
  if(busy.value)return
  mode.value=''
- void nextTick(()=>origin?.focus({preventScroll:true}))
+ void nextTick(()=>{
+  if(!live||mode.value)return
+  if(origin&&origin!==document.body&&origin.isConnected&&origin.getClientRects().length&&!origin.matches(':disabled'))origin.focus({preventScroll:true})
+  if(!origin||origin===document.body||document.activeElement!==origin)newButton.value?.focus({preventScroll:true})
+ })
 }
 const uuid=()=>crypto.randomUUID().replaceAll('-','')
 async function save(){
@@ -112,7 +117,7 @@ async function save(){
 <template>
 <section class="stack sleep-page">
  <div class="spread wrap"><p class="small">{{t('recordFor')}} · {{member}}</p>
- <div class="row wrap"><button class="outline" data-test="sleep-routine" @click="emit('routine')">{{t('routine')}}</button><button v-if="fromCalendar" class="outline" data-test="sleep-calendar" @click="emit('calendar')">{{t('calendar')}}</button><SleepImport :records="records" :events="events" :token="token" :member="member" :refresh="refresh" @update="emit('update',$event)" @lock="emit('lock')"/><button class="primary" data-test="sleep-new"  @click="show('create')"><Plus/>{{t('sleepNew')}}</button></div></div>
+ <div class="row wrap"><button class="outline" data-test="sleep-routine" @click="emit('routine')">{{t('routine')}}</button><button v-if="fromCalendar" class="outline" data-test="sleep-calendar" @click="emit('calendar')">{{t('calendar')}}</button><SleepImport :records="records" :events="events" :token="token" :member="member" :refresh="refresh" @update="emit('update',$event)" @lock="emit('lock')"/><button ref="newButton" class="primary" data-test="sleep-new"  @click="show('create')"><Plus/>{{t('sleepNew')}}</button></div></div>
  <div class="card stack sleep-panel">
  <div class="spread wrap"><h2 class="row"><Moon :size="18"/>{{t('sleepWeek')}}</h2><strong>{{days?t(days===1?'sleepTotalOne':'sleepTotal',{time:amount(subtotal),n:days}):t('sleepEmpty')}}</strong></div>
  <div ref="plot" class="bars" aria-hidden="true"/>

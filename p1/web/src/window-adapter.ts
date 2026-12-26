@@ -7,7 +7,7 @@ import type { WindowSurface } from './window-surface.ts'
 export type ResizeDirection = 'North'|'NorthEast'|'East'|'SouthEast'|'South'|'SouthWest'|'West'|'NorthWest'
 export type WindowAppearance = 'system-rounded'|'custom-rounded'|'rectangular'|'system-default'
 export type WindowSnapshot = {
-  monitor:WorkArea; rect:Rect; scale:number; maximized:boolean; minimized:boolean; visible:boolean
+  monitor:WorkArea; rect:Rect; inner:Size; scale:number; maximized:boolean; minimized:boolean; visible:boolean
 }
 export interface WindowAdapter {
   read():Promise<WindowSnapshot>
@@ -32,8 +32,8 @@ export function nativeWindowAdapter():WindowAdapter|null {
   const win = getCurrentWindow()
   return {
     async read() {
-      const [display, pos, size, scale, maximized, minimized, visible] = await Promise.all([
-        currentMonitor().then(m=>m ?? primaryMonitor()),win.outerPosition(),win.outerSize(),
+      const [display, pos, size, inner, scale, maximized, minimized, visible] = await Promise.all([
+        currentMonitor().then(m=>m ?? primaryMonitor()),win.outerPosition(),win.outerSize(),win.innerSize(),
         win.scaleFactor(),win.isMaximized(),win.isMinimized(),win.isVisible()
       ])
       if (!display || !display.workArea || !(display.scaleFactor>0) || !(display.workArea.size.width>0) || !(display.workArea.size.height>0)) {
@@ -41,7 +41,7 @@ export function nativeWindowAdapter():WindowAdapter|null {
       }
       const a=display.workArea
       return {monitor:{x:a.position.x,y:a.position.y,width:a.size.width,height:a.size.height,scale:display.scaleFactor},
-        rect:{x:pos.x,y:pos.y,width:size.width,height:size.height},scale,maximized,minimized,visible}
+        rect:{x:pos.x,y:pos.y,width:size.width,height:size.height},inner:{width:inner.width,height:inner.height},scale,maximized,minimized,visible}
     },
     async listen(notify) {
       // Hooks are acquired sequentially so an ACL/OS error cannot leave partially registered listeners behind.

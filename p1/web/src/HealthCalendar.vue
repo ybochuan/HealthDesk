@@ -72,6 +72,13 @@ const count=computed(()=>{
 const types=['meals','oralHealth','lifestyle','reminder','daily','lab','plan','sleep','activity','routine','episode','encounter','medication','reaction'] as const
 const labels={meals:'meals',oralHealth:'oralHealth',lifestyle:'lifestyle',reminder:'calScheduled',daily:'calDaily',lab:'calLab',plan:'followTitle',medication:'medication',reaction:'reaction',encounter:'encounter',episode:'episode',routine:'routine',activity:'activity',sleep:'sleep'}
 const icons={meals:Utensils,oralHealth:Smile,lifestyle:Droplets,reminder:Bell,daily:Clock3,lab:ClipboardList,plan:CalendarClock,medication:Pill,reaction:ClipboardPlus,encounter:Stethoscope,episode:ListTree,routine:AlarmClock,activity:Dumbbell,sleep:Moon}
+const illustratedKinds=new Set<string>(['meals','oralHealth','lifestyle'])
+function dayTypes(d:string){
+ return types.filter(kind=>kind==='reminder'?hasReminder(d):index.value.get(d)?.some(r=>r.type===kind))
+}
+function dayLabel(d:string){
+ return [full(d),t('calCount',{n:index.value.get(d)?.length||0}),...dayTypes(d).map(kind=>t(labels[kind]))].join(' · ')
+}
 const grid=ref<HTMLElement>(),agendaPanel=ref<HTMLElement>(),heading=ref<HTMLElement>()
 onMounted(()=>{
  const target=props.restoreFocus
@@ -133,12 +140,12 @@ function state(item:Extract<Item,{type:'plan'}>){
  <template v-if="mode!=='day'">
  <div class="grid headings"><span v-for="d in days.slice(0,7)" :key="d">{{fmt(d,{weekday:'short'})}}</span></div>
  <div ref="grid" class="grid" @keydown="keyboard">
- <button v-for="d in days" :key="d" :data-date="d" :tabindex="d===date?0:-1" :aria-pressed="date===d" :aria-current="d===current?'date':undefined" :aria-label="full(d)+' · '+t('calCount',{n:index.get(d)?.length||0})+(hasReminder(d)?' · '+t('calScheduled'):'')" :class="{chosen:date===d,muted:mode==='month'&&d.slice(0,7)!==date.slice(0,7)}" @click="emit('select',d)">
+ <button v-for="d in days" :key="d" :data-date="d" :tabindex="d===date?0:-1" :aria-pressed="date===d" :aria-current="d===current?'date':undefined" :aria-label="dayLabel(d)" :class="{chosen:date===d,muted:mode==='month'&&d.slice(0,7)!==date.slice(0,7)}" @click="emit('select',d)">
  <div class="spread"><b>{{Number(d.slice(-2))}}</b><small v-if="index.has(d)">{{index.get(d)?.length}}</small></div>
- <div class="marks"><template v-for="kind in types" :key="kind"><i v-if="kind==='reminder'?hasReminder(d):index.get(d)?.some(r=>r.type===kind)" :data-mark="kind"/></template></div>
+ <div class="marks" aria-hidden="true"><template v-for="kind in dayTypes(d)" :key="kind"><component v-if="illustratedKinds.has(kind)" :is="icons[kind]" :data-mark="kind" :size="12"/><i v-else :data-mark="kind"/></template></div>
  </button>
  </div>
- <div class="cal-key wrap"><span v-for="kind in types" :key="kind" class="row"><i :data-mark="kind"/>{{t(labels[kind])}}</span></div>
+ <div class="cal-key wrap"><span v-for="kind in types" :key="kind" class="row"><component v-if="illustratedKinds.has(kind)" :is="icons[kind]" :data-mark="kind" :size="12" aria-hidden="true"/><i v-else :data-mark="kind" aria-hidden="true"/>{{t(labels[kind])}}</span></div>
  </template>
  </div>
  <div ref="agendaPanel" class="card agenda">
@@ -187,7 +194,7 @@ function state(item:Extract<Item,{type:'plan'}>){
 .grid button:hover,.grid button.chosen{background:var(--tint);color:var(--main);border-color:var(--main)}
 .grid button.chosen{box-shadow:inset 0 0 0 1px var(--main)}
 .grid button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.grid button[aria-current=date] b{background:var(--main);color:var(--on);border-radius:50%}
+.grid button[aria-current=date] b{background:var(--main);color:var(--selected-ink);border-radius:50%}
 .grid b{text-align:center;width:26px;line-height:26px}
 .grid .spread{gap:2px}
 .marks,.cal-key{display:flex;align-items:center;gap:5px}

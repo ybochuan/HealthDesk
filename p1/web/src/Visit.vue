@@ -4,7 +4,7 @@ import {computed,ref,shallowRef,watch,onBeforeUnmount,nextTick} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
-import Dialog from 'tdesign-vue-next/es/dialog'
+import Dialog from './P2Dialog.vue'
 import {Download,Printer,FolderOpen} from 'lucide-vue-next'
 import {kinds,type Session} from './model'
 import {addPrompt} from './p4-timeline'
@@ -21,6 +21,7 @@ const question=ref(''),named=ref(false),format=ref<'print'|'csv'|'json'>('print'
 const snapshot=shallowRef<{session:Session,stamp:string}>()
 const error=ref(''),saved=ref(''),permit=ref(''),busy=ref(false),armed=ref(false)
 const paper=ref<HTMLElement>(),frame=ref<HTMLElement>(),zoom=ref(1),overflow=ref(false)
+const outputButton=ref<HTMLButtonElement>(),scopeHeading=ref<HTMLElement>(),confirmation=ref<HTMLElement>()
 const print=computed(()=>format.value==='print')
 const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
 const fmt=(d:string)=>new Date(d+'T12:00').toLocaleDateString(locale.value==='zh'?'zh-CN':'en-US')
@@ -98,8 +99,23 @@ async function prepare(){
   if(live&&request===data.value)permit.value=ticket
  }catch(e){fail(e)}finally{busy.value=false}
 }
+function restoreOutputFocus(){
+ void nextTick(()=>{
+  if(!live||permit.value||busy.value)return
+  const opener=outputButton.value
+  if(opener?.isConnected&&!opener.disabled&&opener.getClientRects().length)opener.focus({preventScroll:true})
+  else scopeHeading.value?.focus({preventScroll:true})
+ })
+}
+function dismissPermit(){
+ if(busy.value||!permit.value)return
+ permit.value=''
+ restoreOutputFocus()
+}
 async function commit(){
  if(!permit.value||busy.value)return
+ // Keep focus within the confirmation when the confirm button becomes disabled.
+ confirmation.value?.focus({preventScroll:true})
  busy.value=true
  const request=data.value
  try{
@@ -111,14 +127,14 @@ async function commit(){
    await nextTick()
    if(live)window.print()
   }else saved.value=name
- }catch(e){fail(e)}finally{armed.value=false;busy.value=false;permit.value=''}
+ }catch(e){fail(e)}finally{armed.value=false;busy.value=false;permit.value='';restoreOutputFocus()}
 }
 const folder=()=>invoke('export_folder',{token:props.token}).catch(fail)
 </script>
 <template>
 <section class="visit-page">
  <div class="stack card controls">
- <div class="spread wrap"><h3>{{t('visitScope')}}</h3><button class="link" :disabled="busy" @click="load">{{t('visitReload')}}</button></div>
+ <div class="spread wrap"><h3 ref="scopeHeading" tabindex="-1">{{t('visitScope')}}</h3><button class="link" :disabled="busy" @click="load">{{t('visitReload')}}</button></div>
  <div class="dates">
  <label class="field">{{t('visitFrom')}}<DatePicker v-model="from" :key="locale" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false"/></label>
  <label class="field">{{t('visitTo')}}<DatePicker v-model="to" :key="locale" value-type="YYYY-MM-DD" :format="dateFormat" :clearable="false"/></label>
@@ -151,7 +167,7 @@ const folder=()=>invoke('export_folder',{token:props.token}).catch(fail)
  <div class="card stack toolbar">
  <div class="spread wrap">
  <div class="segment"><button v-for="f in (['print','csv','json'] as const)" :key="f" :data-test="'format-'+f" :class="{on:format===f}" @click="format=f">{{f==='print'?'A4':f.toUpperCase()}}</button></div>
- <button class="primary" data-test="visit-output" :disabled="busy||!output.length||(print&&overflow)" @click="prepare"><Printer v-if="print"/><Download v-else/>{{t(print?'visitPrint':'visitExport')}}</button>
+ <button ref="outputButton" class="primary" data-test="visit-output" :disabled="busy||!output.length||(print&&overflow)" @click="prepare"><Printer v-if="print"/><Download v-else/>{{t(print?'visitPrint':'visitExport')}}</button>
  </div>
  <div class="spread wrap"><b>{{counts}}</b><small>{{t('visitScopeNow')}}</small></div>
  <div v-if="busy" role="status">{{t('waiting')}}</div>
@@ -179,10 +195,10 @@ const folder=()=>invoke('export_folder',{token:props.token}).catch(fail)
  </div>
  <div v-else class="card detail-grid"><table><thead><tr><th v-for="h in data.headers" :key="h">{{h}}</th></tr></thead><tbody><tr v-for="row in data.rows" :key="row[0]"><td v-for="(cell,i) in row" :key="i">{{cell}}</td></tr></tbody></table></div>
  </div>
- <Dialog :visible="!!permit" :header="t('visitAsk')" :footer="false" destroy-on-close @close="!busy&&(permit='')">
- <div class="stack"><b>{{member}} · {{range}} · {{print?'A4':format.toUpperCase()}}</b><span>{{counts}}</span>
+ <Dialog :visible="!!permit" :header="t('visitAsk')" :footer="false" destroy-on-close :close-on-overlay-click="false" :close-btn="!busy" :close-on-esc-keydown="!busy" @close="dismissPermit">
+ <div ref="confirmation" tabindex="-1" class="stack"><b>{{member}} · {{range}} · {{print?'A4':format.toUpperCase()}}</b><span>{{counts}}</span>
  <p>{{t('visitWarn')}}</p>
- <div class="row wrap"><button class="outline" :disabled="busy" @click="permit=''">{{t('cancel')}}</button><button class="primary" data-test="visit-accept" :disabled="busy" @click="commit">{{t('visitAccept')}}</button></div>
+ <div class="row wrap"><button class="outline" :disabled="busy" data-dialog-initial-focus @click="dismissPermit">{{t('cancel')}}</button><button class="primary" data-test="visit-accept" :disabled="busy" @click="commit">{{t('visitAccept')}}</button></div>
  </div></Dialog>
 </section>
 </template>

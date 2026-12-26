@@ -34,7 +34,8 @@ function mock({lang,theme,pdf}){
   })[cmd]
  }}
 }
-;(async()=>{
+module.exports={mock}
+if(require.main===module)(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r))
  const executablePath=process.env.HEALTHDESK_CHROMIUM_PATH
  const browser=await chromium.launch(executablePath?{headless:true,executablePath,args:['--no-sandbox']}:{headless:true,channel:'msedge'})

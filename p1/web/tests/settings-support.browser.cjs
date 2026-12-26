@@ -30,6 +30,7 @@ function mock({lang,theme}){
  let closeMode='automatic'
  let activeMember=member,n=0,menu=()=>({token:'menu-'+n,username:'Demo',accountId:'demo-household',selfMemberId:'demo',members:[member,kid],backups:[],restoreCleanupPending:false})
  window.supportCalls=[];window.prefWrites=[]
+ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.copiedDiagnostic=value;if(window.delayClipboard){window.delayClipboard=false;await new Promise((_,reject)=>window.rejectOldCopy=()=>reject(new Error('denied old copy')))}if(window.rejectClipboard)throw new Error('denied')}}})
  window.__s2Writes=[]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async (cmd,args)=> {
   if(cmd.startsWith('settings_')){
@@ -42,7 +43,7 @@ function mock({lang,theme}){
    if(cmd==='settings_backup_ids')return ['a'.repeat(32)]
    if(cmd==='settings_verify_backup'){if(args.pass!=='synthetic-good')throw {code:'auth.invalidCredentials'};return null}
    if(cmd==='settings_ocr_status')return {loaded:false}
-   if(cmd==='settings_ocr_test'){if(window.failOcr)throw {code:'report.ocrFailed',traceId:'D:/private-report-secret'};return {loaded:true}}
+   if(cmd==='settings_ocr_test'){if(window.failOcr)throw {code:'report.ocrFailed',traceId:window.validTrace?'a'.repeat(32):'D:/private-report-secret'};return {loaded:true}}
    if(cmd==='settings_diagnostics'){if(window.delayDiagnostic)await new Promise(r=>window.finishDiagnostic=r);return {version:'0.1.0',architecture:'x86_64',database:'passed',ocr:'notLoaded',webviewVersion:'145.0.1.2'}}
    if(cmd==='settings_export_diagnostics')return null
    if(cmd==='settings_project_page'||cmd==='settings_open_diagnostics_folder')return null
@@ -79,6 +80,7 @@ function sel(p,id){return p.locator('[data-test="'+id+'"]')}
 ;(async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  let browser
+ const findings=[]
  try{
   browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{headless:true,executablePath:process.env.HEALTHDESK_CHROMIUM_PATH,args:['--no-sandbox']}:{headless:true,channel:'msedge'})
   for(const [width,height,lang,theme] of [[1440,900,'zh','light'],[853,480,'en','dark']]){
@@ -108,6 +110,23 @@ function sel(p,id){return p.locator('[data-test="'+id+'"]')}
    await sel(p,'workspace-settings').click();await category('devices');await sel(p,'sc-ocr-state').waitFor()
    await p.evaluate(()=>window.failOcr=true);await sel(p,'sc-ocr-test').click();await sel(p,'sc-support-error').waitFor()
    assert(!(await sel(p,'sc-support-error').innerText()).includes('private-report'))
+   const claim=(ok,why)=>{if(!ok)findings.push(lang+': '+why)}
+   const copy=sel(p,'sc-support-error').locator('button').first(),copied=lang==='zh'?'已复制':'Copied'
+   claim(await copy.innerText()===(lang==='zh'?'复制错误码':'Copy error code'),'when trace is invalid the action must name only the error code')
+   await p.evaluate(()=>window.rejectClipboard=true);await copy.click()
+   claim((await sel(p,'sc-support-error').innerText()).includes(lang==='zh'?'未能复制。请选中上方错误码手动复制。':'Couldn’t copy. Select and copy the code above.'),'clipboard denial must provide feedback')
+   await p.evaluate(()=>window.rejectClipboard=false);await copy.click()
+   await sel(p,'sc-support-error').getByText(copied,{exact:true}).waitFor()
+   assert.equal(await p.evaluate(()=>window.copiedDiagnostic),'report.ocrFailed')
+   await p.evaluate(()=>{window.validTrace=true;window.delayClipboard=true})
+   await sel(p,'sc-ocr-test').click()
+   await sel(p,'sc-support-error').locator('code').getByText('report.ocrFailed · '+'a'.repeat(32),{exact:true}).waitFor()
+   assert.equal(await copy.innerText(),lang==='zh'?'复制错误码与追踪号':'Copy code and trace')
+   await copy.click();await p.waitForFunction(()=>!!window.rejectOldCopy)
+   await copy.click();await sel(p,'sc-support-error').getByText(copied,{exact:true}).waitFor()
+   assert.equal(await p.evaluate(()=>window.copiedDiagnostic),'report.ocrFailed · '+'a'.repeat(32))
+   await p.evaluate(async()=>{window.rejectOldCopy();await new Promise(r=>setTimeout(r,0))})
+   claim((await sel(p,'sc-support-error').innerText()).includes(copied),'a stale failed copy cannot erase the newer successful feedback')
    await p.evaluate(()=>window.failOcr=false);await sel(p,'sc-ocr-test').click();await sel(p,'sc-ocr-test-result').waitFor()
    await category('about');await sel(p,'sc-diag-test').click();await sel(p,'sc-diag-preview').waitFor()
    assert(await sel(p,'sc-diag-export').isDisabled())
@@ -117,6 +136,8 @@ function sel(p,id){return p.locator('[data-test="'+id+'"]')}
    assert(exported.token.startsWith('member-'))
    await sel(p,'sc-error-search').fill('session.locked');assert.equal(await p.locator('.sc-error-list code').count(),1)
    assert.equal(await p.locator('.sc-error-list code').innerText(),'session.locked')
+   await sel(p,'sc-error-search').fill('no.such.synthetic.code')
+   claim((await p.locator('.sc-error-list').innerText()).includes(lang==='zh'?'没有匹配的错误码。请换个关键词。':'No matching error codes. Try another keyword.'),'error catalog no-results must not say no matching settings')
    assert.equal(await p.evaluate(()=>window.supportCalls.filter(c=>c.cmd==='settings_project_page').length),0)
    await p.evaluate(()=>window.delayDiagnostic=true);await sel(p,'sc-diag-test').click();await p.waitForFunction(()=>!!window.finishDiagnostic)
    await category('devices');await p.evaluate(()=>window.finishDiagnostic());await sel(p,'sc-ocr-panel').waitFor()
@@ -125,5 +146,6 @@ function sel(p,id){return p.locator('[data-test="'+id+'"]')}
    console.log('PASS S3b support and scoped backup verification',width,height,lang,theme)
    await p.close()
   }
+  assert.deepEqual(findings,[],'Q3 diagnostic status feedback')
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

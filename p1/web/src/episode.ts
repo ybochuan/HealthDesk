@@ -19,7 +19,8 @@ export function cases(events:EpisodeEvent[]){
   if(data?.kind==='symptom')points.set(id,{...base,row:data})
  }
  for(const item of points.values())courses.get(item.row.parent)?.points.push(item)
- for(const item of courses.values())item.points.sort((a,b)=>(a.row.date+a.row.time).localeCompare(b.row.date+b.row.time))
+ // Keep the recorded local day, then order by the validated frozen instant (including repeated DST hours).
+ for(const item of courses.values())item.points.sort((a,b)=>a.row.date.localeCompare(b.row.date)||Date.parse(a.row.utc)-Date.parse(b.row.utc)||a.id.localeCompare(b.id))
  return [...courses.values()].sort((a,b)=>b.row.start.localeCompare(a.row.start))
 }
 export function completedDays(row:Course,until:string){

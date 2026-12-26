@@ -40,6 +40,7 @@ const fields=['dose','frequency','adherence','start','end','stop','note'] as con
 function details(r:Medication){
  return fields.filter(k=>r[k]).map(k=>({key:k,text:k==='adherence'?t('med_'+r[k]):k==='start'||k==='end'?fmt(r[k]):r[k]}))
 }
+const recordRoot=ref<HTMLElement>(),newButton=ref<HTMLButtonElement>()
 let live=true,origin:HTMLElement|null=null
 onBeforeUnmount(()=>live=false)
 function show(action:MedicationChange['action'],item?:MedicationRecord,kind:Kind='medication',dose?:string){
@@ -51,9 +52,19 @@ function show(action:MedicationChange['action'],item?:MedicationRecord,kind:Kind
  query.value='';error.value='';reason.value='';mode.value=action
 }
 function close(){
- if(busy.value)return
+ if(busy.value||!mode.value)return
+ const opener=origin
+ origin=null
  mode.value=''
- void nextTick(()=>origin?.focus({preventScroll:true}))
+ void nextTick(()=>{
+  if(!live||mode.value)return
+  if(opener&&opener!==document.body&&opener.isConnected&&opener.getClientRects().length&&!opener.matches(':disabled')){
+   opener.focus({preventScroll:true})
+   if(document.activeElement===opener)return
+  }
+  const selected=recordRoot.value?.querySelector<HTMLElement>('button.record[aria-pressed=true]')
+  ;(selected??newButton.value)?.focus()
+ })
 }
 async function save(){
  const action=mode.value,old=editing.value
@@ -97,11 +108,11 @@ async function save(){
 }
 </script>
 <template>
-<section class="stack med-page">
+<section ref="recordRoot" class="stack med-page">
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small>
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
  <button class="outline" data-test="reaction-new" @click="show('create',undefined,'reaction')"><ClipboardPlus/>{{t('medReaction')}}</button>
- <button class="primary" data-test="med-new" @click="show('create')"><Pill/>{{t('medNew')}}</button></div></div>
+ <button ref="newButton" class="primary" data-test="med-new" @click="show('create')"><Pill/>{{t('medNew')}}</button></div></div>
  <RecordTimeline :rows="items.map(c=>({id:c.id,date:fmt(c.row.date)+' · '+c.row.time,name:c.row.name,detail:t(c.row.kind)+' '+c.row.dose}))" :current="current?.id" @select="chosen=$event"/>
  <div class="layout">
  <div class="card stack">

@@ -17,13 +17,13 @@ function fixture({lang,theme}) {
  const id='a'.repeat(32),digest='b'.repeat(64)
  window.calls=[]
  window.__TAURI_INTERNALS__={transformCallback:()=>0,invoke:async(cmd,a={})=>{
-  if(cmd==='authenticate'){valid=true;return {token,accountId:'original',selfMemberId:'self',username:'Source',members,backups:[],restoreCleanupPending:false}}
+  if(cmd==='authenticate'){window.authenticateCount=(window.authenticateCount||0)+1;if(window.rejectLogin)throw {code:'auth.invalidCredentials'};valid=true;return {token,accountId:'original',selfMemberId:'self',username:'Source',members,backups:[],restoreCleanupPending:false}}
   if(cmd==='lock'||cmd==='logout'){valid=false;return}
   if(cmd==='refresh_family'){if(a.token!==token||!valid)throw {code:'session.locked'};window.refreshCount=(window.refreshCount||0)+1;await new Promise(r=>window.finishRefresh=r);token='menu-new';members.find(m=>m.id==='archived').profileAvailable=false;return {token,accountId:'original',selfMemberId:'self',username:'Source',members,backups:[],restoreCleanupPending:false}}
   if(!/(family_backups?|family_backup_folder|restore_family|backup_family)/.test(cmd))return true
   if(a.token!==token||!valid)throw {code:'session.locked'}
   window.calls.push([cmd,cmd==='backup_family'?a.memberIds:cmd==='restore_family'?[a.newUsername,a.expectedDigest]:null])
-  if(cmd==='list_family_backups')return [id]
+  if(cmd==='list_family_backups'){if(window.backupListFailed)throw {code:'storage.failed'};return window.backupListEmpty?[]:[id]}
   if(cmd==='backup_family'&&window.scopeChanged){window.scopeChanged=false;throw {code:'restore.conflict'}}
   if(cmd==='backup_family'){window.confirmedOmissions=a.omittedUnavailable;await new Promise(r=>window.finishBackup=r);return id}
   if(cmd==='preview_family_backup'){
@@ -40,6 +40,7 @@ function fixture({lang,theme}) {
 ;(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r))
  const base='http://127.0.0.1:'+server.address().port
+ const findings=[]
  const browser=await chromium.launch(process.env.HEALTHDESK_CHROMIUM_PATH?{executablePath:process.env.HEALTHDESK_CHROMIUM_PATH}:{channel:'msedge'})
  try {
   for(const [lang,theme,width,height] of [['zh','light',853,480],['en','dark',1440,900]]){
@@ -48,7 +49,30 @@ function fixture({lang,theme}) {
    try{
     await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort())
     await page.addInitScript(fixture,{lang,theme});await page.goto(base)
+    const claim=(ok,why)=>{if(!ok)findings.push(lang+': '+why)}
+    const errorText=async()=>await page.locator('.gate [role="alert"]').innerText()
+    const submit=page.locator('.gate button[type=submit]')
+    await submit.click()
+    claim((await errorText())===(lang==='zh'?'请输入用户名。':'Enter your username.'),'blank account login must name the username field')
+    await by('username').locator('input').fill('Source');await submit.click()
+    claim((await errorText())===(lang==='zh'?'请输入账户密码。':'Enter your account password.'),'blank password must request an account password')
+    await page.locator('.gate input[type=password]').fill('short');await submit.click()
+    claim((await errorText())===(lang==='zh'?'请检查账户密码后重试。':'Check your account password and try again.'),'short existing login password must not instruct resetting')
+    claim(await page.evaluate(()=>!window.authenticateCount),'invalid fields must not invoke authenticate')
+    await page.locator('.gate .segment button').nth(1).click()
+    await page.locator('.gate input[type=password]').first().fill('short');await submit.click()
+    claim((await errorText())===(lang==='zh'?'密码至少需要 10 个字符。':'Use at least 10 characters for your password.'),'new passwords should give the actionable minimum')
+    await page.locator('.gate .segment button').first().click();await page.locator('.gate input[type=password]').fill('synthetic login pass')
+    await page.evaluate(()=>window.rejectLogin=true);await submit.click()
+    const nativeError=await errorText()
+    await by('username').locator('input').fill('another account');await submit.click()
+    await page.locator('.gate [role="alert"]').waitFor();claim((await errorText())===nativeError,'native failures remain credential-obscuring and account-independent')
+    await page.evaluate(()=>window.rejectLogin=false)
     await by('username').locator('input').fill('Source');await page.locator('.gate input[type=password]').fill('synthetic login pass');await page.locator('.gate button[type=submit]').click()
+    await by('account-security').click()
+    await page.locator('.gate button[type=submit]').click()
+    claim((await errorText())===(lang==='zh'?'请输入当前账户密码。':'Enter your current account password.'),'password change must name the missing current credential')
+    await page.locator('.gate .return').click()
     await by('family-backup-menu').press('Enter')
     await by('fb-create').click();assert(await by('fb-member-self').isDisabled());assert(await by('fb-member-self').isChecked())
     assert(await by('fb-member-child').isDisabled());assert(!await by('fb-member-child').isChecked());assert(await by('fb-create-submit').isDisabled());await by('fb-confirm-partial').check();await by('fb-member-archived').check()
@@ -56,7 +80,25 @@ function fixture({lang,theme}) {
     await page.waitForFunction(()=>!!window.finishBackup);assert(await by('family-backup-back').isDisabled());await page.evaluate(()=>window.finishBackup());await page.getByRole('status').filter({hasText:'.hdfamily'}).waitFor()
     assert.deepEqual(await page.evaluate(()=>window.calls.find(x=>x[0]==='backup_family')[1]),['self','archived'])
     assert.deepEqual(await page.evaluate(()=>window.confirmedOmissions),['child'])
-    await by('fb-restore').click();await by('fb-pass').fill('wrong pass');await by('fb-preview').click()
+    await page.evaluate(()=>window.backupListFailed=true);await by('fb-restore').click()
+    await page.getByRole('alert').waitFor()
+    const backup=by('family-backup'),reload=backup.getByRole('button',{name:lang==='zh'?'刷新列表':'Refresh'})
+    const emptyLabel=lang==='zh'?'没有找到家庭备份文件。':'No family backups found.'
+    const failureLabel=lang==='zh'?'未能读取备份列表。请重新加载。':'Couldn’t load the backup list. Reload.'
+    claim((await backup.innerText()).includes(failureLabel),'first enumeration failure must explicitly say list read failed')
+    claim(!(await backup.innerText()).includes(emptyLabel),'failed enumeration is not an empty list')
+    await page.evaluate(()=>{window.backupListFailed=false;window.backupListEmpty=true});await reload.click()
+    await backup.getByText(emptyLabel,{exact:true}).waitFor()
+    claim(!(await backup.innerText()).includes(failureLabel),'confirmed empty after reload must not keep a failed label')
+    await page.evaluate(()=>window.backupListEmpty=false);await reload.click();await page.waitForFunction(()=>!!document.querySelector('[data-test=fb-file]')?.value)
+    await by('fb-pass').fill('typed backup pass')
+    await page.evaluate(()=>window.backupListFailed=true);await reload.click();await page.getByRole('alert').waitFor();await reload.click({trial:true})
+    claim((await backup.innerText()).includes(failureLabel),'a refresh failure must be distinguished from actual successful enumeration')
+    claim(await by('fb-preview').isDisabled(),'a failed list cannot leave an actionable stale backup selection')
+    claim((await by('fb-pass').inputValue())==='','discard entered recovery secret if the refreshed selection can no longer be verified')
+    await page.evaluate(()=>window.backupListFailed=false);await reload.click()
+    await page.waitForFunction(()=>!!document.querySelector('[data-test=fb-file]')?.value)
+    await by('fb-pass').fill('wrong pass');await by('fb-preview').click()
     await page.getByRole('alert').waitFor();assert.equal(await by('fb-scope').count(),0)
     await by('fb-pass').fill('synthetic backup pass');await by('fb-preview').click();await by('fb-scope').waitFor()
     assert(!(await by('fb-scope').textContent()).includes('DO NOT SHOW'));assert(!(await by('fb-scope').textContent()).includes('Alex · B'))
@@ -90,5 +132,6 @@ function fixture({lang,theme}) {
     console.log('PASS family backup',lang,theme)
    }finally{await page.close()}
   }
+  assert.deepEqual(findings,[],'Q3 account and backup status feedback')
  }finally{await browser.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1})

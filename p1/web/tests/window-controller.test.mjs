@@ -13,7 +13,7 @@ function fake(initial={}, overrides={}) {
   const log=[], value={...state,...initial}; let notify=()=>{}, unlistens=0
   const record = (name, fn=()=>{}) => async (...args) => {log.push([name,...args]); await fn(...args)}
   const adapter = {
-    available:true, read: async()=>structuredClone(value),
+    available:true, read: async()=>({...structuredClone(value),inner:{width:value.rect.width,height:value.rect.height}}),
     listen:async(cb)=>{notify=cb; return ()=>{unlistens++}},
     appearance:async s=>{log.push(['appearance',s]);return s==='auth'?'system-rounded':'rectangular'}, setResizable:record('resize'), setMaximizable:record('canMaximize'),
     setMinimum:record('minimum'), setSize:record('size', size=>{value.rect={...value.rect,...size}}),
@@ -228,5 +228,113 @@ test('public reader fits the current display without touching remembered member 
  f.value.monitor={x:0,y:0,width:1920,height:1080,scale:1};f.value.scale=1
  await c.setSurface('auth');assert.equal(writes.length,0)
  await c.setSurface('workspace');assert.deepEqual(f.value.rect,{x:5,y:8,width:901,height:599})
+ c.dispose()
+})
+
+/** Simulates measured Windows client/outer divergence: DWM auth shadow adds non-client
+ * space around the rendered content. A native setSize() writes the *inner* size. */
+function framedFake(area=monitor){
+ const inset={width:Math.round(22*area.scale/1.5),height:Math.round(13*area.scale/1.5)}
+ const desired={width:Math.round(890*area.scale),height:Math.round(482*area.scale)}
+ let framed=true
+ const f=fake({monitor:area,scale:area.scale,rect:{x:area.x+24,y:area.y+24,width:desired.width+inset.width,height:desired.height+inset.height}})
+ const client=()=>({width:f.value.rect.width-(framed?inset.width:0),height:f.value.rect.height-(framed?inset.height:0)})
+ f.adapter.read=async()=>({...structuredClone(f.value),inner:client()})
+ f.adapter.appearance=async surface=>{f.log.push(['appearance',surface]);framed=surface==='auth';return framed?'system-rounded':'rectangular'}
+ f.adapter.setSize=async size=>{f.log.push(['size',size]);f.value.rect={...f.value.rect,width:size.width+(framed?inset.width:0),height:size.height+(framed?inset.height:0)}}
+ return {...f,inset,desired,client}
+}
+test('Q1-04 public reader round-trip keeps the login client size with real non-client insets',async()=>{
+ for(const scale of [1,1.25,1.5]){
+  const area={...monitor,scale},f=framedFake(area),c=createWindowController(f.adapter)
+  await c.setSurface('auth')
+  assert.deepEqual(f.client(),f.desired)
+  for(let i=0;i<3;i++){
+   await c.setSurface('reference')
+   await c.setSurface('auth')
+   assert.deepEqual(f.client(),f.desired,'return lost '+scale+' client pixels')
+   assert.equal(f.value.rect.width,f.desired.width+f.inset.width)
+   const before=f.log.length
+   await c.refresh();await c.refresh()
+   assert.equal(f.log.length,before,'settled shape must not repeat writes')
+  }
+  c.dispose()
+ }
+})
+test('Q1-04 auth content remeasurement uses measured frame within a narrow monitor work area',async()=>{
+ const area={x:-620,y:-900,width:620,height:900,scale:1.5}
+ const f=framedFake(area),c=createWindowController(f.adapter),pad=Math.round(area.scale*12)
+ await c.setSurface('reference');await c.setSurface('auth')
+ await c.setAuthContentHeight(2000)
+ const outer=f.value.rect
+ assert.equal(outer.width,area.width-2*pad)
+ assert.equal(outer.height,area.height-2*pad)
+ assert.ok(outer.x>=area.x&&outer.y>=area.y&&outer.x+outer.width<=0&&outer.y+outer.height<=0)
+ assert.deepEqual(f.client(),{width:outer.width-f.inset.width,height:outer.height-f.inset.height})
+ f.log.length=0;await c.refresh();await c.refresh();assert.equal(f.log.length,0)
+ c.dispose()
+})
+test('Q1-04 auth post-appearance correction cannot publish a superseded epoch',async()=>{
+ const f=framedFake(),c=createWindowController(f.adapter)
+ await c.setSurface('reference')
+ const original=f.adapter.read,appearance=f.adapter.appearance,entered=deferred(),resume=deferred()
+ let afterAuth=false
+ f.adapter.appearance=async surface=>{const result=await appearance(surface);if(surface==='auth')afterAuth=true;return result}
+ f.adapter.read=async()=>{if(afterAuth){afterAuth=false;entered.resolve();await resume.promise}return original()}
+ const transitioning=c.setSurface('auth');await entered.promise
+ const cutoff=f.log.length,newer=c.setSurface('reference')
+ resume.resolve();await Promise.all([transitioning,newer])
+ assert.equal(c.appliedSurface.value,'reference')
+ assert.deepEqual(f.log[cutoff],['appearance','workspace'],'stale auth wrote geometry before newer transition')
+ c.dispose()
+})
+
+test('Q1-04 hidden non-minimized auth returns at the same client size without showing the window',async()=>{
+ const f=framedFake(),c=createWindowController(f.adapter)
+ await c.setSurface('reference')
+ f.value.visible=false
+ await c.setSurface('auth')
+ assert.equal(f.value.visible,false)
+ assert.deepEqual(f.client(),f.desired)
+ c.dispose()
+})
+
+function traceSnapshots(f){
+ const old=f.adapter.read
+ f.adapter.read=async()=>{
+  const snapshot=await old()
+  f.log.push(['read',snapshot])
+  return snapshot
+ }
+}
+test('Q7 auth reuses the rounded snapshot when reconciliation does not write',async()=>{
+ // Zero non-client extents case: both initial auth and return from reference
+ // have no subsequent move, resize or appearance write after the rounded read.
+ const f=fake(),c=createWindowController(f.adapter)
+ traceSnapshots(f)
+ for(const route of ['auth','reference','auth']){
+  f.log.length=0
+  await c.setSurface(route)
+  const reads=f.log.filter(([kind])=>kind==='read')
+  assert.equal(c.appliedSurface.value,route)
+  assert.deepEqual(c.actual.value,reads.at(-1)[1])
+  if(route==='auth'){
+   assert.equal(reads.length,3,'auth repeated the rounded read without a corrective write')
+   assert.deepEqual(f.log.at(-2),['appearance','auth'])
+  }else assert.equal(reads.length,2,'workspace geometry still needs its final read')
+ }
+ c.dispose()
+})
+test('Q7 an auth correction still snapshots the updated client, frame and position',async()=>{
+ const f=framedFake(),c=createWindowController(f.adapter)
+ traceSnapshots(f)
+ await c.setSurface('reference')
+ f.log.length=0;await c.setSurface('auth')
+ const reads=f.log.filter(([kind])=>kind==='read')
+ assert.equal(reads.length,4)
+ assert.deepEqual(f.log.at(-2),['appearance','auth'],'rounded mask applied to corrected size')
+ assert.deepEqual(c.actual.value,reads.at(-1)[1])
+ assert.deepEqual(c.actual.value.inner,f.desired)
+ assert.equal(c.actual.value.rect.width,f.desired.width+f.inset.width)
  c.dispose()
 })

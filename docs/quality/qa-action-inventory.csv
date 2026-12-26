@@ -1,0 +1,32 @@
+action_id,页面,按钮文案或i18n键,行为,目标或IPC,权限范围,操作层级,确认或门槛,结果,焦点回跳,去留决议,来源（Vue在p1/web/src；Rust在p1/core/src）
+overview.sleep.week,工作台/趋势与最近,sleepWeek,查看本周睡眠,openSleep(),成员,主+次,无（只读）,同一睡眠目标,未动态测,合并同屏重复；保留可读摘要,"Desk.vue:1183,1236"
+overview.activity.week,工作台/趋势与最近,activityWeek,查看本周运动,openActivity(),成员,主+次,无（只读）,同一运动目标,未动态测,合并同屏重复；保留分钟数,"Desk.vue:1184,1240"
+overview.reports.pending,工作台/趋势与最近,reports,查看报告待核对数,go('reports'),成员,主+次,无（只读）,同一报告目标,未动态测,合并同屏重复；保留待核对数,"Desk.vue:1185,1235"
+gate.choose,家庭成员选择,成员昵称,进入选择的档案,enter(m),账号→成员,主,档案须可用,成员工作台,未动态测,保留，与家庭管理非同一动作,Gate.vue:184
+gate.reference,登录门页,查阅医学参考,无档案上下文查阅,openPublicReference,公共,次,无（只读）,独立公共页面,closePublicReference,保留，与成员比对不同,"Gate.vue:246;App.vue:67–82,399–401"
+reference.public.back,公共查阅,返回,退出公共阅读,closePublicReference,公共,次,无,回到合法门页,App 处理返回,保留,"App.vue:75–82,400"
+reference.member.compare,成员/报告,compareReport,使用报告原区间比对,showReport,成员读数,次,有对应原文才可用,显示本次报告参考,未动态测,保留，不等同公共检索,"Desk.vue:738–749,1410–1411;MedicalReference.vue:199–201"
+reference.member.original,成员/比对,original,回到授权来源,open-original→openReferenceSource,成员读数,次,有效来源才呈现,原件查看,未动态测,保留,MedicalReference.vue:199;Desk.vue:1411
+settings.open,工作台,偏好设置,进入设置,openSettings,成员工作台,快捷,无,设置中心,closeSettings恢复来源,保留,Desk.vue:824–845
+settings.self_test,设置/关于,运行自检,产生脱敏清单,settings_diagnostics,当前会话/本机,主,无（预览）,生成预览,第一按钮,保留,"SettingsSupportPanel.vue:36–41,73–82"
+settings.preview,设置/关于,脱敏诊断包,导航到诊断清单,focusSupport('about.diagnostics'),当前会话/本机,次,只导航,当前仍定位运行自检,已执行函数探针,改进：有预览时优先定位预览,"Desk.vue:849–854,1283;SettingsSupportPanel.vue:73–82"
+settings.export_diag,设置/关于,导出诊断包,导出核过的脱敏预览,settings_export_diagnostics,当前会话/本机,主,预先勾选且有预览,明确完成或错误,未动态测,保留，不与预览合并,"SettingsSupportPanel.vue:43–51,77–82"
+notification.row.open,通知中心,来源名称,打开来源而非确认,locateReminder(p),成员,次,无（只读）,定位提醒来源,未动态测,保留,Desk.vue:1147–1148
+notification.ack_one,通知中心,pendingAck / dismissSnooze,清除指定待办,acknowledge_alert,成员,主,一键确认,移除内存待办，不写健康记录,未动态测,修互斥，不删单条操作,Desk.vue:1149;App.vue:284–291;desktop_alert.rs:204
+notification.ack_batch,通知中心,batchAck,清除选中的到期项,acknowledge_batch,成员,次,须勾选，前端仅批量互斥,若选项已失效整批拒绝,未动态测,与单条/稍后处理共用在途保护,"NotificationCenter.vue:40–48,88–95;desktop_alert.rs:81–88"
+notification.snooze,通知中心,snooze,打开延后时长选项,toggleSnooze(p.key),成员,次,有效且可延后,提供时长，不是确认,Esc 处理,保留,Desk.vue:1150–1152
+backup.member,工作台/备份,backup,单成员备份,"backup(token,pass)",成员,主,档案/口令；防重入,成员 .hdb 及收据,未动态测,保留；不与全家备份合并,"Desk.vue:992–999,1438"
+backup.family.open,家庭成员菜单/账户安全,fbTitle,进入家庭备份,family-backup → FamilyBackup,账号,主+安全页快捷,无（仅导航）,同一账号备份面板,返回家庭菜单,保留；两个上下文,"Gate.vue:189,202;App.vue:405–408"
+backup.family.create,家庭备份,fbCreate,打包选中家庭成员,backup_family,账号,主,明确成员集合/缺席成员/口令,生成家庭备份,未动态测,保留,"FamilyBackup.vue:54–64,130"
+backup.family.preview,家庭备份恢复,fbPreview,核对备份范围,preview_family_backup,账号,主,选包并输入口令,显示范围并取得 digest,focusHeading,保留，不能省略,"FamilyBackup.vue:73–81,138"
+backup.family.restore,家庭备份恢复,fbRestore,以新账号恢复,restore_family,账号,主,预览 digest、勾选、新账号、独立密码,创建新账号或已变化/错误,成功 close；失败回标题,保留，不合并预览检查,"FamilyBackup.vue:83–102,149"
+cabinet.open,家庭菜单与成员工作台,hhTitle / familyCabinet,进入同一家庭药箱,HouseholdCabinet,共享账号；成员关联另限当前成员,主+快捷,无（导航）,同一共享批次／成员入口可见本人用药,未动态测,两入口保留，不可把药箱按成员拆开,Gate.vue:192;Desk.vue:1206;HouseholdCabinet.vue:302–303
+cabinet.stock,药箱/批次,psAction_stock,编辑库存流水,open('stock') → save_household_cabinet,账号共享,主,提交变动,刷新药箱/显示冲突,未动态测,保留，不与记录用药合并,"HouseholdCabinet.vue:148–164,295"
+cabinet.export,药箱/批次,pvExport,逐批次导出选定范围,export_household_cabinet,账号共享,次,数据版本、历史、附件范围,明文导出或错误,未动态测,保留，不是加密备份,"HouseholdCabinet.vue:180–185,298"
+cabinet.void,药箱/批次,psAction_void,发起作废,"open('void',r)",账号共享,次,进入单独流程,批次作废；不等于删除原件,未动态测,保留,HouseholdCabinet.vue:293–299
+cabinet.restore,药箱/备份,hhRestore,恢复药箱备份,restore_household_cabinet,账号共享,次,包、密码,仅药箱数据,未动态测,与完整家庭备份不同,"HouseholdCabinet.vue:200–209,273–275"
+reference.update.check,设置/医学参考,check,查库更新,action('check'),已配置内容源,次,配置/忙保护,库候选或失败,未动态测,不得与程序更新合并,MedicalReferenceUpdates.vue:63–68
+reference.update.rollback,设置/医学参考,confirmRollback,恢复前一参考库,action('rollback'),已有可回滚库,次,二次确认,库版本变化，不回滚软件,回到确认控件/库状态,保留,MedicalReferenceUpdates.vue:65–69
+program.update.check,程序更新,appUpdateCheck,查软件候选,updater.check,候选能力,次,由更新状态机限制,更新面板反馈,未动态测,不并入库更新,ProgramUpdate.vue:33;Desk.vue:1372
+program.update.download,程序更新,appUpdateDownload,下载软件候选,updater.download,候选能力,主,available 阶段,获取候选包,未动态测,保留,"ProgramUpdate.vue:46,56"
+program.update.install,程序更新,appUpdateConfirmInstall,安装已下载版本,requestInstall → install,程序候选，不等同已开放,主,固定版本、已下载、单独二次确认,交接给 updater；本轮未安装,取消回安装键,保留；不得为降冗余删确认,"ProgramUpdate.vue:18–20,57–61"

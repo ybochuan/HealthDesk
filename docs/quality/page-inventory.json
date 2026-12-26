@@ -1,0 +1,2624 @@
+{
+  "schema_version": 1,
+  "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+  "plan_commit": "3cbad2cd7d3da8dc19ae780e4601212e5fc7ec3f",
+  "scope_note": "Source-derived surface registry, not unique pages or executed tests. All statuses notRun; runtime permissions and candidate modes separate; extend with actual subcases before Q-B.",
+  "surfaces": [
+    {
+      "page_id": "nav.overview",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1134,
+          "anchor": "page==='overview'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue",
+        "p1/web/src/Trend.vue",
+        "p1/web/src/TodayAgenda.vue",
+        "p1/web/src/BodyMap.vue",
+        "p1/web/src/ActivityOverview.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.history",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1227,
+          "anchor": "page==='history'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue",
+        "p1/web/src/DailyGroups.vue",
+        "p1/web/src/DailyEditor.vue",
+        "p1/web/src/SheetImport.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.externalHistory",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1204,
+          "anchor": "page==='externalHistory'"
+        }
+      ],
+      "components": [
+        "p1/web/src/MemberExternalHistory.vue",
+        "p1/web/src/ImportRecordView.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.r3Inbox",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "r3-candidate-only",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1205,
+          "anchor": "page==='r3Inbox'"
+        }
+      ],
+      "components": [
+        "p1/web/src/R3MemberInbox.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.reports",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1199,
+          "anchor": "page==='reports'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Reports.vue",
+        "p1/web/src/LabTrends.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.calendar",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1200,
+          "anchor": "page==='calendar'"
+        }
+      ],
+      "components": [
+        "p1/web/src/HealthCalendar.vue",
+        "p1/web/src/FollowUps.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.sleep",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='sleep'"
+        }
+      ],
+      "components": [
+        "p1/web/src/SleepPage.vue",
+        "p1/web/src/SleepImport.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.routine",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='routine'"
+        }
+      ],
+      "components": [
+        "p1/web/src/RoutinePage.vue",
+        "p1/web/src/NextReminder.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.episode",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='episode'"
+        }
+      ],
+      "components": [
+        "p1/web/src/EpisodePage.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.encounter",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='encounter'"
+        }
+      ],
+      "components": [
+        "p1/web/src/EncounterPage.vue",
+        "p1/web/src/FollowUps.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.medLog",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='medLog'"
+        }
+      ],
+      "components": [
+        "p1/web/src/MedicationPage.vue",
+        "p1/web/src/DoseCabinetLinks.vue",
+        "p1/web/src/DoseSharing.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.familyCabinet",
+      "kind": "navigation",
+      "scope": "account",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='familyCabinet'"
+        }
+      ],
+      "components": [
+        "p1/web/src/HouseholdCabinet.vue",
+        "p1/web/src/CabinetLot.vue",
+        "p1/web/src/CabinetEditor.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.womenHealth",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1210,
+          "anchor": "page==='womenHealth'"
+        }
+      ],
+      "components": [
+        "p1/web/src/MemberRecordsPage.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.lifestyle",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1209,
+          "anchor": "page==='lifestyle'"
+        }
+      ],
+      "components": [
+        "p1/web/src/LifePage.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.oralHealth",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1208,
+          "anchor": "page==='oralHealth'"
+        }
+      ],
+      "components": [
+        "p1/web/src/OralPage.vue",
+        "p1/web/src/ToothChart.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.meals",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1207,
+          "anchor": "page==='meals'"
+        }
+      ],
+      "components": [
+        "p1/web/src/MealPage.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.activity",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 254,
+          "anchor": "page==='activity'"
+        }
+      ],
+      "components": [
+        "p1/web/src/ActivityPage.vue",
+        "p1/web/src/TcxPreview.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "nav.visit",
+      "kind": "navigation",
+      "scope": "member",
+      "gate": "member-session/navigation preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1226,
+          "anchor": "page==='visit'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Visit.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.login",
+      "kind": "auth-mode",
+      "scope": "none",
+      "gate": "signed-out",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.register",
+      "kind": "auth-mode",
+      "scope": "none",
+      "gate": "signed-out",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.family",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.addMember",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.manageCopies",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.manageMembers",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.editMember",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.memberArchive",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.memberRestore",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "gate.accountSecurity",
+      "kind": "auth-mode",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Gate.vue",
+          "line": 16,
+          "anchor": "const mode=ref<"
+        }
+      ],
+      "components": [
+        "p1/web/src/Gate.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "auth.locked",
+      "kind": "auth-mode",
+      "scope": "none",
+      "gate": "locked",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 415,
+          "anchor": "<Locked v-if="
+        }
+      ],
+      "components": [
+        "p1/web/src/Locked.vue",
+        "p1/web/src/AuthWindowBar.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "public.reference",
+      "kind": "public-reader",
+      "scope": "public",
+      "gate": "no member session",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 399,
+          "anchor": "data-test=\"public-reader\""
+        }
+      ],
+      "components": [
+        "p1/web/src/MedicalReference.vue",
+        "p1/web/src/MedicalReferenceUpdates.vue",
+        "p1/web/src/WindowChrome.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "public.programUpdate",
+      "kind": "dialog",
+      "scope": "device",
+      "gate": "signedOut + program-update availability",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 419,
+          "anchor": "v-if=\"updateOpen&&signedOut"
+        }
+      ],
+      "components": [
+        "p1/web/src/ProgramUpdate.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "family.cabinet",
+      "kind": "family-panel",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 411,
+          "anchor": "familyPanel==='cabinet'"
+        }
+      ],
+      "components": [
+        "p1/web/src/HouseholdCabinet.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "family.backup",
+      "kind": "family-panel",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 408,
+          "anchor": "familyPanel==='backup'"
+        }
+      ],
+      "components": [
+        "p1/web/src/FamilyBackup.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "family.offlineImport",
+      "kind": "family-panel",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 409,
+          "anchor": "familyPanel==='offlineImport'"
+        }
+      ],
+      "components": [
+        "p1/web/src/OfflineFamilyImport.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "family.r3Family",
+      "kind": "family-panel",
+      "scope": "account",
+      "gate": "r3 candidate",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 410,
+          "anchor": "familyPanel==='r3Family'"
+        }
+      ],
+      "components": [
+        "p1/web/src/R3FamilyPanel.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "family.storagePanel",
+      "kind": "family-panel",
+      "scope": "account",
+      "gate": "family-menu authority",
+      "source_refs": [
+        {
+          "path": "p1/web/src/App.vue",
+          "line": 407,
+          "anchor": "familyPanel==='storagePanel'"
+        }
+      ],
+      "components": [
+        "p1/web/src/FamilyStorage.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "overview.trend",
+      "kind": "subview",
+      "scope": "member",
+      "gate": "member-session; showMap additionally for body",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1134,
+          "anchor": "view==='trend'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Trend.vue",
+        "p1/web/src/Desk.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "overview.body",
+      "kind": "subview",
+      "scope": "member",
+      "gate": "member-session; showMap additionally for body",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 565,
+          "anchor": "view==='body'"
+        }
+      ],
+      "components": [
+        "p1/web/src/BodyMap.vue",
+        "p1/web/src/Desk.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "overview.activity",
+      "kind": "subview",
+      "scope": "member",
+      "gate": "member-session; showMap additionally for body",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1134,
+          "anchor": "view==='activity'"
+        }
+      ],
+      "components": [
+        "p1/web/src/ActivityOverview.vue",
+        "p1/web/src/Desk.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "candidate.p4Analysis",
+      "kind": "candidate-workbench",
+      "scope": "member",
+      "gate": "explicit P4 capability and native authorization",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1132,
+          "anchor": "page==='p4Analysis'"
+        }
+      ],
+      "components": [
+        "p1/web/src/P4AnalysisWorkbench.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "candidate.p4Weather",
+      "kind": "candidate-workbench",
+      "scope": "member",
+      "gate": "explicit P4 capability and native authorization",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1132,
+          "anchor": "page==='p4Weather'"
+        }
+      ],
+      "components": [
+        "p1/web/src/P4WeatherWorkbench.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "candidate.p4Timeline",
+      "kind": "candidate-workbench",
+      "scope": "member",
+      "gate": "explicit P4 capability and native authorization",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1220,
+          "anchor": "<P4Timeline"
+        }
+      ],
+      "components": [
+        "p1/web/src/P4Timeline.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.b2Candidate",
+      "kind": "member-dialog",
+      "scope": "independent",
+      "gate": "b2Enabled candidate",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1400,
+          "anchor": "panel==='b2Candidate'"
+        }
+      ],
+      "components": [
+        "p1/web/src/B2Candidate.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.safetyCandidate",
+      "kind": "member-dialog",
+      "scope": "independent",
+      "gate": "safetyCandidateEnabled",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1403,
+          "anchor": "panel==='safetyCandidate'"
+        }
+      ],
+      "components": [
+        "p1/web/src/SafetyCandidate.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.privateSpace",
+      "kind": "member-dialog",
+      "scope": "independent",
+      "gate": "privatePreview/privateV15 and independent auth",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1406,
+          "anchor": "panel==='privateSpace'"
+        }
+      ],
+      "components": [
+        "p1/web/src/PrivateSpaceV15.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.medicalReference",
+      "kind": "member-dialog",
+      "scope": "member",
+      "gate": "explicit source comparison",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1410,
+          "anchor": "panel==='medicalReference'"
+        }
+      ],
+      "components": [
+        "p1/web/src/MedicalReference.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.navigation",
+      "kind": "member-dialog",
+      "scope": "member",
+      "gate": "member preferences",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1131,
+          "anchor": "panel==='navigation'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.edit",
+      "kind": "member-dialog",
+      "scope": "member",
+      "gate": "member body association",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1421,
+          "anchor": "panel==='edit'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.custom",
+      "kind": "member-dialog",
+      "scope": "member",
+      "gate": "member dashboard",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1421,
+          "anchor": "panel==='custom'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.backup",
+      "kind": "member-dialog",
+      "scope": "member",
+      "gate": "explicit member backup",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1432,
+          "anchor": "panel==='backup'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.detail",
+      "kind": "member-dialog",
+      "scope": "member",
+      "gate": "member record",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1220,
+          "anchor": "panel==='detail'"
+        }
+      ],
+      "components": [
+        "p1/web/src/DailyEditor.vue",
+        "p1/web/src/P2Dialog.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "panel.quick",
+      "kind": "member-drawer",
+      "scope": "member",
+      "gate": "explicit entry",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1378,
+          "anchor": "panel==='quick'"
+        }
+      ],
+      "components": [
+        "p1/web/src/Desk.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "widget.notificationCenter",
+      "kind": "widget",
+      "scope": "member",
+      "gate": "member-session/private mode",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1147,
+          "anchor": "<NotificationCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/NotificationCenter.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "widget.todayAgenda",
+      "kind": "widget",
+      "scope": "member",
+      "gate": "member-session",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1160,
+          "anchor": "<TodayAgenda"
+        }
+      ],
+      "components": [
+        "p1/web/src/TodayAgenda.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "history.sheetImport",
+      "kind": "embedded-flow",
+      "scope": "member",
+      "gate": "explicit confirm",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1227,
+          "anchor": "<SheetImport"
+        }
+      ],
+      "components": [
+        "p1/web/src/SheetImport.vue",
+        "p1/web/src/DailyGroups.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.general",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.appearance",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.family",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.privacy",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.notifications",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.data",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.devices",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.reference",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.update",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.about",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "registry per item",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.weather",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "p4-config candidate",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    },
+    {
+      "page_id": "settings.ai",
+      "kind": "setting-section",
+      "scope": "mixed",
+      "gate": "p4-config candidate",
+      "source_refs": [
+        {
+          "path": "p1/web/src/Desk.vue",
+          "line": 1250,
+          "anchor": "<SettingsCenter"
+        }
+      ],
+      "components": [
+        "p1/web/src/SettingsCenter.vue",
+        "p1/web/src/SettingsNav.vue",
+        "p1/web/src/SettingsGroup.vue",
+        "p1/web/src/SettingsRow.vue"
+      ],
+      "state_groups": [
+        "normal",
+        "empty_or_missing_if_applicable",
+        "loading",
+        "error",
+        "cancel_or_return",
+        "revoke_or_lock_if_applicable",
+        "duplicate_or_recovery_if_applicable"
+      ],
+      "status": "notRun",
+      "evidence": []
+    }
+  ],
+  "settings_registry_snapshot": [
+    {
+      "section": "general",
+      "label": {
+        "zh": "常规",
+        "en": "General"
+      },
+      "items": [
+        {
+          "id": "general.language",
+          "section": "general",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "App.vue lang/locale + localStorage",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "general.startPage",
+          "section": "general",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "device-preferences.ts v2; applies after member entry",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "general.restoreWindow",
+          "section": "general",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "device-preferences.ts opt-in + window-memory.ts validated normal workspace bounds; no auth/max/min",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "general.autoStart",
+          "section": "general",
+          "scope": "local",
+          "deliveryState": "deferred",
+          "gate": "explicit",
+          "authority": "deferred until Windows installer/uninstall ownership and physical verification; no registry writes",
+          "visibility": "status-only-no-action"
+        },
+        {
+          "id": "general.closeBehavior",
+          "section": "general",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "DesktopClosePolicy native marker; automatic respects reminders, alwaysTray locks first",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "appearance",
+      "label": {
+        "zh": "外观与布局",
+        "en": "Appearance & layout"
+      },
+      "items": [
+        {
+          "id": "appearance.theme",
+          "section": "appearance",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "App.vue theme + localStorage; system media query",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.density",
+          "section": "appearance",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "device-preferences.ts v2; compact rows and layout",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.textScale",
+          "section": "appearance",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "device-preferences.ts v2; 90/100/110/125; no font/CDN",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.reducedMotion",
+          "section": "appearance",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "device-preferences.ts v2; system reduced motion always wins",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.memberView",
+          "section": "appearance",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "workspace_preferences native member event, revision and operation ID; no global view cache",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.memberCards",
+          "section": "appearance",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "workspace_preferences native member event and exact 4–6 distinct metric ids; no global cards cache",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.bodyVisible",
+          "section": "appearance",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "body_links visible; only change visibility, not links/mappings",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "appearance.navOrder",
+          "section": "appearance",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "workspace_preferences native member navigation; overview always visible, settings chrome independent, hidden routes recoverable",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "family",
+      "label": {
+        "zh": "账户与家庭",
+        "en": "Account & family"
+      },
+      "items": [
+        {
+          "id": "family.accountInfo",
+          "section": "family",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu",
+          "authority": "Gate.vue authorized family snapshot, menu transition required",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "family.password",
+          "section": "family",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu+current-password",
+          "authority": "Gate.vue change_account_password; current password + next; invalidate sessions",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "family.members",
+          "section": "family",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu",
+          "authority": "Gate.vue add_member/edit_member/change_member_state; revision; menu token",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "family.cabinet",
+          "section": "family",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu",
+          "authority": "family menu existing HouseholdCabinet route; no inventory manipulation in settings",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "privacy",
+      "label": {
+        "zh": "安全与隐私",
+        "en": "Security & privacy"
+      },
+      "items": [
+        {
+          "id": "privacy.autoLock",
+          "section": "privacy",
+          "scope": "local",
+          "deliveryState": "policy",
+          "gate": "none",
+          "authority": "native session_runtime + inactivity.ts 900s; readonly",
+          "visibility": "status-only-no-action"
+        },
+        {
+          "id": "privacy.osLock",
+          "section": "privacy",
+          "scope": "local",
+          "deliveryState": "policy",
+          "gate": "none",
+          "authority": "native lifecycle invalidation, no switch",
+          "visibility": "status-only-no-action"
+        },
+        {
+          "id": "privacy.privatePolicy",
+          "section": "privacy",
+          "scope": "private",
+          "deliveryState": "policy",
+          "gate": "none",
+          "authority": "generic policy only; native fixed grant, no private names or counts",
+          "visibility": "status-only-no-action"
+        },
+        {
+          "id": "privacy.privateCredentials",
+          "section": "privacy",
+          "scope": "private",
+          "deliveryState": "candidate",
+          "gate": "separate-grant",
+          "authority": "existing safety/private native capability & independent credential; hide if unavailable",
+          "visibility": "requires-native-capability"
+        },
+        {
+          "id": "privacy.networkOverview",
+          "section": "privacy",
+          "scope": "local",
+          "deliveryState": "policy",
+          "gate": "none",
+          "authority": "read-only policy and existing native capability/status projections; no universal toggle",
+          "visibility": "status-only-no-action"
+        },
+        {
+          "id": "privacy.p4Pause",
+          "section": "privacy",
+          "scope": "local",
+          "deliveryState": "candidate",
+          "gate": "p4-config",
+          "authority": null,
+          "visibility": null
+        }
+      ]
+    },
+    {
+      "section": "notifications",
+      "label": {
+        "zh": "通知与提醒",
+        "en": "Notifications & reminders"
+      },
+      "items": [
+        {
+          "id": "notifications.master",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "read_alerts/save_alerts version; sync result",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.inAppOnly",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "Alerts.inAppOnly; read actual field; don't invent default",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.follow",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "Alerts.follow + existing plan; master gate",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.followTime",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "Alerts.clock; native validated HH:mm",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.routine",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "Alerts.routine, no plan explanatory state",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.routineMode",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "Alerts.routineMode both/bed/wake; preserve native validation",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.doseRules",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "DoseReminders + Alerts.rules; no automatic dose/inventory write",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.preview",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "preview_alert existing neutral banner; disable inAppOnly and busy",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "notifications.retry",
+          "section": "notifications",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "sync_alerts/alertSyncFailed; no false delivery confirmation",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "data",
+      "label": {
+        "zh": "数据与备份",
+        "en": "Data & backup"
+      },
+      "items": [
+        {
+          "id": "data.memberBackup",
+          "section": "data",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member+backup-password",
+          "authority": "backup / backup_folder, independent backup password",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.memberExport",
+          "section": "data",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member+confirm",
+          "authority": "export_snapshot/prepare_export/commit_export; explicit scope and plaintext warning",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.familyBackup",
+          "section": "data",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu+backup-password",
+          "authority": "FamilyBackup; backup_family/preview_family_backup/restore_family; selected members/one cabinet",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.cabinetBackup",
+          "section": "data",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu+backup-password",
+          "authority": "HouseholdCabinet; backup_household_cabinet; no populated cabinet overwrite",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.recovery",
+          "section": "data",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu+backup-password",
+          "authority": "Gate manageCopies + FamilyBackup; new target, no overwrite",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.storage",
+          "section": "data",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu",
+          "authority": "settings_storage with family-menu token; aggregate known nonempty regular files, no private enumeration",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.lastBackup",
+          "section": "data",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "settings_last_backup current member encrypted receipt; unknown historical source not guessed",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.verifyBackup",
+          "section": "data",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu+backup-password",
+          "authority": "settings_verify_backup native family-menu token and backup password; read-only, independent private byte comparison separate",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "data.clearCache",
+          "section": "data",
+          "scope": "local",
+          "deliveryState": "deferred",
+          "gate": "explicit",
+          "authority": "deferred until a validated safe temporary-cache allowlist; never deletes models, catalogs, archives or backups",
+          "visibility": "status-only-no-action"
+        }
+      ]
+    },
+    {
+      "section": "devices",
+      "label": {
+        "zh": "设备与导入",
+        "en": "Devices & imports"
+      },
+      "items": [
+        {
+          "id": "devices.offlineImport",
+          "section": "devices",
+          "scope": "account",
+          "deliveryState": "connected",
+          "gate": "family-menu",
+          "authority": "OfflineFamilyImport; stable slot/member id; explicit review and commit",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "devices.receipts",
+          "section": "devices",
+          "scope": "member",
+          "deliveryState": "connected",
+          "gate": "member",
+          "authority": "externalHistory member page; read only current scope",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "devices.bindings",
+          "section": "devices",
+          "scope": "account",
+          "deliveryState": "candidate",
+          "gate": "family-menu",
+          "authority": "R3FamilyPanel only when device_candidate_enabled; no LAN activation",
+          "visibility": "requires-native-capability"
+        },
+        {
+          "id": "devices.ocrStatus",
+          "section": "devices",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "settings_ocr_status actual loaded state, fixed CPU/embedded models",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "devices.ocrAccel",
+          "section": "devices",
+          "scope": "local",
+          "deliveryState": "deferred",
+          "gate": "explicit",
+          "authority": "fixed CPU; GPU/auto selection deferred",
+          "visibility": "status-only-no-action"
+        },
+        {
+          "id": "devices.ocrTest",
+          "section": "devices",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "settings_ocr_test fixed repository synthetic fixture; no report creation",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "reference",
+      "label": {
+        "zh": "医学参考",
+        "en": "Medical reference"
+      },
+      "items": [
+        {
+          "id": "reference.browse",
+          "section": "reference",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "existing public reader; no session necessary for public lookup",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "reference.status",
+          "section": "reference",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "medical_reference_info/medical_update_status actual metadata",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "reference.check",
+          "section": "reference",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "medical_update_check; only configured, explicit; singleton referenceUpdate",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "reference.install",
+          "section": "reference",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "medical_update_install; verified candidate, failure retains old library",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "reference.rollback",
+          "section": "reference",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "medical_update_rollback offline; native transaction checks exact active and rollback versions; independent of network configuration",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "update",
+      "label": {
+        "zh": "程序更新",
+        "en": "Program updates"
+      },
+      "items": [
+        {
+          "id": "update.version",
+          "section": "update",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "app_update_info currentVersion, explicit enabled flag",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "update.check",
+          "section": "update",
+          "scope": "local",
+          "deliveryState": "candidate",
+          "gate": "signed-out+explicit",
+          "authority": "app_update_check; enabled & signedOut; normal build no traffic",
+          "visibility": "requires-native-capability"
+        },
+        {
+          "id": "update.download",
+          "section": "update",
+          "scope": "local",
+          "deliveryState": "candidate",
+          "gate": "signed-out+explicit",
+          "authority": "app_update_download native signed-out, bounded bytes, exact transfer id, signature verification; cancel before publication",
+          "visibility": "requires-native-capability"
+        },
+        {
+          "id": "update.install",
+          "section": "update",
+          "scope": "local",
+          "deliveryState": "candidate",
+          "gate": "signed-out+confirm",
+          "authority": "app_update_install exact verified offer and signed-out + explicit confirmation; rechecks manifest and OS epoch",
+          "visibility": "requires-native-capability"
+        },
+        {
+          "id": "update.lastAttempt",
+          "section": "update",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "app_update_info applied/previous/unknown from running version; not an installer success claim",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "update.channel",
+          "section": "update",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "read-only native enabled capability; isolated candidate or disabled/unknown, no channel switch",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "about",
+      "label": {
+        "zh": "关于与诊断",
+        "en": "About & diagnostics"
+      },
+      "items": [
+        {
+          "id": "about.identity",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "app_update_info package version; architecture/WebView via settings_diagnostics; build number unavailable if no native source",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "about.project",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "settings_project_page fixed project URL, explicit click only",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "about.privacy",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "draft",
+          "gate": "none",
+          "authority": "local bilingual draft; not legally approved",
+          "visibility": "draft-read-only"
+        },
+        {
+          "id": "about.terms",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "draft",
+          "gate": "none",
+          "authority": "local bilingual draft; formal terms/license pending",
+          "visibility": "draft-read-only"
+        },
+        {
+          "id": "about.medical",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "draft",
+          "gate": "none",
+          "authority": "draft: record/organize/reference only, no diagnosis or treatment",
+          "visibility": "draft-read-only"
+        },
+        {
+          "id": "about.notices",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "draft",
+          "gate": "none",
+          "authority": "known Kaushan and Lucide source licenses; full distribution inventory pending release",
+          "visibility": "draft-read-only"
+        },
+        {
+          "id": "about.selfTest",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit",
+          "authority": "settings_diagnostics native unlocked member DB quick/cipher checks, WebView version and OCR loaded state",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "about.errors",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "none",
+          "authority": "generated error catalog; known code and strict 32-hex trace id, no raw errors",
+          "visibility": "active-when-authorized"
+        },
+        {
+          "id": "about.diagnostics",
+          "section": "about",
+          "scope": "local",
+          "deliveryState": "connected",
+          "gate": "explicit-confirm",
+          "authority": "settings_export_diagnostics exact five-field native preview and revalidation; local fixed folder, no health values or paths",
+          "visibility": "active-when-authorized"
+        }
+      ]
+    },
+    {
+      "section": "weather",
+      "label": "settingsCenterSection_weather",
+      "items": [
+        {
+          "id": "weather.preferences",
+          "section": "weather",
+          "scope": "local",
+          "deliveryState": "candidate",
+          "gate": "p4-config",
+          "authority": null,
+          "visibility": null
+        }
+      ]
+    },
+    {
+      "section": "ai",
+      "label": "settingsCenterSection_ai",
+      "items": [
+        {
+          "id": "ai.services",
+          "section": "ai",
+          "scope": "account",
+          "deliveryState": "candidate",
+          "gate": "p4-config",
+          "authority": null,
+          "visibility": null
+        }
+      ]
+    }
+  ]
+}

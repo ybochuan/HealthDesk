@@ -1,4 +1,4 @@
-import {minute,type Moment} from './sleep.ts'
+import {minute,newestEnd,type Moment} from './sleep.ts'
 export const sports=['walk','run','cycle','swim','strength','other'] as const
 export const levels=['unknown','light','moderate','vigorous'] as const
 export type Activity={kind:typeof sports[number],intensity:typeof levels[number],distance:string,steps:string,midnights:number[],start:Moment,end:Moment,note:string}
@@ -25,7 +25,7 @@ export function activities(events:ActivityEvent[]){
   history.push(event)
   records.set(edit.id,{id:edit.id,row,primary,voided:edit.action==='voidResult',history})
  }
- return [...records.values()].sort((a,b)=>b.row.end.date.localeCompare(a.row.end.date)||b.row.end.time.localeCompare(a.row.end.time))
+ return [...records.values()].sort(newestEnd)
 }
 
 export function sources(record:ActivityRecord){

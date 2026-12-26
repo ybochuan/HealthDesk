@@ -13,6 +13,7 @@ let alive=true
 const current=()=>alive&&props.readGeneration()===epoch&&props.family.token===token&&props.family.accountId===account
 const mode=ref<''|'create'|'restore'>(props.reviewScope?'create':''),busy=ref(false),error=ref(props.reviewScope?'fbUnavailableReview':''),saved=ref(''),restored=ref('')
 const files=ref<string[]>([]),id=ref(''),scope=shallowRef<Scope>()
+const listState=ref<'idle'|'loading'|'ready'|'failed'>('idle'),listError=ref('')
 const memberIds=ref<string[]>([]),pass=ref(''),repeat=ref(''),username=ref(''),newPass=ref(''),confirmed=ref(false)
 const unavailable=computed(()=>props.family.members.filter(m=>!m.profileAvailable))
 const missingSelf=computed(()=>unavailable.value.some(m=>m.id===props.family.selfMemberId))
@@ -21,7 +22,7 @@ watch(()=>unavailable.value.map(m=>m.id).sort().join(','),()=>{partial.value=fal
 const heading=ref<HTMLElement>(), opener=shallowRef<HTMLElement>()
 const validId=(value:string)=>/^[0-9a-f]{32}$/.test(value)
 function resetConfirmation(){scope.value=undefined;username.value=newPass.value=repeat.value='';confirmed.value=false}
-function clear(){partial.value=false;resetConfirmation();memberIds.value=[];pass.value='';id.value='';files.value=[]}
+function clear(){partial.value=false;resetConfirmation();memberIds.value=[];pass.value='';id.value='';files.value=[];listState.value='idle';listError.value=''}
 onBeforeUnmount(()=>{alive=false;clear();saved.value=restored.value='';opener.value=undefined})
 function focusHeading(){void nextTick(()=>heading.value?.focus())}
 onMounted(()=>{if(props.reviewScope)focusHeading()})
@@ -38,8 +39,19 @@ async function publish(fn:()=>Promise<void>){
  try{await run(fn)}finally{if(current())emit('publishing',false)}
 }
 async function list(){
- const ids=await invoke<string[]>('list_family_backups',{token})
- if(current()){files.value=ids.filter(validId);if(!files.value.includes(id.value))id.value=files.value[0]??''}
+ listState.value='loading';listError.value=''
+ try{
+  const ids=await invoke<string[]>('list_family_backups',{token})
+  if(current()){
+   files.value=ids.filter(validId)
+   if(!files.value.includes(id.value)){id.value=files.value[0]??'';pass.value=''}
+   listState.value='ready'
+  }
+ }catch(e){
+  if(!current()||isLockedError(e))throw e
+  files.value=[];id.value='';pass.value=''
+  listState.value='failed';listError.value=errorMessageKey(e)
+ }
 }
 function open(next:'create'|'restore',event:MouseEvent){
  if(busy.value)return
@@ -71,7 +83,7 @@ function create(){
  })
 }
 function preview(){
- if(!validId(id.value)||!pass.value)return
+ if(listState.value!=='ready'||!validId(id.value)||!pass.value)return
  resetConfirmation()
  void run(async()=>{
   try {
@@ -132,10 +144,12 @@ function verifyAgain(){resetConfirmation();pass.value='';error.value='';focusHea
   <form v-else-if="!scope" class="stack card" @submit.prevent="preview" autocomplete="off">
    <p>{{t('fbTransfer')}}</p>
    <div class="row wrap"><button type="button" :disabled="busy" @click="run(()=>invoke('open_family_backup_folder',{token}))">{{t('fbFolder')}}</button><button type="button" :disabled="busy" @click="run(list)">{{t('reload')}}</button></div>
-   <p v-if="!files.length&&!busy">{{t('fbEmpty')}}</p>
-   <label class="field">{{t('archive')}}<select v-model="id" data-test="fb-file" :disabled="busy" @change="pass=''"><option v-for="f in files" :key="f" :value="f">{{f}}.hdfamily</option></select></label>
-   <label class="field">{{t('passBackup')}}<input v-model="pass" type="password" required maxlength="512" autocomplete="off" data-test="fb-pass" :disabled="busy"/></label>
-   <div class="row wrap"><button class="primary" data-test="fb-preview" :disabled="busy||!id">{{t('fbPreview')}}</button><button type="button" :disabled="busy" @click="close">{{t('cancel')}}</button></div>
+   <p v-if="listState==='loading'" role="status">{{t('waiting')}}</p>
+   <p v-else-if="listState==='failed'" role="alert">{{t('fbListFailed')}} {{t(listError)}}</p>
+   <p v-else-if="listState==='ready'&&!files.length" role="status">{{t('fbEmpty')}}</p>
+   <label class="field">{{t('archive')}}<select v-model="id" data-test="fb-file" :disabled="busy||listState!=='ready'" @change="pass=''"><option v-for="f in files" :key="f" :value="f">{{f}}.hdfamily</option></select></label>
+   <label class="field">{{t('passBackup')}}<input v-model="pass" type="password" required maxlength="512" autocomplete="off" data-test="fb-pass" :disabled="busy||listState!=='ready'||!id"/></label>
+   <div class="row wrap"><button class="primary" data-test="fb-preview" :disabled="busy||listState!=='ready'||!id">{{t('fbPreview')}}</button><button type="button" :disabled="busy" @click="close">{{t('cancel')}}</button></div>
   </form>
   <form v-else class="stack card" @submit.prevent="restore" autocomplete="off">
    <div data-test="fb-scope">

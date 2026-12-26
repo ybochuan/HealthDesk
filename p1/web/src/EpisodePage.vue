@@ -10,6 +10,7 @@ import {ListTree,Plus,Check,ChevronRight} from 'lucide-vue-next'
 import Dialog from './P2Dialog.vue'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import {localDate} from './model'
+import {utcLabel} from './dailyTime'
 import {offsets,cases,summary,completedDays,levels,type Case,type Point,type EpisodeEvent,type EpisodeChange,type Course,type Symptom} from './episode'
 const props=defineProps<{point?:string,events:EpisodeEvent[],date:string,member:string,token:string,target?:string,refresh:()=>Promise<boolean>}>()
 const emit=defineEmits<{advance:[string],update:[EpisodeEvent[]],calendar:[],lock:[]}>()
@@ -34,6 +35,7 @@ const unchanged=computed(()=>{
 })
 const choices=computed(()=>draft.value?.kind==='symptom'&&!unchanged.value?offsets(draft.value.date,draft.value.time):[])
 watch(choices,()=>{selectedOffset.value=null})
+const recordRoot=ref<HTMLElement>(),newButton=ref<HTMLButtonElement>()
 let live=true,origin:HTMLElement|null=null
 onBeforeUnmount(()=>live=false)
 function open(action:EpisodeChange['action'],item?:Case|Point,kind:'course'|'symptom'|'finish'='course'){
@@ -53,9 +55,19 @@ function open(action:EpisodeChange['action'],item?:Case|Point,kind:'course'|'sym
  mode.value=action
 }
 function close(){
- if(busy.value)return
+ if(busy.value||!mode.value)return
+ const opener=origin
+ origin=null
  mode.value=''
- void nextTick(()=>origin?.focus({preventScroll:true}))
+ void nextTick(()=>{
+  if(!live||mode.value)return
+  if(opener&&opener!==document.body&&opener.isConnected&&opener.getClientRects().length&&!opener.matches(':disabled')){
+   opener.focus({preventScroll:true})
+   if(document.activeElement===opener)return
+  }
+  const selected=recordRoot.value?.querySelector<HTMLElement>('button[data-test=ep-item][aria-pressed=true]')
+  ;(selected??newButton.value)?.focus()
+ })
 }
 function locate(el:unknown,id:string){
  if(el instanceof HTMLElement&&props.point===id&&!el.hasAttribute('data-located')){
@@ -109,10 +121,10 @@ async function save(){
 }
 </script>
 <template>
-<section class="stack episodes">
+<section ref="recordRoot" class="stack episodes">
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small><div class="row wrap">
  <button v-if="target" class="outline" data-test="ep-calendar" @click="emit('calendar')">{{t('calendar')}}</button>
- <button class="primary" data-test="ep-new" @click="open('create')"><Plus/>{{t('epNew')}}</button></div></div>
+ <button ref="newButton" class="primary" data-test="ep-new" @click="open('create')"><Plus/>{{t('epNew')}}</button></div></div>
  <RecordTimeline :rows="items.map(c=>({id:c.id,date:fmt(c.row.start),name:c.row.name,detail:days(c)?t('epEnd'):t('epOngoing')}))" :current="current?.id" @select="chosen=$event"/>
  <div class="layout">
  <div class="card stack">
@@ -142,7 +154,7 @@ async function save(){
  <div class="track">
  <div class="node"><small>{{fmt(current.row.start)}}</small><b>{{t('epStart')}}</b></div>
  <div class="node point" v-for="p in points.filter(x=>!x.voided)" :key="p.id" data-test="ep-point" :class="{highlight:point===p.id}" :ref="el=>locate(el,p.id)">
- <small>{{fmt(p.row.date)}} · {{p.row.time}} · {{p.row.zone}}</small>
+ <small>{{fmt(p.row.date)}} · {{p.row.time}} · {{p.row.zone}} · {{utcLabel(p.row.offset)}}</small>
  <div class="spread wrap"><b>{{p.row.name}} · {{t('ep_'+p.row.level)}}</b>
  <div v-if="!archived" class="row"><button class="link" data-test="ep-point-edit" @click="open('correct',p)">{{t('epEdit')}}</button>
  <button class="link" data-test="ep-point-void" @click="open('voidResult',p)">{{t('voidResult')}}</button></div></div>
