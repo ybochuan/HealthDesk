@@ -24,3 +24,7 @@ Node 24.22.3。以下计数为通过/失败/跳过，取消及 todo 均 0。
 - 同一 SHA 执行 pwsh -NoProfile -File p1/package-stable-candidate.ps1 -Commit <完整SHA> -OutputDirectory <同盘隔离新路径>，环境 GIT_CONFIG_COUNT 被拒 exit 1。仅新进程移除 GIT_CONFIG* 环境覆盖后重跑，Offline media not-verified: WebView2, ORT，exit 1。两次 Test-Path 输出均为 False。
 
 独立审核者仍需复核来源、签名范围、版本安全与许可，并单独审查锁变更。未进入 fresh target 默认 Cargo、前端生产构建、四 OCR 模型、实际链接 ORT/DirectML/CRT、NSIS 与内嵌逐字节比对、P6 原生闭集、权限隔离和合成档案冒烟。签名、干净 Windows VM 断网安装升级、物理及发布验收均待办。未操作日用安装或真实档案。
+
+## 独立复核决定（2026-12-26，晚于上述待审记录）
+
+第二位审查者在实际 Windows 主机独立读取固定清单、源 crate、归档和缓存，重新计算摘要；比对 WinGet x64 两条记录及安装器签名；独立在内存静态解包 raw LZMA2，确认无尾流、恰好两个普通成员，重新计算每个成员的 SHA256、核对缓存和 DLL 签名。与上表一致，没有运行安装器或加载 DLL。两项介质身份现批准仅用于本机隔离验证候选；锁中的 reviewed 只表示此范围的身份核验。公共分发、许可证/公告、版本支持、代码签名、宿主日用安装、干净 VM 及 P6 不在本决定内。未来变更任一字节均需重新审查。

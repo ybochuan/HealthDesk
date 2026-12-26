@@ -298,7 +298,10 @@ test('review: native tool and search paths must remain in audited VS and SDK roo
 test('review: exact synthetic reviewed media identity passes, mismatched digest, architecture, publisher and extracted member fail',()=>{
  const {requireReviewedMedia,verifyReviewedWebView2,verifyReviewedOrt}=load()
  const lock=JSON.parse(fs.readFileSync(path.join(__dirname,'stable-offline-media-lock.json'),'utf8'))
- assert.throws(()=>requireReviewedMedia(lock),/not-verified.*WebView2.*ORT/)
+ const actual=requireReviewedMedia(lock)
+ assert.equal(actual.webView2.runtimeVersion,'159.0.4402.55')
+ assert.equal(actual.ort.archive.sha256,lock.ort.knownSource.archiveSha256)
+ for(const row of Object.values(actual))assert.ok(fs.statSync(path.join(__dirname,'..',row.evidencePath)).isFile())
  // Fixtures only: not actual Microsoft or ONNX binaries and never committed as reviewed media.
  const media={sha256:'1'.repeat(64),size:25},staticLibrary={sha256:'2'.repeat(64),size:50},directML={sha256:'3'.repeat(64),size:75}
  const web={channel:'evergreen',delivery:'standalone-offline',architecture:'x64',runtimeVersion:'1.2.3.4',sourcePage:'https://developer.microsoft.com/en-us/microsoft-edge/webview2/',sourceSelection:'Evergreen Standalone Installer x64',downloadUrl:'https://go.microsoft.com/fwlink/?LinkId=fixture',reviewedOn:'2026-12-26',evidencePath:'docs/quality/fixture.md',media,signerThumbprint:'F'.repeat(40),fileVersion:'fixture-file',productVersion:'fixture-product',productName:'fixture-name'}
