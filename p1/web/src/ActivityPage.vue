@@ -58,6 +58,7 @@ const current=computed(()=>records.value.find(item=>item.id===chosen.value))
 const form=ref({kind:'walk' as Activity['kind'],intensity:'unknown' as Activity['intensity'],distance:'',steps:'',startDate:'',startTime:'',endDate:'',endTime:'',note:'',reason:''})
 const error=ref(''),busy=ref(false)
 const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
+const newButton=ref<HTMLButtonElement>()
 let origin:HTMLElement|null=null,live=true
 onBeforeUnmount(()=>{live=false;resize?.disconnect();theme?.disconnect();chart?.dispose()})
 function show(action:typeof mode.value,item?:ActivityRecord){
@@ -71,7 +72,11 @@ watch(()=>props.target, id=>{const item=records.value.find(r=>r.id===id);if(item
 const close=()=>{
  if(busy.value)return
  mode.value=''
- void nextTick(()=>origin?.focus({preventScroll:true}))
+ void nextTick(()=>{
+  if(!live||mode.value)return
+  if(origin&&origin!==document.body&&origin.isConnected&&origin.getClientRects().length&&!origin.matches(':disabled'))origin.focus({preventScroll:true})
+  if(!origin||origin===document.body||document.activeElement!==origin)newButton.value?.focus({preventScroll:true})
+ })
 }
 const uuid=()=>crypto.randomUUID().replaceAll('-','')
 async function save(){
@@ -111,7 +116,7 @@ async function save(){
 <template>
 <section class="stack activity-page">
  <div class="spread wrap"><p class="small">{{t('recordFor')}} · {{member}}</p>
- <div class="row wrap"><button v-if="fromCalendar" class="outline" data-test="activity-calendar" @click="emit('calendar')">{{t('calendar')}}</button><TcxPreview :events="events" :refresh="refresh" @update="emit('update',$event)" @lock="emit('lock')" :token="token"  :member="member" :records="records"/><button class="primary" data-test="activity-new" @click="show('create')"><Plus/>{{t('activityNew')}}</button></div></div>
+ <div class="row wrap"><button v-if="fromCalendar" class="outline" data-test="activity-calendar" @click="emit('calendar')">{{t('calendar')}}</button><TcxPreview :events="events" :refresh="refresh" @update="emit('update',$event)" @lock="emit('lock')" :token="token"  :member="member" :records="records"/><button ref="newButton" class="primary" data-test="activity-new" @click="show('create')"><Plus/>{{t('activityNew')}}</button></div></div>
  <div class="card stack activity-panel">
  <div class="spread wrap"><h2 class="row"><Dumbbell :size="18"/>{{t('activityWeek')}}</h2><strong>{{week.total?t('sportSummary',{n:week.count,m:week.total}):t('activityEmpty')}}</strong></div>
  <div ref="plot" class="bars" aria-hidden="true"/>

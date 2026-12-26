@@ -93,6 +93,7 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
   async function apply(id:number, surface:WindowSurface) {
     const a=adapter!
     let current=await read(id)
+    let settled:WindowSnapshot|undefined
     if(!valid(id)) return
     if (applied.value==='workspace' && !current.maximized && !current.minimized && current.visible)
       {rememberNormal(current);flushMemory()}
@@ -122,10 +123,14 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
       if(!rounded.minimized && await geometry(id,rounded,surface,null)){
         if(!valid(id)) return
         await appearance(id,'auth')
+      }else{
+        // No native write followed this measured rounded state. Reuse it rather
+        // than dispatching another full snapshot; resize/DPI events still refresh.
+        settled=rounded
       }
     }
     if(!valid(id)) return
-    const final=await read(id); if(!valid(id)) return
+    const final=settled??await read(id); if(!valid(id)) return
     knownArea=final.monitor; failedArea=null; authShape=surface==='auth' ? shape(final) : ''; applied.value=surface; actionError.value=null
     if(surface==='workspace')rememberNormal(final)
   }

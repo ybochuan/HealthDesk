@@ -10,6 +10,7 @@ import {ListTree,Plus,Check,ChevronRight} from 'lucide-vue-next'
 import Dialog from './P2Dialog.vue'
 import DatePicker from 'tdesign-vue-next/es/date-picker'
 import {localDate} from './model'
+import {utcLabel} from './dailyTime'
 import {offsets,cases,summary,completedDays,levels,type Case,type Point,type EpisodeEvent,type EpisodeChange,type Course,type Symptom} from './episode'
 const props=defineProps<{point?:string,events:EpisodeEvent[],date:string,member:string,token:string,target?:string,refresh:()=>Promise<boolean>}>()
 const emit=defineEmits<{advance:[string],update:[EpisodeEvent[]],calendar:[],lock:[]}>()
@@ -142,7 +143,7 @@ async function save(){
  <div class="track">
  <div class="node"><small>{{fmt(current.row.start)}}</small><b>{{t('epStart')}}</b></div>
  <div class="node point" v-for="p in points.filter(x=>!x.voided)" :key="p.id" data-test="ep-point" :class="{highlight:point===p.id}" :ref="el=>locate(el,p.id)">
- <small>{{fmt(p.row.date)}} · {{p.row.time}} · {{p.row.zone}}</small>
+ <small>{{fmt(p.row.date)}} · {{p.row.time}} · {{p.row.zone}} · {{utcLabel(p.row.offset)}}</small>
  <div class="spread wrap"><b>{{p.row.name}} · {{t('ep_'+p.row.level)}}</b>
  <div v-if="!archived" class="row"><button class="link" data-test="ep-point-edit" @click="open('correct',p)">{{t('epEdit')}}</button>
  <button class="link" data-test="ep-point-void" @click="open('voidResult',p)">{{t('voidResult')}}</button></div></div>

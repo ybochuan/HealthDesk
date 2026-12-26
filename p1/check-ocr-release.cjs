@@ -16,7 +16,9 @@ for(const [,file,digest] of pinned){
  const bytes=fs.readFileSync(path.join(__dirname,'core','models',file))
  assert.equal(sha(bytes),digest,file+' differs from pinned source')
  assert(binary.includes(bytes),file+' absent from executable')
- console.log('Embedded',file,bytes.length)
+ console.log('Embedded',file,bytes.length,'SHA256',digest)
 }
-assert(fs.statSync(path.join(path.dirname(exe),'DirectML.dll')).size>0,'Missing DirectML.dll')
+const directML=fs.readFileSync(path.join(path.dirname(exe),'DirectML.dll'))
+assert(directML.length>0,'Missing DirectML.dll')
+console.log('Runtime companion DirectML.dll',directML.length,'SHA256',sha(directML))
 console.log('PASS OCR embedded model set and runtime companion, executable SHA256',sha(binary))

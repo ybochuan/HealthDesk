@@ -298,3 +298,43 @@ test('Q1-04 hidden non-minimized auth returns at the same client size without sh
  assert.deepEqual(f.client(),f.desired)
  c.dispose()
 })
+
+function traceSnapshots(f){
+ const old=f.adapter.read
+ f.adapter.read=async()=>{
+  const snapshot=await old()
+  f.log.push(['read',snapshot])
+  return snapshot
+ }
+}
+test('Q7 auth reuses the rounded snapshot when reconciliation does not write',async()=>{
+ // Zero non-client extents case: both initial auth and return from reference
+ // have no subsequent move, resize or appearance write after the rounded read.
+ const f=fake(),c=createWindowController(f.adapter)
+ traceSnapshots(f)
+ for(const route of ['auth','reference','auth']){
+  f.log.length=0
+  await c.setSurface(route)
+  const reads=f.log.filter(([kind])=>kind==='read')
+  assert.equal(c.appliedSurface.value,route)
+  assert.deepEqual(c.actual.value,reads.at(-1)[1])
+  if(route==='auth'){
+   assert.equal(reads.length,3,'auth repeated the rounded read without a corrective write')
+   assert.deepEqual(f.log.at(-2),['appearance','auth'])
+  }else assert.equal(reads.length,2,'workspace geometry still needs its final read')
+ }
+ c.dispose()
+})
+test('Q7 an auth correction still snapshots the updated client, frame and position',async()=>{
+ const f=framedFake(),c=createWindowController(f.adapter)
+ traceSnapshots(f)
+ await c.setSurface('reference')
+ f.log.length=0;await c.setSurface('auth')
+ const reads=f.log.filter(([kind])=>kind==='read')
+ assert.equal(reads.length,4)
+ assert.deepEqual(f.log.at(-2),['appearance','auth'],'rounded mask applied to corrected size')
+ assert.deepEqual(c.actual.value,reads.at(-1)[1])
+ assert.deepEqual(c.actual.value.inner,f.desired)
+ assert.equal(c.actual.value.rect.width,f.desired.width+f.inset.width)
+ c.dispose()
+})
