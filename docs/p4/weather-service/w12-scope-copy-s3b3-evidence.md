@@ -27,3 +27,11 @@
 - 三处同样边界实际独立进程（精确测试worker＋本人生成合成根） `process::exit(89)`，不执行Rust drop，获得原生退出码89与唯一所属 .copy，未产生目标发布；错误口令不能启动清理，重新真实正确登录原生 writer.recover 仅丢弃此 owned .copy，catalog仅保留原 v1 backup；原源档/旧Full bytes始终一致。实际OS关闭进程与释放文件锁已证，物理断电、家庭外层中断及registered member恢复的新v2证明仍是未验。
 - 实际 `git diff --check` exit0，scope_copy.rs 和专属测试 rustfmt/check通过。当前公共错误码检查只报旧inventory等待总集成调整（非错误字面量 1426→1435，scanned files 132→134），未新增/修改错误码或降低规则；没有直接真实供应商、旧天气许可继承、正式跨账号或出域动作。
 - 后续开启显式 HealthOnlyRestore 必须同时实现真实持久源认证、精确v1/v2 source→新的成员身份/目标stage proof，单独审计允许的提醒/天气重新禁用、锁闭私密与共享柜不回滚，不能直接拿本轮 test-only 备份 proof 或原 sourceMember 名自报为外部接收方许可；Family逐成员scope外层、receiver、最终提交栅栏独立。完整Tauri/OCR/Windows仍未验。
+
+## 第三轮：独立许可撤销已实际验证，以及云恢复后专项完整复验
+
+第一次完整core测试在观察到366条 `ok` 时云环境 transport disconnected，未取得641项测试最终退出码、非test编译或可保留完整原日志；本轮不把该中断性输出当作全量通过。云重启工作区完全清空后，已正常Git clone独立分支读回 `4be2360c45995c40fd0dafc8be38c0e62a564335` / tree `7d1bb2bec167f429180dd130dd78a2544b99faeb`。只增原 `p4_weather/history/closeout_tests.rs` 内48行 test；此前保全未执行 checkpoint `test/weather-w12-scope-rights-s3b3-20261226` `cc4f063a3242108c0487b5f6000d7ff1b3c44faf`（其中测试blob `524a376a0f14b19965e3afa7d0119e3be1de8d6d`）现在已有下面真实证据，checkpoint文档原“未验”按历史时点理解，不要将额外未验文档合入主候选。
+
+- 复用已有 `Withdraw::now()` 的 thread-local **只撤销** 合成权利 hook，不添加任何许可、特征、真实supplier/producer。实际已存在 native W12 旧完整记录和健康核心、原先完整 Full v1 加密包；先在授权有效时准备 scope Full，撤回现有合成全部天气权限后，旧 Full 选择在真正确认阶段被拒（`internal.unavailable`），重新准备 Full 也被拒，无目标；不会自动退化 HealthOnly。仅另起明确独立 HealthOnly 选择后，原生受控备份可实际重建、回验新包含真实健康项/明确遗漏、固定空天气原件/链接/事件，原先 Full v1 与源档 bytes完整不变。**这是合成源真实动作门证据，不是真实供应商许可、接收者/家庭/生产API开放**。
+- 官方 Rust1.101.0由同云工具链恢复后只读复用，B3独占新Cargo/target；按上节重建同样实际SQLCipher core-only 副本（原有完整产品lock558→剪裁181项，逐项 name/version/source/checksum 与原 lock 一致，没有依赖漂移）。首次冷下载/编译后真实附加目标测试 **1/1、0 failed、641 filtered、2.71s exit0**，编译2m20s，首次裁剪lock重新解析/下载命令未带--locked，不将其写成 locked offline；日志 SHA256 `781e38eb424e476ad1a23366f50538eb240049f5164b2ec0bac8e06450e34563`。
+- 随即锁定离线 `cargo test --locked --offline --manifest-path <隔离>/p1/core/Cargo.toml --lib w12_s3b3_ -- --test-threads=1` **10/10、0 failed/ignored、632 filtered、27.30s exit0**，包含前两轮真实故障用例与追加权限撤销。日志 SHA256 `4a1f14e3cf52591885425f2295e9a5b4b121c35481a4e1332310ffaeba069c40`。本候选仅推进明确单成员合成 scope 备份和严格独立 readback；实际单成员显式恢复（HealthOnlyRestore）、新v2家庭清单及真实接收/合法发布 fence 仍闭锁。后续完整642用例与non-test lib结果另记录，不提前标全量通过。
