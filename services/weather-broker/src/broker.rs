@@ -262,26 +262,46 @@ fn set_unknown(db: &Connection, id: i64) -> Result<()> {
     }
     Ok(())
 }
-fn authorize_nonce(db: &Connection, identity: &str, q: &Query, now: i64, expires_at: i64) -> Result<()> {
-            if expires_at<=now || expires_at>now+MAX_GRANT_SECONDS{return Err(ErrorCode::Expired)}
-            let digest=q.digest()?;
-            let generation=policy(db,q.provider())?.map_or(0,|(g,_)|g);
-            let previous=db.query_row("SELECT digest,generation,expires_at,cancelled FROM authorized_nonce WHERE identity=?1 AND nonce=?2",
+fn authorize_nonce(
+    db: &Connection,
+    identity: &str,
+    q: &Query,
+    now: i64,
+    expires_at: i64,
+) -> Result<()> {
+    if expires_at <= now || expires_at > now + MAX_GRANT_SECONDS {
+        return Err(ErrorCode::Expired);
+    }
+    let digest = q.digest()?;
+    let generation = policy(db, q.provider())?.map_or(0, |(g, _)| g);
+    let previous=db.query_row("SELECT digest,generation,expires_at,cancelled FROM authorized_nonce WHERE identity=?1 AND nonce=?2",
                 params![identity,q.request_id()],|r|Ok((r.get::<_,Vec<u8>>(0)?,r.get::<_,i64>(1)?,
                     r.get::<_,i64>(2)?,r.get::<_,bool>(3)?))).optional()?;
-            if let Some((old,old_gen,deadline,cancelled))=previous{
-                if cancelled||old!=digest||old_gen!=generation||deadline<=now||deadline!=expires_at {
-                    return Err(ErrorCode::PermissionRevoked);
-                }
-                return Ok(())
-            }
-            if count(db,"authorized_nonce")?>=MAX_RECORDS{return Err(ErrorCode::RateLimited)}
-            let recent:i64=db.query_row("SELECT count(*) FROM authorized_nonce WHERE identity=?1 AND issued_at>?2",
-                params![identity,now-60],|r|r.get(0))?;
-            if recent>=MAX_GRANTS_PER_MINUTE{return Err(ErrorCode::RateLimited)}
-            db.execute("INSERT INTO authorized_nonce(identity,nonce,digest,provider,generation,issued_at,expires_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+    if let Some((old, old_gen, deadline, cancelled)) = previous {
+        if cancelled
+            || old != digest
+            || old_gen != generation
+            || deadline <= now
+            || deadline != expires_at
+        {
+            return Err(ErrorCode::PermissionRevoked);
+        }
+        return Ok(());
+    }
+    if count(db, "authorized_nonce")? >= MAX_RECORDS {
+        return Err(ErrorCode::RateLimited);
+    }
+    let recent: i64 = db.query_row(
+        "SELECT count(*) FROM authorized_nonce WHERE identity=?1 AND issued_at>?2",
+        params![identity, now - 60],
+        |r| r.get(0),
+    )?;
+    if recent >= MAX_GRANTS_PER_MINUTE {
+        return Err(ErrorCode::RateLimited);
+    }
+    db.execute("INSERT INTO authorized_nonce(identity,nonce,digest,provider,generation,issued_at,expires_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",
                 params![identity,q.request_id(),digest,q.provider().id(),generation,now,expires_at])?;
-            Ok(())
+    Ok(())
 }
 
 impl Broker {
@@ -458,7 +478,7 @@ impl Broker {
         if !contract::fixture_identity(identity) {
             return Err(ErrorCode::PermissionRevoked);
         }
-        self.transaction(|db,now|authorize_nonce(db,identity,&q,now,expires_at))
+        self.transaction(|db, now| authorize_nonce(db, identity, &q, now, expires_at))
     }
     /// Repeated exact requests check their individual authorization before
     /// touching cache or their durable flight. A fresh request also needs a
