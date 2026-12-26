@@ -56,7 +56,7 @@ function mock({lang,theme,native=false}){
   if(op==='is_visible')return true
   if(op==='scale_factor')return 1
   if(op==='outer_position')return {x:win.x,y:win.y}
-  if(op==='outer_size')return {width:win.width,height:win.height}
+  if(op==='outer_size'||op==='inner_size')return {width:win.width,height:win.height}
   if(op==='set_resizable')win.resizable=args.value
   if(op==='toggle_maximize')win.max=!win.max
   if(op==='unmaximize')win.max=false

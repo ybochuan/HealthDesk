@@ -11,12 +11,13 @@ const {t}=useI18n()
 const stamp=props.readGeneration(),token=props.token
 let alive=true,seq=0
 const current=(n:number)=>alive&&props.readGeneration()===stamp&&props.token===token&&n===seq
-const loaded=ref<boolean|null>(null),ocrPassed=ref(false),report=ref<Diagnostics|null>(null),confirmed=ref(false),exported=ref(false),busy=ref(false),error=ref(''),safeCode=ref(''),safeTrace=ref(''),query=ref(''),copied=ref(false)
+const loaded=ref<boolean|null>(null),ocrPassed=ref(false),report=ref<Diagnostics|null>(null),confirmed=ref(false),exported=ref(false),busy=ref(false),error=ref(''),safeCode=ref(''),safeTrace=ref(''),query=ref(''),copyStatus=ref<'idle'|'success'|'failure'>('idle')
+let copyAttempt=0
 const errorRows=computed(()=>Object.values(errorCatalog).filter(e=>!query.value.trim()||e.code.toLowerCase().includes(query.value.trim().toLowerCase())||t(e.messageKey).toLowerCase().includes(query.value.trim().toLowerCase())))
 const preview=computed(()=>diagnosticText(report.value))
 async function run(fn:(n:number)=>Promise<void>,publishing=false){
  if(busy.value||!current(seq))return
- const n=++seq;busy.value=true;error.value='';safeCode.value='';safeTrace.value='';copied.value=false
+ const n=++seq;busy.value=true;error.value='';safeCode.value='';safeTrace.value='';copyStatus.value='idle'
  if(publishing)emit('publishing',true)
  try{await fn(n)}catch(e){
   if(!current(n))return
@@ -53,8 +54,9 @@ function openFolder(){void run(async()=>{await invoke('settings_open_diagnostics
 function project(){void run(async()=>{await invoke('settings_project_page',{token})})}
 async function copyCode(){
  if(!safeCode.value)return
- const n=seq,data=safeCode.value+(safeTrace.value?' · '+safeTrace.value:'')
- try{await navigator.clipboard.writeText(data);if(current(n))copied.value=true}catch{if(current(n))copied.value=false}
+ const n=seq,attempt=++copyAttempt,data=safeCode.value+(safeTrace.value?' · '+safeTrace.value:'')
+ copyStatus.value='idle'
+ try{await navigator.clipboard.writeText(data);if(current(n)&&attempt===copyAttempt)copyStatus.value='success'}catch{if(current(n)&&attempt===copyAttempt)copyStatus.value='failure'}
 }
 onMounted(()=>{if(props.section==='devices')ocr()})
 onBeforeUnmount(()=>{alive=false;++seq;report.value=null;confirmed.value=false;query.value='';safeCode.value='';safeTrace.value='';emit('publishing',false)})
@@ -74,7 +76,7 @@ onBeforeUnmount(()=>{alive=false;++seq;report.value=null;confirmed.value=false;q
     <h3>{{t('settingsCenterRow_about_selfTest')}}</h3>
     <p>{{t('settingsCenterDiagHint')}}</p>
     <button type="button" class="sc-action" data-test="sc-diag-test" :disabled="busy" @click="selfTest">{{t('settingsCenterRunCheck')}}</button>
-    <div v-if="report" class="sc-diag-preview" data-test="sc-diag-preview">
+    <div v-if="report" class="sc-diag-preview" tabindex="-1" data-test="sc-diag-preview">
      <p>{{t('settingsCenterDiagPass')}}</p><pre>{{preview}}</pre>
      <p>{{t('settingsCenterDiagExportHint')}}</p>
      <label><input v-model="confirmed" data-test="sc-diag-confirm" :disabled="busy" type="checkbox"/>{{t('settingsCenterDiagConfirm')}}</label>
@@ -87,7 +89,7 @@ onBeforeUnmount(()=>{alive=false;++seq;report.value=null;confirmed.value=false;q
     <input v-model="query" type="search" class="sc-live-select" :placeholder="t('settingsCenterErrorSearch')" :aria-label="t('settingsCenterErrorSearch')" data-test="sc-error-search"/>
     <div class="sc-error-list" tabindex="0" :aria-label="t('settingsCenterRow_about_errors')">
      <div v-for="e in errorRows" :key="e.code"><code>{{e.code}}</code><span>{{t(e.messageKey)}}</span></div>
-     <p v-if="!errorRows.length">{{t('settingsCenterNoResults')}}</p>
+     <p v-if="!errorRows.length">{{t('settingsCenterNoErrorResults')}}</p>
     </div>
    </div>
    <div class="sc-support-box" data-test="sc-notices-panel">
@@ -101,6 +103,6 @@ onBeforeUnmount(()=>{alive=false;++seq;report.value=null;confirmed.value=false;q
    </div>
   </template>
   <p v-if="busy" role="status">{{t('waiting')}}</p>
-  <div v-if="error" role="alert" data-test="sc-support-error"><p>{{t(error)}}</p><code>{{safeCode}}<template v-if="safeTrace"> · {{safeTrace}}</template></code><button type="button" class="sc-action" @click="copyCode">{{t('settingsCenterCopyCode')}}</button><small v-if="copied">{{t('settingsCenterCopied')}}</small></div>
+  <div v-if="error" role="alert" data-test="sc-support-error"><p>{{t(error)}}</p><code>{{safeCode}}<template v-if="safeTrace"> · {{safeTrace}}</template></code><button type="button" class="sc-action" @click="copyCode">{{t(safeTrace?'settingsCenterCopyCode':'settingsCenterCopyErrorOnly')}}</button><small v-if="copyStatus!=='idle'" role="status">{{t(copyStatus==='success'?'settingsCenterCopied':'settingsCenterCopyFailed')}}</small></div>
  </section>
 </template>

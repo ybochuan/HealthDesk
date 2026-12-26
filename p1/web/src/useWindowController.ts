@@ -65,7 +65,15 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
     if(valid(id)) appearanceMode.value=mode
   }
   async function geometry(id:number, current:WindowSnapshot, surface:WindowSurface, previous:Remembered|null, keepPosition=false) {
-    const box=planGeometry(surface,current.monitor,previous,authHeight)
+    // Auth's intrinsic dimensions are client pixels. Keep all screen positioning
+    // and remembered workspace bounds in physical outer-window coordinates.
+    const frame=surface==='auth'?{
+      width:Math.max(0,current.rect.width-current.inner.width),
+      height:Math.max(0,current.rect.height-current.inner.height)
+    }:{width:0,height:0}
+    const box=planGeometry(surface,current.monitor,previous,authHeight,frame)
+    const size={width:box.width-frame.width,height:box.height-frame.height}
+    if(size.width<1||size.height<1) throw new Error('noWorkArea')
     if(keepPosition) {
       const m=current.monitor,r=current.rect
       box.x=Math.max(m.x,Math.min(r.x,m.x+m.width-box.width)); box.y=Math.max(m.y,Math.min(r.y,m.y+m.height-box.height))
@@ -74,15 +82,18 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
     if(surface!=='auth') await adapter!.setMinimum(box.min)
     // Tolerate sub-logical-pixel roundoff. Normal move/resize events never reset geometry.
     if(!valid(id)) return
-    if(Math.abs(current.rect.width-box.width)>current.monitor.scale || Math.abs(current.rect.height-box.height)>current.monitor.scale)
-      await adapter!.setSize({width:box.width,height:box.height})
+    const measured=surface==='auth'?current.inner:current.rect
+    const resized=Math.abs(measured.width-size.width)>current.monitor.scale || Math.abs(measured.height-size.height)>current.monitor.scale
+    const moved=Math.abs(current.rect.x-box.x)>1 || Math.abs(current.rect.y-box.y)>1
+    if(resized) await adapter!.setSize(size)
     if(!valid(id)) return
-    if(Math.abs(current.rect.x-box.x)>1 || Math.abs(current.rect.y-box.y)>1)
-      await adapter!.setPosition({x:box.x,y:box.y})
+    if(moved) await adapter!.setPosition({x:box.x,y:box.y})
+    return resized||moved
   }
   async function apply(id:number, surface:WindowSurface) {
     const a=adapter!
     let current=await read(id)
+    let settled:WindowSnapshot|undefined
     if(!valid(id)) return
     if (applied.value==='workspace' && !current.maximized && !current.minimized && current.visible)
       {rememberNormal(current);flushMemory()}
@@ -101,11 +112,25 @@ export function createWindowController(adapter: WindowAdapter|null,memory?:Windo
       await a.setMaximizable(false); if(!valid(id)) return
       await a.setResizable(false); if(!valid(id)) return
       await a.setMinimum(null); if(!valid(id)) return
+      // Resizability and native shadow can each alter the non-client frame.
+      current=await read(id); if(!valid(id)) return
       await geometry(id,current,surface,null); if(!valid(id)) return
-      await appearance(id,'auth')
+      await appearance(id,'auth'); if(!valid(id)) return
+      const rounded=await read(id); if(!valid(id)) return
+      // One bounded reconciliation after DWM changes frame insets. The region
+      // candidate must be applied last on the corrected outer bounds.
+      // A hidden (tray) window can be sized without showing or unlocking it.
+      if(!rounded.minimized && await geometry(id,rounded,surface,null)){
+        if(!valid(id)) return
+        await appearance(id,'auth')
+      }else{
+        // No native write followed this measured rounded state. Reuse it rather
+        // than dispatching another full snapshot; resize/DPI events still refresh.
+        settled=rounded
+      }
     }
     if(!valid(id)) return
-    const final=await read(id); if(!valid(id)) return
+    const final=settled??await read(id); if(!valid(id)) return
     knownArea=final.monitor; failedArea=null; authShape=surface==='auth' ? shape(final) : ''; applied.value=surface; actionError.value=null
     if(surface==='workspace')rememberNormal(final)
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {isLockedError} from './errors.ts'
+import {isLockedError,isErrorCode,errorMessageKey} from './errors.ts'
 import {computed,reactive,ref,watch,onMounted,onUnmounted,nextTick,defineAsyncComponent} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {invoke} from '@tauri-apps/api/core'
@@ -88,6 +88,8 @@ const dictionaries:Record<string,GlobalConfigProvider>={zh:JSON.parse(JSON.strin
 const session=ref<Session|null>(null),theme=ref(localStorage.getItem('theme')||'system'),dark=ref(false)
 watch(session,()=>{publicReference.value=false;readerReturn.value=null})
 const locked=ref(false),lockedMemberId=ref<string|null>(null),pendingAlerts=ref<PendingAlert[]>([]),lockedAlerting=ref(false)
+const pendingState=ref<'loading'|'ready'|'error'>('loading'),pendingLoaded=ref(false),pendingMutation=ref(false),pendingActionError=ref('')
+let pendingReading=false
 const generation=ref(0),locking=ref(false),lockFailed=ref(false)
 const signedOut=computed(()=>!session.value&&!family.value&&!locked.value&&!switching.value&&!locking.value)
 const updater=programUpdate(invoke,()=>signedOut.value,reactive)
@@ -215,7 +217,7 @@ const readGeneration=()=>generation.value
 function invalidate(){
  menuTouch.reset();publisher=undefined
  familyPublishing.value=false;familyPanel.value=null;familyLanding.value='family';++generation.value;++pendingRequest;cancelClockRetry()
- pendingAlerts.value=[];lockedAlerting.value=false
+ pendingAlerts.value=[];lockedAlerting.value=false;pendingState.value='loading';pendingLoaded.value=false;pendingMutation.value=false;pendingActionError.value='';pendingReading=false
  publicReference.value=false;readerReturn.value=null
  return generation.value
 }
@@ -268,26 +270,49 @@ async function switchMember(target:FamilySettingsTarget='family'){
  }catch{if(stamp===generation.value)await lock()}
 }
 async function loadPending(){
- if(locking.value||switching.value)return
+ if(locking.value||switching.value||pendingMutation.value||pendingReading)return
  const request=++pendingRequest,stamp=generation.value,token=session.value?.token
- const current=()=>request===pendingRequest&&stamp===generation.value
+ const current=()=>request===pendingRequest&&stamp===generation.value&&token===session.value?.token
+ if(token)pendingReading=true
  try{
    if(token){
     const rows=await invoke<PendingAlert[]>('pending_alerts',{token})
-    if(current()&&token===session.value?.token)pendingAlerts.value=rows
+    if(current()){pendingAlerts.value=rows;pendingLoaded.value=true;pendingState.value='ready'}
    }else if(locked.value){
     const alerting=await invoke<boolean>('locked_alert_status')
     if(current()&&locked.value)lockedAlerting.value=alerting===true
    }
- }catch(e){if(current()&&token&&isLockedError(e))void lock()}
+ }catch(e){
+  if(current()&&token){if(isLockedError(e))void lock();else pendingState.value='error'}
+ }finally{if(current()&&token)pendingReading=false}
 }
-async function acknowledge(key:string){
+// One in-flight reminder operation, shared by row/batch confirmation and snooze.
+// Poll results started before a mutation may never reintroduce an acknowledged row.
+async function mutatePending(kind:'one'|'batch'|'snooze',keys:string[],minutes?:number):Promise<boolean>{
  const token=session.value?.token,stamp=generation.value
- if(!token)return
+ if(!token||pendingMutation.value||pendingState.value!=='ready'||!keys.length||!keys.every(key=>pendingAlerts.value.some(p=>p.key===key)))return false
+ const current=()=>stamp===generation.value&&token===session.value?.token
+ pendingMutation.value=true;pendingActionError.value='';++pendingRequest;pendingReading=false
  try{
-  await invoke('acknowledge_alert',{token,key})
-  if(stamp===generation.value&&session.value?.token===token){++pendingRequest;pendingAlerts.value=pendingAlerts.value.filter(p=>p.key!==key)}
- }catch{if(stamp===generation.value)void loadPending()}
+  if(kind==='snooze'){
+   const until=await invoke<number>('snooze_alert',{token,key:keys[0],minutes})
+   if(!current())return false
+   pendingAlerts.value=pendingAlerts.value.map(p=>p.key===keys[0]?{...p,until}:p)
+  }else{
+   if(kind==='one')await invoke('acknowledge_alert',{token,key:keys[0]})
+   else await invoke('acknowledge_batch',{token,keys})
+   if(!current())return false
+   const acknowledged=new Set(keys)
+   pendingAlerts.value=pendingAlerts.value.filter(p=>!acknowledged.has(p.key))
+  }
+  return true
+ }catch(e){
+  if(current()){
+   if(isLockedError(e))void lock()
+   else pendingActionError.value=kind==='snooze'?(isErrorCode(e,'alert.snoozeOutsideWindow')?errorMessageKey('alert.snoozeOutsideWindow'):'snoozeFailed'):'batchFailed'
+  }
+  return false
+ }finally{if(current()){pendingMutation.value=false;void loadPending()}}
 }
 function alertOpened(){
  // Keep notification activation under App's session and window generation,
@@ -400,7 +425,7 @@ onUnmounted(()=>{clearInterval(timer);clearInterval(pendingTimer);clearInterval(
   <header class="public-reader-heading"><button type="button" class="outline" data-test="public-reference-back" @click="closePublicReference"><ArrowLeft :size="16" aria-hidden="true"/>{{locale==='zh'?'返回':'Back'}}</button><h1 id="public-reader-title">{{locale==='zh'?'医学参考':'Medical reference'}}</h1></header>
   <PublicReference :autofocus-search="true"/>
  </main>
- <Desk :p4-settings-candidate="p4SettingsCandidate" :p4-key-available="p4KeyAvailable" ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :program-last-check="updater.state.lastCheck" @reload-program-info="updater.loadInfo" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" :window-memory-error="windowController.memoryError.value" :close-policy="closePolicy" :close-policy-busy="closePolicyBusy" :close-policy-error="closePolicyError" @close-policy="saveClosePolicy" @reload-close-policy="readClosePolicy" @device-preferences="saveDevice" @ack="acknowledge" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
+ <Desk :p4-settings-candidate="p4SettingsCandidate" :p4-key-available="p4KeyAvailable" ref="deskRef" v-else-if="session&&member" :r3-candidate="r3Candidate" :key="session.token" :session="session" :read-generation="readGeneration" :member="member" v-model:theme="theme" :dark="dark" :pending="pendingAlerts" :pending-state="pendingState" :pending-loaded="pendingLoaded" :pending-busy="pendingMutation" :pending-action-error="pendingActionError" :mutate-pending="mutatePending" :program-updates="updater.state.info?.enabled===true" :program-version="updater.state.info?.currentVersion" :program-last-attempt="updater.state.info?.lastAttempt" :program-last-check="updater.state.lastCheck" @reload-program-info="updater.loadInfo" :device-prefs="devicePrefs" :device-save-failed="deviceSaveFailed" :window-memory-error="windowController.memoryError.value" :close-policy="closePolicy" :close-policy-busy="closePolicyBusy" :close-policy-error="closePolicyError" @close-policy="saveClosePolicy" @reload-close-policy="readClosePolicy" @device-preferences="saveDevice" @refresh-alerts="loadPending" @lock="lock" @family="switchMember"/>
 
  <main v-else-if="family&&familyPanel" class="household-shell"><div class="household-main">
   <button type="button" class="link" :data-test="familyPanelSelectors[familyPanel][1]" :disabled="familyPublishing" @click="closeFamilyPanel">{{locale==='zh'?'返回家庭成员':'Back to family'}}</button>

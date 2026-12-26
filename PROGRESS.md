@@ -1,5 +1,41 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q-D 独立 Windows Rust 故障注入、在途撤权与 A21/W12 补验（候选）
+
+- 精确8631682候选（产品76e6007），新独立默认 Rust `cargo test --locked --offline --lib --no-run` 冷编589.7s、exit0，不动共享target；新test EXE SHA256 E2AB63E0…，实际614名单中精确选21项，21/21、0失败/跳过、22.67s。单成员 writing/verified/registered 独立子进程exit86、家庭 member-staged/ready/published exit87、SQLCipher max_page_count实际DiskFull、缺块/坏包/错内钥/未来schema、源/旧包及私密原件字节不变；真实原生私密、报告、普通导出、账号在途 guard 的前后提交/迟到结果、旧许可及重开负控，A21成员/家庭恢复与W12确认三边界、暂存/绑定备份中断均实际通过。实际原生test不等于系统物理锁/休眠/断电或显式feature运行时。详见[逐项证据和真实命令](docs/quality/qa-native-recovery-faults-20261226.md)。
+- 仅新增文档，不重复构建日用或跑完整远端CI。原33000ba之48/144/33证据基线与最后评分null不改；本轮其它593 lib tests、binary harness、显式safety等feature实际GUI验收、Q8来源证明、系统/手机/供应商/签名、VM和物理断电/空间耗尽仍分别登记。
+
+## 2026-12-26 · Q-D 原生普通成员/恢复与验收夹具深化（独立候选）
+
+- 本机产品树仍76e6007，复制并验SHA256的默认debug EXE 963CBC6… 与DirectML。新合成原生小夹具：同root第二进程exit101及专用诊断，A/B/A九项旧token与三项旧permit拒绝、合法B导出正控；缺件/坏包/错口令三拒绝无新成员、原包/坏副本/A/B四SHA不变、正确还原新成员及旧授权拒绝。纠正首轮错口令名字非法的假负控后，以明确原生错误码正式复验exit0。
+- 既有默认验收原第二实例要求违反现行RootLease、旧摘要取按钮文本当原成员名、旧日历图例≤11和异步立即count等被发现并仅修测试。当前真实native revision竞争，旧UI草稿record.revisionConflict、刷新v5/原数据且不追加陈旧历史；就诊匿名→显式命名→应用锁旧permit拒绝、重入切人清理；24原生日历布局按投影和非色标签无重叠/遮挡复验。三套定向原生通过；完整default的各次真实退出与原始失败见[独立证据](docs/quality/qa-native-scope-recovery-20261226.md)。精确package.json test直跑399/399、dispatcher4/4；最终完整default第五轮实际HD_SMOKE_PASS/exit0，原4次全程exit1与独立前置测试失败保留；最后各原生业务小组通过，不把曾经失败的一轮记绿。
+- 原33000ba的48/144/33台账、各门槛及最终评分null不改。仍需完整当前Rust故障/显式feature编译、耐久在途撤权、盘满/三处中断、真实OS/手机/新安装/来源证明和正式权利，未变main或日用。
+
+## 2026-12-26 · Q-D 原生权限、家庭和恢复补验（候选）
+
+- 当前产品76e6007、文档基线270c1b1，同一合成隔离Windows debug EXE 963cbc6…，新增 privacy、family-backup、private-space、R2、reminder、household-cabinet六个实际WebView2/native IPC组，全部exit0（第三批累计11原生业务组）。隐私扫描180合成文件；私密扫描226文件、独立凭据、PNG字节/链接/历史、合成恢复保持锁定；家庭定向恢复保留库存/新ID、R2三槽同名/重放/错成员/跨账号，药箱共库存/流水/旧令牌/便携柜恢复、提醒默认关闭/测试锁定事件/错密码拒绝与只读回执。
+- [新增证据差量及最小验收包](docs/quality/qa-third-batch-delta-270c1b1.md)保留原33000ba的48/144子项分母及最终评分null。家庭额外 safety candidate L/U=false，便携柜同机合成，提醒测试事件不是真Shell；未验复合A/B/A、真实OS/设备/厂商、恢复故障及默认封包来源/完整CI不提前宣布完成。主线、日用安装、真实健康档案不动。
+
+
+## 2026-12-26 · 第三批专项组合实际 Windows 补验（候选）
+- 76e6007 产品源码组合 + 52f9f8f 台账文档，真实 Windows 399/399、Vue/Vite、27项工程合同、实际 Edge Q4/Q7 七场景、5组 native 合成（encounter/medication/episode/routine/V2）；真实 OCR EXE四模型及DirectML、PowerShell CI路径AST通过。详见 [第三批本机证据](docs/quality/qa-third-batch.md)，全远端CI仍未运行。
+- Q7 真实浏览器初始资源 -26.71%，同机探索性5+5首图数据、性能长尾及不同CPU负载如实 [原始记录](docs/quality/qa-q7-third-batch-native-workbench-20261226.json)，尚不证明稳定加速。48高层/144子项台账保留原33000ba基线，最终评分null。Q8独立来源合同49f7784，Codex额度待恢复，未改旧打包流程或日用安装。
+
+
+## 2026-12-26 · Q-D 第三批精修及验收证据分母（独立候选）
+
+- 源候选 `76e6007`。Q4 就诊/用药/病程/症状点作废恢复和作息来源/提醒重试，11个实际焦点动作×中文浅色1440×900/英文深色853×480（减少动态）=22 RED断言清零，同一 Chromium 两组GREEN；取消、用户主动移焦、锁定后迟到回执负控保持通过。独立前端399/399、构建通过，不等于原生撤权验收。
+- Q7 图表按工作台真实进入路径延迟加载，重建候选真实 Chromium Gate/公共参考 JS 原始加载字节分别下降26.71%/26.42%，独立前端399/399、构建、冷包+迟到应用锁两组、v2交互及医学参考焦点通过。历史原始样本与重建分开；不是本机启动时延、安装包或长时运行达标。两个新脚本登记常设CI，整合证据状态见[第三批专项](docs/quality/qa-third-batch.md)。
+- [48项证据台账](docs/quality/q1-q8-evidence-map.md)保留原Q0判据，以33000ba为截止：拟定144子项，45通过、73部分、16未验、7需物理、2需授权、1工程阻塞。高层45部分、2未验、1阻塞；未到最终评分条件。新增证据单列，严格证据最低分并非功能完成度。Q8 默认封包来源证明另行交接待实施；现有真实源、正式签名和物理Windows/VM门槛不变，无main或日用安装覆盖。
+
+
+## 2026-12-26 · P5 前本机补验与 Q-B 首批质量候选（未合并）
+
+- 主线 `fb20490` / CI 51837671567 全绿，本机 main 已安全快进。实际 Windows 11 build 26300 150% DPI，前端376/376、Rust610+53/0/4，原生构建、V2/设置/报告/药箱/家庭备份/D5/R2/减少动效/键盘框选等合成 WebView2 通过。旧隐私与私密 smoke 定位更正复跑 PASS（原始失败保留），独立口令及家庭/成员恢复等详见[本机专项证据](docs/quality/qa-local-windows-evidence.md)。
+- W12 9e70100 本地未合并补验纳入候选，最新版实际 WebView2 复跑摘要/打印回调/CSV/JSON 哨兵隔离、应用锁、A/B/A 均通过，真实外发及 OS/供应商权限仍单列。安装/升级/E2合成合同20/20，Windows 合成原生性能 2/2 与240样本，[证据](docs/p4/evidence/pre-p5-windows-performance-20261226.json)。
+- [Q1–Q8 方案](docs/33-Q1-Q8桌面产品精修与专项验收实施方案.md) Q0/Q-A 盘点67界面入口/状态、69设置、48高层用例，15项发现；Q-B加本机150% DPI新增1项。独立源码候选 `2fc7026`（29文件），云端393/393、构建、11/11 Chromium，Windows 393/393、构建、错误码、契约85+5、原生 ACL 与真实150%修复回环通过。详见[首批修补报告](docs/quality/qa-repair-results.md)。
+- 本机候选 7/7 WebView2 通过，交叉性能复测保留四组原始值；启动/阅读/详情波动，返回焦点中位数仍有开销；5套新/扩展浏览器常设CI已接入（静态检查，待实际运行）。不将其当作已达9.5评分。Q4/Q6/Q7/Q8继续审查，系统锁屏/休眠、实横幅、VM及签名/真实服务许可、发行材料待独立验收。主线/日用安装未被本候选覆盖。
+
 ## 2026-12-26 · P5 前桌面收尾首轮候选（开发中）
 
 - 以 `fd5b3b5` 创建隔离云端检查候选。[P5 前桌面收尾账本](docs/32-P5前桌面收尾与验收账本.md) 归集 01–21 工程/实机/授权门槛；基线前端375/375、Vue/Vite、错误码104/26域、P4 契约85及5负控、医学参考生成器4/4通过。
@@ -1632,3 +1668,7 @@ node p1/smoke.cjs
 ### 2026-12-20 · V2 人体虚线视图
 - [人体标距](design/v2/body-preview.png)和[指标视图](design/v2/indicators-preview.png)改用透明三维虚线，移除实体着色。保留旋转、成员体型和动态标注。
 - 设置 $env:HD_PLAYWRIGHT=(Resolve-Path .p0/design-tools/playwright/package).Path 后执行 node design/v2/check.cjs，Edge 853×480 和 1440×900 均通过。待视觉审阅，仅原型，未测原生缩放。
+
+## 2026-12-26 · Q-C 第二批专项修补与 Windows 补验（候选）
+- Q4 就诊确认和动态焦点、Q6 病程回拨排序、Q7 无写入 auth 省一次尾读、Q8 实际 OCR 二进制门禁，合并源 171b32d。Windows 前端399/399、构建、27/27 工程契约（CRLF 仅测试修复）、12 套 Chromium（云6、本机6）、实际原生窗口/病程/睡眠/运动/D5 5/5。详见 [第二批专项](docs/quality/qa-second-batch.md)。
+- Q7 同机旧新性能各一轮 10 次启动/30 次检索与详情，返回焦点 P50 117.63→116.13ms（非明显改善），真实客户区890×482，证据保留；Q-B 十页 OCR 90/90（13需核）与 NSIS 版本探针补记。未宣布全部48高层验收、生产开放或最终9.5。main/日用版未改变。

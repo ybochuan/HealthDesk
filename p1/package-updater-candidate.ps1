@@ -119,6 +119,8 @@ try {
     $fetchModels = Join-Path $work 'fetch-ocr-models.ps1'
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fetch-ocr-models.ps1') -Destination $fetchModels
     & $fetchModels
+    $checkOcr = Join-Path $work 'check-ocr-release.cjs'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'check-ocr-release.cjs') -Destination $checkOcr
     Push-Location $web
     try {
         & npm.cmd ci --ignore-scripts --no-audit --no-fund
@@ -142,6 +144,15 @@ try {
         $release = Join-Path $env:CARGO_TARGET_DIR "$target/release"
         $directML = Join-Path $release 'DirectML.dll'
         if (!(Test-Path -LiteralPath $directML -PathType Leaf)) { throw 'The candidate release build did not supply DirectML.dll.' }
+        # The Tauri CLI may leave the Cargo name or the configured bundle name.
+        # This target is fresh; validate every eligible executable before bundling.
+        $executables = @(@('HealthDesk-Updater-Candidate.exe', 'healthdesk.exe') |
+            ForEach-Object { Join-Path $release $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+        if (!$executables.Count) { throw 'The candidate release build did not supply its executable.' }
+        foreach ($exe in $executables) {
+            & node.exe $checkOcr $exe
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate OCR payload verification failed.' }
+        }
         # Tauri bundles from the candidate core directory. Stage resources there:
         # its resource iterator must not interpret a drive-qualified DLL path.
         $runtimeDir = Join-Path $core 'bundle-runtime'

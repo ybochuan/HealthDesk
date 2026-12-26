@@ -14,6 +14,8 @@ if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notma
 $crt=Get-ChildItem "$env:VSINSTALLDIR\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
 if(!$crt){throw 'Missing MSVC x64 redistributable'}
 $bin=Join-Path $env:CARGO_TARGET_DIR 'debug'
+node "$PSScriptRoot\check-ocr-release.cjs" "$bin\healthdesk.exe"
+if($LASTEXITCODE){throw 'OCR payload verification failed.'}
 New-Item -ItemType Directory -Force "$out\crt" | Out-Null
 Copy-Item "$bin\healthdesk.exe" "$out\HealthDesk-P1.exe"
 Copy-Item "$bin\DirectML.dll" $out

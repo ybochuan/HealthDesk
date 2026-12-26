@@ -36,12 +36,24 @@ const choice=(target?:Target|null)=>({enabled:!!target,bed:target?.bed??'',wake:
 const draft=ref({weekday:choice(),weekend:choice()})
 const effective=ref(''),editing=ref(false),busy=ref(false),error=ref('')
 const trigger=ref<HTMLButtonElement>(),reminderSyncFailed=ref(false),retrying=ref(false)
+const sourcePick=ref<HTMLSelectElement>(),retryButton=ref<HTMLButtonElement>()
+function restoreIfLost(origin:HTMLElement,target:()=>HTMLElement|undefined,valid:()=>boolean){
+ void nextTick(()=>{
+  const active=document.activeElement
+  if(!live||!valid()||active&&active!==document.body&&active!==origin)return
+  target()?.focus()
+ })
+}
 async function retryReminders(){
  if(retrying.value)return
+ const origin=retryButton.value,restore=document.activeElement===origin
  retrying.value=true
  try{await invoke('sync_alerts',{token:props.token});reminderSyncFailed.value=false;window.dispatchEvent(new Event('hd-agenda-refresh'))}
  catch(e){if(isLockedError(e))emit('lock')}
- finally{retrying.value=false}
+ finally{
+  retrying.value=false
+  if(origin&&restore)restoreIfLost(origin,()=>reminderSyncFailed.value?retryButton.value:focusPlan.value,()=>!retrying.value)
+ }
 }
 let live=true
 onBeforeUnmount(()=>{live=false})
@@ -90,9 +102,12 @@ function submit(){
  }
  void save(effective.value,rule)
 }
-function pick(event:Event){
- const record=(event.target as HTMLSelectElement).value
- if(record)void save(selected.value,{kind:'select',record})
+async function pick(event:Event){
+ const origin=event.target as HTMLSelectElement,record=origin.value,date=selected.value
+ if(!record||busy.value)return
+ const restore=document.activeElement===origin
+ await save(date,{kind:'select',record})
+ if(restore)restoreIfLost(origin,()=>sourcePick.value??focusPlan.value,()=>selected.value===date&&!busy.value&&!editing.value)
 }
 </script>
 <template>
@@ -100,7 +115,7 @@ function pick(event:Event){
  <div class="spread wrap"><small>{{t('recordFor')}} · {{member}}</small>
  <div class="row wrap"><button v-if="fromCalendar" class="outline" @click="emit('calendar')">{{t('calendar')}}</button>
  <button ref="trigger" class="primary" data-test="routine-edit" @click="setup" :disabled="busy"><SlidersHorizontal/>{{t('rtEdit')}}</button></div></div>
- <div v-if="reminderSyncFailed" class="card row wrap"><span role="status">{{t('routineSyncWarning')}}</span><button class="outline" :disabled="retrying" @click="retryReminders">{{t('routineSyncRetry')}}</button></div>
+ <div v-if="reminderSyncFailed" class="card row wrap"><span role="status">{{t('routineSyncWarning')}}</span><button ref="retryButton" class="outline" :disabled="retrying" @click="retryReminders">{{t('routineSyncRetry')}}</button></div>
  <div ref="focusPlan" tabindex="-1" class="card stack" data-test="routine-plan">
  <div class="spread wrap"><h2 class="row"><AlarmClock :size="19"/>{{t('rtPlan')}}</h2><small v-if="plan">{{t('rtDate')}} · {{dateText(plan.date,true)}}</small></div>
  <div class="pair"><div v-for="key in groups" :key="key" class="target stack" :class="{located:alertKind&&selected===date&&key===current.group}"><small v-if="alertKind&&selected===date&&key===current.group" data-test="routine-located">{{t(alertKind==='bed'?'bedPending':'wakePending')}} · {{t('wakeDate')}} {{dateText(date,true)}}</small><small>{{t(key)}}</small><strong>{{targetText(plan?.rule[key])}}</strong></div></div>
@@ -123,7 +138,7 @@ function pick(event:Event){
  </div>
  <div class="spread wrap"><h3>{{dateText(selected,true)}} · {{t(current.group)}}</h3><small>{{t('rtTarget')}} · {{targetText(current.target)}}</small></div>
  <label v-if="current.options.length>1||(!current.source&&current.options.length)" class="field">{{t('rtSource')}}
- <select data-test="routine-pick" :key="selected+events.length+error" :value="current.source?.id??''" @change="pick" :disabled="busy">
+ <select ref="sourcePick" data-test="routine-pick" :key="selected+events.length+error" :value="current.source?.id??''" @change="pick" :disabled="busy">
  <option disabled value="">{{t('rtChoose')}}</option>
  <option v-for="s in current.options" :key="s.id" :value="s.id">{{dateText(s.row.start.date)}} {{s.row.start.time}} → {{s.row.end.time}}</option>
  </select></label>

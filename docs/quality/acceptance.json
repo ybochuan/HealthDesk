@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "baseline": "fb20490487c1e6a492697d53cd3e54f392606b18",
+  "plan_commit": "3cbad2cd7d3da8dc19ae780e4601212e5fc7ec3f",
+  "weights": {
+    "Q1": 15,
+    "Q2": 15,
+    "Q3": 10,
+    "Q4": 12,
+    "Q5": 14,
+    "Q6": 16,
+    "Q7": 10,
+    "Q8": 8
+  },
+  "target": 95,
+  "score": null,
+  "status_note": "48 high-level cases; child denominator not frozen until Q-A finishes; no claim of test or pass.",
+  "cases": [
+    {
+      "id": "Q1-01",
+      "name": "视觉规范",
+      "predicate": "核对可达页面及共享组件计算样式，偏离 token 要有理由；不回退历史 V1 配色或错误替代品牌字体",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q1-02",
+      "name": "宽窄布局",
+      "predicate": "1440×900、1280×720、853×480、700×400，下限受实际工作区约束；主要操作/内容无意外横向溢出或遮挡，控件和面板按需求独立滚动",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q1-03",
+      "name": "语言与主题",
+      "predicate": "中英×深浅，在同一实际数据集上核对标题/按钮/提示/图表；长英文、长药名、长文件名有适当换行/可访问原串",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q1-04",
+      "name": "品牌与视觉层级",
+      "predicate": "统一品牌资产、颜色反馈、字体和图标；Kaushan 只限品牌，正文系统字体；不把健康值标红绿风险",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q1-05",
+      "name": "图表与内容密度",
+      "predicate": "零值/缺测、日期、轴标签、图例、深浅主题与读数焦点可读；表格/卡片的空间不被重复标题与空白占用",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q1-06",
+      "name": "物理窗口",
+      "predicate": "Win11/Win10 可用机型100/125/150% DPI、多屏负坐标、最大化还原、登录圆角/工作台矩形、独立参考回跳；云端浏览器可先验，但物理项单列",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q2-01",
+      "name": "页面动作完整登记",
+      "predicate": "每一可交互业务入口都有 action_id 与结果，键盘隐含入口/菜单/图标被计入；生产和候选分开",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q2-02",
+      "name": "主次操作层级",
+      "predicate": "每个明确流程仅一个首选 primary；必要次级操作可见，关闭/返回/取消优先位置一致",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q2-03",
+      "name": "冗余消除",
+      "predicate": "已确认 D1/D5 问题无残留；对保留 D2/D3 给出场景理由且两入口使用同一真正权威命令或明确独立范围",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q2-04",
+      "name": "操作保护",
+      "predicate": "连点、Enter重复、双入口同时触发、取消、失败重试，写入/导出/备份/外发不重复；不削弱二次确认",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q2-05",
+      "name": "导航与焦点",
+      "predicate": "搜索/折叠/隐藏/修改导航顺序后，同一操作不变成失效隐藏按钮；返回到来源/当前合法焦点",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q2-06",
+      "name": "候选与权限",
+      "predicate": "未经授权不出现伪按钮、占位计数或可访问成员名称；候选动作不通过快捷按钮绕过默认关闭和原生校验",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q3-01",
+      "name": "文字盘点",
+      "predicate": "全部可达页面/弹窗错误态纳入清单；每处缩写/删除注明重复项或展开位置，禁止没有依据的大批替换",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q3-02",
+      "name": "术语",
+      "predicate": "账户、成员、私密凭据、档案、共享药箱、实际用药、作废/恢复、导入/写入、更新/签名等统一语义",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q3-03",
+      "name": "中英同步",
+      "predicate": "对每项变更同时校验 zh/en 键、插值、复数/格式与可访问名称；无新缺失键、原文字段不被翻译",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q3-04",
+      "name": "状态正确",
+      "predicate": "0/未知/未授权/无数据/过期/失败/保存中等独立状态；界面语言不夸大候选或错误成功",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q3-05",
+      "name": "错误与帮助",
+      "predicate": "重要错误说明原因与可行处理、隐私保护，错误码注册表不分叉；短错误可直接看，详细技术帮助按需展开",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q3-06",
+      "name": "必要披露",
+      "predicate": "与 Q2/Q6 核对关键确认的范围、明文导出、撤权、费用、医学参考条件及声明均保持可读且完整",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q4-01",
+      "name": "组件边界",
+      "predicate": "样式与纯显示组件不持有成员密钥/判断业务权限；业务状态及错误由合法主流程提供，不新增全局健康缓存",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q4-02",
+      "name": "表单",
+      "predicate": "标题、字段标签、必填、单位、日期、输入错误、取消/保存、键盘提交一致；失败保留草稿但锁定/换成员清除",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q4-03",
+      "name": "搜索与列表",
+      "predicate": "独立滚动、关键词/分类、清空、选中、分页或连续加载按产品实际语义；未知/重复数据不推断，焦点在新结果可达",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q4-04",
+      "name": "弹窗/抽屉",
+      "predicate": "阻断层、Esc/关闭、Tab限制、返回焦点、确认层及后台遮罩；锁定优先于占用中的弹窗和迟到回包",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q4-05",
+      "name": "无障碍",
+      "predicate": "纯图标按钮有双语可访问名；Tab/Enter/Space/方向键适宜、焦点可见；减少动态和高对比度功能不丢失",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q4-06",
+      "name": "反馈",
+      "predicate": "加载、取消、重试、错误与成功的中性反馈，不仅靠颜色/动画；候选操作与网络授权严格如实",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q5-01",
+      "name": "入口与层次",
+      "predicate": "真实调用图与依赖方向清晰，前端→原生/原生业务→存储；模型/记录不得反向依赖 UI，原生授权不从 WebView 自报字段推断",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q5-02",
+      "name": "重复代码",
+      "predicate": "高价值重复（重复状态机、重复提交、重复查询/同类验证）有证据，能在不改变范围时复用；仅相似外观/风险不同不合并",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q5-03",
+      "name": "死代码和遗留",
+      "predicate": "`TODO/FIXME`、不可达组件、旧 feature、过时路径、unused 依赖分为“历史证据/真正未引用/候选保留/待判定”；删除前有调用链负控、构建及测试，不删历史方案与测试为降数量",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q5-04",
+      "name": "错误码和日志",
+      "predicate": "`docs/error-codes.json` 单一源，`error-codes.mjs --check` 全绿；无裸露 SQL/健康正文/Key/路径日志，诊断范围保持脱敏",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q5-05",
+      "name": "并发与生命周期",
+      "predicate": "锁定/暂停/切成员/退出/取消/OS 事件，旧响应不交付；双击、事务、审计、取消、临时文件、恢复原子性真实测试，不扩大 IPC 权限/候选 feature",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q5-06",
+      "name": "依赖与构建",
+      "predicate": "npm/Cargo 锁定，候选和默认闭集，检查版本/依赖图/许可证和构建错误；不顺手升级或移除实际需要的依赖，发行清单按 Q8 独立核实",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q6-01",
+      "name": "账户/家庭/私密",
+      "predicate": "注册→登录→建成员→切成员→锁定/返回→恢复；成员 A/B/A，私密单独口令与撤权，失败仍原库不变；共享药箱只一份，个人服药/女性健康不串档",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q6-02",
+      "name": "测量/趋势/日历",
+      "predicate": "日常录入、同日多值、跨午夜/夏令时、修订、作废/恢复、筛选/零缺测、趋势定位回原值；查看不改资料，旧焦点/选择不错误复活",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q6-03",
+      "name": "报告/OCR/外部导入",
+      "predicate": "选择合成原件→候选识别→人工确认→历史/趋势→回源→撤销/冲突；原报告范围/标记不猜、不覆盖，重复导入幂等，错成员/异常格式拒绝",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q6-04",
+      "name": "病程/就诊/用药/提醒",
+      "predicate": "创建/关联/解绑/修订/撤权→日历/复查→提醒后台、点击只返回合法界面；家庭药箱库存流水、盘点与实际用药无自动扣减；过期和未知区分",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q6-05",
+      "name": "生活/专题/总览",
+      "predicate": "睡眠、活动、饮食、口腔、生活指标与人体总览，来源和关系可回查，缺失不预测，跨日口径一致；关联仅表达上下文不推断因果",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q6-06",
+      "name": "设置/备份/参考/扩展",
+      "predicate": "设置搜索、默认/重置、备份/还原、导出、参考内容失败保留旧库、候选 W12/AI/天气合成失败与授权；A21旧许可不继承、H41不泄露。独立程序更新候选不等于签名升级通过",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q7-01",
+      "name": "冷启动/锁定恢复",
+      "predicate": "本机真实 HDD/SSD 情况、启动到可交互、登录到成员页面、反复重开；不自动加载过多成员档，不后台调用供应商",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q7-02",
+      "name": "页面与图表",
+      "predicate": "7/30/90 日合成记录、切换类型、图表 resize、窗口切换；比较渲染前后 P95，重点掉帧/长任务",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q7-03",
+      "name": "大列表/查询/参考",
+      "predicate": "固定数量/分页，独立正文滚动、查询响应、快速输入取消、离页迟到；W12/参考及 P4 已定原生目标与实际 UI 端到端分测",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q7-04",
+      "name": "OCR/导入/备份",
+      "predicate": "固定多页样本、导入量、满容量分项；记录时间、峰值 RSS、文件大小及中断清理；在等待时 UI 可取消/反馈（按真实可取消能力）",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q7-05",
+      "name": "长时运行",
+      "predicate": "合成档案连续切人/页面/关窗托盘/锁定恢复，观测资源趋势、句柄/监听器/对象 URL/计时器，收集前后 RAM/CPU；非168小时测试不得声称七天真实运行",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q7-06",
+      "name": "包体与资源",
+      "predicate": "统计 dist JS/CSS、PDF.js、OCR模型和 Windows 包，识别大块原因，按真实加载边界复用 lazy load；不删除必需模型/字体许可、不砍兼容性换体积",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q8-01",
+      "name": "清单与审计终态",
+      "predicate": "Q1–Q8 48项总清单、扩展页面子项、问题台账、修复 SHA 与证据真实，P0/P1 未解决时阻断该能力；延期项有原因、负责人、复验方式",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q8-02",
+      "name": "自动化回归",
+      "predicate": "完整 `npm test`/`npm run build`、错误码、P4冻结契约、Rust默认及显式候选、现有全套 browser 脚本/隔离构建、主线 CI；严格区分快速测试/隔离 native/真实 WebView2/物理操作",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q8-03",
+      "name": "Windows 真机",
+      "predicate": "非管理员 WebView2 隔离安装与原生交互；窗口/多屏/DPI、锁屏与休眠、通知横幅点击、后台托盘；只用合成账户。会影响用户整机的操作安排时间，不自动锁机/休眠/重启",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q8-04",
+      "name": "备份恢复与失败",
+      "predicate": "单成员/家庭、独立私密、安全卡、共享药箱、普通资料、便携恢复和中断/磁盘不足；源与旧备份保持不动、撤权不继承。真实数据不作为测试输入",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q8-05",
+      "name": "交付包",
+      "predicate": "隔离干净 Win11 无WebView2 断网安装、版本登记、失败不发布；程序更新签名拒绝/安全回退仍按 D6 单列，依赖/模型许可证、医学参考审查及正式声明按真实范围审批",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    },
+    {
+      "id": "Q8-06",
+      "name": "文档与冻结",
+      "predicate": "回写 AGENTS、PROGRESS、现行 UI 规范、专项台账和已知限制；最终主线 CI 绿灯后才形成 Windows 基线；日用覆盖单独授权，保留恢复路径，不以环境或法律未确认项宣布商业发布",
+      "status": "notRun",
+      "subcases": [],
+      "evidence": [],
+      "reason": null
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "status": "Recovering evidence previously emitted and verified; not a new run.",
+  "baseline": "33000ba0f994c4f180c8d6a5648a7422ed27d926",
+  "testedCommit": "b44e045a90dc75b0e6ddc6e22ea58bb015d24f15",
+  "testedTree": "a253c3bf18a8cd8938c366de42a76806d87403f8",
+  "qualification": "Cloud previously erased original /tmp raw log/JSON; old lookup/overview asset path arrays not retained in transcript, so they are deliberately omitted. Raw JS/CSS byte counts and all candidate asset lists are from tool outputs, not inferred or rerun.",
+  "evidenceKind": "Actual cloud Chromium 143 production Vue request asset raw bytes, fresh page and synthetic IPC, loopback only; not compressed transfer bytes/Windows startup latency.",
+  "red": "Original chart-component chunk boundary failed in both language cases (new test expected two assets, actual zero); member chart, public reference and focus remained operational.",
+  "green": {
+    "frontendTests": "399/399",
+    "viteBuild": "exit 0",
+    "browserSuites": [
+      {
+        "test": "q7-cold-chart-loading",
+        "result": "exit0; two languages + delayed module release after lock PASS"
+      },
+      {
+        "test": "v2-interaction-polish",
+        "result": "exit0, 2 groups"
+      },
+      {
+        "test": "medical-reference",
+        "result": "exit0, 6 groups"
+      },
+      {
+        "test": "medical-reference-focus",
+        "result": "exit0"
+      },
+      {
+        "test": "window-shell",
+        "result": "exit0, 4 layouts plus native adapter synthetic"
+      },
+      {
+        "test": "access-lifecycle",
+        "result": "exit0, 2 groups"
+      },
+      {
+        "test": "q1-a-visual",
+        "result": "exit0, 26 checks"
+      }
+    ]
+  },
+  "delta": {
+    "gate": {
+      "before": 1971381,
+      "after": 1444856,
+      "deltaBytes": -526525,
+      "deltaPercent": -26.70843434120548
+    },
+    "lookup": {
+      "before": 1992788,
+      "after": 1466263,
+      "deltaBytes": -526525,
+      "deltaPercent": -26.421526022838353
+    },
+    "overview": {
+      "before": 1992788,
+      "after": 1990900,
+      "deltaBytes": -1888,
+      "deltaPercent": -0.09474163834788246
+    }
+  },
+  "rawOld": [
+    {
+      "lang": "en",
+      "theme": "dark",
+      "chartChunks": [],
+      "gate": {
+        "javascriptBytes": 1971381,
+        "cssBytes": 265192,
+        "files": [
+          "/assets/index-C_kaiFQA.css",
+          "/assets/index-4cpC7zsz.js"
+        ],
+        "note": "gate file names from observed baseline index assets"
+      },
+      "lookup": {
+        "javascriptBytes": 1992788,
+        "cssBytes": 274294
+      },
+      "overview": {
+        "javascriptBytes": 1992788,
+        "cssBytes": 274294
+      }
+    },
+    {
+      "lang": "zh",
+      "theme": "light",
+      "chartChunks": [],
+      "gate": {
+        "javascriptBytes": 1971381,
+        "cssBytes": 265192,
+        "files": [
+          "/assets/index-C_kaiFQA.css",
+          "/assets/index-4cpC7zsz.js"
+        ],
+        "note": "gate file names from observed baseline index assets"
+      },
+      "lookup": {
+        "javascriptBytes": 1992788,
+        "cssBytes": 274294
+      },
+      "overview": {
+        "javascriptBytes": 1992788,
+        "cssBytes": 274294
+      }
+    }
+  ],
+  "rawNew": [
+    {
+      "lang": "en",
+      "theme": "dark",
+      "chartChunks": [
+        "LabTrends-Umz1T-Rb.js",
+        "Trend-647aCzhh.js"
+      ],
+      "gate": {
+        "javascriptBytes": 1444856,
+        "cssBytes": 263778,
+        "files": [
+          "/assets/index-0ecH2x8-.css",
+          "/assets/index-CzeuOzva.js"
+        ]
+      },
+      "lookup": {
+        "javascriptBytes": 1466263,
+        "cssBytes": 272880,
+        "files": [
+          "/assets/MedicalReference-Bu1R_fge.js",
+          "/assets/MedicalReference-DwRSHiaz.css",
+          "/assets/index-0ecH2x8-.css",
+          "/assets/index-CzeuOzva.js"
+        ]
+      },
+      "overview": {
+        "javascriptBytes": 1990900,
+        "cssBytes": 274295,
+        "files": [
+          "/assets/LabTrends-MG-1aeRi.css",
+          "/assets/LabTrends-Umz1T-Rb.js",
+          "/assets/MedicalReference-Bu1R_fge.js",
+          "/assets/MedicalReference-DwRSHiaz.css",
+          "/assets/Trend-647aCzhh.js",
+          "/assets/dataSample-CvTtwYIT.js",
+          "/assets/index-0ecH2x8-.css",
+          "/assets/index-CzeuOzva.js",
+          "/assets/install-drNWSQJ7.js",
+          "/assets/installSVGRenderer-YLHpt0o9.js"
+        ]
+      }
+    },
+    {
+      "lang": "zh",
+      "theme": "light",
+      "chartChunks": [
+        "LabTrends-Umz1T-Rb.js",
+        "Trend-647aCzhh.js"
+      ],
+      "gate": {
+        "javascriptBytes": 1444856,
+        "cssBytes": 263778,
+        "files": [
+          "/assets/index-0ecH2x8-.css",
+          "/assets/index-CzeuOzva.js"
+        ]
+      },
+      "lookup": {
+        "javascriptBytes": 1466263,
+        "cssBytes": 272880,
+        "files": [
+          "/assets/MedicalReference-Bu1R_fge.js",
+          "/assets/MedicalReference-DwRSHiaz.css",
+          "/assets/index-0ecH2x8-.css",
+          "/assets/index-CzeuOzva.js"
+        ]
+      },
+      "overview": {
+        "javascriptBytes": 1990900,
+        "cssBytes": 274295,
+        "files": [
+          "/assets/LabTrends-MG-1aeRi.css",
+          "/assets/LabTrends-Umz1T-Rb.js",
+          "/assets/MedicalReference-Bu1R_fge.js",
+          "/assets/MedicalReference-DwRSHiaz.css",
+          "/assets/Trend-647aCzhh.js",
+          "/assets/dataSample-CvTtwYIT.js",
+          "/assets/index-0ecH2x8-.css",
+          "/assets/index-CzeuOzva.js",
+          "/assets/install-drNWSQJ7.js",
+          "/assets/installSVGRenderer-YLHpt0o9.js"
+        ]
+      }
+    }
+  ],
+  "limitations": "No native validation, latency or installer-size claims; no test rerun in recovery.",
+  "recoveryVerification": {
+    "newLocalCommit": "ba2e2618d752803c64d784606d50f2647472dc6a",
+    "newRemoteCommit": "85c297ab36be16f0d28bf859f94a1374601b92c7",
+    "newTree": "478dd8b2e0d4c8e994b91bf7d9207fd28c2936bf",
+    "sameOriginalTestedTree": false,
+    "build": "exit0 16.85s",
+    "frontendTests": "399/399",
+    "browserTest": "cold-chart exit0, en dark/zh light exact byte results, delayed lock PASS",
+    "v2Interaction": "exit0 two groups",
+    "medicalReferenceFocus": "exit0",
+    "rawNewRun": [
+      {
+        "lang": "en",
+        "theme": "dark",
+        "chartChunks": [
+          "LabTrends-Umz1T-Rb.js",
+          "Trend-647aCzhh.js"
+        ],
+        "gate": {
+          "javascriptBytes": 1444856,
+          "cssBytes": 263778,
+          "files": [
+            "/assets/index-0ecH2x8-.css",
+            "/assets/index-CzeuOzva.js"
+          ]
+        },
+        "lookup": {
+          "javascriptBytes": 1466263,
+          "cssBytes": 272880,
+          "files": [
+            "/assets/MedicalReference-Bu1R_fge.js",
+            "/assets/MedicalReference-DwRSHiaz.css",
+            "/assets/index-0ecH2x8-.css",
+            "/assets/index-CzeuOzva.js"
+          ]
+        },
+        "overview": {
+          "javascriptBytes": 1990900,
+          "cssBytes": 274295,
+          "files": [
+            "/assets/LabTrends-MG-1aeRi.css",
+            "/assets/LabTrends-Umz1T-Rb.js",
+            "/assets/MedicalReference-Bu1R_fge.js",
+            "/assets/MedicalReference-DwRSHiaz.css",
+            "/assets/Trend-647aCzhh.js",
+            "/assets/dataSample-CvTtwYIT.js",
+            "/assets/index-0ecH2x8-.css",
+            "/assets/index-CzeuOzva.js",
+            "/assets/install-drNWSQJ7.js",
+            "/assets/installSVGRenderer-YLHpt0o9.js"
+          ]
+        }
+      },
+      {
+        "lang": "zh",
+        "theme": "light",
+        "chartChunks": [
+          "LabTrends-Umz1T-Rb.js",
+          "Trend-647aCzhh.js"
+        ],
+        "gate": {
+          "javascriptBytes": 1444856,
+          "cssBytes": 263778,
+          "files": [
+            "/assets/index-0ecH2x8-.css",
+            "/assets/index-CzeuOzva.js"
+          ]
+        },
+        "lookup": {
+          "javascriptBytes": 1466263,
+          "cssBytes": 272880,
+          "files": [
+            "/assets/MedicalReference-Bu1R_fge.js",
+            "/assets/MedicalReference-DwRSHiaz.css",
+            "/assets/index-0ecH2x8-.css",
+            "/assets/index-CzeuOzva.js"
+          ]
+        },
+        "overview": {
+          "javascriptBytes": 1990900,
+          "cssBytes": 274295,
+          "files": [
+            "/assets/LabTrends-MG-1aeRi.css",
+            "/assets/LabTrends-Umz1T-Rb.js",
+            "/assets/MedicalReference-Bu1R_fge.js",
+            "/assets/MedicalReference-DwRSHiaz.css",
+            "/assets/Trend-647aCzhh.js",
+            "/assets/dataSample-CvTtwYIT.js",
+            "/assets/index-0ecH2x8-.css",
+            "/assets/index-CzeuOzva.js",
+            "/assets/install-drNWSQJ7.js",
+            "/assets/installSVGRenderer-YLHpt0o9.js"
+          ]
+        }
+      }
+    ],
+    "remoteFiles": [
+      {
+        "path": "p1/web/src/Desk.vue",
+        "expected": "5bee9a30e3aa2ef013cd690c3069d260f5cfd261",
+        "actual": "5bee9a30e3aa2ef013cd690c3069d260f5cfd261"
+      },
+      {
+        "path": "p1/web/tests/q7-cold-chart-loading.browser.cjs",
+        "expected": "77b0aca579b204edf728888c47589d6d7f7e1b99",
+        "actual": "77b0aca579b204edf728888c47589d6d7f7e1b99"
+      }
+    ],
+    "comparison": [
+      {
+        "filename": "p1/web/src/Desk.vue",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "changes": 4,
+        "previous_filename": null
+      },
+      {
+        "filename": "p1/web/tests/q7-cold-chart-loading.browser.cjs",
+        "status": "added",
+        "additions": 112,
+        "deletions": 0,
+        "changes": 112,
+        "previous_filename": null
+      }
+    ]
+  }
+}
