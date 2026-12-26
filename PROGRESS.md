@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · 第三批专项组合实际 Windows 补验（候选）
+- 76e6007 产品源码组合 + 52f9f8f 台账文档，真实 Windows 399/399、Vue/Vite、27项工程合同、实际 Edge Q4/Q7 七场景、5组 native 合成（encounter/medication/episode/routine/V2）；真实 OCR EXE四模型及DirectML、PowerShell CI路径AST通过。详见 [第三批本机证据](docs/quality/qa-third-batch.md)，全远端CI仍未运行。
+- Q7 真实浏览器初始资源 -26.71%，同机探索性5+5首图数据、性能长尾及不同CPU负载如实 [原始记录](docs/quality/qa-q7-third-batch-native-workbench-20261226.json)，尚不证明稳定加速。48高层/144子项台账保留原33000ba基线，最终评分null。Q8独立来源合同49f7784，Codex额度待恢复，未改旧打包流程或日用安装。
+
+
 ## 2026-12-26 · Q-D 第三批精修及验收证据分母（独立候选）
 
 - 源候选 `76e6007`。Q4 就诊/用药/病程/症状点作废恢复和作息来源/提醒重试，11个实际焦点动作×中文浅色1440×900/英文深色853×480（减少动态）=22 RED断言清零，同一 Chromium 两组GREEN；取消、用户主动移焦、锁定后迟到回执负控保持通过。独立前端399/399、构建通过，不等于原生撤权验收。
