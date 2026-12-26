@@ -1,6 +1,6 @@
 # W-S3-A · W12 历史来源完整性与当前动作许可分层
 
-基线 `7eb372d2be82e39308937abdeaf8615653e16032`，参照独立方案 `1cd42b9849488c9a17abb1dfcff5e6c86b6c56c1` 中 [§2/§7 A 批](w12-transfer-review-v1.md)。本候选只限 A 批，不表示 WS1–W12-B/C/D/E、WA20–28 或任何生产许可通过。仅使用程序自有合成 fixture、临时加密档案。未读真实个人资料，不向任何天气供应商发请求，不启用账户服务、原件保存或公开转交。
+基线 `7eb372d2be82e39308937abdeaf8615653e16032`，参照独立方案 `1cd42b9849488c9a17abb1dfcff5e6c86b6c56c1` 中 [§2/§7 A 批](https://github.com/ybochuan/HealthDesk/blob/1cd42b9849488c9a17abb1dfcff5e6c86b6c56c1/docs/p4/weather-service/w12-transfer-review-v1.md)。本候选只限 A 批，不表示 WS1–W12-B/C/D/E、WA20–28 或任何生产许可通过。仅使用程序自有合成 fixture、临时加密档案。未读真实个人资料，不向任何天气供应商发请求，不启用账户服务、原件保存或公开转交。
 
 ## 实际源码追踪
 
@@ -28,3 +28,23 @@
 - 当前变更：`HistoricalSource` 固定版本证据类型不再依赖 `NativeOrigin` 是否编入；只认现有 authored fixture 精确字段，并继续验证全部结构、时间、摘要、索引及审计。Release 能进行只读完整性检查，不增加任何读取/新增/复制/供应商权限或 producer。历史证据元数据不是实际供方签发证明；未知来源拒绝，不删除原密文。当前动作仍由仅程序自有测试/隔离候选的封闭 gate 决定，普通 Release/五真实来源保持全部拒绝。
 - `verify_all` 独立于当前授权；`verify_for_action` 对现有读、写/新增关联、备份、旧全量恢复单列边界，切勿用 manifest 校验等同授权。旧全量恢复没有接收者 proof，合成路径保守同时需 privateBackup、familyRestore、retain；真实来源仍关闭。完整备份/恢复拒绝时返回已有 generic `internal.unavailable`，不是 `input.invalid`；明确范围 DTO/HealthOnly、动态供应商权利/受权接收者、真实权威提交点和前端文案尚未实现。
 - 本条保全的是以上3/3真实GREEN的精确源码，后续逐权限、收据、历史全量、原生恢复与egress回归另补，不能先把它们写为通过。未完整Tauri编译、未Windows实机、未合主线、未开真实服务、未运行完整远端CI。
+
+## 实际第二轮扩展证据（首轮产品源码 5 文件未改；仅追加测试）
+
+2026-12-26：在同一精确 Linux SQLCipher 原生隔离副本上，追加逐能力撤销/证据互不替代、撤销后历史游标不复活、受限来源空关联/不存在 ID 不泄漏存在性、已有单次收据撤权失败后不可重放、新收据允许一次确认。分别验证 archiveNew 撤销但 read 和 Full 备份、受控自有 fixture 家庭恢复仍可进行，恢复后 W12 disabled；display、retainExisting、privateBackup、familyRestore 分别撤销时按旧动作矩阵拒绝。所有许可仍仅限程序自有合成数据，旧 Full 同号/不同号无接收者区别时保守要求两个转移许可，不是新受信接收机制。
+
+以下每个命令以相同锁依赖副本、`cargo test --locked --offline --manifest-path <隔离副本>/p1/core/Cargo.toml --lib <filter> -- --test-threads=2` 执行；统计有重叠，**不相加当成独立验收项**。
+
+| filter / 命令 | 实际结果 | 日志 SHA256 |
+| --- | --- | --- |
+| `p4_weather::history` | exit0，32 passed（含新增5条全部）、0 failed、1原有容量压力 ignored，585过滤，21.92s | `67280b57c252e7822d40df5d3191d7ef4891db47e964b9514e05bcba738bcf30` |
+| `w12` | exit0，25 passed，0 failed，1原有压力 ignored，592过滤，27.86s。包括 H41诊断哨兵、实际恢复登记及校验摘要、备份绑定中断、家庭预算/布局校验。 | `8a1698547968aef03bfda8d23c4bdb038d43c69816f7380de07d5fef3a54604f` |
+| `consent_binds_exact_http_bytes_locators_stay_local_and_publication_once` | exit0，1/1，0.82s。现存合成 W12 哨兵不进入实际 AI evidence/本地合成 HTTP 传输；未联系真实 AI 供应商。 | `858212ffcca6ec3b2c24e636d094a22318485343cb30e51b5cc8dc4d0a3bbc4d` |
+| `standard_mtls_pair_and_one_shot_receipt_requires_desktop_confirmation` | exit0，1/1，2.85s。现存合成 W12 哨兵不进入 R3 本地合成 mTLS提交错误、pending / committed receipt，旧授权拒绝。 | `5332c815d1eaa30304849f0f25a2afe62be31b8cf57af9c63b621e1c17a66f5f` |
+| `cargo check --locked --offline --manifest-path <隔离副本>/p1/core/Cargo.toml --lib`（非 test 默认） | exit0，25.11s；无 fixture producer 编入的 Linux 默认核心可编译，不等同 Windows Release/显式候选构建。 | `c41206e97c78d0590bcbc559c6c4287405bf33b0d8fb783b509c1822f5f992ca` |
+
+实际运行 `node p1/web/scripts/error-codes.mjs --check` exit0（104码、26域、65旧字面量0遗留、490 non-error literals /132 files），未更改公共错误码或弱化扫描。`git diff --check` exit0。未运行显式压力用例，额外权限检查的性能回归需在最终整合和物理 Windows 独立测量。原实际产品 GUI/OCR Cargo 本体未完整编译；禁止以这份 Linux 核心验证替代。
+
+### 剩余 egress 观察（非本批新增）
+
+普通 `export.rs::Vault::export_snapshot` 仍是既有 Session 的固定健康投影，不开放 W12；本批没有将存储完整性接口接入普通导出。需要单列 WA27：现有 `prepare_export/commit_export` 接收 renderer 自报的通用 `ExportData.headers/rows/scope`，执行 shape、摘要、stamp、会话/时效校验而未从 native 健康字段重新生成导出内容。因此正常现有导出链路未新增 W12，但不应宣称已有可信 native 机制可阻止恶意 renderer 在此前合法读到原始内容后自填任意导出行。后续需以真实健康导出选择及原生投影/受权派生导出契约修补并做哨兵负控；本批只限 W12，不更改通用 writer/前端产品逻辑。

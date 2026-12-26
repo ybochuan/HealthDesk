@@ -217,6 +217,11 @@ fn w12_s3_revoked_history_integrity_without_read_or_mutation_authority() {
     assert!(owner.dispatch(&mut a, &token, detail.clone()).is_ok());
     assert_eq!(owner.dispatch(&mut a, &token, reverse.clone()).unwrap()[0].as_array().unwrap().len(), 1);
     assert!(!owner.dispatch(&mut a, &token, resolve.clone()).unwrap().is_null());
+    let mut prior_page = page(&["101"], &Value::Null);
+    prior_page["Page"]["limit"] = json!(1);
+    let cursor = owner.dispatch(&mut a, &token, prior_page.clone()).unwrap()[1].clone();
+    assert!(cursor.is_string());
+    prior_page["Page"]["cursor"] = cursor;
     let mut fact = runtime::authored(WHEN).unwrap();
     fact.revision = "new-unapproved-revision".into();
 
@@ -237,6 +242,7 @@ fn w12_s3_revoked_history_integrity_without_read_or_mutation_authority() {
         tx.rollback().unwrap();
     }
     drop(blocked);
+    assert!(owner.dispatch(&mut a, &token, prior_page).is_err());
     assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 3);
     assert_eq!(contents(a.current().unwrap().db(&token).unwrap()), before_content);
 }
@@ -301,5 +307,133 @@ fn w12_s3_recomputed_digest_cannot_mint_historical_source_evidence() {
         assert!(store::verify(&tx).is_err());
     }
     tx.rollback().unwrap();
+    assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 1);
+}
+
+#[test]
+fn w12_s3_independent_fixture_rights_do_not_substitute_for_one_another() {
+    use super::journal::{self, HistoryAccess};
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    let menu = a.authenticate("Separate rights fixture", PASS, true).unwrap();
+    let member = menu.self_member_id.clone();
+    let token = a.enter(&menu.token, &member).unwrap().token;
+    let ids = seed(&mut a, &token, "rights-matrix", 1);
+    let check = |db: &rusqlite::Connection, expected: [bool;4]| {
+        for (access, allowed) in [HistoryAccess::Read, HistoryAccess::Archive,
+            HistoryAccess::PrivateBackup, HistoryAccess::LegacyRestore].into_iter().zip(expected) {
+            let actual = journal::verify_for_action(db, access);
+            assert_eq!(actual.is_ok(), allowed);
+            if !allowed {
+                assert_eq!(actual.unwrap_err(), crate::error_codes::INTERNAL_UNAVAILABLE);
+            }
+        }
+        assert_eq!(journal::verify_all(db).unwrap(), 1);
+    };
+    {
+        let db = a.current().unwrap().db(&token).unwrap();
+        check(db, [true, true, true, true]);
+        for (revoked, expected) in [
+            (DISPLAY, [false, false, true, true]),
+            (ARCHIVE, [true, false, true, true]),
+            (RETAIN, [false, false, false, false]),
+            (BACKUP_RIGHT, [true, true, false, false]),
+            (FAMILY_RESTORE, [true, true, true, false]),
+        ] {
+            let _blocked = Withdraw::only(revoked);
+            check(db, expected);
+        }
+        check(db, [true, true, true, true]);
+    }
+    let backup = a.backup_member_with_receipt(&token, BACKUP).unwrap();
+    let mut owner = runtime::Owner::default();
+    {
+        // Location/source permission to archive is not permission to display
+        // existing history. With only new archive revoked, old legal history
+        // remains readable, new facts are denied, and full backup stays allowed.
+        let _blocked = Withdraw::only(ARCHIVE);
+        assert!(runtime::authored(WHEN).is_none());
+        assert!(owner.dispatch(&mut a, &token, json!({"Detail":ids[0]})).is_ok());
+        assert!(a.backup_member_with_receipt(&token, BACKUP).is_ok());
+    }
+    {
+        let _blocked = Withdraw::only(BACKUP_RIGHT);
+        assert!(runtime::authored(WHEN).is_some());
+        assert!(owner.dispatch(&mut a, &token, json!({"Detail":ids[0]})).is_ok());
+        assert_eq!(a.backup_member_with_receipt(&token, BACKUP).unwrap_err(), crate::error_codes::INTERNAL_UNAVAILABLE);
+    }
+    {
+        let _blocked = Withdraw::only(DISPLAY);
+        // No ID-existence or reverse-link count oracle while read is denied,
+        // including a missing ID and a known snapshot with no links.
+        for id in [ids[0].clone(), crate::id().unwrap()] {
+            assert_eq!(owner.dispatch(&mut a, &token, json!({"Detail":id})).unwrap_err(), crate::error_codes::INTERNAL_UNAVAILABLE);
+            assert_eq!(owner.dispatch(&mut a, &token, json!({"Page":{"query":{"Links":id},"cursor":null,"limit":50}})).unwrap_err(), crate::error_codes::INTERNAL_UNAVAILABLE);
+        }
+    }
+    let mut menu = a.leave(&token).unwrap();
+    let family = a.backup_family(&menu.token, vec![member.clone()], BACKUP).unwrap();
+    let preview = a.preview_family_backup(&menu.token, &family, BACKUP).unwrap();
+    {
+        let _blocked = Withdraw::only(FAMILY_RESTORE);
+        a.settings_verify_backup(&menu.token, crate::BackupKind::Member, &backup, BACKUP).unwrap();
+        a.settings_verify_backup(&menu.token, crate::BackupKind::Family, &family, BACKUP).unwrap();
+        assert!(a.backup_family(&menu.token, vec![member.clone()], BACKUP).is_ok());
+        assert_eq!(a.add_member(&menu.token, "No proved receiver", "restore", &backup, BACKUP).err(), Some(crate::error_codes::INTERNAL_UNAVAILABLE));
+        menu = a.refresh(&menu.token).unwrap();
+        assert_eq!(a.restore_family(&menu.token, &family, BACKUP, "Denied receiver", TARGET, &preview.digest).err(), Some(crate::error_codes::INTERNAL_UNAVAILABLE));
+        menu = a.refresh(&menu.token).unwrap();
+        assert_eq!(menu.members.len(), 1);
+    }
+    {
+        // No new archive permit is minted by restoration. However revoking only
+        // archiveNew does not invalidate the previously accepted, unrestricted
+        // fixture transfer. Existing locked/disabled restoration is retained.
+        let _blocked = Withdraw::only(ARCHIVE);
+        let restored = a.restore_family(&menu.token, &family, BACKUP, "Archive grant absent", TARGET, &preview.digest).unwrap();
+        let target = &restored.members[0].target_member_id;
+        let mut independent = crate::Accounts::new(root.0.clone()).unwrap();
+        let menu = independent.authenticate("Archive grant absent", TARGET, false).unwrap();
+        assert_eq!(&menu.self_member_id, target);
+        let token = independent.enter(&menu.token, target).unwrap().token;
+        let mut owner = runtime::Owner::default();
+        assert_eq!(owner.dispatch(&mut independent, &token, json!("Settings")).unwrap()["enabled"], false);
+        assert!(owner.dispatch(&mut independent, &token, json!({"Detail":ids[0]})).is_ok());
+        assert!(runtime::authored(WHEN).is_none());
+    }
+}
+
+
+#[test]
+fn w12_s3_revoked_prepared_receipt_zero_writes_and_no_replay() {
+    let root = Scratch::new();
+    let mut a = crate::Accounts::new(root.0.clone()).unwrap();
+    crate::network_policy::installation::initialize(&root.0).unwrap();
+    let menu = a.authenticate("Receipt rights fixture", PASS, true).unwrap();
+    let token = a.enter(&menu.token, &menu.self_member_id).unwrap().token;
+    a.p4_device_settings(&token, Some(serde_json::from_value(json!({
+        "expectedRevision":0,"weatherEnabled":true,"autoLocate":false,
+        "notifyAlerts":false,"networkPaused":false,"city":"shenzhen",
+        "favorites":["shenzhen"],"refresh":"manual"
+    })).unwrap())).unwrap();
+    let mut owner = runtime::Owner::default();
+    let mut call = |r| owner.dispatch(&mut a, &token, r);
+    call(json!({"Set":{"expected":0,"enabled":true}})).unwrap();
+    call(json!({"Activate":{"expected":2}})).unwrap();
+    let receipt = call(json!("Receive")).unwrap()[0].clone();
+    let prepare = json!({"Prepare":{"receipt":receipt,"targets":[]}});
+    let permit = call(prepare.clone()).unwrap()[0].clone();
+    {
+        let _blocked = Withdraw::only(ARCHIVE);
+        assert!(call(json!({"Confirm":permit})).is_err());
+    }
+    assert!(call(json!({"Confirm":permit})).is_err());
+    assert!(call(prepare).is_err());
+    drop(call);
+    assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 0);
+    let mut call = |r| owner.dispatch(&mut a, &token, r);
+    let fresh = call(json!("Receive")).unwrap()[0].clone();
+    let next = call(json!({"Prepare":{"receipt":fresh,"targets":[]}})).unwrap()[0].clone();
+    assert_eq!(call(json!({"Confirm":next})).unwrap()[1], true);
     assert_eq!(store::verify(a.current().unwrap().db(&token).unwrap()).unwrap(), 1);
 }
