@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · Q8 Windows 介质取证（独立候选，待 Dot 审核）
+
+- [来源、命令、退出码与待验项](docs/quality/q8-windows-media-review.md)。WebView2 固定 WinGet x64 摘要与微软签名通过，ORT 官方归档及两个成员与登记缓存一致。仅修正测试夹具短路径。node --test 定向 37/37、p1 全部根级合同 64/64、Web npm test 399/399，exit 0。
+- 新入口拒绝未审介质 exit 1，无发布目录。两锁保留，实际构建、封包、P6、实机与签名待验。
+
 ## 2026-12-26 · Q8 默认构建来源与封包准入（独立源码候选）
 
 - [七组实施证据](docs/quality/q8-default-build-provenance-implementation.md)：从49f7784新增单进程默认验证候选入口，确切 Git commit/tree/blob、独立新 target、两锁、Cargo root 零features及实际 artifact、OCR/已知运行时签名和摘要、全部封存输出、同卷无覆盖发布；不接受旧EXE/自报收据，不改历史包/Verify/独立updater，不运行安装程序。真实Windows构建/NSIS/P6/物理/签名/发行许可单列。
