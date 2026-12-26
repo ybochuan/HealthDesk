@@ -83,6 +83,12 @@ jobs:
           node p1/web/tests/program-update.browser.cjs
           node p1/web/tests/modal-keyboard.browser.cjs
           node p1/web/tests/v2-interaction-polish.browser.cjs
+          # Q-A/Q-B defect regression: explicit tests prevent silently skipping these domains.
+          node p1/web/tests/q1-a-visual.browser.cjs
+          node p1/web/tests/qb-reminder-actions.browser.cjs
+          node p1/web/tests/q5-reports.browser.cjs
+          node p1/web/tests/family-backup.browser.cjs
+          node p1/web/tests/settings-support.browser.cjs
       - name: Prepare pinned OCR models and MSVC
         id: prereq
         shell: pwsh
