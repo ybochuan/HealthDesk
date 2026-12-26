@@ -220,7 +220,7 @@ function parseMetadata(json,{core,targetDir}) {
  // The orchestrator also requires the reviewed actually resolved locked ORT version.
  return {id:rootId,version:pkg.version,manifest,source,exe:path.join(targetDir,TARGET,'debug','healthdesk.exe'),ortVersions:ort.map(x=>x.version)}
 }
-function parseArtifacts(jsonLines,exitCode,root) {
+function parseArtifacts(jsonLines,exitCode,root,flavor=path) {
  requireThat(exitCode===0,'Native build exit was nonzero.')
  let winner,finished=false
  for(const line of jsonLines.split(/\r?\n/).filter(x=>x.length)){
@@ -232,17 +232,19 @@ function parseArtifacts(jsonLines,exitCode,root) {
   }
   requireThat(['compiler-artifact','compiler-message','build-script-executed'].includes(msg.reason),'Unexpected Cargo artifact event.')
   if(msg.reason!=='compiler-artifact') continue
+  requireThat(Array.isArray(msg.filenames)&&msg.filenames.length>0&&msg.filenames.every(x=>typeof x==='string')&&(msg.executable===null||typeof msg.executable==='string'),'Invalid compiler artifact paths.')
+  for (const file of [...msg.filenames,...(msg.executable===null?[]:[msg.executable])]) assertAbsolute(file,flavor)
   const isRoot=msg.package_id===root.id
   const bin=Array.isArray(msg.target?.kind)&&msg.target.kind.includes('bin')
   // An unexpected package/target may not point at the sole approved output.
   if(!isRoot||!bin){
-   requireThat(!samePath(msg.executable,root.exe),'Unexpected compiler artifact owns candidate executable.')
+   requireThat(![msg.executable,...msg.filenames].some(file=>samePath(file,root.exe,flavor)),'Unexpected compiler artifact owns candidate executable.')
    continue
   }
   requireThat(!winner&&msg.target?.name==='healthdesk'&&only(msg.target.kind,'bin')&&only(msg.target.crate_types,'bin')&&
-   samePath(msg.target.src_path,root.source)&&samePath(msg.manifest_path,root.manifest)&&samePath(msg.executable,root.exe)&&
+   samePath(msg.target.src_path,root.source,flavor)&&samePath(msg.manifest_path,root.manifest,flavor)&&samePath(msg.executable,root.exe,flavor)&&
    Array.isArray(msg.filenames)&&msg.filenames.filter(p=>typeof p==='string'&&p.toLowerCase().endsWith('.exe')).length===1&&
-   msg.filenames.filter(p=>samePath(p,root.exe)).length===1&&
+   msg.filenames.filter(p=>samePath(p,root.exe,flavor)).length===1&&
    Array.isArray(msg.features)&&msg.features.length===0&&msg.fresh===false&&msg.profile?.opt_level==='0'&&
    [0,null,'none'].includes(msg.profile?.debuginfo)&&msg.profile.debug_assertions===true&&msg.profile.overflow_checks===true&&msg.profile.test===false,
    'Unexpected, stale, ambiguous or candidate compiler artifact.')
@@ -285,27 +287,64 @@ function requireX64PE(file) {
  requireThat(requireWindowsPE(file)==='x64','Expected actual Windows x64 PE app or DLL.')
  return true
 }
-function publishNewDirectory(staged,output,expected,move) {
+
+function publishNewDirectory(staged,output,expected,move,{quarantineDir}={}) {
  const dir=existingPath(staged,'dir'),out=assertAbsolute(output)
  existingPath(path.dirname(out),'dir');absent(out)
  requireThat(typeof move==='function'&&!within(dir,out)&&!samePath(dir,out),'Malformed publication path.')
  if(process.platform==='win32')requireThat(path.parse(dir).root.toLowerCase()===path.parse(out).root.toLowerCase(),'Publication crosses volume boundary.')
  verifyInventory(dir,expected)
+ const manifestName='build-provenance.json',receiptName='publication-verified.json'
+ const manifestPath=path.join(dir,manifestName),manifestRecord=expected.find(e=>e.path===manifestName)
+ requireThat(manifestRecord&&!expected.some(e=>e.path===receiptName),'Missing pending publication manifest.')
+ const manifest=expectObject(fs.readFileSync(manifestPath,'utf8'),'pending publication')
+ requireThat(manifest.classification===CLASSIFICATION&&manifest.releaseReady===false&&
+  /^[a-f0-9]{32}$/.test(manifest.publication?.id)&&manifest.publication.state==='awaiting-post-move-verification'&&
+  manifest.publication.requiredReceipt===receiptName,'Invalid pending publication manifest.')
+ const before=fs.lstatSync(dir,{bigint:true})
+ requireThat(before.ino!==0n,'Cannot prove publication directory identity.')
+ const owns=target=>{
+  try{
+   existingPath(target,'dir')
+   const current=fs.lstatSync(target,{bigint:true})
+   return current.dev===before.dev&&current.ino===before.ino&&verifyFile(path.join(target,manifestName),manifestRecord)
+  }catch{return false}
+ }
+ if(quarantineDir){
+  quarantineDir=assertAbsolute(quarantineDir)
+  requireThat(within(path.dirname(dir),quarantineDir)&&!samePath(quarantineDir,dir)&&!within(dir,quarantineDir)&&!samePath(quarantineDir,out),'Invalid quarantine path.')
+  absent(quarantineDir)
+ }
  absent(out)
- // Production move uses .NET Directory.Move, which rejects existing destinations.
- move(dir,out)
- verifyInventory(out,expected)
- requireThat(!lstatOrNull(dir),'Publication did not move its staging directory.')
- return true
+ try{
+  move(dir,out)
+  requireThat(owns(out)&&!lstatOrNull(dir),'Publication did not move its own staging directory.')
+  verifyInventory(out,expected)
+  const receipt={schemaVersion:1,state:'verified',publicationId:manifest.publication.id,
+   manifestSha256:manifestRecord.sha256,inventorySha256:sha(JSON.stringify(expected))}
+  // The manifest is pending forever. The separate receipt is written last,
+  // exclusively, after verification. A nonzero command exit is never success.
+  const fd=fs.openSync(path.join(out,receiptName),'wx')
+  try{fs.writeFileSync(fd,JSON.stringify(receipt,null,2)+'\n');fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
+  return receipt
+ }catch(cause){
+  let quarantined=false
+  if(quarantineDir&&owns(out)&&!lstatOrNull(quarantineDir)){
+   try{move(out,quarantineDir);quarantined=owns(quarantineDir)&&!lstatOrNull(out)}catch{/* unverified output must not be used */}
+  }
+  const error=new Error('Publication uncertain-unusable: '+cause.message+(quarantined?' (isolated own directory)':' (not approved; inspect manually).'),{cause})
+  error.state='uncertain-unusable';error.quarantined=quarantined
+  throw error
+ }
 }
 function assertEnvironment(env) {
  for(const [name,value] of Object.entries(env)){
   if(!value)continue
   const key=name.toUpperCase()
-  const blocked = /^(?:RUSTFLAGS|RUSTDOCFLAGS|CARGO_ENCODED_RUSTFLAGS|RUSTC|RUSTC_WRAPPER|RUSTC_WORKSPACE_WRAPPER|RUSTUP_TOOLCHAIN|CARGO_NET_OFFLINE|NODE_OPTIONS|NODE_PATH|CC|CXX|AR|CFLAGS|CXXFLAGS|LDFLAGS|OPENSSL_DIR|OPENSSL_LIB_DIR|OPENSSL_INCLUDE_DIR|OPENSSL_NO_VENDOR)$/.test(key)||
+  const blocked = /^(?:CL|_CL_|LINK|_LINK_|RUSTC_BOOTSTRAP|CARGO_INCREMENTAL|RUSTFLAGS|RUSTDOCFLAGS|CARGO_ENCODED_RUSTFLAGS|RUSTC|RUSTC_WRAPPER|RUSTC_WORKSPACE_WRAPPER|RUSTUP_TOOLCHAIN|CARGO_NET_OFFLINE|NODE_OPTIONS|NODE_PATH|CC|CXX|AR|CFLAGS|CXXFLAGS|LDFLAGS|OPENSSL_DIR|OPENSSL_LIB_DIR|OPENSSL_INCLUDE_DIR|OPENSSL_NO_VENDOR)$/.test(key)||
    (key.startsWith('CARGO_TARGET_')&&key!=='CARGO_TARGET_DIR')||
    (key.startsWith('CARGO_BUILD_')&&key!=='CARGO_BUILD_JOBS')||
-   key.startsWith('CARGO_PROFILE_')||key.startsWith('CARGO_ALIAS_')||
+   key.startsWith('CARGO_UNSTABLE_')||key.startsWith('CARGO_CFG_')||key.startsWith('CARGO_PROFILE_')||key.startsWith('CARGO_ALIAS_')||
    key.startsWith('CARGO_SOURCE_')||key.startsWith('CARGO_REGISTRIES_')||
    /^(?:GIT_DIR|GIT_WORK_TREE|GIT_COMMON_DIR|GIT_INDEX_FILE|GIT_CONFIG(?:_.*)?|GIT_OBJECT_DIRECTORY|GIT_ALTERNATE_OBJECT_DIRECTORIES|GIT_REPLACE_REF_BASE|GIT_NAMESPACE)$/.test(key)||
    /^(?:CC|CXX|AR|CFLAGS|CXXFLAGS|LDFLAGS)(?:_.+)$/.test(key)||key.startsWith('OPENSSL_')||
@@ -316,4 +355,95 @@ function assertEnvironment(env) {
  }
  return true
 }
-module.exports={TARGET,CLASSIFICATION,MODEL_NAMES,CRT_NAMES,sha,parseInvocation,assertOrigin,assertAbsolute,assertWithin,samePath,within,existingPath,absent,createRun,parseTree,digestFile,verifyFile,copyVerified,inventory,verifyInventory,verifyTree,verifyEntryScript,parseMetadata,parseArtifacts,parseModelPins,stageModels,requireWindowsPE,requireX64PE,publishNewDirectory,assertEnvironment}
+
+const ORT_CRATE_SHA='8d22b0417f1838db5a3ac0b3f98dfe39f6fb73624aa0a27c6bbb5040b9c7db2b'
+const ORT_INDEX_SHA='c97e3c8c098d9c704eb7e98bc568254bedd487fad9a61a7acb088d63e5de9675'
+const ORT_ARCHIVE_SHA='f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405'
+const ORT_ARCHIVE_URL='https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+directml.tar.lzma2'
+const WEB_SOURCE='https://developer.microsoft.com/en-us/microsoft-edge/webview2/'
+const isDigest=x=>x&&/^[a-f0-9]{64}$/.test(x.sha256)&&Number.isSafeInteger(x.size)&&x.size>0
+const evidence=x=>typeof x==='string'&&/^docs\/quality\/[a-zA-Z0-9-]+\.md$/.test(x)
+function requireReviewedMedia(lock){
+ requireThat(lock?.schemaVersion===1,'Invalid offline media lock schema.')
+ const missing=[]
+ if(lock.webView2?.status!=='reviewed')missing.push('WebView2')
+ if(lock.ort?.status!=='reviewed')missing.push('ORT')
+ requireThat(missing.length===0,'Offline media not-verified: '+missing.join(', ')+'. Reviewed distribution evidence required before build.')
+ const webView2=lock.webView2.review,ort=lock.ort.review
+ let url
+ try{url=new URL(webView2?.downloadUrl)}catch{}
+ requireThat(webView2&&webView2.channel==='evergreen'&&webView2.delivery==='standalone-offline'&&webView2.architecture==='x64'&&
+ webView2.sourcePage===WEB_SOURCE&&webView2.sourceSelection==='Evergreen Standalone Installer x64'&&
+ /^\d+\.\d+\.\d+\.\d+$/.test(webView2.runtimeVersion)&&url?.protocol==='https:'&&!url.username&&!url.password&&
+ ['go.microsoft.com','msedge.sf.dl.delivery.mp.microsoft.com','msedge.api.cdp.microsoft.com','download.microsoft.com'].includes(url.hostname)&&
+ /^\d{4}-\d{2}-\d{2}$/.test(webView2.reviewedOn)&&evidence(webView2.evidencePath)&&isDigest(webView2.media)&&
+ /^[0-9a-fA-F]{40,64}$/.test(webView2.signerThumbprint)&&
+ [webView2.fileVersion,webView2.productVersion,webView2.productName].every(x=>typeof x==='string'&&x.length>0),
+ 'Invalid reviewed WebView2 exact standalone x64 identity.')
+ requireThat(ort&&ort.crateVersion==='2.0.0-rc.15'&&ort.crateSha256===ORT_CRATE_SHA&&ort.distributionIndexSha256===ORT_INDEX_SHA&&
+ ort.archiveUrl===ORT_ARCHIVE_URL&&isDigest(ort.archive)&&ort.archive.sha256===ORT_ARCHIVE_SHA&&
+ ort.target===TARGET&&ort.variant==='directml'&&evidence(ort.evidencePath)&&/^\d{4}-\d{2}-\d{2}$/.test(ort.reviewedOn)&&
+ isDigest(ort.staticLibrary)&&isDigest(ort.directML)&&ort.staticLibrary.sha256!==ort.directML.sha256,'Invalid reviewed ORT archive and member identity.')
+ return {webView2,ort}
+}
+function verifyReviewedWebView2(review,actual,signature,metadata){
+ requireThat(isDigest(actual)&&actual.sha256===review.media.sha256&&actual.size===review.media.size&&
+ signature?.status==='Valid'&&/Microsoft Corporation/.test(signature.subject)&&signature.thumbprint?.toUpperCase()===review.signerThumbprint.toUpperCase()&&
+ metadata?.fileVersion===review.fileVersion&&metadata.productVersion===review.productVersion&&metadata.productName===review.productName,
+ 'WebView2 media digest, signature or version differs from reviewed exact offline x64 installer.')
+ return true
+}
+function verifyReviewedOrt(review,lib,dll){
+ for(const [expected,actual] of [[review.staticLibrary,lib],[review.directML,dll]])
+  requireThat(isDigest(actual)&&actual.sha256===expected.sha256&&actual.size===expected.size,'ORT cache member digest differs from reviewed archive extraction.')
+ return true
+}
+function verifySourceStage(root,tree,stage){
+ const stages=['archive','assets','npm-ci','web-build','native-build']
+ const level=stages.indexOf(stage);requireThat(level>=0,'Unknown source stage.')
+ const files=new Set(tree.map(x=>x.path)),generated=new Set(),opaque=new Set()
+ if(level>=1){generated.add('.p0/webview.exe');for(const name of MODEL_NAMES)generated.add('p1/core/models/'+name)}
+ if(level>=2)opaque.add('p1/web/node_modules')
+ if(level>=3)opaque.add('p1/web/dist')
+ if(level>=4)for(const name of ['acl-manifests.json','capabilities.json','desktop-schema.json','windows-schema.json'])generated.add('p1/core/gen/schemas/'+name)
+ const directories=new Set()
+ for(const item of [...files,...generated,...opaque]){
+  const parts=item.split('/');for(let i=1;i<parts.length;i++)directories.add(parts.slice(0,i).join('/'))
+ }
+ const walk=(dir,prefix='')=>{
+  for(const name of fs.readdirSync(dir)){
+   const rel=prefix?prefix+'/'+name:name;safeRelative(rel)
+   const file=path.join(dir,name),st=fs.lstatSync(file)
+   requireThat(!st.isSymbolicLink(),'Unexpected source link: '+rel)
+   if(st.isDirectory()){
+    if(opaque.has(rel)){existingPath(file,'dir');continue}
+    requireThat(directories.has(rel),'Unexpected source directory: '+rel)
+    walk(file,rel)
+   }else requireThat(st.isFile()&&(files.has(rel)||generated.has(rel)),'Unexpected source file: '+rel)
+  }
+ }
+ const base=existingPath(root,'dir');walk(base)
+ return verifyTree(base,tree,{exact:false})
+}
+
+function auditMsvcPaths(info,flavor=path){
+ const root=value=>assertAbsolute(value,flavor)
+ const contains=(base,file)=>samePath(base,file,flavor)||within(base,file,flavor)
+ const vs=root(info.vs),vc=root(info.vc),sdk=root(info.sdk)
+ requireThat(within(vs,vc,flavor),'MSVC tools root outside selected Visual Studio.')
+ for(const [name,base] of [['cl',vc],['link',vc],['rc',sdk]])
+  requireThat(info.tools?.[name]&&within(base,root(info.tools[name]),flavor),'Compiler tool path outside selected toolchain: '+name)
+ const paths=[]
+ for(const key of ['include','lib','libpath']){
+  if(key==='libpath'&&!info[key])continue
+  requireThat(typeof info[key]==='string'&&info[key].length>0,'Missing MSVC search path: '+key)
+  for(const raw of info[key].split(flavor.delimiter)){
+   requireThat(raw.length>0,'Empty MSVC search path component.')
+   const full=root(raw)
+   requireThat([vs,vc,sdk].some(base=>contains(base,full)),'MSVC search path outside reviewed tool roots: '+key)
+   paths.push(full)
+  }
+ }
+ return paths
+}
+module.exports={auditMsvcPaths,requireReviewedMedia,verifyReviewedWebView2,verifyReviewedOrt,verifySourceStage,TARGET,CLASSIFICATION,MODEL_NAMES,CRT_NAMES,sha,parseInvocation,assertOrigin,assertAbsolute,assertWithin,samePath,within,existingPath,absent,createRun,parseTree,digestFile,verifyFile,copyVerified,inventory,verifyInventory,verifyTree,verifyEntryScript,parseMetadata,parseArtifacts,parseModelPins,stageModels,requireWindowsPE,requireX64PE,publishNewDirectory,assertEnvironment}

@@ -63,3 +63,17 @@ pwsh -NoProfile -File p1/package-stable-candidate.ps1 -Commit <40位完整提交
 | Linux 非 Windows 准入拒绝 | `766ca84ea1e4d98086b3a69055da0cfd8d63dac7cffa5e84c2ae8bbbc97fdd7a` |
 
 没有实编 Windows/签名或安装证据；当实际 Windows 验收允许时，按新入口从指定全 SHA 重新独立构建并执行 P6 真实原生闭集，云端这份归档 SHA 不可充当外部 receipt。
+
+
+## 独立复审第二轮：编译输入、介质身份、源树及发布收紧
+
+本轮仍是 P1–P5/P7 的候选验收工具实现，不是 P6 的真实 Windows 打包或发布授权。以远端 `76c22a9915c72d4d0eb69ac4abbd5eb7859d1908` 为基础；云电脑重置前曾观测 24 原有测试通过、12 新失败，但旧临时日志和补丁丢失，不计入本次可复现统计。重建后记录 33 条中 24 通过、9 复审控制失败；修补后追加到 37 条全部通过。原重建 RED 日志 SHA256 `5acefcea3a7809dc4b9f353ce46c5b14c554ba58a5281a1320b1a8401734ee34`。
+
+- 阻断 CL / _CL_ / LINK / _LINK_、RUSTC_BOOTSTRAP、CARGO_INCREMENTAL、CARGO_UNSTABLE_*、CARGO_CFG_* 等已知构建覆盖（大小写无关）。Cargo JSON 全部 compiler-artifact 的 executable 与 filenames 都校验路径；非根 bin 不得声称占用指定唯一 EXE，含 Windows 混合大小写及斜杠路径。
+- 新增**提交内置** `p1/stable-offline-media-lock.json`；当前 WebView2 与 ORT 明确 `not-verified`，因此新的默认候选入口在创建构建目录之前拒绝，不能靠提供带 Microsoft 签名的任意 PE 或已存在的 ORT cache 目录通行。不会为未知来源编造 hash 或版本，不能由调用者提交 receipt、参数、自报环境变量来放行。
+- 微软官方 [WebView2 分发说明](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) 与 [官方下载页面](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) 将 Evergreen Bootstrapper 与 Evergreen Standalone Installer 区分，并列出 x86/x64/ARM64。实际归属仍须另行审阅：提交内 evidencePath、确切 x64 离线版本、官方渠道/选择/实际下载 URL、文件摘要/大小、Authenticode 签名证书、文件资源版本及产品名称。签名和 x86 容器 PE 本身不能证明 x64 payload。不要把测试合成版本/签名/hash录入真实 lock。
+- 已实际核查 crates.io 的 `ort-sys-2.0.0-rc.15.crate` 源归档（59,054 B；Cargo.lock SHA256 `8d22b0417f1838db5a3ac0b3f98dfe39f6fb73624aa0a27c6bbb5040b9c7db2b`），其 `build/download/dist.tsv` SHA256 `c97e3c8c098d9c704eb7e98bc568254bedd487fad9a61a7acb088d63e5de9675`，明确 MSVC x64 directml 分发 `https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-pc-windows-msvc+directml.tar.lzma2` 与供应方列示归档摘要 `f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405`。原 crate build 脚本仅在缓存目录缺失时执行下载校验，目录名不是成员内容认证。本轮没有下载/执行供应商二进制归档；未来需要对已授权、可取得的归档本体重新计算 SHA/大小、独立安全提取并记录 onnxruntime.lib 与 DirectML.dll 的独立 SHA/大小；实际构建前再逐件比对缓存。两个真实介质身份仍未验证。
+- 归档创建后即计算 SHA/大小，在解压后和关键阶段复验。源树逐阶段只接受 Git blob 与约定生成路径：四模型及离线宿主、node_modules、dist、四种明确命名的 Tauri schema 文件；预期之外的 .cargo/config、.env、capabilities、额外模型/生成 PE 等拒绝。依赖树内文件不在该命名空间验证器逐件冻结，npm lock/offline 和后续封闭 dist 鉴别并不等于整个第三方工具链的可复现认证。
+- 实际 launcher 不依赖 CWD 查找裸命令：Node、Git、Cargo、Rust、PowerShell、NSIS 等解析为存在的常规绝对文件；npm 使用固定已选 Node 和相邻 npm-cli.js。MSVC cl/link/rc 必须位于已选 VS/VC/SDK 根；INCLUDE/LIB/LIBPATH 绝对目录也仅这些根内，路径/文件 SHA 在 manifest 记录并关键阶段复核。真实 Windows VS SDK 目录兼容性、NTFS reparse、rustup代理最终编译器/SDK 全部依赖、进程隔离和工具来源审核仍是未完成的实机门槛；不声称抵抗拥有主机控制权的对手。若实际 dev shell 包含额外目录/变量，停止并审查，不自动放宽。
+- 发布前 manifest 永久为 awaiting-post-move-verification，成功 receipt 只在本次目录身份与完整 inventory 在搬移后核验完成且原 staging 已消失之后独占创建。搬移/末验失配或进程不确定按 `uncertain-unusable`，仅在可核本次目录 inode/dev 与精确 manifest 摘要时尝试以无覆盖搬移隔离；不删/覆盖未知目标、失败时不可安装。Receipt 与 manifest/inventory hash 匹配且命令成功结束才算候选发布，receipt 不是签名、用户授权或外部验证凭证。
+- 实际 Windows 真 cargo/ORT/WebView2/NSIS、内嵌 NSIS payload 独立提取并逐字节比对、NTFS 搬移竞态与故障、实际离线安装、默认 native P6 闭集、真实健康档案隔离及签名均未执行。旧 package.ps1 与 updater 脚本未改，没有对日用版、生产权限或主线写入。

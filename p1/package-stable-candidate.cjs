@@ -4,6 +4,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const {spawnSync} = require('node:child_process')
+const {randomBytes} = require('node:crypto')
 const p = require('./stable-build-provenance.cjs')
 const requireThat=(condition,message)=>{if(!condition)throw new Error(message)}
 const INSTALLER='HealthDesk-default-feature-verification-candidate-x64.exe'
@@ -12,7 +13,7 @@ const LEGACY_INSTALLER='HealthDesk-P2-candidate-x64.exe'
 // script can fetch binaries despite cargo --offline. Require that exact offline cache first.
 const ORT_VERSION='2.0.0-rc.15'
 const ORT_DIST='f99aaef23f12986abb05924c944d8433521263ad756b462df762a5a982c98405'
-const ENTRY_FILES=['p1/package-stable-candidate.ps1','p1/package-stable-candidate.cjs','p1/stable-build-provenance.cjs']
+const ENTRY_FILES=['p1/package-stable-candidate.ps1','p1/package-stable-candidate.cjs','p1/stable-build-provenance.cjs','p1/stable-offline-media-lock.json']
 const sorted = xs => [...xs].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)
 const fromRoot=(root,name)=>path.join(root,...name.split('/'))
 const mkdir=file=>{p.absent(file);fs.mkdirSync(file)}
@@ -23,8 +24,19 @@ function setVar(env,key,value){
 }
 function writeExclusive(file,bytes) {fs.writeFileSync(file,bytes,{flag:'wx'})}
 const json=value=>JSON.stringify(value,null,2)+'\n'
+function resolveTool(command,env){
+ if(path.isAbsolute(command))return p.existingPath(command,'file')
+ requireThat(/^[a-zA-Z0-9_.-]+\.exe$/i.test(command)||command==='npm.cmd','Unexpected build tool name.')
+ for(const dir of (lookup(env,'PATH')||'').split(path.delimiter)){
+  if(!dir||!path.isAbsolute(dir))continue
+  const file=path.join(dir,command)
+  if(fs.existsSync(file))return p.existingPath(file,'file')
+ }
+ throw new Error('Required tool not found on reviewed PATH: '+command)
+}
 function child(command,args,{cwd,env,stdoutLog,stderrLog,timeout=30*60*1000}={}){
- const result=spawnSync(command,args,{cwd,env,windowsHide:true,encoding:'utf8',maxBuffer:128*1024*1024,timeout})
+ const executable=resolveTool(command,env)
+ const result=spawnSync(executable,args,{cwd,env,windowsHide:true,encoding:'utf8',maxBuffer:128*1024*1024,timeout})
  if(stdoutLog)writeExclusive(stdoutLog,result.stdout||'')
  if(stderrLog)writeExclusive(stderrLog,result.stderr||'')
  if(result.error)throw new Error('Build tool could not complete: '+path.basename(command)+' ('+(result.error.code||'error')+').')
@@ -67,7 +79,8 @@ function checkSignature(file,env,cwd){
       $s.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -ne 'Microsoft Corporation'){
       throw 'Provide the valid Microsoft signed WebView2 standalone x64 runtime.'
    }
-   [ordered]@{status=[string]$s.Status;subject=$s.SignerCertificate.Subject;thumbprint=$s.SignerCertificate.Thumbprint} | ConvertTo-Json -Compress
+   $v=[Diagnostics.FileVersionInfo]::GetVersionInfo($d.path)
+   [ordered]@{status=[string]$s.Status;subject=$s.SignerCertificate.Subject;thumbprint=$s.SignerCertificate.Thumbprint;fileVersion=$v.FileVersion;productVersion=$v.ProductVersion;productName=$v.ProductName} | ConvertTo-Json -Compress
  `,{path:file},env,cwd))
  requireThat(result.status==='Valid'&&typeof result.subject==='string'&&/Microsoft Corporation/.test(result.subject)&&/^[0-9A-Fa-f]{40,64}$/.test(result.thumbprint),'Invalid WebView2 signature receipt.')
  return result
@@ -87,24 +100,39 @@ function toolchain(env,cwd,npm){
      $tool=(Get-Command $name -CommandType Application -ErrorAction Stop).Source
      $info=[Diagnostics.FileVersionInfo]::GetVersionInfo($tool)
      if(!$info.FileVersion){throw 'Missing native toolchain version.'}
-     $result[$name]=$info.FileVersion
+     $result[$name]=[ordered]@{version=$info.FileVersion;path=$tool}
    }
    $result | ConvertTo-Json -Compress
  `,{},env,cwd))
+ const nativePaths={cl:toolInfo['cl.exe'].path,link:toolInfo['link.exe'].path,rc:toolInfo['rc.exe'].path}
+ const searchPaths=p.auditMsvcPaths({vs:lookup(env,'VSINSTALLDIR'),vc:lookup(env,'VCToolsInstallDir'),sdk:lookup(env,'WindowsSdkDir'),
+  tools:nativePaths,include:lookup(env,'INCLUDE'),lib:lookup(env,'LIB'),libpath:lookup(env,'LIBPATH')})
+ for(const [name,file] of Object.entries(nativePaths))requireThat(p.samePath(resolveTool(name+'.exe',env),file),'Native tool resolution differs from audited tool.')
+ const toolFiles={node:process.execPath,git:resolveTool('git.exe',env),cargo:resolveTool('cargo.exe',env),rustc:resolveTool('rustc.exe',env),
+  pwsh:resolveTool('pwsh.exe',env),nsis:resolveTool('makensis.exe',env),npm:npm.cli,...nativePaths}
+ windowsPaths([...Object.values(toolFiles),...searchPaths],env,cwd)
+ const toolDigests=Object.fromEntries(Object.entries(toolFiles).map(([name,file])=>[name,{pathSha256:p.sha(path.resolve(file).toLowerCase()),...p.digestFile(file)}]))
+ const verify=()=>{
+  for(const [name,file] of Object.entries(toolFiles))p.verifyFile(file,toolDigests[name])
+  for(const [name,command] of Object.entries({git:'git.exe',cargo:'cargo.exe',rustc:'rustc.exe',pwsh:'pwsh.exe',nsis:'makensis.exe',cl:'cl.exe',link:'link.exe',rc:'rc.exe'}))
+   requireThat(p.samePath(resolveTool(command,env),toolFiles[name]),'Build tool path changed.')
+ }
  const report={
   node:version(process.execPath,['--version'],'Node version'),
   npm:npm('--version',{env,cwd}).trim(),
   git:version('git.exe',['--version'],'Git version'),
   cargo:version('cargo.exe',['--version'],'Cargo version'),
   rustc:version('rustc.exe',['-Vv'],'Rust version'),
-  msvc:toolInfo,
+  msvc:Object.fromEntries(Object.entries(toolInfo).map(([name,info])=>[name,info.version])),
+  toolFiles:toolDigests,msvcSearchPathSha256:searchPaths.map(x=>p.sha(x.toLowerCase())),
+  cwd:{npm:'source/p1/web',cargo:'source/p1/core',package:'source/p1',git:'input-checkout'},
   windowsSdk:lookup(env,'WindowsSDKVersion')?.replace(/[\\/]+$/,''),
   msvcTools:lookup(env,'VCToolsInstallDir')?path.basename(path.normalize(lookup(env,'VCToolsInstallDir')).replace(/[\\/]+$/,'')):null,
   nsis:version('makensis.exe',['/VERSION'],'NSIS version')
  }
  requireThat(/^v24\./.test(report.node)&&report.npm&&report.cargo&&report.rustc.includes('host: '+p.TARGET)&&
   report.windowsSdk&&report.msvcTools&&report.nsis,'Expected reviewed Node24/Rust Windows x64/MSVC SDK/NSIS tools.')
- return report
+ verify();return {report,verify}
 }
 function runDefaultCandidate(args){
  requireThat(process.platform==='win32'&&process.arch==='x64','Windows x64 only: no default verification package is built on this host.')
@@ -131,6 +159,9 @@ function runDefaultCandidate(args){
   const entry=tree.find(x=>x.path===file);requireThat(entry,'Selected commit lacks provenance builder.')
   p.verifyEntryScript(repo,entry)
  }
+ const reviewedMedia=p.requireReviewedMedia(JSON.parse(git(['show',commit+':p1/stable-offline-media-lock.json'])))
+ const mediaEvidence=[...new Set([reviewedMedia.webView2.evidencePath,reviewedMedia.ort.evidencePath])]
+ for(const file of mediaEvidence)requireThat(tree.some(x=>x.path===file),'Reviewed media evidence is not part of selected commit.')
  const run=p.createRun(repo,output)
  console.log('Private default build directory:',run.root)
  const logDir=path.join(run.root,'logs');mkdir(logDir)
@@ -150,7 +181,8 @@ function runDefaultCandidate(args){
   windowsPaths([run.root,cache,npmCache,ortCache,ortLib,ortDll,vs,models,webRuntime,...p.MODEL_NAMES.map(name=>path.join(models,name))],env,repo)
   const ort={version:ORT_VERSION,distribution:ORT_DIST,staticLibrary:p.digestFile(ortLib),directML:p.digestFile(ortDll)}
   requireThat(ort.staticLibrary.size>0&&ort.directML.size>0,'Missing locked offline ONNX Runtime distribution.')
-  p.requireX64PE(ortDll)
+  p.requireX64PE(ortDll);p.verifyReviewedOrt(reviewedMedia.ort,ort.staticLibrary,ort.directML)
+  ort.reviewedArchive=reviewedMedia.ort
   setVar(env,'CARGO_HOME',cache);setVar(env,'ORT_CACHE_DIR',ortCache);setVar(env,'NPM_CONFIG_CACHE',npmCache)
   const userNpm=path.join(run.root,'npm-user.conf'),globalNpm=path.join(run.root,'npm-global.conf')
   writeExclusive(userNpm,'');writeExclusive(globalNpm,'')
@@ -158,32 +190,42 @@ function runDefaultCandidate(args){
   setVar(env,'NPM_CONFIG_OFFLINE','true')
   const npm=(constantCommand,opts)=>{
    requireThat(['--version','ci --offline --ignore-scripts --no-audit --no-fund --include=dev','run build'].includes(constantCommand),'Unexpected npm command.')
-   return checked('cmd.exe',['/d','/s','/c','npm.cmd '+constantCommand],opts,'npm '+constantCommand)
+   return checked(process.execPath,[npm.cli,...constantCommand.split(' ')],opts,'npm '+constantCommand)
   }
+  // Use only the selected Node executable and a fixed adjacent npm CLI; no cwd or CMD batch resolution.
+  npm.cli=p.existingPath(path.join(path.dirname(resolveTool('npm.cmd',env)),'node_modules','npm','bin','npm-cli.js'),'file')
   // Metadata resolves the full lock, not --no-deps; fresh target does not yet have a binary.
   p.absent(run.targetDir)
   const archive=path.join(run.root,'source.zip')
   git(['archive','--format=zip','--output',archive,commit])
-  p.existingPath(archive,'file');p.absent(run.source)
+  const archiveDigest=p.digestFile(archive);p.absent(run.source)
   ps(`
    Add-Type -AssemblyName System.IO.Compression.FileSystem
    [IO.Compression.ZipFile]::ExtractToDirectory($d.archive,$d.destination)
   `,{archive,destination:run.source},env,repo)
+  p.verifyFile(archive,archiveDigest)
   const sourceRecords=p.verifyTree(run.source,tree,{exact:true})
   const sourceDigest=p.sha(JSON.stringify(sourceRecords))
   const core=fromRoot(run.source,'p1/core'),web=fromRoot(run.source,'p1/web'),p1=fromRoot(run.source,'p1')
-  const lockPaths=['p1/core/Cargo.lock','p1/web/package-lock.json','p1/core/Cargo.toml','p1/web/package.json','p1/core/tauri.conf.json','p1/fetch-ocr-models.ps1','p1/package.ps1','p1/offline.nsi','p1/webview2-runtime.nsh','p1/webview2-runtime.test.nsi','p1/check-ocr-release.cjs']
+  const lockPaths=['p1/core/Cargo.lock','p1/web/package-lock.json','p1/core/Cargo.toml','p1/web/package.json','p1/core/tauri.conf.json','p1/fetch-ocr-models.ps1','p1/package.ps1','p1/offline.nsi','p1/webview2-runtime.nsh','p1/webview2-runtime.test.nsi','p1/check-ocr-release.cjs','p1/stable-offline-media-lock.json',...mediaEvidence]
   const locked=lockPaths.map(name=>{
    requireThat(tree.some(x=>x.path===name),'Required source input is not tracked.')
    return {path:name,...p.digestFile(fromRoot(run.source,name))}
   })
-  const checkTracked=()=>requireThat(p.sha(JSON.stringify(p.verifyTree(run.source,tree,{exact:false})))===sourceDigest,'Tracked source changed during build.')
+  let sourceStage='archive'
+  const checkTracked=()=>{
+   p.verifyFile(archive,archiveDigest)
+   requireThat(p.sha(JSON.stringify(p.verifySourceStage(run.source,tree,sourceStage)))===sourceDigest,'Tracked source changed during build.')
+   assertNoBuildConfig(core,cache)
+  }
+  checkTracked()
   assertNoBuildConfig(core,cache)
   for(const name of ['.npmrc','p1/.npmrc','p1/web/.npmrc'])p.absent(fromRoot(run.source,name))
   const tools=toolchain(env,web,npm)
   const signed=checkSignature(webRuntime,env,repo)
   const webViewContainerMachine=p.requireWindowsPE(webRuntime)
   const runtimeDigest=p.digestFile(webRuntime)
+  p.verifyReviewedWebView2(reviewedMedia.webView2,runtimeDigest,signed,signed)
   const assets=path.join(run.source,'.p0');mkdir(assets)
   const stagedRuntime=path.join(assets,'webview.exe')
   p.copyVerified(webRuntime,stagedRuntime,runtimeDigest)
@@ -191,6 +233,7 @@ function runDefaultCandidate(args){
   const modelPins=p.parseModelPins(fs.readFileSync(path.join(p1,'fetch-ocr-models.ps1'),'utf8'))
   const stagedModels=path.join(core,'models')
   const modelRecords=p.stageModels(models,stagedModels,modelPins)
+  sourceStage='assets';checkTracked()
   const realCrt=p.existingPath(JSON.parse(ps(`
     $crt=Get-ChildItem "$env:VSINSTALLDIR\\VC\\Redist\\MSVC\\*\\x64\\Microsoft.VC*.CRT" -Directory |
       Sort-Object FullName -Descending | Select-Object -First 1
@@ -212,7 +255,9 @@ function runDefaultCandidate(args){
   const option=(cwd,label,environment=env)=>({cwd,env:environment,stdoutLog:path.join(logDir,label+'.stdout'),stderrLog:path.join(logDir,label+'.stderr')})
   p.absent(path.join(web,'node_modules'));p.absent(path.join(web,'dist'))
   npm('ci --offline --ignore-scripts --no-audit --no-fund --include=dev',option(web,'npm-ci'))
+  sourceStage='npm-ci';checkTracked()
   npm('run build',option(web,'web-build'))
+  sourceStage='web-build';checkTracked()
   const distRoot=path.join(web,'dist'),dist=p.inventory(distRoot)
   requireThat(dist.some(x=>x.path==='index.html'&&x.size>0)&&dist.some(x=>/^assets\/.+\.js$/.test(x.path)&&x.size>0)&&
    dist.some(x=>x.path.startsWith('cmaps/')&&x.size>0)&&dist.some(x=>x.path.startsWith('standard_fonts/')&&x.size>0),'Incomplete frontend dist assets.')
@@ -223,7 +268,9 @@ function runDefaultCandidate(args){
   requireThat(metadata.ortVersions.length===1&&metadata.ortVersions[0]===ORT_VERSION,'Locked ONNX version changed; review offline distribution before packaging.')
   p.absent(path.join(run.targetDir,p.TARGET));p.absent(path.join(run.targetDir,'debug'))
   const buildArgs=['build','--locked','--offline','--no-default-features','--target',p.TARGET,'--target-dir',run.targetDir,'--bin','healthdesk','--message-format=json-render-diagnostics']
+  checkTracked();tools.verify()
   const built=child('cargo.exe',buildArgs,option(core,'cargo-build'))
+  sourceStage='native-build';checkTracked()
   const artifact=p.parseArtifacts(built.stdout,built.status,metadata)
   p.assertWithin(run.targetDir,artifact.exe)
   const directML=path.join(path.dirname(artifact.exe),'DirectML.dll')
@@ -239,7 +286,7 @@ function runDefaultCandidate(args){
   const sealedExe=path.join(sealedBin,'healthdesk.exe'),sealedDll=path.join(sealedBin,'DirectML.dll')
   p.copyVerified(artifact.exe,sealedExe,exeDigest);p.copyVerified(directML,sealedDll,dllDigest)
   const recheck=()=>{
-   checkTracked()
+   checkTracked();tools.verify()
    for(const row of locked)p.verifyFile(fromRoot(run.source,row.path),row)
    p.verifyInventory(distRoot,dist);p.verifyInventory(stagedModels,modelRecords)
    p.verifyFile(stagedRuntime,runtimeDigest);p.verifyFile(webRuntime,runtimeDigest)
@@ -276,13 +323,14 @@ function runDefaultCandidate(args){
   p.verifyInventory(run.publishDir,outputs)
   const manifest={
    schemaVersion:1,classification:p.CLASSIFICATION,releaseReady:false,nativeDefaultClosure:'notRun',
-   git:{repository:'ybochuan/HealthDesk',commit,tree:treeId,trackedFiles:sourceRecords.length,sourceInventorySha256:sourceDigest,archive:p.digestFile(archive)},
-   sourceInputs:locked,toolchain:tools,build:{target:p.TARGET,profile:'dev',rootFeatures:[],rootPackageIdSha256:p.sha(metadata.id),
+   git:{repository:'ybochuan/HealthDesk',commit,tree:treeId,trackedFiles:sourceRecords.length,sourceInventorySha256:sourceDigest,archive:archiveDigest},
+   sourceInputs:locked,toolchain:tools.report,build:{target:p.TARGET,profile:'dev',rootFeatures:[],rootPackageIdSha256:p.sha(metadata.id),
     rootPackage:'healthdesk',rootVersion:metadata.version,artifact:'target/'+p.TARGET+'/debug/healthdesk.exe',fresh:false,
     npmCiExit:0,webBuildExit:0,metadataExit:0,cargoBuildExit:0,ocrGateExit:0,packagingExit:0,webView2ProbeExit:0,
     commands:{metadata:metadataArgs,build:buildArgs.map(a=>a===run.targetDir?'[independent target]':a)}},
-   frontend:dist,models:modelRecords,onnxRuntime:ort,runtime:{file:'webview.exe',...runtimeDigest,signature:signed,containerMachine:webViewContainerMachine,payloadArchitecture:'notProvedByPEStub'},
+   frontend:dist,models:modelRecords,onnxRuntime:ort,runtime:{file:'webview.exe',...runtimeDigest,signature:signed,reviewedDistribution:reviewedMedia.webView2,containerMachine:webViewContainerMachine,payloadArchitecture:'reviewedDistributionIdentityNotProvedByPEStub'},
    appExecutable:exeDigest,directML:dllDigest,crt:crtRecords,probe:{...probeDigest,cases:13},
+   publication:{id:randomBytes(16).toString('hex'),state:'awaiting-post-move-verification',requiredReceipt:'publication-verified.json'},
    outputs,privateBuildLogs:p.inventory(logDir),installerContainerMachine,signatureOfInstaller:'notAssessed',installation:'notRun',externalReleaseAuthorization:'notAssessed',
    scope:'Build provenance is not code signing, native capability acceptance, installed runtime verification, or distribution approval.'
   }
@@ -293,14 +341,15 @@ function runDefaultCandidate(args){
   windowsPaths([run.publishDir,path.dirname(run.output)],env,repo)
   // .NET Directory.Move performs same-volume directory publication and fails if
   // the target already exists; no overwriting rename, no recursive cleanup.
-  p.publishNewDirectory(run.publishDir,run.output,finalInventory,(from,to)=>ps(`
+  const receipt=p.publishNewDirectory(run.publishDir,run.output,finalInventory,(from,to)=>ps(`
     if(Test-Path -LiteralPath $d.destination){throw 'Destination already exists.'}
     [IO.Directory]::Move($d.source,$d.destination)
-  `,{source:from,destination:to},env,repo))
+  `,{source:from,destination:to},env,repo),{quarantineDir:path.join(run.root,'unusable-publication')})
   console.log('Published default-feature verification candidate (not signed or installed):',run.output)
-  console.log('Provenance SHA256:',finalInventory.find(x=>x.path==='build-provenance.json').sha256)
+  console.log('Provenance SHA256:',receipt.manifestSha256)
   console.log('Retained private build/log directory:',run.root)
  }catch(error){
+  if(error.state==='uncertain-unusable')console.error('Publication state: uncertain-unusable. Do not install or distribute the output. Quarantined:',error.quarantined)
   console.error('Candidate not approved. Private build/log directory retained:',run.root)
   throw error
  }

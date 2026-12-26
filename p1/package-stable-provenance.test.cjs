@@ -56,7 +56,7 @@ test('P2 metadata without resolve/root/features, wrong package/manifest/target o
 })
 test('P1/P2 consumes actual root compiler-artifact and complete successful stream, allowing unrelated library/build messages',t=>{
  const f=fixture(t),{parseMetadata,parseArtifacts}=load(), m=parseMetadata(JSON.stringify(f.metadata),f.expectation)
- const a=parseArtifacts(f.build({reason:'compiler-message',message:{}},{reason:'compiler-artifact',package_id:'dependency',target:{kind:['lib']},executable:null},f.artifact,f.finish),0,m)
+ const a=parseArtifacts(f.build({reason:'compiler-message',message:{}},{reason:'compiler-artifact',package_id:'dependency',target:{kind:['lib']},executable:null,filenames:[path.join(f.targetDir,'dependency.rlib')]},f.artifact,f.finish),0,m)
  assert.equal(a.exe,f.exe);assert.deepEqual(a.features,[]);assert.equal(a.profile,'dev')
 })
 test('P1/P2 stale, candidate, wrong target/profile/id/exe/filenames, and nonzero build rejected',t=>{
@@ -158,7 +158,7 @@ test('P4 actual PE header must be AMD64, malformed x86 fails (synthetic header o
 })
 test('P5 publishing verifies all bytes, rejects existing output and propagates publication failure without overwrite',t=>{
  const f=fixture(t),{inventory,publishNewDirectory}=load(),d=path.join(f.root,'stage'),out=path.join(f.root,'out');fs.mkdirSync(d)
- const p=path.join(d,'candidate.exe');fs.writeFileSync(p,'candidate');const before=inventory(d)
+ const p=path.join(d,'candidate.exe');fs.writeFileSync(p,'candidate');pendingPublication(d);const before=inventory(d)
  fs.mkdirSync(out);fs.writeFileSync(path.join(out,'old.exe'),'old')
  assert.throws(()=>publishNewDirectory(d,out,before,()=>assert.fail('must not move')),/exists/)
  assert.equal(fs.readFileSync(path.join(out,'old.exe'),'utf8'),'old')
@@ -222,4 +222,115 @@ test('P3 symlink/junction in the caller output ancestor is rejected despite a di
  fs.symlinkSync(f.core,link,process.platform==='win32'?'junction':'dir')
  assert.throws(()=>createRun(f.core,path.join(link,'new')),/symlink|path/)
  assert.equal(fs.existsSync(path.join(f.core,'new')),false)
+})
+
+test('review: known native compiler/linker and Cargo environment injection rejects case aliases',()=>{
+ const {assertEnvironment}=load()
+ for (const key of ['CL','cl','_CL_','_cl_','LINK','link','_LINK_','_link_','RUSTC_BOOTSTRAP','CARGO_INCREMENTAL','CARGO_UNSTABLE_BUILD_STD','CARGO_CFG_FEATURE']) assert.throws(()=>assertEnvironment({[key]:'present'}),/override/)
+})
+test('review: foreign artifact filenames cannot claim root even with null executable',t=>{
+ const f=fixture(t),{parseMetadata,parseArtifacts}=load(),m=parseMetadata(JSON.stringify(f.metadata),f.expectation)
+ const foreign={reason:'compiler-artifact',package_id:'dependency',target:{kind:['lib']},executable:null,filenames:[f.exe]}
+ assert.throws(()=>parseArtifacts(f.build(foreign,f.artifact,f.finish),0,m),/artifact/)
+})
+test('review: Windows artifact path comparison rejects foreign alias even from another host',()=>{
+ const {parseArtifacts}=load(),exe='D:\\target\\healthdesk.exe',manifest='D:\\core\\Cargo.toml',source='D:\\core\\src\\main.rs'
+ const m={id:rootId,exe,source,manifest}
+ const a={reason:'compiler-artifact',package_id:rootId,manifest_path:manifest,target:{name:'healthdesk',kind:['bin'],crate_types:['bin'],src_path:source},profile:{opt_level:'0',debuginfo:0,debug_assertions:true,overflow_checks:true,test:false},features:[],fresh:false,executable:exe,filenames:[exe]}
+ const finish={reason:'build-finished',success:true},build=(...rows)=>rows.map(x=>JSON.stringify(x)).join('\n')
+ assert.equal(parseArtifacts(build(a,finish),0,m,path.win32).exe,exe)
+ for(const claim of ['d:/TARGET/HEALTHDESK.EXE','D:\\target\\..\\target\\healthdesk.exe','D:\\target\\healthdesk.exe:other']){
+  const foreign={reason:'compiler-artifact',package_id:'dep',target:{kind:['lib']},executable:null,filenames:[claim]}
+  assert.throws(()=>parseArtifacts(build(foreign,a,finish),0,m,path.win32),/artifact|path/i)
+ }
+})
+function pendingPublication(dir) {
+ fs.writeFileSync(path.join(dir,'build-provenance.json'),JSON.stringify({schemaVersion:1,classification:'default-feature verification candidate',releaseReady:false,publication:{id:'a'.repeat(32),state:'awaiting-post-move-verification',requiredReceipt:'publication-verified.json'}}))
+}
+test('review: successful publication requires a post-move verification receipt',t=>{
+ const f=fixture(t),{inventory,publishNewDirectory}=load(),d=path.join(f.root,'stage'),out=path.join(f.root,'out')
+ fs.mkdirSync(d);fs.writeFileSync(path.join(d,'candidate.exe'),'candidate');pendingPublication(d)
+ const expected=inventory(d),receipt=publishNewDirectory(d,out,expected,fs.renameSync)
+ assert.equal(receipt.state,'verified');assert.equal(receipt.manifestSha256,expected.find(e=>e.path==='build-provenance.json').sha256)
+ assert.deepEqual(JSON.parse(fs.readFileSync(path.join(out,'publication-verified.json'),'utf8')),receipt)
+})
+test('review: changed bytes after own move quarantine only owned directory, no success receipt',t=>{
+ const f=fixture(t),{inventory,publishNewDirectory}=load(),d=path.join(f.root,'stage'),out=path.join(f.root,'out'),q=path.join(f.root,'unusable')
+ fs.mkdirSync(d);fs.writeFileSync(path.join(d,'candidate.exe'),'candidate');pendingPublication(d);const expected=inventory(d)
+ assert.throws(()=>publishNewDirectory(d,out,expected,(from,to)=>{fs.renameSync(from,to);if(to===out)fs.writeFileSync(path.join(to,'candidate.exe'),'changed')},{quarantineDir:q}),e=>e.state==='uncertain-unusable'&&e.quarantined)
+ assert.equal(fs.existsSync(out),false);assert.equal(fs.existsSync(q),true);assert.equal(fs.existsSync(path.join(q,'publication-verified.json')),false)
+})
+test('review: foreign target race is never removed or overwritten',t=>{
+ const f=fixture(t),{inventory,publishNewDirectory}=load(),d=path.join(f.root,'stage'),out=path.join(f.root,'out'),q=path.join(f.root,'unusable')
+ fs.mkdirSync(d);fs.writeFileSync(path.join(d,'candidate.exe'),'candidate');pendingPublication(d);const expected=inventory(d)
+ assert.throws(()=>publishNewDirectory(d,out,expected,(from,to)=>{fs.mkdirSync(to);fs.writeFileSync(path.join(to,'unknown.txt'),'foreign');throw Error('raced')},{quarantineDir:q}),e=>e.state==='uncertain-unusable'&&!e.quarantined)
+ assert.equal(fs.existsSync(d),true);assert.equal(fs.readFileSync(path.join(out,'unknown.txt'),'utf8'),'foreign');assert.equal(fs.existsSync(q),false)
+})
+test('review: uncertain success acknowledgment cannot promote an eagerly written manifest',t=>{
+ const f=fixture(t),{inventory,publishNewDirectory}=load(),d=path.join(f.root,'stage'),out=path.join(f.root,'out'),q=path.join(f.root,'unusable')
+ fs.mkdirSync(d);fs.writeFileSync(path.join(d,'candidate.exe'),'candidate');pendingPublication(d);const expected=inventory(d)
+ assert.throws(()=>publishNewDirectory(d,out,expected,(from,to)=>{fs.renameSync(from,to);if(to===out)throw Error('terminal failed after move')},{quarantineDir:q}),e=>e.state==='uncertain-unusable'&&e.quarantined)
+ assert.equal(fs.existsSync(out),false);assert.equal(fs.existsSync(path.join(q,'publication-verified.json')),false)
+})
+test('review: unknown Microsoft-signed media and ORT cache are explicitly not verified',()=>{
+ const {requireReviewedMedia}=load()
+ const lock={schemaVersion:1,webView2:{status:'not-verified',review:null},ort:{status:'not-verified',review:null}}
+ assert.throws(()=>requireReviewedMedia(lock),/not-verified.*WebView2.*ORT/)
+})
+test('review: stage whitelist rejects new Cargo configuration and capability even when tracked hashes match',t=>{
+ const f=fixture(t),{verifySourceStage}=load(),root=f.root
+ const file=path.join(root,'core','Cargo.toml');fs.writeFileSync(file,'tracked');const tree=[{path:'core/Cargo.toml',blob:blob(Buffer.from('tracked'))}]
+ assert.equal(verifySourceStage(root,tree,'archive').length,1)
+ for(const name of ['.cargo/config.toml','.env','core/capabilities/hidden.json','p1/web/dist/not-yet.js']){
+  const target=path.join(root,...name.split('/'));fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,'new')
+  assert.throws(()=>verifySourceStage(root,tree,'archive'),/unexpected/i);fs.unlinkSync(target)
+  for(let dir=path.dirname(target);dir!==root&&dir!==f.core;dir=path.dirname(dir)){if(fs.readdirSync(dir).length===0)fs.rmdirSync(dir);else break}
+ }
+})
+
+
+test('review: native tool and search paths must remain in audited VS and SDK roots',()=>{
+ const {auditMsvcPaths}=load(),w=path.win32
+ const good={vs:'C:\\VS',vc:'C:\\VS\\VC\\Tools\\MSVC\\14',sdk:'C:\\SDK',tools:{cl:'C:\\VS\\VC\\Tools\\MSVC\\14\\bin\\cl.exe',link:'C:\\VS\\VC\\Tools\\MSVC\\14\\bin\\link.exe',rc:'C:\\SDK\\bin\\rc.exe'},include:'C:\\VS\\VC\\Tools\\MSVC\\14\\include;C:\\SDK\\Include',lib:'C:\\SDK\\Lib'}
+ assert.equal(auditMsvcPaths(good,w).length,3)
+ for(const modify of [g=>{g.tools.link='D:\\malicious\\link.exe'},g=>{g.lib='C:\\SDK-sibling\\Lib'},g=>{g.include='relative'},g=>{g.include+=';'},g=>{g.vc='C:\\VS2\\VC'},g=>{g.libpath='C:\\SDK\\..\\SDK\\lib'}]){const item=structuredClone(good);modify(item);assert.throws(()=>auditMsvcPaths(item,w),/path|root|tool/i)}
+})
+test('review: exact synthetic reviewed media identity passes, mismatched digest, architecture, publisher and extracted member fail',()=>{
+ const {requireReviewedMedia,verifyReviewedWebView2,verifyReviewedOrt}=load()
+ const lock=JSON.parse(fs.readFileSync(path.join(__dirname,'stable-offline-media-lock.json'),'utf8'))
+ assert.throws(()=>requireReviewedMedia(lock),/not-verified.*WebView2.*ORT/)
+ // Fixtures only: not actual Microsoft or ONNX binaries and never committed as reviewed media.
+ const media={sha256:'1'.repeat(64),size:25},staticLibrary={sha256:'2'.repeat(64),size:50},directML={sha256:'3'.repeat(64),size:75}
+ const web={channel:'evergreen',delivery:'standalone-offline',architecture:'x64',runtimeVersion:'1.2.3.4',sourcePage:'https://developer.microsoft.com/en-us/microsoft-edge/webview2/',sourceSelection:'Evergreen Standalone Installer x64',downloadUrl:'https://go.microsoft.com/fwlink/?LinkId=fixture',reviewedOn:'2026-12-26',evidencePath:'docs/quality/fixture.md',media,signerThumbprint:'F'.repeat(40),fileVersion:'fixture-file',productVersion:'fixture-product',productName:'fixture-name'}
+ const k=lock.ort.knownSource,ort={crateVersion:k.crateVersion,crateSha256:k.crateSha256,distributionIndexSha256:k.distributionIndexSha256,archiveUrl:k.archiveUrl,archive:{sha256:k.archiveSha256,size:100},target:k.target,variant:k.variant,evidencePath:'docs/quality/fixture.md',reviewedOn:'2026-12-26',staticLibrary,directML}
+ const reviewed={schemaVersion:1,webView2:{status:'reviewed',review:web},ort:{status:'reviewed',review:ort}}
+ assert.deepEqual(requireReviewedMedia(reviewed),{webView2:web,ort})
+ const signature={status:'Valid',subject:'CN=Microsoft Corporation',thumbprint:'F'.repeat(40)}
+ assert.equal(verifyReviewedWebView2(web,media,signature,web),true)
+ assert.equal(verifyReviewedOrt(ort,staticLibrary,directML),true)
+ assert.throws(()=>verifyReviewedWebView2(web,{...media,sha256:'4'.repeat(64)},signature,web),/digest/)
+ assert.throws(()=>verifyReviewedWebView2(web,media,{...signature,thumbprint:'A'.repeat(40)},web),/signature/)
+ assert.throws(()=>verifyReviewedWebView2(web,media,signature,{...web,productVersion:'other'}),/version/)
+ assert.throws(()=>verifyReviewedOrt(ort,staticLibrary,{...directML,size:76}),/digest/)
+ for(const change of [r=>{r.webView2.review.architecture='x86'},r=>{r.webView2.review.delivery='bootstrapper'},r=>{r.webView2.review.downloadUrl='https://evil.test/webview.exe'},r=>{r.ort.review.archive.sha256='0'.repeat(64)},r=>{r.ort.review.staticLibrary=directML}]){
+  const r=structuredClone(reviewed);change(r);assert.throws(()=>requireReviewedMedia(r),/reviewed/)
+ }
+})
+test('review: strict stage permits only known OCR and generated namespaces at the correct stage',t=>{
+ const f=fixture(t),{verifySourceStage,MODEL_NAMES}=load(),root=f.root
+ const file=path.join(root,'core','Cargo.toml');fs.writeFileSync(file,'tracked');const tree=[{path:'core/Cargo.toml',blob:blob(Buffer.from('tracked'))}]
+ const add=name=>{const destination=path.join(root,...name.split('/'));fs.mkdirSync(path.dirname(destination),{recursive:true});fs.writeFileSync(destination,'synthetic')}
+ add('.p0/webview.exe');for(const name of MODEL_NAMES)add('p1/core/models/'+name)
+ assert.equal(verifySourceStage(root,tree,'assets').length,1)
+ add('p1/web/node_modules/package/index.js');assert.throws(()=>verifySourceStage(root,tree,'assets'),/Unexpected/);assert.equal(verifySourceStage(root,tree,'npm-ci').length,1)
+ add('p1/web/dist/index.html');assert.throws(()=>verifySourceStage(root,tree,'npm-ci'),/Unexpected/);assert.equal(verifySourceStage(root,tree,'web-build').length,1)
+ add('p1/core/gen/schemas/windows-schema.json');assert.equal(verifySourceStage(root,tree,'native-build').length,1)
+ add('p1/core/gen/new.exe');assert.throws(()=>verifySourceStage(root,tree,'native-build'),/Unexpected/)
+})
+test('review: orchestrator applies committed media admission before createRun and freezes archive before extraction',()=>{
+ const run=fs.readFileSync(path.join(__dirname,'package-stable-candidate.cjs'),'utf8')
+ assert.ok(run.indexOf('p.requireReviewedMedia(')<run.indexOf('const run=p.createRun'))
+ assert.ok(run.indexOf('const archiveDigest=p.digestFile(archive)')<run.indexOf('ExtractToDirectory'))
+ assert.match(run,/p.verifyReviewedWebView2\(/);assert.match(run,/p.verifyReviewedOrt\(/);assert.match(run,/p.verifySourceStage\(/)
+ assert.match(run,/requiredReceipt:'publication-verified.json'/);assert.match(run,/unusable-publication/)
 })
