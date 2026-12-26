@@ -1,0 +1,14 @@
+HealthDesk
+Copyright 2026 HealthDesk contributors
+
+This project includes original software offered under the Apache License,
+Version 2.0. For scope, see LICENSE and the section "Licensing" in README.md.
+
+Third-party components retain their respective copyright notices and license
+terms. See THIRD-PARTY-NOTICES.md, docs/third-party-dependency-inventory.csv,
+and docs/licensing/weather-broker-cargo-license-inventory.csv.
+
+HealthDesk project names and logos are not granted as trademarks under the
+Apache License. Source-code licensing does not grant access to user archives,
+credentials, private services, third-party data, or redistribution rights to
+third-party runtime binaries, content, models and separately licensed assets.
