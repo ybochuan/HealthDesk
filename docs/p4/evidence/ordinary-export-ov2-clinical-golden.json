@@ -1,0 +1,2268 @@
+{
+  "categories": [
+    "bp",
+    "pulse",
+    "weight",
+    "glucose",
+    "temp",
+    "labs",
+    "plans",
+    "sleep",
+    "activity",
+    "routine",
+    "episode",
+    "encounter",
+    "medication",
+    "reaction"
+  ],
+  "entry": "OV2 all ordinary categories synthetic only",
+  "from": "2026-10-31",
+  "memberName": "OV2 Temporal Member",
+  "notes": [
+    "00000000000000000000000000000067",
+    "0000000000000000000000000000012d@4",
+    "00000000000000000000000000000004@1",
+    "54fc91d2a589b34d758e102560c237a2",
+    "00000000000000000000000000000191@1",
+    "00000000000000000000000000000192@1",
+    "000000000000000000000000000001f5@2:doctor",
+    "000000000000000000000000000001f5@2:revisit",
+    "00000000000000000000000000000259@1:frequency",
+    "00000000000000000000000000000259@1:end",
+    "00000000000000000000000000000259@1:stop",
+    "00000000000000000000000000000259@1:note",
+    "0000000000000000000000000000025a@1:adherence",
+    "0000000000000000000000000000025a@1:start",
+    "0000000000000000000000000000025b@1:note"
+  ],
+  "session": {
+    "activities": [
+      {
+        "at": "2026-12-26T08:17:26.324Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "0000000000000000000000000000012d",
+          "operation": "00000000000000000000000000000bb9",
+          "reason": "",
+          "row": {
+            "distance": "0",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "Asia/Tokyo"
+            },
+            "intensity": "light",
+            "kind": "walk",
+            "midnights": [
+              540
+            ],
+            "note": "Synthetic exercise note",
+            "start": {
+              "date": "2026-10-31",
+              "offset": 540,
+              "time": "23:55",
+              "zone": "Asia/Tokyo"
+            },
+            "steps": "0"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.324716556+00:00",
+        "edit": {
+          "action": "tcxAttach",
+          "expected": 1,
+          "id": "0000000000000000000000000000012d",
+          "operation": "143fa7610c937c14d34fe0eb4baba442",
+          "reason": "39ec0674314bdd31e456497e373f4301",
+          "row": {
+            "distance": "1.400",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "+09:00"
+            },
+            "intensity": "unknown",
+            "kind": "run",
+            "midnights": [],
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:00",
+              "zone": "+09:00"
+            },
+            "steps": "2"
+          }
+        },
+        "tcx": {
+          "device": "Synthetic device",
+          "file": "hidden-src.tcx",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "id": "2026-11-01T00:00:00+09:00",
+          "index": 1,
+          "laps": [
+            {
+              "metres": "1400",
+              "seconds": "900.100",
+              "start": "2026-11-01T00:00:00+09:00",
+              "steps": "2"
+            }
+          ],
+          "sport": "Running"
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.325215637+00:00",
+        "edit": {
+          "action": "tcxSelect",
+          "expected": 2,
+          "id": "0000000000000000000000000000012d",
+          "operation": "ec19b9d2663745ddb7672e2167d7868e",
+          "reason": "143fa7610c937c14d34fe0eb4baba442",
+          "row": {
+            "distance": "1.400",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "+09:00"
+            },
+            "intensity": "unknown",
+            "kind": "run",
+            "midnights": [],
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:00",
+              "zone": "+09:00"
+            },
+            "steps": "2"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.325681429+00:00",
+        "edit": {
+          "action": "tcxUndo",
+          "expected": 3,
+          "id": "0000000000000000000000000000012d",
+          "operation": "d630c77d68bf958ad15b16003fe13bcd",
+          "reason": "39ec0674314bdd31e456497e373f4301",
+          "row": {
+            "distance": "0",
+            "end": {
+              "date": "2026-11-01",
+              "offset": 540,
+              "time": "00:15",
+              "zone": "Asia/Tokyo"
+            },
+            "intensity": "light",
+            "kind": "walk",
+            "midnights": [
+              540
+            ],
+            "note": "Synthetic exercise note",
+            "start": {
+              "date": "2026-10-31",
+              "offset": 540,
+              "time": "23:55",
+              "zone": "Asia/Tokyo"
+            },
+            "steps": "0"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.326217425+00:00",
+        "edit": {
+          "action": "tcxImport",
+          "expected": 0,
+          "id": "0000000000000000000000000000012e",
+          "operation": "a8ff4ca3558c89ec9f7cc04e6dcfaafb",
+          "reason": "6ab40f3216fadc7ff852bccbeee452e3",
+          "row": {
+            "distance": "0.000",
+            "end": {
+              "date": "2026-11-02",
+              "offset": 480,
+              "time": "00:05",
+              "zone": "+08:00"
+            },
+            "intensity": "unknown",
+            "kind": "run",
+            "midnights": [
+              480
+            ],
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": 480,
+              "time": "23:50",
+              "zone": "+08:00"
+            },
+            "steps": ""
+          }
+        },
+        "tcx": {
+          "device": "Synthetic device",
+          "file": "hidden-src.tcx",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "id": "2026-11-01T23:50:00+08:00",
+          "index": 1,
+          "laps": [
+            {
+              "metres": "0",
+              "seconds": "900.100",
+              "start": "2026-11-01T23:50:00+08:00",
+              "steps": ""
+            }
+          ],
+          "sport": "Running"
+        }
+      }
+    ],
+    "changes": [],
+    "encounters": [
+      {
+        "at": "2026-12-26T08:17:26.336Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "000000000000000000000000000001f5",
+          "operation": "00000000000000000000000000001389",
+          "reason": "",
+          "row": {
+            "advice": "Old advice",
+            "date": "2026-11-02",
+            "department": "Synthetic Dept",
+            "diagnosis": "Hidden diagnosis",
+            "doctor": "Selected doctor",
+            "hospital": "Synthetic Clinic",
+            "links": [
+              "episode:00000000000000000000000000000191",
+              "symptom:00000000000000000000000000000192",
+              "report:2b05427ff870ab145d8e1b1296259992",
+              "plan:54fc91d2a589b34d758e102560c237a2"
+            ],
+            "note": "Hidden encounter note",
+            "reason": "Original reason",
+            "revisit": "Selected revisit"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.337Z",
+        "edit": {
+          "action": "correct",
+          "expected": 1,
+          "id": "000000000000000000000000000001f5",
+          "operation": "0000000000000000000000000000138a",
+          "reason": "Synthetic revision",
+          "row": {
+            "advice": "New hidden advice",
+            "date": "2026-11-02",
+            "department": "Synthetic Dept",
+            "diagnosis": "Hidden diagnosis",
+            "doctor": "Selected doctor",
+            "hospital": "Synthetic Clinic",
+            "links": [
+              "episode:00000000000000000000000000000191",
+              "symptom:00000000000000000000000000000192",
+              "report:2b05427ff870ab145d8e1b1296259992",
+              "plan:54fc91d2a589b34d758e102560c237a2"
+            ],
+            "note": "Hidden encounter note",
+            "reason": "Original reason",
+            "revisit": "Selected revisit"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.338Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "000000000000000000000000000001f6",
+          "operation": "0000000000000000000000000000138b",
+          "reason": "",
+          "row": {
+            "advice": "Hidden voided encounter",
+            "date": "2026-11-02",
+            "department": "Synthetic Dept",
+            "diagnosis": "Hidden diagnosis",
+            "doctor": "Selected doctor",
+            "hospital": "Synthetic Clinic",
+            "links": [],
+            "note": "Hidden encounter note",
+            "reason": "Original reason",
+            "revisit": "Selected revisit"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.338Z",
+        "edit": {
+          "action": "voidResult",
+          "expected": 1,
+          "id": "000000000000000000000000000001f6",
+          "operation": "0000000000000000000000000000138c",
+          "reason": "Synthetic revision",
+          "row": null
+        }
+      }
+    ],
+    "entries": [
+      {
+        "context": "",
+        "date": "2026-11-01",
+        "id": "00000000000000000000000000000006",
+        "kind": "temp",
+        "note": "",
+        "offset": 480,
+        "time": "10:10",
+        "values": [
+          "36.50"
+        ],
+        "zone": "Asia/Shanghai"
+      },
+      {
+        "context": "fasting",
+        "date": "2026-11-01",
+        "id": "00000000000000000000000000000005",
+        "kind": "glucose",
+        "note": "",
+        "offset": 480,
+        "time": "10:00",
+        "values": [
+          "5.200"
+        ],
+        "zone": "Asia/Shanghai"
+      },
+      {
+        "batch": "0000000000000000000000000000001e",
+        "context": "",
+        "date": "2026-11-02",
+        "id": "00000000000000000000000000000004",
+        "kind": "weight",
+        "note": " =1+1",
+        "offset": 480,
+        "source": "CSV · source-secret.csv",
+        "time": "08:30",
+        "values": [
+          "61.20"
+        ],
+        "zone": "Asia/Shanghai"
+      },
+      {
+        "context": "",
+        "date": "2026-11-01",
+        "id": "00000000000000000000000000000003",
+        "kind": "pulse",
+        "note": "",
+        "offset": 480,
+        "time": "09:00",
+        "values": [
+          "0"
+        ],
+        "zone": "Asia/Shanghai"
+      },
+      {
+        "context": "right",
+        "date": "2026-11-01",
+        "id": "00000000000000000000000000000002",
+        "kind": "bp",
+        "note": "",
+        "offset": -300,
+        "time": "01:15",
+        "values": [
+          "121",
+          "79"
+        ],
+        "zone": "America/New_York"
+      },
+      {
+        "context": "left",
+        "date": "2026-11-01",
+        "id": "00000000000000000000000000000001",
+        "kind": "bp",
+        "note": "not-selected-bp-note",
+        "offset": -240,
+        "time": "01:45",
+        "values": [
+          "120.0",
+          "78.00"
+        ],
+        "zone": "America/New_York"
+      }
+    ],
+    "episodes": [
+      {
+        "at": "2026-12-26T08:17:26.334Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000191",
+          "operation": "00000000000000000000000000000fa1",
+          "reason": "",
+          "row": {
+            "end": "2026-11-02",
+            "kind": "course",
+            "name": "Synthetic course",
+            "note": "Selected course note",
+            "source": "visit",
+            "start": "2026-10-29"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.334Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000192",
+          "operation": "00000000000000000000000000000fa2",
+          "reason": "",
+          "row": {
+            "date": "2026-11-01",
+            "kind": "symptom",
+            "level": "mild",
+            "name": "First symptom",
+            "note": "Selected symptom note",
+            "offset": -240,
+            "parent": "00000000000000000000000000000191",
+            "time": "01:30",
+            "utc": "2026-11-01T05:30:00Z",
+            "zone": "America/New_York"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.334Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000193",
+          "operation": "00000000000000000000000000000fa3",
+          "reason": "",
+          "row": {
+            "date": "2026-11-01",
+            "kind": "symptom",
+            "level": "gone",
+            "name": "Second symptom",
+            "note": "Hidden symptom note",
+            "offset": -300,
+            "parent": "00000000000000000000000000000191",
+            "time": "01:30",
+            "utc": "2026-11-01T06:30:00Z",
+            "zone": "America/New_York"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.335Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000194",
+          "operation": "00000000000000000000000000000fa4",
+          "reason": "",
+          "row": {
+            "end": null,
+            "kind": "course",
+            "name": "Hidden course",
+            "note": "Hidden course note",
+            "source": "visit",
+            "start": "2026-11-01"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.335Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000195",
+          "operation": "00000000000000000000000000000fa5",
+          "reason": "",
+          "row": {
+            "date": "2026-11-01",
+            "kind": "symptom",
+            "level": "moderate",
+            "name": "Hidden child",
+            "note": "Hidden child note",
+            "offset": -300,
+            "parent": "00000000000000000000000000000194",
+            "time": "09:00",
+            "utc": "2026-11-01T14:00:00Z",
+            "zone": "America/New_York"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.336Z",
+        "edit": {
+          "action": "voidResult",
+          "expected": 1,
+          "id": "00000000000000000000000000000194",
+          "operation": "00000000000000000000000000000fa6",
+          "reason": "Synthetic revision",
+          "row": null
+        }
+      }
+    ],
+    "follows": [
+      {
+        "at": "2026-12-26T08:17:26.333Z",
+        "edit": {
+          "action": "create",
+          "due": "2026-11-03",
+          "expected": 0,
+          "link": "00000000000000000000000000000001@1",
+          "operation": "8d1b1d5075d3d9b2547a5b6d58dce32c",
+          "plan": "54fc91d2a589b34d758e102560c237a2",
+          "reason": "Synthetic follow reason"
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.333Z",
+        "edit": {
+          "action": "finish",
+          "due": "",
+          "expected": 1,
+          "link": "2b05427ff870ab145d8e1b1296259992:0@1",
+          "operation": "75310a327fa6f66b82e0a1beca62e5e1",
+          "plan": "54fc91d2a589b34d758e102560c237a2",
+          "reason": ""
+        }
+      }
+    ],
+    "medications": [
+      {
+        "at": "2026-12-26T08:17:26.337Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000259",
+          "operation": "00000000000000000000000000001771",
+          "reason": "",
+          "row": {
+            "adherence": "unknown",
+            "date": "2026-11-02",
+            "dose": "0",
+            "end": "2026-11-02",
+            "frequency": "0",
+            "kind": "medication",
+            "links": [
+              "encounter:000000000000000000000000000001f5@00000000000000000000000000001389",
+              "symptom:00000000000000000000000000000192",
+              "episode:00000000000000000000000000000191"
+            ],
+            "name": "Actual dose one",
+            "note": "Selected dose note",
+            "offset": 480,
+            "start": "2026-10-30",
+            "stop": "Selected stop",
+            "time": "08:00",
+            "utc": "2026-11-02T00:00:00Z",
+            "zone": "Asia/Shanghai"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.339Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "0000000000000000000000000000025a",
+          "operation": "00000000000000000000000000001772",
+          "reason": "",
+          "row": {
+            "adherence": "yes",
+            "date": "2026-11-02",
+            "dose": "0",
+            "end": "",
+            "frequency": "",
+            "kind": "medication",
+            "links": [
+              "encounter:000000000000000000000000000001f5@0000000000000000000000000000138a",
+              "symptom:00000000000000000000000000000193"
+            ],
+            "name": "Actual dose two",
+            "note": "Hidden second dose note",
+            "offset": 480,
+            "start": "2026-11-02",
+            "stop": "",
+            "time": "08:00",
+            "utc": "2026-11-02T00:00:00Z",
+            "zone": "Asia/Shanghai"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.339Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "0000000000000000000000000000025b",
+          "operation": "00000000000000000000000000001773",
+          "reason": "",
+          "row": {
+            "adherence": "",
+            "date": "2026-11-02",
+            "dose": "",
+            "end": "",
+            "frequency": "",
+            "kind": "reaction",
+            "links": [
+              "medication:00000000000000000000000000000259",
+              "encounter:000000000000000000000000000001f5@0000000000000000000000000000138a",
+              "symptom:00000000000000000000000000000193"
+            ],
+            "name": "Reported observation",
+            "note": "Selected reaction note",
+            "offset": 480,
+            "start": "",
+            "stop": "",
+            "time": "09:00",
+            "utc": "2026-11-02T01:00:00Z",
+            "zone": "Asia/Shanghai"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.340Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "0000000000000000000000000000025c",
+          "operation": "00000000000000000000000000001774",
+          "reason": "",
+          "row": {
+            "adherence": "unknown",
+            "date": "2026-11-02",
+            "dose": "0",
+            "end": "",
+            "frequency": "",
+            "kind": "medication",
+            "links": [],
+            "name": "Hidden voided dose",
+            "note": "",
+            "offset": 480,
+            "start": "",
+            "stop": "",
+            "time": "08:00",
+            "utc": "2026-11-02T00:00:00Z",
+            "zone": "Asia/Shanghai"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.341Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "0000000000000000000000000000025d",
+          "operation": "00000000000000000000000000001775",
+          "reason": "",
+          "row": {
+            "adherence": "",
+            "date": "2026-11-02",
+            "dose": "",
+            "end": "",
+            "frequency": "",
+            "kind": "reaction",
+            "links": [
+              "medication:0000000000000000000000000000025c"
+            ],
+            "name": "Detached observation",
+            "note": "Hidden detached note",
+            "offset": 480,
+            "start": "",
+            "stop": "",
+            "time": "09:00",
+            "utc": "2026-11-02T01:00:00Z",
+            "zone": "Asia/Shanghai"
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.341Z",
+        "edit": {
+          "action": "voidResult",
+          "expected": 1,
+          "id": "0000000000000000000000000000025c",
+          "operation": "00000000000000000000000000001776",
+          "reason": "Synthetic revision",
+          "row": null
+        }
+      }
+    ],
+    "reports": [
+      {
+        "audit": [
+          "2026-12-26T08:17:26.331Z",
+          "2026-12-26T08:17:26.332Z"
+        ],
+        "candidates": [
+          {
+            "context": "Synthetic specimen",
+            "date": "2026-11-02",
+            "flag": "not-selected-flag",
+            "metric": "Synthetic lab",
+            "page": 1,
+            "range": "not-selected-range",
+            "rect": [
+              300,
+              605,
+              46,
+              40
+            ],
+            "unit": "U",
+            "value": "0.00"
+          }
+        ],
+        "decisions": [
+          {
+            "index": 0,
+            "row": {
+              "context": "Synthetic specimen",
+              "date": "2026-11-02",
+              "flag": "not-selected-flag",
+              "metric": "Synthetic lab",
+              "page": 1,
+              "range": "not-selected-range",
+              "rect": [
+                300,
+                605,
+                46,
+                40
+              ],
+              "unit": "U",
+              "value": "0.00"
+            },
+            "skip": false
+          }
+        ],
+        "id": "2b05427ff870ab145d8e1b1296259992",
+        "name": "source-secret.pdf",
+        "pages": 1,
+        "revisions": []
+      }
+    ],
+    "routines": [
+      {
+        "at": "2026-12-26T08:17:26.323Z",
+        "edit": {
+          "date": "2026-10-30",
+          "expected": 0,
+          "operation": "000000000000000000000000000000c8",
+          "rule": {
+            "kind": "plan",
+            "weekday": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 5
+            },
+            "weekend": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 5
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.323Z",
+        "edit": {
+          "date": "2026-10-30",
+          "expected": 1,
+          "operation": "000000000000000000000000000000c9",
+          "rule": {
+            "kind": "plan",
+            "weekday": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 30
+            },
+            "weekend": {
+              "bed": "23:00",
+              "wake": "07:00",
+              "window": 30
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.324Z",
+        "edit": {
+          "date": "2026-11-01",
+          "expected": 2,
+          "operation": "000000000000000000000000000000ca",
+          "rule": {
+            "kind": "select",
+            "record": "00000000000000000000000000000065"
+          }
+        }
+      }
+    ],
+    "sleeps": [
+      {
+        "at": "2026-12-26T08:17:26.319Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000065",
+          "operation": "000000000000000000000000000003e9",
+          "reason": "",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "07:00",
+              "zone": "America/New_York"
+            },
+            "kind": "night",
+            "note": "Manual source should be optional",
+            "start": {
+              "date": "2026-10-31",
+              "offset": -240,
+              "time": "23:00",
+              "zone": "America/New_York"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.319Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000066",
+          "operation": "000000000000000000000000000003ea",
+          "reason": "",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "14:00",
+              "zone": "America/New_York"
+            },
+            "kind": "night",
+            "note": "hidden nap alternative",
+            "start": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "13:00",
+              "zone": "America/New_York"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.320Z",
+        "edit": {
+          "action": "create",
+          "expected": 0,
+          "id": "00000000000000000000000000000067",
+          "operation": "000000000000000000000000000003eb",
+          "reason": "",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "16:20",
+              "zone": "America/New_York"
+            },
+            "kind": "nap",
+            "note": "Synthetic nap note",
+            "start": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "16:00",
+              "zone": "America/New_York"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.320727821+00:00",
+        "edit": {
+          "action": "sleepLink",
+          "expected": 1,
+          "id": "00000000000000000000000000000065",
+          "operation": "e434047b538b054acce98b35c4155896",
+          "reason": "0479d577ba7c7b216048c692c7adc88b",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "06:40",
+              "zone": "America/New_York -05:00"
+            },
+            "kind": "night",
+            "note": "",
+            "start": {
+              "date": "2026-10-31",
+              "offset": -240,
+              "time": "23:00",
+              "zone": "America/New_York -04:00"
+            }
+          }
+        },
+        "source": {
+          "algorithm": "v1",
+          "device": "Synthetic device",
+          "end": "2026-11-01T06:40:00-05:00",
+          "end_zone": "America/New_York",
+          "file": "hidden-src.csv",
+          "id": "night",
+          "index": 2,
+          "kind": "night",
+          "start": "2026-10-31T23:00:00-04:00",
+          "start_zone": "America/New_York"
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.321350634+00:00",
+        "edit": {
+          "action": "sleepSelect",
+          "expected": 2,
+          "id": "00000000000000000000000000000065",
+          "operation": "6b476a0a64ad0336ab2b21837bb5c30d",
+          "reason": "e434047b538b054acce98b35c4155896",
+          "row": {
+            "end": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "06:40",
+              "zone": "America/New_York -05:00"
+            },
+            "kind": "night",
+            "note": "",
+            "start": {
+              "date": "2026-10-31",
+              "offset": -240,
+              "time": "23:00",
+              "zone": "America/New_York -04:00"
+            }
+          }
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.321941239+00:00",
+        "edit": {
+          "action": "sleepImport",
+          "expected": 0,
+          "id": "00000000000000000000000000000068",
+          "operation": "a1326032c4a8f90082df891f26b5591d",
+          "reason": "aec5a718e2ceb954fe5e2b25a9300f4a",
+          "row": {
+            "end": {
+              "date": "2026-11-02",
+              "offset": -300,
+              "time": "07:00",
+              "zone": "America/New_York -05:00"
+            },
+            "kind": "night",
+            "note": "",
+            "start": {
+              "date": "2026-11-01",
+              "offset": -300,
+              "time": "23:10",
+              "zone": "America/New_York -05:00"
+            }
+          }
+        },
+        "source": {
+          "algorithm": "v2",
+          "device": "Synthetic device",
+          "end": "2026-11-02T07:00:00-05:00",
+          "end_zone": "America/New_York",
+          "file": "hidden-src.csv",
+          "id": "removed night",
+          "index": 2,
+          "kind": "night",
+          "start": "2026-11-01T23:10:00-05:00",
+          "start_zone": "America/New_York"
+        }
+      },
+      {
+        "at": "2026-12-26T08:17:26.322754851+00:00",
+        "edit": {
+          "action": "sleepUndo",
+          "expected": 1,
+          "id": "00000000000000000000000000000068",
+          "operation": "9210916b4f5b1977d339a7241ffd383e",
+          "reason": "aec5a718e2ceb954fe5e2b25a9300f4a",
+          "row": null
+        }
+      }
+    ]
+  },
+  "to": "2026-11-03",
+  "outputs": {
+    "zhAnonymous": {
+      "headers": [
+        "编号",
+        "日期",
+        "时间",
+        "时区",
+        "测量项目",
+        "读数或状态",
+        "原单位",
+        "测量场景",
+        "来源",
+        "关联编号",
+        "备注（可选）"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "复查计划",
+          "已完成",
+          "",
+          "截止日期",
+          "复查计划",
+          "#16 → #7",
+          "Synthetic follow reason"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "不良反应",
+          "Reported observation",
+          "",
+          "仅记录观察，不推断因果",
+          "手动记录",
+          "#5 · #8 · #14",
+          "备注 · Selected reaction note"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "不良反应",
+          "Detached observation",
+          "",
+          "仅记录观察，不推断因果",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#4",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "体重",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1"
+        ],
+        [
+          "#5",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "实际用药",
+          "Actual dose one",
+          "",
+          "0",
+          "手动记录",
+          "#17 · #22",
+          "频次原文 · 0\n停药日期 · 2026-11-02\n停药原因 · Selected stop\n备注 · Selected dose note"
+        ],
+        [
+          "#6",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "实际用药",
+          "Actual dose two",
+          "",
+          "0",
+          "手动记录",
+          "#8 · #14",
+          "是否按医嘱服用 · 是\n开始用药日期 · 2026-11-02"
+        ],
+        [
+          "#7",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · 第1 #1",
+          "",
+          ""
+        ],
+        [
+          "#8",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic Clinic",
+          "Original reason",
+          "",
+          "Synthetic Dept",
+          "就诊记录",
+          "#7 · #22 · #17 · #1",
+          "医生 · Selected doctor\n复诊安排 · Selected revisit"
+        ],
+        [
+          "#9",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "午睡",
+          "20",
+          "分钟",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "手动记录",
+          "",
+          "Synthetic nap note"
+        ],
+        [
+          "#10",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "主睡眠",
+          "60",
+          "分钟",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#11",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "跑步",
+          "15",
+          "分钟",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · 未填写 · 0.000 km",
+          "TCX",
+          "",
+          ""
+        ],
+        [
+          "#12",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "作息",
+          "窗口内",
+          "",
+          "23:00 → 07:00 ±30 分钟 · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "睡眠",
+          "#13",
+          ""
+        ],
+        [
+          "#13",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "主睡眠",
+          "520",
+          "分钟",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          ""
+        ],
+        [
+          "#14",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "Second symptom",
+          "已缓解",
+          "",
+          "症状",
+          "个人自述",
+          "#22",
+          ""
+        ],
+        [
+          "#15",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "血压",
+          "121 / 79",
+          "mmHg",
+          "右臂",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#16",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "血压",
+          "120.0 / 78.00",
+          "mmHg",
+          "左臂",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#17",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "First symptom",
+          "轻微",
+          "",
+          "症状",
+          "个人自述",
+          "#22",
+          "Selected symptom note"
+        ],
+        [
+          "#18",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "体温",
+          "36.50",
+          "°C",
+          "",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#19",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "血糖",
+          "5.200",
+          "mmol/L",
+          "空腹",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#20",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "心率",
+          "0",
+          "bpm",
+          "",
+          "手动记录",
+          "",
+          ""
+        ],
+        [
+          "#21",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "步行",
+          "20",
+          "分钟",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · 轻度 · 0 km · 0 运动步数",
+          "手动记录",
+          "",
+          "Synthetic exercise note"
+        ],
+        [
+          "#22",
+          "2026-10-31",
+          "",
+          "",
+          "Synthetic course",
+          "已结束 2026-11-02",
+          "",
+          "从范围前延续",
+          "就诊记录",
+          "",
+          "Selected course note"
+        ]
+      ]
+    },
+    "zhNamed": {
+      "headers": [
+        "编号",
+        "日期",
+        "时间",
+        "时区",
+        "测量项目",
+        "读数或状态",
+        "原单位",
+        "测量场景",
+        "来源",
+        "关联编号",
+        "备注（可选）",
+        "成员称呼"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "复查计划",
+          "已完成",
+          "",
+          "截止日期",
+          "复查计划",
+          "#16 → #7",
+          "Synthetic follow reason",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "不良反应",
+          "Reported observation",
+          "",
+          "仅记录观察，不推断因果",
+          "手动记录",
+          "#5 · #8 · #14",
+          "备注 · Selected reaction note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "不良反应",
+          "Detached observation",
+          "",
+          "仅记录观察，不推断因果",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#4",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "体重",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#5",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "实际用药",
+          "Actual dose one",
+          "",
+          "0",
+          "手动记录",
+          "#17 · #22",
+          "频次原文 · 0\n停药日期 · 2026-11-02\n停药原因 · Selected stop\n备注 · Selected dose note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#6",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "实际用药",
+          "Actual dose two",
+          "",
+          "0",
+          "手动记录",
+          "#8 · #14",
+          "是否按医嘱服用 · 是\n开始用药日期 · 2026-11-02",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#7",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · 第1 #1",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#8",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic Clinic",
+          "Original reason",
+          "",
+          "Synthetic Dept",
+          "就诊记录",
+          "#7 · #22 · #17 · #1",
+          "医生 · Selected doctor\n复诊安排 · Selected revisit",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#9",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "午睡",
+          "20",
+          "分钟",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "手动记录",
+          "",
+          "Synthetic nap note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#10",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "主睡眠",
+          "60",
+          "分钟",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#11",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "跑步",
+          "15",
+          "分钟",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · 未填写 · 0.000 km",
+          "TCX",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#12",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "作息",
+          "窗口内",
+          "",
+          "23:00 → 07:00 ±30 分钟 · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "睡眠",
+          "#13",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#13",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "主睡眠",
+          "520",
+          "分钟",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#14",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "Second symptom",
+          "已缓解",
+          "",
+          "症状",
+          "个人自述",
+          "#22",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#15",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "血压",
+          "121 / 79",
+          "mmHg",
+          "右臂",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#16",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "血压",
+          "120.0 / 78.00",
+          "mmHg",
+          "左臂",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#17",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "First symptom",
+          "轻微",
+          "",
+          "症状",
+          "个人自述",
+          "#22",
+          "Selected symptom note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#18",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "体温",
+          "36.50",
+          "°C",
+          "",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#19",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "血糖",
+          "5.200",
+          "mmol/L",
+          "空腹",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#20",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "心率",
+          "0",
+          "bpm",
+          "",
+          "手动记录",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#21",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "步行",
+          "20",
+          "分钟",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · 轻度 · 0 km · 0 运动步数",
+          "手动记录",
+          "",
+          "Synthetic exercise note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#22",
+          "2026-10-31",
+          "",
+          "",
+          "Synthetic course",
+          "已结束 2026-11-02",
+          "",
+          "从范围前延续",
+          "就诊记录",
+          "",
+          "Selected course note",
+          "OV2 Temporal Member"
+        ]
+      ]
+    },
+    "enAnonymous": {
+      "headers": [
+        "Ref",
+        "Date",
+        "Time",
+        "Time zone",
+        "Measurement",
+        "Value or status",
+        "Unit",
+        "Context",
+        "Source",
+        "Linked refs",
+        "Note (optional)"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "Follow-ups",
+          "Completed",
+          "",
+          "Due date",
+          "Follow-up",
+          "#16 → #7",
+          "Synthetic follow reason"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "Reported reaction",
+          "Reported observation",
+          "",
+          "Observation only, no cause inferred",
+          "Manual entry",
+          "#5 · #8 · #14",
+          "Notes · Selected reaction note"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "Reported reaction",
+          "Detached observation",
+          "",
+          "Observation only, no cause inferred",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#4",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "Weight",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1"
+        ],
+        [
+          "#5",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "Medication taken",
+          "Actual dose one",
+          "",
+          "0",
+          "Manual entry",
+          "#17 · #22",
+          "Frequency as recorded · 0\nCourse end · 2026-11-02\nReason for stopping · Selected stop\nNotes · Selected dose note"
+        ],
+        [
+          "#6",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "Medication taken",
+          "Actual dose two",
+          "",
+          "0",
+          "Manual entry",
+          "#8 · #14",
+          "Taken as prescribed · Yes\nCourse start · 2026-11-02"
+        ],
+        [
+          "#7",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · p.1 #1",
+          "",
+          ""
+        ],
+        [
+          "#8",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic Clinic",
+          "Original reason",
+          "",
+          "Synthetic Dept",
+          "Visits",
+          "#7 · #22 · #17 · #1",
+          "Clinician · Selected doctor\nFollow-up instructions · Selected revisit"
+        ],
+        [
+          "#9",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "Nap",
+          "20",
+          "min",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "Manual entry",
+          "",
+          "Synthetic nap note"
+        ],
+        [
+          "#10",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "Main sleep",
+          "60",
+          "min",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#11",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "Running",
+          "15",
+          "min",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · Unspecified · 0.000 km",
+          "TCX",
+          "",
+          ""
+        ],
+        [
+          "#12",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Routine",
+          "Within window",
+          "",
+          "23:00 → 07:00 ±30 min · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "Sleep",
+          "#13",
+          ""
+        ],
+        [
+          "#13",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Main sleep",
+          "520",
+          "min",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          ""
+        ],
+        [
+          "#14",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "Second symptom",
+          "Resolved",
+          "",
+          "Symptom",
+          "Self-reported",
+          "#22",
+          ""
+        ],
+        [
+          "#15",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "Blood pressure",
+          "121 / 79",
+          "mmHg",
+          "Right arm",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#16",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "Blood pressure",
+          "120.0 / 78.00",
+          "mmHg",
+          "Left arm",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#17",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "First symptom",
+          "Mild",
+          "",
+          "Symptom",
+          "Self-reported",
+          "#22",
+          "Selected symptom note"
+        ],
+        [
+          "#18",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "Temperature",
+          "36.50",
+          "°C",
+          "",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#19",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "Glucose",
+          "5.200",
+          "mmol/L",
+          "Fasting",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#20",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "Heart rate",
+          "0",
+          "bpm",
+          "",
+          "Manual entry",
+          "",
+          ""
+        ],
+        [
+          "#21",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "Walking",
+          "20",
+          "min",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · Light · 0 km · 0 Exercise steps",
+          "Manual entry",
+          "",
+          "Synthetic exercise note"
+        ],
+        [
+          "#22",
+          "2026-10-31",
+          "",
+          "",
+          "Synthetic course",
+          "Ended 2026-11-02",
+          "",
+          "Started before range",
+          "Visit record",
+          "",
+          "Selected course note"
+        ]
+      ]
+    },
+    "enNamed": {
+      "headers": [
+        "Ref",
+        "Date",
+        "Time",
+        "Time zone",
+        "Measurement",
+        "Value or status",
+        "Unit",
+        "Context",
+        "Source",
+        "Linked refs",
+        "Note (optional)",
+        "Member name"
+      ],
+      "rows": [
+        [
+          "#1",
+          "2026-11-03",
+          "",
+          "",
+          "Follow-ups",
+          "Completed",
+          "",
+          "Due date",
+          "Follow-up",
+          "#16 → #7",
+          "Synthetic follow reason",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#2",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "Reported reaction",
+          "Reported observation",
+          "",
+          "Observation only, no cause inferred",
+          "Manual entry",
+          "#5 · #8 · #14",
+          "Notes · Selected reaction note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#3",
+          "2026-11-02",
+          "09:00",
+          "Asia/Shanghai",
+          "Reported reaction",
+          "Detached observation",
+          "",
+          "Observation only, no cause inferred",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#4",
+          "2026-11-02",
+          "08:30",
+          "Asia/Shanghai",
+          "Weight",
+          "61.20",
+          "kg",
+          "",
+          "CSV",
+          "",
+          " =1+1",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#5",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "Medication taken",
+          "Actual dose one",
+          "",
+          "0",
+          "Manual entry",
+          "#17 · #22",
+          "Frequency as recorded · 0\nCourse end · 2026-11-02\nReason for stopping · Selected stop\nNotes · Selected dose note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#6",
+          "2026-11-02",
+          "08:00",
+          "Asia/Shanghai",
+          "Medication taken",
+          "Actual dose two",
+          "",
+          "0",
+          "Manual entry",
+          "#8 · #14",
+          "Taken as prescribed · Yes\nCourse start · 2026-11-02",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#7",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic lab",
+          "0.00",
+          "U",
+          "Synthetic specimen",
+          "PDF 1 · p.1 #1",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#8",
+          "2026-11-02",
+          "",
+          "",
+          "Synthetic Clinic",
+          "Original reason",
+          "",
+          "Synthetic Dept",
+          "Visits",
+          "#7 · #22 · #17 · #1",
+          "Clinician · Selected doctor\nFollow-up instructions · Selected revisit",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#9",
+          "2026-11-01",
+          "16:20",
+          "America/New_York",
+          "Nap",
+          "20",
+          "min",
+          "2026-11-01 16:00 → 2026-11-01 16:20",
+          "Manual entry",
+          "",
+          "Synthetic nap note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#10",
+          "2026-11-01",
+          "14:00",
+          "America/New_York",
+          "Main sleep",
+          "60",
+          "min",
+          "2026-11-01 13:00 → 2026-11-01 14:00",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#11",
+          "2026-11-01",
+          "23:50",
+          "+08:00",
+          "Running",
+          "15",
+          "min",
+          "2026-11-01 23:50 → 2026-11-02 00:05 · Unspecified · 0.000 km",
+          "TCX",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#12",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Routine",
+          "Within window",
+          "",
+          "23:00 → 07:00 ±30 min · 2026-10-31 23:00 → 2026-11-01 06:40",
+          "Sleep",
+          "#13",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#13",
+          "2026-11-01",
+          "06:40",
+          "America/New_York -05:00",
+          "Main sleep",
+          "520",
+          "min",
+          "2026-10-31 23:00 → 2026-11-01 06:40",
+          "CSV",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#14",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "Second symptom",
+          "Resolved",
+          "",
+          "Symptom",
+          "Self-reported",
+          "#22",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#15",
+          "2026-11-01",
+          "01:15",
+          "America/New_York",
+          "Blood pressure",
+          "121 / 79",
+          "mmHg",
+          "Right arm",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#16",
+          "2026-11-01",
+          "01:45",
+          "America/New_York",
+          "Blood pressure",
+          "120.0 / 78.00",
+          "mmHg",
+          "Left arm",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#17",
+          "2026-11-01",
+          "01:30",
+          "America/New_York",
+          "First symptom",
+          "Mild",
+          "",
+          "Symptom",
+          "Self-reported",
+          "#22",
+          "Selected symptom note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#18",
+          "2026-11-01",
+          "10:10",
+          "Asia/Shanghai",
+          "Temperature",
+          "36.50",
+          "°C",
+          "",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#19",
+          "2026-11-01",
+          "10:00",
+          "Asia/Shanghai",
+          "Glucose",
+          "5.200",
+          "mmol/L",
+          "Fasting",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#20",
+          "2026-11-01",
+          "09:00",
+          "Asia/Shanghai",
+          "Heart rate",
+          "0",
+          "bpm",
+          "",
+          "Manual entry",
+          "",
+          "",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#21",
+          "2026-10-31",
+          "23:55",
+          "Asia/Tokyo",
+          "Walking",
+          "20",
+          "min",
+          "2026-10-31 23:55 → 2026-11-01 00:15 · Light · 0 km · 0 Exercise steps",
+          "Manual entry",
+          "",
+          "Synthetic exercise note",
+          "OV2 Temporal Member"
+        ],
+        [
+          "#22",
+          "2026-10-31",
+          "",
+          "",
+          "Synthetic course",
+          "Ended 2026-11-02",
+          "",
+          "Started before range",
+          "Visit record",
+          "",
+          "Selected course note",
+          "OV2 Temporal Member"
+        ]
+      ]
+    }
+  }
+}

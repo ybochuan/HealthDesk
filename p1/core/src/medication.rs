@@ -5,22 +5,22 @@ pub const SQL:&str="BEGIN IMMEDIATE; CREATE TABLE medication_events(seq INTEGER 
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Medication {
-    kind: String,
-    name: String,
-    date: String,
-    time: String,
-    zone: String,
-    offset: i32,
-    utc: String,
-    dose: String,
-    frequency: String,
-    start: String,
-    end: String,
-    adherence: String,
-    stop: String,
-    note: String,
-    links: Vec<String>,
+pub(super) struct Medication {
+    pub(super) kind: String,
+    pub(super) name: String,
+    pub(super) date: String,
+    pub(super) time: String,
+    pub(super) zone: String,
+    pub(super) offset: i32,
+    pub(super) utc: String,
+    pub(super) dose: String,
+    pub(super) frequency: String,
+    pub(super) start: String,
+    pub(super) end: String,
+    pub(super) adherence: String,
+    pub(super) stop: String,
+    pub(super) note: String,
+    pub(super) links: Vec<String>,
 }
 impl Medication {
     fn check(&self) -> Result<()> {
@@ -185,6 +185,34 @@ fn validate(events: &[MedicationEvent]) -> Result<()> {
         *version += 1;
     }
     Ok(())
+}
+
+/// Current active ordinary row and its exact native revision.
+pub(super) struct OrdinaryMedicationView<'a> {
+    pub(super) id: &'a str,
+    pub(super) revision: usize,
+    pub(super) row: &'a Medication,
+}
+pub(super) fn ordinary_export_records(events: &[MedicationEvent]) -> Result<Vec<OrdinaryMedicationView<'_>>> {
+    validate(events)?;
+    let mut states = Vec::<(OrdinaryMedicationView<'_>, bool)>::new();
+    let mut positions = HashMap::new();
+    for event in events {
+        let c = &event.edit;
+        let i = *positions.entry(c.id.as_str()).or_insert(states.len());
+        if i == states.len() {
+            states.push((OrdinaryMedicationView { id: &c.id,revision: c.expected + 1,
+                row: c.row.as_ref().ok_or(ec::INPUT_INVALID)?, }, true));
+        } else {
+            let (value, active) = &mut states[i];
+            value.revision = c.expected + 1;
+            if let Some(row) = &c.row { value.row = row; }
+            *active = c.action != "voidResult";
+        }
+    }
+    let mut out: Vec<_> = states.into_iter().filter_map(|(row,active)| active.then_some(row)).collect();
+    out.sort_by(|a,b| b.row.date.cmp(&a.row.date).then_with(|| b.row.utc.cmp(&a.row.utc)));
+    Ok(out)
 }
 
 fn insert(db: &Connection, event: &MedicationEvent) -> Result<()> {

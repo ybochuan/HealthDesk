@@ -15,11 +15,11 @@ fn tcx(hash:&str,start:&str,steps:&str,metres:&str)->Value{json!({"hash":hash.re
 fn source(name:&str,algorithm:&str,start:&str,end:&str,zone:&str)->Value{json!({"file":"hidden-src.csv","index":2,"device":"Synthetic device","algorithm":algorithm,"id":name,"kind":"night","start":start,"end":end,"start_zone":zone,"end_zone":zone})}
 fn selected(kind:&str,target:u32,rev:u32,notes:bool)->Value{json!({"ref":{"kind":kind,"id":id(target),"revision":rev},"optionalFields":if notes{vec!["note"]}else{vec![]}})}
 fn routine(sleep_revision:u32)->Value{json!({"ref":{"kind":"routine","day":"2026-11-01","planOperation":id(201),"planRevision":2,"sleepId":id(101),"sleepRevision":sleep_revision,"selectionOperation":id(202),"selectionRevision":3},"optionalFields":[]})}
-struct TemporalFixture {
- _temp:Temp, a:Accounts,token:String,stamp:String,refs:Vec<Value>,sleep_batch:String,
+pub(super) struct TemporalFixture {
+ _temp:Temp, pub(super) a:Accounts,pub(super) token:String,pub(super) stamp:String,pub(super) refs:Vec<Value>,sleep_batch:String,
 }
 impl TemporalFixture{
- fn new()->Result<Self>{
+ pub(super) fn new()->Result<Self>{
   let root=Temp(std::env::temp_dir().join(format!("hd-ov2-temporal-{}",crate::id()?)));
   let mut a=Accounts::new(root.0.clone())?;
   let m=a.authenticate("OV2 Temporal","Synthetic account temporal!",true)?;
@@ -63,7 +63,7 @@ impl TemporalFixture{
   let r:PrepareRequest=serde_json::from_value(req).map_err(|_|ec::INPUT_INVALID)?;
   project_for_account(&mut self.a,&self.token,&r)
  }
- fn refresh(&mut self)->Result<()>{self.stamp=self.a.current()?.export_snapshot(&self.token)?.stamp;Ok(())}
+ pub(super) fn refresh(&mut self)->Result<()>{self.stamp=self.a.current()?.export_snapshot(&self.token)?.stamp;Ok(())}
 }
 #[test]
 fn ov2_temporal_dump_native_session_for_golden() -> Result<()>{

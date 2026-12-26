@@ -61,9 +61,7 @@ pub(super) enum Locale{Zh,En}
 #[derive(Clone,Copy,Debug,Eq,PartialEq,Hash,Ord,PartialOrd,Serialize,Deserialize)]
 #[serde(rename_all="camelCase")]
 pub(super) enum Category{Bp,Pulse,Weight,Glucose,Temp,Labs,Plans,Sleep,Activity,Routine,Episode,Encounter,Medication,Reaction}
-impl Category {
- pub(super) fn implemented(self)->bool{matches!(self,Self::Bp|Self::Pulse|Self::Weight|Self::Glucose|Self::Temp|Self::Labs|Self::Plans|Self::Sleep|Self::Activity|Self::Routine)}
-}
+
 #[derive(Clone,Copy,Debug,Eq,PartialEq,Hash,Ord,PartialOrd,Serialize,Deserialize)]
 #[serde(rename_all="camelCase")]
 pub(super) enum OptionalField{Note,Reason,Doctor,Diagnosis,Advice,Revisit,Frequency,Adherence,Start,End,Stop}
@@ -185,13 +183,11 @@ impl OrdinaryExportSelectionV1{
   if self.schema_version!=1||self.from>self.to||self.categories.is_empty()||self.selected.is_empty()||
    self.categories.iter().copied().collect::<HashSet<_>>().len()!=self.categories.len()||
    self.selected.len()>MAX_ROWS||(self.format==Format::Print&&self.selected.len()>10)||
-   (self.format!=Format::Print&&self.print_question.is_some())||
-   self.categories.iter().any(|c|!c.implemented()){return Err(ec::INPUT_INVALID)}
+   (self.format!=Format::Print&&self.print_question.is_some()){return Err(ec::INPUT_INVALID)}
   let mut seen=HashSet::new();
   for s in &self.selected{
    s.row_ref.validate()?;
-   if !seen.insert(s.row_ref.key())||s.optional_fields.iter().copied().collect::<HashSet<_>>().len()!=s.optional_fields.len()||
-    !matches!(&s.row_ref,RowRef::Daily{..}|RowRef::Lab{..}|RowRef::Follow{..}|RowRef::Sleep{..}|RowRef::Activity{..}|RowRef::Routine{..}){return Err(ec::INPUT_INVALID)}
+   if !seen.insert(s.row_ref.key())||s.optional_fields.iter().copied().collect::<HashSet<_>>().len()!=s.optional_fields.len(){return Err(ec::INPUT_INVALID)}
   }
   if serde_json::to_vec(self).storage()?.len()>MAX_SCOPE{return Err(ec::EXPORT_TOO_LARGE)}
   Ok(())

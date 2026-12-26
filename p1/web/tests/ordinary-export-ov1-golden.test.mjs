@@ -34,3 +34,16 @@ test('OV2 temporal native-session golden preserves source selection, DST, day ow
   assert.doesNotMatch(JSON.stringify(actual),/hidden-src|Manual source should be optional/)
  }
 })
+test('OV2 complete native-session golden preserves all 14 ordinary categories, optional sources and scoped links',()=>{
+ const fixture=JSON.parse(fs.readFileSync(new URL('../../../docs/p4/evidence/ordinary-export-ov2-clinical-golden.json',import.meta.url),'utf8'))
+ for(const locale of ['zh','en'])for(const named of [false,true]){
+  const t=k=>messages[locale][k]
+  const scoped=scope(facts(fixture.session,t,fixture.from,fixture.to),fixture.from,fixture.to,fixture.categories)
+  assert.equal(new Set(scoped.map(r=>r.category)).size,14)
+  const rows=numbered(scoped,new Set(fixture.notes))
+  const actual={headers:[...fields,...named?['memberName']:[]].map(t),rows:rows.map(r=>[r.ref,r.date,r.time,r.zone,r.metric,r.value,r.unit,r.context,r.source,r.related,r.note,...named?[fixture.memberName]:[]])}
+  assert.deepEqual(actual,fixture.outputs[locale+(named?'Named':'Anonymous')])
+  assert.equal(actual.rows.length,22)
+  assert.doesNotMatch(JSON.stringify(actual),/Hidden|hidden-src|source-secret|Old advice|New hidden advice|not-selected/)
+ }
+})

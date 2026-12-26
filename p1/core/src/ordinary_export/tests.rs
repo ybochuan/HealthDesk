@@ -115,10 +115,10 @@ fn ov1_strict_contract_no_renderer_cells_or_unknown_fields() -> Result<()> {
  rowdup["selection"]["selected"].as_array_mut().unwrap().push(same);
  assert!(f.run(rowdup).is_err());
  let mut unsupported=base.clone();
- unsupported["selection"]["categories"].as_array_mut().unwrap().push(json!("episode"));
+ unsupported["selection"]["categories"].as_array_mut().unwrap().push(json!("weather"));
  assert!(f.run(unsupported).is_err());
  let mut unsupported2=base.clone();
- unsupported2["selection"]["selected"][0]["ref"]=json!({"kind":"episode","id":crate::id()?,"revision":1});
+ unsupported2["selection"]["selected"][0]["ref"]=json!({"kind":"weather","id":crate::id()?,"revision":1});
  assert!(f.run(unsupported2).is_err());
  assert!(f.run(json!({"stamp":f.stamp,"data":{"headers":["Note"],"rows":[["old-style"]]}})).is_err());
  Ok(())
@@ -224,7 +224,7 @@ fn ov1_report_void_and_restore_keep_follow_revision_stale() -> Result<()> {
  Ok(())
 }
 #[test]
-fn ov2a_future_refs_still_closed_and_missing_temporal_rows_rejected() -> Result<()> {
+fn ov2_all_ref_kinds_parse_and_missing_records_rejected() -> Result<()> {
  let mut f=Fixture::new()?;
  let id=crate::id()?;
  for k in ["sleep","activity","episode","symptom","encounter","medication","reaction"]{
@@ -232,7 +232,7 @@ fn ov2a_future_refs_still_closed_and_missing_temporal_rows_rejected() -> Result<
   let _:RowRef=serde_json::from_value(r.clone()).storage()?;
   let mut req=f.req("en","json",false);
   req["selection"]["selected"][0]["ref"]=r;
-  assert_eq!(f.run(req).err(),Some(if matches!(k,"sleep"|"activity"){ec::RECORD_STATE_CONFLICT}else{ec::INPUT_INVALID}));
+  assert_eq!(f.run(req).err(),Some(ec::RECORD_STATE_CONFLICT));
  }
  let routine=json!({"kind":"routine","day":"2026-12-01","planOperation":id,"planRevision":1,"sleepId":id,"sleepRevision":1});
  let _:RowRef=serde_json::from_value(routine.clone()).storage()?;

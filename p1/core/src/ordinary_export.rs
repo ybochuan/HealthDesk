@@ -1,6 +1,6 @@
-//! Ordinary native projector, OV2 temporal extension; remaining domains closed. No IPC or
-//! publication is registered; production export.rs remains the previous route
-//! until all 14 categories and the atomic OV2 cutover are verified.
+//! Native projector of all 14 ordinary categories. No IPC or publication is
+//! registered; production export.rs remains the previous route until OV3
+//! atomically replaces it after full acceptance.
 use crate::{Accounts,Session,Result,Storage,error_codes as ec};
 use sha2::{Digest,Sha256};
 use serde::Serialize;
@@ -11,6 +11,7 @@ mod contract;
 use contract::*;
 mod labels;
 mod temporal;
+mod clinical;
 
 #[derive(Clone,Serialize)]
 pub(super) struct MemberName{
@@ -36,7 +37,11 @@ fn field(kind:OptionalField,raw:&str)->Vec<(OptionalField,String)>{if raw.is_emp
 fn category(s:&str)->Result<Category>{
  match s{"bp"=>Ok(Category::Bp),"pulse"=>Ok(Category::Pulse),"weight"=>Ok(Category::Weight),"glucose"=>Ok(Category::Glucose),"temp"=>Ok(Category::Temp),_=>Err(ec::INPUT_INVALID)}
 }
-fn catalog(session:&Session,locale:Locale)->Result<Vec<Fact>>{
+fn measurement_link(raw:&str)->String{
+ if raw.contains(':'){format!("lab:{raw}")}else{format!("daily:{raw}")}
+}
+fn catalog(session:&Session,s:&OrdinaryExportSelectionV1)->Result<Vec<Fact>>{
+ let locale=s.locale;
  let mut rows=Vec::new();
  let edits:HashMap<_,_>=session.changes.iter().map(|e|(e.edit.row.id.as_str(),&e.edit)).collect();
  for original in &session.entries{
@@ -50,7 +55,7 @@ fn catalog(session:&Session,locale:Locale)->Result<Vec<Fact>>{
    date:e.date.clone(),time:e.time.clone(),zone:e.zone.clone(),offset:Some(e.offset),
    metric:label.into(),value:e.values.join(" / "),unit:unit.into(),context:locale.context(&e.context).into(),
    source:e.source.as_deref().and_then(|s|s.split_once(" · ").map(|(source,_)|source)).unwrap_or(locale.text("手动记录","Manual entry")).into(),
-   optional:field(OptionalField::Note,&e.note),links:vec![],link_id:format!("{}@{}",e.id,version)});
+   optional:field(OptionalField::Note,&e.note),links:vec![],link_id:format!("daily:{}@{}",e.id,version)});
  }
  for (i,report) in session.reports.iter().enumerate(){
   for d in &report.decisions{
@@ -58,10 +63,11 @@ fn catalog(session:&Session,locale:Locale)->Result<Vec<Fact>>{
    rows.push(Fact{row_ref:RowRef::Lab{report_id:Id::of(&report.id),index:d.index,revision:revision(version)?},category:Category::Labs,
     date:row.date.clone(),time:String::new(),zone:String::new(),offset:None,metric:row.metric.clone(),value:row.value.clone(),
     unit:row.unit.clone(),context:row.context.clone(),source:format!("PDF {} · {}{} #{}",i+1,locale.text("第","p."),row.page,d.index+1),
-    optional:vec![],links:vec![],link_id:format!("{}:{}@{}",report.id,d.index,version)});
+    optional:vec![],links:vec![],link_id:format!("lab:{}:{}@{}",report.id,d.index,version)});
   }
  }
  rows.extend(temporal::activity_facts(session,locale)?);
+ rows.extend(clinical::episode_facts(session,s)?);
  rows.extend(temporal::sleep_and_routine_facts(session,locale)?);
  // Follow-up state uses current ordinary daily/confirmed report revisions, not
  // whether those readings happen to be selected in the current output.
@@ -80,7 +86,7 @@ fn catalog(session:&Session,locale:Locale)->Result<Vec<Fact>>{
   p.version=c.expected+1;
   match c.action.as_str(){
    "postpone"=>p.due=&c.due,
-   "finish"=>{p.result=&c.link;p.state=if active.contains(c.link.as_str()){"finish"}else{"review"}},
+   "finish"=>{p.result=&c.link;p.state=if active.contains(measurement_link(&c.link).as_str()){"finish"}else{"review"}},
    "dismiss"=>p.state="dismiss",
    "restore"=>{p.state="open";p.result=""},
    _=>return Err(ec::INPUT_INVALID)
@@ -91,9 +97,10 @@ fn catalog(session:&Session,locale:Locale)->Result<Vec<Fact>>{
  let follows=plans.into_iter().map(|p|Ok(Fact{row_ref:RowRef::Follow{id:Id::of(p.id),revision:revision(p.version)?},category:Category::Plans,
   date:p.due.into(),time:String::new(),zone:String::new(),offset:None,metric:locale.text("复查计划","Follow-ups").into(),value:locale.follow_state(p.state).into(),
   unit:String::new(),context:locale.text("截止日期","Due date").into(),source:locale.text("复查计划","Follow-up").into(),
-  optional:field(OptionalField::Reason,p.reason),links:[p.source,p.result].into_iter().filter(|s|!s.is_empty()).map(str::to_owned).collect(),link_id:p.id.into()
+  optional:field(OptionalField::Reason,p.reason),links:[p.source,p.result].into_iter().filter(|s|!s.is_empty()).map(measurement_link).collect(),link_id:format!("plan:{}",p.id)
  })).collect::<Result<Vec<_>>>()?;
  rows.extend(follows);
+ clinical::encounter_and_medication_facts(session,&mut rows,s)?;
  // Match newestReading: recorded local day first, real time within the day,
  // known instants before unlocated/time-only rows; stable order for ties.
  fn minute(f:&Fact)->Option<i32>{
@@ -115,7 +122,7 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
  s.validate()?;
  if req.stamp!=snapshot.stamp{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
  if s.include_member_name!=name.is_some(){return Err(ec::SESSION_LOCKED)}
- let facts=catalog(&snapshot.session,s.locale)?;
+ let facts=catalog(&snapshot.session,s)?;
  let catalog:HashMap<_,_>=facts.iter().map(|f|(f.row_ref.key(),f)).collect();
  let mut selected:HashMap<_,_>=HashMap::new();
  for x in &s.selected{
@@ -139,7 +146,7 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
   let mut x=(**selected.get(&f.row_ref.key()).ok_or(ec::INPUT_INVALID)?).clone();
   x.optional_fields.sort();
   let notes=f.optional.iter().filter(|(field,_)|x.optional_fields.contains(field)).map(|(_,text)|text.as_str()).collect::<Vec<_>>().join("\n");
-  let related=f.links.iter().filter_map(|l|refs.get(l.as_str()).map(String::as_str)).collect::<Vec<_>>().join(" → ");
+  let related=f.links.iter().filter_map(|l|refs.get(l.as_str()).map(String::as_str)).collect::<Vec<_>>().join(if matches!(f.category,Category::Encounter|Category::Medication|Category::Reaction){" · "}else{" → "});
   let mut row=vec![format!("#{}",i+1),f.date.clone(),f.time.clone(),f.zone.clone(),f.metric.clone(),f.value.clone(),f.unit.clone(),f.context.clone(),f.source.clone(),related,notes];
   if let Some(n)=&name{row.push(n.display.clone())}
   size=size.checked_add(row.iter().map(String::len).sum::<usize>()).ok_or(ec::EXPORT_TOO_LARGE)?;
@@ -198,7 +205,7 @@ fn encode(format:Format,headers:&[String],rows:&[Vec<String>])->Result<Zeroizing
  Ok(out.bytes)
 }
 // This internal API is called only by candidate tests today. The existing
-// renderer-facing prepare/commit are deliberately unchanged until OV2.
+// renderer-facing prepare/commit are deliberately unchanged until OV3.
 fn project_for_account(a:&mut Accounts,token:&str,request:&PrepareRequest)->Result<Projection>{
  request.selection.validate()?;
  let authority=a.capture_member(token)?;
@@ -214,3 +221,6 @@ mod tests;
 
 #[cfg(test)]
 mod temporal_tests;
+
+#[cfg(test)]
+mod clinical_tests;
