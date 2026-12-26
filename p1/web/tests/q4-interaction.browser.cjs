@@ -27,8 +27,9 @@ function mock({lang,theme}){
  if(cmd==='save_activity'){session.activities=[...session.activities,{at:day+'T10:00:00Z',edit:a.change}];return structuredClone(session.activities)}
  if(cmd==='reminder_agenda')return structuredClone(window.syntheticAgenda)
  if(cmd==='read_alerts')return alerts
- if(cmd==='export_snapshot')return {session:structuredClone(session),stamp:'fixture-stamp'}
- if(cmd==='prepare_export')return 'fixture-permit'
+ if(cmd==='ordinary_export_catalog')return {schemaVersion:1,stamp:'b'.repeat(64),rows:[{rowRef:{kind:'daily',id:'d'.repeat(32),revision:1},category:'weight',date:day,time:'07:30',zone:'UTC',offset:0,metric:'Weight',value:'60',unit:'kg',context:'',source:'Manual',optional:[],links:[],linkId:'weight-1'}]}
+ if(cmd==='cancel_export')return true
+ if(cmd==='prepare_export')return {schemaVersion:1,permit:'a'.repeat(32),digest:'c'.repeat(64),format:a.request.selection.format,selectedCount:1,omittedCount:0,memberName:null,printQuestion:null,headers:['#','Date','Time','Zone','Metric','Value','Unit','Context','Source','Related','Note'],rows:[['#1',day,'07:30','UTC','Weight','60','kg','','Manual','','']],rowMeta:[{category:'weight',offset:0}]}
  if(cmd==='commit_export'){await new Promise(r=>window.finishCommit=r);return 'fixture-export'}
  if(cmd==='load'||cmd==='refresh'||cmd==='refresh_session')return structuredClone(session)
  return ({authenticate:{token:'demo-account',username:'Demo',accountId:'demo-household',selfMemberId:member.id,members:[member],backups:[],restoreCleanupPending:false},enter:structuredClone(session),preview_enabled:false,workspace_preferences:prefs,dose_labels:{},pending_alerts:[],desktop_close_policy:'automatic',app_update_info:{enabled:false,currentVersion:'0.1.0'},body_links:{revision:0,visible:true,mapped:{},links:{}}})[cmd]}}

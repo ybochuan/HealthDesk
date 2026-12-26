@@ -1,5 +1,19 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 17:48 天气集中服务整合：本机工程候选收口
+
+- 集中天气服务账户 Broker、W12 加密范围备份恢复、WA27/OV3 原生普通导出一体化；旧任意 renderer 导出写入不再保留，普通发布仍限明确类型、当前成员、单次票、源数据版本。合成、默认关闭，不是正式开启。
+- Windows 本地完整 Web 417/417、构建、错误码 104/26 域与 P4 设计合同通过；Broker 106/106、Release 库检查通过；默认 Rust 671+54、组合 Rust 683+54（均4个原有 ignored，未冒作通过）。两套 EXE 构建通过。
+- 恢复错误分类 RED→GREEN；缺件 storage.failed、损坏/错口令 input.invalid、合法不支持范围 restore.schemaUnsupported，源档/旧包保护。默认 EXE 原生19次精确拒绝、3次失败恢复及1次成功、4份摘要保护通过；七日真实合成回归32行10类、成员切换/恢复对账与16次日历回跳通过。
+- 最新组合 EXE 的 W12 和 visit-privacy-native 两个实际 Windows WebView2 合成回归 exit 0。此前18套 P4/设置/交互 browser、S3c 12项与其他本机日志保留；物理 OS、真实供应商/许可/部署与正式发行单列。Q8 独立候选仍验，不合 main 或安装日用。详见 [本机接续证据](docs/p4/weather-final-local.md)。
+
+## 2026-12-26 17:36 接续（本机天气独立候选，进行中）
+
+- Codex 停在 98dd7e4 后接续：原未提交源码和新文件已独立保全；Broker 5 个文件单独本机提交 2664423。补 3 个合成边界后 RED 54 过 5 败，GREEN 106/106、Release --lib、fmt、diff 检查通过。真实供应商调用仍关闭。
+- 当前 Web 417/417、vue-tsc/Vite 构建通过；OV3 合成原生定向 4/4、前端定向 5/5；七天隔离真实 WebView2 复跑全脚本 exit 0，原生导出目录独立核对 32 行/10 类、成员隔离与恢复对账。
+- 原生范围恢复专项发现损坏加密头的错误码回归：预期 input.invalid、实际 storage.failed。保留失败记录，正在修正错误分类并重编复验；未把先前原生全量日志当作当前源码已绿。Q8 独立候选封包另行进行，正式许可、发行、main 合并与日用安装未执行。
+- 详见 [本机接续证据](docs/p4/weather-final-local.md)。
+
 ## 2026-12-26 · weather-final 独立整合
 
 [接续证据](docs/p4/weather-final-local.md) · 仅合成候选。受控 Broker 发送与取消按原始 transport nonce 绑定。不得以本轮回环测试作为真实供应商或部署授权。

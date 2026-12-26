@@ -75,7 +75,6 @@ function sample(note,values){
  return {id:id(),kind:'bp',date:'2026-12-18',time:'07:23',zone:'Asia/Shanghai',offset:480,values,note,context:'left'}
 }
 const aEntry=sample('Synthetic A row',['120','78']),bEntry=sample('Synthetic B row',['108','68'])
-const data=entry=>({format:'csv',headers:['Note'],rows:[[entry.note]],scope:'Synthetic scope QA'})
 const sameFacts=(session,expected)=>{assert.deepEqual(session.entries,[expected]);assert.deepEqual(session.changes,[])}
 async function run(){
  const page=await launch()
@@ -96,6 +95,15 @@ async function run(){
   },{cmd,args})
   if(!result.ok)throw Object.assign(new Error('native reject '+cmd),{code:result.code})
   return result.value
+ }
+ async function prepareRow(token,entry){
+  const span={schemaVersion:1,locale:'en',from:entry.date,to:entry.date}
+  const {stamp,rows}=await invoke('ordinary_export_catalog',{token,request:span})
+  const row=rows.find(r=>r.rowRef.kind==='daily'&&r.rowRef.id===entry.id)
+  assert(row)
+  const selection={...span,format:'csv',categories:[row.category],selected:[{ref:row.rowRef,optionalFields:['note']}],includeMemberName:false}
+  const {permit,digest}=await invoke('prepare_export',{token,request:{stamp,selection}})
+  return {permit,digest}
  }
  const rejected=[]
  async function refuse(cmd,args,want){
@@ -129,27 +137,27 @@ async function run(){
  let a=await invoke('enter',{token:f.token,member:aid}),aOld=a.token
  await invoke('add',{token:a.token,entry:aEntry})
  sameFacts(await invoke('refresh_session',{token:a.token}),aEntry)
- const aBefore=await invoke('export_snapshot',{token:a.token})
- const aPermit=await invoke('prepare_export',{token:a.token,stamp:aBefore.stamp,data:data(aEntry)})
+ const aPermit=await prepareRow(a.token,aEntry)
  f=await invoke('leave',{token:a.token})
  let b=await invoke('enter',{token:f.token,member:bid}),bOld=b.token
  assert.deepEqual(b.entries,[])
  await invoke('add',{token:b.token,entry:bEntry})
- const bBefore=await invoke('export_snapshot',{token:b.token})
- const bPermit=await invoke('prepare_export',{token:b.token,stamp:bBefore.stamp,data:data(bEntry)})
+ const bPermit=await prepareRow(b.token,bEntry)
  await refuse('refresh_session',{token:aOld},'session.locked')
  await refuse('add',{token:aOld,entry:sample('Synthetic rejected old A',['121','79'])},'session.locked')
- await refuse('commit_export',{token:aOld,permit:aPermit,data:data(aEntry)},'session.locked')
+ await refuse('commit_export',{token:aOld,request:aPermit},'session.locked')
  // A stale token must not consume the current member's legitimate permit.
- const bName=await invoke('commit_export',{token:b.token,permit:bPermit,data:data(bEntry)})
+ for(const key of ['data','headers','rows','scope']){
+  await refuse('commit_export',{token:b.token,request:bPermit,[key]:['synthetic-extra']},'input.invalid')
+ }
+ const bName=await invoke('commit_export',{token:b.token,request:bPermit})
  assert.equal(path.basename(bName),bName)
  const account=path.join(dir,'accounts',sha(Buffer.from(username.toLowerCase())))
  const bExport=isInside(dir,path.join(account,'exports',bid,bName))
  const bBytes=fs.readFileSync(bExport)
  assert(bBytes.includes(Buffer.from(bEntry.note))&&!bBytes.includes(Buffer.from(aEntry.note)))
  sameFacts(await invoke('refresh_session',{token:b.token}),bEntry)
- const bNext=await invoke('export_snapshot',{token:b.token})
- const bPermit2=await invoke('prepare_export',{token:b.token,stamp:bNext.stamp,data:data(bEntry)})
+ const bPermit2=await prepareRow(b.token,bEntry)
  f=await invoke('leave',{token:b.token})
  a=await invoke('enter',{token:f.token,member:aid})
  assert.notEqual(a.token,aOld);assert.notEqual(a.token,bOld)
@@ -157,8 +165,8 @@ async function run(){
  for(const [token,row,permit] of [[aOld,aEntry,aPermit],[bOld,bEntry,bPermit2]]){
   await refuse('refresh_session',{token},'session.locked')
   await refuse('add',{token,entry:sample('Synthetic refused after ABA',['122','80'])},'session.locked')
-  await refuse('commit_export',{token,permit,data:data(row)},'session.locked')
-  await refuse('commit_export',{token:a.token,permit,data:data(row)},'export.confirmationExpired')
+  await refuse('commit_export',{token,request:permit},'session.locked')
+  await refuse('commit_export',{token:a.token,request:permit},'export.confirmationExpired')
  }
  sameFacts(await invoke('refresh_session',{token:a.token}),aEntry)
  assert.equal(digest(bExport),sha(bBytes))
@@ -195,7 +203,7 @@ async function run(){
  assert.deepEqual([good,bad,...profiles].map(digest),baseline,'positive restore changed source archive/profile')
  const restored=await invoke('enter',{token:f.token,member:restoredId})
  sameFacts(restored,aEntry)
- await refuse('commit_export',{token:restored.token,permit:aPermit,data:data(aEntry)},'export.confirmationExpired')
+ await refuse('commit_export',{token:restored.token,request:aPermit},'export.confirmationExpired')
  f=await invoke('leave',{token:restored.token})
  b=await invoke('enter',{token:f.token,member:bid})
  sameFacts(b,bEntry)

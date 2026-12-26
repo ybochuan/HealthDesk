@@ -12,6 +12,7 @@ fn private_scope_lock_and_member_switch() -> Result<()> {
     let v = accounts.current()?;
     let t = &first.token;
     let marker = format!("Synthetic-私密-{}", id()?);
+    let entry=sample();v.add(t,entry.clone())?;
     let before = serde_json::to_string(&v.refresh(t)?).storage()?;
     let recovery = v.create_private(t, CARD, PRIVATE_PASS, &marker)?;
     assert_eq!(serde_json::to_string(&v.refresh(t)?).storage()?, before);
@@ -32,16 +33,11 @@ fn private_scope_lock_and_member_switch() -> Result<()> {
     v.lock_private(t)?;
     assert!(v.read_private(t, CARD, &grant).is_err());
     let grant = v.unlock_private(t, CARD, Recovery(&recovery))?;
-    let data = ExportData {
-        format: "print".into(),
-        headers: vec!["Field".into()],
-        rows: vec![vec!["Synthetic".into()]],
-        scope: "ordinary".into(),
-    };
-    let stamp = v.export_snapshot(t)?.stamp;
-    let permit = v.prepare_export(t, &stamp, &data)?;
-    v.active.as_mut().unwrap().private.as_mut().unwrap().issued -= Duration::from_secs(301);
-    assert_eq!(v.commit_export(t, &permit, &data), Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
+    let data=ordinary_entry_request(&mut accounts,t,&entry,"print",false)?;
+    let permit=accounts.prepare_ordinary_export(t,&data)?;
+    accounts.current()?.active.as_mut().unwrap().private.as_mut().unwrap().issued -= Duration::from_secs(301);
+    assert_eq!(accounts.commit_ordinary_export(t,&ordinary_commit(&permit)),Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED));
+    let v=accounts.current()?;
     assert!(v.read_private(t, CARD, &grant).is_err());
     assert!(v.active.as_ref().unwrap().private.is_none());
     let grant = v.unlock_private(t, CARD, Recovery(&recovery))?;

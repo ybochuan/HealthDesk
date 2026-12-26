@@ -387,7 +387,7 @@ impl Accounts {
             member_context_id:ctx,member_context_name:name};
         Ok((s,guard,actor))
     }
-    // Candidate projector only. Read the current account's selected ordinary
+    // Read the current account's selected ordinary
     // member display name and revision; no renderer identity or secret needed.
     pub(super) fn ordinary_export_member_name(&mut self,token:&str)->Result<crate::ordinary_export::MemberName>{
         self.validate_member(token)?;

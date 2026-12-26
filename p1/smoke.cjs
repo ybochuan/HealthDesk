@@ -719,18 +719,18 @@ async function visitPrivacyGuard(captured,index,otherIndex){
  const response=await prepared
  assert(response.ok())
  const ticket=await response.json(),request=response.request().postDataJSON()
- assert(/^[a-f0-9]{32}$/.test(ticket)&&request.token===captured.token)
- assert(request.data.rows.length&&request.data.rows.every(row=>row.at(-1)===owner),'named consent must bind the exact synthetic member')
+ assert(/^[a-f0-9]{32}$/.test(ticket.permit)&&request.token===captured.token&&!('data' in request)&&request.request.selection.includeMemberName)
+ assert(ticket.rows.length&&ticket.rows.every(row=>row.at(-1)===owner),'named consent must bind the exact synthetic member')
  const locked=waitNativeResult('lock')
  // Plain test Event goes through App.lock() and actual native lock; not Win+L.
  await page.evaluate(()=>window.dispatchEvent(new Event('hd-session-lock')))
  assert((await locked).ok())
  await page.waitForSelector('[data-test=locked-password] input')
  assert.equal(await page.locator('.visit-paper,[data-test=visit-accept]').count(),0)
- const oldPermit=(token)=>page.evaluate(async({token,permit,data})=>{
-  try{await window.__TAURI_INTERNALS__.invoke('commit_export',{token,permit,data});return 'unexpected-success'}
+ const oldPermit=(token)=>page.evaluate(async({token,request})=>{
+  try{await window.__TAURI_INTERNALS__.invoke('commit_export',{token,request});return 'unexpected-success'}
   catch(e){return e?.code}
- },{token,permit:ticket,data:request.data})
+ },{token,request:{permit:ticket.permit,digest:ticket.digest}})
  assert.equal(await oldPermit(captured.token),'session.locked')
  const resumed=waitNativeResult('resume_locked')
  await fill('[data-test=locked-password] input',pass)
@@ -3628,7 +3628,21 @@ async function w12PressureFlow(){
 async function w12Flow(){
  await launch()
  await signIn(true,'W12 Synthetic')
- await chooseMember()
+ const {token}=await chooseMemberForConflict()
+ const closed=await page.evaluate(async token=>{
+  const invoke=window.__TAURI_INTERNALS__.invoke
+  const cap=await invoke('p4_weather_service_capabilities')
+  const retired=await Promise.all(['p4_weather_credentials_available','p4_commercial_weather_available','p4_weather_live_available','p4_air_live_available'].map(k=>invoke(k)))
+  const deny=async(command,request)=>{try{await invoke(command,{token,request});return 'unexpected-success'}catch(e){return e?.code}}
+  return {cap,retired,prepare:await deny('p4_weather_service_prepare',{providerId:'qweather',cityId:'shenzhen',product:'current'}),start:await deny('p4_weather_service_start',{ticket:'synthetic-unissued',confirmed:true})}
+ },token)
+ assert.equal(closed.cap.mode,'disabled')
+ for(const name of ['runtimeAvailable','actualAuthorization','display','operationalCache','archiveNew','privateBackup','authorizedFamilyRestore','derivedExport'])assert.equal(closed.cap[name],false)
+ for(const name of ['allowedProviders','allowedCities','allowedProducts'])assert.deepEqual(closed.cap[name],[])
+ assert.deepEqual(closed.retired,[false,false,false,false])
+ assert.equal(closed.prepare,'internal.unavailable')
+ assert.equal(closed.start,'internal.unavailable')
+ console.log('PASS application weather default deny and retired direct transports')
  await add()
  const at=id=>page.locator('[data-test="'+id+'"]')
  await at('p4-open-weather').click()

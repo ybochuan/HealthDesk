@@ -16,9 +16,9 @@ fn dose(name:&str,frequency:&str,start:&str,end:&str,adherence:&str,stop:&str,no
 fn reaction(name:&str,note:&str,links:Vec<String>)->Value{
  json!({"kind":"reaction","name":name,"date":"2026-11-02","time":"09:00","zone":"Asia/Shanghai","offset":480,"utc":"2026-11-02T01:00:00Z","dose":"","frequency":"","start":"","end":"","adherence":"","stop":"","note":note,"links":links})
 }
-struct ClinicalFixture{t:TemporalFixture,refs:Vec<Value>,plan:String,encounter_links:Vec<String>,notes:Vec<String>}
+pub(super) struct ClinicalFixture{pub(super) t:TemporalFixture,refs:Vec<Value>,plan:String,encounter_links:Vec<String>,notes:Vec<String>}
 impl ClinicalFixture{
- fn new()->Result<Self>{
+ pub(super) fn new()->Result<Self>{
   let mut t=TemporalFixture::new()?;
   let mut refs=t.refs.clone();
   let base:Value=serde_json::from_str(include_str!("../../../../docs/p4/evidence/ordinary-export-ov1-golden.json")).storage()?;
@@ -64,7 +64,7 @@ impl ClinicalFixture{
   Ok(Self{t,refs,plan,encounter_links:links,notes})
  }
  fn categories()->Vec<&'static str>{vec!["bp","pulse","weight","glucose","temp","labs","plans","sleep","activity","routine","episode","encounter","medication","reaction"]}
- fn req(&self,locale:&str,format:&str,named:bool)->Value{
+ pub(super) fn req(&self,locale:&str,format:&str,named:bool)->Value{
   json!({"stamp":self.t.stamp,"selection":{"schemaVersion":1,"from":"2026-10-31","to":"2026-11-03","locale":locale,"format":format,"categories":Self::categories(),"selected":self.refs,"includeMemberName":named}})
  }
  fn run(&mut self,req:Value)->Result<Projection>{

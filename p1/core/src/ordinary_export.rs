@@ -1,13 +1,15 @@
-//! Native projector of all 14 ordinary categories. No IPC or publication is
-//! registered; production export.rs remains the previous route until OV3
-//! atomically replaces it after full acceptance.
-use crate::{Accounts,Session,Result,Storage,error_codes as ec};
+//! Native ordinary export discovery, selection, confirmation and publication.
+//! All 14 categories are reconstructed from the current verified Vault; the
+//! renderer cannot provide any output cell, source label or destination path.
+use crate::{Accounts,MemberAuthority,Session,Result,Storage,error_codes as ec};
+use std::time::{Duration,Instant};
 use sha2::{Digest,Sha256};
 use serde::Serialize;
 use std::{collections::{HashMap,HashSet,BTreeMap},num::NonZeroUsize,io::Write};
 use zeroize::Zeroizing;
 
 mod contract;
+pub use contract::{CatalogRequest,PrepareRequest,CommitRequest,CancelRequest};
 use contract::*;
 mod labels;
 mod temporal;
@@ -21,12 +23,14 @@ pub(super) struct MemberName{
 pub(super) struct Projection{
  pub(super) headers:Vec<String>,
  pub(super) rows:Vec<Vec<String>>,
+ pub(super) row_meta:Vec<RowMeta>,
  pub(super) bytes:Zeroizing<Vec<u8>>,
  pub(super) digest:String,
  pub(super) selected_count:usize,
  pub(super) omitted_count:usize,
 }
-#[derive(Clone)]
+#[derive(Clone,Serialize)]
+#[serde(rename_all="camelCase")]
 struct Fact{
  row_ref:RowRef,category:Category,date:String,time:String,zone:String,offset:Option<i32>,
  metric:String,value:String,unit:String,context:String,source:String,
@@ -40,7 +44,7 @@ fn category(s:&str)->Result<Category>{
 fn measurement_link(raw:&str)->String{
  if raw.contains(':'){format!("lab:{raw}")}else{format!("daily:{raw}")}
 }
-fn catalog(session:&Session,s:&OrdinaryExportSelectionV1)->Result<Vec<Fact>>{
+fn catalog(session:&Session,s:&CatalogRequest)->Result<Vec<Fact>>{
  let locale=s.locale;
  let mut rows=Vec::new();
  let edits:HashMap<_,_>=session.changes.iter().map(|e|(e.edit.row.id.as_str(),&e.edit)).collect();
@@ -122,7 +126,7 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
  s.validate()?;
  if req.stamp!=snapshot.stamp{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
  if s.include_member_name!=name.is_some(){return Err(ec::SESSION_LOCKED)}
- let facts=catalog(&snapshot.session,s)?;
+ let facts=catalog(&snapshot.session,&CatalogRequest::for_selection(s))?;
  let catalog:HashMap<_,_>=facts.iter().map(|f|(f.row_ref.key(),f)).collect();
  let mut selected:HashMap<_,_>=HashMap::new();
  for x in &s.selected{
@@ -139,6 +143,7 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
  let headers=s.locale.headers(name.is_some());
  let mut size=headers.iter().map(String::len).sum::<usize>();
  let mut rows=Vec::with_capacity(chosen.len());
+ let row_meta=chosen.iter().map(|f|RowMeta{category:f.category,offset:f.offset}).collect::<Vec<_>>();
  let mut canonical=s.clone();
  canonical.categories.sort();
  canonical.selected.clear();
@@ -159,9 +164,9 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
  // (only when chosen) account-provided member name/revision; no caller cells.
  let payload_digest=hex(Sha256::digest(&*bytes));
  let mut d=DigestWriter(Sha256::new());
- serde_json::to_writer(&mut d,&(1u8,&snapshot.stamp,&canonical,&name,&headers,&rows,payload_digest)).storage()?;
+ serde_json::to_writer(&mut d,&(1u8,&snapshot.stamp,&canonical,&name,&headers,&rows,&row_meta,chosen.len(),eligible-chosen.len(),payload_digest)).storage()?;
  let digest=hex(d.0.finalize());
- Ok(Projection{headers,rows,bytes,digest,selected_count:chosen.len(),omitted_count:eligible-chosen.len()})
+ Ok(Projection{headers,rows,row_meta,bytes,digest,selected_count:chosen.len(),omitted_count:eligible-chosen.len()})
 }
 fn hex(b:impl AsRef<[u8]>)->String{b.as_ref().iter().map(|v|format!("{v:02x}")).collect()}
 struct DigestWriter(Sha256);
@@ -204,16 +209,130 @@ fn encode(format:Format,headers:&[String],rows:&[Vec<String>])->Result<Zeroizing
  }
  Ok(out.bytes)
 }
-// This internal API is called only by candidate tests today. The existing
-// renderer-facing prepare/commit are deliberately unchanged until OV3.
-fn project_for_account(a:&mut Accounts,token:&str,request:&PrepareRequest)->Result<Projection>{
+/// Row attributes used only to render the frozen, native print comparisons.
+#[derive(Clone,Serialize)]
+#[serde(rename_all="camelCase")]
+pub(super) struct RowMeta{
+ category:Category,
+ offset:Option<i32>,
+}
+#[derive(Serialize)]
+#[serde(rename_all="camelCase")]
+pub struct OrdinaryExportCatalog{
+ schema_version:u8,
+ pub(super) stamp:String,
+ rows:Vec<Fact>,
+}
+#[derive(Serialize)]
+#[serde(rename_all="camelCase")]
+pub struct OrdinaryExportPreview{
+ schema_version:u8,
+ pub(crate) permit:String,
+ pub(crate) digest:String,
+ pub(crate) headers:Vec<String>,
+ pub(crate) rows:Vec<Vec<String>>,
+ row_meta:Vec<RowMeta>,
+ format:Format,
+ member_name:Option<String>,
+ print_question:Option<String>,
+ selected_count:usize,
+ omitted_count:usize,
+}
+/// Owned by the currently open Vault only; never serialized. MemberAuthority
+/// includes the account, actor, member, epoch, token and original native guard.
+pub(super) struct Permit{
+ nonce:String,
+ request:PrepareRequest,
+ digest:String,
+ created:Instant,
+ authority:MemberAuthority,
+}
+fn project_for_authority(a:&mut Accounts,token:&str,request:&PrepareRequest,authority:&MemberAuthority)->Result<Projection>{
  request.selection.validate()?;
- let authority=a.capture_member(token)?;
+ a.revalidate_member(authority)?;
  let name=if request.selection.include_member_name{Some(a.ordinary_export_member_name(token)?)}else{None};
  let snapshot=a.current()?.export_snapshot(token)?;
  let p=project(snapshot,request,name)?;
- a.revalidate_member(&authority)?;
+ a.revalidate_member(authority)?;
  Ok(p)
+}
+#[cfg(test)]
+fn project_for_account(a:&mut Accounts,token:&str,request:&PrepareRequest)->Result<Projection>{
+ let authority=a.capture_member(token)?;
+ project_for_authority(a,token,request,&authority)
+}
+/// Count the true serialized catalog size without retaining a second plaintext
+/// copy. Narrow the range explicitly on capacity errors; never truncate rows.
+struct CatalogLimit(usize);
+impl Write for CatalogLimit{
+ fn write(&mut self,b:&[u8])->std::io::Result<usize>{
+  self.0=self.0.checked_add(b.len()).ok_or_else(||std::io::Error::other("ordinary catalog capacity"))?;
+  if self.0>32*1024*1024{return Err(std::io::Error::other("ordinary catalog capacity"))}
+  Ok(b.len())
+ }
+ fn flush(&mut self)->std::io::Result<()>{Ok(())}
+}
+impl Accounts{
+ pub fn ordinary_export_catalog(&mut self,token:&str,request:&CatalogRequest)->Result<OrdinaryExportCatalog>{
+  request.validate()?;
+  let authority=self.capture_member(token)?;
+  let snapshot=self.current()?.export_snapshot(token)?;
+  let rows=catalog(&snapshot.session,request)?.into_iter().filter(|f|f.date.as_str()>=request.from.as_str()&&f.date.as_str()<=request.to.as_str()).collect::<Vec<_>>();
+  if rows.len()>MAX_ROWS{return Err(ec::EXPORT_TOO_LARGE)}
+  let result=OrdinaryExportCatalog{schema_version:1,stamp:snapshot.stamp,rows};
+  serde_json::to_writer(CatalogLimit(0),&result).map_err(|_|ec::EXPORT_TOO_LARGE)?;
+  self.revalidate_member(&authority)?;
+  Ok(result)
+ }
+ pub fn prepare_ordinary_export(&mut self,token:&str,request:&PrepareRequest)->Result<OrdinaryExportPreview>{
+  let authority=self.capture_member(token)?;
+  // A new authenticated attempt supersedes any preceding preview in this
+  // open member. Invalid tokens never access the actual current permit.
+  self.current()?.checked(token)?.permit=None;
+  let p=project_for_authority(self,token,request,&authority)?;
+  let nonce=crate::id()?;
+  let choice=&request.selection;
+  let member_name=if choice.include_member_name{p.rows.first().and_then(|r|r.last()).cloned()}else{None};
+  let preview=OrdinaryExportPreview{schema_version:1,permit:nonce.clone(),digest:p.digest.clone(),headers:p.headers,rows:p.rows,
+   row_meta:p.row_meta,format:choice.format,member_name,print_question:choice.print_question.clone(),
+   selected_count:p.selected_count,omitted_count:p.omitted_count};
+  self.revalidate_member(&authority)?;
+  self.current()?.checked(token)?.permit=Some(Permit{nonce,request:request.clone(),digest:p.digest,created:Instant::now(),authority});
+  Ok(preview)
+ }
+ pub fn cancel_ordinary_export(&mut self,token:&str,request:&CancelRequest)->Result<bool>{
+  self.validate_member(token)?;
+  let active=self.current()?.checked(token)?;
+  if !active.permit.as_ref().is_some_and(|p|p.nonce==request.permit.as_str()){return Ok(false)}
+  active.permit=None;
+  Ok(true)
+ }
+ pub fn commit_ordinary_export(&mut self,token:&str,request:&CommitRequest)->Result<String>{
+  self.commit_ordinary_export_guarded(token,request,||false)
+ }
+ pub(crate) fn commit_ordinary_export_guarded(&mut self,token:&str,request:&CommitRequest,interrupted:impl Fn()->bool)->Result<String>{
+  let current=self.capture_member(token)?;
+  let active=self.current()?.checked(token)?;
+  // A stale nonce (including a late cancel/commit) cannot consume a newer ticket.
+  if !active.permit.as_ref().is_some_and(|p|p.nonce==request.permit.as_str()){return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
+  let permit=active.permit.take().ok_or(ec::EXPORT_CONFIRMATION_EXPIRED)?;
+  if permit.created.elapsed()>=Duration::from_secs(120)||permit.digest!=request.digest{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
+  self.revalidate_member(&permit.authority)?;
+  let p=project_for_authority(self,token,&permit.request,&permit.authority)?;
+  if p.digest!=permit.digest{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
+  self.revalidate_member(&current)?;
+  self.revalidate_member(&permit.authority)?;
+  if permit.created.elapsed()>=Duration::from_secs(120){return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
+  if permit.request.selection.format==Format::Print{
+   if interrupted(){return Err(ec::SESSION_LOCKED)}
+   return Ok(String::new())
+  }
+  let extension=match permit.request.selection.format{Format::Csv=>"csv",Format::Json=>"json",Format::Print=>return Err(ec::INPUT_INVALID)};
+  let guard=self.current()?.operation_guard(token)?;
+  self.current()?.write_guarded_export(token,&guard,extension,&p.bytes,||{
+   current.check().is_err()||permit.authority.check().is_err()||interrupted()||permit.created.elapsed()>=Duration::from_secs(120)
+  }).map_err(|code|if code==ec::SESSION_LOCKED && current.check().is_ok() && permit.created.elapsed()>=Duration::from_secs(120){ec::EXPORT_CONFIRMATION_EXPIRED}else{code})
+ }
 }
 
 #[cfg(test)]
@@ -224,3 +343,6 @@ mod temporal_tests;
 
 #[cfg(test)]
 mod clinical_tests;
+
+#[cfg(test)]
+mod publication_tests;

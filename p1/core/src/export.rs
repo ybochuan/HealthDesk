@@ -8,20 +8,6 @@ pub struct ExportSnapshot {
     pub session: Session,
     pub stamp: String,
 }
-#[derive(Deserialize, Serialize, Clone)]
-#[serde(deny_unknown_fields)]
-pub struct ExportData {
-    pub format: String,
-    pub headers: Vec<String>,
-    pub rows: Vec<Vec<String>>,
-    pub scope: String,
-}
-pub(super) struct Permit {
-    nonce: String,
-    stamp: String,
-    digest: String,
-    created: Instant,
-}
 fn hash(data: &impl Serialize) -> Result<String> {
     Ok(Sha256::digest(serde_json::to_vec(data).storage()?)
         .iter()
@@ -39,58 +25,6 @@ pub(super) fn csv_cell(s: &str) -> String {
     };
     format!("\"{guard}{}\"", s.replace('"', "\"\""))
 }
-impl ExportData {
-    fn verify(&self) -> Result<()> {
-        if !matches!(self.format.as_str(), "csv" | "json" | "print")
-            || self.headers.is_empty()
-            || self.headers.len() > 32
-            || self.rows.is_empty()
-            || self.rows.len() > 50000
-            || self.rows.iter().any(|r| r.len() != self.headers.len())
-            || self.scope.len() > 4 * 1024 * 1024
-            || self
-                .rows
-                .iter()
-                .flatten()
-                .chain(&self.headers)
-                .map(|s| s.len())
-                .sum::<usize>()
-                > 16 * 1024 * 1024
-        {
-            return Err(ec::EXPORT_TOO_LARGE);
-        }
-        Ok(())
-    }
-    fn bytes(&self) -> Result<Vec<u8>> {
-        if self.format == "json" {
-            let records: Vec<_> = self
-                .rows
-                .iter()
-                .map(|r| {
-                    self.headers
-                        .iter()
-                        .zip(r)
-                        .collect::<std::collections::BTreeMap<_, _>>()
-                })
-                .collect();
-            return serde_json::to_vec_pretty(
-                &serde_json::json!({"schema":"HealthDesk/1","records":records}),
-            )
-            .storage();
-        }
-        let mut out = String::from("\u{feff}");
-        for row in std::iter::once(&self.headers).chain(&self.rows) {
-            out.push_str(
-                &row.iter()
-                    .map(|s| csv_cell(s))
-                    .collect::<Vec<_>>()
-                    .join(","),
-            );
-            out.push_str("\r\n");
-        }
-        Ok(out.into_bytes())
-    }
-}
 impl Vault {
     pub fn export_snapshot(&mut self, token: &str) -> Result<ExportSnapshot> {
         let guard = self.operation_guard(token)?;
@@ -98,28 +32,6 @@ impl Vault {
         let stamp=hash(&session)?;
         guard.check()?;
         Ok(ExportSnapshot { stamp, session })
-    }
-    pub fn prepare_export(
-        &mut self,
-        token: &str,
-        stamp: &str,
-        data: &ExportData,
-    ) -> Result<String> {
-        let guard = self.operation_guard(token)?;
-        if self.export_snapshot(token)?.stamp != stamp {
-            return Err(ec::EXPORT_CONFIRMATION_EXPIRED);
-        }
-        data.verify()?;
-        let nonce = id()?;
-        let digest=hash(data)?;
-        guard.check()?;
-        self.active.as_mut().ok_or(crate::error_codes::SESSION_LOCKED)?.permit = Some(Permit {
-            nonce: nonce.clone(),
-            stamp: stamp.into(),
-            digest,
-            created: Instant::now(),
-        });
-        Ok(nonce)
     }
     pub fn export_folder(&mut self, token: &str) -> Result<PathBuf> {
         let guard=self.operation_guard(token)?;
@@ -132,37 +44,6 @@ impl Vault {
         guard.check()?;
         Ok(folder)
     }
-    pub fn commit_export(&mut self, token: &str, nonce: &str, data: &ExportData) -> Result<String> {
-        self.commit_export_guarded(token, nonce, data, || false)
-    }
-    pub fn commit_export_guarded(
-        &mut self, token: &str, nonce: &str, data: &ExportData,
-        interrupted: impl Fn() -> bool,
-    ) -> Result<String> {
-        let guard = self.operation_guard(token)?;
-        let permit = self
-            .active
-            .as_mut()
-            .ok_or(crate::error_codes::SESSION_LOCKED)?
-            .permit
-            .take()
-            .ok_or(ec::EXPORT_CONFIRMATION_EXPIRED)?;
-        if permit.nonce != nonce
-            || permit.created.elapsed() > Duration::from_secs(120)
-            || permit.digest != hash(data)?
-            || permit.stamp != self.export_snapshot(token)?.stamp
-        {
-            return Err(ec::EXPORT_CONFIRMATION_EXPIRED);
-        }
-        if data.format == "print" {
-            guard.check()?;
-            if interrupted() { return Err(ec::SESSION_LOCKED); }
-            return Ok(String::new());
-        }
-        let bytes = zeroize::Zeroizing::new(data.bytes()?);
-        self.write_guarded_export(token, &guard, &data.format, &bytes, interrupted)
-    }
-
     // Stage only a new, user-authorized export; no partial data at the final
     // path. Recheck after writing/fsync and again immediately after publication.
     // Ordinary error paths remove our unpublished .partial file. A file already
@@ -209,18 +90,18 @@ mod lifecycle_tests {
     fn interrupted_export_removes_unpublished_plaintext_and_consumes_permit() -> Result<()> {
         let root = std::env::temp_dir().join(format!("hd-ia2-export-{}", id()?));
         let result = (|| {
-            let mut v = Vault::new(root.clone())?;
-            let session = v.unlock(None, "Synthetic export pass!")?;
-            let token = &session.token;
-            let data = ExportData {
-                format: "json".into(),
-                headers: vec!["Metric".into()],
-                rows: vec![vec!["Synthetic".into()]],
-                scope: "synthetic".into(),
-            };
-            let stamp = v.export_snapshot(token)?.stamp;
-            let permit = v.prepare_export(token,&stamp,&data)?;
-            let folder = v.export_folder(token)?;
+            let mut a=Accounts::new(root.clone())?;
+            let m=a.authenticate("Synthetic lifecycle export","Synthetic export pass!",true)?;
+            let session=a.enter(&m.token,&m.self_member_id)?;
+            let token=&session.token;
+            let entry:Entry=serde_json::from_value(serde_json::json!({"id":id()?,"kind":"weight","date":"2026-12-18","time":"08:00","zone":"UTC","offset":0,"values":["61.20"],"context":"","note":"Synthetic"})).storage()?;
+            a.current()?.add(token,entry.clone())?;
+            let stamp=a.current()?.export_snapshot(token)?.stamp;
+            let data:crate::PrepareRequest=serde_json::from_value(serde_json::json!({"stamp":stamp,"selection":{"schemaVersion":1,"locale":"en","format":"json","from":entry.date,"to":entry.date,"categories":["weight"],"selected":[{"ref":{"kind":"daily","id":entry.id,"revision":1},"optionalFields":["note"]}],"includeMemberName":false}})).storage()?;
+            let permit=a.prepare_ordinary_export(token,&data)?;
+            let commit:crate::CommitRequest=serde_json::from_value(serde_json::json!({"permit":permit.permit,"digest":permit.digest})).storage()?;
+            let folder=a.current()?.export_folder(token)?;
+            let vault_root=a.current()?.root.clone();
             let checks = Cell::new(0);
             // Simulate native lifecycle invalidation at delivery boundary.
             let interrupted = || {
@@ -233,12 +114,12 @@ mod lifecycle_tests {
                 }
                 checks.get() >= 3
             };
-            assert_eq!(v.commit_export_guarded(token,&permit,&data,interrupted), Err(ec::SESSION_LOCKED));
+            assert_eq!(a.commit_ordinary_export_guarded(token,&commit,interrupted), Err(ec::SESSION_LOCKED));
             assert!(checks.get() >= 3);
-            assert!(fs::read_dir(v.export_folder(token)?).storage()?.next().is_none());
-            assert!(matches!(v.commit_export(token,&permit,&data),Err(ec::EXPORT_CONFIRMATION_EXPIRED)));
+            assert!(fs::read_dir(a.current()?.export_folder(token)?).storage()?.next().is_none());
+            assert!(matches!(a.commit_ordinary_export(token,&commit),Err(ec::EXPORT_CONFIRMATION_EXPIRED)));
             // No orphan plaintext from our aborted staging operation.
-            let staged = root.join(".staging");
+            let staged = vault_root.join(".staging");
             if staged.exists() {
                 assert!(fs::read_dir(&staged).storage()?.all(|e| e.is_ok_and(|e|e.file_name()=="writer.lock")));
             }

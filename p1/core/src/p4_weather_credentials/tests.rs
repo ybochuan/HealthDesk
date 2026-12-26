@@ -565,8 +565,9 @@ fn weather_legacy_credentials_not_in_family_restore_scope()->Result<()> {
     let bk=a.backup_family(&f.token,vec![f.self_member_id.clone()],bk_pass)?;
     let preview=a.preview_family_backup(&f.token,&bk,bk_pass)?;
     let fresh_pass="Synthetic legacy-family restored!";
-    a.restore_family(&f.token,&bk,bk_pass,"Legacy isolated restored household",fresh_pass,&preview.digest)?;
-    let fresh=a.authenticate("Legacy isolated restored household",fresh_pass,false)?;
+    assert!(matches!(a.restore_family(&f.token,&bk,bk_pass,"Legacy isolated restored household",fresh_pass,&preview.digest),Err(crate::error_codes::MEMBER_NAME_INVALID)));
+    a.restore_family(&f.token,&bk,bk_pass,"Legacy restored household",fresh_pass,&preview.digest)?;
+    let fresh=a.authenticate("Legacy restored household",fresh_pass,false)?;
     let status=serde_json::to_value(a.p4_weather_legacy_status(&fresh.token)?).unwrap();
     assert_eq!(status["providers"],serde_json::json!([{"providerId":"qweather","state":"absent"},{"providerId":"weatherapi","state":"absent"}]));
     assert_eq!(os.entries.len(),1); // No delete or new copy in OS store.

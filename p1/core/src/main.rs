@@ -15,7 +15,7 @@ use healthdesk::{ActivityChange, ActivityEvent};
 use healthdesk::{Change, Decision, Follow, FollowEvent, LabRow, Report};
 use healthdesk::{EncounterChange, EncounterEvent};
 use healthdesk::{EpisodeChange, EpisodeEvent};
-use healthdesk::{ExportData, ExportSnapshot};
+use healthdesk::{CatalogRequest, PrepareRequest, CommitRequest, CancelRequest, OrdinaryExportCatalog, OrdinaryExportPreview};
 use healthdesk::{MedicationChange, MedicationEvent};
 use healthdesk::{RoutineChange, RoutineEvent};
 use healthdesk::{SleepChange, SleepEvent};
@@ -586,39 +586,45 @@ fn backup_folder(state: State<'_>, token: String) -> healthdesk::CommandResult<(
 
     })
 }
+// Tauri extracts named arguments independently. Reject extra top-level
+// fields too, including a legacy raw payload alongside a valid request.
+fn export_envelope(body:&tauri::ipc::InvokeBody)->Result<()>{
+    match body{
+        tauri::ipc::InvokeBody::Json(serde_json::Value::Object(map))
+            if map.len()==2 && map.contains_key("token") && map.contains_key("request")=>Ok(()),
+        _=>Err(ec::INPUT_INVALID),
+    }
+}
 #[tauri::command]
-async fn export_snapshot(state: State<'_>, token: String) -> healthdesk::CommandResult<ExportSnapshot>{
-    guarded_async("export_snapshot", async move {
-    vault(&state)?.current()?.export_snapshot(&token)
-
+async fn ordinary_export_catalog(state: State<'_>, envelope:tauri::ipc::Request<'_>, token: String, request: CatalogRequest) -> healthdesk::CommandResult<OrdinaryExportCatalog>{
+    guarded_async("ordinary_export_catalog", async move {
+    export_envelope(envelope.body())?;
+    vault(&state)?.ordinary_export_catalog(&token,&request)
     }).await
 }
 #[tauri::command]
 async fn prepare_export(
-    state: State<'_>,
-    token: String,
-    stamp: String,
-    data: ExportData,
-) -> healthdesk::CommandResult<String>{
+    state: State<'_>, envelope:tauri::ipc::Request<'_>, token: String, request: PrepareRequest,
+) -> healthdesk::CommandResult<OrdinaryExportPreview>{
     guarded_async("prepare_export", async move {
-    vault(&state)?
-        .current()?
-        .prepare_export(&token, &stamp, &data)
-
+    export_envelope(envelope.body())?;
+    vault(&state)?.prepare_ordinary_export(&token,&request)
     }).await
 }
 #[tauri::command]
 async fn commit_export(
-    state: State<'_>,
-    token: String,
-    permit: String,
-    data: ExportData,
+    state: State<'_>, envelope:tauri::ipc::Request<'_>, token: String, request: CommitRequest,
 ) -> healthdesk::CommandResult<String>{
     guarded_async("commit_export", async move {
-    let mut accounts=vault(&state)?;
-    let auth=accounts.capture_member(&token)?;
-    accounts.current()?.commit_export_guarded(&token, &permit, &data, || auth.check().is_err())
-
+    export_envelope(envelope.body())?;
+    vault(&state)?.commit_ordinary_export(&token,&request)
+    }).await
+}
+#[tauri::command]
+async fn cancel_export(state: State<'_>, envelope:tauri::ipc::Request<'_>, token: String, request: CancelRequest) -> healthdesk::CommandResult<bool>{
+    guarded_async("cancel_export", async move {
+    export_envelope(envelope.body())?;
+    vault(&state)?.cancel_ordinary_export(&token,&request)
     }).await
 }
 #[tauri::command]
@@ -2215,12 +2221,26 @@ fn main() {
             ocr_page,
             settings_last_backup,settings_storage,settings_backup_ids,settings_verify_backup,settings_ocr_status,settings_ocr_test,settings_diagnostics,settings_export_diagnostics,settings_open_diagnostics_folder,settings_project_page,
             backup,
-            export_snapshot,
+            ordinary_export_catalog,
             prepare_export,
             commit_export,
+            cancel_export,
             export_folder,
             backup_folder
         ])
         .run(context)
         .expect("HealthDesk runtime failed")
+}
+
+#[cfg(test)]
+#[test]
+fn ordinary_ipc_rejects_mixed_old_fields_even_with_a_valid_request() {
+    use tauri::ipc::InvokeBody;
+    let mut body=serde_json::json!({"token":"synthetic","request":{"permit":"a".repeat(32),"digest":"b".repeat(64)}});
+    assert!(export_envelope(&InvokeBody::Json(body.clone())).is_ok());
+    for key in ["data","headers","rows","scope","stamp","permit","weather_context"]{
+        body[key]=serde_json::json!([]);
+        assert!(export_envelope(&InvokeBody::Json(body.clone())).is_err());
+        body.as_object_mut().unwrap().remove(key);
+    }
 }

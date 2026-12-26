@@ -111,7 +111,8 @@ module.exports=async function runWeek(page,pass,backupPass){
  const choices=parseSleepCsv(sleepCsv,'week.csv').map(({source},i)=>({target:nights[Math.min(i,6)],attach:i===7,source}))
  const sleepEvents=await invoke('change_sleep_sources',{expected:0,request:{action:'Import',choices}})
  const target={bed:'23:00',wake:'07:00',window:15}
- await invoke('save_routine',{change:{operation:uuid(),expected:0,date:mon,rule:{kind:'plan',weekday:target,weekend:target}}})
+ const routineOperation=uuid()
+ await invoke('save_routine',{change:{operation:routineOperation,expected:0,date:mon,rule:{kind:'plan',weekday:target,weekend:target}}})
  assert.equal(schedule((await state()).routines,sleepEvents).review(sun).inside,7)
  await invoke('change_sleep_sources',{expected:8,request:{action:'Select',target:nights[6],operation:sleepEvents[7].edit.operation}})
  const run=uuid()
@@ -124,7 +125,8 @@ module.exports=async function runWeek(page,pass,backupPass){
  const ids={course:uuid(),point:uuid(),visit:uuid(),med:uuid(),plan:uuid()}
  const {course,point,visit,med,plan}=ids
  const save=(kind,change)=>invoke('save_'+kind,{change})
- for(const [id,symptom,start,end] of [[course,point,mon,wed],[uuid(),uuid(),fri,null]]){
+ const secondCourse=uuid(),secondPoint=uuid()
+ for(const [id,symptom,start,end] of [[course,point,mon,wed],[secondCourse,secondPoint,fri,null]]){
   await save('episode',edit(id,{kind:'course',name:'Synthetic recurrence',source:'self',start,end,note:'PRIVATE-course'}))
   await save('episode',edit(symptom,{kind:'symptom',parent:id,name:'Synthetic point',level:'mild',...stamp(start,'08:15'),note:'PRIVATE-symptom'}))
  }
@@ -140,8 +142,9 @@ module.exports=async function runWeek(page,pass,backupPass){
  await save('encounter',visitEdit)
  const reaction={kind:'reaction',name:'Synthetic observation',...stamp(wed,'10:00'),dose:'',frequency:'',start:'',end:'',adherence:'',stop:'',note:'PRIVATE-reaction',links:[]}
  await save('medication',edit(med,{...reaction,kind:'medication',name:'Synthetic use',...stamp(tue,'10:00'),dose:'Test unit',frequency:'PRIVATE-frequency',adherence:'yes',links:['episode:'+course,'encounter:'+visit+'@'+ids.advice]}))
- await save('medication',edit(uuid(),{...reaction,links:['medication:'+med]}))
- await save('medication',edit(uuid(),{...reaction,...stamp(sun,'11:00')}))
+ const reaction1=uuid(),reaction2=uuid()
+ await save('medication',edit(reaction1,{...reaction,links:['medication:'+med]}))
+ await save('medication',edit(reaction2,{...reaction,...stamp(sun,'11:00')}))
  // Keep the original relationship while a target is inactive. New references must fail.
  await save('episode',edit(point,null,1,'voidResult'))
  const lost=await state()
@@ -169,7 +172,40 @@ module.exports=async function runWeek(page,pass,backupPass){
  assert(settings.enabled)
  const original=await state()
  const counts=verify(original,ids)
- assert.deepEqual(snapshot((await invoke('export_snapshot')).session),snapshot(original))
+ // Exercise the real replacement for the retired export_snapshot IPC. Expect
+ // exact typed identities/revisions from the fixture writes, not from another
+ // refresh_session call or a second projection of the native catalog.
+ const catalogRequest={schemaVersion:1,locale:'en',from:mon,to:sun}
+ const catalog=token=>call('ordinary_export_catalog',{token,request:catalogRequest})
+ const ref=(category,date,kind,id,revision)=>({category,date,rowRef:{kind,id,revision}})
+ const expectedCatalog=[
+  ...entries.map(e=>ref('bp',e.date,'daily',e.id,1)),
+  ...week.map((day,i)=>ref('sleep',day,'sleep',nights[i],i===6?3:1)),
+  ...week.map((day,i)=>({category:'routine',date:day,rowRef:{kind:'routine',day,planOperation:routineOperation,planRevision:1,
+   sleepId:nights[i],sleepRevision:i===6?3:1,selectionOperation:null,selectionRevision:null}})),
+  ref('activity',wed,'activity',run,3),
+  {category:'labs',date:sat,rowRef:{kind:'lab',reportId:report.id,index:0,revision:4}},
+  ref('plans',sat,'follow',plan,4),
+  ref('episode',mon,'episode',course,1),ref('episode',mon,'symptom',point,3),
+  ref('episode',fri,'episode',secondCourse,1),ref('episode',fri,'symptom',secondPoint,1),
+  ref('encounter',tue,'encounter',visit,1),ref('medication',tue,'medication',med,1),
+  ref('reaction',wed,'reaction',reaction1,1),ref('reaction',sun,'reaction',reaction2,1),
+ ]
+ const rowKey=r=>r.rowRef.kind+':'+(r.rowRef.id??r.rowRef.reportId??r.rowRef.day)
+ const sorted=rows=>rows.slice().sort((a,b)=>rowKey(a).localeCompare(rowKey(b)))
+ async function verifyCatalog(token){
+  const c=await catalog(token)
+  assert.equal(c.schemaVersion,1)
+  assert.match(c.stamp,/^[0-9a-f]{64}$/)
+  assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(c.rows,r=>r.category)).map(([k,v])=>[k,v.length])),counts)
+  assert.deepEqual(sorted(c.rows.map(({category,date,rowRef})=>({category,date,rowRef}))),sorted(expectedCatalog))
+  assert.equal(c.rows.find(r=>r.category==='labs').value,'5.30')
+  assert.equal(c.rows.find(r=>r.category==='plans').value,'Completed')
+  assert.equal(c.rows.find(r=>r.category==='sleep'&&r.date===sun).value,'450')
+  assert.equal(c.rows.find(r=>r.category==='activity').value,'30')
+  assert.doesNotMatch(JSON.stringify(c.rows.map(({optional,...publicFields})=>publicFields)),/PRIVATE-|Watch [AB]|week\.csv|run\.tcx/)
+ }
+ await verifyCatalog(token)
  const source=await invoke('backup',{pass:backupPass})
  family=await invoke('leave')
  const add=(name,role,source='',pass='')=>call('add_member',{token:family.token,name,role,source,pass})
@@ -178,6 +214,8 @@ module.exports=async function runWeek(page,pass,backupPass){
  assert.equal(other.member.id,family.members[1].id)
  assert.notEqual(other.member.id,member.member.id)
  assert(Object.values(snapshot(other)).every(rows=>rows.length===0))
+ assert.deepEqual((await catalog(other.token)).rows,[])
+ await assert.rejects(catalog(token),{code:'session.locked'})
  await assert.rejects(state(),{code:'session.locked'})
  await assert.rejects(invoke('add',{entry:daily(mon,140)}),{code:'session.locked'})
  await assert.rejects(call('save_encounter',{token:other.token,change:edit(uuid(),visitEdit.row)}),{code:'record.linkLost'})
@@ -200,6 +238,7 @@ module.exports=async function runWeek(page,pass,backupPass){
  assert.notEqual(restored.profile,original.profile)
  assert.deepEqual(snapshot(restored),snapshot(original))
  assert.deepEqual(verify(restored,ids),counts)
+ await verifyCatalog(restored.token)
  const restoredBytes=await call('original_pdf',{token:restored.token,id:report.id})
  assert(Buffer.from(restoredBytes).equals(Buffer.from(data,'base64')))
  await assert.rejects(call('original_pdf',{token:restored.token,id:secondReport.id}),{code:'input.invalid'})

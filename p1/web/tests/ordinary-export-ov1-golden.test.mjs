@@ -17,11 +17,14 @@ test('OV1 native projection golden remains the existing bilingual ordinary visit
   assert.doesNotMatch(JSON.stringify(actual),/source-secret|not-selected/)
  }
 })
-test('OV1 candidate remains unregistered and does not replace production visit command',()=>{
+test('ordinary visit uses only registered native projection commands',()=>{
  const main=fs.readFileSync(new URL('../../core/src/main.rs',import.meta.url),'utf8')
  const visit=fs.readFileSync(new URL('../src/Visit.vue',import.meta.url),'utf8')
- assert.doesNotMatch(main,/ordinary_export|project_for_account/)
- assert.match(visit,/invoke<string>\('prepare_export',\{token:props.token,stamp:snapshot.value.stamp,data:request\}\)/)
+ for(const command of ['ordinary_export_catalog','prepare_export','commit_export','cancel_export']){
+  assert.ok(main.slice(main.indexOf('generate_handler!')).includes(command+','))
+  assert.ok(visit.includes("'"+command+"'"))
+ }
+ assert.doesNotMatch(visit,/export_snapshot|data:request/)
 })
 test('OV2 temporal native-session golden preserves source selection, DST, day ownership and routine projection',()=>{
  const fixture=JSON.parse(fs.readFileSync(new URL('../../../docs/p4/evidence/ordinary-export-ov2-temporal-golden.json',import.meta.url),'utf8'))

@@ -26,6 +26,54 @@ fn check_no_archive(a: &mut Accounts, backup: &str) -> Result<()> {
     assert!(!stage.exists());
     Ok(())
 }
+
+#[test]
+fn legacy_recovery_distinguishes_invalid_ciphertext_from_missing_or_scoped_archive() -> Result<()> {
+    let dir = folder();
+    let mut a = Accounts::new(dir.0.clone())?;
+    let menu = a.authenticate("Synthetic archive classification", PASS, true)?;
+    let member = a.enter(&menu.token, &menu.self_member_id)?;
+    a.current()?.add(&member.token, sample())?;
+    let normal = a.backup_member_with_receipt(&member.token, BK)?;
+    let normal_path = a.current()?.path(&normal, true)?;
+    let original = fs::read(&normal_path).storage()?;
+    let damaged = id()?;
+    let damaged_path = a.current()?.path(&damaged, true)?;
+    let mut bytes = original.clone();
+    bytes[0] ^= 255;
+    fs::write(&damaged_path, &bytes).storage()?;
+    let scope = RequestedScope::HealthOnly;
+    let intent = a.prepare_scope_fixture(&member.token, scope)?;
+    let scoped = intent.backup_id().to_owned();
+    a.confirm_scope_fixture(intent, scope, BK, &continue_copy)?;
+    let scoped_path = a.current()?.path(&scoped, true)?;
+    let scoped_bytes = fs::read(&scoped_path).storage()?;
+    let profile = a.current()?.path(&member.profile, false)?;
+    let profile_bytes = fs::read(&profile).storage()?;
+    let mut menu = a.leave(&member.token)?;
+    let missing = id()?;
+    for (archive, secret, error) in [
+        (&missing, BK, error_codes::STORAGE_FAILED),
+        (&damaged, BK, error_codes::INPUT_INVALID),
+        (&normal, PASS, error_codes::INPUT_INVALID),
+        (&scoped, BK, error_codes::RESTORE_SCHEMA_UNSUPPORTED),
+    ] {
+        assert_eq!(
+            a.add_member(&menu.token, "Rejected restore", "restore", archive, secret).err(),
+            Some(error)
+        );
+        menu = a.refresh(&menu.token)?;
+        assert_eq!(menu.members.len(), 1);
+        assert_eq!(fs::read(&normal_path).storage()?, original);
+        assert_eq!(fs::read(&damaged_path).storage()?, bytes);
+        assert_eq!(fs::read(&scoped_path).storage()?, scoped_bytes);
+        assert_eq!(fs::read(&profile).storage()?, profile_bytes);
+    }
+    let restored = a.add_member(&menu.token, "Restored", "restore", &normal, BK)?;
+    assert_eq!(restored.members.len(), 2);
+    Ok(())
+}
+
 #[test]
 fn w12_s3b3_ordinary_both_explicit_scopes_rebuild_real_core() -> Result<()> {
     let dir = folder();

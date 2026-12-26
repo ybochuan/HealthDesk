@@ -693,36 +693,42 @@ fn follow_roundtrip() -> Result<()> {
     Ok(())
 }
 
+fn ordinary_entry_request(a:&mut Accounts,token:&str,entry:&Entry,format:&str,note:bool)->Result<PrepareRequest>{
+    let stamp=a.current()?.export_snapshot(token)?.stamp;
+    serde_json::from_value(serde_json::json!({"stamp":stamp,"selection":{"schemaVersion":1,"locale":"en","format":format,
+        "from":entry.date,"to":entry.date,"categories":[entry.kind],"selected":[{"ref":{"kind":"daily","id":entry.id,"revision":1},
+            "optionalFields":if note{vec!["note"]}else{vec![]}}],"includeMemberName":false}})).storage()
+}
+fn ordinary_commit(p:&OrdinaryExportPreview)->CommitRequest{
+    serde_json::from_value(serde_json::json!({"permit":p.permit,"digest":p.digest})).unwrap()
+}
 #[test]
 fn scoped_export() -> Result<()> {
-    let dir = folder();
-    let mut v = Vault::new(dir.0.clone())?;
-    let s = v.unlock(None, PASS)?;
-    let t = &s.token;
-    v.add(t, sample())?;
-    let stamp = v.export_snapshot(t)?.stamp;
-    let mut data = ExportData {
-        format: "csv".into(),
-        headers: vec!["Note".into()],
-        rows: vec![vec![" =1+1".into()]],
-        scope: "test".into(),
-    };
-    let permit = v.prepare_export(t, &stamp, &data)?;
-    let name = v.commit_export(t, &permit, &data)?;
-    assert!(fs::read_to_string(v.export_folder(t)?.join(name))
-        .unwrap()
-        .contains("\"' =1+1\""));
-    assert!(v.commit_export(t, &permit, &data).is_err());
-    let permit = v.prepare_export(t, &stamp, &data)?;
-    data.format = "json".into();
-    assert!(v.commit_export(t, &permit, &data).is_err());
-    let permit = v.prepare_export(t, &stamp, &data)?;
-    v.add(t, sample())?;
-    assert!(v.commit_export(t, &permit, &data).is_err());
-    let stamp = v.export_snapshot(t)?.stamp;
-    let permit = v.prepare_export(t, &stamp, &data)?;
-    v.lock();
-    assert!(v.commit_export(t, &permit, &data).is_err());
+    let dir=folder();
+    let mut a=Accounts::new(dir.0.clone())?;
+    let m=a.authenticate("Synthetic scoped export",PASS,true)?;
+    let t=a.enter(&m.token,&m.self_member_id)?.token;
+    let mut entry=sample();
+    entry.note=" =1+1".into();
+    a.current()?.add(&t,entry.clone())?;
+    let request=ordinary_entry_request(&mut a,&t,&entry,"csv",true)?;
+    let permit=a.prepare_ordinary_export(&t,&request)?;
+    let name=a.commit_ordinary_export(&t,&ordinary_commit(&permit))?;
+    assert!(fs::read_to_string(a.current()?.export_folder(&t)?.join(name)).unwrap().contains("\"' =1+1\""));
+    assert!(a.commit_ordinary_export(&t,&ordinary_commit(&permit)).is_err());
+    let permit=a.prepare_ordinary_export(&t,&request)?;
+    let json=ordinary_entry_request(&mut a,&t,&entry,"json",true)?;
+    let replacement=a.prepare_ordinary_export(&t,&json)?;
+    assert_ne!(permit.digest,replacement.digest);
+    let bad:CommitRequest=serde_json::from_value(serde_json::json!({"permit":replacement.permit,"digest":permit.digest})).storage()?;
+    assert!(a.commit_ordinary_export(&t,&bad).is_err());
+    let permit=a.prepare_ordinary_export(&t,&json)?;
+    a.current()?.add(&t,sample())?;
+    assert!(a.commit_ordinary_export(&t,&ordinary_commit(&permit)).is_err());
+    let json=ordinary_entry_request(&mut a,&t,&entry,"json",true)?;
+    let permit=a.prepare_ordinary_export(&t,&json)?;
+    a.lock_current();
+    assert!(a.commit_ordinary_export(&t,&ordinary_commit(&permit)).is_err());
     Ok(())
 }
 

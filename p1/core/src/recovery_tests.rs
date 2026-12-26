@@ -297,42 +297,35 @@ fn portable_restore_and_private_exports_are_isolated() -> Result<()> {
     );
     let public = serde_json::to_string(&v.export_snapshot(&copy.token)?).storage()?;
     assert!(public.contains(&entry.note) && !public.contains(&marker));
-    let data = ExportData {
-        format: "json".into(),
-        headers: vec!["Note".into()],
-        rows: vec![vec![entry.note.clone()]],
-        scope: "synthetic".into(),
-    };
     let vault = account.current()?;
     let temp: i64 = vault
         .db(&copy.token)?
         .query_row("PRAGMA temp_store", [], |r| r.get(0))
         .storage()?;
     assert_eq!(temp, 2);
-    let stamp = vault.export_snapshot(&copy.token)?.stamp;
-    let permit = vault.prepare_export(&copy.token, &stamp, &data)?;
+    let data=ordinary_entry_request(&mut account,&copy.token,&entry,"json",true)?;
+    let permit=account.prepare_ordinary_export(&copy.token,&data)?;
     let menu = account.leave(&copy.token)?;
     let self_session = account.enter(&menu.token, &menu.members[0].id)?;
     assert_eq!(self_session.entries, vec![local.clone()]);
-    let vault = account.current()?;
     assert_eq!(
-        vault.commit_export(&copy.token, &permit, &data),
+        account.commit_ordinary_export(&copy.token,&ordinary_commit(&permit)),
         Err(crate::error_codes::SESSION_LOCKED)
     );
     assert_eq!(
-        vault.commit_export(&self_session.token, &permit, &data),
+        account.commit_ordinary_export(&self_session.token,&ordinary_commit(&permit)),
         Err(crate::error_codes::EXPORT_CONFIRMATION_EXPIRED)
     );
-    assert!(!vault.root.join("exports").exists());
+    assert!(!account.current()?.root.join("exports").exists());
     assert!(!contains_marker(&destination.0, &entry.note));
     assert!(!contains_marker(&destination.0, &local.note));
     let menu = account.leave(&self_session.token)?;
     let copy = account.enter(&menu.token, &menu.members[1].id)?;
-    let vault = account.current()?;
-    let stamp = vault.export_snapshot(&copy.token)?.stamp;
-    let permit = vault.prepare_export(&copy.token, &stamp, &data)?;
-    let file = vault.commit_export(&copy.token, &permit, &data)?;
-    let export = vault.export_folder(&copy.token)?.join(file);
+    let data=ordinary_entry_request(&mut account,&copy.token,&entry,"json",true)?;
+    let permit=account.prepare_ordinary_export(&copy.token,&data)?;
+    let file=account.commit_ordinary_export(&copy.token,&ordinary_commit(&permit))?;
+    let vault=account.current()?;
+    let export=vault.export_folder(&copy.token)?.join(file);
     let output = fs::read_to_string(export).storage()?;
     assert!(output.contains(&entry.note) && !output.contains(&local.note));
     assert!(!contains_marker(&destination.0, &marker));

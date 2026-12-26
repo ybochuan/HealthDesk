@@ -3,8 +3,8 @@ use super::*;
 use crate::{episode,encounter,medication};
 
 fn linked_id(domain:&str,id:&str,rev:usize)->String{format!("{domain}:{id}@{rev}")}
-fn in_range(day:&str,s:&OrdinaryExportSelectionV1)->bool{day>=s.from.as_str()&&day<=s.to.as_str()}
-pub(super) fn episode_facts(session:&Session,s:&OrdinaryExportSelectionV1)->Result<Vec<Fact>>{
+fn in_range(day:&str,s:&CatalogRequest)->bool{day>=s.from.as_str()&&day<=s.to.as_str()}
+pub(super) fn episode_facts(session:&Session,s:&CatalogRequest)->Result<Vec<Fact>>{
     let locale=s.locale;
     let mut out=Vec::new();
     for c in episode::ordinary_export_records(&session.episodes)?{
@@ -34,7 +34,7 @@ pub(super) fn episode_facts(session:&Session,s:&OrdinaryExportSelectionV1)->Resu
 fn optional_label(fields:&mut Vec<(OptionalField,String)>,field:OptionalField,label:&str,raw:&str){
     if !raw.is_empty(){fields.push((field,format!("{label} · {raw}")))}
 }
-pub(super) fn encounter_and_medication_facts(session:&Session,rows:&mut Vec<Fact>,s:&OrdinaryExportSelectionV1)->Result<()>{
+pub(super) fn encounter_and_medication_facts(session:&Session,rows:&mut Vec<Fact>,s:&CatalogRequest)->Result<()>{
     let locale=s.locale;
     // Build domain-specific current references before collecting associations.
     // Identical opaque IDs in independent domain tables must not alias.

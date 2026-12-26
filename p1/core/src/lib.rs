@@ -15,11 +15,11 @@ mod alerts;
 pub use alerts::{Alerts,ReminderOccurrence,in_delivery_window};
 mod daily;
 mod export;
-#[allow(dead_code)]
 mod ordinary_export;
 mod follow;
 pub use daily::{Edit, Event, DailyGroup};
-pub use export::{ExportData, ExportSnapshot};
+pub use export::ExportSnapshot;
+pub use ordinary_export::{CatalogRequest,PrepareRequest,CommitRequest,CancelRequest,OrdinaryExportCatalog,OrdinaryExportPreview};
 pub use follow::{Follow, FollowEvent};
 mod ocr;
 pub use ocr::{OcrLine, OcrService};
@@ -183,7 +183,7 @@ struct Opened {
     profile: String,
     token: String,
     last: Instant,
-    permit: Option<export::Permit>,
+    permit: Option<ordinary_export::Permit>,
     private: Option<private_space::Grant>,
     pending_private: Option<private_space::Pending>,
     private_access: private_space::access::Access,
@@ -326,13 +326,19 @@ fn encrypted_db(path: &Path, pass: &str, create: bool, readonly: bool) -> Result
 }
 fn profile_schema(db: Connection, create: bool, readonly: bool) -> Result<Connection> {
     // Archive-only v2 is never a live profile or a legacy read/restore source.
-    p4_weather_history::scope_v2::reject_legacy_header(&db)?;
     if create {
+        p4_weather_history::scope_v2::reject_legacy_header(&db)?;
         db.execute_batch(SCHEMA).storage()?;
     }
+    // For an existing encrypted profile, preserve the first authenticated
+    // read's input.invalid classification for damaged ciphertext/wrong secret.
+    // No existing profile schema or other content is written before the gate.
     let v: i64 = db
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(|_| error_codes::INPUT_INVALID)?;
+    if !create {
+        p4_weather_history::scope_v2::reject_legacy_header(&db)?;
+    }
     p4_weather_history::layout(&db)?;
     if v == 1 && !readonly {
         db.execute_batch(reports::MIGRATE).storage()?;

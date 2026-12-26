@@ -173,7 +173,7 @@ pub(super) struct OrdinaryExportSelectionV1{
 }
 #[derive(Clone,Debug,Serialize,Deserialize)]
 #[serde(rename_all="camelCase",deny_unknown_fields)]
-pub(super) struct PrepareRequest{
+pub struct PrepareRequest{
  #[serde(deserialize_with="stamp")]
  pub(super) stamp:String,
  pub(super) selection:OrdinaryExportSelectionV1,
@@ -192,4 +192,35 @@ impl OrdinaryExportSelectionV1{
   if serde_json::to_vec(self).storage()?.len()>MAX_SCOPE{return Err(ec::EXPORT_TOO_LARGE)}
   Ok(())
  }
+}
+
+/// The catalog is a read-only discovery request; no caller-supplied row values.
+#[derive(Clone,Debug,Serialize,Deserialize)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+pub struct CatalogRequest{
+ pub(super) schema_version:u8,
+ pub(super) locale:Locale,
+ pub(super) from:Day,
+ pub(super) to:Day,
+}
+impl CatalogRequest{
+ pub(super) fn validate(&self)->Result<()>{
+  if self.schema_version!=1||self.from>self.to{return Err(ec::INPUT_INVALID)}
+  Ok(())
+ }
+ pub(super) fn for_selection(s:&OrdinaryExportSelectionV1)->Self{
+  Self{schema_version:s.schema_version,locale:s.locale,from:s.from.clone(),to:s.to.clone()}
+ }
+}
+#[derive(Debug,Deserialize)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+pub struct CommitRequest{
+ pub(super) permit:Id,
+ #[serde(deserialize_with="stamp")]
+ pub(super) digest:String,
+}
+#[derive(Debug,Deserialize)]
+#[serde(rename_all="camelCase",deny_unknown_fields)]
+pub struct CancelRequest{
+ pub(super) permit:Id,
 }
