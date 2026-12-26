@@ -1,5 +1,14 @@
 # HealthDesk 项目进度
 
+## 2026-12-26 · 桌面专项主线收尾与候选交接（16:10 北京时间）
+
+- PR #11 精确候选 9a9bbce6f84ed28946d5d5086bd1787faf70ab97 已合入 main 7eb372d2be82e39308937abdeaf8615653e16032；合并后与候选零文件差异，D:\HealthDesk 已安全快进至同一产品树，保留原未跟踪附件。PR [51908024722](https://github.com/ybochuan/HealthDesk/actions/runs/51908024722) 与合后 main [51914175473](https://github.com/ybochuan/HealthDesk/actions/runs/51914175473) 全步骤 success：Web/合同/浏览器、OCR/MSVC、默认原生及构建、P4 组合、Release。48/144 原证据分母和最终评分 null 不因 CI 变更；物理 OS、干净 VM、签名、真实设备/供应商等仍分别待验。不替换日用版、不触真实档案。
+- Q8 独立源码候选 [20cb7af](https://github.com/ybochuan/HealthDesk/commit/20cb7affa08576a91f1671bc4f80bceb50e4f03e) 专项37/37、包装合同57/57。独立[介质证据 ea7b2c7](https://github.com/ybochuan/HealthDesk/commit/ea7b2c711b7a74d45c7b5b5e76887ed96f4a8847)：本机 WebView2 x64 SHA与 WinGet 159.0.4402.55 匹配、签名有效；ORT 原归档待核验。两项媒体锁仍 not-verified，真实Windows封包及P6待用户原生Codex接续，不合入main。
+- 天气集中服务 W-S2 [64ec379](https://github.com/ybochuan/HealthDesk/commit/64ec379dda27cb5cc1e1293fa96adf23a05dc9ea) 已封存云端独立合成候选（Web412/412、独立Rust140、13浏览器脚本）；完整本体原生/Windows未验。W12 S3-A 历史许可与完整性分离、S3-B1 [2a2cde7](https://github.com/ybochuan/HealthDesk/commit/2a2cde7d0695dcab0698a577e32d23e629de8f78) 完整隔离SQLCipher核心619通过/4原ignore/0失败；HealthOnly/真实接收者授权未开放。S4a [9201403](https://github.com/ybochuan/HealthDesk/commit/9201403fb23a1c30d086e5f7cccfb10b50675b8e) Broker55/55，正式供应商、联网、费用仍关闭。
+- WA27/H41 普通导出来源专项独立 [方案2e24066](https://github.com/ybochuan/HealthDesk/commit/2e2406626b9cb86d489a8f279396a0e015507fef) 实际合成复现：旧writer只核自报内容形状/摘要，不验证行原生来源；不是未授权读取未知数据。OV1 [2e29b09](https://github.com/ybochuan/HealthDesk/commit/2e29b09e8cd2900187a80571eeec37bfe6b34db5) 前7类原生投影、9项定向和全库618通过，剩余7类继续独立开发；旧正式接口未切换。
+- 本条仅更新文档，不触发源码路径常设CI。各链接均为已存在的独立候选，不代表候选合并、实机通过、发布或权限开放。
+
+
 ## 2026-12-26 · Q-D 独立 Windows Rust 故障注入、在途撤权与 A21/W12 补验（候选）
 
 - 精确8631682候选（产品76e6007），新独立默认 Rust `cargo test --locked --offline --lib --no-run` 冷编589.7s、exit0，不动共享target；新test EXE SHA256 E2AB63E0…，实际614名单中精确选21项，21/21、0失败/跳过、22.67s。单成员 writing/verified/registered 独立子进程exit86、家庭 member-staged/ready/published exit87、SQLCipher max_page_count实际DiskFull、缺块/坏包/错内钥/未来schema、源/旧包及私密原件字节不变；真实原生私密、报告、普通导出、账号在途 guard 的前后提交/迟到结果、旧许可及重开负控，A21成员/家庭恢复与W12确认三边界、暂存/绑定备份中断均实际通过。实际原生test不等于系统物理锁/休眠/断电或显式feature运行时。详见[逐项证据和真实命令](docs/quality/qa-native-recovery-faults-20261226.md)。
