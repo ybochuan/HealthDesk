@@ -302,4 +302,4 @@ impl Drop for TestDir {
 fn tempfile_or_owned() -> TestDir {
     TestDir(std::env::temp_dir().join(format!("hd-r3-loop-{}", crate::id().unwrap())))
 }
-mod m4;
+mod m4_tests;
