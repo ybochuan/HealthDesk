@@ -24,7 +24,7 @@ internal data class HcPrepared(val row:HcFact,val raw:String,val issue:String?,
 internal data class HcProgress(val active:Int,val deleted:Int,val review:Int,val pages:Int,
     val gap:Boolean,val rebuilt:Boolean,val stepZero:Int=0,val stepMissing:Int=0,
     val stepNoRecord:Int=0,val stepToday:Long?=null,val stepTransientConflict:Boolean=false,
-    val stepIncompleteSources:Int=0)
+    val stepIncompleteSources:Int=0,val stepAggregateGaps:Int=0)
 
 internal enum class Rebuild { INITIAL, RESCAN, DISCONTINUITY }
 

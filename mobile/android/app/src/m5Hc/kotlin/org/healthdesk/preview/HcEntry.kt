@@ -119,6 +119,8 @@ private fun HcKind.label() = when (this) {
                 }
                 progress?.let {
                     Text(stringResource(R.string.hc_result,it.active,it.deleted,it.review,it.pages,it.stepNoRecord))
+                    if (it.stepAggregateGaps > 0)
+                        HdStatus(stringResource(R.string.hc_aggregate_gap,it.stepAggregateGaps))
                     if (it.gap) HdStatus(stringResource(R.string.hc_gap))
                 }
                 HdButton(stringResource(R.string.hc_cancel)) { gate.cancelExperiment() }

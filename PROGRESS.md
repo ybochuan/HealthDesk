@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 M5-05e 接续夜间暂停（WIP）
+
+Codex基线1f0d3c9；接手保留11项有效变更，build5真实77任务通过、旧round4即时Aggregate失败仍留、seeded4旧构件通过；本机独立合成AVD实际复验52/52（49已有＋3新增ledger）+系统拒权1/1；新增 SDK 未知删除早于旧值迟到的真实 RED expected0/actual1，尚未产品修复。以[接续清单](docs/P5-M5-05e-接续记录.md)为明日恢复点（墓碑/跨日不造无记录/SDK版本身份/权限围栏，之后实际合成平台及完整隔离回归）；用户要求今晚暂停。只保留独立开发WIP，不宣称05e关闭，不触及个人设备真实数据或main。
+
+
 ## 2026-12-27 · P5 M5 真机准备独立验收（非真实HC）
 
 从05d冻结29f98dd独立 feat/p5-m5-device-readiness 产品 d788fc4148c01a5f9e844ee68b1984c4ee40aef0；新独立 .m5readiness Debug唯一准备入口、无真实健康权限/网络/账户/传感器读、同签名无冲突首次安装，不覆盖原包。API36 x86_64 4KB AVD实际54/54（13.043s）及UI合成6/6，公共manager存在/U ext17/step feature缺失→原生步数前提ABSENT。用户PLP120 API37 ARM64 4KB实机54/54（9.3s）及UI6/6，真实启动338ms、manager存在/U ext22/step feature存在→仅前提PRESENT；无真实HC调用/授权/健康数据，准备包已停止且独立保留。45/45 Kotlin、两准备包（x86/ARM64）严格离线构建+lint0/7+实际APK权限/ABI/签名/唯一launcher；旧普通/M4/M5三包负控、非法组合/release禁用、R0/P5均过。证据见 [独立真机准备验收](docs/P5-M5-真机准备隔离验收.md)。此为公开平台可用前提与真机合成原生底座，**非API36物理真机/16KB/真实HC或正式采集验收**。真实AndroidX SDK/适配与真实授权待另行批准；未改原M5、M6、main或日用，未推/合/M7。

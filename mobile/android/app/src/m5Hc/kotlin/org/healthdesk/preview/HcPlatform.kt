@@ -199,7 +199,7 @@ internal class HcPlatform(
                 lease.commit {
                     verify()
                     store.write(source,saved,next,index==0,batch.rows,from.toEpochMilli(),now.toEpochMilli(),
-                        batch.deleted,batch.segments,refreshDays,batch.excluded) {
+                        batch.deleted,batch.segments,refreshDays,batch.excluded,kind == HcKind.STEPS) {
                         beforeCommit()
                         verify()
                     }
@@ -208,8 +208,12 @@ internal class HcPlatform(
                 cursor = next
                 pages++
                 verify()
-                if (done) return@runBlocking store.progress(source,pages,gap,rebuilt,kind)
-                    .copy(stepNoRecord=batch.emptyDays).also { verify() }
+                if (done) {
+                    val missing = store.missingAggregates(source,batch.emptyDays)
+                    return@runBlocking store.progress(source,pages,gap,rebuilt,kind)
+                        .copy(stepNoRecord=batch.emptyDays.size - missing,stepAggregateGaps=missing)
+                        .also { verify() }
+                }
             }
             refuse("internal.unavailable")
         }

@@ -43,6 +43,10 @@ class HcEmulatorTest {
             assertEquals(1, count("SELECT count(*) FROM hc_head WHERE deleted=1"))
             assertEquals(1, count("SELECT count(*) FROM hc_sleep_range WHERE elapsed_ms=28800000"))
             assertEquals(2, count("SELECT count(*) FROM hc_step_segment WHERE deleted=0"))
+            val amounts = db.rawQuery("SELECT raw FROM hc_event WHERE state='source-incomplete'", null).use {
+                buildList { while (it.moveToNext()) add(org.json.JSONArray(it.getString(0)).getLong(7)) }
+            }
+            assertEquals(listOf(0L, 1234L), amounts.sorted())
             assertEquals(0, count("SELECT count(*) FROM weight_record"))
             assertEquals(0, count("SELECT count(*) FROM weight_outbox"))
         }
@@ -59,7 +63,7 @@ class HcEmulatorTest {
 
     @Test fun platformRoundTrip() {
         val mode = InstrumentationRegistry.getArguments().getString("synthetic05e")
-        assumeTrue(mode in listOf("denied", "all", "seeded", "revoked"))
+        assumeTrue(mode in listOf("denied", "all", "fresh", "seeded", "revoked"))
         check(Build.VERSION.SDK_INT == 36 && Build.HARDWARE == "ranchu" &&
             Build.SUPPORTED_ABIS.first() == "x86_64" && Build.MODEL == "sdk_gphone64_x86_64")
         check(context.packageName == "org.healthdesk.preview.m5hc")
@@ -82,7 +86,7 @@ class HcEmulatorTest {
                     return
                 }
                 for (kind in HcKind.entries) assertEquals(HcAccess.READY, access[kind])
-                if (mode == "all") {
+                if (mode == "all" || mode == "fresh") {
                     open(true).use { member ->
                         for (kind in HcKind.entries) {
                             val empty = api.read(member, lease, kind, zone)
@@ -108,6 +112,13 @@ class HcEmulatorTest {
                     assertEquals(1, sleep.active)
                     val steps = api.read(member, lease, HcKind.STEPS, zone, true)
                     assertEquals(0, steps.active)
+                    assertEquals(5, steps.stepNoRecord)
+                    if (mode == "fresh") {
+                        assertEquals(2, steps.stepAggregateGaps)
+                        assertEquals(0, steps.review)
+                        return
+                    }
+                    assertEquals(0, steps.stepAggregateGaps)
                     assertEquals(2, steps.review)
                     assertEquals(2, steps.stepIncompleteSources)
                     assertEquals(105, api.read(member, lease, HcKind.WEIGHT, zone).active)

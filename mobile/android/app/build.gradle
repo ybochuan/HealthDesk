@@ -39,7 +39,6 @@ android {
     if (m5Hc) {
         buildTypes.debug.applicationIdSuffix = '.m5hc'
         sourceSets.debug.java.srcDir 'src/m5Lab/kotlin'
-        sourceSets.debug.res.srcDir 'src/m5Lab/res'
         sourceSets.debug.java.srcDir 'src/m5Hc/kotlin'
         sourceSets.debug.res.srcDir 'src/m5Hc/res'
         sourceSets.debug.manifest.srcFile 'src/m5Hc/AndroidManifest.xml'

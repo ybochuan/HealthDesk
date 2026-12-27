@@ -20,10 +20,10 @@ private fun Record.evidence() = with(metadata) {
 
 internal class HcPage {
     val rows = mutableListOf<HcPrepared>()
-    val segments = mutableListOf<Pair<String,String>>()
+    val segments = mutableListOf<HcSegment>()
     val excluded = mutableSetOf<String>()
     val deleted = mutableListOf<String>()
-    var emptyDays = 0
+    val emptyDays = mutableListOf<StepDayWindow>()
 
     fun add(r: Record, from: Instant, until: Instant, today: Instant) {
         val id = r.metadata.id
@@ -68,8 +68,10 @@ internal class HcPage {
             is StepsRecord -> {
                 // Segment evidence for closed days only. Never add these counts.
                 if (r.startTime >= from && r.endTime <= today)
-                    segments += id to JSONArray(listOf(r.evidence(),r.startTime.toString(),
-                        r.endTime.toString(),r.startZoneOffset?.totalSeconds,r.endZoneOffset?.totalSeconds,r.count)).toString()
+                    segments += HcSegment(id,JSONArray(listOf(r.evidence(),r.startTime.toString(),
+                        r.endTime.toString(),r.startZoneOffset?.totalSeconds,r.endZoneOffset?.totalSeconds,r.count)).toString(),
+                        r.startTime.toEpochMilli(),r.endTime.toEpochMilli())
+                else excluded += id
             }
             else -> refuse("input.invalid")
         }
@@ -77,7 +79,7 @@ internal class HcPage {
 
     fun day(window: StepDayWindow, value: Long?, sources: Set<String>, spn: String?) {
         val absent = value == null && sources.isEmpty()
-        if (absent) { emptyDays++; return }
+        if (absent) { emptyDays += window; return }
         val origins = sources.sorted().map { name ->
             val kind = when {
                 name == "android" -> StepOriginKind.NATIVE_PHONE

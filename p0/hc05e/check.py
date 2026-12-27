@@ -42,7 +42,7 @@ def seed(phase):
 
 def test(mode):
     ensure_lab()
-    phases = {"all": ["initial", "delta"], "seeded": ["delta"]}.get(mode, [])
+    phases = {"fresh": ["initial"], "all": ["initial", "delta"], "seeded": ["delta"]}.get(mode, [])
     for phase in phases:
         for state in ("ready", "done"):
             shell("run-as", APP, "rm", "-f", f"cache/hc05e-{phase}-{state}")
@@ -70,18 +70,18 @@ def test(mode):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("all", "seeded", "denied", "revoked"))
+    parser.add_argument("mode", choices=("fresh", "all", "seeded", "denied", "revoked"))
     args = parser.parse_args()
     ensure_lab()
-    if args.mode in ("all", "denied"):
+    if args.mode in ("fresh", "all", "denied"):
         for kind in ("WEIGHT", "SLEEP", "STEPS"):
             permission("revoke", APP, kind)
         test("denied")
-    if args.mode in ("all", "seeded"):
+    if args.mode in ("fresh", "all", "seeded"):
         for kind in ("WEIGHT", "SLEEP", "STEPS"):
             permission("grant", WRITER, kind)
             permission("grant", APP, kind)
         test(args.mode)
-    if args.mode != "denied":
+    if args.mode not in ("fresh", "denied"):
         permission("revoke", APP, "WEIGHT")
         test("revoked")

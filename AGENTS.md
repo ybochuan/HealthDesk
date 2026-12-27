@@ -1,5 +1,10 @@
 # HealthDesk 项目协作指南
 
+## 2026-12-28 · P5 M5-05e 独立接续暂停
+
+- [接续和 RED 证据](docs/P5-M5-05e-接续记录.md)。真实 Health Connect SDK1.1.0 仅独立 Debug .m5hc 候选，实际验收只允许已核名 HD05eSynthetic API36 AVD＋固定合成writer，不在个人手机安装、请求权限或读取真实资料。保留Codex有效源码、旧即时聚合FAIL与最新build5 52/52原生/拒权1/1。新增SDK未知删除迟到旧读数 RED；先修SDK墓碑、跨完整日段相交缺口且不保窗外/今日count、SDK跨身份版本、防异步权限晚到及有界等待；不降低现有门禁。用户要求暂停，WIP非验收冻结；不合main、不发布、不继续M7。
+
+
 ## 2026-12-27 · P5 M5 独立真机准备（权限与数据边界）
 
 以 [独立真机准备验收](docs/P5-M5-真机准备隔离验收.md) 为准。产品 d788fc4，仅独立 `-Pm5Readiness=true` Debug，默认ARM64、指定x86_64对照，禁止与M4/M5合开、禁止Release/原包串入；唯一 .m5readiness launcher 不进入普通账户。只查公开platform HealthConnectManager对象/U extension/step-counter feature/64-bit，绝不调用真实HC “read/aggregate/permission/settings”、实际传感器或用户身份/数据；不以平台manager或原生步数前提冒充Jetpack getSdkStatus/真实记录。用户PLP120 API37 ARM64 4KB及API36 x86_64 AVD 各54/54定向合成与实际界面6/6；不跑需实际设备PIN的其它仪器测试。新独立包/test仅在当前用户确认无冲突后首次安装、无需任何健康授权，测试后停自己包，不清库/覆盖/卸载他包。保留原样SDK36基线与真实HC/Android16物理/16KB/真实权限/传输/发行门槛；后续真实适配和权限需另行用户授权，独立合成资料环境优先，不触及个人设备现存资料。

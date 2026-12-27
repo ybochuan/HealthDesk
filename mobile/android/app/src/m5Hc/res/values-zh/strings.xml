@@ -18,4 +18,9 @@
     <string name="hc_cancel">取消并关闭</string>
     <string name="hc_step_capable">具备手机计步前提，尚未证明已采集。</string>
     <string name="hc_step_unknown">手机计步前提不全，其他步数来源仍可能可用。</string>
+    <string name="hc_aggregate_gap">有步数分段但健康连接未提供合计的天数为 %1$d。请检查来源优先级，未自行相加。</string>
+    <string name="hc_lab_weight">体重</string>
+    <string name="hc_lab_sleep">睡眠</string>
+    <string name="hc_lab_steps">步数</string>
+    <string name="hc_lab_caregiver">代录空间不允许探测或读取系统来源。</string>
 </resources>

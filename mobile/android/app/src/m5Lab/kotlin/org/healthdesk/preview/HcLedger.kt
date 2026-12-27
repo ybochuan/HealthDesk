@@ -3,6 +3,9 @@ package org.healthdesk.preview
 import java.util.concurrent.Callable
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.healthdesk.contract.DailyStepAssessment
+import org.healthdesk.contract.StepDayWindow
+
+internal data class HcSegment(val id:String,val raw:String,val start:Long,val end:Long)
 
 internal fun memberSourceStore(database:MemberDatabase,space:String,slot:Slot)=
     HcLedger(database,space,slot)
@@ -27,8 +30,9 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
 
     fun write(source:String,expected:HcCursor?,next:HcCursor,firstPage:Boolean,
               rows:List<HcPrepared>,windowStartMs:Long,windowEndMs:Long,
-              deletions:List<String> = emptyList(), segments:List<Pair<String,String>> = emptyList(),
-              refreshDays:Boolean=false, excluded:Set<String> = emptySet(), validate:()->Unit) {
+              deletions:List<String> = emptyList(), segments:List<HcSegment> = emptyList(),
+              refreshDays:Boolean=false, excluded:Set<String> = emptySet(),
+              stepSource:Boolean=false, validate:()->Unit) {
         room.runInTransaction(Callable {
             val sql=db
             if(cursor(source)!=expected) refuse("operation.conflict")
@@ -58,12 +62,22 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
             }
             // HC changes report deletions by record ID only, scoped to the
             // per-member, installation and type-specific changes token.
-            if(segments.isNotEmpty()) {
+            if(stepSource) {
+                // Independent current window index. Resetting a baseline or losing
+                // an aggregate must never delete the retained segment evidence.
+                sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_step_visible(source TEXT NOT NULL,
+                    record TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL,
+                    PRIMARY KEY(source,record))""")
+                if(firstPage) sql.execSQL("DELETE FROM hc_step_visible WHERE source=?",arrayOf(source))
                 sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_step_segment(source TEXT NOT NULL,
                     record TEXT NOT NULL, raw TEXT NOT NULL, deleted INTEGER NOT NULL,
                     PRIMARY KEY(source,record,raw))""")
-                for((id,raw) in segments) sql.execSQL(
-                    "INSERT OR IGNORE INTO hc_step_segment VALUES(?,?,?,0)",arrayOf(source,id,raw))
+                for((id,raw,start,end) in segments) {
+                    sql.execSQL("INSERT OR IGNORE INTO hc_step_segment VALUES(?,?,?,0)",arrayOf(source,id,raw))
+                    sql.execSQL("INSERT OR REPLACE INTO hc_step_visible VALUES(?,?,?,?)",arrayOf(source,id,start,end))
+                }
+                for(id in excluded + deletions)
+                    sql.execSQL("DELETE FROM hc_step_visible WHERE source=? AND record=?",arrayOf(source,id))
             }
             if(firstPage || refreshDays)
                 sql.execSQL("DELETE FROM hc_seen WHERE source=?",arrayOf(source))
@@ -206,6 +220,12 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 arrayOf(source,next.scope,next.token,next.page,next.change,next.serial,next.reason.ordinal))
             validate()
         })
+    }
+
+    // A raw interval may establish that an aggregate is missing, never its count.
+    fun missingAggregates(source:String,empty:List<StepDayWindow>):Int = empty.count { day ->
+        db.query("""SELECT 1 FROM hc_step_visible WHERE source=? AND start_ms<? AND end_ms>? LIMIT 1""",
+            arrayOf(source,day.end.instant.toEpochMilli(),day.start.instant.toEpochMilli())).use { it.moveToFirst() }
     }
 
     fun progress(source:String,pages:Int,gap:Boolean,rebuilt:Boolean,kind:HcKind):HcProgress {

@@ -18,4 +18,9 @@
     <string name="hc_cancel">Cancel and close</string>
     <string name="hc_step_capable">Phone step prerequisites present. Recording is unverified.</string>
     <string name="hc_step_unknown">Phone step prerequisites absent. Other step sources may be available.</string>
+    <string name="hc_aggregate_gap">Days with step records but no Health Connect total: %1$d. Check source priority. No sum was inferred.</string>
+    <string name="hc_lab_weight">Weight</string>
+    <string name="hc_lab_sleep">Sleep</string>
+    <string name="hc_lab_steps">Steps</string>
+    <string name="hc_lab_caregiver">Caregiver space cannot probe or read a system source.</string>
 </resources>
