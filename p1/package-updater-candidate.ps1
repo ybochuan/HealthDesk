@@ -73,6 +73,8 @@ $previousPublicKey = $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY
 $leaf = 'hd-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.ContainsKey('D6VerifiedInputs') -or $PSBoundParameters.ContainsKey('D6ResumeWork') -or $PSBoundParameters.ContainsKey('D6BundleOnlySha256')) {
     if (!$D6BuildRoot -or !$D6VerifiedInputs) { throw 'D6 short root and verified inputs must be specified together.' }
+    if (!$PSBoundParameters.ContainsKey('CandidateLock')) { throw 'D6 requires the explicitly frozen candidate lock.' }
+    $d6LockSha256 = (Get-FileHash -LiteralPath $sourceLock -Algorithm SHA256).Hash
     if ($D6BundleOnlySha256 -and !$D6ResumeWork) { throw 'D6 bundle-only requires an exact retained short work.' }
     . (Join-Path $PSScriptRoot 'd6-bundler-inputs.ps1')
     $work = Get-D6ShortWorkPath $D6BuildRoot $leaf
@@ -241,8 +243,8 @@ try {
 
     $nsis = Join-Path $release 'bundle/nsis'
     $installers = @(Get-ChildItem -LiteralPath $nsis -Filter '*-setup.exe' -File)
-    if ($installers.Count -ne 1 -or $installers[0].Length -le 0 -or $installers[0].Name -cnotlike "*_${Version}_x64-setup.exe") {
-        throw 'Expected exactly one nonempty candidate NSIS installer with the requested x64 version.'
+    if ($installers.Count -ne 1 -or $installers[0].Length -le 0 -or $installers[0].Length -gt 512MB -or $installers[0].Name -cnotlike "*_${Version}_x64-setup.exe") {
+        throw 'Expected exactly one nonempty candidate NSIS installer at most 512 MiB with the requested x64 version.'
     }
     $installer = $installers[0]
     $signature = Get-Item -LiteralPath ($installer.FullName + '.sig')
@@ -255,6 +257,13 @@ try {
         platforms = @{ 'windows-x86_64' = @{ url = $installerUrl; signature = $signatureText } }
     }
 
+    # The explicit D6 lock must remain byte-identical through packaging.
+    if ($d6) {
+        if ((Get-FileHash -LiteralPath $sourceLock -Algorithm SHA256).Hash -ne $d6LockSha256 -or
+            (Get-FileHash -LiteralPath $cargoLock -Algorithm SHA256).Hash -ne $d6LockSha256) {
+            throw 'D6 candidate lock changed before publication.'
+        }
+    }
     New-Item -ItemType Directory -Path $output | Out-Null
     Copy-Item -LiteralPath $installer.FullName, $signature.FullName -Destination $output
     $publishedLock = Join-Path $output 'Cargo.updater-candidate.lock'

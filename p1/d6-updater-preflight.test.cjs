@@ -85,3 +85,10 @@ test('candidate package opts into platform certificate validation only through t
  assert.doesNotMatch(reference,/PlatformVerifier|app_update_http/)
  assert.doesNotMatch(http,/disable_verification\(true\)|danger_accept_invalid|RootCerts::Specific/)
 })
+
+test('isolated D6 pack requires pinned candidate lock and checks final output before publication',()=>{
+ const isolated=pack.slice(pack.indexOf("if ($PSBoundParameters.ContainsKey('D6BuildRoot')"),pack.indexOf("$core = Join-Path $work 'core'"))
+ assert.match(isolated,/!\$PSBoundParameters\.ContainsKey\('CandidateLock'\)/)
+ assert.match(pack,/if \(\$d6\)[\s\S]*?Get-FileHash -LiteralPath \$sourceLock -Algorithm SHA256[\s\S]*?Get-FileHash -LiteralPath \$cargoLock -Algorithm SHA256[\s\S]*?throw 'D6 candidate lock changed before publication\.'/)
+ assert.match(pack,/\$installers\[0\]\.Length -gt 512MB/)
+})
