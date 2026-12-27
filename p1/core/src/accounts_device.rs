@@ -36,7 +36,7 @@ fn timestamp(s: &str) -> Result<i64> {
     }
     Ok(d.timestamp_millis())
 }
-fn valid_source(s: &str) -> bool {
+pub(super) fn valid_source(s: &str) -> bool {
     (1..=96).contains(&s.len())
         && s.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
         && s.bytes()
@@ -59,7 +59,7 @@ pub(super) fn schema(db: &Connection, v: i64) -> Result<()> {
     if v == 2 {
         return if rows.is_empty() { Ok(()) } else { Err(BAD) };
     }
-    if v != 3 || rows.len() != 3 {
+    if !matches!(v, 3 | 4) || rows.len() != 3 {
         return Err(BAD);
     }
     for (name, t, kind, sql) in rows {
@@ -71,7 +71,11 @@ pub(super) fn schema(db: &Connection, v: i64) -> Result<()> {
         }
     }
     let (count,ok):(i64,i64)=db.query_row("SELECT count(*),count(CASE WHEN r.singleton=1 AND r.account=a.account_id AND length(domain)=32 AND domain NOT GLOB '*[^a-f0-9]*' THEN 1 END) FROM r3_receiver r JOIN account_meta a ON a.singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?))).storage()?;
-    if (count, ok) != (1, 1) {
+    let manual: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM r3_bindings WHERE json_extract(scope_json,'$.sourceNamespace')=?1)",
+        [crate::ingest_contract::MANUAL_WEIGHT], |r| r.get(0)
+    ).storage()?;
+    if (count, ok) != (1, 1) || manual != (v == 4) {
         return Err(BAD);
     }
     Ok(())
@@ -126,6 +130,7 @@ pub struct DeviceScopeInput {
 impl DeviceScopeInput {
     fn validate(&self) -> Result<()> {
         let allowed = match self.source_namespace.as_str() {
+            crate::ingest_contract::MANUAL_WEIGHT if self.capture == "manual" => "weight",
             "fixture.scale" => "weight",
             "fixture.pedometer" => "steps",
             "fixture.sleep" => "sleep",
@@ -504,7 +509,7 @@ pub(super) fn live_grant(
     id: &str,
     generation: u32,
 ) -> Result<DeviceGrant> {
-    if !hex_id(id, 32) || !hex_id(account, 32) || generation == 0 || version(db)? != 3 {
+    if !hex_id(id, 32) || !hex_id(account, 32) || generation == 0 || !matches!(version(db)?, 3 | 4) {
         return Err(DENIED);
     }
     let x = db
@@ -658,7 +663,7 @@ impl Accounts {
             bindings: vec![],
             pending: None,
         };
-        if version(&s.db)? == 3 {
+        if matches!(version(&s.db)?, 3 | 4) {
             out.desktop_id = domain(&s.db)?;
             let mut q =
                 s.db.prepare(&format!(
@@ -874,6 +879,9 @@ impl Accounts {
         let start = now();
         let end = start + i64::from(c.scope.valid_days) * 86400;
         let json = serde_json::to_string(&c.scope).storage()?;
+        if c.scope.source_namespace == crate::ingest_contract::MANUAL_WEIGHT {
+            tx.pragma_update(None, "user_version", 4).storage()?;
+        }
         tx.execute(
             "INSERT INTO r3_bindings VALUES(?,?,?,?,?,?,?,?,?,1,'active',?)",
             params![
@@ -930,7 +938,7 @@ impl Accounts {
             return Err(ec::INPUT_INVALID);
         }
         let tx = immediate(&s.db)?;
-        if version(&tx)? != 3 {
+        if !matches!(version(&tx)?, 3 | 4) {
             return Err(DENIED);
         }
         let x = tx

@@ -1245,45 +1245,61 @@ fn cancel_p4_analysis_send(window:tauri::WebviewWindow,state:State<'_>,runtime:t
 // R3 candidate UI never accepts a peer credential or arbitrary network request.
 #[tauri::command]
 fn device_candidate_enabled()->bool { cfg!(feature="mobile-r3-candidate") }
+#[cfg(feature="mobile-r3-candidate")]
 fn require_device_candidate()->Result<()>{
     if device_candidate_enabled(){Ok(())}else{Err(ec::DEVICE_CANDIDATE_DISABLED)}
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn device_registry(state:State<'_>,token:String)->healthdesk::CommandResult<healthdesk::DeviceRegistry>{
     guarded("device_registry",||{require_device_candidate()?;vault(&state)?.device_registry(&token)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn device_pair_begin(state:State<'_>,token:String,scope:healthdesk::DeviceScopeInput)->healthdesk::CommandResult<healthdesk::PairOffer>{
     guarded("device_pair_begin",||{require_device_candidate()?;vault(&state)?.device_pair_begin(&token,scope)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn device_pair_approve(state:State<'_>,token:String,pairing_id:String,peer_fingerprint:String)->healthdesk::CommandResult<()>{
     guarded("device_pair_approve",||{require_device_candidate()?;vault(&state)?.device_pair_approve(&token,&pairing_id,&peer_fingerprint)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn device_pair_cancel(state:State<'_>,token:String,expected_id:String)->healthdesk::CommandResult<()>{
     guarded("device_pair_cancel",||{require_device_candidate()?;vault(&state)?.device_pair_cancel(&token,&expected_id)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn device_binding_change(state:State<'_>,token:String,binding_id:String,expected_generation:u32,action:String)->healthdesk::CommandResult<healthdesk::DeviceRegistry>{
     guarded("device_binding_change",||{require_device_candidate()?;vault(&state)?.device_binding_change(&token,&binding_id,expected_generation,&action)})
 }
+#[cfg(feature="mobile-r3-candidate")]
+#[tauri::command]
+async fn r3_local_receipt(state:State<'_>,token:String,query:healthdesk::ReceiptCheck)->healthdesk::CommandResult<Option<healthdesk::IngestReceipt>>{
+    guarded_async("r3_local_receipt",async move{require_device_candidate()?;vault(&state)?.r3_local_receipt(&token,query)}).await
+}
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn r3_inbox_list(state:State<'_>,token:String)->healthdesk::CommandResult<Vec<healthdesk::R3PendingRow>>{
     guarded("r3_inbox_list",||{require_device_candidate()?;vault(&state)?.r3_inbox_list(&token)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn r3_inbox_review(state:State<'_>,token:String,pending_id:String)->healthdesk::CommandResult<healthdesk::R3PendingReview>{
     guarded("r3_inbox_review",||{require_device_candidate()?;vault(&state)?.r3_inbox_review(&token,&pending_id)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 async fn r3_inbox_confirm(state:State<'_>,token:String,pending_id:String,ticket:String)->healthdesk::CommandResult<healthdesk::R3Reply>{
     guarded_async("r3_inbox_confirm",async move{require_device_candidate()?;vault(&state)?.r3_inbox_confirm(&token,&pending_id,&ticket)}).await
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn r3_inbox_reject(state:State<'_>,token:String,pending_id:String)->healthdesk::CommandResult<()>{
     guarded("r3_inbox_reject",||{require_device_candidate()?;vault(&state)?.r3_inbox_reject(&token,&pending_id)})
 }
+#[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
 fn r3_inbox_cancel(state:State<'_>,token:String,pending_id:String,ticket:String)->healthdesk::CommandResult<()>{
     guarded("r3_inbox_cancel",||{require_device_candidate()?;vault(&state)?.r3_inbox_cancel(&token,&pending_id,&ticket)})
@@ -2077,17 +2093,51 @@ fn main() {
             private_preview::safety_confirm_export,
             private_preview::safety_revoke,
             private_preview::safety_set_enabled,
-            private_preview::preview_enabled, private_preview::preview_v15_enabled, private_preview::private_exists,
-            private_preview::private_prepare, private_preview::private_confirm,
-            private_preview::private_view, private_preview::private_original, private_preview::private_close,
-            private_preview::private15_status, private_preview::private15_init,
-            private_preview::private15_authorize, private_preview::private15_view,
-            private_preview::private15_original, private_preview::private15_prepare_write,
-            private_preview::private15_confirm_write, private_preview::private15_prepare_export,
-            private_preview::private15_confirm_export, private_preview::private15_revoke,
-            private_preview::private15_disable, private_preview::private15_enable,
-            private_preview::private15_test_barrier, private_preview::private15_test_status,
-            private_preview::private15_test_advance, private_preview::private15_test_hook,
+            private_preview::preview_enabled, private_preview::preview_v15_enabled,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private_exists,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private_prepare,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private_confirm,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private_view,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private_original,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private_close,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_status,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_init,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_authorize,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_view,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_original,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_prepare_write,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_confirm_write,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_prepare_export,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_confirm_export,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_revoke,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_disable,
+            #[cfg(feature = "private-space-candidate")]
+            private_preview::private15_enable,
+            #[cfg(all(feature = "private-space-candidate", debug_assertions))]
+            private_preview::private15_test_barrier,
+            #[cfg(all(feature = "private-space-candidate", debug_assertions))]
+            private_preview::private15_test_status,
+            #[cfg(all(feature = "private-space-candidate", debug_assertions))]
+            private_preview::private15_test_advance,
+            #[cfg(all(feature = "private-space-candidate", debug_assertions))]
+            private_preview::private15_test_hook,
             read_alerts,save_alerts,arm_alerts,dose_labels,pending_alerts,locked_alert_status,reminder_agenda,reminder_target,acknowledge_batch,snooze_alert,acknowledge_alert,alert_language,preview_alert,sync_alerts,retime_alerts,suspend_alerts,
             resume_locked,logout,
             authenticate,
@@ -2201,8 +2251,29 @@ fn main() {
             p4_analysis_available,p4_analysis_prepare,p4_analysis_confirm,p4_analysis_cancel,
             save_p4_analysis,delete_p4_analysis,p4_analysis_history,p4_analysis_detail,
             p4_analysis_send_available,prepare_p4_analysis_send,start_p4_analysis_send,cancel_p4_analysis_send,
-            device_candidate_enabled,device_registry,device_pair_begin,device_pair_approve,device_pair_cancel,device_binding_change,
-            r3_inbox_list,r3_inbox_review,r3_inbox_confirm,r3_inbox_reject,r3_inbox_cancel,
+            device_candidate_enabled,
+            #[cfg(feature="mobile-r3-candidate")]
+            device_registry,
+            #[cfg(feature="mobile-r3-candidate")]
+            device_pair_begin,
+            #[cfg(feature="mobile-r3-candidate")]
+            device_pair_approve,
+            #[cfg(feature="mobile-r3-candidate")]
+            device_pair_cancel,
+            #[cfg(feature="mobile-r3-candidate")]
+            device_binding_change,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_local_receipt,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_inbox_list,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_inbox_review,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_inbox_confirm,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_inbox_reject,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_inbox_cancel,
             ingest_package_preview,
             ingest_group_prepare,
             ingest_group_commit,

@@ -5,7 +5,7 @@
 function selectSmokeFlow(mode){
  if(mode===undefined||mode==='')return run
  if(mode==='private-v15')throw Error('The old private-v15 cabinet smoke is retired; use household-cabinet for shared inventory. Private-space v15 isolated core tests remain separate.')
- const flows={'q8-default-closure':q8DefaultClosureFlow,'w12-pressure':w12PressureFlow,w12:w12Flow,
+ const flows={'m3-candidate':m3Flow,'m3-default':m3Flow,'q8-default-closure':q8DefaultClosureFlow,'w12-pressure':w12PressureFlow,w12:w12Flow,
   'p4-forecast-smoke':p4ForecastFlow,'p4-local-timeline':p4LocalTimelineFlow,'p4-timeline-candidate':p4TimelineNativeFlow,
   'p4-analysis-transport-candidate':p4AnalysisTransportNativeFlow,'p4-evidence-candidate':p4EvidenceNativeFlow,
   'p4-runtime-candidate':p4RuntimeNativeFlow,'p4-settings-candidate':p4SettingsNativeFlow,'p4-settings-default':p4SettingsNativeFlow,
@@ -2856,6 +2856,8 @@ async function todayReturn(){
 
 async function privateSpaceFlow(){
  await launch()
+ if(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('preview_enabled').catch(()=>false))!==true)
+  throw Error('private-space smoke requires an isolated candidate EXE built with --features private-space-candidate; the default build keeps the private preview compile-isolated (GAP-02). Refusing to silently skip.')
  const marker='HD-PRIVATE-'+randomUUID(),secret='Secret-'+randomUUID()
  const extra='HD-SECOND-'+randomUUID(),revised='HD-EDIT-'+randomUUID(),reason='HD-REASON-'+randomUUID()
  let code='',logged=false,external=false
@@ -4003,6 +4005,60 @@ async function p4ForecastFlow(){
 
 // Q8 P6: run only on independently packaged default EXE with an isolated
 // synthetic member. Check capability gates before read-only denial probes.
+async function m3Flow(){
+ const candidate=mode==='m3-candidate'
+ fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
+ const seed=require('node:child_process').spawnSync('cargo',['test','--locked','--manifest-path',path.join(__dirname,'core','Cargo.toml'),'--features','mobile-r3-candidate','--lib','m3_synthetic_desktop_seed'],{
+  env:{...process.env,HD_M3_NEW_TEST_ID:id},windowsHide:true,timeout:180000
+ })
+ assert.equal(seed.status,0,'Fresh synthetic account creation failed')
+ const query=JSON.parse(fs.readFileSync(path.join(dir,'m3-synthetic.json'),'utf8'))
+ await launch()
+ await signIn(false,'M3 synthetic')
+ const by=k=>page.locator('[data-test="'+k+'"]')
+ if(candidate){
+  await by('r3-family-menu').press('Enter')
+  await by('r3-pause').waitFor()
+  assert(await by('r3-new').isDisabled())
+  assert(!(await by('r3-family').innerText()).includes('62.4007'))
+  await by('r3-family-back').click()
+ }else assert.equal(await by('r3-family-menu').count(),0)
+ const {token}=await chooseMemberForConflict()
+ if(candidate){
+  await by('r3Inbox').press('Enter')
+  await by('r3-member-inbox').waitFor()
+  assert.equal(await by('r3-inbox-row').count(),0)
+ }else{
+  assert.equal(await by('r3Inbox').count(),0)
+  const absent=await page.evaluate(async args=>{
+   try{await window.__TAURI_INTERNALS__.invoke('r3_local_receipt',args);return false}
+   catch(e){return e==='Command r3_local_receipt not found'}
+  },{token,query})
+  assert(absent,'default must not register local comparison')
+ }
+ await by('externalHistory').press('Enter')
+ await by('external-history-row').first().waitFor()
+ assert.equal(await by('external-history-row').count(),2)
+ await by('external-history-row').first().locator('summary').first().click()
+ await page.getByText('62700.1',{exact:true}).first().waitFor()
+ await by('external-history-receipts').press('Enter')
+ await by('external-receipt-row').waitFor()
+ if(candidate){
+  const panel=by('local-check')
+  await panel.locator('summary').press('Enter')
+  for(const [key,value] of Object.entries(query))await by('check-'+key).fill(String(value))
+  const submit=panel.getByRole('button'),status=panel.getByRole('status')
+  await submit.press('Enter')
+  await status.filter({hasText:/本机已入账|Recorded on this computer/}).waitFor()
+  assert((await status.innerText()).includes('2'))
+  await page.setViewportSize({width:853,height:480})
+  await by('check-generation').fill('2')
+  await submit.press('Enter')
+  await status.filter({hasText:/无法确认|Unable to confirm/}).waitFor()
+  assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ }else assert.equal(await by('local-check').count(),0)
+ assert.deepEqual(errors,[])
+}
 async function q8DefaultClosureFlow(){
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
  await launch();await signIn(true,'Q8 Synthetic Member')

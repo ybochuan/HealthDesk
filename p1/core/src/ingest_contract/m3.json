@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "batch_id": "weight-01",
+  "source": {
+    "namespace": "android.manual.weight",
+    "instance": "demo-01",
+    "channel": "device_bridge"
+  },
+  "events": [
+    {
+      "op": "upsert",
+      "identity": {
+        "external_id": "morning-shanghai"
+      },
+      "revision": 1,
+      "origin": {
+        "app": "org.healthdesk.preview",
+        "device": null
+      },
+      "payload": {
+        "kind": "weight",
+        "at": {
+          "utc": "2026-12-24T04:00:00.000Z",
+          "offset_min": 480,
+          "zone": "Asia/Shanghai"
+        },
+        "value": "62.4007",
+        "unit": "kg"
+      }
+    },
+    {
+      "op": "upsert",
+      "identity": {
+        "external_id": "later-new-york"
+      },
+      "revision": 1,
+      "origin": {
+        "app": "org.healthdesk.preview",
+        "device": null
+      },
+      "payload": {
+        "kind": "weight",
+        "at": {
+          "utc": "2026-12-24T12:00:00.000Z",
+          "offset_min": -300,
+          "zone": "America/New_York"
+        },
+        "value": "62700.1",
+        "unit": "g"
+      }
+    }
+  ]
+}

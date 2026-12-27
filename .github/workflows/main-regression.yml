@@ -14,6 +14,9 @@ on:
       - 'docs/p4/check-contract.mjs'
       - 'docs/p4/weather-service/**'
       - 'services/weather-broker/**'
+      - 'docs/quality/q1-q8-evidence-map.*'
+      - 'docs/quality/check-q1-q8-evidence-map.mjs'
+      - 'design/v2/**'
       - '.github/workflows/main-regression.yml'
   pull_request:
     branches: [main]
@@ -28,6 +31,9 @@ on:
       - 'docs/p4/check-contract.mjs'
       - 'docs/p4/weather-service/**'
       - 'services/weather-broker/**'
+      - 'docs/quality/q1-q8-evidence-map.*'
+      - 'docs/quality/check-q1-q8-evidence-map.mjs'
+      - 'design/v2/**'
       - '.github/workflows/main-regression.yml'
   workflow_dispatch:
 
@@ -43,11 +49,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 130
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Web, contracts, browser and isolation regression
@@ -59,6 +65,7 @@ jobs:
           node --test docs/p4/weather-service/check-fixtures.test.mjs
           node docs/p4/weather-service/validate-fixtures.mjs
           node p1/web/scripts/error-codes.mjs --check
+          node docs/quality/check-q1-q8-evidence-map.mjs
           Push-Location p1/web
           npm ci --no-audit --no-fund
           npm test
@@ -77,33 +84,33 @@ jobs:
           $pw = Join-Path $env:RUNNER_TEMP 'hd-main-playwright'
           npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
           $env:HEALTHDESK_PLAYWRIGHT = Join-Path $pw 'node_modules/playwright'
-          # Discover the entire P4 browser suite, including future additions.
-          $suites = @(Get-ChildItem -LiteralPath p1/web/tests -File -Filter 'p4-*.browser.*' |
-            Where-Object { $_.Extension -in '.cjs', '.mjs' } | Sort-Object Name)
-          if ($suites.Count -lt 14) { throw 'P4 browser regression suite count decreased' }
+          # V2 prototype check needs Playwright + Edge (HD_PLAYWRIGHT),
+          # so it runs after the Playwright install above (GAP-18).
+          $env:HD_PLAYWRIGHT = Join-Path $pw 'node_modules/playwright'
+          node design/v2/check.cjs
+          # GAP-03: discover every browser suite so new files are scheduled
+          # by default instead of silently skipped. To exempt a suite, add
+          # its file name to $browserExempt with a reason comment.
+          $browserExempt = @(
+            # 'example.browser.cjs' # reason: ...
+          )
+          $discovered = @(Get-ChildItem -LiteralPath p1/web/tests -File |
+            Where-Object { $_.Name -like '*.browser.cjs' -or $_.Name -like '*.browser.mjs' } |
+            Sort-Object Name)
+          # Floor guard: 46 suites when GAP-03 was closed (2026-12-27).
+          # Raise this number when suites are added permanently; never lower
+          # it to hide a deletion without recording the reason in the PR.
+          if ($discovered.Count -lt 46) { throw "Browser regression suite count decreased: $($discovered.Count)" }
+          $suites = @($discovered | Where-Object { $browserExempt -notcontains $_.Name })
+          if (($discovered.Count - $browserExempt.Count) -ne $suites.Count) { throw 'Browser suite discovery/exemption invariant violated' }
+          Write-Host "Browser suites: discovered=$($discovered.Count) exempt=$($browserExempt.Count) running=$($suites.Count)"
+          $ran = 0
           foreach ($suite in $suites) {
             Write-Host "Running $($suite.Name)"
             node $suite.FullName
+            $ran++
           }
-          node p1/web/tests/settings-integration.browser.cjs
-          node p1/web/tests/settings-business.browser.cjs
-          node p1/web/tests/medical-reference.browser.cjs
-          node p1/web/tests/medical-reference-focus.browser.cjs
-          node p1/web/tests/window-shell.browser.cjs
-          node p1/web/tests/window-chrome.browser.cjs
-          node p1/web/tests/access-lifecycle.browser.cjs
-          node p1/web/tests/program-update.browser.cjs
-          node p1/web/tests/modal-keyboard.browser.cjs
-          node p1/web/tests/v2-interaction-polish.browser.cjs
-          # Q-A/Q-B defect regression: explicit tests prevent silently skipping these domains.
-          node p1/web/tests/q1-a-visual.browser.cjs
-          node p1/web/tests/qb-reminder-actions.browser.cjs
-          node p1/web/tests/q5-reports.browser.cjs
-          node p1/web/tests/q4-interaction.browser.cjs
-          node p1/web/tests/q4-record-routine.browser.cjs
-          node p1/web/tests/q7-cold-chart-loading.browser.cjs
-          node p1/web/tests/family-backup.browser.cjs
-          node p1/web/tests/settings-support.browser.cjs
+          if ($ran -ne $suites.Count) { throw 'Browser suite run count invariant violated' }
       - name: Prepare pinned OCR models and MSVC
         id: prereq
         shell: pwsh
@@ -113,6 +120,26 @@ jobs:
           rustup default stable-x86_64-pc-windows-msvc
           perl -v
           & ./p1/fetch-ocr-models.ps1
+      - name: Compile-isolated candidate check (GAP-02)
+        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          # Default and P4-combined builds never enable these features, so
+          # without this step the cfg-isolated private/R3 commands are never
+          # compile-checked in CI. Debug profile keeps the test hooks in scope.
+          cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features private-space-candidate,mobile-r3-candidate
+          # Single-feature checks: the combined check above can mask a
+          # breakage that only appears when one candidate is enabled alone
+          # (e.g. helpers gated to a single feature).
+          cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features private-space-candidate
+          cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features mobile-r3-candidate
+          cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features sexual-health-candidate
       - name: Default native full regression and build including OCR
         shell: pwsh
         run: |

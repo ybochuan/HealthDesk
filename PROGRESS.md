@@ -1,5 +1,61 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · P5 M3 03a–03e 本地候选验收
+
+- feat/p5-desktop-m3 基线 16c6bdf，产品冻结 da7d3c2。手录体重按 R3 授权待审，原值与回执同事务写来源账本，旧版拒写，新身份恢复不复活信任。当前成员本地只读核对支持全未变和撤权后核对。默认无新增核对 IPC，无真实配对或监听。
+- npm test 420/420、build、浏览器 46/46、cargo test --locked --manifest-path p1/core/Cargo.toml --lib --bins 默认与 mobile-r3-candidate 各 675+54 通过、各 4 忽略。WebView2 双构建 M3、V2、R2 与家庭备份通过。旧版独立 SQLCipher 拒写 2/2。[命令、SHA、失败复验和门槛](docs/P5-M3-v1.5本地验收.md)。
+- 待用户确认推送与合并。未更新日用版，未改 Android，未启动 M4。保留真实设备、物理 OS、非空 HDMB、远端 CI 及发行门槛。
+
+## 2026-12-27 · P5 M3 03e 按当前成员原分区核对冻结批次
+
+- 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
+
+
+## 2026-12-27 · P5 M3 03d 为账户与成员历史加兼容标记并验证恢复
+
+- 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
+
+
+## 2026-12-27 · P5 M3 03c 完善家庭范围与成员待审状态
+
+- 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
+
+
+## 2026-12-27 · P5 M3 03b 复用 R3 成员确认与原子回执
+
+- 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
+
+
+## 2026-12-27 · P5 M3 03a 登记 Android 手录体重并隔离离线策略
+
+- 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
+
+
+## 2026-12-27 · G2 前两批修补已合并（main 50fa6d0）
+
+- PR #12（GAP-02 私密 preview/测试 hook 编译隔离 + R3 编译隔离）已 squash 合并，main `8cd8c7b`，PR CI run 52034117560 全绿。handler 总数仍 235，无属性 204→172、cfg 门控 31→63；运行时拒绝矩阵、release profile 与物理验收仍未验证，不宣称 GAP-02/GAP-07 整体关闭。
+- PR #13（GAP-03/18 CI 补门禁 + GAP-16）已 squash 合并，main `50fa6d0`，PR CI run 52046479602 全绿（57m43s）：46 套浏览器脚本动态发现全量、0 豁免，Q 映射与 V2 检查入 CI，actions 升级消 Node20 warning，private/R3/sexual-health 单 feature 编译检查通过，设置中心 candidateExtensions.p4 对齐断言生效。
+- 下一步候选：GAP-01 Release 封包（先设计 Release 可用隔离数据根/smoke 方式）。全部修补合入后仍须对最终冻结 SHA 触发完整主线 CI 并绑定 headSha/tree（GAP-04）；物理 Windows、签名、供应商许可、P5 与正式发行门槛不变。
+- 以下两条为合并前候选记录，保留原文，状态以本条为准。
+
+## 2026-12-27 · G2 第二批修补候选（GAP-03/18 CI 补门禁 + GAP-16，未合并）
+
+- 在独立分支 `audit/gap03-ci-gates` 实施：main CI 浏览器脚本改为动态发现全量 46 套（显式豁免表为空，含发现/豁免/实跑不变量与 46 下限守卫，新增脚本默认入 CI）；Q 映射检查与 V2 检查入 CI，paths 补 `docs/quality/q1-q8-evidence-map.*`、检查脚本与 `design/v2/**`；checkout/setup-node 升至 v7.0.1/v7.2.0（SHA 固定）消 Node20 warning；候选编译检查前移并追加 private/R3/sexual-health 单 feature 检查；设置中心补 candidateExtensions.p4 对齐断言（变异 RED 已验证）；browser-test-inventory 刷新至 46 套。
+- 本条为候选记录：尚未合并 main，待 PR CI 与复核；新增 13 套脚本首次入 CI 的 Windows 环境假设待实测，不宣称 GAP-03/16/18 已关闭。
+
+## 2026-12-27 · G2 第一批修补候选（GAP-02 + R3 编译隔离，未合并）
+
+- 按 docs/37 §4.2 方案 R-B 与 G0/G1 审查修正，在独立分支 `audit/gap02-r3-isolation` 实施：新增非默认 feature `private-space-candidate`，B/C 组 18 个私密业务命令加 feature 编译隔离，D 组 4 个 `private15_test_*` 叠加 `debug_assertions`；A 组 `preview_enabled`/`preview_v15_enabled` 保留常驻但默认包恒 false。R3 的 10 个业务命令加 `#[cfg(feature="mobile-r3-candidate")]`，`device_candidate_enabled` 探测保留常驻。`p1/smoke.cjs` 的 private-space 模式启动前校验 `preview_enabled`，默认包明确 fail 并提示候选编译方式。
+- handler 静态计数：总数仍 235；无属性 204 → 172，cfg 门控 31 → 63。同步修正 docs/37 的 IPC 分母（235=204+31）与 §4.7 R3 门控描述。
+- 本条为候选记录：尚未合并 main，待 PR CI 与复核；不宣称 GAP-02/GAP-07 已关闭，运行时拒绝矩阵与物理验收仍待验证。
+
+## 2026-12-27 01:40 · 当前主线完整 CI 全绿（手动触发）
+
+- 经用户批准，对 main 提交 efa5d44 手动触发一次完整主线 CI：[51984018762](https://github.com/ybochuan/HealthDesk/actions/runs/51984018762) 已成功完成，总耗时 55m 13s；唯一 job verify 全部 step 成功，包括 Web/合同/浏览器/隔离回归、OCR 模型与 MSVC 准备、默认原生全量回归与构建（含 OCR）、P4 组合候选与 Release check。
+- 本次运行未再出现 Windows 凭据环回 storage.failed 导致失败；原完整 CI 51934571794 的失败记录与定向 CI 51944617526 的未复现结论保留不变，根因仍未确定，不宣称已修复。当前 HEAD 无完整主线 CI 全绿记录的缺口已关闭；后续若有代码或 CI 修补合入，仍须对新的冻结 SHA 重新跑完整 CI。
+- 唯一注解为 Node.js 20 弃用 warning：actions/checkout 与 actions/setup-node 被强制在 Node.js 24 上运行，非错误，列入后续依赖更新。
+- 本条仅更新文档证据，不改变物理 Windows/干净 VM、签名、真实供应商许可、P5 与正式发行等独立门槛。
+
 ## 2026-12-27 13:56 · P5 M1/M2 联合巩固（暂停M3）
 
 - 新增3个跨阶段SQLCipher/Keystore合成仪器测试：M1旧空HDMB对M2新域拒绝且旧包字节不变、A恢复拒绝/B新身份隔离；撤权发生在真实事务写入后仍完整回滚、同操作幂等重试；v2非空体重与草稿显式迁移v3原样保留。16KB禁兼容完整21/21，4KB完整21/21，实际系统凭据，严格离线构建成功、生产APK摘要未变。详见 [联合巩固验收](docs/P5-M1-M2-v1.5联合巩固验收.md)。
