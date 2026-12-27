@@ -164,16 +164,29 @@ fn scope(g: &DeviceGrant) -> Result<DeviceOrigin> {
     {
         return Err(DENIED);
     }
+    historical_scope(&g.account_id, &g.member_id, &g.binding_id, g.generation)
+}
+
+// Historical partition is a locator only. Never issue a device grant here.
+pub(crate) fn historical_scope(
+    account: &str,
+    member: &str,
+    binding: &str,
+    generation: u32,
+) -> Result<DeviceOrigin> {
+    if !crate::is_id(binding) || generation == 0 {
+        return Err(DENIED);
+    }
     let bytes = serde_json::to_vec(&(
         "HealthDesk historical device source v1",
-        &g.account_id,
-        &g.member_id,
-        &g.binding_id,
+        account,
+        member,
+        binding,
     ))
     .storage()?;
     Ok(DeviceOrigin {
         partition: hex(&bytes),
-        generation: g.generation,
+        generation,
     })
 }
 fn same(a: &DeviceOrigin, b: &DeviceOrigin) -> bool {
@@ -233,7 +246,7 @@ fn check_batch(g: &DeviceGrant, b: &Value) -> Result<()> {
     }
     Ok(())
 }
-fn request_shape(bid: &str, digest: &str) -> bool {
+pub(crate) fn request_shape(bid: &str, digest: &str) -> bool {
     (1..=96).contains(&bid.len())
         && bid.as_bytes()[0].is_ascii_alphanumeric()
         && bid

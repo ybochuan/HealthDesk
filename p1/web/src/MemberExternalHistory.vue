@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '@tauri-apps/api/core'
 import { errorMessageKey, isLockedError } from './errors'
+import LocalReceiptCheck from './LocalReceiptCheck.vue'
 import ImportRecordView from './ImportRecordView.vue'
 
 type Provenance={
@@ -13,7 +14,7 @@ type HistoryRow=Provenance&{receivedAt:string;version:number;event:object;projec
 type ReceiptRow=Provenance&{confirmedAt:string;inserted:number;revised:number;unchanged:number}
 type Collection='records'|'receipts'
 type Row=HistoryRow|ReceiptRow
-const props=defineProps<{token:string;member:string;readGeneration:()=>number;initialCollection?:Collection}>()
+const props=defineProps<{token:string;member:string;readGeneration:()=>number;initialCollection?:Collection;r3Candidate?:boolean}>()
 const emit=defineEmits<{lock:[]}>()
 const {t}=useI18n()
 const token=props.token, epoch=props.readGeneration()
@@ -87,6 +88,7 @@ void load([null],false)
    <button type="button" data-test="external-history-receipts" :class="{on:collection==='receipts'}" :aria-pressed="collection==='receipts'" @click="switchCollection('receipts')">{{t('externalHistoryReceipts')}}</button>
   </div>
   <p v-if="collection==='receipts'">{{t('externalHistoryReceiptIntro')}}</p>
+  <LocalReceiptCheck v-if="r3Candidate&&collection==='receipts'" :token="token" :read-generation="readGeneration" @lock="emit('lock')"/>
   <p v-if="error" role="alert">{{t(error)}}</p>
   <p v-if="busy" role="status">{{t('externalHistoryLoad')}}</p>
   <p v-else-if="loaded&&!rows.length">{{t('externalHistoryEmpty')}}</p>

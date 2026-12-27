@@ -626,10 +626,21 @@ pub(crate) fn device_receipt(
     bid: &str,
     digest: &str,
 ) -> Result<bool> {
+    Ok(device_counts(db,o,ns,instance,bid,digest)?.is_some())
+}
+
+pub(crate) fn device_counts(
+    db: &Connection,
+    o: &DeviceOrigin,
+    ns: &str,
+    instance: &str,
+    bid: &str,
+    digest: &str,
+) -> Result<Option<IngestReceipt>> {
     let v = raw(db)?;
     check_schema(db, v)?;
     if !marked(v) {
-        return Ok(false);
+        return Ok(None);
     }
     head(db)?;
     let record: Option<(String, [u8; 32], i64)> = db
@@ -641,7 +652,7 @@ pub(crate) fn device_receipt(
         .optional()
         .storage()?;
     let Some((wire, sha, seq)) = record else {
-        return Ok(false);
+        return Ok(None);
     };
     let p = verified_payload(&wire, &sha)?;
     validate_payload(&p)?;
@@ -657,7 +668,7 @@ pub(crate) fn device_receipt(
         return Err(ec::OPERATION_CONFLICT);
     }
     verify_positions(db, seq, &p, true)?;
-    Ok(true)
+    Ok(Some(receipt(&p, true)?))
 }
 pub(crate) fn device_consumed(db: &Connection, o: &DeviceOrigin) -> Result<bool> {
     let v = raw(db)?;

@@ -861,6 +861,8 @@ pub use accounts_ingest::{IngestPackagePreview,IngestGroupReview,IngestGroupOutc
 #[path="accounts_device.rs"] pub(crate) mod accounts_device;
 pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
 #[path="accounts_device_ingest.rs"] mod accounts_device_ingest;
+#[cfg(any(test,feature="mobile-r3-candidate"))]
+pub use accounts_device_ingest::ReceiptCheck;
 #[cfg(test)]
 #[path="accounts_device_tests.rs"] mod accounts_device_tests;
 

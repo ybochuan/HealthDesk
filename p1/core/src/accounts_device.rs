@@ -36,7 +36,7 @@ fn timestamp(s: &str) -> Result<i64> {
     }
     Ok(d.timestamp_millis())
 }
-fn valid_source(s: &str) -> bool {
+pub(super) fn valid_source(s: &str) -> bool {
     (1..=96).contains(&s.len())
         && s.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
         && s.bytes()

@@ -1276,6 +1276,11 @@ fn device_binding_change(state:State<'_>,token:String,binding_id:String,expected
 }
 #[cfg(feature="mobile-r3-candidate")]
 #[tauri::command]
+async fn r3_local_receipt(state:State<'_>,token:String,query:healthdesk::ReceiptCheck)->healthdesk::CommandResult<Option<healthdesk::IngestReceipt>>{
+    guarded_async("r3_local_receipt",async move{require_device_candidate()?;vault(&state)?.r3_local_receipt(&token,query)}).await
+}
+#[cfg(feature="mobile-r3-candidate")]
+#[tauri::command]
 fn r3_inbox_list(state:State<'_>,token:String)->healthdesk::CommandResult<Vec<healthdesk::R3PendingRow>>{
     guarded("r3_inbox_list",||{require_device_candidate()?;vault(&state)?.r3_inbox_list(&token)})
 }
@@ -2257,6 +2262,8 @@ fn main() {
             device_pair_cancel,
             #[cfg(feature="mobile-r3-candidate")]
             device_binding_change,
+            #[cfg(feature="mobile-r3-candidate")]
+            r3_local_receipt,
             #[cfg(feature="mobile-r3-candidate")]
             r3_inbox_list,
             #[cfg(feature="mobile-r3-candidate")]

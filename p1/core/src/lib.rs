@@ -33,6 +33,8 @@ mod ingest_contract;
 mod ingest_ledger;
 mod device_transport;
 mod r3_delivery;
+#[cfg(any(test,feature="mobile-r3-candidate"))]
+pub use accounts::ReceiptCheck;
 pub use r3_delivery::{R3Window,R3PendingRow,R3PendingReview,R3Reply};
 pub use ingest_ledger::{IngestHistoryRow,IngestReceipt,IngestReceiptRow};
 pub use cabinet_links::{CabinetLinkChange,CabinetLinks};
