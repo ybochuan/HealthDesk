@@ -408,3 +408,223 @@ fn retry_lost_start_is_scoped_and_preserves_pending_approval() -> Result<()> {
     assert_eq!(a.device_registry(t)?.bindings.len(), 1);
     Ok(())
 }
+
+#[test]
+fn m3_scoped_manual_roundtrip() -> Result<()> {
+    let (_d, mut a, f) = setup()?;
+    let m = &f.self_member_id;
+    let p = peer('a');
+    a.device_agent_open(&f.token)?;
+    let mut s = scope(m, "demo-01");
+    s.source_namespace = crate::ingest_contract::MANUAL_WEIGHT.into();
+    s.capture = "file".into();
+    assert!(a.device_pair_begin(&f.token, s.clone()).is_err());
+    s.capture = "manual".into();
+    let c = grant(&mut a, &f.token, &p, s, &"4".repeat(32))?;
+    let t = a.enter(&f.token, m)?.token;
+    let upload =
+        |a: &mut Accounts, b: &[u8]| a.r3_upload(&p, &c.credential, &c.binding_id, c.generation, b);
+    let wire = include_bytes!("ingest_contract/m3.json");
+    let wrong_source = String::from_utf8_lossy(wire).replace("demo-01", "demo-02");
+    assert!(upload(&mut a, wrong_source.as_bytes()).is_err());
+    let pending = upload(&mut a, wire)?;
+    assert_eq!(pending.status, "pending");
+    assert!(a.ingest_history(&t, None, 10)?.is_empty());
+    let id = a.r3_inbox_list(&t)?[0].pending_id.clone();
+    assert!(a.r3_inbox_review("wrong", &id).is_err());
+    let preview = a.r3_inbox_review(&t, &id)?;
+    assert_eq!(preview.events.len(), 2);
+    let result = a.r3_inbox_confirm(&t, &id, &preview.ticket)?;
+    assert_eq!(result.status, "committed");
+    assert_eq!(upload(&mut a, wire)?, result);
+    let changed = String::from_utf8_lossy(wire).replace("62.4007", "62.4008");
+    assert!(upload(&mut a, changed.as_bytes()).is_err());
+    let rows = a.ingest_history(&t, None, 10)?;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].event["payload"]["value"], "62700.1");
+    assert_eq!(rows[0].event["payload"]["unit"], "g");
+    assert_eq!(rows[1].event["payload"]["value"], "62.4007");
+    let query = ReceiptCheck {
+        binding_id: c.binding_id.clone(),
+        generation: c.generation,
+        batch_id: result.batch_id.clone(),
+        digest: result.digest.clone(),
+        source_instance: "demo-01".into(),
+    };
+    let hit = a.r3_local_receipt(&t, query.clone())?.unwrap();
+    assert_eq!((hit.inserted, hit.revised, hit.unchanged), (2, 0, 0));
+    for miss in [
+        ReceiptCheck {
+            binding_id: "f".repeat(32),
+            ..query.clone()
+        },
+        ReceiptCheck {
+            generation: 2,
+            ..query.clone()
+        },
+        ReceiptCheck {
+            batch_id: "other".into(),
+            ..query.clone()
+        },
+        ReceiptCheck {
+            digest: "0".repeat(64),
+            ..query.clone()
+        },
+        ReceiptCheck {
+            source_instance: "wrong".into(),
+            ..query.clone()
+        },
+    ] {
+        assert!(a.r3_local_receipt(&t, miss)?.is_none());
+    }
+    let mut batch: serde_json::Value = serde_json::from_slice(wire).unwrap();
+    for (bid, counts) in [("same", (0, 0, 2)), ("updated", (0, 1, 1))] {
+        batch["batch_id"] = bid.into();
+        if bid == "updated" {
+            batch["events"][0]["revision"] = 2.into();
+            batch["events"][0]["payload"]["value"] = "62.4100".into();
+        }
+        let staged = upload(&mut a, &crate::ingest_contract::canonical_bytes(&batch))?;
+        let q = ReceiptCheck {
+            batch_id: bid.into(),
+            digest: staged.digest,
+            ..query.clone()
+        };
+        assert!(a.r3_local_receipt(&t, q.clone())?.is_none());
+        let id = a.r3_inbox_list(&t)?[0].pending_id.clone();
+        let preview = a.r3_inbox_review(&t, &id)?;
+        a.r3_inbox_confirm(&t, &id, &preview.ticket)?;
+        let hit = a.r3_local_receipt(&t, q)?.unwrap();
+        assert_eq!((hit.inserted, hit.revised, hit.unchanged), counts);
+    }
+    let menu = a.leave(&t)?;
+    let other = f.members.iter().find(|r| &r.id != m).unwrap();
+    let wrong = a.enter(&menu.token, &other.id)?.token;
+    assert!(a.r3_local_receipt(&t, query.clone()).is_err());
+    assert!(a.r3_local_receipt(&wrong, query.clone())?.is_none());
+    assert!(upload(&mut a, wire).is_err());
+    assert!(a.ingest_history(&wrong, None, 10)?.is_empty());
+    let menu = a.leave(&wrong)?;
+    a.device_binding_change(&menu.token, &c.binding_id, c.generation, "revoke")?;
+    let active = a.enter(&menu.token, m)?;
+    assert!(upload(&mut a, wire).is_err());
+    assert_eq!(a.ingest_history(&active.token, None, 10)?.len(), 3);
+    a.device_agent_close();
+    assert_eq!(
+        a.r3_local_receipt(&active.token, query.clone())?
+            .unwrap()
+            .inserted,
+        2
+    );
+    a.logout();
+    assert!(a.r3_local_receipt(&active.token, query.clone()).is_err());
+    let reopened = a.authenticate("R3 demo", PASSWORD, false)?;
+    let active = a.enter(&reopened.token, m)?;
+    assert_eq!(
+        a.r3_local_receipt(&active.token, query.clone())?
+            .unwrap()
+            .inserted,
+        2
+    );
+    let version = |db: &Connection| {
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .storage()
+    };
+    assert_eq!(version(&a.signed.as_ref().unwrap().db)?, 4);
+    let db = a.current()?.db(&active.token)?;
+    let v = version(db)?;
+    assert!(v == 2811);
+    let tail = crate::ingest_ledger::copy(db, None)?;
+    {
+        let tx = db.transaction().storage()?;
+        tx.pragma_update(None, "user_version", v - 1600).storage()?;
+        assert!(crate::ingest_ledger::copy(&tx, None).is_err());
+    }
+    let backup = a
+        .current()?
+        .backup(&active.token, "Synthetic archive password!")?;
+    let menu = a.leave(&active.token)?;
+    let family = a.add_member(
+        &menu.token,
+        "restored",
+        "restore",
+        &backup,
+        "Synthetic archive password!",
+    )?;
+    let copy = &family
+        .members
+        .iter()
+        .find(|r| r.name == "restored")
+        .unwrap()
+        .id;
+    assert_ne!(copy, m);
+    let restored = a.enter(&family.token, copy)?;
+    assert_eq!(
+        crate::ingest_ledger::copy(a.current()?.db(&restored.token)?, None)?,
+        tail
+    );
+    assert!(a.r3_inbox_list(&restored.token)?.is_empty());
+    assert!(a
+        .r3_local_receipt(&restored.token, query.clone())?
+        .is_none());
+    let menu = a.leave(&restored.token)?;
+    let pack = a.backup_family(&menu.token, vec![m.clone()], "Synthetic household pack")?;
+    let preview = a.preview_family_backup(&menu.token, &pack, "Synthetic household pack")?;
+    a.restore_family(
+        &menu.token,
+        &pack,
+        "Synthetic household pack",
+        "Fresh M3",
+        "Synthetic clean login",
+        &preview.digest,
+    )?;
+    let fresh = a.authenticate("Fresh M3", "Synthetic clean login", false)?;
+    assert_ne!(fresh.account_id, f.account_id);
+    assert_ne!(&fresh.self_member_id, m);
+    assert!(a.device_registry(&fresh.token)?.bindings.is_empty());
+    a.device_agent_open(&fresh.token)?;
+    assert!(a.device_renew(&p, &c.binding_id, c.generation).is_err());
+    let fresh = a.enter(&fresh.token, &fresh.self_member_id)?;
+    assert_eq!(
+        crate::ingest_ledger::copy(a.current()?.db(&fresh.token)?, None)?,
+        tail
+    );
+    assert!(a.r3_inbox_list(&fresh.token)?.is_empty());
+    assert!(a.r3_local_receipt(&fresh.token, query)?.is_none());
+    assert_eq!(a.ingest_receipts(&fresh.token, None, 10)?.len(), 3);
+    Ok(())
+}
+
+// The WebView2 runner can request a fresh synthetic root before the app starts.
+// Never open an existing directory. No seeding command is linked into the app.
+#[test]
+fn m3_synthetic_desktop_seed() -> Result<()> {
+    let requested = std::env::var("HD_M3_NEW_TEST_ID").ok();
+    let run = requested.clone().unwrap_or(id()?);
+    assert!(run.len() == 32 && run.bytes().all(|b| b.is_ascii_hexdigit()));
+    let root = std::env::temp_dir().join(format!("healthdesk-e2e-{run}"));
+    fs::create_dir(&root).storage()?;
+    let _cleanup = requested.is_none().then(|| Tmp(root.clone()));
+    let mut a = Accounts::new(root.clone())?;
+    let f = a.authenticate("M3 synthetic", "Demo-only-2026!", true)?;
+    let p = peer('c');
+    a.device_agent_open(&f.token)?;
+    let mut s = scope(&f.self_member_id, "demo-01");
+    s.mode = "self".into();
+    s.source_namespace = crate::ingest_contract::MANUAL_WEIGHT.into();
+    let c = grant(&mut a, &f.token, &p, s, &"2".repeat(32))?;
+    let t = a.enter(&f.token, &f.self_member_id)?.token;
+    let wire = include_bytes!("ingest_contract/m3.json");
+    a.r3_upload(&p, &c.credential, &c.binding_id, c.generation, wire)?;
+    let pending = a.r3_inbox_list(&t)?[0].pending_id.clone();
+    let preview = a.r3_inbox_review(&t, &pending)?;
+    let result = a.r3_inbox_confirm(&t, &pending, &preview.ticket)?;
+    assert!(a.ingest_history(&t, None, 10)?.len() == 2);
+    a.logout();
+    if requested.is_some() {
+        let locator = serde_json::json!({"bindingId":c.binding_id,"generation":c.generation,
+            "sourceInstance":"demo-01","batchId":result.batch_id,"digest":result.digest});
+        fs::write(root.join("m3-synthetic.json"), locator.to_string()).storage()?;
+    }
+    Ok(())
+}

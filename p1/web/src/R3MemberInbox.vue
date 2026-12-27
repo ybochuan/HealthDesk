@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoke } from '@tauri-apps/api/core'
-import { errorMessageKey,isLockedError } from './errors'
+import { errorMessageKey,isLockedError,normalizeError } from './errors'
 import ImportRecordView from './ImportRecordView.vue'
 
 type Row={pendingId:string;batchId:string;digest:string;bindingId:string;eventCount:number}
@@ -15,7 +15,7 @@ let alive=true,generation=0,timer=0,polling=false
 const stale=()=>!alive||token!==props.token||epoch!==props.readGeneration()
 const current=(captured:number)=>!stale()&&captured===generation
 const rows=ref<Row[]>([]),review=shallowRef<Review>(),rejecting=shallowRef<Row>()
-const busy=ref(false),loaded=ref(false),checked=ref(false),visibleCount=ref(10)
+const submitting=ref(false),busy=ref(false),loaded=ref(false),checked=ref(false),visibleCount=ref(10)
 const error=ref(''),done=ref<{key:string;name:string}>()
 const heading=ref<HTMLElement>(),opener=shallowRef<HTMLElement>()
 const visibleEvents=computed(()=>review.value?.events.slice(0,visibleCount.value)??[])
@@ -112,6 +112,7 @@ async function submit(action:'confirm'|'reject'){
  const row=action==='confirm'?accepted:rejecting.value
  if(!row||(action==='confirm'&&!checked.value)||!rows.value.some(r=>same(r,row)))return
  const stamp=++generation
+ submitting.value=true
  busy.value=true;error.value='';done.value=undefined
  try{
   if(action==='confirm'){
@@ -127,8 +128,9 @@ async function submit(action:'confirm'|'reject'){
  }catch(e){
   if(!current(stamp))return
   if(isLockedError(e)){stopForLock();return}
-  error.value='r3InboxChanged'
+  error.value=['operation.conflict','record.revisionConflict','record.stateConflict'].includes(normalizeError(e).code)?'r3BatchConflict':'r3InboxChanged'
  }finally{
+  if(current(stamp))submitting.value=false
   if(current(stamp)){
    clear();rows.value=[];loaded.value=false
    await read(stamp)
@@ -138,7 +140,7 @@ async function submit(action:'confirm'|'reject'){
 }
 function onHidden(){
  if(!document.hidden)return
- ++generation;clear();rows.value=[];busy.value=false;loaded.value=false;done.value=undefined;error.value='';opener.value=undefined
+ ++generation;clear();rows.value=[];submitting.value=false;busy.value=false;loaded.value=false;done.value=undefined;error.value='';opener.value=undefined
 }
 onMounted(()=>{
  document.addEventListener('visibilitychange',onHidden)
@@ -157,17 +159,17 @@ onBeforeUnmount(()=>{document.removeEventListener('visibilitychange',onHidden);a
    <div><h2 ref="heading" tabindex="-1">{{t('r3Inbox')}}</h2><p>{{t('r3InboxOwner',{name:member})}}</p></div>
    <button type="button" class="outline" data-test="r3-inbox-refresh" :disabled="busy" @click="refresh">{{t('reload')}}</button>
   </div>
-  <p>{{t('r3InboxIntro')}}</p>
+  <p>{{t('r3OfflineCandidate')}}</p><p>{{t('r3InboxIntro')}}</p>
   <p v-if="error" role="alert">{{t(error)}}</p>
   <p v-if="done" role="status">{{t(done.key,{name:done.name})}}</p>
-  <p v-if="busy" role="status">{{t('r3InboxLoading')}}</p>
+  <p v-if="busy" role="status">{{t(submitting?'r3AwaitReceipt':'r3InboxLoading')}}</p>
   <template v-if="review">
    <section class="r3-inbox-panel stack" data-test="r3-inbox-review">
     <h3>{{t('r3InboxReview')}}</h3><p>{{t('r3InboxProvenance')}}</p>
     <dl class="r3-inbox-meta">
      <div><dt>{{t('r3InboxBatch')}}</dt><dd>{{review.batchId}}</dd></div>
      <div><dt>{{t('r3InboxBinding')}}</dt><dd>{{review.bindingId}}</dd></div>
-     <div><dt>{{t('r3InboxSource')}}</dt><dd>{{review.sourceNamespace}} · {{review.sourceInstance}}</dd></div>
+     <div><dt>{{t('r3InboxSource')}}</dt><dd><span v-if="review.sourceNamespace==='android.manual.weight'">{{t('r3ManualWeight')}} · </span>{{review.sourceNamespace}} · {{review.sourceInstance}}</dd></div>
      <div><dt>{{t('r3InboxMode')}}</dt><dd>{{t(review.mode==='self'?'r3InboxSelf':'r3InboxDelegate')}}</dd></div>
      <div><dt>{{t('r3InboxDigest')}}</dt><dd>{{review.digest}}</dd></div>
     </dl>

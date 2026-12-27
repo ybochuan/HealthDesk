@@ -112,7 +112,22 @@ pub(crate) fn read_batch(bytes: &[u8]) -> Result<Value> {
     Ok(b)
 }
 pub(crate) fn validate_batch(bytes: &[u8]) -> Result<(Value, Vec<Value>, String)> {
-    let b = read_batch(bytes)?;
+    project(read_batch(bytes)?)
+}
+
+pub(crate) fn validate_device(bytes: &[u8]) -> Result<(Value, Vec<Value>, String)> {
+    project(read_history(bytes, true)?)
+}
+
+pub(crate) use r0::MANUAL_WEIGHT;
+
+pub(crate) fn read_history(bytes: &[u8], device: bool) -> Result<Value> {
+    let mut batch = r0::read_with_policy(bytes, device).map_err(|_| ec::INPUT_INVALID)?;
+    batch.sort_all_objects();
+    Ok(batch)
+}
+
+fn project(b: Value) -> Result<(Value, Vec<Value>, String)> {
     let projections = r0::project_batch(&b)
         .map_err(|_| ec::INPUT_INVALID)?
         .iter()
@@ -213,3 +228,37 @@ pub(crate) fn parse_manifest(bytes: &[u8]) -> Result<Vec<Group>> {
 }
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn m3_manual_contract() {
+    use serde_json::json;
+    let wire = include_bytes!("ingest_contract/m3.json");
+    assert!(validate_batch(wire).is_err());
+    let (batch, _, digest) = validate_device(wire).unwrap();
+    assert_eq!(
+        digest,
+        "d1fbb55d8fb81ede871e1d90448272f4b9a3e21a9157f9a3ca06424e0d0bcbec"
+    );
+    let duplicate = String::from_utf8_lossy(wire)
+        .replace(r#""revision": 1"#, r#""revision": 1, "revision": 1"#);
+    assert!(validate_device(duplicate.as_bytes()).is_err());
+    for (path, value) in [
+        ("/source/channel", json!("fixture")),
+        ("/source/namespace", json!("android.unknown")),
+        ("/events/0/revision", Value::Null),
+        ("/events/0/revision", json!(0)),
+        ("/events/0/op", json!("delete")),
+        ("/events/0/payload/at/zone", Value::Null),
+        ("/events/0/payload/at/offset_min", json!(0)),
+        ("/events/1/identity", batch["events"][0]["identity"].clone()),
+    ] {
+        let mut bad = batch.clone();
+        *bad.pointer_mut(path).unwrap() = value;
+        assert!(validate_device(&canonical_bytes(&bad)).is_err());
+    }
+    let mut bad = batch;
+    bad["events"][0]["member"] = json!("other");
+    assert!(validate_device(&canonical_bytes(&bad)).is_err());
+    assert!(validate_device(&vec![0; r0::MAX_WIRE_BYTES + 1]).is_err());
+}

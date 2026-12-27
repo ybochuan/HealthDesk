@@ -30,6 +30,13 @@ function synthetic({lang,theme,candidate}){
   if(cmd==='preview_enabled'||cmd==='locked_alert_status'||cmd==='safety_candidate_enabled')return false
   if(cmd==='read_alerts')return {enabled:false,version:1}
   if(cmd==='device_candidate_enabled')return candidate
+  if(cmd==='ingest_receipts'||cmd==='ingest_history')return []
+  if(cmd==='r3_local_receipt'){
+   if(args.token!==token||profile!=='a')throw {code:'session.locked'}
+   const q=args.query
+   if(window.__holdCheck)await new Promise(resolve=>window.__releaseCheck=resolve)
+   return q.generation===1?{batchId:q.batchId,inserted:0,revised:0,unchanged:2}:null
+  }
   if(!cmd.startsWith('r3_inbox_'))return true
   window.__inboxCalls.push({cmd,args,profile})
   if(token!==args.token||!token.startsWith('member-'))throw {code:'session.locked'}
@@ -42,7 +49,7 @@ function synthetic({lang,theme,candidate}){
   if(cmd==='r3_inbox_cancel'){if(ticket?.ticket===args.ticket)ticket=null;return}
   if(!selected)throw {code:'record.stateConflict'}
   if(cmd==='r3_inbox_review'){
-   const reply={...selected,ticket:'review-'+(++serial),sourceNamespace:'fixture.scale',sourceInstance:'source-a',mode:'delegate',
+   const reply={...selected,ticket:'review-'+(++serial),sourceNamespace:args.pendingId==='accept'?'android.manual.weight':'fixture.scale',sourceInstance:'source-a',mode:'delegate',
     events:[{op:'upsert',identity:{external_id:'sample-original'},revision:5,origin:{app:'fixture-a',device:null},
      payload:{kind:'weight',at:{utc:'2026-12-22T08:00:00.000Z',offset_min:480,zone:'Asia/Shanghai'},value:'12345.6700',unit:'g'}}],
     projections:[{projection_version:1,view:{kilograms:'12.34567',date:'2026-12-22'}}]}
@@ -95,7 +102,7 @@ function synthetic({lang,theme,candidate}){
    const rev=by('r3-inbox-review')
    await rev.locator('[data-test=import-record]').waitFor()
    assert.match(await rev.innerText(),/12345\.6700/);assert.match(await rev.innerText(),/12\.34567/)
-   assert.match(await rev.innerText(),/paired-a/)
+   assert.match(await rev.innerText(),/paired-a/);assert.match(await rev.innerText(),/android[.]manual[.]weight/)
    if(process.env.HEALTHDESK_R3_SHOTS){
     const shots=path.resolve(process.env.HEALTHDESK_R3_SHOTS)
     await fs.mkdir(shots,{recursive:true});await p.screenshot({path:path.join(shots,'member-review-'+theme+'.png'),animations:'disabled'})
@@ -122,7 +129,28 @@ function synthetic({lang,theme,candidate}){
    await p.evaluate(()=>window.__holdReview=true);await row('lock').locator('[data-test=r3-inbox-open]').click();await p.waitForFunction(()=>!!window.__releaseReview)
    await p.evaluate(()=>{window.dispatchEvent(new Event('hd-session-lock'));window.__releaseReview()})
    await by('locked-password').waitFor();assert.equal(await frame.count(),0)
-   await by('locked-password').locator('input').fill('synthetic-login-pass');await by('resume-locked').click();await by('family').click();await choose('Second');await open()
+   await by('locked-password').locator('input').fill('synthetic-login-pass');await by('resume-locked').click()
+   await by('family').waitFor()
+   if(width<959)await by('workspace-nav-toggle').click()
+   await by(width<959?'externalHistory-menu':'externalHistory').press('Enter')
+   await by('external-history-receipts').press('Enter')
+   const check=by('local-check'),status=check.getByRole('status')
+   await check.locator('summary').press('Enter')
+   for(const [key,value] of Object.entries({bindingId:'a'.repeat(32),generation:'1',sourceInstance:'demo-01',batchId:'sample-original',digest:'b'.repeat(64)}))
+    await by('check-'+key).fill(value)
+   await check.getByRole('button').press('Enter')
+   await status.filter({hasText:lang==='zh'?'本机已入账':'Recorded on this computer'}).waitFor()
+   assert.match(await status.innerText(),/2/)
+   await p.evaluate(()=>window.__holdCheck=true)
+   await check.getByRole('button').press('Enter')
+   await p.waitForFunction(()=>!!window.__releaseCheck)
+   await by('check-generation').fill('2')
+   await p.evaluate(()=>{window.__holdCheck=false;window.__releaseCheck()})
+   assert.equal(await status.innerText(),'')
+   await check.getByRole('button').press('Enter')
+   await status.filter({hasText:lang==='zh'?'无法确认':'Unable to confirm'}).waitFor()
+   assert(await check.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+   await by('family').click();await choose('Second');await open()
    await frame.getByText(lang==='zh'?'当前档案没有待核对的手机提交。':'No mobile submissions await review for this profile.',{exact:true}).waitFor()
    assert.equal(await row('lock').count(),0);assert.equal(await by('r3-inbox-review').count(),0)
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
