@@ -35,3 +35,9 @@ UI：我的 → 设备与数据来源 → 华为运动健康 / OPPO 健康；显
 | V06 | Windows 接收与两端来源对账；R0 生产来源登记和 M8 可发布范围 | 同一事实无重复、原值/单位/归属一致、跨端回执、撤权及冲突；未验范围不发送，并且不把后续规划写成已开放功能 |
 
 依赖：现有 M5 05e 的真实 HC / SQLCipher 通过后才启用正式 vendor 读取；M7 BLE 工作独立，未验厂商接入不阻断现有合成开发。可先做 V01 与 V02 的无凭据合成设计，不引入 SDK 或权限到默认 APK。V03/V04 实际接入须以本人合法授权、官方申请批准、账号与设备真实可用为前提；不能获取条件时保持待验。开发独立分支，保留现有成果，不合 main 或日用，未验证不能标通过。
+
+## 4. Find N6 国行专项实机优先级（2026-12-28）
+
+首个 OPPO 实机验收目标优先选择国行 OPPO Find N6（实际 ColorOS/API、OPPO 健康版本和权限以设备读回为准）。官方 [Find N6 产品说明](https://www.oppo.com/cn/smartphones/series-find-n/find-n6/) 确认 Apple Watch 已经由 iPhone 配对激活、watchOS 11+、手表安装「OPPO 健康互联」并用户授权后可连接 OPPO 手机；[OPPO 健康互联官方隐私说明](https://connect.oppo.com/privacy/OPPOHealthConnectPrivacy.html) 明确健康数据与运动记录可以同步到 OPPO 健康应用。
+
+因此 V04 新增独立验证链：Apple Watch → 国行 Find N6 的 OPPO 健康 → 正式授权读接口/官方导出 → HealthDesk 本机 → 现有 Windows 许可提交。前半段为厂商声明、尚无此项目实机证据；后半段尚未确认可用 API/批准，不能把 Apple Watch 支持等同于 HealthDesk 支持。不要求重置手表或迁移账号；已激活手表优先保持原资料。核对实际同步类型、时间范围、数据来源标识、更新/重复/断连、手表重启恢复及撤权。同一 Apple Watch 同时经 Apple Health 文件或 OPPO 来源进入时只在可靠身份及用户核对后关联，禁止按数值和时间合并。只用本人授权测试，默认先以合成或无敏感截图核对能力，不读取或上传真实健康记录。
