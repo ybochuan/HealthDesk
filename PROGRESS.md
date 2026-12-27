@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · P5 M3 03a 登记 Android 手录体重并隔离离线策略
+
+- 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
+
+
 ## 2026-12-27 · G2 前两批修补已合并（main 50fa6d0）
 
 - PR #12（GAP-02 私密 preview/测试 hook 编译隔离 + R3 编译隔离）已 squash 合并，main `8cd8c7b`，PR CI run 52034117560 全绿。handler 总数仍 235，无属性 204→172、cfg 门控 31→63；运行时拒绝矩阵、release profile 与物理验收仍未验证，不宣称 GAP-02/GAP-07 整体关闭。
