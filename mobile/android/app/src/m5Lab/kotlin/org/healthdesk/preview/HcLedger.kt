@@ -43,6 +43,12 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 sql.execSQL("DELETE FROM hc_seen WHERE source=?",arrayOf(source))
             for((row,raw,issue) in rows) {
                 val identity=arrayOf(source,row.origin,row.id)
+                // A newer head cannot resolve an earlier review. Only re-project
+                // the exact event seen again in this authorized window.
+                sql.execSQL("""INSERT OR IGNORE INTO hc_seen
+                    SELECT source,origin,record,raw FROM hc_event
+                    WHERE source=? AND origin=? AND record=? AND raw=? AND state NOT IN ('active','deleted')""",
+                    arrayOf(source,row.origin,row.id,raw))
                 val state=issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
                     WHERE source=? AND origin=? AND record=?""",identity).use { head ->
                     when {

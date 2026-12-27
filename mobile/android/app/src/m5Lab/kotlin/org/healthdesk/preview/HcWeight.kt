@@ -31,7 +31,7 @@ internal data class HcWeight(
 internal data class HcProgress(val active:Int,val deleted:Int,val review:Int,val pages:Int,
     val gap:Boolean,val rebuilt:Boolean)
 
-internal enum class Rebuild { INITIAL, RESCAN, EXPIRED }
+internal enum class Rebuild { INITIAL, RESCAN, DISCONTINUITY }
 
 internal data class WeightCursor(val scope:String,val token:String,val page:Int?,val change:Int,val serial:String=newId(),val reason:Rebuild=Rebuild.INITIAL)
 
@@ -45,10 +45,10 @@ internal class WeightFeed(private val baseline:List<List<HcWeight>>,private val 
         if(token!=expected) refuse("operation.conflict")
         return block()
     }
-    @Synchronized fun start(scope:String,rebuilt:Boolean,expired:Boolean=false):WeightCursor {
+    @Synchronized fun start(scope:String,rebuilt:Boolean,gap:Boolean=false):WeightCursor {
         calls+="token"
         return WeightCursor(scope,token,0,0,reason=when {
-            expired -> Rebuild.EXPIRED
+            gap -> Rebuild.DISCONTINUITY
             rebuilt -> Rebuild.RESCAN
             else -> Rebuild.INITIAL
         })
@@ -91,9 +91,11 @@ internal fun collectWeight(member:OpenMember,lease:MemberGate.ExperimentLease,ow
     val source=JSONArray(listOf(owner.space,feed.instance,permit.kind.name)).toString()
     val scope="$start/$until"
     var saved=store.cursor(source)
-    val rebuilt=reset || (saved!=null && saved.scope!=scope)
+    val changed=saved!=null && saved.scope!=scope
+    val rebuilt=reset || changed
+    val gap=changed || saved?.reason==Rebuild.DISCONTINUITY
     verify()
-    var current=saved?.takeUnless { rebuilt } ?: feed.start(scope,rebuilt)
+    var current=saved?.takeUnless { rebuilt } ?: feed.start(scope,rebuilt,gap)
     var pages=0
     repeat(128) {
         verify()
@@ -102,7 +104,7 @@ internal fun collectWeight(member:OpenMember,lease:MemberGate.ExperimentLease,ow
         verify()
         if(response==null) {
             if(current.token==saved?.token) {
-                current=feed.start(scope,true,expired=true)
+                current=feed.start(scope,true,gap=true)
                 return@repeat
             }
             refuse("internal.unavailable")
@@ -126,7 +128,7 @@ internal fun collectWeight(member:OpenMember,lease:MemberGate.ExperimentLease,ow
         current=next
         if(delta && feed.done(next)) {
             verify()
-            return store.progress(source,pages,plan.historyGap || next.reason==Rebuild.EXPIRED,
+            return store.progress(source,pages,plan.historyGap || next.reason==Rebuild.DISCONTINUITY,
                 next.reason!=Rebuild.INITIAL).also { verify() }
         }
     }
