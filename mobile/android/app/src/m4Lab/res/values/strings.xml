@@ -1,0 +1,35 @@
+<resources>
+<string name="m4_app_name">HealthDesk · M4 Synthetic Lab</string>
+<string name="m4_title">Pair and send · M4 lab</string>
+<string name="m4_boundary">Synthetic emulator data only; no real computer, patient or LAN pairing. Every action needs confirmation.</string>
+<string name="m4_permission">Allow local network (lab)</string>
+<string name="m4_open">Open synthetic delivery</string>
+<string name="m4_preview">Preview independent invitation</string>
+<string name="m4_self">Space A · Self manual recording</string>
+<string name="m4_care">Space B · Caregiver manual recording</string>
+<string name="m4_weight_scope">Manual weight only · one time · single revision · no history or notes.</string>
+<string name="m4_receiver">Receiver domain · issuer / server · scope code / source · UTC range. Compare with the independent desktop offer.</string>
+<string name="m4_pair">Confirm exact scope and pair</string>
+<string name="m4_batch">Original batch / exact digest. Review before sending.</string>
+<string name="m4_send">Confirm and send once</string>
+<string name="m4_cancel_batch">Cancel frozen batch locally</string>
+<string name="m4_old_frozen">Previous preview expired. This batch cannot be sent from a recovered preview.</string>
+<string name="m4_waiting">Awaiting desktop review or result unknown. Do not resend. Only check the original batch.</string>
+<string name="m4_lookup">Check original batch</string>
+<string name="m4_committed">Desktop committed this batch.</string>
+<string name="m4_rejected">Desktop rejected this batch.</string>
+<string name="m4_failed">Action unavailable or result unknown. Reopen to inspect the original batch; never resend.</string>
+<string name="m4_cancelled">Frozen batch cancelled. Nothing sent.</string>
+<string name="m4_no_record">No unique eligible synthetic measurement. No pairing or send.</string>
+<string name="m4_close">Close and invalidate this preview</string>
+<string name="m4_local_batches">View unresolved local originals</string>
+<string name="m4_local_only">Local only. Expired or missing invitation cannot authorize a query or resend. Keep the original for manual desktop verification.</string>
+<string name="m4_none_unresolved">No unresolved local batch.</string>
+<string name="m4_legacy">Old experiment: no retained UI approval. Never authorize it from a new invitation.</string>
+<string name="m4_pair_pending">Pairing not yet confirmed or completion result unknown. Check the same pairing once before the invitation expires.</string>
+<string name="m4_pair_retry">Check the same pairing once</string>
+<string name="m4_cooldown">Rate limited. Wait at least 60 seconds, then reopen to check only this original batch.</string>
+<string name="m4_paused">Authorization paused or denied. Keep the original batch for manual desktop verification. Do not resend.</string>
+<string name="m4_pending_review">Desktop review pending. No resend; check the original batch.</string>
+<string name="m4_binding">Original binding / generation</string>
+</resources>

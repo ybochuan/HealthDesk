@@ -55,6 +55,40 @@ internal class MemberGate(private val activity: ComponentActivity) {
     var interrupted by mutableStateOf(false)
         private set
     private var destroyed = false
+    private var experimentRevoked: (() -> Unit)? = null
+    var experimentOpen by mutableStateOf(false)
+        private set
+    var experimentGeneration by mutableLongStateOf(0L)
+        private set
+    fun cancelExperiment() {
+        if(experimentRevoked != null) {
+            experimentRevoked?.invoke()
+            experimentRevoked=null
+            experimentOpen=false
+            experimentGeneration++
+        }
+    }
+
+    fun experimentRevocation(registered: (() -> Unit)?) {
+        experimentRevoked = registered
+        experimentOpen = registered != null
+    }
+
+    // The experiment module receives this only through the current member worker.
+    // Local DB mutations use commit; sockets must never use commit.
+    internal abstract class ExperimentLease {
+        abstract fun live(): Boolean
+        abstract fun <T> commit(work: () -> T): T
+    }
+    fun <T> experiment(epoch: Long, work: (OpenMember, ExperimentLease) -> T, deliver: (Result<T>) -> Unit) =
+        scoped(epoch, { member, request ->
+            val access = object : ExperimentLease() {
+                override fun live() = foreground && deviceReady() && authority.active(request)
+                override fun <T> commit(work: () -> T): T =
+                    authority.commit(request, { foreground && deviceReady() }, work)
+            }
+            work(member, access)
+        }, deliver)
 
     private fun probe() = DeviceFacts(keyguard.isDeviceSecure, System.currentTimeMillis())
     fun refresh() {
@@ -280,6 +314,7 @@ internal class MemberGate(private val activity: ComponentActivity) {
     }
 
     fun lock() {
+        cancelExperiment()
         if (active != null) {
             activity.window.decorView.alpha = 0f
             activity.window.decorView.importantForAccessibility =

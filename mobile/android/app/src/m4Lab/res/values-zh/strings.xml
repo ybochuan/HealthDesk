@@ -1,0 +1,35 @@
+<resources>
+<string name="m4_app_name">HealthDesk · M4 合成实验</string>
+<string name="m4_title">配对与发送 · M4 实验</string>
+<string name="m4_boundary">仅合成模拟器数据，不接真实电脑、病历或局域网。每次操作均须确认。</string>
+<string name="m4_permission">允许实验局域网权限</string>
+<string name="m4_open">打开合成传输</string>
+<string name="m4_preview">预览独立邀请</string>
+<string name="m4_self">空间 A · 本人手工记录</string>
+<string name="m4_care">空间 B · 照护代录</string>
+<string name="m4_weight_scope">仅一次手工体重、一条修订，不含历史和备注。</string>
+<string name="m4_receiver">接收域 · 颁发方/服务端 · 范围校验码/来源 · UTC 时段。请与独立电脑邀请核对。</string>
+<string name="m4_pair">确认范围并配对</string>
+<string name="m4_batch">原批次及精确摘要，发送前请核对。</string>
+<string name="m4_send">确认并发送一次</string>
+<string name="m4_cancel_batch">本地取消冻结批次</string>
+<string name="m4_old_frozen">旧预览已失效，恢复后不允许发送此批次。</string>
+<string name="m4_waiting">待电脑审核或结果未知。禁止重发，仅查原批。</string>
+<string name="m4_lookup">查询原批</string>
+<string name="m4_committed">电脑端已提交此批。</string>
+<string name="m4_rejected">电脑端已拒绝此批。</string>
+<string name="m4_failed">操作不可用或结果未知。重新进入检查原批，禁止重发。</string>
+<string name="m4_cancelled">冻结批次已取消，未发送。</string>
+<string name="m4_no_record">没有唯一符合条件的合成体重。不配对、不发送。</string>
+<string name="m4_close">关闭并使此次预览失效</string>
+<string name="m4_local_batches">查看本机待核对原批</string>
+<string name="m4_local_only">仅本机核对。邀请已过期或缺失不能授权查询或重发；保留原批，交由电脑端人工核对。</string>
+<string name="m4_none_unresolved">没有未决原批。</string>
+<string name="m4_legacy">旧实验未保存前台审批范围，不得用新邀请重新授权。</string>
+<string name="m4_pair_pending">电脑尚待确认或配对完成响应未知。仅允许在邀请期限内查询同一配对号一次。</string>
+<string name="m4_pair_retry">查询同一配对一次</string>
+<string name="m4_cooldown">触发限流。至少等待 60 秒，再重新进入，仅查询此原批。</string>
+<string name="m4_paused">授权暂停或被拒绝。保留原批，交由电脑人工核对；禁止重发。</string>
+<string name="m4_pending_review">等待电脑审核。禁止重发，仅查原批。</string>
+<string name="m4_binding">原绑定号 / 代次</string>
+</resources>

@@ -25,6 +25,7 @@ final class OutboxTables {
         @NonNull public String scopeStart = "";
         @NonNull public String scopeEnd = "";
         public boolean once;
+        @NonNull @androidx.room.ColumnInfo(defaultValue = "''") public String scopeDigest = "";
         @NonNull public String recordId = "";
         @NonNull public String revisionId = "";
         public long sequence;
@@ -37,6 +38,13 @@ final class OutboxTables {
         public long retryUntil;
     }
 
+    public static class TransferHeader {
+        @NonNull public String batchId="",spaceId="",slot="",slotId="",binding="",scopeStart="",scopeEnd="",
+            digest="",state="",task="",scopeDigest="";
+        public long generation;
+        public boolean once,paused;
+    }
+
     @Dao
     public interface Access {
         @Insert void insert(Batch row);
@@ -46,6 +54,11 @@ final class OutboxTables {
 
         @Query("SELECT batchId FROM weight_outbox WHERE spaceId=:space AND binding=:binding AND generation=:generation ORDER BY rowid")
         List<String> ids(String space, String binding, long generation);
+
+        @Query("SELECT batchId,spaceId,slot,slotId,binding,scopeStart,scopeEnd,digest,state,task,scopeDigest,generation,once,paused " +
+            "FROM weight_outbox WHERE spaceId=:space AND (state IN ('FROZEN','IN_FLIGHT','PENDING','UNKNOWN') " +
+            "OR (scopeDigest=:scope AND :scope!='' AND state!='CANCELLED')) ORDER BY rowid DESC LIMIT 101")
+        List<TransferHeader> current(String space,String scope);
 
         @Query("SELECT COUNT(*) FROM weight_outbox")
         int count();

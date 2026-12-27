@@ -166,4 +166,61 @@ class OutboxTest {
             reject { box.query(id) }
         }
     }
+
+    @Test fun recoveredUiScopeCannotBeSubstitutedOrSilentlySent() {
+        val scope = "d".repeat(64)
+        val bound = grant.copy(instance=sourceInstance(grant.space),scopeDigest=scope,once=true)
+        val original = open().use { member ->
+            val fact=member.add()
+            val box=member.outbox(bound) { true }
+            val id=box.freeze(fact.record,fact.revision)
+            reject { member.previousTransfers("c".repeat(64)) { true } }
+            assertEquals(id,member.originalTransfers(null){true}.single().key)
+            assertEquals(DeliveryState.FROZEN,member.previousTransfers(scope) { true }.single().state)
+            val task=box.claim(id)
+            val bytes=task.bytes
+            assertEquals(sourceInstance(grant.space),org.healthdesk.contract.ManualBatch.parse(bytes).instance)
+            bytes.fill(0)
+            id
+        }
+        open().use { member ->
+            val p=member.previousTransfers(scope) { true }.single()
+            assertEquals(original,p.key)
+            assertEquals(bound,p.grant)
+            assertEquals(DeliveryState.UNKNOWN,p.state)
+            val box=member.outbox(p.grant) { true }
+            reject { box.claim(original) }
+            reject { member.outbox(bound.copy(scopeDigest="f".repeat(64))) { true }.query(original) }
+            val abandoned=box.query(original)
+            box.recoverOriginal(original)
+            reject { box.finish(abandoned,original,200,"committed") }
+            val valid=box.query(original)
+            assertEquals(DeliveryState.COMMITTED,box.finish(valid,original,200,"committed"))
+        }
+    }
+
+    @Test fun v4OriginalSurvivesV5AndCannotInheritNewUiScope() {
+        val original=open().use { member ->
+            val fact=member.add()
+            val box=member.outbox(grant) { true }
+            val key=box.freeze(fact.record,fact.revision)
+            box.claim(key)
+            key
+        }
+        // Exact v4 schema, prior Room identity and SQLCipher bytes.
+        net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(file.path,key.copyOf(),null,0,null).use { raw ->
+            raw.execSQL("ALTER TABLE weight_outbox DROP COLUMN scopeDigest")
+            raw.execSQL("UPDATE room_master_table SET identity_hash='1e36462ee7523c5bc7dfff4248a5cc29' WHERE id=42")
+            raw.version=4
+        }
+        open().use { member ->
+            val box=member.outbox(grant){ true }
+            assertEquals(listOf(original),box.keys())
+            assertEquals(DeliveryState.UNKNOWN,box.state(original))
+            reject { member.previousTransfers("a".repeat(64)) { true } }
+            assertEquals(original,member.originalTransfers(null){true}.single().key)
+            assertEquals("",member.originalTransfers(null){true}.single().grant.scopeDigest)
+            assertEquals(DeliveryState.COMMITTED,box.finish(box.query(original),original,200,"committed"))
+        }
+    }
 }

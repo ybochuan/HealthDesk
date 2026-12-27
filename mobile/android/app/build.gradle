@@ -12,9 +12,11 @@ android {
     if (m4Lab) {
         buildTypes.debug.applicationIdSuffix = '.m4'
         sourceSets.debug.java.srcDir 'src/m4Lab/kotlin'
+        sourceSets.debug.res.srcDir 'src/m4Lab/res'
         sourceSets.debug.manifest.srcFile 'src/m4Lab/AndroidManifest.xml'
         sourceSets.androidTest.java.srcDir 'src/m4Test/kotlin'
     }
+    if (!m4Lab) sourceSets.main.java.srcDir 'src/offline/kotlin'
     namespace 'org.healthdesk.preview'
     compileSdk 36
     buildToolsVersion '36.0.0'

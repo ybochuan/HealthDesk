@@ -1,6 +1,11 @@
 package org.healthdesk.preview
 
 import android.os.Bundle
+import android.content.res.Configuration
+import androidx.lifecycle.lifecycleScope
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import kotlinx.coroutines.launch
 import androidx.activity.viewModels
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -51,6 +56,14 @@ class MainActivity : ComponentActivity() {
         gate.top(isTopResumedActivity)
     }
     override fun onUserInteraction() { super.onUserInteraction(); gate.touch() }
+    override fun onMultiWindowModeChanged(inMultiWindowMode:Boolean,newConfig:Configuration) {
+        if (::gate.isInitialized) gate.cancelExperiment()
+        super.onMultiWindowModeChanged(inMultiWindowMode,newConfig)
+    }
+    override fun onConfigurationChanged(newConfig:Configuration) {
+        if (::gate.isInitialized) gate.cancelExperiment()
+        super.onConfigurationChanged(newConfig)
+    }
     override fun onDestroy() { gate.destroy(); super.onDestroy() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +73,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         gate = MemberGate(this)
         gate.register()
+        // Native posture state includes FLAT/HALF_OPENED and separating/occlusion
+        // even when hinge geometry is identical. Invalidate before re-rendering.
+        lifecycleScope.launch {
+            var prior: List<String>?=null
+            WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity).collect { info ->
+                val posture=info.displayFeatures.filterIsInstance<FoldingFeature>().map {
+                    "${it.bounds}|${it.state}|${it.isSeparating}|${it.occlusionType}|${it.orientation}"
+                }
+                if(prior!=null && prior!=posture) gate.cancelExperiment()
+                prior=posture
+            }
+        }
         setContent {
             HdTheme {
                 val slot = gate.active
@@ -74,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(daily) { daily?.loadDraft(); home?.load() }
                 val hinges = windowHinges()
                 val page = shell.page
-                val select: (Int) -> Unit = { shell.accept(ShellEvent.Navigate(it)) }
+                val select: (Int) -> Unit = { if(it!=page) gate.cancelExperiment(); shell.accept(ShellEvent.Navigate(it)) }
                 var showFacts by rememberSaveable { mutableStateOf(false) }
                 PredictiveBackHandler(enabled = slot != null || gate.busy) { progress ->
                     progress.collect { }
@@ -82,14 +107,14 @@ class MainActivity : ComponentActivity() {
                         if (slot == null || page == 0) gate.lock() else select(0)
                     }
                 }
-                AdaptiveHost(hinges, slot != null, daily?.editing == true || home?.editing == true) { face, rail ->
+                AdaptiveHost(hinges, slot != null, daily?.editing == true || home?.editing == true || gate.experimentOpen) { face, rail ->
                     if (slot == null) LockedScreen(face, gate, showFacts, { showFacts = it }) { selected ->
                         shell.accept(ShellEvent.Choose(selected))
                         gate.authenticate(selected)
                     } else key(epoch) {
                         PreviewApp(face, rail, slot, page, select, gate::lock, shell.day,
                             { shell.accept(ShellEvent.Calendar(it)) }, gate.capabilities, gate::refresh,
-                            checkNotNull(daily), checkNotNull(home), hinges)
+                            checkNotNull(daily), checkNotNull(home), hinges, gate)
                     }
                 }
             }
@@ -191,7 +216,7 @@ private fun Capabilities(facts: DeviceFacts, refresh: () -> Unit, expanded: Bool
 @Composable
 private fun PreviewApp(modifier: Modifier, rail: Modifier?, slot: Slot, page: Int, select: (Int) -> Unit,
                        lock: () -> Unit, date: Long, change: (Long) -> Unit, facts: DeviceFacts, refresh: () -> Unit,
-                       daily: DailyState, home: HomeState, geometry: List<Hinge>) {
+                       daily: DailyState, home: HomeState, geometry: List<Hinge>, gate: MemberGate) {
     val end = LocalDate.now()
     val chosen = LocalDate.ofEpochDay(date)
     val month = daily.recordMonth
@@ -206,7 +231,7 @@ private fun PreviewApp(modifier: Modifier, rail: Modifier?, slot: Slot, page: In
     LaunchedEffect(range, daily.refresh) { range?.let(daily::loadRows) }
     val rows = range?.let(daily::rows)
     val detailState = rememberUpdatedState<@Composable (Modifier) -> Unit> { area ->
-        Detail(area, page, chosen, { change(it.toEpochDay()) }, facts, refresh, daily, rows, end, home, homeCards, geometry)
+        Detail(area, page, chosen, { change(it.toEpochDay()) }, facts, refresh, daily, rows, end, home, homeCards, geometry, gate)
     }
     val detail = remember { movableContentOf { area: Modifier -> detailState.value(area) } }
     val navigate: (Int) -> Unit = { if (!home.back() && !daily.back()) select(it) }
@@ -242,7 +267,7 @@ internal fun Navigation(modifier: Modifier, slot: Slot, page: Int, select: (Int)
 @Composable
 private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (LocalDate) -> Unit, facts: DeviceFacts,
                    refresh: () -> Unit, daily: DailyState, rows: List<WeightVersion>?, end: LocalDate,
-                   home: HomeState, homeCards: List<CardItem>?, geometry: List<Hinge>) {
+                   home: HomeState, homeCards: List<CardItem>?, geometry: List<Hinge>, gate: MemberGate) {
     val confirmation = daily.confirmation
     val history = daily.history
     val scroll = key(page, daily.editing, history != null, confirmation != null, daily.quickChooser,
@@ -298,6 +323,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                                 HdButton(stringResource(R.string.home_cards), !home.busy, home::open)
                             }
                             Capabilities(facts, refresh, expanded) { expanded = it }
+                            M4Entry(gate, geometry)
                         }
                     }
                 }

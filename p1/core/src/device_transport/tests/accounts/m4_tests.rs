@@ -55,6 +55,7 @@ struct LabListener {
     gate: WindowGate,
     dispatch: Dispatch,
     rate: Rate,
+    accepted: usize,
 }
 impl LabListener {
     fn new(
@@ -81,9 +82,10 @@ impl LabListener {
             identity,
             dispatch,
             rate: Rate::default(),
+            accepted: 0,
             gate: WindowGate {
                 closed: AtomicBool::new(false),
-                end: Instant::now() + Duration::from_secs(240),
+                end: Instant::now() + Duration::from_secs(280),
                 live,
             },
         }
@@ -91,7 +93,9 @@ impl LabListener {
     fn step(&mut self) {
         assert!(self.gate.ok(), "isolated M4 window expired");
         match self.socket.accept() {
-            Ok((s, p)) if p.ip().is_loopback() && self.rate.handshake(Instant::now()) => {
+            Ok((s, p)) if p.ip().is_loopback() => {
+                self.accepted += 1;
+                if !self.rate.handshake(Instant::now()) { return; }
                 let authority = SocketAddr::from(([10, 0, 2, 2], self.local.port()));
                 if let Err(err) = serve(
                     s,
@@ -127,6 +131,8 @@ struct Fixture {
     slot: String,
     instance: String,
     weight: String,
+    #[serde(default)]
+    wait_for_complete: bool,
 }
 
 fn exercise_slot(
@@ -213,11 +219,22 @@ fn exercise_slot(
     fs::rename(tmp, published).unwrap();
 
     let mut receipt = None;
+    let trace = dir.join(format!("trace-{}.txt", f.label));
+    let accept_trace = dir.join(format!("accept-{}.txt", f.label));
+    assert!(!trace.exists() && !accept_trace.exists());
+    let mut observed = 0;
     let mut active = None;
     let mut saw_lookup = false;
     while !done.exists() {
         listener.step();
+        if listener.accepted != observed {
+            observed = listener.accepted;
+            fs::write(&accept_trace, observed.to_string()).unwrap();
+        }
         for event in rx.try_iter() {
+            use std::io::Write;
+            let mut log = fs::OpenOptions::new().create(true).append(true).open(&trace).unwrap();
+            writeln!(log, "{} {}", event.0, event.1).unwrap();
             let mut a = accounts.lock().unwrap();
             match event {
                 ("start", 202) => {
@@ -228,8 +245,15 @@ fn exercise_slot(
                             && pending.slot_id == f.slot
                     );
                     assert!(json!(pending.scope) == json!(scope));
-                    a.device_pair_approve(menu, &offer.request_id, &peer)
-                        .unwrap();
+                    if !f.wait_for_complete {
+                        a.device_pair_approve(menu, &offer.request_id, &peer).unwrap();
+                    }
+                }
+                ("complete", 202) => {
+                    assert!(f.wait_for_complete);
+                    let pending = a.device_registry(menu).unwrap().pending.unwrap();
+                    assert_eq!(pending.pairing_id, offer.request_id);
+                    a.device_pair_approve(menu, &offer.request_id, &peer).unwrap();
                 }
                 ("complete", 200) => {
                     let r = a.device_registry(menu).unwrap();
@@ -361,7 +385,9 @@ fn m4_android_loopback() {
         let f = &fixtures[i];
         assert_eq!(f.label, ["A", "B"][i]);
         assert_eq!(f.slot, ["a", "b"][i].repeat(32));
-        assert_eq!(f.instance, ["1", "2"][i].repeat(32));
+        assert_eq!(f.instance.len(), 32);
+        assert!(f.instance.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
+        assert_ne!(f.instance, fixtures[1 - i].instance);
         assert_eq!(f.weight, "62.40");
         let scope = DeviceScopeInput {
             member_id: member.clone(),

@@ -12,14 +12,23 @@ import org.healthdesk.contract.R3Reply
 /** A fixed manual-weight authorization supplied by the authenticated owner, never a credential. */
 internal data class WeightGrant(
     val space: String, val slot: Slot, val slotId: String, val binding: String, val generation: Long,
-    val from: Instant, val until: Instant, val once: Boolean, val instance: String = space
+    val from: Instant, val until: Instant, val once: Boolean, val instance: String = space,
+    val scopeDigest: String = ""
 ) {
     init {
         val token = Regex("[0-9a-f]{32}")
-        require(space.isNotBlank() && instance == space && token.matches(slotId) && token.matches(binding))
+        require(space.isNotBlank() && (instance == space || instance == sourceInstance(space)) &&
+            token.matches(slotId) && token.matches(binding))
+        require(scopeDigest.isEmpty() || (scopeDigest.matches(Regex("[0-9a-f]{64}")) && instance == sourceInstance(space)))
         require(generation in 1..4294967295L && from < until)
     }
 }
+
+internal fun sourceInstance(space: String): String = space.replace("-", "").also {
+    require(it.matches(Regex("[0-9a-f]{32}")))
+}
+
+internal data class PreviousTransfer(val grant: WeightGrant, val key: ReceiptKey, val state: DeliveryState, val paused: Boolean, val cooling: Boolean=false)
 
 internal enum class DeliveryState { FROZEN, IN_FLIGHT, PENDING, UNKNOWN, COMMITTED, REJECTED, CANCELLED }
 
@@ -54,7 +63,7 @@ internal class WeightOutbox(
 
     private fun OutboxTables.Batch.identity(): ReceiptKey {
         check(spaceId == grant.space && slot == grant.slot.name && slotId == grant.slotId &&
-            binding == grant.binding && generation == grant.generation && once == grant.once &&
+            binding == grant.binding && generation == grant.generation && once == grant.once && scopeDigest == grant.scopeDigest &&
             scopeStart == grant.from.toString() && scopeEnd == grant.until.toString())
         return ReceiptKey(binding, generation, batchId, digest)
     }
@@ -67,6 +76,11 @@ internal class WeightOutbox(
 
     fun state(key: ReceiptKey) = atomic { DeliveryState.valueOf(row(key).state) }
     fun paused(key: ReceiptKey) = atomic { row(key).paused }
+    fun cooling(): Boolean = atomic {
+        val (boot,now)=clock()
+        check(boot>=0 && now>=0)
+        dao.cooling(grant.binding,boot,now)
+    }
 
     private fun OutboxTables.Batch.move(next: DeliveryState, token: String = "", stop: Boolean = paused) {
         val clear = next in setOf(DeliveryState.CANCELLED, DeliveryState.COMMITTED, DeliveryState.REJECTED)
@@ -100,6 +114,7 @@ internal class WeightOutbox(
             scopeStart = grant.from.toString()
             scopeEnd = grant.until.toString()
             once = grant.once
+            scopeDigest = grant.scopeDigest
             recordId = record
             revisionId = revision
             sequence = history.size.toLong()
@@ -143,6 +158,12 @@ internal class WeightOutbox(
                 bytes
             }
         }
+    }
+
+    fun recoverOriginal(key: ReceiptKey) = atomic {
+        val batch = row(key)
+        if (batch.state == DeliveryState.IN_FLIGHT.name || batch.task.isNotEmpty())
+            batch.move(DeliveryState.UNKNOWN)
     }
 
     fun query(key: ReceiptKey): OutboxTask = atomic {

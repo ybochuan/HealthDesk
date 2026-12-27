@@ -22,7 +22,8 @@ import org.healthdesk.contract.R3Reply
 internal class LabChannel(
     private val invite: Invite, private val device: Device,
     private val root: X509Certificate, private val leaf: X509Certificate,
-    private val approval: ApprovedWeight, private val live: () -> Boolean
+    private val approval: ApprovedWeight, private val live: () -> Boolean,
+    private val track: (Socket) -> Unit = {}, private val untrack: (Socket) -> Unit = {}
 ) {
     init {
         device.verify(root,leaf,invite.root)
@@ -55,7 +56,10 @@ internal class LabChannel(
         // 10.0.2.2 is the AVD's host-loopback alias, never a LAN address.
         val address=InetAddress.getByAddress(byteArrayOf(10,0,2,2))
         Socket(Proxy.NO_PROXY).use { raw ->
-            raw.connect(InetSocketAddress(address,invite.port),3000)
+            track(raw)
+            try {
+                check(live())
+                raw.connect(InetSocketAddress(address,invite.port),3000)
             (context().socketFactory.createSocket(raw,"10.0.2.2",invite.port,true) as SSLSocket).use { sock ->
                 sock.soTimeout=4000
                 sock.enabledProtocols = arrayOf("TLSv1.3")
@@ -71,7 +75,7 @@ internal class LabChannel(
                     server.basicConstraints == -1 && server.extendedKeyUsage?.contains("1.3.6.1.5.5.7.3.1")==true)
                 check(live())
                 val bytes=R3Codec.request(invite.port,call)
-                try { sock.outputStream.write(bytes); sock.outputStream.flush() } finally { bytes.fill(0) }
+                try { check(live()); sock.outputStream.write(bytes); sock.outputStream.flush() } finally { bytes.fill(0) }
                 val out=ByteArrayOutputStream()
                 val chunk=ByteArray(1024)
                 val deadline=android.os.SystemClock.elapsedRealtime()+4000
@@ -89,6 +93,7 @@ internal class LabChannel(
                 val reply=out.toByteArray()
                 try { return R3Codec.response(call,reply) } finally { reply.fill(0);chunk.fill(0) }
             }
+            } finally { untrack(raw) }
         }
     }
 }

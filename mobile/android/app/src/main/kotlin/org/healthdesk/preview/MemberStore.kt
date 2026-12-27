@@ -47,6 +47,34 @@ internal class OpenMember(
         return WeightOutbox(database, weights, grant, time, live)
     }
 
+    /** Local metadata only: no body, key material or network. Unresolved rows
+     * remain visible without any valid current invitation. Older v4 entries do
+     * not inherit a new approval. */
+    fun originalTransfers(scope: String?, live: () -> Boolean): List<PreviousTransfer> {
+        check(live() && (scope==null || scope.matches(Regex("[0-9a-f]{64}"))))
+        val rows=database.outbox().current(spaceId,scope ?: "")
+        check(rows.size<=100)
+        val (boot,now)=clock()
+        check(boot>=0 && now>=0)
+        return rows.map {
+            check(it.spaceId == spaceId && it.slot == slot.name)
+            val state = DeliveryState.valueOf(it.state)
+            val grant = WeightGrant(spaceId, slot, it.slotId, it.binding, it.generation,
+                java.time.Instant.parse(it.scopeStart), java.time.Instant.parse(it.scopeEnd), it.once,
+                if(it.scopeDigest.isEmpty()) spaceId else sourceInstance(spaceId), it.scopeDigest)
+            PreviousTransfer(grant, org.healthdesk.contract.ReceiptKey(it.binding, it.generation, it.batchId, it.digest),
+                if (state == DeliveryState.IN_FLIGHT || it.task.isNotEmpty()) DeliveryState.UNKNOWN else state, it.paused,
+                database.outbox().cooling(it.binding,boot,now))
+        }.also { check(live()) }
+    }
+
+    /** An unmatched unresolved row blocks a new approval, never hides the
+     * local original from inspection or safe pre-send cancellation. */
+    fun previousTransfers(scope: String, live: () -> Boolean): List<PreviousTransfer> =
+        originalTransfers(scope,live).also { rows ->
+            check(rows.all { it.grant.scopeDigest==scope })
+        }
+
     private val layout by lazy { HomeRepository(database.home(), spaceId, deliveredCards) }
 
     fun <T> readHome(read: HomeRepository.() -> T): T = read(layout)
@@ -252,7 +280,7 @@ internal object MemberStore {
             check(if (create) !file.exists() else file.isFile && file.length() > 0)
             val database = Room.databaseBuilder(context, MemberDatabase::class.java, name)
                 .openHelperFactory { config -> PreservingHelper(config, pass, create) }
-                .addMigrations(weightMigration, homeMigration, outboxMigration)
+                .addMigrations(weightMigration, homeMigration, outboxMigration, approvalMigration)
                 .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .build()
             handle = database
