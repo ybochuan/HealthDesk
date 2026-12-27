@@ -1,0 +1,22 @@
+[versions]
+kotlin = "2.0.21"
+agp = "8.9.2"
+[plugins]
+android = { id="com.android.application", version.ref="agp" }
+compose = { id="org.jetbrains.kotlin.plugin.compose", version.ref="kotlin" }
+kotlinAndroid = { id="org.jetbrains.kotlin.android", version.ref="kotlin" }
+jvm = { id="org.jetbrains.kotlin.jvm", version.ref="kotlin" }
+[libraries]
+activity = "androidx.activity:activity-compose:1.9.2"
+material = "androidx.compose.material3:material3:1.2.1"
+junit = "junit:junit:4.13.2"
+window = "androidx.window:window:1.3.0"
+room = "androidx.room:room-runtime:2.6.1"
+processor = "androidx.room:room-compiler:2.6.1"
+cipher = "net.zetetic:sqlcipher-android:4.9.0"
+jackson = "com.fasterxml.jackson.core:jackson-databind:2.18.6"
+runner = "androidx.test:runner:1.6.2"
+androidjunit = "androidx.test.ext:junit:1.2.1"
+composeTest = "androidx.compose.ui:ui-test-junit4:1.6.8"
+sodium = "com.goterl:lazysodium-android:5.2.0"
+adaptive = "androidx.compose.material3.adaptive:adaptive:1.0.0"

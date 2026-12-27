@@ -1,0 +1,45 @@
+plugins {
+    alias(libs.plugins.android)
+    alias(libs.plugins.kotlinAndroid)
+    alias(libs.plugins.compose)
+}
+android {
+    namespace 'org.healthdesk.preview'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'org.healthdesk.preview'
+        minSdk 36
+        targetSdk 36
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        versionCode 2
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ['room.schemaLocation': "$projectDir/schemas".toString()]
+            }
+        }
+        versionName '0.2-m1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { compose true }
+}
+kotlin { jvmToolchain(17) }
+dependencies {
+    implementation project(':contract')
+    implementation libs.activity
+    implementation libs.material
+    implementation libs.adaptive
+    implementation libs.window
+    implementation libs.room
+    annotationProcessor libs.processor
+    implementation libs.cipher
+    androidTestImplementation libs.runner
+    androidTestImplementation libs.androidjunit
+    androidTestImplementation libs.composeTest
+    debugImplementation(libs.sodium) { transitive = false }
+    debugImplementation 'net.java.dev.jna:jna:5.17.0@aar'
+}

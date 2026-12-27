@@ -1,0 +1,4 @@
+plugins { alias(libs.plugins.jvm) }
+kotlin { jvmToolchain(17) }
+dependencies { testImplementation libs.junit; testImplementation libs.jackson }
+sourceSets.test.resources.srcDir '../../../p0/fixtures/mobile-ingest-r0'
