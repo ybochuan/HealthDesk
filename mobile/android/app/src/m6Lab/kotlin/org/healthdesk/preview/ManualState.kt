@@ -5,9 +5,11 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import org.healthdesk.contract.Failure
 
-internal val measurementCards=Metric.entries.map { CardId.valueOf(it.name) }.toSet()
+internal val measurementCards=Metric.entries.map { CardId.valueOf(it.name) }.toSet()+CardId.sleep
 
 internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
+    val sleep=SleepState(gate,epoch)
+    var sleepSelected by mutableStateOf(false)
     var metric by mutableStateOf<Metric?>(null)
     var end by mutableStateOf(LocalDate.now())
     var days by mutableIntStateOf(7)
@@ -27,14 +29,15 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
         private set
     var refresh by mutableIntStateOf(0)
         private set
-    var scrollKey by mutableIntStateOf(0)
-        private set
-    val open get()=draft!=null || history!=null
+    private var measureScrollKey by mutableIntStateOf(0)
+    val scrollKey get()=measureScrollKey+sleep.scrollKey
+    val open get()=draft!=null || history!=null || sleep.open
     private var ticket=0
     private var original:ManualVersion?=null
     private var operation=newId()
     private var record=newId()
     fun back():Boolean {
+        if(sleep.open || sleep.busy) return sleep.back()
         if(busy) return true
         ticket++
         if(!open) return false
@@ -52,7 +55,7 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
     fun edit(next:ManualAction,prior:ManualVersion?,fields:ManualInput=checkNotNull(prior).input) {
         if(busy) return
         operation=newId();record=prior?.record ?: newId()
-        action=next;original=prior;draft=fields;history=null;reason="";failure=null;scrollKey++
+        action=next;original=prior;draft=fields;history=null;reason="";failure=null;measureScrollKey++
     }
     fun load(kind:Metric,from:LocalDate,to:LocalDate,deliver:(Result<List<ManualVersion>>)->Unit) =
         gate.experiment(epoch,{ member,lease ->
@@ -70,7 +73,7 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
         }) { result ->
             if(key==ticket) {
                 busy=false
-                result.onSuccess { history=it;scrollKey++ }.onFailure(::failed)
+                result.onSuccess { history=it;measureScrollKey++ }.onFailure(::failed)
             }
         }
     }

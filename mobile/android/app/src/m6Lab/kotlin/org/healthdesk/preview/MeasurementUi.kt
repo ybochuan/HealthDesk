@@ -58,6 +58,7 @@ import org.healthdesk.contract.Failure
 }
 
 @Composable internal fun ManualEditor(state:ManualState,onDate:(LocalDate)->Unit) {
+    if(state.sleep.open) { SleepEditor(state.sleep,onDate);return }
     val enabled=!state.busy
     Text(stringResource(if(state.slot==Slot.A) R.string.weight_self else R.string.weight_care))
     ErrorText(state.failure)
@@ -180,6 +181,7 @@ import org.healthdesk.contract.Failure
 }
 
 @Composable internal fun MeasurementCard(state:ManualState,card:CardItem,end:LocalDate) {
+    if(card.id==CardId.sleep) { SleepCard(state.sleep,card,end);return }
     val kind=Metric.valueOf(card.id.name)
     HdCard {
         Text(title(kind),style=MaterialTheme.typography.titleMedium)
@@ -193,11 +195,13 @@ import org.healthdesk.contract.Failure
 
 @Composable internal fun MeasurementPage(state:ManualState,date:LocalDate?,change:(LocalDate)->Unit,weight:@Composable ()->Unit) {
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        FilterOption(stringResource(R.string.weight_title),state.metric==null,!state.busy) { state.metric=null }
+        FilterOption(stringResource(R.string.weight_title),state.metric==null && !state.sleepSelected,!state.busy && !state.sleep.busy) { state.metric=null;state.sleepSelected=false }
         Metric.entries.forEach { kind ->
-            FilterOption(title(kind),state.metric==kind,!state.busy) { state.metric=kind }
+            FilterOption(title(kind),state.metric==kind && !state.sleepSelected,!state.busy && !state.sleep.busy) { state.metric=kind;state.sleepSelected=false }
         }
     }
+    FilterOption(cardTitle(CardId.sleep),state.sleepSelected,!state.busy && !state.sleep.busy) { state.sleepSelected=true }
+    if(state.sleepSelected) { SleepPage(state.sleep,date,change);return }
     val kind=state.metric
     if(kind==null) { weight();return }
     Text(stringResource(R.string.m6_local))
@@ -242,6 +246,9 @@ import org.healthdesk.contract.Failure
 }
 
 @Composable internal fun ManualQuick(state:DailyState) {
+    HdButton(cardTitle(CardId.sleep),!state.busy && !state.manual.sleep.busy) {
+        state.quickChooser=false;state.manual.sleep.start()
+    }
     Metric.entries.forEach { kind ->
         HdButton(title(kind),!state.busy && !state.manual.busy) {
             state.quickChooser=false

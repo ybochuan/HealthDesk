@@ -21,7 +21,7 @@ def verify(aapt, variant):
     assert dex and b"androidx/health/connect/client" not in dex
     for name in ("HcAuthority", "HcLedger", "HcWeight", "WeightFeed", "SyntheticHcProvider", "HcLabController"):
         assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m5Lab"), name
-    for name in ("ManualStore", "ManualInput", "ManualVersion", "MeasurementUiKt"):
+    for name in ("ManualStore", "ManualInput", "ManualVersion", "MeasurementUiKt", "ManualSleepStore", "SleepState", "SleepUiKt"):
         assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m6Lab"), name
     assert (b"LabChannel;" in dex) == (variant == "m4Lab")
     print(package, hashlib.sha256(path.read_bytes()).hexdigest(), manifest.strip())
