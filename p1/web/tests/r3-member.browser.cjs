@@ -42,7 +42,7 @@ function synthetic({lang,theme,candidate}){
   if(cmd==='r3_inbox_cancel'){if(ticket?.ticket===args.ticket)ticket=null;return}
   if(!selected)throw {code:'record.stateConflict'}
   if(cmd==='r3_inbox_review'){
-   const reply={...selected,ticket:'review-'+(++serial),sourceNamespace:'fixture.scale',sourceInstance:'source-a',mode:'delegate',
+   const reply={...selected,ticket:'review-'+(++serial),sourceNamespace:args.pendingId==='accept'?'android.manual.weight':'fixture.scale',sourceInstance:'source-a',mode:'delegate',
     events:[{op:'upsert',identity:{external_id:'sample-original'},revision:5,origin:{app:'fixture-a',device:null},
      payload:{kind:'weight',at:{utc:'2026-12-22T08:00:00.000Z',offset_min:480,zone:'Asia/Shanghai'},value:'12345.6700',unit:'g'}}],
     projections:[{projection_version:1,view:{kilograms:'12.34567',date:'2026-12-22'}}]}
@@ -95,7 +95,7 @@ function synthetic({lang,theme,candidate}){
    const rev=by('r3-inbox-review')
    await rev.locator('[data-test=import-record]').waitFor()
    assert.match(await rev.innerText(),/12345\.6700/);assert.match(await rev.innerText(),/12\.34567/)
-   assert.match(await rev.innerText(),/paired-a/)
+   assert.match(await rev.innerText(),/paired-a/);assert.match(await rev.innerText(),/android[.]manual[.]weight/)
    if(process.env.HEALTHDESK_R3_SHOTS){
     const shots=path.resolve(process.env.HEALTHDESK_R3_SHOTS)
     await fs.mkdir(shots,{recursive:true});await p.screenshot({path:path.join(shots,'member-review-'+theme+'.png'),animations:'disabled'})

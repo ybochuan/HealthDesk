@@ -20,7 +20,7 @@ const change=shallowRef<{binding:Binding;action:Action}>()
 const active=computed(()=>props.family.members.filter(m=>m.state==='active'&&m.profileAvailable===true))
 const memberId=ref(''),mode=ref<'self'|'delegate'|''>(''),capture=ref<'manual'|'file'|'system'|''>('')
 const namespace=ref(''),instance=ref(''),metric=ref(''),from=ref(''),to=ref(''),once=ref(false),days=ref(90),consent=ref(false),approved=ref(false)
-const sources={'fixture.scale':'weight','fixture.pedometer':'steps','fixture.sleep':'sleep'} as const
+const sources={'android.manual.weight':'weight','fixture.scale':'weight','fixture.pedometer':'steps','fixture.sleep':'sleep'} as const
 const metricForSource=computed(()=>sources[namespace.value as keyof typeof sources])
 const act={pause:'r3Pause',resume:'r3Resume',revoke:'r3Revoke'}
 const statuses={active:'r3Active',paused:'r3Paused',withdrawn:'r3Revoked',expired:'r3Expired',invalidated:'r3Invalidated'}
@@ -42,6 +42,7 @@ function begin(){
  const target=active.value.find(m=>m.id===memberId.value)
  if(registry.value?.windowOpen!==true||!target||!mode.value||!capture.value||!consent.value||!instance.value.trim()||!metricForSource.value||metric.value!==metricForSource.value||
    !from.value||!to.value||from.value>to.value||(!once.value&&(!Number.isInteger(days.value)||days.value<1||days.value>90))||
+   (namespace.value==='android.manual.weight'&&capture.value!=='manual')||
    (mode.value==='delegate'&&capture.value==='system')){error.value='r3Invalid';return}
  const scope:Scope={memberId:target.id,expectedRevision:target.revision,mode:mode.value,capture:capture.value,sourceNamespace:namespace.value,sourceInstance:instance.value.trim(),
   metrics:[metric.value],fromUtc:from.value+'T00:00:00.000Z',toUtc:to.value+'T23:59:59.999Z',oneTime:once.value,validDays:once.value?1:days.value,consentConfirmed:true}
@@ -89,8 +90,8 @@ function confirmChange(){
   <div class="r3-fields">
    <label class="field">{{t('r3Profile')}}<select v-model="memberId" data-test="r3-member" required><option value="">{{t('r3Choose')}}</option><option v-for="m in active" :key="m.id" :value="m.id">{{memberDisplayName(m)}}</option></select></label>
    <label class="field">{{t('r3Mode')}}<select v-model="mode" data-test="r3-mode" required @change="capture=''"><option value="">{{t('r3Choose')}}</option><option value="self">{{t('r3Self')}}</option><option value="delegate">{{t('r3Delegate')}}</option></select></label>
-   <label class="field">{{t('r3Capture')}}<select v-model="capture" data-test="r3-capture" required><option value="">{{t('r3Choose')}}</option><option v-if="mode==='self'" value="system">{{t('r3System')}}</option><option value="manual">{{t('r3Manual')}}</option><option value="file">{{t('r3File')}}</option></select></label>
-   <label class="field">{{t('r3Source')}}<select v-model="namespace" data-test="r3-namespace" required @change="metric=''"><option value="">{{t('r3Choose')}}</option><option v-for="(_,source) in sources" :key="source">{{source}}</option></select></label>
+   <label class="field">{{t('r3Capture')}}<select v-model="capture" data-test="r3-capture" required @change="namespace=metric=''"><option value="">{{t('r3Choose')}}</option><option v-if="mode==='self'" value="system">{{t('r3System')}}</option><option value="manual">{{t('r3Manual')}}</option><option value="file">{{t('r3File')}}</option></select></label>
+   <label class="field">{{t('r3Source')}}<select v-model="namespace" data-test="r3-namespace" required @change="metric=''"><option value="">{{t('r3Choose')}}</option><option v-for="(_,source) in sources" :key="source" :value="source" :disabled="source==='android.manual.weight'&&capture!=='manual'">{{source==='android.manual.weight'?t('r3ManualWeight'):source}}</option></select></label>
    <label class="field">{{t('r3Instance')}}<input v-model="instance" data-test="r3-instance" maxlength="80" required/></label>
    <label class="field">{{t('r3From')}}<input v-model="from" data-test="r3-from" type="date" required/></label>
    <label class="field">{{t('r3To')}}<input v-model="to" data-test="r3-to" type="date" :min="from" required/></label>
@@ -118,7 +119,7 @@ function confirmChange(){
  <p v-if="registry&&!registry.bindings.length">{{t('r3Empty')}}</p>
  <article v-for="b in registry?.bindings" :key="b.bindingId" class="card stack">
   <strong>{{name(b.memberId)}} · {{t(statuses[b.status]??'r3UnknownStatus')}}</strong>
-  <small>{{t(b.mode==='self'?'r3Self':'r3Delegate')}} · {{t(captures[b.capture])}} · {{b.sourceNamespace}} / {{b.sourceInstance}} · {{b.metrics.map(m=>t(metricNames[m]??m)).join(' · ')}}</small>
+  <small>{{t(b.mode==='self'?'r3Self':'r3Delegate')}} · {{t(captures[b.capture])}} · <span v-if="b.sourceNamespace==='android.manual.weight'">{{t('r3ManualWeight')}} · </span>{{b.sourceNamespace}} / {{b.sourceInstance}} · {{b.metrics.map(m=>t(metricNames[m]??m)).join(' · ')}}</small>
   <small>{{b.fromUtc}} → {{b.toUtc}} · {{t('r3Until')}} {{b.validUntil}}<template v-if="b.oneTime"> · {{t('r3Once')}}</template></small>
   <details><summary>{{t('r3Fingerprint')}}</summary><code>{{b.deviceId}} · {{b.peerFingerprint}} · {{t('externalHistorySlot')}}: {{b.slotId}}</code></details>
   <div v-if="b.status!=='withdrawn' && Object.hasOwn(statuses,b.status)" class="row wrap">

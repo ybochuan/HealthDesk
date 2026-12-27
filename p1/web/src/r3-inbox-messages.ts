@@ -1,4 +1,8 @@
 const pairs: Record<string,[string,string]> = {
+ r3ManualWeight:['Android 手录体重','Android manual weight'],
+ r3OfflineCandidate:['本地候选版 · 未开启局域网监听或真实手机配对。','Local candidate · LAN listening and real phone pairing are unavailable.'],
+ r3BatchConflict:['批次或修订有冲突。请核对原批次和来源记录，保留原批号。','Batch or revision conflict. Check the original batch and source records. Keep the batch ID.'],
+ r3AwaitReceipt:['正在等待本机确认结果…','Waiting for local confirmation…'],
  r3Inbox:['手机提交待核对','Mobile submissions'],
  r3InboxOwner:['当前档案：{name}','Current profile: {name}'],
  r3InboxIntro:['只显示绑定到当前档案、仍待人工确认的提交。收到不等于写入，不自动并入日常记录或趋势。','Only submissions bound to this profile and awaiting review appear here. Receiving is not importing; daily records and trends are not changed automatically.'],
@@ -22,7 +26,7 @@ const pairs: Record<string,[string,string]> = {
  r3InboxDeclineConfirm:['确认拒绝此批次','Confirm rejection'],
  r3InboxSent:['已确认导入批次 {name}。','Imported batch {name}.'],
  r3InboxRejected:['已拒绝批次 {name}；未导入。','Rejected batch {name}; nothing was imported.'],
- r3InboxExpired:['此批次的接收窗口或授权已结束，预览已关闭。需要时请由设备重新提交。','This submission window or permission ended, so the preview was cleared. The device can submit again if needed.'],
+ r3InboxExpired:['此批次的接收窗口或授权已结束，预览已关闭。请保留原批次，前往批次回执核对。','This submission window or permission ended, so the preview was cleared. Keep the original batch and check batch receipts.'],
  r3InboxChanged:['批次状态已变化，未取得有效的确认回执。请核对最新列表和外部导入记录，不会自动重试。','The batch state changed and no valid confirmation receipt was received. Check the latest list and external import history. Nothing is retried automatically.'],
  r3InboxBad:['返回的批次不符合预览范围。未确认导入。','The returned batch did not match the requested preview. No import was confirmed.'],
  r3InboxLoading:['正在读取当前档案的待核对提交…','Loading pending submissions for this profile…'],

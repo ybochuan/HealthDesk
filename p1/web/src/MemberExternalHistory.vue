@@ -101,7 +101,7 @@ void load([null],false)
     <span class="source-warning">{{t(row.deviceBound===true?'externalHistoryPaired':'externalHistoryUnverified')}}</span>
    </div>
    <dl class="eh-fields">
-    <div><dt>{{t(row.deviceBound===true?'externalHistoryPairedSource':'externalHistoryOrigin')}}</dt><dd>{{row.sourceNamespace}} · {{row.sourceInstance}}</dd></div>
+    <div><dt>{{t(row.deviceBound===true?'externalHistoryPairedSource':'externalHistoryOrigin')}}</dt><dd><span v-if="row.sourceNamespace==='android.manual.weight'">{{t('r3ManualWeight')}} · </span>{{row.sourceNamespace}} · {{row.sourceInstance}}</dd></div>
     <div><dt>{{t('externalHistorySlot')}}</dt><dd>{{row.slotId}}</dd></div>
     <div><dt>{{t('externalHistoryBatch')}}</dt><dd>{{row.batchId}}</dd></div>
     <div><dt>{{t(row.deviceBound===true?'externalHistoryPairedMode':'externalHistoryMode')}}</dt><dd>{{t(row.claimedMode==='self'?'externalHistorySelf':'externalHistoryDelegate')}}</dd></div>
