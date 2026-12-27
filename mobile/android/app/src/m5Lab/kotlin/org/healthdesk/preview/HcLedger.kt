@@ -100,16 +100,17 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         else -> "active"
                     }
                 }
-                if(row is HcSteps && state=="deleted") {
-                    // A pending but newer reliable revision is still evidence
-                    // against a stale/same-version deletion. Absence is never deletion.
+                if(row is HcSteps && (state=="deleted" || state=="active")) {
+                    // A pending reliable revision also fences late non-delete
+                    // values, even when they happen to equal the last admitted value.
+                    // Exact head replay (same) remains idempotent; no unproved advancement.
                     val highest=sql.query("""SELECT max(revision) FROM hc_event WHERE source=? AND origin=? AND record=?
                         AND revision BETWEEN 1 AND ?""",arrayOf(source,row.origin,row.id,
                         org.healthdesk.contract.DailyStepRules.MAX_COUNT)).use {
                         check(it.moveToFirst());if(it.isNull(0)) null else it.getLong(0)
                     }
                     if(highest!=null && checkNotNull(version)<=highest)
-                        state=if(version==highest) "conflict" else "old-delete"
+                        state=if(version==highest) "conflict" else if(row.deleted) "old-delete" else "stale"
                 }
                 val wasSame=state=="same"
                 if(row is HcSleep && (state=="active" || wasSame) && !row.deleted) {
@@ -179,12 +180,19 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
             check(it.moveToFirst())
             HcProgress(it.getInt(0),it.getInt(1),it.getInt(2),pages,gap,rebuilt)
         }
-        if(kind!=HcKind.STEPS || !sql.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='hc_step_day'").use { it.moveToFirst() })
-            return overall
+        if(kind!=HcKind.STEPS) return overall
+        val sourceReview=sql.query("""SELECT count(*) FROM hc_seen AS v
+            WHERE v.source=? AND length(v.tag)>0 AND EXISTS (
+                SELECT 1 FROM hc_event AS e WHERE e.source=v.source AND e.origin=v.origin
+                AND e.record=v.record AND e.raw=v.tag AND e.state IN ('source-incomplete','source-proof'))""",
+            arrayOf(source)).use { check(it.moveToFirst());it.getInt(0) }
+        val withProvenance=overall.copy(stepIncompleteSources=sourceReview)
+        if(!sql.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='hc_step_day'").use { it.moveToFirst() })
+            return withProvenance
         return sql.query("""SELECT coalesce(sum(count=0),0),coalesce(sum(count IS NULL),0)
             FROM hc_step_day JOIN hc_seen USING(source,origin,record) WHERE source=? AND length(tag)=0""",arrayOf(source)).use {
             check(it.moveToFirst())
-            overall.copy(stepZero=it.getInt(0),stepMissing=it.getInt(1))
+            withProvenance.copy(stepZero=it.getInt(0),stepMissing=it.getInt(1))
         }
     }
 }

@@ -105,6 +105,7 @@ private fun accessName(s:HcAccess)=when(s) {
                         Text(stringResource(R.string.hc_counts,result.active,result.deleted))
                         Text(stringResource(R.string.hc_review,result.review))
                         if(kind==HcKind.STEPS) {
+                            Text(stringResource(R.string.hc_steps_incomplete,result.stepIncompleteSources))
                             Text(stringResource(R.string.hc_steps_zero,result.stepZero))
                             Text(stringResource(R.string.hc_steps_missing,result.stepMissing))
                             Text(stringResource(R.string.hc_steps_absent,result.stepNoRecord))

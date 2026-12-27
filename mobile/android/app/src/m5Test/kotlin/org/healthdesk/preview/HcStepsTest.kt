@@ -249,6 +249,45 @@ class HcStepsTest {
         db { d -> assertEquals(0,d.count("hc_step_day")) }
     }
 
+    @Test fun pendingHigherRevisionAlsoFencesOldAndSameRevisionUnchangedValues() {
+        val original=data()
+        val uncertain=original.copy(version=3,sample=original.sample.copy(value=990))
+        val old=original.copy(version=2)
+        val colliding=original.copy(version=3)
+        open().use { m ->
+            val blocked=m.read(feed(listOf(listOf(original)),listOf(listOf(uncertain),listOf(old),listOf(colliding))))
+            assertEquals(1,blocked.active);assertEquals(2,blocked.review)
+        }
+        db { d -> d.rawQuery("SELECT revision,raw FROM hc_head",null).use {
+            assertTrue(it.moveToFirst());assertEquals(1L,it.getLong(0));assertEquals(original.raw(),it.getString(1))
+        } }
+        val advanced=original.copy(version=4)
+        open(false).use { m ->
+            val v=m.read(feed(listOf(listOf(original)),listOf(listOf(uncertain,advanced))),true)
+            assertEquals(1,v.active);assertEquals(1,v.review)
+        }
+        db { d -> d.rawQuery("SELECT revision,raw FROM hc_head",null).use {
+            assertTrue(it.moveToFirst());assertEquals(4L,it.getLong(0));assertEquals(advanced.raw(),it.getString(1))
+        } }
+    }
+
+    @Test fun sourceIncompleteAndUnverifiedAreSeparateReviewProjection() {
+        val valid=data("2026-12-23")
+        val base=data()
+        val incomplete=base.copy(sample=base.sample.copy(completeSources=false))
+        val src=data("2026-12-25")
+        val unproven=src.copy(sample=src.sample.copy(sources=listOf(src.sample.sources.first().copy(kind=StepOriginKind.UNKNOWN))))
+        val other=data("2026-12-26")
+        val invalidRule=other.copy(sample=other.sample.copy(rule="sum-of-apps"))
+        val f=feed(listOf(listOf(valid,incomplete,unproven,invalidRule)))
+        open().use { m ->
+            repeat(2) {
+                val v=m.read(f,it==1)
+                assertEquals(1,v.active);assertEquals(3,v.review);assertEquals(2,v.stepIncompleteSources)
+            }
+        }
+    }
+
     @Test fun scopeExpansionCannotDoubleCountPreviouslyAdmittedOverlappingDays() {
         val a=data()
         val b=data(z="America/New_York")

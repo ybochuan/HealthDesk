@@ -90,8 +90,9 @@ internal fun syntheticStepsFeed(until:Instant):StepsFeed {
     val total=row(3,550)
     val old=row(4,350)
     val absence=row(5,null,StepPresence.NO_RECORD,null)
+    val incomplete=row(6,420).let { it.copy(sample=it.sample.copy(completeSources=false)) }
     val provisional=row(0,237,StepPresence.PROVISIONAL,null).takeIf { it.sample.start.instant<it.sample.end.instant }
-    return StepsFeed(listOf(listOf(zero,zero,missing),listOf(total,old,absence)+listOfNotNull(provisional)),
+    return StepsFeed(listOf(listOf(zero,zero,missing),listOf(total,old,absence,incomplete)+listOfNotNull(provisional)),
         listOf(listOf(total.copy(version=2,sample=total.sample.copy(value=600)),old.copy(version=2,deleted=true))),
         token=today.toString())
 }

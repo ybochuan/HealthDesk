@@ -66,7 +66,8 @@ object DailyStepRules {
         fun review(reason:String)=DailyStepAssessment.Review(reason)
         if(r.start!=day.start || r.end.zoneId!=day.zone ||
             SleepRules.evaluate(r.start,r.end,null) !is SleepAssessment.Valid) return review("day-window")
-        if(r.rule!=RULE || r.unit!="count" || !r.completeSources) return review("aggregate-scope")
+        if(r.rule!=RULE || r.unit!="count") return review("aggregate-scope")
+        if(!r.completeSources) return review("source-incomplete")
         if(r.value!=null && r.value !in 0..MAX_COUNT) return review("count")
         if(r.presence==StepPresence.PROVISIONAL) {
             // Only today in the *declared* zone and a real observed prefix. Nothing durable.

@@ -97,6 +97,8 @@ class DailyStepRulesTest {
     @Test fun acceptsOnlyProvenAggregateAndNoDuplicateOrUnknownSources() {
         val r=sample(count=999)
         assertEquals(999L,(DailyStepRules.evaluate(r,end) as DailyStepAssessment.Fact).count) // one aggregate, no app sums
+        assertEquals("source-incomplete",(DailyStepRules.evaluate(r.copy(completeSources=false),end) as DailyStepAssessment.Review).reason)
+        assertEquals("source-proof",(DailyStepRules.evaluate(r.copy(sources=listOf(phone,phone)),end) as DailyStepAssessment.Review).reason)
         for(bad in listOf(r.copy(rule="sum-of-app-steps"),r.copy(completeSources=false),
             r.copy(sources=emptyList()),r.copy(sources=listOf(phone,phone)),
             r.copy(sources=listOf(phone,vendor.copy(priority=1))),

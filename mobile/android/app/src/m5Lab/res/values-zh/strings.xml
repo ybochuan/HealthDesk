@@ -57,4 +57,5 @@
 <string name="hc_steps_today_unknown">本次无当前临时量。可重扫查看。</string>
 <string name="hc_steps_ambiguous">临时观察相冲突；不显示或保存数值。</string>
 <string name="hc_steps_sources">单一模拟聚合，不累加多个应用。保留手机原生、厂商与设备 SPN 来源及优先级；不补缺测日，无记录不删除以前事实。</string>
+<string name="hc_steps_incomplete">来源不完整或不可证 · %1$d</string>
 </resources>
