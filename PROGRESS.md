@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 01:40 · 当前主线完整 CI 全绿（手动触发）
+
+- 经用户批准，对 main 提交 efa5d44 手动触发一次完整主线 CI：[51984018762](https://github.com/ybochuan/HealthDesk/actions/runs/51984018762) 已成功完成，总耗时 55m 13s；唯一 job verify 全部 step 成功，包括 Web/合同/浏览器/隔离回归、OCR 模型与 MSVC 准备、默认原生全量回归与构建（含 OCR）、P4 组合候选与 Release check。
+- 本次运行未再出现 Windows 凭据环回 storage.failed 导致失败；原完整 CI 51934571794 的失败记录与定向 CI 51944617526 的未复现结论保留不变，根因仍未确定，不宣称已修复。当前 HEAD 无完整主线 CI 全绿记录的缺口已关闭；后续若有代码或 CI 修补合入，仍须对新的冻结 SHA 重新跑完整 CI。
+- 唯一注解为 Node.js 20 弃用 warning：actions/checkout 与 actions/setup-node 被强制在 Node.js 24 上运行，非错误，列入后续依赖更新。
+- 本条仅更新文档证据，不改变物理 Windows/干净 VM、签名、真实供应商许可、P5 与正式发行等独立门槛。
+
 ## 2026-12-26 20:24 · 桌面主线收尾归档（定向 CI 结案）
 
 - main 已整合天气/W12、Q8；Apache-2.0 与跨分支资料归档已合入 f2d6f74。原历史条目中的「尚未合并」仅说明记录当时状态，以本条最新状态为准。
