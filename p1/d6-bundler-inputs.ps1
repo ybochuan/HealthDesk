@@ -84,3 +84,103 @@ function Get-D6ShortWorkPath([string]$Root,[string]$Leaf) {
     }
     return $work
 }
+
+function Clear-D6OrtOverrides {
+    foreach($n in 'ORT_LIB_PATH','ORT_LIB_LOCATION','ORT_SKIP_DOWNLOAD','ORT_OFFLINE','CARGO_NET_OFFLINE','ORT_PREFER_DYNAMIC_LINK'){
+        Remove-Item -LiteralPath "Env:$n" -ErrorAction SilentlyContinue
+    }
+}
+function Get-D6ResumeWorkPath([string]$Root,[string]$Resume) {
+    $leaf=Split-Path -Leaf $Resume
+    $expected=Get-D6ShortWorkPath $Root $leaf
+    if($Resume -ne $expected){throw 'D6 resume must name the exact generated short work directory, not an alias or traversal.'}
+    return $expected
+}
+function Get-D6FileMap([string]$Directory,[string[]]$Exclude=@()) {
+    $items=@(Get-ChildItem -LiteralPath $Directory -Force | Where-Object Name -notin $Exclude)
+    $map=@{}
+    foreach($item in $items){
+        if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'D6 source tree contains a reparse point.'}
+        $files=if($item.PSIsContainer){Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Force}else{$item}
+        foreach($f in $files){
+            if($f.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'D6 source file is a reparse point.'}
+            $rel=[IO.Path]::GetRelativePath($Directory,$f.FullName)
+            $map[$rel]=(Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        }
+    }
+    return ,$map
+}
+function Assert-D6SameTree([string]$Source,[string]$Staged,[string[]]$Exclude=@()) {
+    $a=Get-D6FileMap $Source $Exclude; $b=Get-D6FileMap $Staged $Exclude
+    if($a.Count -ne $b.Count){throw 'D6 staged source file count changed before resume.'}
+    foreach($key in $a.Keys){if(!$b.ContainsKey($key) -or $a[$key] -ne $b[$key]){throw 'D6 staged source content changed before resume.'}}
+}
+function Assert-D6OrtCache([string]$InputDirectory,[string]$MediaLockFile) {
+    $r=(Get-Content -LiteralPath $MediaLockFile -Raw|ConvertFrom-Json).ort.review
+    $expected=Join-Path $InputDirectory 'ort-cache'
+    if($env:ORT_CACHE_DIR -ne $expected){throw 'D6 verified ORT cache not selected.'}
+    foreach($n in 'ORT_LIB_PATH','ORT_LIB_LOCATION','ORT_SKIP_DOWNLOAD','ORT_OFFLINE','CARGO_NET_OFFLINE','ORT_PREFER_DYNAMIC_LINK'){
+        if(Test-Path -LiteralPath "Env:$n"){throw 'D6 unexpected ORT override before build.'}
+    }
+    $dir=Join-Path $expected ("dfbin/x86_64-pc-windows-msvc/"+$r.archive.sha256)
+    foreach($f in @(@{name='onnxruntime.lib';review=$r.staticLibrary},@{name='DirectML.dll';review=$r.directML})){
+        $p=Join-Path $dir $f.name
+        if((Get-Item -LiteralPath $p).Length -ne $f.review.size -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $f.review.sha256){throw 'D6 ORT verified cache mismatch.'}
+    }
+}
+function Assert-D6ResumeState([string]$Work,[string]$SourceCore,[string]$SourceWeb,[string]$SourceLock,[string]$Version,[string]$Endpoint,[string]$PublicKey,[string]$Inputs) {
+    $core=Join-Path $Work 'core';$web=Join-Path $Work 'web';$target=Join-Path $Work 'target'
+    foreach($d in $Work,$core,$web,$target){ $item=Get-Item -LiteralPath $d -ErrorAction Stop;if(!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'D6 retained build directory not ordinary.'}}
+    foreach($dir in 'src','icons','medical-reference','capabilities','models'){ Assert-D6SameTree (Join-Path $SourceCore $dir) (Join-Path $core $dir) }
+    foreach($f in 'build.rs','tauri.conf.json','tauri.updater-candidate.conf.json'){
+        if((Get-FileHash -LiteralPath (Join-Path $SourceCore $f) -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $core $f) -Algorithm SHA256).Hash){throw 'D6 staged native configuration changed.'}
+    }
+    $overlay=Get-Content -LiteralPath (Join-Path $SourceCore 'updater-candidate-deps.toml')
+    $line="[target.'cfg(windows)'.dependencies]"
+    $expected=@(Get-Content -LiteralPath (Join-Path $SourceCore 'Cargo.toml')|ForEach-Object{$_;if($_ -ceq $line){$overlay}}) -join "`n"
+    $actual=@(Get-Content -LiteralPath (Join-Path $core 'Cargo.toml')) -join "`n"
+    Assert-D6ManifestSemantic $expected $actual
+    if((Get-FileHash -LiteralPath $SourceLock -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $core 'Cargo.lock') -Algorithm SHA256).Hash){throw 'D6 candidate lock changed before resume.'}
+    Assert-D6SameTree $SourceWeb $web @('dist','node_modules')
+    if(!(Test-Path -LiteralPath (Join-Path $web 'dist/index.html') -PathType Leaf)){throw 'D6 retained frontend build unavailable.'}
+    $cfg=Get-Content -LiteralPath (Join-Path $Work 'build.json') -Raw|ConvertFrom-Json
+    if($cfg.version -cne $Version -or $cfg.plugins.updater.pubkey -cne $PublicKey -or @($cfg.plugins.updater.endpoints).Count -ne 1 -or $cfg.plugins.updater.endpoints[0] -cne $Endpoint -or $cfg.bundle.useLocalToolsDir -ne $true){throw 'D6 retained signed-channel configuration changed.'}
+    $release=Join-Path $target 'x86_64-pc-windows-msvc/release'
+    foreach($f in 'healthdesk.exe','HealthDesk-Updater-Candidate.exe','bundle/nsis'){
+        if(Test-Path -LiteralPath (Join-Path $release $f)){throw 'D6 resume only accepts failure before app executable and installer creation.'}
+    }
+    $cache=Join-Path $target '.tauri'
+    $e=Get-Content -Raw -LiteralPath (Join-Path $Inputs 'webview2-reviewed-input/media-evidence.json')|ConvertFrom-Json
+    $media=Join-Path $cache (Get-D6MediaRelativePath $e.downloadUrl)
+    $actual=@(Get-ChildItem -LiteralPath (Join-Path $cache 'x64') -Recurse -File|ForEach-Object FullName)
+    if($actual.Count -ne 1 -or $actual[0] -ne $media){throw 'D6 retained Microsoft media cache changed.'}
+    Assert-D6MediaIdentity $media $e
+    Assert-D6Fwlink $e
+    $plugin=Join-Path $cache 'NSIS/Plugins/x86-unicode/additional/nsis_tauri_utils.dll'
+    $makensis=Join-Path $cache 'NSIS/makensis.exe'
+    $approved=Join-Path $Inputs 'bundler-archives/expanded/nsis-3.11/makensis.exe'
+    if((Get-FileHash -LiteralPath $plugin -Algorithm SHA256).Hash.ToLowerInvariant() -ne '5ba143b5db4a87d32d6e7802e033330aae56cbceabe0d1e3ba41948385ad4709' -or
+       (Get-FileHash -LiteralPath $makensis -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $approved -Algorithm SHA256).Hash){throw 'D6 retained NSIS cache identity changed.'}
+    return @{ Cache=$cache; Media=$media; Evidence=$e }
+}
+
+# Tauri 2.12.0 may reformat Cargo.toml and turn tauri-build="2" into an equivalent
+# inline table with explicitly empty features. Compare parsed TOML, not raw formatting.
+function Assert-D6ManifestSemantic([string]$Expected,[string]$Actual,[switch]$PassThru) {
+    $payload=@{expected=$Expected;actual=$Actual}|ConvertTo-Json -Compress
+    $parser=@"
+import sys,json,tomllib,hashlib
+p=json.load(sys.stdin)
+a,b=(tomllib.loads(p[k]) for k in ("expected","actual"))
+for d in (a,b):
+    deps=d.get("build-dependencies",{})
+    if deps.get("tauri-build")=="2":
+        deps["tauri-build"]={"version":"2","features":[]}
+if a!=b:
+    sys.exit(7)
+print(hashlib.sha256(json.dumps(a,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()).hexdigest())
+"@
+    $h=$payload|& python.exe -c $parser
+    if($LASTEXITCODE -ne 0 -or $h -cnotmatch '^[a-f0-9]{64}$'){throw 'D6 manifest semantic content changed after Tauri normalization.'}
+    if($PassThru){return $h}
+}

@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · D6 短根原生故障跨过、ORT 恢复前置
+
+- OpenSSL 原先失败对象及两个真实静态库已生成；后段 ORT 失败定位为进程空 override。D6 从相同短根恢复必须校验产品源、overlay TOML 语义、lock、已构建前端、唯一媒体、NSIS、ORT 和测试身份；实际恢复只读预检通过，合成23/23、原门禁69/69及 AST 0。尚无签名安装包，待继续原生编译，C01–C14 未跑。[专项证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。
+
+
 ## 2026-12-27 · D6 旧版真实构建失败定位与短根修补
 
 - 0.1.0 首次实际 Release 编译失败于 vendored OpenSSL nmake，保留失败树复跑证实 C1083（目标 .obj 绝对路径266字符）；D6 独立短根边界14/14及原69项门禁通过，最长预计225字符，不改系统及默认封包。待同锁同签名身份重建；尚无候选安装器、未进入 C01–C14。[专项证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。

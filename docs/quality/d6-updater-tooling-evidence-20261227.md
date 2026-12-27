@@ -38,3 +38,12 @@
 - 保留原始长路径构建与日志。仅从失败树复跑原 OpenSSL nmake build_libs 退出2，精确 C1083: cannot open compiler-generated file / Invalid argument。源文件存在（绝对长度249），要生成的 `libdefault-lib-cipher_aes_cbc_hmac_sha.obj` 绝对长度266且未产生。故障与传统 MAX_PATH 260 符合，不修改 OpenSSL/编译安全机制。
 - 增加 D6 optional 短根 `D:\HD-D6-20261227`：必须与 D6 verified input 一起传入，需普通已准备目录、不允许 reparse point、明确 marker；严格 drive-root、生成叶、绝对长度、路径包含及新工作目录检查。原打包默认路径不变。实测故障对象预计215字符；扫描原 Makefile 4036条对象引用，最长相对86、预计绝对225字符。未改变系统长路径策略、驱动映射或原失败目录。
 - 新增4条路径边界合成测试先失败（辅助函数未实现），修改后14/14，原门禁69/69，AST无错。接续使用同一产品源码、独立固定 Cargo lock、OCR/ORT、微软新介质和测试 signer；从新短路径创建完全新 target，不直接复用绝对路径耦合的旧对象。0.1.1 必须等 0.1.0 真实封包通过，不把路径预检作为签名或安装通过。
+
+## 短根真实通过 OpenSSL 后，定位 ORT 空环境变量与同目录续建
+
+- 从 `0c43b31` 的短根重新真实构建，原 C1083 的确切对象 `libdefault-lib-cipher_aes_cbc_hmac_sha.obj` 终于生成 25,703 bytes，完整路径215字符；libcrypto.lib 52,291,072 bytes、libssl.lib 10,490,648 bytes 均实际生成，Cargo 通过该原阻断。
+- 后续已编译 updater 2.14.1，但 `ort-sys 2.0.0-rc.15` build script 以101退出，stdout 真实 `cargo:rustc-link-search=native=` 空值、错误 fallback panic。复验 PowerShell/.NET 进程环境：SetEnvironmentVariable(name, null, Process) 仍保留空环境变量；Remove-Item Env:name 才实际不存在。修复仅 D6 启动清理方式，不禁用 ORT、不要切换未知库、保留已有验证的 ORT cache。
+- 新增合成测试先红，最终23/23（路径/介质/NSIS、ORT absent vs empty、严谨 manifest 语义比较），原69/69及3个 PowerShell AST零错误。
+- 同路径恢复须校验 web/core 源文件逐个摘要及数量、原已构建 dist、version/endpoint/public key/独立工具目录配置、overlay 语义及 Cargo.lock、没有旧 app exe/installer、唯一微软介质、NSIS 工具摘要和 ORT 2/2 固定库。独立实际运行 preflight 退出0，无编译/签名/私钥读取。未直接复制旧长根 .obj；只恢复相同短根 `hd-upd-c4d0f0b907e6` 现有正常 Cargo fingerprint。初次失败日志和短根失败日志独立保留。
+- 实际 Tauri CLI 对候选 Cargo.toml 做格式重排（原 generated SHA-256 `5fc4b8d9fdc77861825707f62c63b835c332da6af10debfd7f383e25773195e8`，重排后 `634947f7d1fa8fe26c08db9c567db7d0ea5a91d07b725350975638143782eb02`）；唯一非空格差异是 tauri-build="2" 与 {version="2",features=[]} 官方等价。使用 Python 标准 TOML 解析逐项比较，仅允许此规范化；两边规范化 SHA-256 都为 `499ccf901f5bd68b939b2bea4091daae0518e0c834a19980a232058a0110f452`。保留候选锁 SHA `94e90c347168b3ad0593e8de4ef8ecb7b8fba86b4303ab484370fac01855a96b` 未变，git diff 对产品 core/web 相比8c1a23f无变化。
+- 本段仅证明原故障跨过和后段 ORT 恢复前置成立；完整旧版本封包/签名及来宾验收尚待真实结果。

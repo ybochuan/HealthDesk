@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$CandidateLock,
     [string]$D6VerifiedInputs,
-    [string]$D6BuildRoot
+    [string]$D6BuildRoot,
+    [string]$D6ResumeWork
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,7 +70,7 @@ $previousTarget = $env:CARGO_TARGET_DIR
 $previousPublicKey = $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY
 # Stage a separate project and target tree; the daily manifest, lock and outputs stay untouched.
 $leaf = 'hd-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
-if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
+if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.ContainsKey('D6VerifiedInputs') -or $PSBoundParameters.ContainsKey('D6ResumeWork')) {
     if (!$D6BuildRoot -or !$D6VerifiedInputs) { throw 'D6 short root and verified inputs must be specified together.' }
     . (Join-Path $PSScriptRoot 'd6-bundler-inputs.ps1')
     $work = Get-D6ShortWorkPath $D6BuildRoot $leaf
@@ -79,7 +80,9 @@ if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.Contain
         (Get-Content -LiteralPath (Join-Path $D6BuildRoot 'D6-staging.marker') -Raw).Trim() -cne 'HealthDesk D6 isolated packaging'){
         throw 'D6 short root not an explicitly prepared ordinary staging directory.'
     }
-    if (Test-Path -LiteralPath $work) { throw 'D6 work path unexpectedly exists.' }
+    if ($D6ResumeWork) {
+        $work = Get-D6ResumeWorkPath $D6BuildRoot $D6ResumeWork
+    } elseif (Test-Path -LiteralPath $work) { throw 'D6 work path unexpectedly exists.' }
 } else {
     $work = [IO.Path]::GetFullPath((Join-Path $sourceCore ('target/' + $leaf)))
 }
@@ -89,7 +92,7 @@ if ($output -eq $work -or $output.StartsWith($work + [IO.Path]::DirectorySeparat
 $core = Join-Path $work 'core'
 $web = Join-Path $work 'web'
 $flavor = Join-Path $core 'tauri.updater-candidate.conf.json'
-New-Item -ItemType Directory -Path $core, $web | Out-Null
+if (!$D6ResumeWork) { New-Item -ItemType Directory -Path $core, $web | Out-Null }
 $built = $false
 try {
     $env:CARGO_TARGET_DIR = Join-Path $work 'target'
@@ -99,7 +102,9 @@ try {
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $null
     $d6 = $null
     if ($PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
-        $d6 = Initialize-D6BundlerInputs $D6VerifiedInputs $env:CARGO_TARGET_DIR
+        if ($D6ResumeWork) {
+            $d6 = Assert-D6ResumeState $work $sourceCore $sourceWeb $sourceLock $Version $endpoint $publicKey $D6VerifiedInputs
+        } else {  = Initialize-D6BundlerInputs   }
     }
 
     $tauriVersion = & cargo tauri --version
@@ -107,6 +112,10 @@ try {
         throw 'Install the pinned Tauri CLI: cargo install tauri-cli --version 2.12.0 --locked.'
     }
 
+    $buildConfig = Join-Path $work 'build.json'
+    $cargoLock = Join-Path $core 'Cargo.lock'
+    $checkOcr = Join-Path $work 'check-ocr-release.cjs'
+    if (!$D6ResumeWork) {
     $buildConfig = Join-Path $work 'build.json'
     $cfg = @{
         version = $Version
@@ -151,6 +160,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
     } finally {
         Pop-Location
+    }
+
     }
 
     Push-Location $core
