@@ -4,8 +4,9 @@ import java.util.concurrent.Callable
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.healthdesk.contract.DailyStepAssessment
 import org.healthdesk.contract.StepDayWindow
+import org.json.JSONArray
 
-internal data class HcSegment(val id:String,val raw:String,val start:Long,val end:Long)
+internal data class HcSegment(val id:String,val raw:String?,val start:Long,val end:Long)
 
 internal fun memberSourceStore(database:MemberDatabase,space:String,slot:Slot)=
     HcLedger(database,space,slot)
@@ -46,6 +47,48 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 PRIMARY KEY(source,origin,record))""")
             sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_seen(source TEXT NOT NULL,origin TEXT NOT NULL,
                 record TEXT NOT NULL,tag TEXT NOT NULL,PRIMARY KEY(source,origin,record,tag))""")
+
+            // SDK deletion carries a type-scoped ID even if no raw fact was ever admitted.
+            // Keep only that identity, independent from immutable event/head history.
+            sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_sdk_deleted(source TEXT NOT NULL,
+                record TEXT NOT NULL, PRIMARY KEY(source,record))""")
+            sql.execSQL("""INSERT OR IGNORE INTO hc_sdk_deleted
+                SELECT DISTINCT source,record FROM hc_event
+                WHERE source=? AND raw='sdk-deletion' AND state='deleted'""",arrayOf(source))
+            for(id in deletions.distinct()) {
+                require(id.isNotBlank())
+                sql.execSQL("INSERT OR IGNORE INTO hc_sdk_deleted VALUES(?,?)",arrayOf(source,id))
+            }
+            fun sdkDeleted(id:String)=sql.query("SELECT 1 FROM hc_sdk_deleted WHERE source=? AND record=?",
+                arrayOf(source,id)).use { it.moveToFirst() }
+            sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_sdk_identity(source TEXT NOT NULL,
+                record TEXT NOT NULL, origin TEXT NOT NULL, client_id TEXT,
+                PRIMARY KEY(source,record))""")
+            fun identityConflict(item:HcPrepared):Boolean {
+                val identity=item.sdkIdentity ?: return false
+                val row=item.row
+                val args=arrayOf(source,row.id)
+                val anchor=sql.query("SELECT origin,client_id FROM hc_sdk_identity WHERE source=? AND record=?",args).use {
+                    if(it.moveToFirst()) it.getString(0) to (if(it.isNull(1)) null else it.getString(1)) else null
+                }
+                val known=anchor ?: run {
+                    // Recover exact prior SDK metadata without declaring
+                    // unproved identity of an older accepted value.
+                    val old=sql.query("""SELECT origin,raw FROM hc_event WHERE source=? AND record=?
+                        AND state!='deleted' ORDER BY rowid LIMIT 1""",args).use {
+                        if(it.moveToFirst()) it.getString(0) to it.getString(1) else null
+                    }
+                    val prior=if(old==null) row.origin to identity.clientId else runCatching {
+                        val evidence=JSONArray(old.second).getJSONArray(1)
+                        require(evidence.getString(0)==row.id && evidence.getString(1)==old.first)
+                        old.first to (if(evidence.isNull(2)) null else evidence.getString(2).takeIf { it.isNotBlank() })
+                    }.getOrNull() ?: return true
+                    sql.execSQL("INSERT OR IGNORE INTO hc_sdk_identity VALUES(?,?,?,?)",
+                        arrayOf(source,row.id,prior.first,prior.second))
+                    prior
+                }
+                return known != (row.origin to identity.clientId)
+            }
             if(rows.any { it.row is HcSleep }) {
                 sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_sleep_range(source TEXT NOT NULL, origin TEXT NOT NULL,
                     record TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, wake_day TEXT NOT NULL, elapsed_ms INTEGER NOT NULL,
@@ -72,8 +115,18 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_step_segment(source TEXT NOT NULL,
                     record TEXT NOT NULL, raw TEXT NOT NULL, deleted INTEGER NOT NULL,
                     PRIMARY KEY(source,record,raw))""")
+                sql.execSQL("""INSERT OR IGNORE INTO hc_sdk_deleted
+                    SELECT DISTINCT source,record FROM hc_step_segment
+                    WHERE source=? AND deleted=1""",arrayOf(source))
+                // An older WIP may already have reinserted a deleted raw ID.
+                sql.execSQL("""DELETE FROM hc_step_visible WHERE source=? AND record IN
+                    (SELECT record FROM hc_sdk_deleted WHERE source=?)""",arrayOf(source,source))
                 for((id,raw,start,end) in segments) {
-                    sql.execSQL("INSERT OR IGNORE INTO hc_step_segment VALUES(?,?,?,0)",arrayOf(source,id,raw))
+                    if(sdkDeleted(id)) continue
+                    require(start<end && start>=windowStartMs && end<=windowEndMs)
+                    // A clipped interval contributes visibility only, never an
+                    // out-of-scope provider record or even a fabricated count.
+                    if(raw!=null) sql.execSQL("INSERT OR IGNORE INTO hc_step_segment VALUES(?,?,?,0)",arrayOf(source,id,raw))
                     sql.execSQL("INSERT OR REPLACE INTO hc_step_visible VALUES(?,?,?,?)",arrayOf(source,id,start,end))
                 }
                 for(id in excluded + deletions)
@@ -86,6 +139,8 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 // even a review-event or a head. The authorized scan cursor still advances.
                 if(item.transientStep) continue
                 val (row,raw,issue,sleep,steps)=item
+                if(row !is HcSteps && sdkDeleted(row.id)) continue
+                val sdkConflict=identityConflict(item)
                 val version=row.version
                 val identity=arrayOf(source,row.origin,row.id)
                 fun hideAdmittedReplay() {
@@ -95,6 +150,9 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         arrayOf(source,row.origin,row.id,raw)).use { it.moveToFirst() })
                         sql.execSQL("DELETE FROM hc_seen WHERE source=? AND origin=? AND record=? AND tag=''",identity)
                 }
+                // A legacy WIP may have admitted exactly this conflicting raw head.
+                // Hide only that projection; never overwrite/delete its journal.
+                if(sdkConflict) hideAdmittedReplay()
                 // A newer head cannot resolve an earlier review. Only re-project
                 // the exact event seen again in this authorized window.
                 sql.execSQL("""INSERT OR IGNORE INTO hc_seen
@@ -109,7 +167,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                     hideAdmittedReplay()
                     continue
                 }
-                var state=issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
+                var state=if(sdkConflict) "sdk-identity" else issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
                     WHERE source=? AND origin=? AND record=?""",identity).use { head ->
                     when {
                         !head.moveToFirst() -> if(row.deleted) "deleted" else "active"
@@ -200,6 +258,11 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                     // Preserve prior facts and evidence. Never look up an
                     // arbitrary member/manual ID or infer a deletion from absence.
                     val args=arrayOf(source,id)
+                    // SDK step IDs refer to raw intervals, never our logical-day aggregates.
+                    if(stepSource) {
+                        sql.execSQL("UPDATE hc_step_segment SET deleted=1 WHERE source=? AND record=?",args)
+                        continue
+                    }
                     sql.execSQL("""INSERT OR IGNORE INTO hc_event
                         SELECT source,origin,record,NULL,'sdk-deletion','deleted'
                         FROM hc_event WHERE source=? AND record=?""",args)

@@ -106,4 +106,86 @@ class HcPlatformLedgerTest {
             assertEquals(c,store.cursor(stepSource))
         }
     }
+
+    @Test fun sdkDeleteFenceIsAtomicAndSourceScoped() {
+        val weight = HcWeight("vendor","same-id",1,"61000.0","g",1,day.start.instant,0,null)
+            .prepare(day.start.instant,day.end.instant)
+        open().use {
+            val store=it.sourceStore
+            val a=HcCursor("scope","a",null,0)
+            val b=a.copy(token="b")
+            val c=b.copy(token="c")
+            store.write("sdk-weight",null,a,true,emptyList(),from,until) {}
+            assertTrue(runCatching {
+                store.write("sdk-weight",a,b,false,emptyList(),from,until,deletions=listOf(weight.row.id)) {
+                    error("rollback")
+                }
+            }.isFailure)
+            assertEquals(a,store.cursor("sdk-weight"))
+            store.write("sdk-weight",a,b,false,listOf(weight),from,until) {}
+            assertEquals(1,store.progress("sdk-weight",2,false,false,HcKind.WEIGHT).active)
+            store.write("sdk-weight",b,c,false,listOf(weight),from,until,deletions=listOf(weight.row.id)) {}
+            assertEquals(0,store.progress("sdk-weight",3,false,false,HcKind.WEIGHT).active)
+            assertEquals(1,store.progress("sdk-weight",3,false,false,HcKind.WEIGHT).deleted)
+            store.write("independent-source",null,a,true,listOf(weight),from,until) {}
+            assertEquals(1,store.progress("independent-source",1,false,false,HcKind.WEIGHT).active)
+        }
+    }
+
+    @Test fun sdkWindowClipKeepsOnlyAuthorizedIntervalIndex() {
+        val dayStart=day.start.instant
+        val dayEnd=day.end.instant
+        val after=dayEnd.plusSeconds(600)
+        val late=sdkStepIndex(dayEnd.minusSeconds(600),after,dayStart,after,dayEnd)!!
+        assertEquals(dayEnd.minusSeconds(600).toEpochMilli(),late.start)
+        assertEquals(until,late.end)
+        assertFalse(late.keepRaw)
+        val early=sdkStepIndex(dayStart.minusSeconds(600),dayStart.plusSeconds(600),dayStart,after,dayEnd)!!
+        assertEquals(from,early.start)
+        assertFalse(early.keepRaw)
+        assertNull(sdkStepIndex(dayEnd,after,dayStart,after,dayEnd))
+        assertTrue(sdkStepIndex(dayStart,dayEnd,dayStart,after,dayEnd)!!.keepRaw)
+        open().use {
+            val store=it.sourceStore
+            val a=HcCursor("scope","a",null,0)
+            store.write("sdk-step",null,a,true,emptyList(),from,after.toEpochMilli(),
+                segments=listOf(HcSegment("partial",null,late.start,late.end)),stepSource=true) {}
+            assertEquals(1,store.missingAggregates("sdk-step",listOf(day)))
+            store.write("sdk-step",a,a.copy(token="b"),false,emptyList(),from,after.toEpochMilli(),
+                deletions=listOf("partial"),stepSource=true) {}
+            assertEquals(0,store.missingAggregates("sdk-step",listOf(day)))
+        }
+        net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(
+            context.noBackupFilesDir.resolve("platform-$space").path,key.copyOf(),null,0,null
+        ).use { db ->
+            db.rawQuery("SELECT count(*) FROM hc_step_segment WHERE record='partial'",null).use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0,it.getInt(0))
+            }
+        }
+    }
+
+    @Test fun sdkVersionsDoNotCrossClientOrOriginIdentity() {
+        val raw = HcWeight("vendor","same-record",1,"61000.0","g",1,day.start.instant,0,null)
+        fun candidate(r:HcWeight, client:String?) = r.copy(version=sdkComparableVersion(client,r.version ?: 0))
+            .prepare(day.start.instant,day.end.instant).copy(sdkIdentity=HcSdkIdentity(client))
+        assertNull(sdkComparableVersion(null,42))
+        assertNull(sdkComparableVersion(" ",42))
+        assertEquals(42L,sdkComparableVersion("c",42))
+        open().use {
+            val store=it.sourceStore
+            val a=HcCursor("scope","a",null,0)
+            val b=a.copy(token="b")
+            val c=b.copy(token="c")
+            val d=c.copy(token="d")
+            store.write("sdk-weight",null,a,true,listOf(candidate(raw,"client-a")),from,until) {}
+            store.write("sdk-weight",a,b,false,listOf(candidate(raw.copy(version=2,value="62000.0"),"client-a")),from,until) {}
+            assertEquals(1,store.progress("sdk-weight",2,false,false,HcKind.WEIGHT).active)
+            store.write("sdk-weight",b,c,false,listOf(candidate(raw.copy(version=3,value="63000.0"),"client-b")),from,until) {}
+            store.write("sdk-weight",c,d,false,listOf(candidate(raw.copy(origin="other",version=3),"client-a")),from,until) {}
+            val result=store.progress("sdk-weight",4,false,false,HcKind.WEIGHT)
+            assertEquals(1,result.active)
+            assertEquals(2,result.review)
+        }
+    }
 }

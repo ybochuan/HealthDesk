@@ -29,12 +29,14 @@ internal class HcPage {
         val id = r.metadata.id
         val origin = r.metadata.dataOrigin.packageName
         require(id.isNotBlank() && origin.isNotBlank())
-        val version = r.metadata.clientRecordVersion.takeIf { it > 0 }
+        val clientId = r.metadata.clientRecordId?.takeIf { it.isNotBlank() }
+        val version = sdkComparableVersion(clientId,r.metadata.clientRecordVersion)
         fun keep(fact: HcFact, sdk: Any) {
             val item = fact.prepare(from,until)
             // Identity and metadata remain immutable even when a value cannot
             // be represented by the local precision or stage vocabulary.
-            rows += item.copy(raw=JSONArray(listOf(item.raw,r.evidence(),sdk)).toString())
+            rows += item.copy(raw=JSONArray(listOf(item.raw,r.evidence(),sdk)).toString(),
+                sdkIdentity=HcSdkIdentity(clientId))
         }
         when (r) {
             is WeightRecord -> {
@@ -66,12 +68,16 @@ internal class HcPage {
                     r.endZoneOffset?.totalSeconds,r.stages.map { it.stage }))
             }
             is StepsRecord -> {
-                // Segment evidence for closed days only. Never add these counts.
-                if (r.startTime >= from && r.endTime <= today)
-                    segments += HcSegment(id,JSONArray(listOf(r.evidence(),r.startTime.toString(),
-                        r.endTime.toString(),r.startZoneOffset?.totalSeconds,r.endZoneOffset?.totalSeconds,r.count)).toString(),
-                        r.startTime.toEpochMilli(),r.endTime.toEpochMilli())
-                else excluded += id
+                // Intersect complete days; partial intervals contribute time-index
+                // evidence only and never persist today's/window-external raw count.
+                val clipped=sdkStepIndex(r.startTime,r.endTime,from,until,today)
+                if(clipped==null) excluded += id
+                else {
+                    val raw=if(clipped.keepRaw) JSONArray(listOf(r.evidence(),r.startTime.toString(),
+                        r.endTime.toString(),r.startZoneOffset?.totalSeconds,r.endZoneOffset?.totalSeconds,r.count)).toString()
+                        else null
+                    segments += HcSegment(id,raw,clipped.start,clipped.end)
+                }
             }
             else -> refuse("input.invalid")
         }
@@ -85,6 +91,8 @@ internal class HcPage {
                 name == "android" -> StepOriginKind.NATIVE_PHONE
                 name == spn -> StepOriginKind.DEVICE_SPN
                 name.startsWith("com.android.healthconnect.") -> StepOriginKind.UNKNOWN
+                // VENDOR_APP is only the contract category for an SDK app
+                // origin, not proof of device identity, manufacturer or brand.
                 else -> StepOriginKind.VENDOR_APP
             }
             // Priority and contributing zone are not supplied by Aggregate.

@@ -15,9 +15,12 @@ internal sealed interface HcFact {
     fun prepare(start:Instant,end:Instant)=HcPrepared(this,raw(),issue(start,end))
 }
 
+internal data class HcSdkIdentity(val clientId:String?)
+
 internal data class HcPrepared(val row:HcFact,val raw:String,val issue:String?,
     val sleep:org.healthdesk.contract.SleepAssessment.Valid?=null,
-    val steps:DailyStepAssessment?=null,val volatileStepReview:Boolean=false) {
+    val steps:DailyStepAssessment?=null,val volatileStepReview:Boolean=false,
+    val sdkIdentity:HcSdkIdentity?=null) {
     val transientStep get()=steps is DailyStepAssessment.NoRecord || steps is DailyStepAssessment.Provisional || volatileStepReview
 }
 

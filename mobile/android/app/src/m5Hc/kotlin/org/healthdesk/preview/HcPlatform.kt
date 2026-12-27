@@ -56,7 +56,10 @@ internal class HcPlatform(
         if (owner.slot != Slot.A) return HcProjection(null,null,HcKind.entries.associateWith { HcAccess.FORBIDDEN })
         val status = HealthConnectClient.getSdkStatus(app)
         val client = if (status == HealthConnectClient.SDK_AVAILABLE) HealthConnectClient.getOrCreate(app) else null
-        val permissions = runBlocking { client?.permissionController?.getGrantedPermissions().orEmpty() }
+        val permissions = runBlocking {
+            withTimeout(15_000) { client?.permissionController?.getGrantedPermissions().orEmpty() }
+        }
+        current()
         // SDK 1.1.0 has no per-feature flag for the three base types. Probe
         // optional features separately and never request either capability.
         val optional = client?.features?.let {
@@ -130,7 +133,8 @@ internal class HcPlatform(
         var expired = false
         suspend fun <T> checked(call: suspend () -> T): T {
             verify()
-            if (kind.permission() !in client.permissionController.getGrantedPermissions()) refuse("session.locked")
+            val permissions = withTimeout(15_000) { client.permissionController.getGrantedPermissions() }
+            if (kind.permission() !in permissions) refuse("session.locked")
             verify()
             return withTimeout(15_000) { call() }.also { verify() }
         }
