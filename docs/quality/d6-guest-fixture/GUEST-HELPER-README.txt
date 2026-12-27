@@ -1,0 +1,5 @@
+D6 PRIVATE DISPOSABLE GUEST TEST ONLY
+Open PowerShell as administrator only inside the disconnected, snapshotted Microsoft Hyper-V x64 guest.
+Never run the helper on the host/daily installation. Verify D: is read-only HD_D6_LAB and compare GUEST-HELPER-SHA256.txt to the independently recorded hashes. Original SHA256SUMS.txt remains unchanged (12 entries).
+Execute D:\D6-GuestFixture.exe, type D6 LAB only after checking VM boundary and after explicit test permission. Wait for 12/12 media validation and READY. Commands: old, none (204), new, slow, tamper, quit. No public network or real data.
+The fixture uses only short-lived exact-host test TLS, current-user trust, and IPv4 loopback. Certificate validation remains enabled. If setup/verification is rejected, stop; no bypass. On quit inspect exact rollback and trust/key removal; revert the confirmed disposable VM checkpoint when testing concludes.
