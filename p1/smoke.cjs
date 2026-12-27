@@ -2856,6 +2856,8 @@ async function todayReturn(){
 
 async function privateSpaceFlow(){
  await launch()
+ if(await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('preview_enabled').catch(()=>false))!==true)
+  throw Error('private-space smoke requires an isolated candidate EXE built with --features private-space-candidate; the default build keeps the private preview compile-isolated (GAP-02). Refusing to silently skip.')
  const marker='HD-PRIVATE-'+randomUUID(),secret='Secret-'+randomUUID()
  const extra='HD-SECOND-'+randomUUID(),revised='HD-EDIT-'+randomUUID(),reason='HD-REASON-'+randomUUID()
  let code='',logged=false,external=false
