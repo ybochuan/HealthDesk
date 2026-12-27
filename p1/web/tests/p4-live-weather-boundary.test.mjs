@@ -99,12 +99,18 @@ test('credentialed capability and multiple products reuse exactly one native own
 })
 
 test('native weather and location debug candidates fence browser profile before any Tauri window construction',()=>{
- const b=main.indexOf('let builder = tauri::Builder::default()')
- const c=main.indexOf('session_runtime::commercial_candidate_gate(id.as_deref()')
- const l=main.indexOf('session_runtime::location_candidate_gate(id.as_deref()')
- const p=main.indexOf('session_runtime::weather_candidate_paths(')
- const claim=main.indexOf('RootLease::acquire(&paths.root)')
- const env=main.indexOf('std::env::set_var("WEBVIEW2_USER_DATA_FOLDER"')
+ // Scope the fence search to the candidate block: the GAP-01 isolated-root
+ // block earlier in main() also acquires a RootLease and pins the WebView2
+ // profile, and must not satisfy or break this candidate fence assertion.
+ const fenceStart=main.indexOf('let (candidate_paths,candidate_lease)')
+ assert(fenceStart>=0)
+ const fence=main.slice(fenceStart)
+ const b=fence.indexOf('let builder = tauri::Builder::default()')
+ const c=fence.indexOf('session_runtime::commercial_candidate_gate(id.as_deref()')
+ const l=fence.indexOf('session_runtime::location_candidate_gate(id.as_deref()')
+ const p=fence.indexOf('session_runtime::weather_candidate_paths(')
+ const claim=fence.indexOf('RootLease::acquire(&paths.root)')
+ const env=fence.indexOf('std::env::set_var("WEBVIEW2_USER_DATA_FOLDER"')
  assert(c>=0&&l>=0&&p>Math.max(c,l)&&claim>p&&env>claim&&b>env)
  assert.match(main,/windows\[0\]\.create\s*=\s*false/)
  assert.match(main,/WebviewWindowBuilder::from_config[\s\S]{0,250}data_directory\(candidate_paths\.profile\.clone\(\)\)/)
