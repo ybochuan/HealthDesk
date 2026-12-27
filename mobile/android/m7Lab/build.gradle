@@ -1,0 +1,10 @@
+plugins { alias(libs.plugins.jvm) }
+kotlin { jvmToolchain(17) }
+dependencies {
+    implementation project(':contract')
+    testImplementation libs.junit
+}
+tasks.jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
