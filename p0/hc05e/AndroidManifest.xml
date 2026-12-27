@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.healthdesk.synthetic.hc05e">
+    <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36"/>
+    <uses-permission android:name="android.permission.health.WRITE_STEPS"/>
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT"/>
+    <uses-permission android:name="android.permission.health.WRITE_SLEEP"/>
+    <application android:allowBackup="false" android:label="Synthetic HC 05e fixture" android:testOnly="true" android:debuggable="true">
+        <activity android:name="android.app.Activity" android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity>
+    </application>
+    <instrumentation android:name=".Seed" android:targetPackage="org.healthdesk.synthetic.hc05e"/>
+</manifest>
