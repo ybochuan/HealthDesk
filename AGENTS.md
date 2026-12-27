@@ -1,5 +1,9 @@
 # HealthDesk 项目协作指南
 
+## 2026-12-27 · 当前主线完整 CI 全绿
+
+- main 提交 efa5d44 的完整主线 CI [51984018762](https://github.com/ybochuan/HealthDesk/actions/runs/51984018762) 已全绿（55m 13s，verify 全部 step 成功）。原 storage.failed 失败与定向未复现记录保留，根因未确定、不宣称已修复；后续代码/CI 修补合入后仍须对新冻结 SHA 重跑完整 CI。Node.js 20 弃用 warning 列入依赖更新。详见 [当前进度](PROGRESS.md)。
+
 ## 2026-12-26 · 定向凭据 CI 诊断结案
 
 - 以 [诊断结案与证据](docs/quality/windows-credential-diagnosis-20261226.md) 和 PROGRESS 最新条目区分原主线完整 CI（失败，后续 Release 未跑）与定向 CI（网络156/156、原失败项3/3）。原 storage.failed 未复现，根因未确定；不改安全机制、不跳验证、不把定向通过冒作完整 CI 或签名/真实设备/发行许可。诊断分支保留证据，主线只归档文档。P5 按本地优先及独立授权边界推进。
