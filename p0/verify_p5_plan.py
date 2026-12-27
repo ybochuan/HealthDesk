@@ -107,7 +107,7 @@ def verify(spec, mapping):
     handlers = source.split("])\n        .run", 1)[0]
     commands = [x.strip() for x in re.sub(r"#\[.*?\]", "", handlers).split(",")]
     grouped = [x for group in mapping["handlerReferences"].values() for x in group]
-    require(len(commands) == 235 and grouped == commands, "handler inventory drift")
+    require(len(commands) == 236 and grouped == commands, "handler inventory drift")
     registry = json.loads(read("docs/settings-registry.json"))
     extensions = registry["candidateExtensions"]["p4"]["items"]
     require(mapping["extensions"] == [item["id"] for item in extensions], "extensions")

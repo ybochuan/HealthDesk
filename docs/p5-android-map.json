@@ -840,6 +840,7 @@
       "device_pair_approve",
       "device_pair_cancel",
       "device_binding_change",
+      "r3_local_receipt",
       "r3_inbox_list",
       "r3_inbox_review",
       "r3_inbox_confirm",
