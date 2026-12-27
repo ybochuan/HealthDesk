@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · D6 0.1.0 真实签名旧版候选通过
+
+- 官方 NSIS 离线候选封包 exit0、真实五件输出及摘要固定；独立公钥验证签名和 signed version 0.1.0通过，错误版本及改一字节负向拒绝，0.1.0完整旧候选已成包。未安装或实测升级，0.1.1 待同锁同签名身份独立构建，C01–C14仍未跑。[证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。
+
+
 ## 2026-12-27 · D6 0.1.0 原生链接通过，NSIS 单独重试
 
 - 同短根 ORT 恢复成功，真实 Release 7m18s、OCR四件与 DirectML 通过；旧版原生 EXE 已真实冻结。官方 Tauri bundler 微软 HEAD TLS EOF 中止；验证仅官方类型 marker 改动并恢复字节精确相同的已冻结 EXE，保留 patched 和原始副本。严格 bundle-only 前置实际通过，合成28/28、原69/69。尚无安装器/签名，C01–C14 未跑。[证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。

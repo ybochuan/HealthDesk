@@ -56,3 +56,15 @@
 - 官方 [Tauri 2.12.0 bundle.rs](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.0/crates/tauri-bundler/src/bundle.rs) 明确对 NSIS EXE 类型固定 marker UNK→NSS；中途失败还未来得及恢复 EXE。实际保留 patched SHA-256 `8ec0fa78606eeb0d3ee3d5bfe996300f9fe131d8224e9adac71bbcabaa980abc`，唯一 NSS marker / 无 UNK。先只在内存反向这一官方 marker，得到原冻结 SHA 完全相同；保留 patched 独立证据副本及字节完全相同的原链接 EXE 副本，然后仅在明确 D6 短根恢复原始字节并重新计算 SHA。非其他二进制补丁，不跳过官方 bundler patch，不使用 no-binary-patching。
 - 增加严格 D6 bundle-only 恢复参数仅接收同一保留短根及精确原生 SHA；不能接受第二 EXE/既有 NSIS 输出，必须复验同源/lock/原 config/媒体/ORT、OCR及 DirectML、Windows 0.1.0 版本资源、已固定 CRT/DirectML 资源集合及配置。新增5条合成先失败后28/28，原69/69；实际 bundle-only 只读预检再次遇 EOF 后正常重试通过，完整原冻结 EXE、全部 OCR、DirectML 和版本复验通过。
 - 接续运行官方 `cargo tauri bundle`，不重新编译或改变端点、密钥/许可、署名要求、TLS 校验。真实媒体前后锁和签名输出仍是门禁。若 official HEAD 持续 EOF，保留冻结原生结果，不能以新来源/放宽证书伪造包。未执行宿主或来宾安装，0.1.1 仍待旧版真封包。
+
+## 0.1.0 真实旧版候选封包及独立签名核验已通过
+
+- 严格 D6 bundle-only 实际调用官方 CLI 2.12.0（无需重编译），微软 fwlink HEAD 正常成功，真实 NSIS offlineInstaller 脚本引用唯一已核验媒体，NSIS 3.11 LZMA 实际封包、Tauri 签名、原包装导出、D6后置媒体检查全部 exit 0。未执行候选程序/安装器。
+- 独立候选五件文件复验如下；断线重连后安装器再次完整 SHA 复验一致。仅保留在 D6 本地隔离候选目录、不向公网或远端分发。
+  - `HealthDesk Updater Candidate_0.1.0_x64-setup.exe`，343,588,855 bytes，SHA-256 `374395cbcff3c8577d2fb858d49f2a461819985a4fa39b2c2e9ae2dfc26d2a47`；
+  - 同名 `.sig`，464 bytes，SHA-256 `e72aaee4711815f1c6d6e6bf4aed45102eb8c4ca37e160ffcb2085a6dd068a3b`；
+  - `latest.json`，711 bytes，SHA-256 `1ca1863dd0f95ce1c94fe1220c0122332b35a6cf7104f9a920eb0c1e0c8acabd`；
+  - `Cargo.updater-candidate.lock`，146,738 bytes，SHA-256 `94e90c347168b3ad0593e8de4ef8ecb7b8fba86b4303ab484370fac01855a96b`；
+  - `D6-media-evidence.json`，807 bytes，SHA-256 `c27625a6b7b8db8264bb2bdd3e4afed6790c70979ffc92a59505c0df59122792`，实际引用微软介质SHA `3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac`，真实 NSIS 模板SHA `6e026e40d8ef938d37179b58e77e8cdc046befd5337c5a4ef173c638564af469`。
+- 复核 `latest.json` version 0.1.0、固定测试 HTTPS 同源精确安装器URL与签名文本等于实际 .sig。单独用 updater2.14.1 实际代码中的同一 minisign 检查 API 和精确锁依赖 base64=0.23.1、minisign-verify=0.3.2，离线编译独立 [仅公钥验证器](d6-signature-verifier/src/main.rs)。运行真实旧候选 exit 0：签名成功，签名所覆盖的 trusted version 为 0.1.0；错版本拒绝；只在内存改变安装器首字节后验签拒绝。没有修改原安装器或读取签名私钥。
+- 仅旧版候选封包/签名及离线安装介质门禁闭合，不等于干净VM首装、真实更新、重启保留和回退。0.1.1 必须使用同一产品源码、精确候选锁、测试签名身份和媒体且独立输出，不对已有0.1.0同版本原地覆盖。来宾隔离网络尚需实际核查。
