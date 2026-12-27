@@ -22,8 +22,30 @@ class EnrollmentTest {
     @Test fun dropLocalFixture() {
         val run=file("run").readText()
         for (label in listOf("A","B")) Device.drop(label,run)
-        for (name in listOf("run","root.der","leaf.der","challenge","csr","proof","pin","label","offer","confirmed","verified"))
+        for (name in listOf("run","root.der","leaf.der","challenge","csr","proof","pin","label","offer","confirmed","verified","receiver"))
             file(name).let { check(!it.exists() || it.delete()) }
+    }
+
+    // API36 app-process wire observation. No application permission shortcut: report the
+    // platform permission bit and the actual synthetic host response independently.
+    @Test fun localNetworkProbe() {
+        val ins=InstrumentationRegistry.getInstrumentation()
+        val args=InstrumentationRegistry.getArguments()
+        val port=checkNotNull(args.getString("probePort")).toInt()
+        require(port in 1..65535)
+        val granted=ins.targetContext.checkSelfPermission(android.Manifest.permission.NEARBY_WIFI_DEVICES)==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val status=try {
+            java.net.Socket(java.net.Proxy.NO_PROXY).use { socket ->
+                socket.soTimeout=2500
+                val address=java.net.InetAddress.getByAddress(byteArrayOf(10,0,2,2))
+                socket.connect(java.net.InetSocketAddress(address,port),2500)
+                socket.getOutputStream().apply { write(81); flush() }
+                check(socket.getInputStream().read()==77) { "synthetic probe reply missing" }
+            }
+            "reached"
+        } catch (e:java.io.IOException) { "io-denied" }
+        ins.sendStatus(0,android.os.Bundle().apply { putString("m4_probe","$granted|$status") })
     }
 
     @Test fun rejectAlteredQr() {

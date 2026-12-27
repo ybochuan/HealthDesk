@@ -38,6 +38,25 @@ internal class Invite private constructor(
     }
 }
 
+/** Locally approved projection (the lab supplies synthetic approval; this is not a UI consent).
+ * No desktop member ID, display name, credential, or health value is shared in this commitment. */
+internal data class ApprovedWeight(
+    val receiver:String, val slot:String, val mode:String, val instance:String,
+    val from:String, val until:String, val peer:String
+) {
+    fun digestFor(i:Invite):String {
+        require(receiver==i.receiver && slot.matches(Regex("[0-9a-f]{32}")) &&
+            instance.matches(Regex("[0-9a-f]{32}")) && peer.matches(Regex("[0-9a-f]{64}")) &&
+            mode in setOf("self","delegate"))
+        require(java.time.Instant.parse(from)<java.time.Instant.parse(until))
+        val fields=listOf("m4-scope-1", "10.0.2.2", i.port.toString(), i.server,
+            receiver, i.challenge, i.expires.toString(), slot, peer, mode, "manual",
+            "android.manual.weight", instance, "weight", from, until, "once")
+        return hash(fields.joinToString("|").toByteArray(Charsets.US_ASCII))
+    }
+    fun requireMatch(i:Invite) { require(digestFor(i)==i.scope) }
+}
+
 internal class Device private constructor(val label: String, val privateKey: PrivateKey, val publicKey: PublicKey) {
     private fun sign(bytes: ByteArray) = Signature.getInstance("SHA256withECDSA").run {
         initSign(privateKey)
@@ -89,7 +108,10 @@ internal class Device private constructor(val label: String, val privateKey: Pri
             check(!store().containsAlias(alias))
             val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                .setDigests(KeyProperties.DIGEST_SHA256).build()
+                // Conscrypt uses the standard prehashed ECDSA callback for TLS 1.3
+                // CertificateVerify. The enrollment proof still signs with SHA256withECDSA.
+                // Only this debug-only, per-run, non-exportable key is provisioned.
+                .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_NONE).build()
             KeyPairGenerator.getInstance("EC", "AndroidKeyStore").apply { initialize(spec) }.generateKeyPair()
             return open(label,run)
         }

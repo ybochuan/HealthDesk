@@ -22,9 +22,13 @@ import org.healthdesk.contract.R3Reply
 internal class LabChannel(
     private val invite: Invite, private val device: Device,
     private val root: X509Certificate, private val leaf: X509Certificate,
-    private val live: () -> Boolean
+    private val approval: ApprovedWeight, private val live: () -> Boolean
 ) {
-    init { device.verify(root,leaf,invite.root) }
+    init {
+        device.verify(root,leaf,invite.root)
+        require(approval.peer==hash(leaf.encoded))
+        approval.requireMatch(invite)
+    }
 
     private fun context(): SSLContext {
         val anchors = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
