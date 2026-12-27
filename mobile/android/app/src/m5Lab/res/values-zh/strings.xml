@@ -42,4 +42,8 @@
 <string name="hc_counts">模拟来源 · 当前 %1$d 条 · 已删除 %2$d 条</string>
 <string name="hc_review">待核对 · %1$d</string>
 <string name="hc_rebuilt">已在可读范围内重建基线</string>
+<string name="hc_sleep_read">读取合成睡眠</string>
+<string name="hc_sleep_rescan">重扫合成睡眠</string>
+<string name="hc_sleep_pages">合成睡眠 · 已读 %1$d 页 · 存在历史缺口</string>
+<string name="hc_sleep_pages_full">合成睡眠 · 已读 %1$d 页</string>
 </resources>

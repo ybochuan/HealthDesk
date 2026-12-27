@@ -23,10 +23,10 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
         val permits=mutableMapOf<HcKind,HcAuthority.Permit>()
         var window:Planned?=null
     }
-    private data class View(val projection:HcProjection,val pending:HcKind?,val window:HcWindow?,val progress:HcProgress?,val weightPlan:Boolean)
+    private data class View(val projection:HcProjection,val pending:HcKind?,val window:HcWindow?,val progress:HcProgress?,val scanKind:HcKind?)
     @Volatile private var closed=false
     @Volatile private var session:Session?=null
-    var weightPlan by mutableStateOf(false);private set
+    var scanKind by mutableStateOf<HcKind?>(null);private set
     var busy by mutableStateOf(false);private set
     var projection by mutableStateOf<HcProjection?>(null);private set
     var pending by mutableStateOf<HcKind?>(null);private set
@@ -56,8 +56,13 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
                 action(s)
                 val result=if(scan) {
                     val plan=checkNotNull(s.window)
-                    collectWeight(member,lease,owner,s.authority,plan.permit,syntheticWeightFeed(plan.value.until),
-                        plan.value.requestedFrom,plan.value.until,reset)
+                    when(plan.permit.kind) {
+                        HcKind.WEIGHT -> collectWeight(member,lease,owner,s.authority,plan.permit,syntheticWeightFeed(plan.value.until),
+                            plan.value.requestedFrom,plan.value.until,reset)
+                        HcKind.SLEEP -> collectSleep(member,lease,owner,s.authority,plan.permit,syntheticSleepFeed(plan.value.until),
+                            plan.value.requestedFrom,plan.value.until,reset)
+                        HcKind.STEPS -> refuse("input.invalid")
+                    }
                 } else null
                 // Never re-display a prior history plan after provider generation or
                 // member authority changes. The plan contains no record values.
@@ -66,7 +71,7 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
                 }
                 val info=s.authority.inspect(owner)
                 if(s.window?.let { info.types[it.permit.kind]!=HcAccess.READY }==true) s.window=null
-                View(info,s.pending?.kind,verified.takeIf { s.window!=null },result.takeIf { s.window!=null },s.window?.permit?.kind==HcKind.WEIGHT).also {
+                View(info,s.pending?.kind,verified.takeIf { s.window!=null },result.takeIf { s.window!=null },s.window?.permit?.kind?.takeIf { it!=HcKind.STEPS }).also {
                     if(closed || !lease.live()) refuse("session.locked")
                 }
             } catch(e:Exception) {
@@ -80,7 +85,7 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
         }) { r ->
             if(closed) return@experiment
             busy=false
-            r.fold({ projection=it.projection;pending=it.pending;window=it.window;progress=it.progress;weightPlan=it.weightPlan },
+            r.fold({ projection=it.projection;pending=it.pending;window=it.window;progress=it.progress;scanKind=it.scanKind },
                 { failure=(it as? LocalFailure)?.failure ?: Failure.local("internal.unavailable")
                     projection=null;pending=null;window=null })
         }
@@ -122,7 +127,7 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
     }
     fun scan(reset:Boolean)=work(scan=true,reset=reset) { s ->
         val plan=checkNotNull(s.window)
-        if(plan.permit!==s.permits[HcKind.WEIGHT]) refuse("session.locked")
+        if(plan.permit.kind==HcKind.STEPS || plan.permit!==s.permits[plan.permit.kind]) refuse("session.locked")
     }
     fun dispose() {
         closed=true

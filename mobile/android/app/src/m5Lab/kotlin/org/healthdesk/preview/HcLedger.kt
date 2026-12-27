@@ -14,18 +14,18 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
         return room.openHelper.writableDatabase
     }
 
-    fun cursor(source:String):WeightCursor? {
+    fun cursor(source:String):HcCursor? {
         val sql=db
         if(!sql.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='hc_cursor'").use { it.moveToFirst() })
             return null
         return sql.query("SELECT scope,token,page,delta,serial,rebuilt FROM hc_cursor WHERE source=?",arrayOf(source)).use {
-            if(!it.moveToFirst()) null else WeightCursor(it.getString(0),it.getString(1),
+            if(!it.moveToFirst()) null else HcCursor(it.getString(0),it.getString(1),
                 if(it.isNull(2)) null else it.getInt(2),it.getInt(3),it.getString(4),Rebuild.entries[it.getInt(5)])
         }
     }
 
-    fun write(source:String,expected:WeightCursor?,next:WeightCursor,firstPage:Boolean,
-              rows:List<Triple<HcWeight,String,String?>>,validate:()->Unit) {
+    fun write(source:String,expected:HcCursor?,next:HcCursor,firstPage:Boolean,
+              rows:List<HcPrepared>,validate:()->Unit) {
         room.runInTransaction(Callable {
             val sql=db
             if(cursor(source)!=expected) refuse("operation.conflict")
@@ -39,9 +39,16 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 PRIMARY KEY(source,origin,record))""")
             sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_seen(source TEXT NOT NULL,origin TEXT NOT NULL,
                 record TEXT NOT NULL,tag TEXT NOT NULL,PRIMARY KEY(source,origin,record,tag))""")
+            if(rows.any { it.row is HcSleep }) {
+                sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_sleep_range(source TEXT NOT NULL, origin TEXT NOT NULL,
+                    record TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, wake_day TEXT NOT NULL, elapsed_ms INTEGER NOT NULL,
+                    staged_ms INTEGER, known_asleep_ms INTEGER, net_asleep_ms INTEGER,
+                    PRIMARY KEY(source,origin,record))""")
+                sql.execSQL("CREATE INDEX IF NOT EXISTS hc_sleep_range_start ON hc_sleep_range(source,start_ms,end_ms)")
+            }
             if(firstPage)
                 sql.execSQL("DELETE FROM hc_seen WHERE source=?",arrayOf(source))
-            for((row,raw,issue) in rows) {
+            for((row,raw,issue,sleep) in rows) {
                 val identity=arrayOf(source,row.origin,row.id)
                 // A newer head cannot resolve an earlier review. Only re-project
                 // the exact event seen again in this authorized window.
@@ -49,7 +56,12 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                     SELECT source,origin,record,raw FROM hc_event
                     WHERE source=? AND origin=? AND record=? AND raw=? AND state NOT IN ('active','deleted')""",
                     arrayOf(source,row.origin,row.id,raw))
-                val state=issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
+                // Review is a durable outcome for this exact source revision/raw value.
+                // Removing a different overlapping head does not constitute user resolution.
+                if(row is HcSleep && sql.query("""SELECT 1 FROM hc_seen WHERE
+                    source=? AND origin=? AND record=? AND tag=? LIMIT 1""",
+                    arrayOf(source,row.origin,row.id,raw)).use { it.moveToFirst() }) continue
+                var state=issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
                     WHERE source=? AND origin=? AND record=?""",identity).use { head ->
                     when {
                         !head.moveToFirst() -> if(row.deleted) "deleted" else "active"
@@ -63,6 +75,14 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         else -> "active"
                     }
                 }
+                if(row is HcSleep && state=="active") {
+                    // A different active source session is not silently combined with this one.
+                    // Include still-active heads across rescans; absence is not evidence of deletion.
+                    val overlap=sql.query("""SELECT 1 FROM hc_sleep_range
+                        WHERE source=? AND NOT(origin=? AND record=?) AND start_ms<? AND end_ms>? LIMIT 1""",
+                        arrayOf(source,row.origin,row.id,row.end.instant.toEpochMilli(),row.start.instant.toEpochMilli())).use { it.moveToFirst() }
+                    if(overlap) state="session-overlap"
+                }
                 if(state!="stale" && state!="retired") {
                     val tag=if(state in setOf("active","deleted","same")) "" else raw
                     sql.execSQL("INSERT OR IGNORE INTO hc_seen VALUES(?,?,?,?)",arrayOf(source,row.origin,row.id,tag))
@@ -70,6 +90,15 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 if(state=="same" || state=="stale" || state=="retired") continue
                 sql.execSQL("INSERT OR IGNORE INTO hc_event VALUES(?,?,?,?,?,?)",
                     arrayOf(source,row.origin,row.id,row.version,raw,state))
+                if(row is HcSleep && state=="deleted")
+                    sql.execSQL("DELETE FROM hc_sleep_range WHERE source=? AND origin=? AND record=?",identity)
+                if(row is HcSleep && state=="active") {
+                    val view=checkNotNull(sleep)
+                    sql.execSQL("INSERT OR REPLACE INTO hc_sleep_range VALUES(?,?,?,?,?,?,?,?,?,?)",
+                        arrayOf(source,row.origin,row.id,row.start.instant.toEpochMilli(),row.end.instant.toEpochMilli(),
+                            checkNotNull(view.wakeDate).toString(),view.elapsedMillis,view.stagedMillis,
+                            view.knownAsleepMillis,view.netAsleepMillis))
+                }
                 if(state=="active" || state=="deleted")
                     sql.execSQL("INSERT OR REPLACE INTO hc_head VALUES(?,?,?,?,?,?)",
                         arrayOf(source,row.origin,row.id,row.version,raw,if(row.deleted) 1 else 0))

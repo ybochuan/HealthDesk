@@ -13,6 +13,7 @@ def main():
     ap.add_argument("--adb",required=True,type=Path)
     ap.add_argument("--serial",required=True)
     ap.add_argument("--zh-smoke", action="store_true")
+    ap.add_argument("--sleep-only",action="store_true",help="Exercise the 05c entry on this disposable AVD")
     a=ap.parse_args()
     ui.PKG=PKG;ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
     # Read only the existing disposable AVD credential, never any real login.
@@ -35,6 +36,31 @@ def main():
     def state(kind,value):seek(kind+": "+value)
     def choose(text):seek(text,True)
 
+    if a.sleep_only:
+        zh=a.zh_smoke
+        v.lock();v.member("A")
+        if zh: choose("我的")
+        else: v.me()
+        choose("打开 Health Connect 合成实验" if zh else "Open synthetic Health Connect")
+        choose("核对模拟睡眠读取许可" if zh else "Review simulated Sleep read")
+        choose("模拟允许读取" if zh else "Simulate allow read")
+        choose("预览模拟睡眠45天窗口" if zh else "Preview synthetic Sleep 45-day window")
+        choose("读取合成睡眠" if zh else "Read synthetic sleep")
+        seek("合成睡眠 · 已读 3 页 · 存在历史缺口" if zh else "Synthetic sleep · Pages read 3 · history gap")
+        seek("模拟来源 · 当前 1 条 · 已删除 1 条" if zh else "Simulated sources · Current 1 · Deleted 1")
+        seek("待核对 · 1" if zh else "Pending review · 1")
+        choose("检查合成增量" if zh else "Check synthetic changes")
+        seek("合成睡眠 · 已读 1 页 · 存在历史缺口" if zh else "Synthetic sleep · Pages read 1 · history gap")
+        choose("重扫合成睡眠" if zh else "Rescan synthetic sleep")
+        seek("已在可读范围内重建基线" if zh else "Baseline rebuilt within the readable window")
+        choose("模拟撤回睡眠" if zh else "Simulate revoke Sleep")
+        seek("睡眠：模拟权限已撤回" if zh else "Sleep: simulated permission revoked")
+        v.assert_absent("待核对 · 1" if zh else "Pending review · 1")
+        if not zh:
+            enter("B");state("Sleep","caregiver source forbidden");v.assert_absent("Read synthetic sleep")
+        v.adb("shell","am","force-stop",PKG)
+        print("PASS 05c synthetic sleep: explicit permission, read, delta, rescan, revoke",flush=True)
+        return
     if a.zh_smoke:
         v.lock()
         v.member("A")

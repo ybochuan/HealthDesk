@@ -200,10 +200,10 @@ internal class HcAuthority(
         return HcWindow(from,begin,until,from<floor)
     }
 
-    @Synchronized fun <T> publishWeight(actor:HcOwner,p:Permit,block:(()->Unit)->T):T {
+    @Synchronized fun <T> publishSource(actor:HcOwner,p:Permit,expected:HcKind,block:(()->Unit)->T):T {
         fun verify() {
             self(actor)
-            if(p.kind!=HcKind.WEIGHT || grants[p.kind]!==p) refuse("session.locked")
+            if(expected !in setOf(HcKind.WEIGHT,HcKind.SLEEP) || p.kind!=expected || grants[p.kind]!==p) refuse("session.locked")
         }
         verify()
         val local=provider as? SyntheticHcProvider ?: refuse("internal.unavailable")
