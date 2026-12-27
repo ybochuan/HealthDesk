@@ -16,6 +16,7 @@
     <string name="unlock">解锁本地空间</string>
     <string name="need_lock">请先设置设备锁屏凭据。</string>
     <string name="create_space">创建空间 %1$s</string>
+    <string name="auth_focus_required">请轻点本窗口取得焦点。若分屏中仍无法解锁，请先切换至另一窗口再返回，或退出分屏重试。</string>
     <string name="unlock_space">解锁空间 %1$s</string>
     <string name="lock">锁定并切换</string>
     <string name="space">空间 %1$s</string>

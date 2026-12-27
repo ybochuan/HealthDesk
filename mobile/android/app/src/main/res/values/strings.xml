@@ -16,6 +16,7 @@
     <string name="unlock">Unlock local space</string>
     <string name="need_lock">Set a device screen lock first.</string>
     <string name="create_space">Create space %1$s</string>
+    <string name="auth_focus_required">Tap this window to focus it. If unlocking remains unavailable in split screen, focus the other pane and return, or exit split screen.</string>
     <string name="unlock_space">Unlock space %1$s</string>
     <string name="lock">Lock and switch</string>
     <string name="space">Space %1$s</string>
