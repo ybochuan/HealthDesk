@@ -28,7 +28,7 @@ def main():
         v.assert_visible("净睡眠与分期未知，不补算缺失时间。",True);v.click("取消",True)
         print("PASS Chinese dark narrow manual sleep entry and cancellation")
     finally:
-        shell("cmd","locale","set-app-locales",PKG,"--user","0","--locales",loc.group(1) or "empty")
+        shell("cmd","locale","set-app-locales",PKG,"--user","0",*(["--locales",loc.group(1)] if loc.group(1) else []))
         shell("cmd","uimode","night",night.group(1))
         shell("wm","density",prior.group(1) if prior else "reset")
         shell("am","force-stop",PKG)
