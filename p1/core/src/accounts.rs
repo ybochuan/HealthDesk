@@ -41,7 +41,7 @@ fn identity(db: &Connection, login: &str) -> Result<Identity> {
     // First read an encrypted page: a wrong credential is not an old schema.
     let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(|_| ec::AUTH_INVALID_CREDENTIALS)?;
-    if !matches!(version,2|3) { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
+    if !matches!(version,2|3|4) { return Err(ec::ACCOUNT_SCHEMA_UNSUPPORTED); }
     accounts_device::schema(db,version)?;
     shared_cabinet::validate_schema(db).map_err(|_|ec::ACCOUNT_SCHEMA_UNSUPPORTED)?;
     let row = db.query_row(
@@ -861,6 +861,8 @@ pub use accounts_ingest::{IngestPackagePreview,IngestGroupReview,IngestGroupOutc
 #[path="accounts_device.rs"] pub(crate) mod accounts_device;
 pub use accounts_device::{DeviceRegistry,DeviceScopeInput,PairOffer};
 #[path="accounts_device_ingest.rs"] mod accounts_device_ingest;
+#[cfg(any(test,feature="mobile-r3-candidate"))]
+pub use accounts_device_ingest::ReceiptCheck;
 #[cfg(test)]
 #[path="accounts_device_tests.rs"] mod accounts_device_tests;
 

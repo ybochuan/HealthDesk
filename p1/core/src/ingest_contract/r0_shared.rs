@@ -21,6 +21,13 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<(Value, Vec<Value>)> {
 
 // Parse the unchanged wire contract before consulting a scoped historical receipt.
 pub(crate) fn read_batch(bytes: &[u8]) -> Result<Value> {
+    read_with_policy(bytes, false)
+}
+
+pub(crate) const MANUAL_WEIGHT: &str = "android.manual.weight";
+
+// Only native R3 ingress and device history replay may select this policy.
+pub(super) fn read_with_policy(bytes: &[u8], device: bool) -> Result<Value> {
     require(bytes.len() <= MAX_WIRE_BYTES, TOO_LARGE)?;
     let raw: &RawValue = serde_json::from_slice(bytes).map_err(|_| "JSON")?;
     let batch = parse_value(raw, 0)?;
@@ -40,13 +47,28 @@ pub(crate) fn read_batch(bytes: &[u8]) -> Result<Value> {
     for event in events {
         event_shape(event)?;
     }
-    require(
-        matches!(
-            source["namespace"].as_str(),
-            Some("fixture.scale" | "fixture.sleep" | "fixture.pedometer")
-        ),
-        "SOURCE",
-    )?;
+    if device && source["namespace"] == MANUAL_WEIGHT {
+        require(source["channel"] == "device_bridge", "SOURCE")?;
+        for event in events {
+            let payload = &event["payload"];
+            require(
+                event["identity"]["external_id"].is_string()
+                    && event["revision"].is_i64()
+                    && payload["kind"] == "weight"
+                    && payload["at"]["zone"].is_string()
+                    && payload["at"]["offset_min"].is_i64(),
+                "SOURCE",
+            )?;
+        }
+    } else {
+        require(
+            matches!(
+                source["namespace"].as_str(),
+                Some("fixture.scale" | "fixture.sleep" | "fixture.pedometer")
+            ),
+            "SOURCE",
+        )?;
+    }
     let mut ids = HashSet::new();
     for event in events {
         require(ids.insert(&event["identity"]), "DUPLICATE_ID")?;
