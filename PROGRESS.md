@@ -2,7 +2,7 @@
 
 ## 2026-12-28 · P5 ARM64 独立真机补验
 
-从 M6-06a 冻结 ae4386b 建立独立 .p5device.m6 Debug ARM64，实际 PLP120 API37 / 4KB；37/37 主机合同，真机27/27无凭据＋6/6用户两次实际系统设备凭据授权的硬件Keystore/空间事务/恢复回滚=33/33；两份合成 A/B 均保留，M5另分支019ad42 实体54/54独立准备证据。UI 两项旧 Espresso 隐藏 InputManager.getInstance API 在 API37 失败，官方 app-process测试部分子步骤已实测但整例未绿，不算通过；无产品鉴权修改。具体构件SHA、原失败保留、阶段已验与未验矩阵见[专项验收](docs/P5-ARM64真机隔离补验.md)。未推/合main或修改日用、真实HC或M7。
+从 M6-06a 冻结 ae4386b 建立独立 .p5device.m6 Debug ARM64，实际 PLP120 API37 / 4KB；37/37 主机合同，真机27/27无凭据＋6/6用户两次实际系统设备凭据授权的硬件Keystore/空间事务/恢复回滚=33/33；两份合成 A/B 均保留，M5另分支019ad42 实体54/54独立准备证据。UI 两项旧 Espresso 隐藏 InputManager.getInstance API 在 API37 原失败保留；采用Android官方 app-process 自有View API 最小测试层整改后，独立锁页/40轮合成重排与详情 UI 2/2（16.556s）实测通过，和原生33/33按测试 APK 分列；无产品鉴权修改。具体构件SHA、原失败保留、阶段已验与未验矩阵见[专项验收](docs/P5-ARM64真机隔离补验.md)。未推/合main或修改日用、真实HC或M7。
 
 
 ## 2026-12-27 · P5 M6-06a 手录睡眠独立候选

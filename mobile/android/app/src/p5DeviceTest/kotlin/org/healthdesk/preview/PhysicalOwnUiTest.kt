@@ -92,8 +92,21 @@ class PhysicalOwnUiTest {
     }
     private fun visible(s:ActivityScenario<MainActivity>,label:String) = withOwnScroll(s,label) { text(it,label) }
     private fun click(s:ActivityScenario<MainActivity>,label:String) {
-        val n=withOwnScroll(s,label) { text(it,label,true) && it.isEnabled && it.actionList.any { a -> a.id==AccessibilityNodeInfo.ACTION_CLICK } }
-        assertTrue("own-view click $label",n.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        val match=withOwnScroll(s,label) { text(it,label,true) }
+        // Android can expose a Text child while the actual Click belongs to its
+        // nearest Button parent. Never substitute a sibling, arbitrary view, or
+        // window; require the expected own-view label and closest own ancestor.
+        var n:AccessibilityNodeInfo?=match
+        repeat(5) {
+            val target=n ?: error("Own-view clickable parent not found for $label")
+            check(target.packageName?.toString()==app.packageName)
+            if(target.isEnabled && target.actionList.any { a -> a.id==AccessibilityNodeInfo.ACTION_CLICK }){
+                assertTrue("own-view click $label",target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                return
+            }
+            n=target.parent
+        }
+        error("No bounded own-view click action for $label")
     }
 
     @Test fun lockedCapabilityPanelViaPublicOwnView() {
