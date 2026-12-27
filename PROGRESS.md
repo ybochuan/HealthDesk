@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · G2 第二批修补候选（GAP-03/18 CI 补门禁 + GAP-16，未合并）
+
+- 在独立分支 `audit/gap03-ci-gates` 实施：main CI 浏览器脚本改为动态发现全量 46 套（显式豁免表为空，含发现/豁免/实跑不变量与 46 下限守卫，新增脚本默认入 CI）；Q 映射检查与 V2 检查入 CI，paths 补 `docs/quality/q1-q8-evidence-map.*`、检查脚本与 `design/v2/**`；checkout/setup-node 升至 v7.0.1/v7.2.0（SHA 固定）消 Node20 warning；候选编译检查前移并追加 private/R3/sexual-health 单 feature 检查；设置中心补 candidateExtensions.p4 对齐断言（变异 RED 已验证）；browser-test-inventory 刷新至 46 套。
+- 本条为候选记录：尚未合并 main，待 PR CI 与复核；新增 13 套脚本首次入 CI 的 Windows 环境假设待实测，不宣称 GAP-03/16/18 已关闭。
+
 ## 2026-12-27 · G2 第一批修补候选（GAP-02 + R3 编译隔离，未合并）
 
 - 按 docs/37 §4.2 方案 R-B 与 G0/G1 审查修正，在独立分支 `audit/gap02-r3-isolation` 实施：新增非默认 feature `private-space-candidate`，B/C 组 18 个私密业务命令加 feature 编译隔离，D 组 4 个 `private15_test_*` 叠加 `debug_assertions`；A 组 `preview_enabled`/`preview_v15_enabled` 保留常驻但默认包恒 false。R3 的 10 个业务命令加 `#[cfg(feature="mobile-r3-candidate")]`，`device_candidate_enabled` 探测保留常驻。`p1/smoke.cjs` 的 private-space 模式启动前校验 `preview_enabled`，默认包明确 fail 并提示候选编译方式。
