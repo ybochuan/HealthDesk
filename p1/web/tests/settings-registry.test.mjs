@@ -108,3 +108,16 @@ test('S4 registry records actual defaults, reset boundaries and all 66 delivery 
  assert.ok(d.items.every(x=>['connected','policy','candidate','deferred','draft'].includes(x.deliveryState)))
  assert.deepEqual(d.items.filter(x=>x.deliveryState==='deferred').map(x=>x.id),['general.autoStart','data.clearCache','devices.ocrAccel'])
 })
+
+test('P4 candidate extension stays aligned with the design registry (GAP-16)',async()=>{
+ const {readFile}=await import('node:fs/promises')
+ const {availableSettingsSections}=await import('../src/settings-registry.ts')
+ const design=JSON.parse(await readFile(new URL('../../../docs/settings-registry.json',import.meta.url),'utf8'))
+ const ext=design.candidateExtensions.p4
+ const project=row=>[row.id,row.section,row.scope,row.status,row.deliveryState,row.control,row.gate,row.aliases]
+ const withP4={...all,p4SettingsCandidate:true}
+ const extra=visibleSettings(withP4).filter(row=>!ids(visibleSettings(all)).includes(row.id))
+ assert.deepEqual(extra.map(project),ext.items.map(project))
+ assert.deepEqual(availableSettingsSections(withP4).filter(s=>ext.sections.some(x=>x.id===s.id)),ext.sections)
+ assert.deepEqual(availableSettingsSections(all).filter(s=>ext.sections.some(x=>x.id===s.id)),[])
+})
