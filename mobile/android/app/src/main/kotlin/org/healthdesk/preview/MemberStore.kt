@@ -30,6 +30,7 @@ internal class OpenMember(
     private val key: ByteArray,
     private val clock: () -> Pair<Int,Long>
 ) : Closeable {
+    val sourceStore by lazy { memberSourceStore(database, spaceId, slot) }
     private val weights by lazy {
         WeightRepository(database.weight(), spaceId,
             if (slot == Slot.A) WeightSource.SELF_MANUAL else WeightSource.CAREGIVER_MANUAL)

@@ -21,8 +21,8 @@ internal data class WeightFields(
     val zone: String, val offsetMinutes: Int?, val reason: String = ""
 ) {
     fun reading(): WeightReading {
-        val limit = if (unit == WeightUnit.kg) kgInput else gramInput
-        if (!limit.matches(value) || !dateInput.matches(day) || !timeInput.matches(time))
+        
+        if (!exactAmount(value, unit) || !dateInput.matches(day) || !timeInput.matches(time))
             refuse("input.invalid")
         try {
             val date = LocalDate.parse(day)
@@ -39,6 +39,9 @@ internal data class WeightFields(
     }
 
     companion object {
+        fun exactAmount(value: String, unit: WeightUnit) =
+            (if (unit == WeightUnit.kg) kgInput else gramInput).matches(value)
+
         private val kgInput = Regex("[0-9]{1,6}(\\.[0-9]{1,4})?")
         // Exactly the desktop kg envelope after moving the decimal point three places.
         private val gramInput = Regex("[0-9]{1,9}(\\.[0-9])?")

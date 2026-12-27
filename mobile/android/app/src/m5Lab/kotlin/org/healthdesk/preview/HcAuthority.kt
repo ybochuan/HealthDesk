@@ -43,6 +43,15 @@ internal class SyntheticHcProvider(device:HcDevice):HcProvider {
     var decisions=0;private set
     var revocations=0;private set
     var capabilityChanges=0;private set
+    // Local authorization fence only. No record or cursor I/O under the lease.
+    @Synchronized fun <T> fence(p:HcAuthority.Permit, block:()->T):T {
+        fun verify() {
+            if(device!=p.device || permissions[p.kind]!=HcPermission(HcPermissionState.GRANTED,p.generation,p.firstGranted))
+                refuse("session.locked")
+        }
+        verify()
+        return block()
+    }
     @Synchronized override fun snapshot():HcSnapshot {
         probes++;permissionChecks+=HcKind.entries.size
         return HcSnapshot(device,permissions.toMap())
@@ -189,6 +198,16 @@ internal class HcAuthority(
         val after=provider.snapshot()
         if(after.device!=d || after.permission(permit.kind)!=p) refuse("session.locked")
         return HcWindow(from,begin,until,from<floor)
+    }
+
+    @Synchronized fun <T> publishWeight(actor:HcOwner,p:Permit,block:(()->Unit)->T):T {
+        fun verify() {
+            self(actor)
+            if(p.kind!=HcKind.WEIGHT || grants[p.kind]!==p) refuse("session.locked")
+        }
+        verify()
+        val local=provider as? SyntheticHcProvider ?: refuse("internal.unavailable")
+        return local.fence(p) { block { verify();local.fence(p) {} } }
     }
 
     @Synchronized override fun close() {
