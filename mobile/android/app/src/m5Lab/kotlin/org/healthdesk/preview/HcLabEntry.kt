@@ -75,9 +75,22 @@ private fun accessName(s:HcAccess)=when(s) {
                     }
                 }
                 controller.window?.let { plan ->
-                    HdStatus(stringResource(if(plan.historyGap) R.string.hc_lab_gap else R.string.hc_lab_window))
+                    if(controller.progress==null) HdStatus(stringResource(if(plan.historyGap) R.string.hc_lab_gap else R.string.hc_lab_window))
                     Text(stringResource(R.string.hc_lab_effective,plan.effectiveFrom?.toString() ?: "—",plan.until.toString()),
                         style=MaterialTheme.typography.bodySmall)
+                }
+                if(controller.window!=null && controller.weightPlan && pending==null) {
+                    val result=controller.progress
+                    HdButton(stringResource(if(result==null) R.string.hc_read else R.string.hc_check),!controller.busy) {
+                        controller.scan(false)
+                    }
+                    if(result!=null) {
+                        HdStatus(stringResource(if(result.gap) R.string.hc_pages else R.string.hc_pages_full,result.pages))
+                        Text(stringResource(R.string.hc_counts,result.active,result.deleted))
+                        Text(stringResource(R.string.hc_review,result.review))
+                        if(result.rebuilt) Text(stringResource(R.string.hc_rebuilt))
+                        HdButton(stringResource(R.string.hc_rescan),!controller.busy){controller.scan(true)}
+                    }
                 }
                 if(view.api!=null && pending==null) {
                     HdStatus(stringResource(R.string.hc_lab_scenario))

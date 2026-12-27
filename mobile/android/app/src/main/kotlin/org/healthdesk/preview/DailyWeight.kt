@@ -21,7 +21,6 @@ internal data class WeightFields(
     val zone: String, val offsetMinutes: Int?, val reason: String = ""
 ) {
     fun reading(): WeightReading {
-        
         if (!exactAmount(value, unit) || !dateInput.matches(day) || !timeInput.matches(time))
             refuse("input.invalid")
         try {
