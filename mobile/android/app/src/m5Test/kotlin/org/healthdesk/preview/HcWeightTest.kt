@@ -92,4 +92,45 @@ class HcWeightTest {
             assertEquals("token",feed.calls.first())
         }
     }
+
+    @Test fun expiredDuringFinalPageRollsBack() {
+        open().use { m ->
+            val f=WeightFeed(listOf(listOf(row)),listOf(listOf(row.copy(id="late"))))
+            f.afterRead={ if(f.calls.last()=="changes") f.expire() }
+            rejected { m.sync(f) }
+        }
+    }
+
+    @Test fun emptyBaseline() {
+        open().use { m ->
+            m.sync()
+            val result=m.sync(WeightFeed(emptyList(),emptyList()),true)
+            assertEquals(0,result.active)
+            assertEquals(0,result.deleted)
+        }
+    }
+
+    @Test fun staleDeletion() {
+        open().use { m ->
+            val f=WeightFeed(listOf(listOf(row.copy(version=2))),listOf(listOf(row.copy(deleted=true))))
+            assertEquals(1,m.sync(f).active)
+        }
+    }
+
+    @Test fun lockDuringWriteAndLostSecondPageResume() {
+        open().use { m ->
+            rejected { m.sync { active=false } }
+            active=true
+            feed.calls.clear()
+            feed.afterRead={ if(feed.calls.size==3) error("second page") }
+            rejected { m.sync() }
+            assertEquals(listOf("token","read","read"),feed.calls)
+        }
+        open(false).use { m ->
+            feed.afterRead={}
+            feed.calls.clear()
+            assertEquals(1,m.sync().active)
+            assertEquals(listOf("read","changes","changes"),feed.calls)
+        }
+    }
 }
