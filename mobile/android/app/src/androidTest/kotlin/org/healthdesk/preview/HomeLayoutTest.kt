@@ -14,7 +14,9 @@ class HomeLayoutTest {
         val catalog = HomeCards(CardId.entries.toSet())
         val baseline = CardId.entries.map { CardItem(it) }
         assertEquals(ids, catalog.shown(baseline).map { it.id.name })
-        assertEquals(listOf(CardId.weight), deliveredCards.shown(baseline).map { it.id })
+        assertEquals(listOf(CardId.weight), HomeCards(setOf(CardId.weight)).shown(baseline).map { it.id })
+        val enabled = if (context.packageName.endsWith(".m6")) 5 else 1
+        assertEquals(CardId.entries.take(enabled), deliveredCards.shown(baseline).map { it.id })
         assertEquals(listOf(CardId.weight, CardId.today, CardId.steps, CardId.sleep), catalog.defaults().map { it.id })
         val pinned = catalog.togglePin(baseline, CardId.pulse)
         assertEquals(CardId.pulse, pinned.first().id)
@@ -26,7 +28,8 @@ class HomeLayoutTest {
         assertEquals(compact, catalog.toggleVisible(hidden, CardId.heartRate))
         assertTrue(validItems(hidden))
         assertFalse(validItems(hidden + hidden.first()))
-        assertFalse(deliveredCards.changeable(baseline, baseline.filterNot { it.id == CardId.bp }))
+        assertFalse(HomeCards(setOf(CardId.weight)).changeable(baseline, baseline.filterNot { it.id == CardId.bp }))
+        assertFalse(deliveredCards.changeable(baseline, baseline.filterNot { it.id == CardId.heartRate }))
         assertTrue(deliveredCards.changeable(baseline, deliveredCards.defaultPreview(baseline)))
     }
 

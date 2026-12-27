@@ -69,4 +69,4 @@ internal fun validItems(items: List<CardItem>): Boolean =
     items.size <= CardId.entries.size && items.map { it.id }.distinct().size == items.size &&
         items == items.sortedByDescending { it.pinned }
 
-internal val deliveredCards = HomeCards(setOf(CardId.weight))
+internal val deliveredCards = HomeCards(setOf(CardId.weight) + measurementCards)

@@ -140,7 +140,7 @@ internal fun HomeLayoutError(state: HomeState) {
 }
 
 @Composable
-private fun cardTitle(id: CardId) = stringResource(when (id) {
+internal fun cardTitle(id: CardId) = stringResource(when (id) {
     CardId.weight -> R.string.weight_title
     CardId.bp -> R.string.home_bp
     CardId.pulse -> R.string.home_pulse

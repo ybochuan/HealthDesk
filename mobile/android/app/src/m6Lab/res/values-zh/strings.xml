@@ -1,0 +1,27 @@
+<resources>
+<string name="m6_local">仅本机 · 手录记录</string>
+<string name="m6_add">新增读数</string>
+<string name="m6_edit">编辑读数</string>
+<string name="m6_again">保存并再记一次</string>
+<string name="m6_note">备注（选填）</string>
+<string name="m6_sys">收缩压</string>
+<string name="m6_dia">舒张压</string>
+<string name="m6_left">左臂</string>
+<string name="m6_right">右臂</string>
+<string name="m6_unknown">未知</string>
+<string name="m6_fast">空腹</string>
+<string name="m6_after">餐后</string>
+<string name="m6_ear">耳温</string>
+<string name="m6_oral">口腔</string>
+<string name="m6_under">腋下</string>
+<string name="m6_forehead">额头</string>
+<string name="m6_rectal">直肠</string>
+<string name="m6_arm">测量手臂</string>
+<string name="m6_scene">测量场景</string>
+<string name="m6_site">测量部位 · 本机记录</string>
+<string name="m6_count">共 %1$d 条 · 有记录 %2$d 天</string>
+<string name="m6_key">每天取最新读数 · 缺测处断开</string>
+<string name="m6_history">修订历史</string>
+<string name="m6_reason">变更原因（必填）</string>
+<string name="m6_hint">整数最多 6 位，小数最多 4 位。退出或锁定会清除未保存的输入。</string>
+</resources>

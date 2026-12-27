@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
                         if (slot == null || page == 0) gate.lock() else select(0)
                     }
                 }
-                AdaptiveHost(hinges, slot != null, daily?.editing == true || home?.editing == true || gate.experimentOpen) { face, rail ->
+                AdaptiveHost(hinges, slot != null, daily?.editing == true || daily?.manual?.open == true || home?.editing == true || gate.experimentOpen) { face, rail ->
                     if (slot == null) LockedScreen(face, gate, showFacts, { showFacts = it }) { selected ->
                         shell.accept(ShellEvent.Choose(selected))
                         gate.authenticate(selected)
@@ -279,7 +279,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                    home: HomeState, homeCards: List<CardItem>?, geometry: List<Hinge>, gate: MemberGate) {
     val confirmation = daily.confirmation
     val history = daily.history
-    val scroll = key(page, daily.editing, history != null, confirmation != null, daily.quickChooser,
+    val scroll = key(page, daily.manual.open, daily.manual.scrollKey, daily.editing, history != null, confirmation != null, daily.quickChooser,
         home.editing, home.exitPrompt, home.defaultPreview != null) { rememberScrollState() }
     Column(modifier.verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -291,6 +291,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DailyError(daily)
                 when {
+                    daily.manual.open -> ManualEditor(daily.manual)
                     home.editing -> HomeCardEditor(home, geometry)
                     confirmation != null -> WeightConfirmation(daily, confirmation)
                     daily.editing -> WeightEditor(daily)
@@ -312,15 +313,15 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                                 else -> homeCards?.forEach { card ->
                                     if (card.id == CardId.weight) HdCard {
                                         WeightOverview(daily, rows, end, card.density == CardDensity.COMPACT)
-                                    }
+                                    } else MeasurementCard(daily.manual,card,end)
                                 }
                             }
                         }
-                        1 -> {
+                        1 -> MeasurementPage(daily.manual,null,change) {
                             WeightQuick(daily)
                             RecordMonth(daily, daily.recordMonth, rows)
                         }
-                        2 -> WeightCalendar(daily, date, change, rows)
+                        2 -> MeasurementPage(daily.manual,date,change) { WeightCalendar(daily, date, change, rows) }
                         3 -> {
                             var expanded by remember { mutableStateOf(false) }
                             Text(stringResource(R.string.opened))
