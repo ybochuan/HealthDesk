@@ -147,3 +147,17 @@ jobs:
           $targetDir = (cargo metadata --locked --no-deps --manifest-path p1/core/Cargo.toml --format-version 1 | ConvertFrom-Json).target_directory
           node p1/check-ocr-release.cjs (Join-Path $targetDir 'debug/healthdesk.exe')
           cargo check --locked --release --manifest-path p1/core/Cargo.toml --features $features
+      - name: Compile-isolated candidate check (GAP-02)
+        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          # Default and P4-combined builds never enable these two features, so
+          # without this step the cfg-isolated private/R3 commands are never
+          # compile-checked in CI. Debug profile keeps the test hooks in scope.
+          cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features private-space-candidate,mobile-r3-candidate

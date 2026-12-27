@@ -11,6 +11,7 @@ auth-region-candidate=["windows-sys/Win32_Graphics_Gdi","windows-sys/Win32_UI_Hi
 sexual-health-candidate=[]
 mobile-r3-candidate=[]
 safety-card-candidate=[]
+private-space-candidate=[] # Explicit isolated private-space smoke preview only; never in default builds
 p4-settings-candidate=[] # Local P4 configuration only, never enables live providers
 p4-location-candidate=["p4-settings-candidate","dep:windows","dep:windows-future","windows-sys/Win32_System_Com"] # Debug-only Windows permission and city proposal
 p4-forecast-smoke=["p4-settings-candidate"] # Debug-only isolated WebView2 forecast verification

@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · G2 第一批修补候选（GAP-02 + R3 编译隔离，未合并）
+
+- 按 docs/37 §4.2 方案 R-B 与 G0/G1 审查修正，在独立分支 `audit/gap02-r3-isolation` 实施：新增非默认 feature `private-space-candidate`，B/C 组 18 个私密业务命令加 feature 编译隔离，D 组 4 个 `private15_test_*` 叠加 `debug_assertions`；A 组 `preview_enabled`/`preview_v15_enabled` 保留常驻但默认包恒 false。R3 的 10 个业务命令加 `#[cfg(feature="mobile-r3-candidate")]`，`device_candidate_enabled` 探测保留常驻。`p1/smoke.cjs` 的 private-space 模式启动前校验 `preview_enabled`，默认包明确 fail 并提示候选编译方式。
+- handler 静态计数：总数仍 235；无属性 204 → 172，cfg 门控 31 → 63。同步修正 docs/37 的 IPC 分母（235=204+31）与 §4.7 R3 门控描述。
+- 本条为候选记录：尚未合并 main，待 PR CI 与复核；不宣称 GAP-02/GAP-07 已关闭，运行时拒绝矩阵与物理验收仍待验证。
+
 ## 2026-12-27 01:40 · 当前主线完整 CI 全绿（手动触发）
 
 - 经用户批准，对 main 提交 efa5d44 手动触发一次完整主线 CI：[51984018762](https://github.com/ybochuan/HealthDesk/actions/runs/51984018762) 已成功完成，总耗时 55m 13s；唯一 job verify 全部 step 成功，包括 Web/合同/浏览器/隔离回归、OCR 模型与 MSVC 准备、默认原生全量回归与构建（含 OCR）、P4 组合候选与 Release check。
