@@ -15,7 +15,7 @@ function selectSmokeFlow(mode){
   'routine-alert':routineAlertFlow,'calendar-agenda':doseFlow,center:doseFlow,dose:doseFlow,snooze:doseFlow,
   medication:medicationFlow,encounter:encounterFlow,episode:episodeFlow,routine:routineFlow,activity:activityFlow,tcx:activityFlow,
   'sleep-sources':sleepSourcesFlow,sleep:sleepFlow,reminder:reminderFlow,'review-polish':reviewPolishFlow,'ocr-unit':ocrUnitFlow,
-  'ocr-coverage':ocrCoverageFlow,'reduced-motion':reducedMotionFlow,'ui-polish':uiPolishFlow,'keyboard-mark':keyboardMarkFlow,
+  'ocr-coverage':ocrCoverageFlow,'release-isolated':releaseIsolatedFlow,'reduced-motion':reducedMotionFlow,'ui-polish':uiPolishFlow,'keyboard-mark':keyboardMarkFlow,
  }
  if(!Object.hasOwn(flows,mode))throw Error('Unknown HEALTHDESK_SMOKE_MODE; refusing to run the default desktop suite.')
  return flows[mode]
@@ -4554,6 +4554,44 @@ async function bLineFlow(){
  else if(process.env.HEALTHDESK_C1==='1')await require('./lifestyle.cjs')(page)
  else await require('./b-line.cjs')(page,chooseMember)
  assert.deepEqual(errors,[])
+}
+
+// GAP-01 batch 1 skeleton: release package smoke against an explicit
+// isolated data root. No HEALTHDESK_TEST_ID, no inherited WebView2 profile.
+// Full account/record/OCR closure lands with batch 3 physical smoke.
+async function releaseIsolatedFlow(){
+ const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('')
+ const root=path.join(os.tmpdir(),'healthdesk-release-smoke-'+hex(16))
+ fs.mkdirSync(root)
+ // Negative control: no token file must refuse to start.
+ const bad=spawn(app,['--isolated-data-root',root],{windowsHide:true,env:{...process.env,HEALTHDESK_TEST_ID:undefined}})
+ const badExit=await new Promise(r=>{bad.once('exit',r);setTimeout(()=>{bad.kill();r(null)},15000)})
+ assert(badExit!==0&&badExit!==null,'isolated root without token must refuse to start')
+ fs.writeFileSync(path.join(root,'.healthdesk-isolated-token'),hex(32))
+ const server=net.createServer()
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ const port=server.address().port
+ await new Promise(resolve=>server.close(resolve))
+ const env={...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port}
+ delete env.HEALTHDESK_TEST_ID;delete env.WEBVIEW2_USER_DATA_FOLDER
+ processHandle=spawn(app,['--isolated-data-root',root],{windowsHide:true,env})
+ processHandle.stdout?.on('data',()=>{});processHandle.stderr?.on('data',()=>{})
+ let ready=false
+ for(let i=0;i<160;i++){
+  if(processHandle.exitCode!==null)throw Error('Desktop exited '+processHandle.exitCode)
+  try{if((await fetch('http://127.0.0.1:'+port+'/json/version')).ok){ready=true;break}}catch{}
+  await delay(500)
+ }
+ assert(ready,'isolated desktop CDP ready')
+ browser=await chromium.connectOverCDP('http://127.0.0.1:'+port)
+ page=browser.contexts()[0].pages()[0]
+ page.setDefaultTimeout(12000)
+ await page.waitForSelector('.gate')
+ assert(!fs.existsSync(path.join(root,'.healthdesk-isolated-token')),'one-time token consumed')
+ assert(fs.lstatSync(path.join(root,'accounts'),{throwIfNoEntry:false})?.isDirectory(),'accounts live in isolated root')
+ await stop()
+ fs.rmSync(root,{recursive:true,force:true})
+ console.log('release isolated root smoke skeleton OK')
 }
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){

@@ -54,7 +54,9 @@ test('default native build has no updater plugin or update installation path', (
   assert.match(manifest, /^app-updater = \[\]/m)
   assert.doesNotMatch(manifest, /^default\s*=.*app-updater/m)
   assert.doesNotMatch(manifest, /^tauri-plugin-updater\s*=/m)
-  assert.match(main, /#\[cfg\(all\(windows, feature = "app-updater"\)\)\]\s*let builder = builder\.plugin/)
+  // GAP-01 isolated smoke runs must never load the updater plugin: the
+  // cfg-gated registration is additionally guarded by isolated.is_none().
+  assert.match(main, /#\[cfg\(all\(windows, feature = "app-updater"\)\)\]\s*let builder = if isolated\.is_none\(\)\{builder\.plugin\(tauri_plugin_updater::Builder::new\(\)\.build\(\)\)\}else\{builder\};/)
   assert.match(main, /app_update::validate_identity\(app.handle\(\)\)\?;[\s\S]*?RootLease::acquire/)
   assert.match(module, /#\[cfg\(not\(all\(windows, feature = "app-updater"\)\)\)\]\s*mod disabled/)
   assert.match(module, /Info \{ enabled: false,[^}]+last_attempt: None/)

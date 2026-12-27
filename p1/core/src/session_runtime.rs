@@ -179,6 +179,98 @@ pub(crate) fn windows_daily_data_root()->std::io::Result<std::path::PathBuf>{
     if !path.is_absolute(){return Err(invalid());}
     Ok(path.join("dev.healthdesk.desktop"))
 }
+
+// GAP-01 batch 1: release isolated data root (design scheme A).
+// Explicit CLI argument only; no environment variable participates. Every
+// validation failure is fatal before Tauri builds a window, and nothing
+// falls back to the daily root.
+pub(crate) const ISOLATED_ROOT_PREFIX:&str="healthdesk-release-smoke-";
+pub(crate) const ISOLATED_TOKEN_FILE:&str=".healthdesk-isolated-token";
+pub(crate) struct IsolatedRoot{pub root:std::path::PathBuf,pub profile:std::path::PathBuf}
+fn isolated_invalid()->std::io::Error{std::io::Error::other("Isolated data root rejected")}
+pub(crate) fn parse_isolated_root_arg<I>(args:I)->std::io::Result<Option<std::path::PathBuf>>
+where I:IntoIterator<Item=std::ffi::OsString>{
+    let mut found:Option<std::path::PathBuf>=None;
+    let mut iter=args.into_iter();
+    while let Some(arg)=iter.next(){
+        let text=arg.to_string_lossy();
+        let value=if text=="--isolated-data-root"{
+            Some(iter.next().ok_or_else(isolated_invalid)?)
+        }else if let Some(rest)=text.strip_prefix("--isolated-data-root="){
+            if rest.is_empty(){return Err(isolated_invalid());}
+            Some(std::ffi::OsString::from(rest))
+        }else{None};
+        if let Some(value)=value{
+            if found.is_some(){return Err(isolated_invalid());}
+            found=Some(std::path::PathBuf::from(value));
+        }
+    }
+    Ok(found)
+}
+fn isolated_name_ok(name:&str)->bool{
+    name.strip_prefix(ISOLATED_ROOT_PREFIX).is_some_and(|rest|
+        rest.len()==32&&rest.bytes().all(|b|b.is_ascii_hexdigit()))
+}
+pub(crate) fn validate_isolated_root(path:&Path,temp:&Path)->std::io::Result<IsolatedRoot>{
+    if !path.is_absolute(){return Err(isolated_invalid());}
+    let name=path.file_name().and_then(|n|n.to_str()).ok_or_else(isolated_invalid)?;
+    if !isolated_name_ok(name){return Err(isolated_invalid());}
+    // Direct child of the canonical temp directory only: no nested paths,
+    // no parent traversal, no alias of the daily root.
+    let temp=fs::canonicalize(temp)?;
+    let parent=fs::canonicalize(path.parent().ok_or_else(isolated_invalid)?)?;
+    if parent!=temp{return Err(isolated_invalid());}
+    let root=temp.join(name);
+    let meta=fs::symlink_metadata(&root)?;
+    if !meta.is_dir()||meta.file_type().is_symlink(){return Err(isolated_invalid());}
+    #[cfg(windows)]{
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes()&0x400!=0{return Err(isolated_invalid());}
+    }
+    // The caller pre-creates the root holding exactly one token file.
+    // Anything else means the directory is not a fresh smoke root.
+    let mut entries=fs::read_dir(&root)?;
+    let entry=entries.next().ok_or_else(isolated_invalid)??;
+    if entries.next().is_some(){return Err(isolated_invalid());}
+    if entry.file_name()!=ISOLATED_TOKEN_FILE{return Err(isolated_invalid());}
+    let token_meta=fs::symlink_metadata(entry.path())?;
+    if !token_meta.is_file()||token_meta.file_type().is_symlink(){return Err(isolated_invalid());}
+    let token=fs::read_to_string(entry.path())?;
+    let token=token.trim();
+    if token.len()!=64||!token.bytes().all(|b|b.is_ascii_hexdigit()){return Err(isolated_invalid());}
+    // One-time token: consume it so a second launch cannot reuse the root.
+    fs::remove_file(entry.path())?;
+    Ok(IsolatedRoot{profile:root.join("webview2-profile"),root})
+}
+pub(crate) fn isolated_root_not_daily(root:&Path,daily:&Path)->std::io::Result<()>{
+    // Defence in depth for a daily root that somehow lives under temp.
+    let mut ancestor=daily;let mut tail=Vec::new();
+    let mut resolved=loop{
+        match fs::canonicalize(ancestor){
+            Ok(p)=>break p,
+            Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{
+                tail.push(ancestor.file_name().ok_or_else(isolated_invalid)?.to_owned());
+                ancestor=ancestor.parent().ok_or_else(isolated_invalid)?;
+            },
+            Err(e)=>return Err(e),
+        }
+    };
+    for name in tail.into_iter().rev(){resolved.push(name);}
+    // Canonicalize the isolated root too: on Windows canonicalize adds the
+    // \\?\ verbatim prefix, so comparing a raw root against a canonicalized
+    // daily path would never see the overlap.
+    let root=fs::canonicalize(root).unwrap_or_else(|_|root.to_path_buf());
+    #[cfg(windows)]
+    let overlap={
+        let a=std::path::PathBuf::from(root.to_string_lossy().to_lowercase());
+        let b=std::path::PathBuf::from(resolved.to_string_lossy().to_lowercase());
+        a.starts_with(&b)||b.starts_with(&a)
+    };
+    #[cfg(not(windows))]
+    let overlap=root.starts_with(&resolved)||resolved.starts_with(&root);
+    if overlap{Err(isolated_invalid())}else{Ok(())}
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -317,6 +409,72 @@ mod tests {
             assert!(weather_candidate_paths(&root,&daily,id,None).is_err());
         }
         fs::remove_dir_all(root).unwrap();
+    }
+
+    fn isolated_fixture(tag:&str)->(std::path::PathBuf,std::path::PathBuf){
+        let base=std::env::temp_dir().join(format!("hd-isolated-{tag}-{}",std::process::id()));
+        let _=fs::remove_dir_all(&base);fs::create_dir_all(&base).unwrap();
+        let root=base.join(format!("{ISOLATED_ROOT_PREFIX}{}", "0123456789abcdef".repeat(2)));
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join(ISOLATED_TOKEN_FILE),"ab".repeat(32)).unwrap();
+        (base,root)
+    }
+    #[test]
+    fn isolated_root_arg_parsing_is_explicit_and_fail_closed(){
+        let os=|v:&[&str]|v.iter().map(std::ffi::OsString::from).collect::<Vec<_>>();
+        assert_eq!(parse_isolated_root_arg(os(&[])).unwrap(),None);
+        assert_eq!(parse_isolated_root_arg(os(&["--other"])).unwrap(),None);
+        assert_eq!(parse_isolated_root_arg(os(&["--isolated-data-root","/tmp/x"])).unwrap(),
+            Some(std::path::PathBuf::from("/tmp/x")));
+        assert_eq!(parse_isolated_root_arg(os(&["--isolated-data-root=/tmp/x"])).unwrap(),
+            Some(std::path::PathBuf::from("/tmp/x")));
+        assert!(parse_isolated_root_arg(os(&["--isolated-data-root"])).is_err());
+        assert!(parse_isolated_root_arg(os(&["--isolated-data-root="])).is_err());
+        assert!(parse_isolated_root_arg(os(&["--isolated-data-root","/tmp/a","--isolated-data-root","/tmp/b"])).is_err());
+    }
+    #[test]
+    fn isolated_root_accepts_fresh_token_root_and_consumes_token(){
+        let (base,root)=isolated_fixture("ok");
+        let got=validate_isolated_root(&root,&base).unwrap();
+        assert_eq!(got.root,fs::canonicalize(&base).unwrap().join(root.file_name().unwrap()));
+        assert_eq!(got.profile,got.root.join("webview2-profile"));
+        assert!(!root.join(ISOLATED_TOKEN_FILE).exists());
+        // Token consumed: a second launch against the same root is rejected.
+        assert!(validate_isolated_root(&root,&base).is_err());
+        fs::remove_dir_all(base).unwrap();
+    }
+    #[test]
+    fn isolated_root_rejects_out_of_bounds_and_bad_token(){
+        let (base,root)=isolated_fixture("bad");
+        // Outside the temp constraint.
+        assert!(validate_isolated_root(&root,&base.join("elsewhere")).is_err());
+        // Nested below temp instead of a direct child.
+        let nested=base.join("sub").join(root.file_name().unwrap());
+        fs::create_dir_all(&nested).unwrap();
+        fs::write(nested.join(ISOLATED_TOKEN_FILE),"ab".repeat(32)).unwrap();
+        assert!(validate_isolated_root(&nested,&base).is_err());
+        // Wrong directory name shape.
+        let wrong=base.join("healthdesk-release-smoke-short");
+        fs::create_dir(&wrong).unwrap();
+        fs::write(wrong.join(ISOLATED_TOKEN_FILE),"ab".repeat(32)).unwrap();
+        assert!(validate_isolated_root(&wrong,&base).is_err());
+        // Relative path.
+        assert!(validate_isolated_root(Path::new("healthdesk-release-smoke-0123456789abcdef0123456789abcdef"),&base).is_err());
+        // Extra file beside the token: not a fresh root.
+        fs::write(root.join("stale.txt"),"x").unwrap();
+        assert!(validate_isolated_root(&root,&base).is_err());
+        fs::remove_file(root.join("stale.txt")).unwrap();
+        // Malformed token.
+        fs::write(root.join(ISOLATED_TOKEN_FILE),"not-a-token").unwrap();
+        assert!(validate_isolated_root(&root,&base).is_err());
+        // Missing token.
+        fs::remove_file(root.join(ISOLATED_TOKEN_FILE)).unwrap();
+        assert!(validate_isolated_root(&root,&base).is_err());
+        // Daily-root overlap defence.
+        assert!(isolated_root_not_daily(&root,&root).is_err());
+        assert!(isolated_root_not_daily(&root,&root.join("daily")).is_err());
+        assert!(isolated_root_not_daily(&root,&base.join("daily-elsewhere")).is_ok());
+        fs::remove_dir_all(base).unwrap();
     }
     #[test]
     fn resume_is_not_wts_unlock_and_does_not_clear_pending_key_cleanup() {

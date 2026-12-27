@@ -1874,8 +1874,33 @@ fn p4_forecast_smoke(window: tauri::WebviewWindow, state: State<'_>, token: Stri
 compile_error!("Build live weather and synthetic weather smoke separately");
 
 fn main() {
+    // GAP-01 batch 1: explicit isolated data root for release smoke runs.
+    // Parse and validate before Tauri exists; any failure exits without
+    // touching the daily root or profile. No argument means daily behavior.
+    let isolated=match session_runtime::parse_isolated_root_arg(std::env::args_os().skip(1)){
+        Ok(None)=>None,
+        Ok(Some(path))=>match session_runtime::validate_isolated_root(&path,&std::env::temp_dir()){
+            Ok(value)=>Some(value),
+            Err(_)=>{eprintln!("HealthDesk isolated data root rejected.");std::process::exit(1);}
+        },
+        Err(_)=>{eprintln!("HealthDesk isolated data root rejected.");std::process::exit(1);}
+    };
+    #[allow(unused_mut)]
+    let mut isolated_lease=None;
+    if let Some(iso)=&isolated{
+        match session_runtime::RootLease::acquire(&iso.root){
+            Ok(lease)=>isolated_lease=Some(lease),
+            Err(_)=>{eprintln!("HealthDesk isolated data root is already in use.");std::process::exit(1);}
+        }
+        // Pin the WebView2 profile inside the isolated root, ignoring any
+        // inherited override, before Tauri/WinRT workers exist.
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER",&iso.profile);
+        eprintln!("HealthDesk isolated smoke mode: data root is isolated from the daily profile.");
+    }
     // Invalid opt-ins must exit BEFORE Tauri constructs a window or browser
     // environment. Checking only in .setup can already touch a daily profile.
+    #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
+    if isolated.is_some(){eprintln!("HealthDesk isolated mode cannot combine with debug candidates.");std::process::exit(1);}
     #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate")))]
     let (candidate_paths,candidate_lease)=match (||->std::io::Result<_>{
         let id=std::env::var("HEALTHDESK_TEST_ID").ok();
@@ -1913,14 +1938,26 @@ fn main() {
         windows[0].data_directory=None;
         context
     };
+    let context=if isolated.is_some(){
+        let mut context=context;
+        let windows=&mut context.config_mut().app.windows;
+        if windows.len()!=1||windows[0].label!=MAIN_WINDOW{std::process::exit(1);}
+        windows[0].create=false;
+        windows[0].visible=false;
+        windows[0].data_directory=None;
+        context
+    }else{context};
     let builder = tauri::Builder::default();
+    // Isolated smoke runs never load the updater plugin or its network path.
     #[cfg(all(windows, feature = "app-updater"))]
-    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    let builder = if isolated.is_none(){builder.plugin(tauri_plugin_updater::Builder::new().build())}else{builder};
     builder
         .setup(move |app| {
-            let test_id = std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
+            // HEALTHDESK_TEST_ID stays debug-only and is ignored entirely in
+            // isolated mode; it never selects a root in a release build.
+            let test_id = if isolated.is_some(){None}else{std::env::var("HEALTHDESK_TEST_ID").ok().filter(|s| {
                 cfg!(debug_assertions) && s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
-            });
+            })};
             // A commercial candidate must never mutate the daily installation identity or Key.
             #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
             session_runtime::commercial_candidate_gate(test_id.as_deref(),std::env::var("HEALTHDESK_COMMERCIAL_WEATHER_CANDIDATE").ok().as_deref())?;
@@ -1945,7 +1982,16 @@ fn main() {
                     .data_directory(candidate_paths.profile.clone()).build()?
             };
             #[cfg(not(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
-            let window=app.get_webview_window(MAIN_WINDOW).ok_or(ec::APP_WINDOW_UNAVAILABLE)?;
+            let window=if let Some(iso)=&isolated{
+                session_runtime::isolated_root_not_daily(&iso.root,&app.path().app_local_data_dir()?)?;
+                session_runtime::isolated_root_not_daily(&iso.profile,&app.path().app_local_data_dir()?)?;
+                let config=&app.config().app.windows[0];
+                tauri::WebviewWindowBuilder::from_config(app.handle(),config)?
+                    .data_directory(iso.profile.clone())
+                    .title("HealthDesk · 隔离冒烟").build()?
+            }else{
+                app.get_webview_window(MAIN_WINDOW).ok_or(ec::APP_WINDOW_UNAVAILABLE)?
+            };
             #[cfg(windows)]
             {
                 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings4;
@@ -1969,8 +2015,10 @@ fn main() {
                 })?;
             }
             #[cfg(all(windows, feature = "app-updater"))]
-            app_update::validate_identity(app.handle())?;
-            let root=if let Some(id)=&test_id {
+            if isolated.is_none(){app_update::validate_identity(app.handle())?;}
+            let root=if let Some(iso)=&isolated{
+                iso.root.clone()
+            }else if let Some(id)=&test_id {
                 std::env::temp_dir().join(format!("healthdesk-e2e-{id}"))
             } else { app.path().app_local_data_dir()? };
             #[cfg(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate")))]
@@ -1986,22 +2034,29 @@ fn main() {
                 candidate_lease
             };
             #[cfg(not(all(windows,debug_assertions,any(feature="p4-weather-commercial-live-candidate",feature="p4-weatherapi-live-candidate",feature="p4-location-candidate",feature="p4-w12-history-candidate"))))]
-            let lease=session_runtime::RootLease::acquire(&root).map_err(|_|{
-                if test_id.is_none(){desktop_alert::report_instance_unavailable();}
-                std::io::Error::other("HealthDesk cannot open this data root exclusively.")
-            })?;
+            let lease=match isolated_lease.take(){
+                Some(lease)=>lease,
+                None=>session_runtime::RootLease::acquire(&root).map_err(|_|{
+                    if test_id.is_none(){desktop_alert::report_instance_unavailable();}
+                    std::io::Error::other("HealthDesk cannot open this data root exclusively.")
+                })?,
+            };
             app.manage(lease);
             #[cfg(all(windows,debug_assertions,feature="p4-w12-history-candidate"))]
             healthdesk::WeatherHistoryOwner::initialize_isolated(&root).map_err(std::io::Error::other)?;
             let close_policy=Arc::new(healthdesk::DesktopClosePolicy::new(&root));
             app.manage(close_policy.clone());
             #[cfg(all(windows, feature = "app-updater"))]
-            app.manage(app_update::candidate_root(app.handle(), &root)?);
+            app.manage(if isolated.is_some(){
+                app_update::isolated_root(&root)?
+            }else{
+                app_update::candidate_root(app.handle(), &root)?
+            });
             app.manage(Mutex::new(Accounts::new_with_barrier(root.clone(),BARRIER.clone()).map_err(std::io::Error::other)?));
             app.manage(healthdesk::P4ProbeRuntime::default());
             app.manage(Arc::clone(&P4_ANALYSIS_PREVIEWS));
             app.manage(Arc::clone(&P4_ANALYSIS_RUNTIME));
-            desktop_alert::install(window.clone(),test_id.is_some())?;
+            desktop_alert::install(window.clone(),test_id.is_some()||isolated.is_some())?;
             desktop_alert::watch_lock(&window)?;
             let smoke_mode = std::env::var("HEALTHDESK_SMOKE_MODE").ok();
             let preview = test_id.is_some() && matches!(smoke_mode.as_deref(),Some("private-space"|"private-v15"));

@@ -30,6 +30,12 @@
 
 - 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
 
+## 2026-12-27 · GAP-01 批1候选：Release 隔离数据根（未合并）
+
+- 按 GAP-01 设计方案 A 在独立分支 `audit/gap01-isolated-root` 实施：新增 `--isolated-data-root <path>` 显式命令行参数，路径须为系统临时目录直接子目录且目录名 `healthdesk-release-smoke-<32hex>`，根内须预置一次性令牌文件 `.healthdesk-isolated-token`（64hex，读后删除）；任一校验失败在 Tauri 建窗前明确报错退出，绝不回退日用根。无参数行为不变；不引入环境变量后门，`HEALTHDESK_TEST_ID` 保持 debug-only 且隔离模式下忽略。
+- 隔离模式下 WebView2 profile 强制指向隔离根子目录并忽略继承覆盖，窗口标题加隔离标记，RootLease 照常 claim；updater 插件不加载、通道禁用；与 debug 候选 feature 组合直接拒绝。
+- `p1/smoke.cjs` 新增 `release-isolated` 模式骨架：无令牌负控拒绝启动、令牌消费断言、隔离根内 accounts 断言、结束清理。完整账号/记录/OCR 闭环留批3物理冒烟。
+- 本条为候选记录：尚未合并 main。本地无 Rust 工具链，单元测试待 PR CI（Windows）验证；release 包实机隔离冒烟、物理 Windows 验收未验证。不宣称 GAP-01 关闭，批2-4（CI release 门禁、封包切换、默认切换）未启动。
 
 ## 2026-12-27 · G2 前两批修补已合并（main 50fa6d0）
 
