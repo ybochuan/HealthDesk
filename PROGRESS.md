@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · D6 私有只读 ISO 已完成，实际VM权限待用户
+
+- 两套已独验签名候选与测试公钥及SHA清单生成仅白名单私有ISO，687,572,992 bytes、13/13个镜像内文件静态SHA一致、只读属性。当前宿主 Hyper-V只读 inventory 权限仍不足，未确认真实来宾网络或挂载；等待已有测试VM断网隔离并挂入ISO，不触碰任何真实数据和宿主安装。[最小步骤](docs/quality/d6-candidate-pair-vm-handoff.md)。
+
+
 ## 2026-12-27 · D6 双版本真实签名候选已就绪，待 VM 验收
 
 - 0.1.0 与0.1.1真实 NSIS/Tauri封包、同锁同公钥同微软介质、原生资源、独立签名和 trusted signed version 均通过；错误版本、篡改单字节、旧签名套新安装器明确拒绝。两版目录独立不覆盖，未安装主机/来宾。C01–C14仍待隔离VM真实执行。[交接清单](docs/quality/d6-candidate-pair-vm-handoff.md)。
