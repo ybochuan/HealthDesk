@@ -46,4 +46,15 @@
 <string name="hc_sleep_rescan">Rescan synthetic sleep</string>
 <string name="hc_sleep_pages">Synthetic sleep · Pages read %1$d · history gap</string>
 <string name="hc_sleep_pages_full">Synthetic sleep · Pages read %1$d</string>
+<string name="hc_steps_read">Read synthetic daily steps</string>
+<string name="hc_steps_rescan">Rescan synthetic daily steps</string>
+<string name="hc_steps_pages">Synthetic daily steps · Pages read %1$d · history gap</string>
+<string name="hc_steps_pages_full">Synthetic daily steps · Pages read %1$d</string>
+<string name="hc_steps_zero">Known zero days · %1$d</string>
+<string name="hc_steps_missing">Explicit missing days · %1$d</string>
+<string name="hc_steps_absent">No-record observations in this read · %1$d</string>
+<string name="hc_steps_today">Today synthetic steps · %1$d · Temporary, not stored</string>
+<string name="hc_steps_today_unknown">No current temporary value in this read. Rescan to inspect.</string>
+<string name="hc_steps_ambiguous">Temporary observations conflict; no amount shown or saved.</string>
+<string name="hc_steps_sources">One simulated Aggregate, not a sum of apps. Phone-native, vendor and device-SPN origins and priority are retained. Missing days are not filled; absence does not erase earlier facts.</string>
 </resources>

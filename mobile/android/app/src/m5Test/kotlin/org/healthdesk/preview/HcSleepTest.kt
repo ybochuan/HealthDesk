@@ -134,6 +134,22 @@ class HcSleepTest {
         }
     }
 
+    @Test fun reexpandedWindowDoesNotDoubleCountPreviouslyAdmittedOverlaps() {
+        val floor=a.instant.plusMillis(1)
+        val within=row.copy(origin="new-window",id="subset",start=a.copy(instant=floor),stages=null)
+        open().use { m ->
+            assertEquals(1,m.read(feed(listOf(listOf(row)))).active)
+            val restricted=collectSleep(m,lease,owner,auth,permit,feed(listOf(listOf(within))),floor,now)
+            assertEquals(1,restricted.active);assertEquals(0,restricted.review)
+        }
+        open(false).use { m ->
+            val expanded=m.read(feed(listOf(listOf(row,within))),true)
+            assertEquals(0,expanded.active);assertEquals(2,expanded.review)
+            val repeated=m.read(feed(listOf(listOf(row,within,row,within))),true)
+            assertEquals(0,repeated.active);assertEquals(2,repeated.review)
+        }
+    }
+
     @Test fun incompleteWindowRedactsEntireRecordAndStagesBeforeReturningThePage() {
         val floor=now.minusSeconds(10000)
         val outside=row.copy(id="out-of-window-secret",start=a.copy(instant=floor.minusMillis(1)))

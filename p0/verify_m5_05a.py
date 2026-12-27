@@ -14,7 +14,9 @@ def main():
     ap.add_argument("--serial",required=True)
     ap.add_argument("--zh-smoke", action="store_true")
     ap.add_argument("--sleep-only",action="store_true",help="Exercise the 05c entry on this disposable AVD")
+    ap.add_argument("--steps-only",action="store_true",help="Exercise the 05d entry on this disposable AVD")
     a=ap.parse_args()
+    if a.sleep_only and a.steps_only:ap.error("select one source")
     ui.PKG=PKG;ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
     # Read only the existing disposable AVD credential, never any real login.
     v=ui.AVD(a.adb,a.serial,PIN.read_text().strip())
@@ -36,6 +38,41 @@ def main():
     def state(kind,value):seek(kind+": "+value)
     def choose(text):seek(text,True)
 
+    if a.steps_only:
+        zh=a.zh_smoke
+        v.lock();v.member("A")
+        if zh: choose("我的")
+        else: v.me()
+        choose("打开 Health Connect 合成实验" if zh else "Open synthetic Health Connect")
+        seek("步数：模拟读取权限待确认" if zh else "Steps: simulated read permission required")
+        choose("核对模拟步数读取许可" if zh else "Review simulated Steps read")
+        choose("模拟允许读取" if zh else "Simulate allow read")
+        seek("体重：模拟读取权限待确认" if zh else "Weight: simulated read permission required")
+        seek("睡眠：模拟读取权限待确认" if zh else "Sleep: simulated read permission required")
+        choose("预览模拟步数45天窗口" if zh else "Preview synthetic Steps 45-day window")
+        choose("读取合成整日步数" if zh else "Read synthetic daily steps")
+        seek("合成整日步数 · 已读 3 页 · 存在历史缺口" if zh else "Synthetic daily steps · Pages read 3 · history gap")
+        seek("模拟来源 · 当前 3 条 · 已删除 1 条" if zh else "Simulated sources · Current 3 · Deleted 1")
+        seek("待核对 · 1" if zh else "Pending review · 1")
+        seek("已知零步天数 · 1" if zh else "Known zero days · 1")
+        seek("明确缺测天数 · 1" if zh else "Explicit missing days · 1")
+        seek("本次明确无记录观察 · 1" if zh else "No-record observations in this read · 1")
+        seek("今日合成步数：237 · 临时量，未保存" if zh else "Today synthetic steps · 237 · Temporary, not stored")
+        choose("检查合成增量" if zh else "Check synthetic changes")
+        seek("合成整日步数 · 已读 1 页 · 存在历史缺口" if zh else "Synthetic daily steps · Pages read 1 · history gap")
+        seek("本次无当前临时量。可重扫查看。" if zh else "No current temporary value in this read. Rescan to inspect.")
+        choose("重扫合成整日步数" if zh else "Rescan synthetic daily steps")
+        seek("已在可读范围内重建基线" if zh else "Baseline rebuilt within the readable window")
+        seek("今日合成步数：237 · 临时量，未保存" if zh else "Today synthetic steps · 237 · Temporary, not stored")
+        choose("模拟撤回步数" if zh else "Simulate revoke Steps")
+        seek("步数：模拟权限已撤回" if zh else "Steps: simulated permission revoked")
+        v.assert_absent("今日合成步数：237 · 临时量，未保存" if zh else "Today synthetic steps · 237 · Temporary, not stored")
+        if not zh:
+            enter("B");state("Steps","caregiver source forbidden")
+            v.assert_absent("Read synthetic daily steps")
+        v.adb("shell","am","force-stop",PKG)
+        print("PASS 05d "+("ZH" if zh else "EN")+": distinct zero/missing/absence/provisional, read/delta/rescan/revoke",flush=True)
+        return
     if a.sleep_only:
         zh=a.zh_smoke
         v.lock();v.member("A")

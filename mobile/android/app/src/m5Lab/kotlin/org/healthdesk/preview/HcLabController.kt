@@ -61,7 +61,8 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
                             plan.value.requestedFrom,plan.value.until,reset)
                         HcKind.SLEEP -> collectSleep(member,lease,owner,s.authority,plan.permit,syntheticSleepFeed(plan.value.until),
                             plan.value.requestedFrom,plan.value.until,reset)
-                        HcKind.STEPS -> refuse("input.invalid")
+                        HcKind.STEPS -> collectSteps(member,lease,owner,s.authority,plan.permit,syntheticStepsFeed(plan.value.until),
+                            plan.value.requestedFrom,plan.value.until,reset)
                     }
                 } else null
                 // Never re-display a prior history plan after provider generation or
@@ -71,7 +72,7 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
                 }
                 val info=s.authority.inspect(owner)
                 if(s.window?.let { info.types[it.permit.kind]!=HcAccess.READY }==true) s.window=null
-                View(info,s.pending?.kind,verified.takeIf { s.window!=null },result.takeIf { s.window!=null },s.window?.permit?.kind?.takeIf { it!=HcKind.STEPS }).also {
+                View(info,s.pending?.kind,verified.takeIf { s.window!=null },result.takeIf { s.window!=null },s.window?.permit?.kind).also {
                     if(closed || !lease.live()) refuse("session.locked")
                 }
             } catch(e:Exception) {
@@ -127,7 +128,7 @@ internal class HcLabController(private val gate:MemberGate,ctx:Context,private v
     }
     fun scan(reset:Boolean)=work(scan=true,reset=reset) { s ->
         val plan=checkNotNull(s.window)
-        if(plan.permit.kind==HcKind.STEPS || plan.permit!==s.permits[plan.permit.kind]) refuse("session.locked")
+        if(plan.permit!==s.permits[plan.permit.kind]) refuse("session.locked")
     }
     fun dispose() {
         closed=true

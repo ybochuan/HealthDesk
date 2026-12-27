@@ -2,6 +2,7 @@ package org.healthdesk.preview
 
 import java.util.concurrent.Callable
 import androidx.sqlite.db.SupportSQLiteDatabase
+import org.healthdesk.contract.DailyStepAssessment
 
 internal fun memberSourceStore(database:MemberDatabase,space:String,slot:Slot)=
     HcLedger(database,space,slot)
@@ -46,11 +47,29 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                     PRIMARY KEY(source,origin,record))""")
                 sql.execSQL("CREATE INDEX IF NOT EXISTS hc_sleep_range_start ON hc_sleep_range(source,start_ms,end_ms)")
             }
+            if(rows.any { it.row is HcSteps && !it.transientStep }) {
+                sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_step_day(source TEXT NOT NULL, origin TEXT NOT NULL,
+                    record TEXT NOT NULL, date TEXT NOT NULL, zone TEXT NOT NULL, start_ms INTEGER NOT NULL,
+                    end_ms INTEGER NOT NULL, count INTEGER, rule TEXT NOT NULL,
+                    PRIMARY KEY(source,origin,record))""")
+                sql.execSQL("CREATE INDEX IF NOT EXISTS hc_step_day_date ON hc_step_day(source,date,start_ms,end_ms)")
+            }
             if(firstPage)
                 sql.execSQL("DELETE FROM hc_seen WHERE source=?",arrayOf(source))
-            for((row,raw,issue,sleep) in rows) {
+            for(item in rows) {
+                // No-record observations and today's temporary values do not become
+                // even a review-event or a head. The authorized scan cursor still advances.
+                if(item.transientStep) continue
+                val (row,raw,issue,sleep,steps)=item
                 val version=row.version
                 val identity=arrayOf(source,row.origin,row.id)
+                fun hideAdmittedReplay() {
+                    // Only remove this raw head's active projection, never the
+                    // older accepted head when a genuinely different revision is in review.
+                    if(sql.query("SELECT 1 FROM hc_head WHERE source=? AND origin=? AND record=? AND raw=?",
+                        arrayOf(source,row.origin,row.id,raw)).use { it.moveToFirst() })
+                        sql.execSQL("DELETE FROM hc_seen WHERE source=? AND origin=? AND record=? AND tag=''",identity)
+                }
                 // A newer head cannot resolve an earlier review. Only re-project
                 // the exact event seen again in this authorized window.
                 sql.execSQL("""INSERT OR IGNORE INTO hc_seen
@@ -59,9 +78,12 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                     arrayOf(source,row.origin,row.id,raw))
                 // Review is a durable outcome for this exact source revision/raw value.
                 // Removing a different overlapping head does not constitute user resolution.
-                if(row is HcSleep && sql.query("""SELECT 1 FROM hc_seen WHERE
+                if((row is HcSleep || row is HcSteps) && sql.query("""SELECT 1 FROM hc_seen WHERE
                     source=? AND origin=? AND record=? AND tag=? LIMIT 1""",
-                    arrayOf(source,row.origin,row.id,raw)).use { it.moveToFirst() }) continue
+                    arrayOf(source,row.origin,row.id,raw)).use { it.moveToFirst() }) {
+                    hideAdmittedReplay()
+                    continue
+                }
                 var state=issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
                     WHERE source=? AND origin=? AND record=?""",identity).use { head ->
                     when {
@@ -69,15 +91,28 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         head.getString(1)==raw -> "same"
                         head.getInt(2)==1 -> "retired"
                         row.deleted && version!=null && !head.isNull(0) && version<head.getLong(0) -> "old-delete"
-                        row is HcSleep && row.deleted && version==head.getLong(0) -> "conflict"
+                        (row is HcSleep || row is HcSteps) && row.deleted && version==head.getLong(0) -> "conflict"
                         row.deleted -> "deleted"
                         version==null || head.isNull(0) -> "unknown"
                         version==head.getLong(0) -> "conflict"
                         version<head.getLong(0) -> "stale"
+                        row is HcSteps && !row.sameObservation(head.getString(1)) -> "aggregate-changed"
                         else -> "active"
                     }
                 }
-                if(row is HcSleep && state=="active") {
+                if(row is HcSteps && state=="deleted") {
+                    // A pending but newer reliable revision is still evidence
+                    // against a stale/same-version deletion. Absence is never deletion.
+                    val highest=sql.query("""SELECT max(revision) FROM hc_event WHERE source=? AND origin=? AND record=?
+                        AND revision BETWEEN 1 AND ?""",arrayOf(source,row.origin,row.id,
+                        org.healthdesk.contract.DailyStepRules.MAX_COUNT)).use {
+                        check(it.moveToFirst());if(it.isNull(0)) null else it.getLong(0)
+                    }
+                    if(highest!=null && checkNotNull(version)<=highest)
+                        state=if(version==highest) "conflict" else "old-delete"
+                }
+                val wasSame=state=="same"
+                if(row is HcSleep && (state=="active" || wasSame) && !row.deleted) {
                     // A different active source session is not silently combined with this one.
                     // Consult only heads wholly inside today's authorized window. Absence is not deletion.
                     val overlap=sql.query("""SELECT 1 FROM hc_sleep_range
@@ -86,6 +121,21 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         arrayOf(source,row.origin,row.id,row.end.instant.toEpochMilli(),row.start.instant.toEpochMilli(),windowStartMs,windowEndMs)).use { it.moveToFirst() }
                     if(overlap) state="session-overlap"
                 }
+                if(row is HcSteps && (state=="active" || wasSame) && !row.deleted) {
+                    val day=(steps as DailyStepAssessment.Fact).window
+                    // One comparable aggregate per logical day in this source scope.
+                    // A second zone may cover an overlapping day: retain for review,
+                    // do not total either the date or cross-travel intervals.
+                    val collision=sql.query("""SELECT 1 FROM hc_step_day
+                        WHERE source=? AND NOT(origin=? AND record=?) AND (date=? OR (start_ms<? AND end_ms>?))
+                        AND start_ms>=? AND end_ms<=? LIMIT 1""",
+                        arrayOf(source,row.origin,row.id,day.date.toString(),day.end.instant.toEpochMilli(),
+                            day.start.instant.toEpochMilli(),windowStartMs,windowEndMs)).use { it.moveToFirst() }
+                    if(collision) state="day-overlap"
+                }
+                // Both facts can have been accepted under different readable
+                // windows. A wider read must re-evaluate exact head replays too.
+                if(wasSame && state!="same") hideAdmittedReplay()
                 if(state!="stale" && state!="retired") {
                     val tag=if(state in setOf("active","deleted","same")) "" else raw
                     sql.execSQL("INSERT OR IGNORE INTO hc_seen VALUES(?,?,?,?)",arrayOf(source,row.origin,row.id,tag))
@@ -102,6 +152,15 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                             checkNotNull(view.wakeDate).toString(),view.elapsedMillis,view.stagedMillis,
                             view.knownAsleepMillis,view.netAsleepMillis))
                 }
+                if(row is HcSteps && state=="deleted")
+                    sql.execSQL("DELETE FROM hc_step_day WHERE source=? AND origin=? AND record=?",identity)
+                if(row is HcSteps && state=="active") {
+                    val fact=steps as DailyStepAssessment.Fact
+                    val w=fact.window
+                    sql.execSQL("INSERT OR REPLACE INTO hc_step_day VALUES(?,?,?,?,?,?,?,?,?)",
+                        arrayOf(source,row.origin,row.id,w.date.toString(),w.zone,w.start.instant.toEpochMilli(),
+                            w.end.instant.toEpochMilli(),fact.count,row.sample.rule))
+                }
                 if(state=="active" || state=="deleted")
                     sql.execSQL("INSERT OR REPLACE INTO hc_head VALUES(?,?,?,?,?,?)",
                         arrayOf(source,row.origin,row.id,version,raw,if(row.deleted) 1 else 0))
@@ -112,11 +171,20 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
         })
     }
 
-    fun progress(source:String,pages:Int,gap:Boolean,rebuilt:Boolean):HcProgress =
-        db.query("""SELECT count(*)-coalesce(sum(deleted),0),coalesce(sum(deleted),0),
+    fun progress(source:String,pages:Int,gap:Boolean,rebuilt:Boolean,kind:HcKind):HcProgress {
+        val sql=db
+        val overall=sql.query("""SELECT count(*)-coalesce(sum(deleted),0),coalesce(sum(deleted),0),
             (SELECT count(*) FROM hc_seen WHERE source=? AND length(tag)>0)
             FROM hc_head JOIN hc_seen USING(source,origin,record) WHERE source=? AND length(tag)=0""",arrayOf(source,source)).use {
             check(it.moveToFirst())
             HcProgress(it.getInt(0),it.getInt(1),it.getInt(2),pages,gap,rebuilt)
         }
+        if(kind!=HcKind.STEPS || !sql.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='hc_step_day'").use { it.moveToFirst() })
+            return overall
+        return sql.query("""SELECT coalesce(sum(count=0),0),coalesce(sum(count IS NULL),0)
+            FROM hc_step_day JOIN hc_seen USING(source,origin,record) WHERE source=? AND length(tag)=0""",arrayOf(source)).use {
+            check(it.moveToFirst())
+            overall.copy(stepZero=it.getInt(0),stepMissing=it.getInt(1))
+        }
+    }
 }

@@ -81,16 +81,40 @@ private fun accessName(s:HcAccess)=when(s) {
                 }
                 if(controller.window!=null && controller.scanKind!=null && pending==null) {
                     val result=controller.progress
-                    val sleep=controller.scanKind==HcKind.SLEEP
-                    HdButton(stringResource(if(result!=null) R.string.hc_check else if(sleep) R.string.hc_sleep_read else R.string.hc_read),!controller.busy) {
+                    val kind=controller.scanKind
+                    val read=when(kind) {
+                        HcKind.SLEEP -> R.string.hc_sleep_read
+                        HcKind.STEPS -> R.string.hc_steps_read
+                        else -> R.string.hc_read
+                    }
+                    HdButton(stringResource(if(result!=null) R.string.hc_check else read),!controller.busy) {
                         controller.scan(false)
                     }
                     if(result!=null) {
-                        HdStatus(stringResource(if(sleep) { if(result.gap) R.string.hc_sleep_pages else R.string.hc_sleep_pages_full } else { if(result.gap) R.string.hc_pages else R.string.hc_pages_full },result.pages))
+                        val pages=when(kind) {
+                            HcKind.SLEEP -> if(result.gap) R.string.hc_sleep_pages else R.string.hc_sleep_pages_full
+                            HcKind.STEPS -> if(result.gap) R.string.hc_steps_pages else R.string.hc_steps_pages_full
+                            else -> if(result.gap) R.string.hc_pages else R.string.hc_pages_full
+                        }
+                        val rescan=when(kind) {
+                            HcKind.SLEEP -> R.string.hc_sleep_rescan
+                            HcKind.STEPS -> R.string.hc_steps_rescan
+                            else -> R.string.hc_rescan
+                        }
+                        HdStatus(stringResource(pages,result.pages))
                         Text(stringResource(R.string.hc_counts,result.active,result.deleted))
                         Text(stringResource(R.string.hc_review,result.review))
+                        if(kind==HcKind.STEPS) {
+                            Text(stringResource(R.string.hc_steps_zero,result.stepZero))
+                            Text(stringResource(R.string.hc_steps_missing,result.stepMissing))
+                            Text(stringResource(R.string.hc_steps_absent,result.stepNoRecord))
+                            if(result.stepToday!=null) HdStatus(stringResource(R.string.hc_steps_today,result.stepToday!!))
+                            else Text(stringResource(R.string.hc_steps_today_unknown))
+                            if(result.stepTransientConflict) HdStatus(stringResource(R.string.hc_steps_ambiguous),failed=true)
+                            Text(stringResource(R.string.hc_steps_sources),style=MaterialTheme.typography.bodySmall)
+                        }
                         if(result.rebuilt) Text(stringResource(R.string.hc_rebuilt))
-                        HdButton(stringResource(if(sleep) R.string.hc_sleep_rescan else R.string.hc_rescan),!controller.busy){controller.scan(true)}
+                        HdButton(stringResource(rescan),!controller.busy){controller.scan(true)}
                     }
                 }
                 if(view.api!=null && pending==null) {

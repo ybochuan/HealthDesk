@@ -1,6 +1,7 @@
 package org.healthdesk.preview
 
 import java.time.Instant
+import org.healthdesk.contract.DailyStepAssessment
 import org.json.JSONArray
 
 /** A source fact, not a manual measurement or an outbox row. */
@@ -15,10 +16,14 @@ internal sealed interface HcFact {
 }
 
 internal data class HcPrepared(val row:HcFact,val raw:String,val issue:String?,
-    val sleep:org.healthdesk.contract.SleepAssessment.Valid?=null)
+    val sleep:org.healthdesk.contract.SleepAssessment.Valid?=null,
+    val steps:DailyStepAssessment?=null,val volatileStepReview:Boolean=false) {
+    val transientStep get()=steps is DailyStepAssessment.NoRecord || steps is DailyStepAssessment.Provisional || volatileStepReview
+}
 
 internal data class HcProgress(val active:Int,val deleted:Int,val review:Int,val pages:Int,
-    val gap:Boolean,val rebuilt:Boolean)
+    val gap:Boolean,val rebuilt:Boolean,val stepZero:Int=0,val stepMissing:Int=0,
+    val stepNoRecord:Int=0,val stepToday:Long?=null,val stepTransientConflict:Boolean=false)
 
 internal enum class Rebuild { INITIAL, RESCAN, DISCONTINUITY }
 
@@ -81,6 +86,11 @@ internal fun <T:HcFact> collectSource(member:OpenMember,lease:MemberGate.Experim
     verify()
     var current=saved?.takeUnless { rebuilt } ?: feed.start(scope,rebuilt,gap)
     var pages=0
+    // Observations about absent and in-progress days are not ledger facts.
+    // Deduplicate only exact transient observations; no cross-source summation.
+    val temporary=linkedMapOf<String,HcPrepared>()
+    val conflicted=mutableSetOf<String>()
+    var transientReview=false
     repeat(128) {
         verify()
         val delta=current.page==null
@@ -89,6 +99,7 @@ internal fun <T:HcFact> collectSource(member:OpenMember,lease:MemberGate.Experim
         if(response==null) {
             if(current.token==saved?.token) {
                 current=feed.start(scope,true,gap=true)
+                temporary.clear();conflicted.clear();transientReview=false
                 return@repeat
             }
             refuse("internal.unavailable")
@@ -107,13 +118,30 @@ internal fun <T:HcFact> collectSource(member:OpenMember,lease:MemberGate.Experim
                 }
             }
         }
+        for(item in prepared.filter { it.transientStep }) {
+            if(item.volatileStepReview) {
+                transientReview=true
+                continue
+            }
+            val id=item.row.id
+            if(id in conflicted) continue
+            val prior=temporary[id]
+            if(prior!=null && prior.row.raw()!=item.row.raw()) {
+                conflicted+=id;temporary.remove(id)
+            } else temporary[id]=item
+        }
         pages++
         saved=next
         current=next
         if(delta && feed.done(next)) {
             verify()
-            return store.progress(source,pages,plan.historyGap || next.reason==Rebuild.DISCONTINUITY,
-                next.reason!=Rebuild.INITIAL).also { verify() }
+            val stored=store.progress(source,pages,plan.historyGap || next.reason==Rebuild.DISCONTINUITY,
+                next.reason!=Rebuild.INITIAL,feed.kind)
+            val provisional=temporary.values.mapNotNull { it.steps as? DailyStepAssessment.Provisional }
+            val ambiguous=transientReview || conflicted.isNotEmpty() || provisional.size>1
+            return stored.copy(stepNoRecord=temporary.values.count { it.steps is DailyStepAssessment.NoRecord },
+                stepToday=provisional.singleOrNull()?.count?.takeUnless { ambiguous },
+                stepTransientConflict=ambiguous).also { verify() }
         }
     }
     refuse("internal.unavailable")

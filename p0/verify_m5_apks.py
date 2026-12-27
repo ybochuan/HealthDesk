@@ -19,7 +19,7 @@ def verify(aapt, variant):
     with zipfile.ZipFile(path) as apk:
         dex = b"".join(apk.read(n) for n in apk.namelist() if n.endswith(".dex"))
     assert dex and b"androidx/health/connect/client" not in dex
-    for name in ("HcAuthority", "HcLedger", "HcWeight", "WeightFeed", "HcSleep", "SleepFeed", "PageFeed", "SyntheticHcProvider", "HcLabController"):
+    for name in ("HcAuthority", "HcLedger", "HcWeight", "WeightFeed", "HcSleep", "SleepFeed", "HcSteps", "StepsFeed", "PageFeed", "SyntheticHcProvider", "HcLabController"):
         assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m5Lab"), name
     assert (b"LabChannel;" in dex) == (variant == "m4Lab")
     print(package, hashlib.sha256(path.read_bytes()).hexdigest(), manifest.strip())
