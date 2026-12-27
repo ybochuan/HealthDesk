@@ -5,16 +5,19 @@ plugins {
 }
 def m4Lab = providers.gradleProperty('m4Lab').orNull == 'true'
 def m5Lab = providers.gradleProperty('m5Lab').orNull == 'true'
-def m6Lab = providers.gradleProperty('m6Lab').orNull == 'true'
+def p5Device = providers.gradleProperty('p5Device').orNull == 'true'
+def requestedM6 = providers.gradleProperty('m6Lab').orNull == 'true'
+if (p5Device && (m4Lab || m5Lab || requestedM6)) throw new GradleException('Physical device validation requires its own experiment')
+def m6Lab = requestedM6 || p5Device
 if (m6Lab && (m4Lab || m5Lab)) throw new GradleException('M6 requires its own experiment')
 if (m4Lab && m5Lab) throw new GradleException('M4 and M5 experiments are mutually exclusive')
 if (m4Lab || m5Lab || m6Lab) {
-    layout.buildDirectory.set(file(m6Lab ? 'build/m6Lab' : m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
+    layout.buildDirectory.set(file(p5Device ? 'build/p5Device' : m6Lab ? 'build/m6Lab' : m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
 }
 android {
     if (m6Lab) {
-        buildTypes.debug.applicationIdSuffix = '.m6'
+        buildTypes.debug.applicationIdSuffix = p5Device ? '.p5device.m6' : '.m6'
         sourceSets.debug.java.srcDir 'src/m6Lab/kotlin'
         sourceSets.debug.res.srcDir 'src/m6Lab/res'
         sourceSets.androidTest.java.srcDir 'src/m6Test/kotlin'
@@ -34,6 +37,11 @@ android {
         sourceSets.androidTest.java.srcDir 'src/m4Test/kotlin'
     }
     if (!m4Lab) sourceSets.main.java.srcDir 'src/offline/kotlin'
+    if (p5Device) {
+        sourceSets.debug.manifest.srcFile 'src/p5Device/AndroidManifest.xml'
+        sourceSets.androidTest.java.srcDir 'src/p5DeviceTest/kotlin'
+        buildTypes.debug.resValue 'string', 'physical_lab_name', 'HealthDesk · 真机合成验收'
+    }
     namespace 'org.healthdesk.preview'
     compileSdk 36
     buildToolsVersion '36.0.0'
@@ -41,7 +49,7 @@ android {
         applicationId 'org.healthdesk.preview'
         minSdk 36
         targetSdk 36
-        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        ndk { if (p5Device) abiFilters 'arm64-v8a'; else abiFilters 'arm64-v8a', 'x86_64' }
         versionCode 3
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         javaCompileOptions {
@@ -72,4 +80,11 @@ dependencies {
     androidTestImplementation libs.composeTest
     debugImplementation(libs.sodium) { transitive = false }
     debugImplementation 'net.java.dev.jna:jna:5.17.0@aar'
+}
+// Do not ship tests that alter emulator display/device-state settings or publish files
+// to the shared primary volume in the independent physical validation test APK.
+if (p5Device) {
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        if (name == 'compileDebugAndroidTestKotlin') exclude('**/WindowTest.kt', '**/TransferTest.kt')
+    }
 }

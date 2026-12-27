@@ -78,6 +78,8 @@ class RecoveryTest {
         val args = InstrumentationRegistry.getArguments()
         val id = args.getString("caseId")?.let { UUID.fromString(it) } ?: UUID.randomUUID()
         val phase = args.getString("checkpoint") ?: "normal"
+        // This separately packaged physical lab never publishes to shared media.
+        check(InstrumentationRegistry.getInstrumentation().targetContext.packageName != "org.healthdesk.preview.p5device.m6" || !phase.startsWith("media-"))
         val verify = args.getString("verify") == "yes"
         val ctx = Sandbox(id.toString())
         val dir = ctx.noBackupFilesDir
