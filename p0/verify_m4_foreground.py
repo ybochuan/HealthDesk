@@ -82,33 +82,43 @@ class AVD:
         self.launch()
     def member(self,slot):
         return open_slot(self.adb,PKG,slot,self.pin)
+    def field_node(self,label):
+        root=self.root()
+        if root is None:return None
+        for n in root.iter("node"):
+            if n.get("class")!="android.widget.EditText":continue
+            if any(c.get("text")==label for c in n.iter("node")) or n.get("content-desc")==label:return n
+        parents={c:p for p in root.iter() for c in p}
+        for node in root.iter("node"):
+            if node.get("text")!=label: continue
+            for a in [parents.get(node),parents.get(parents.get(node))]:
+                if a is not None:
+                    es=[n for n in a.iter("node") if n.get("class")=="android.widget.EditText"]
+                    if len(es)==1:return es[0]
+        return None
     def field(self,label,value):
-        def field_node():
-            root=self.root()
-            if root is None:return None
-            for n in root.iter("node"):
-                if n.get("class")!="android.widget.EditText":continue
-                if any(c.get("text")==label for c in n.iter("node")) or n.get("content-desc")==label:return n
-            parents={c:p for p in root.iter() for c in p}
-            for node in root.iter("node"):
-                if node.get("text")!=label: continue
-                for a in [parents.get(node),parents.get(parents.get(node))]:
-                    if a is not None:
-                        es=[n for n in a.iter("node") if n.get("class")=="android.widget.EditText"]
-                        if len(es)==1:return es[0]
-            return None
         node=None
         for _ in range(6):
-            node=field_node()
+            node=self.field_node(label)
             if node is not None:break
             self.adb("shell","input","swipe","540","1800","540","870","350")
         if node is None:raise RuntimeError("field missing: "+label)
+        # Field input is not assumed successful merely because ADB returned 0.
+        # Read real focus, read exactly the edited value, and confirm it remains
+        # when the IME is dismissed. Test data only, no blind retries on save.
+        def focused():
+            n=self.field_node(label)
+            return n is not None and n.get("focused")=="true"
         self.tap(node)
+        wait_for(focused,"actual synthetic field focus "+label,10)
         self.adb("shell","input","keycombination","113","29")
         self.adb("shell","input","text",value)
-        time.sleep(.4)
+        def exact():
+            n=self.field_node(label)
+            return n is not None and n.get("text")==value
+        wait_for(exact,"exact synthetic field "+label,10)
         self.adb("shell","input","keyevent","4")
-        time.sleep(.3)
+        wait_for(exact,"retained synthetic field "+label,10)
     def seed(self,slot):
         self.lock()
         self.member(slot)
@@ -116,8 +126,18 @@ class AVD:
         self.field("Original reading","62.40")
         self.field("Date (YYYY-MM-DD)","2026-01-18")
         self.field("Local time (HH:mm)","12:00")
+        # Re-read all three actual fields in a single editor before committing;
+        # subsequent changes must not restore stale default dates.
+        expected=[("Original reading","62.40"),("Date (YYYY-MM-DD)","2026-01-18"),("Local time (HH:mm)","12:00")]
+        for label,value in expected:
+            n=self.field_node(label)
+            if n is None:
+                self.adb("shell","input","swipe","540","650","540","1850","250")
+                n=self.field_node(label)
+            assert n is not None and n.get("text")==value,"synthetic draft changed: "+label
         self.click("Save",True)
-        self.assert_visible("Log weight",True)
+        wait_for(lambda:self.field_node("Original reading") is None and self.find("Log weight",True) is not None,
+                 "actual saved synthetic editor exit",10)
         raw=self.raw("exec-out",f"run-as {PKG} cat no_backup/space-{slot}.v2/manifest")
         instance=raw[:36].decode("ascii").replace("-","")
         if not re.fullmatch(r"[a-f0-9]{32}",instance):raise RuntimeError("invalid synthetic member identity")
@@ -204,10 +224,11 @@ def main():
             assert len(raw)==96
             instance[label]=raw[:36].decode("ascii").replace("-","")
             assert re.fullmatch(r"[0-9a-f]{32}",instance[label]) and marker.read_text()==instance[label]
+            print("Reused synthetic member identity; record still requires exact preview",label,flush=True)
         else:
             instance[label]=v.seed(label)
             marker.write_text(instance[label],encoding="ascii")
-        print("PASS actual credential and local synthetic setup",label,flush=True)
+            print("PASS actual credential and exact synthetic draft save",label,flush=True)
     if a.prepare_only:return
     receiver=a.receiver.resolve(strict=True)
     assert receiver.is_relative_to((ROOT/".p0").resolve()) and re.fullmatch(r"healthdesk-[0-9a-f]+\.exe",receiver.name)
