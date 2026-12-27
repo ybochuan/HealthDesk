@@ -40,4 +40,5 @@
     <string name="mv_distance">Recorded distance %1$s m · Activity steps %2$s</string>
     <string name="mv_empty">No manual entries here.</string>
     <string name="mv_size_read">%1$s · %2$s cm</string>
+    <string name="mv_weight">Latest daily weight · %1$s</string>
 </resources>

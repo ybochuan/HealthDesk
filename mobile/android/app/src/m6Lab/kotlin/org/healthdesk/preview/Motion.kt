@@ -52,13 +52,24 @@ internal data class Workout(
     override val card get()=CardId.activity
     override fun checked():Workout {
         if(kind==null || !manualText(note,500) || distance.isNotEmpty() && !km.matches(distance) ||
-            steps.isNotEmpty() && !count.matches(steps) || start.zone!=end.zone ||
-            start.zone.isEmpty() && start.offset!=end.offset) refuse("input.invalid")
+            steps.isNotEmpty() && !count.matches(steps)) refuse("input.invalid")
+        return checkedInterval()
+    }
+
+    private fun checkedInterval():Workout {
+        if(start.zone!=end.zone || start.zone.isEmpty() && start.offset!=end.offset) refuse("input.invalid")
         val (a,s)=start.resolved()
         val (b,e)=end.resolved()
         if(!s.instant.isBefore(e.instant) || a.day>b.day) refuse("input.invalid")
+        // Bound serialized day parts well below a single Android CursorWindow.
+        if(LocalDate.parse(b.day).toEpochDay()-LocalDate.parse(a.day).toEpochDay()>32767) refuse("input.invalid")
         return copy(start=a,end=b)
     }
+
+    fun previewMinutes():Long? = try {
+        val resolved=checkedInterval()
+        resolved.end.epochMinute()-resolved.start.epochMinute()
+    } catch(_:LocalFailure) { null }
 
     // Resolve boundaries once, in the original zone. Store the actual per-day allocation
     // alongside this revision so a later time-zone database change cannot rewrite history.
@@ -66,8 +77,6 @@ internal data class Workout(
         val zone=if(start.zone.isEmpty()) ZoneOffset.ofTotalSeconds(checkNotNull(start.offset)*60) else ZoneId.of(start.zone)
         var date=LocalDate.parse(start.day)
         val last=LocalDate.parse(end.day)
-        // Bound serialized day parts well below a single Android CursorWindow.
-        if(last.toEpochDay()-date.toEpochDay()>32767) refuse("input.invalid")
         val until=end.epochMinute()
         var cursor=start.epochMinute()
         var offset=checkNotNull(start.offset)

@@ -16,7 +16,7 @@ class HomeLayoutTest {
         assertEquals(ids, catalog.shown(baseline).map { it.id.name })
         assertEquals(listOf(CardId.weight), HomeCards(setOf(CardId.weight)).shown(baseline).map { it.id })
         val enabled = if (context.packageName.endsWith(".m6"))
-            listOf(CardId.weight,CardId.bp,CardId.pulse,CardId.glucose,CardId.temp,CardId.sleep) else listOf(CardId.weight)
+            listOf(CardId.weight,CardId.bp,CardId.pulse,CardId.glucose,CardId.temp,CardId.sleep,CardId.activity,CardId.bodySize) else listOf(CardId.weight)
         assertEquals(enabled, deliveredCards.shown(baseline).map { it.id })
         assertEquals(listOf(CardId.weight),deliveredCards.defaults().map { it.id })
         assertEquals(listOf(CardId.weight, CardId.today, CardId.steps, CardId.sleep), catalog.defaults().map { it.id })

@@ -54,6 +54,7 @@ class M6MotionForegroundTest {
         click("Calendar");click("Body measurements");click("Add body measurements")
         click("Female");fill("Height (cm)","0170.1000");fill("Waist (cm)","63")
         fill("Local time (HH:mm)","10:00");click("Save")
+        visible("Latest daily weight · —")
         visible("Height · 0170.1000 cm");visible("Chest · — cm")
         click("Records");visible(start.toString()+" · 0170.1000 cm")
         click("Waist");visible(start.toString()+" · 63 cm")

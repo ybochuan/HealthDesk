@@ -52,6 +52,10 @@ internal class MotionState(private val gate:MemberGate,private val epoch:Long) {
         draft=input;original=prior;history=null;action=next;reason="";failure=null
         record=prior?.record ?: newId();operation=newId();scrollKey++
     }
+    fun dailyWeight(date:LocalDate,deliver:(Result<WeightVersion?>)->Unit) =
+        gate.weightRows(epoch,date,date,false) { result ->
+            deliver(result.map { weightDays(date..date,it).single().readings.firstOrNull() })
+        }
     fun rows(card:CardId,from:LocalDate,to:LocalDate,deliver:(Result<List<MotionVersion>>)->Unit)=
         gate.experiment(epoch,{ m,lease ->
             if(!lease.live()) refuse("session.locked")

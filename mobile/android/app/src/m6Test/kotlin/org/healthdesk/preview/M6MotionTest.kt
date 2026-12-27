@@ -53,6 +53,16 @@ class M6MotionTest {
         }
     }
 
+    @Test fun durationPreviewRequiresTheSameClockRulesAsSave() {
+        assertEquals(1390L,walk.previewMinutes())
+        val travel=walk.copy(end=walk.end.copy(zone="Asia/Shanghai",offset=480))
+        val unknown=walk.copy(start=walk.start.copy(zone=""),end=walk.end.copy(zone=""))
+        for (invalid in listOf(travel,unknown,walk.copy(start=walk.end),walk.copy(start=at("2026-03-08","02:10")))) {
+            assertNull(invalid.previewMinutes())
+            rejected("input.invalid"){invalid.checked()}
+        }
+    }
+
     @Test fun timeFieldsAndPrecision() {
         for(bad in listOf(walk.copy(start=walk.end),walk.copy(distance=".2"),walk.copy(distance="1.0001"),
             walk.copy(steps="100000000"),walk.copy(steps="-1"),walk.copy(kind=null),

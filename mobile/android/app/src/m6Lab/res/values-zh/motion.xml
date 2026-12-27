@@ -40,4 +40,5 @@
     <string name="mv_distance">已填距离 %1$s 米 · 运动步数 %2$s</string>
     <string name="mv_empty">这里暂无手录记录。</string>
     <string name="mv_size_read">%1$s · %2$s 厘米</string>
+    <string name="mv_weight">当日最近一次日常体重 · %1$s</string>
 </resources>

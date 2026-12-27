@@ -27,6 +27,23 @@ import org.healthdesk.preview.design.*
     }
 }
 
+/** Read only the chosen calendar/trend day. Never copy weight into a body revision. */
+@Composable private fun DailyWeightSummary(s:MotionState,date:LocalDate) {
+    key(s,date) {
+        var result by remember { mutableStateOf<Result<WeightVersion?>?>(null) }
+        LaunchedEffect(Unit) { s.dailyWeight(date) { result=it } }
+        val value=result
+        when {
+            value==null -> Text(stringResource(R.string.local_loading))
+            value.isFailure -> ErrorText(s.error(checkNotNull(value.exceptionOrNull())))
+            else -> {
+                val last=value.getOrNull()
+                Text(stringResource(R.string.mv_weight,last?.let { originalLabel(it)+" · "+it.reading.time } ?: "—"))
+            }
+        }
+    }
+}
+
 @Composable private fun MotionList(s:MotionState,rows:List<MotionVersion>) {
     if(rows.isEmpty()) HdEmpty(stringResource(R.string.mv_empty))
     rows.forEach { row -> HdCard {
@@ -78,6 +95,7 @@ import org.healthdesk.preview.design.*
     }
     val day=days[picked]
     Text(day.date.toString()+" · "+(values[picked]?.let { "$it $unit" } ?: stringResource(R.string.no_record)))
+    if(!activity) DailyWeightSummary(s,day.date)
     if(activity && day.rows.isNotEmpty()) Total(listOf(day))
     if(day.rows.isNotEmpty()) {
         var expand by remember(picked) { mutableStateOf(false) }
@@ -121,6 +139,7 @@ import org.healthdesk.preview.design.*
         MotionRows(s,id,range.start,range.endInclusive) { _,days ->
             MeasurementGrid(days.map { it.date to it.rows.size },date,change)
             Text(date.toString())
+            if(id==CardId.bodySize) DailyWeightSummary(s,date)
             val chosen=days.single { it.date==date }
             if(id==CardId.activity && chosen.rows.isNotEmpty()) Total(listOf(chosen))
             MotionList(s,chosen.rows)

@@ -54,10 +54,7 @@ internal fun SizeField.label()=when(this) {
     Text(stringResource(R.string.mv_zone_hint))
     ClockFields(f.start,true,enabled) { s.draft=f.copy(start=it) }
     ClockFields(f.end,false,enabled,R.string.mv_end_date,R.string.mv_end_time,R.string.mv_end_zone) { s.draft=f.copy(end=it) }
-    val minutes=remember(f.start,f.end) {
-        try { f.end.resolved().first.epochMinute()-f.start.resolved().first.epochMinute() }
-        catch(_:LocalFailure) { null }
-    }
+    val minutes=remember(f.start,f.end) { f.previewMinutes() }
     if(minutes!=null && minutes>0) Text(stringResource(R.string.mv_duration,minutes))
     LocalField(f.distance,stringResource(R.string.mv_km),10,enabled,KeyboardType.Decimal) { s.draft=f.copy(distance=it) }
     LocalField(f.steps,stringResource(R.string.mv_steps),8,enabled,KeyboardType.Number) { s.draft=f.copy(steps=it) }
