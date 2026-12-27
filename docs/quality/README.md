@@ -26,7 +26,7 @@ main 提交 efa5d44 的完整主线 CI [51984018762](https://github.com/ybochuan
 
 - [页面/设置清单](page-inventory.json)：源注册与 App/Gate/Desk 分支反查 67 个界面入口/状态，非67个独立页面。18个导航（含R3候选）、10 Gate模式、锁屏、公共参考、程序更新、家庭面板、总览/候选、对话框/抽屉/嵌入流/通用小部件；设置12分类、69项（66基础+3 P4候选）。源码行锚实际可核，运行时是否可达和验收状态另计。
 - [验收基线](acceptance.json)：48条高层用例均 notRun，Q-A 后冻结适用子项分母；不打虚假分。
-- [浏览器脚本与 CI 清单](browser-test-inventory.json)：46个脚本，main CI 动态发现全量执行、0 豁免（GAP-03，2026-12-27 候选）；清单与磁盘一致性由 CI 发现不变量守卫。主线完整CI [51837671567](https://github.com/ybochuan/HealthDesk/actions/runs/51837671567) 已全绿（当前 SHA 相同），包含 Windows 编译和浏览器，不代替实际本机 WebView2、锁屏/休眠/DPI、签名及供应商授权。
+- [浏览器脚本与 CI 清单](browser-test-inventory.json)：46个脚本，main CI 动态发现全量执行、0 豁免（GAP-03，PR #13 已合并，main `50fa6d0`）；清单与磁盘一致性由 CI 发现不变量守卫。主线完整CI [51837671567](https://github.com/ybochuan/HealthDesk/actions/runs/51837671567) 已全绿（当前 SHA 相同），包含 Windows 编译和浏览器，不代替实际本机 WebView2、锁屏/休眠/DPI、签名及供应商授权。
 - 04:13 初次四路代理受额度中断、临时云工作区重启；11:00 以后恢复并重新核对源码生成本清单。首次未完整输出的浏览器记录不能冒充通过；继续只读复核。Q-A 各路实际发现将单独记录，源码确认与合成运行证据分开；复现前不宣称 P0/P1，保留权限/来源/授权告知。
 
 ## Q-A 首轮报告（11:09，北京时间）
