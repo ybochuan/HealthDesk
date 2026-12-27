@@ -9,7 +9,7 @@ def slot_button(root, pkg, slot):
         if (node.get('package') == pkg and node.get('clickable') == 'true' and
                 node.get('enabled') == 'true' and any(
                     child.get('package') == pkg and child.get('text') in
-                    ('Unlock space ' + slot, 'Create space ' + slot) for child in node.iter('node'))):
+                    ('Unlock space ' + slot, 'Create space ' + slot, '解锁空间 ' + slot) for child in node.iter('node'))):
             bounds = tuple(map(int, re.findall(r'\d+', node.get('bounds', ''))))
             if len(bounds) == 4 and bounds[0] < bounds[2] and bounds[1] < bounds[3]:
                 return bounds
@@ -26,7 +26,7 @@ def credential_ready(root, focus):
 
 
 def opened_slot(root, pkg, slot):
-    return any(n.get('package') == pkg and n.get('text', '').startswith('Space ' + slot + ' ·')
+    return any(n.get('package') == pkg and n.get('text', '').startswith(('Space ' + slot + ' ·', '空间 ' + slot + ' ·'))
                for n in root.iter('node'))
 
 

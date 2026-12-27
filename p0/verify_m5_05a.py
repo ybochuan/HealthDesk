@@ -12,6 +12,7 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--adb",required=True,type=Path)
     ap.add_argument("--serial",required=True)
+    ap.add_argument("--zh-smoke", action="store_true")
     a=ap.parse_args()
     ui.PKG=PKG;ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
     # Read only the existing disposable AVD credential, never any real login.
@@ -30,6 +31,22 @@ def main():
         v.lock();v.member(slot);v.me();seek("Open synthetic Health Connect",True)
     def state(kind,value):seek(kind+": "+value)
     def choose(text):seek(text,True)
+
+    if a.zh_smoke:
+        v.lock()
+        v.member("A")
+        choose("我的")
+        choose("打开 Health Connect 合成实验")
+        choose("核对模拟体重读取许可")
+        choose("模拟允许读取")
+        choose("预览模拟体重45天窗口")
+        choose("读取合成体重")
+        seek("合成体重 · 已读 3 页 · 存在历史缺口")
+        seek("待核对 · 1")
+        choose("关闭 Health Connect 合成实验")
+        v.adb("shell","am","force-stop",PKG)
+        print("PASS Chinese Compose scan and close",flush=True)
+        return
 
     enter("A")
     state("Weight","simulated read permission required")

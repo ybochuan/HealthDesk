@@ -133,4 +133,52 @@ class HcWeightTest {
             assertEquals(listOf("read","changes","changes"),feed.calls)
         }
     }
+
+    @Test fun deletionFirstCannotResurrectOnReplay() {
+        open().use { m ->
+            val f=WeightFeed(emptyList(),listOf(listOf(row.copy(deleted=true)),listOf(row)))
+            repeat(2) {
+                val r=m.sync(f,true)
+                assertEquals(0,r.active)
+                assertEquals(1,r.deleted)
+            }
+        }
+    }
+
+    @Test fun expiryMarksLossOfContinuityEvenInsideThirtyDays() {
+        open().use { m ->
+            fun read()=collectWeight(m,lease,owner,auth,permit,feed,now.minusSeconds(500),now)
+            assertFalse(read().gap)
+            feed.expire()
+            assertTrue(read().gap)
+            assertTrue(read().gap)
+        }
+    }
+
+    @Test fun providerWindowAndSourceInstances() {
+        val floor=now.minusSeconds(30*86400L)
+        val old=row.copy(id="forbidden",at=floor.minusMillis(1),value="72.400")
+        val exact=row.copy(at=floor,offset=-300,zone="America/New_York")
+        val f=WeightFeed(listOf(listOf(old,exact)),emptyList(),"other")
+        val safe=f.next(f.start("window",false),floor,now)!!.first
+        assertFalse(safe.any { it.id==old.id || it.value==old.value })
+        open().use { m ->
+            assertEquals(1,m.sync(f).active)
+            assertEquals(1,m.sync(f).review)
+            assertEquals(1,m.sync().deleted)
+            assertEquals(0,m.sync(f).deleted)
+        }
+    }
+
+    @Test fun revokeInsideTransactionAndWrongTypeNeverCommit() {
+        open().use { m ->
+            val wrong=auth.resolve(owner,auth.begin(owner,HcKind.SLEEP),true)!!
+            rejected { m.sync(p=wrong) }
+            assertTrue(feed.calls.isEmpty())
+            rejected { m.sync { provider.revoke(HcKind.WEIGHT) } }
+            feed.calls.clear()
+            assertEquals(1,m.sync(p=grant()).active)
+            assertEquals("token",feed.calls.first())
+        }
+    }
 }
