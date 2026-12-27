@@ -29,7 +29,7 @@ private fun validText(text:String)=text.codePointCount(0,text.length)<=500 && '\
 
 internal enum class ManualAction { ADD, EDIT, VOID, RESTORE }
 
-internal data class ManualChange(val input:ManualInput,val record:String=newId(),val parent:String?=null,
+internal data class ManualChange(val input:ManualInput,val space:String,val record:String=newId(),val parent:String?=null,
     val action:ManualAction=ManualAction.ADD,val reason:String="",val operation:String=newId())
 
 internal data class ManualVersion(val change:ManualChange,val source:String,val saved:Long) {
@@ -37,7 +37,7 @@ internal data class ManualVersion(val change:ManualChange,val source:String,val 
     val input get()=change.input
     val voided get()=change.action==ManualAction.VOID
     fun next(action:ManualAction,reason:String,input:ManualInput=this.input)=
-        ManualChange(input,record,change.operation,action,reason)
+        ManualChange(input,change.space,record,change.operation,action,reason)
 }
 
 internal fun manualDays(rows:List<ManualVersion>,kind:Metric,scene:String,end:LocalDate,days:Int):List<List<ManualVersion>> {
@@ -65,7 +65,7 @@ internal class ManualStore(private val room:MemberDatabase,private val space:Str
         check(text("space")==space && text("source")==source && text("unit")==kind.unit)
         val fields=ManualInput(kind,text("reading"),text("second"),text("scene"),text("note"),
             text("day"),text("clock"),text("zone"),text("offset").toInt())
-        val cmd=ManualChange(fields,text("record"),getString(getColumnIndexOrThrow("parent")),
+        val cmd=ManualChange(fields,space,text("record"),getString(getColumnIndexOrThrow("parent")),
             ManualAction.valueOf(text("action")),text("reason"),text("operation"))
         return ManualVersion(cmd,source,text("saved").toLong())
     }
@@ -87,7 +87,7 @@ internal class ManualStore(private val room:MemberDatabase,private val space:Str
     }
 
     fun change(request:ManualChange,live:()->Boolean):ManualVersion {
-        if(!live()) refuse("session.locked")
+        if(request.space!=space || !live()) refuse("session.locked")
         val cmd=request.copy(input=request.input.normalized())
         val f=cmd.input
         if(!validText(cmd.reason) || (cmd.action!=ManualAction.ADD && cmd.reason.isBlank()) ||
@@ -99,7 +99,7 @@ internal class ManualStore(private val room:MemberDatabase,private val space:Str
             val prior=query("SELECT * FROM manual_revision WHERE space=? AND operation=?",cmd.operation).singleOrNull()
             if(prior!=null) {
                 if(prior.change!=cmd) refuse("operation.conflict")
-                if(!live()) refuse("session.locked")
+                if(request.space!=space || !live()) refuse("session.locked")
                 return@Callable prior
             }
             val head=query("SELECT * FROM manual_revision WHERE space=? AND record=? ORDER BY seq DESC LIMIT 1",cmd.record).singleOrNull()
@@ -122,7 +122,7 @@ internal class ManualStore(private val room:MemberDatabase,private val space:Str
             db.execSQL("INSERT INTO manual_revision VALUES(NULL,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 arrayOf(space,cmd.record,cmd.operation,cmd.parent,cmd.action.name,cmd.reason,source,f.kind.name,
                     f.kind.unit,f.value,f.second,f.scene,f.note,f.day,f.time,f.zone,f.offset,instant,saved))
-            if(!live()) refuse("session.locked")
+            if(request.space!=space || !live()) refuse("session.locked")
             ManualVersion(cmd,source,saved)
         })
     }

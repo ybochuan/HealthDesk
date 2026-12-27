@@ -22,17 +22,20 @@ class M6MeasureTest {
         assertTrue(runCatching(block).exceptionOrNull() is LocalFailure)
     }
     private fun checkFlow(fields:ManualInput) {
-        val add=ManualChange(fields)
+        val add=ManualChange(fields,ids.getValue(Slot.A))
         open().use { a ->
             val store=a.measurements
             val first=store.change(add){true}
             assertEquals(first,store.change(add){true})
+            reject { store.change(add.copy(input=fields.copy(value="0"))){true} }
             assertEquals(fields,first.input)
             assertEquals("SELF_MANUAL",first.source)
-            val other=store.change(ManualChange(fields)){true}
+            val other=store.change(ManualChange(fields,ids.getValue(Slot.A))){true}
             assertNotEquals(first.record,other.record)
             val edit=first.next(ManualAction.EDIT,"correction",fields.copy(value="33.0100"))
-            reject { store.change(edit){false} }
+            var checks=0
+            reject { store.change(edit){++checks==1} }
+            assertEquals(2,checks)
             assertEquals(1,store.history(first.record).size)
             val latest=store.change(edit){true}
             reject { store.change(first.next(ManualAction.VOID,"stale")){true} }
@@ -42,9 +45,10 @@ class M6MeasureTest {
             assertEquals(2,rows.size)
             assertEquals(0,a.readWeight { rows(day,day,false).size })
             open(Slot.B).use { b ->
+                reject { b.measurements.change(add){true} }
                 assertTrue(b.measurements.rows(fields.kind,day,day).isEmpty())
                 reject { b.measurements.change(removed.next(ManualAction.RESTORE,"wrong member")){true} }
-                assertEquals("CAREGIVER_MANUAL",b.measurements.change(ManualChange(fields)){true}.source)
+                assertEquals("CAREGIVER_MANUAL",b.measurements.change(ManualChange(fields,ids.getValue(Slot.B))){true}.source)
             }
             val restored=store.change(removed.next(ManualAction.RESTORE,"undo")){true}
             assertEquals("33.0100",restored.input.value)
@@ -68,8 +72,8 @@ class M6MeasureTest {
                 bg.copy(offset=0),bg.copy(note="x".repeat(501)),bg.copy(second="1"),
                 input(Metric.bp,"120","","left"),input(Metric.pulse,"72","","left"),
                 input(Metric.temp,"36","","after"),bg.copy(day="2026-03-08",time="02:30",zone="America/New_York",offset=null)))
-                reject { m.measurements.change(ManualChange(bad)){true} }
-            m.measurements.change(ManualChange(bg)){true}
+                reject { m.measurements.change(ManualChange(bad,ids.getValue(Slot.A))){true} }
+            m.measurements.change(ManualChange(bg,ids.getValue(Slot.A))){true}
             val rows=m.measurements.rows(Metric.glucose,day,day)
             assertEquals(1,rows.size)
             assertTrue(manualDays(rows,Metric.glucose,"fasting",day,7).last().isEmpty())
