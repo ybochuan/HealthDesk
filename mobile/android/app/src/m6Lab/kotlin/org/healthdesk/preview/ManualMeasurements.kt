@@ -43,6 +43,10 @@ internal data class ManualVersion(val change:ManualChange,val source:String,val 
 internal fun manualDays(rows:List<ManualVersion>,kind:Metric,scene:String,end:LocalDate,days:Int):List<List<ManualVersion>> {
     require(days in 1..90 && scene in kind.scenes)
     val groups=rows.filter { !it.voided && it.input.kind==kind && it.input.scene==scene }
+        .sortedByDescending { row ->
+            val f=row.input
+            java.time.LocalTime.parse(f.time).toSecondOfDay()/60-checkNotNull(f.offset)
+        }
         .groupBy { LocalDate.parse(it.input.day) }
     return List(days) { groups[end.minusDays(days-1L-it)].orEmpty() }
 }

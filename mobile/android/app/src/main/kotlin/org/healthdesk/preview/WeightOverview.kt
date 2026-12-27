@@ -157,14 +157,15 @@ internal fun MeasurementGrid(projected:List<Pair<LocalDate,Int>>,selected:LocalD
             val width = maxWidth / 7
             val padding = projected.first().first.dayOfWeek.value - 1
             val cells = List<Pair<LocalDate,Int>?>(padding) { null } + projected
-            Column { cells.chunked(7).forEach { week ->
-                Row {
-                    week.forEach { cell ->
-                        if (cell == null) androidx.compose.foundation.layout.Spacer(Modifier.widthIn(min = width))
-                        else CalendarCell(cell, cell.first == selected, Modifier.widthIn(min = width, max = width), true, pick)
+            Column {
+                cells.chunked(7).forEach { week ->
+                    Row {
+                        week.forEach { cell ->
+                            if (cell == null) androidx.compose.foundation.layout.Spacer(Modifier.widthIn(min = width))
+                            else CalendarCell(cell, cell.first == selected, Modifier.widthIn(min = width, max = width), true, pick)
+                        }
                     }
                 }
-            }
             }
         } else {
             // Full date labels and 48dp hit areas when seven columns cannot fit the actual pane.

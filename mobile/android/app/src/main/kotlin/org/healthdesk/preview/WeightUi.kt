@@ -195,6 +195,7 @@ internal fun QuickChooser(state: DailyState) {
         style = MaterialTheme.typography.titleLarge)
     HdButton(stringResource(R.string.local_weight_kg), !state.busy) { state.openDraft(unit = WeightUnit.kg) }
     HdButton(stringResource(R.string.local_weight_g), !state.busy) { state.openDraft(unit = WeightUnit.g) }
+    ManualQuick(state)
     TextButton({ state.back() }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.local_cancel)) }
 }
 

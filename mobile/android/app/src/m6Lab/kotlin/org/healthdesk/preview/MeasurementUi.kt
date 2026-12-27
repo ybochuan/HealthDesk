@@ -240,3 +240,12 @@ import org.healthdesk.contract.Failure
         }
     }
 }
+
+@Composable internal fun ManualQuick(state:DailyState) {
+    Metric.entries.forEach { kind ->
+        HdButton(title(kind),!state.busy && !state.manual.busy) {
+            state.quickChooser=false
+            state.manual.start(kind)
+        }
+    }
+}

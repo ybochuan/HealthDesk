@@ -39,21 +39,21 @@ private val dateInput = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
 private val timeInput = Regex("[0-9]{2}:[0-9]{2}")
 
 internal fun measurementTime(day:String,time:String,zone:String,offsetMinutes:Int?):Triple<LocalDate,LocalTime,ZoneOffset> {
-        if (!dateInput.matches(day) || !timeInput.matches(time))
-            refuse("input.invalid")
-        try {
-            val date = LocalDate.parse(day)
-            val clock = LocalTime.parse(time)
-            val local = date.atTime(clock)
-            val offsets = ZoneId.of(zone).rules.getValidOffsets(local).filter { it.totalSeconds % 60 == 0 }
-            val offset = if (offsetMinutes == null) offsets.singleOrNull() else
-                offsets.firstOrNull { it.totalSeconds / 60 == offsetMinutes }
-            if (date.year !in 1..9999 || offset == null) refuse("input.invalid")
-            return Triple(date, clock, offset)
-        } catch (_: java.time.DateTimeException) {
-            refuse("input.invalid")
-        }
+    if (!dateInput.matches(day) || !timeInput.matches(time))
+        refuse("input.invalid")
+    try {
+        val date = LocalDate.parse(day)
+        val clock = LocalTime.parse(time)
+        val local = date.atTime(clock)
+        val offsets = ZoneId.of(zone).rules.getValidOffsets(local).filter { it.totalSeconds % 60 == 0 }
+        val offset = if (offsetMinutes == null) offsets.singleOrNull() else
+            offsets.firstOrNull { it.totalSeconds / 60 == offsetMinutes }
+        if (date.year !in 1..9999 || offset == null) refuse("input.invalid")
+        return Triple(date, clock, offset)
+    } catch (_: java.time.DateTimeException) {
+        refuse("input.invalid")
     }
+}
 
 internal data class WeightReading(
     val original: String, val unit: WeightUnit, val day: LocalDate, val time: LocalTime,
