@@ -5,6 +5,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 // Existing v4 receipts have no authority metadata. They remain retained, but
 // cannot become a new UI-approved experiment transfer.
+// Never retroactively authorize a v4/v5 row in another receive window.
+internal val anchorMigration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE weight_outbox ADD COLUMN anchor TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 internal val approvalMigration = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE weight_outbox ADD COLUMN scopeDigest TEXT NOT NULL DEFAULT ''")

@@ -74,11 +74,15 @@ private class NetworkFence(private val context: Context) : AutoCloseable {
 internal class ForegroundLab(private val gate: MemberGate, private val ctx: Context, private val epoch: Long) {
     private class Offer(val invite: Invite, val approval: ApprovedWeight, val channel: LabChannel,
                         val row: WeightVersion?, val prior: PreviousTransfer?, val fence: NetworkFence,
-                        val confirmedCode: String, val deadline: Long)
+                        val confirmedCode: String, val deadline: Long, val keyRun:String)
+    private class ResumeOffer(val locator:ResumeWindowLocator,val anchor:WeightAnchor,
+                              val prior:PreviousTransfer,val channel:LabChannel,
+                              val fence:NetworkFence,val deadline:Long,val code:String)
     private val consent = OneShotConsent()
     @Volatile private var closed = false
     @Volatile private var fence: NetworkFence? = null
     private var offer: Offer? = null
+    private var resumeOffer:ResumeOffer?=null
     private var previous: PreviousTransfer? = null
     private var bearer: String? = null
     private var pendingPair: OriginalPair? = null
@@ -103,7 +107,7 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             if(closed) return@experiment
             r.fold({ rows ->
                 localRows=rows
-                originals=rows.map { LocalProjection(it.key.batch+" · "+it.key.digest,it.key.binding+" / "+it.key.generation,it.state,it.grant.scopeDigest.isEmpty(),it.paused,it.cooling) }
+                originals=rows.map { LocalProjection(it.key.batch+" · "+it.key.digest,it.key.binding+" / "+it.key.generation,it.state,it.grant.anchor==null,it.paused,it.cooling) }
                 step=Step.LOCAL
             },{ step=Step.FAILED })
         }
@@ -156,7 +160,10 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             DeliveryState.REJECTED -> Step.REJECTED
             DeliveryState.CANCELLED -> Step.CANCELLED
         }
-        if (step in setOf(Step.ABANDONED,Step.WAITING)) action("original|" + p.key)
+        if (step in setOf(Step.ABANDONED,Step.WAITING)) {
+            val r=resumeOffer
+            action(if(r==null) "original|"+p.key else "resume|"+r.locator.nonce+"|"+r.anchor.digest()+"|"+p.key)
+        }
     }
 
     // Fixed laboratory files, not SAF, intents, user supplied URLs or real archives.
@@ -173,7 +180,8 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
         val now=Instant.now().epochSecond
         val invite = Invite.read(t("offer"),approvedCode,now)
         val deadline=android.os.SystemClock.elapsedRealtime()+(invite.expires-now)*1000L
-        val device = Device.open(slot.name,t("run",32))
+        val keyRun=t("run",32)
+        val device = Device.open(slot.name,keyRun)
         val root = certificate(read("root.der",slot,4096))
         val leaf = certificate(read("leaf.der",slot,4096))
         val from = "2026-01-18T00:00:00.000Z"
@@ -190,6 +198,14 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             val priors = member.previousTransfers(invite.scope,lease::live)
             check(priors.size<=1)
             val prior=priors.singleOrNull()
+            if(prior!=null) {
+                // v4/v5 authority cannot be promoted even in the previous
+                // invitation. Stable certificate/root/key/receiver pins must
+                // agree for a previously frozen or submitted v6 batch.
+                val original=checkNotNull(prior.grant.anchor)
+                original.requireMatch(prior.grant)
+                original.requireTransport(invite.receiver,invite.root,invite.server,approval.peer,keyRun)
+            }
             val rows = member.readWeight {
                 rows(LocalDate.parse("2026-01-18"),LocalDate.parse("2026-01-18"),false)
             }.filter {
@@ -205,7 +221,7 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
                     it.source==(if(slot==Slot.A) WeightSource.SELF_MANUAL else WeightSource.CAREGIVER_MANUAL)
             }
             check(live())
-            return Offer(invite,approval,channel,row,prior,network,approvedCode.take(12),deadline)
+            return Offer(invite,approval,channel,row,prior,network,approvedCode.take(12),deadline,keyRun)
         } catch(e:Exception) { network.close(); throw e }
     }
     fun inspect() {
@@ -226,13 +242,67 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
                 if(o.prior!=null) status(o.prior)
                 else if(row==null) step=Step.NO_RECORD
                 else { step=Step.SCOPE; action("pair|"+o.invite.scope+"|"+row.record+"|"+row.revision) }
+            },{ error ->
+                // Synthetic APK only. No exception message, fixture fields or values.
+                android.util.Log.w("M4Lab","Preview rejected: "+error.javaClass.simpleName+" at "+
+                    error.stackTrace.firstOrNull { it.className.startsWith("org.healthdesk.") }?.let { it.methodName+":"+it.lineNumber })
+                step=Step.FAILED
+            })
+        }
+    }
+    private fun readResume(member:OpenMember,lease:MemberGate.ExperimentLease):ResumeOffer {
+        val slot=member.slot
+        val now=Instant.now().epochSecond
+        val code=read("resume-confirmed",slot,64).decodeToString()
+        val locator=ResumeWindowLocator.read(read("resume",slot,768).decodeToString(),code,now)
+        val key=ReceiptKey(locator.binding,locator.generation,locator.batch,locator.digest)
+        val prior=member.originalTransfers(null,lease::live).single { it.key==key }
+        val anchor=checkNotNull(prior.grant.anchor)
+        anchor.requireMatch(prior.grant)
+        locator.requireMatch(anchor,key)
+        check(prior.state in setOf(DeliveryState.UNKNOWN,DeliveryState.PENDING))
+        val deadline=android.os.SystemClock.elapsedRealtime()+(locator.expires-now)*1000L
+        val device=Device.open(slot.name,anchor.keyRun)
+        val root=certificate(read("root.der",slot,4096))
+        val leaf=certificate(read("leaf.der",slot,4096))
+        val network=NetworkFence(ctx)
+        fence=network
+        if(closed) { network.close();error("closed experiment") }
+        try {
+            val live={ !closed && lease.live() && network.live() && Instant.now().epochSecond<locator.expires &&
+                android.os.SystemClock.elapsedRealtime()<deadline }
+            val channel=LabChannel.resume(locator,anchor,key,device,root,leaf,live,network::track,network::untrack)
+            check(live())
+            return ResumeOffer(locator,anchor,prior,channel,network,deadline,code.take(12))
+        } catch(e:Exception) { network.close();throw e }
+    }
+
+    fun inspectResume() {
+        if(closed || step!=Step.START || !nearbyAllowed(ctx)) return
+        step=Step.LOADING
+        gate.experiment(epoch,::readResume) { r ->
+            if(closed) return@experiment
+            r.fold({ o ->
+                resumeOffer=o
+                info=o.anchor.receiver+"\n"+o.code+" · "+o.anchor.root.take(12)+" · "+o.anchor.server.take(12)+
+                    "\n"+o.anchor.scopeDigest.take(12)+" · "+o.anchor.instance.takeLast(12)+
+                    "\n"+o.anchor.from+" – "+o.anchor.until
+                status(o.prior)
             },{ step=Step.FAILED })
         }
     }
+
+    private fun valid(lease:MemberGate.ExperimentLease,o:ResumeOffer) =
+        !closed && lease.live() && o.fence.live() && Instant.now().epochSecond<o.locator.expires &&
+            android.os.SystemClock.elapsedRealtime()<o.deadline
+
     private fun valid(lease:MemberGate.ExperimentLease,o:Offer) =
         !closed && lease.live() && o.fence.live() && Instant.now().epochSecond<o.invite.expires &&
             android.os.SystemClock.elapsedRealtime()<o.deadline
     private fun current(p:PreviousTransfer,member:OpenMember,o:Offer) {
+        val anchor=checkNotNull(p.grant.anchor)
+        anchor.requireMatch(p.grant)
+        anchor.requireTransport(o.invite.receiver,o.invite.root,o.invite.server,o.approval.peer,o.keyRun)
         check(p.grant.space==member.spaceId && p.grant.slot==member.slot &&
             p.grant.scopeDigest==o.invite.scope && p.grant.slotId==o.approval.slot &&
             p.grant.instance==o.approval.instance && p.grant.from==Instant.parse(o.approval.from) &&
@@ -253,8 +323,11 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
         check(valid(lease,o))
         if(reply==null || reply is R3Reply.Pending) return PairResult(original,null,null,reply==null)
         val done=reply as R3Reply.Credential
+        val anchor=WeightAnchor(o.approval.receiver,o.invite.root,o.invite.server,o.approval.peer,o.keyRun,
+            o.approval.slot,o.approval.mode,o.approval.instance,o.approval.from,o.approval.until,
+            done.bindingId,done.generation,o.invite.scope)
         val grant=WeightGrant(member.spaceId,member.slot,o.approval.slot,done.bindingId,done.generation,
-            Instant.parse(o.approval.from),Instant.parse(o.approval.until),true,o.approval.instance,o.invite.scope)
+            Instant.parse(o.approval.from),Instant.parse(o.approval.until),true,o.approval.instance,o.invite.scope,anchor)
         val key=lease.commit { member.outbox(grant){ valid(lease,o) }.freeze(row.record,row.revision) }
         return PairResult(original,PreviousTransfer(grant,key,DeliveryState.FROZEN,false),done.credential)
     }
@@ -325,7 +398,34 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             p.copy(state=result,paused=box.paused(p.key),cooling=box.cooling())
         }) { r -> if(!closed) r.fold(::status,{ step=Step.FAILED }) }
     }
+    private fun renewAndLookup(channel:LabChannel,key:ReceiptKey):R3Reply {
+        val started=android.os.SystemClock.elapsedRealtime()
+        val renewed=channel.exchange(R3Call.Renew(key.binding,key.generation))
+        if(renewed !is R3Reply.Credential) return renewed
+        check(android.os.SystemClock.elapsedRealtime()<started+renewed.expiresInSeconds*1000L)
+        return channel.exchange(R3Call.Lookup(key,renewed.credential))
+    }
+
+    private fun lookupResume(o:ResumeOffer) {
+        val p=previous ?: return
+        if(step!=Step.WAITING || !accept()) return
+        step=Step.LOADING
+        gate.experiment(epoch,{ member,lease ->
+            check(valid(lease,o))
+            val fresh=member.originalTransfers(null,lease::live).single { it.key==p.key }
+            check(fresh.grant==p.grant && fresh.grant.anchor==o.anchor && !fresh.paused && !fresh.cooling &&
+                fresh.state in setOf(DeliveryState.UNKNOWN,DeliveryState.PENDING))
+            o.locator.requireMatch(o.anchor,fresh.key)
+            val box=member.outbox(fresh.grant){ valid(lease,o) }
+            val query=lease.commit { box.recoverOriginal(fresh.key); box.query(fresh.key) }
+            val reply=runCatching { renewAndLookup(o.channel,fresh.key) }.getOrNull()
+            val result=lease.commit { box.finish(query,reply) }
+            fresh.copy(state=result,paused=box.paused(fresh.key),cooling=box.cooling())
+        }) { r -> if(!closed) r.fold(::status,{step=Step.FAILED}) }
+    }
+
     fun lookup() {
+        resumeOffer?.let { lookupResume(it);return }
         val o=offer ?: return
         val p=previous ?: return
         if(step!=Step.WAITING || !accept()) return
@@ -335,11 +435,7 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             check(valid(lease,o))
             val box=member.outbox(p.grant){ valid(lease,o) }
             val query=lease.commit { box.recoverOriginal(p.key); box.query(p.key) }
-            val reply=runCatching {
-                val renewed=o.channel.exchange(R3Call.Renew(p.key.binding,p.key.generation))
-                if(renewed is R3Reply.Credential)
-                    o.channel.exchange(R3Call.Lookup(p.key,renewed.credential)) else renewed
-            }.getOrNull()
+            val reply=runCatching { renewAndLookup(o.channel,p.key) }.getOrNull()
             val result=lease.commit { box.finish(query,reply) }
             p.copy(state=result,paused=box.paused(p.key),cooling=box.cooling())
         }) { r -> if(!closed) r.fold(::status,{ step=Step.FAILED }) }
@@ -368,8 +464,10 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             return
         }
         val o=offer
+        val r=resumeOffer
         if(!closed && fence != null && (fence?.live()!=true ||
-                (o!=null && (Instant.now().epochSecond>=o.invite.expires || android.os.SystemClock.elapsedRealtime()>=o.deadline)))) {
+                (o!=null && (Instant.now().epochSecond>=o.invite.expires || android.os.SystemClock.elapsedRealtime()>=o.deadline)) ||
+                (r!=null && (Instant.now().epochSecond>=r.locator.expires || android.os.SystemClock.elapsedRealtime()>=r.deadline)))) {
             dispose()
             info=""
             record=""
@@ -387,6 +485,7 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
         pendingPair?.retry?.invalidate()
         pendingPair=null
         offer=null
+        resumeOffer=null
         previous=null
         localRows=emptyList()
         originals=emptyList()

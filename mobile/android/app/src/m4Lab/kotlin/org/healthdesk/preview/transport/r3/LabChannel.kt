@@ -16,19 +16,34 @@ import javax.net.ssl.X509ExtendedKeyManager
 import org.healthdesk.contract.R3Call
 import org.healthdesk.contract.R3Codec
 import org.healthdesk.contract.R3Reply
+import org.healthdesk.contract.ReceiptKey
+import org.healthdesk.preview.WeightAnchor
 
 /** Debug source set only. No configurable URL, DNS lookup, OS roots, proxy, HTTP
  * redirects, connection pooling or resubmission. Each call uses a fresh TLS context. */
-internal class LabChannel(
-    private val invite: Invite, private val device: Device,
-    private val root: X509Certificate, private val leaf: X509Certificate,
-    private val approval: ApprovedWeight, private val live: () -> Boolean,
-    private val track: (Socket) -> Unit = {}, private val untrack: (Socket) -> Unit = {}
+internal class LabChannel private constructor(
+    private val port:Int, private val rootPin:String, private val serverPin:String,
+    private val device:Device, private val root:X509Certificate, private val leaf:X509Certificate,
+    private val live:()->Boolean, private val track:(Socket)->Unit, private val untrack:(Socket)->Unit,
+    private val original:ReceiptKey?
 ) {
-    init {
-        device.verify(root,leaf,invite.root)
+    init { device.verify(root,leaf,rootPin) }
+
+    constructor(invite:Invite,device:Device,root:X509Certificate,leaf:X509Certificate,
+                approval:ApprovedWeight,live:()->Boolean,track:(Socket)->Unit={},untrack:(Socket)->Unit={}) :
+        this(invite.port,invite.root,invite.server,device,root,leaf,live,track,untrack,null) {
         require(approval.peer==hash(leaf.encoded))
         approval.requireMatch(invite)
+    }
+
+    companion object {
+        fun resume(locator:ResumeWindowLocator,anchor:WeightAnchor,key:ReceiptKey,
+                   device:Device,root:X509Certificate,leaf:X509Certificate,live:()->Boolean,
+                   track:(Socket)->Unit={},untrack:(Socket)->Unit={}):LabChannel {
+            locator.requireMatch(anchor,key)
+            require(anchor.leaf==hash(leaf.encoded) && device.label==(if(anchor.mode=="self") "A" else "B"))
+            return LabChannel(locator.port,anchor.root,anchor.server,device,root,leaf,live,track,untrack,key)
+        }
     }
 
     private fun context(): SSLContext {
@@ -52,6 +67,13 @@ internal class LabChannel(
     }
 
     fun exchange(call:R3Call):R3Reply {
+        original?.let { key ->
+            require(when(call) {
+                is R3Call.Renew -> call.bindingId==key.binding && call.generation==key.generation
+                is R3Call.Lookup -> call.key==key
+                else -> false
+            })
+        }
         check(live())
         // 10.0.2.2 is the AVD's host-loopback alias, never a LAN address.
         val address=InetAddress.getByAddress(byteArrayOf(10,0,2,2))
@@ -59,8 +81,8 @@ internal class LabChannel(
             track(raw)
             try {
                 check(live())
-                raw.connect(InetSocketAddress(address,invite.port),3000)
-            (context().socketFactory.createSocket(raw,"10.0.2.2",invite.port,true) as SSLSocket).use { sock ->
+                raw.connect(InetSocketAddress(address,port),3000)
+            (context().socketFactory.createSocket(raw,"10.0.2.2",port,true) as SSLSocket).use { sock ->
                 sock.soTimeout=4000
                 sock.enabledProtocols = arrayOf("TLSv1.3")
                 sock.sslParameters=sock.sslParameters.apply {
@@ -70,11 +92,11 @@ internal class LabChannel(
                 sock.startHandshake()
                 check(sock.session.protocol=="TLSv1.3" && sock.applicationProtocol=="http/1.1")
                 val server=sock.session.peerCertificates.first() as X509Certificate
-                require(hash(server.publicKey.encoded)==invite.server)
+                require(hash(server.publicKey.encoded)==serverPin)
                 require(server.subjectAlternativeNames.any { it==listOf(7,"10.0.2.2") } &&
                     server.basicConstraints == -1 && server.extendedKeyUsage?.contains("1.3.6.1.5.5.7.3.1")==true)
                 check(live())
-                val bytes=R3Codec.request(invite.port,call)
+                val bytes=R3Codec.request(port,call)
                 try { check(live()); sock.outputStream.write(bytes); sock.outputStream.flush() } finally { bytes.fill(0) }
                 val out=ByteArrayOutputStream()
                 val chunk=ByteArray(1024)

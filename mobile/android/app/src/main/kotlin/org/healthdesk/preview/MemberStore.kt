@@ -61,7 +61,8 @@ internal class OpenMember(
             val state = DeliveryState.valueOf(it.state)
             val grant = WeightGrant(spaceId, slot, it.slotId, it.binding, it.generation,
                 java.time.Instant.parse(it.scopeStart), java.time.Instant.parse(it.scopeEnd), it.once,
-                if(it.scopeDigest.isEmpty()) spaceId else sourceInstance(spaceId), it.scopeDigest)
+                if(it.scopeDigest.isEmpty()) spaceId else sourceInstance(spaceId), it.scopeDigest,
+                it.anchor.takeIf(String::isNotEmpty)?.let(WeightAnchor::parse))
             PreviousTransfer(grant, org.healthdesk.contract.ReceiptKey(it.binding, it.generation, it.batchId, it.digest),
                 if (state == DeliveryState.IN_FLIGHT || it.task.isNotEmpty()) DeliveryState.UNKNOWN else state, it.paused,
                 database.outbox().cooling(it.binding,boot,now))
@@ -280,7 +281,7 @@ internal object MemberStore {
             check(if (create) !file.exists() else file.isFile && file.length() > 0)
             val database = Room.databaseBuilder(context, MemberDatabase::class.java, name)
                 .openHelperFactory { config -> PreservingHelper(config, pass, create) }
-                .addMigrations(weightMigration, homeMigration, outboxMigration, approvalMigration)
+                .addMigrations(weightMigration, homeMigration, outboxMigration, approvalMigration, anchorMigration)
                 .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .build()
             handle = database

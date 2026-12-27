@@ -209,6 +209,7 @@ class OutboxTest {
         }
         // Exact v4 schema, prior Room identity and SQLCipher bytes.
         net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(file.path,key.copyOf(),null,0,null).use { raw ->
+            raw.execSQL("ALTER TABLE weight_outbox DROP COLUMN anchor")
             raw.execSQL("ALTER TABLE weight_outbox DROP COLUMN scopeDigest")
             raw.execSQL("UPDATE room_master_table SET identity_hash='1e36462ee7523c5bc7dfff4248a5cc29' WHERE id=42")
             raw.version=4
@@ -221,6 +222,68 @@ class OutboxTest {
             assertEquals(original,member.originalTransfers(null){true}.single().key)
             assertEquals("",member.originalTransfers(null){true}.single().grant.scopeDigest)
             assertEquals(DeliveryState.COMMITTED,box.finish(box.query(original),original,200,"committed"))
+        }
+    }
+
+    private fun anchored():WeightGrant {
+        val scoped=grant.copy(once=true,generation=1,instance=sourceInstance(grant.space),scopeDigest="e".repeat(64))
+        val anchor=WeightAnchor("a".repeat(32),"b".repeat(64),"c".repeat(64),"d".repeat(64),
+            "f".repeat(32),scoped.slotId,"self",scoped.instance,"2026-01-01T00:00:00.000Z",
+            "2027-01-01T00:00:00.000Z",scoped.binding,scoped.generation,scoped.scopeDigest)
+        return scoped.copy(anchor=anchor)
+    }
+
+    @Test fun anchoredOriginalSurvivesRestartAndGenerationConflictNeverTransfersIt() {
+        val scoped=anchored()
+        val id=open().use { member ->
+            val row=member.add()
+            val box=member.outbox(scoped){true}
+            val frozen=box.freeze(row.record,row.revision)
+            box.claim(frozen).bytes.fill(0)
+            frozen
+        }
+        open().use { member ->
+            val p=member.originalTransfers(null){true}.single()
+            assertEquals(id,p.key)
+            assertEquals(scoped,p.grant)
+            assertEquals(scoped.anchor,WeightAnchor.parse(scoped.anchor!!.encode()))
+            assertEquals(DeliveryState.UNKNOWN,p.state)
+            val alien=scoped.copy(anchor=checkNotNull(scoped.anchor).copy(receiver="9".repeat(32)))
+            reject { member.outbox(alien){true}.query(id) }
+            val box=member.outbox(p.grant){true}
+            reject { box.claim(id) }
+            val task=box.query(id)
+            val denied=org.healthdesk.contract.R3Reply.Failure(409,"r3.conflict","a".repeat(32),3,null)
+            assertEquals(DeliveryState.UNKNOWN,box.finish(task,denied))
+            assertTrue(box.paused(id))
+            reject { box.query(id) }
+            assertEquals(id,box.keys().single())
+        }
+    }
+
+    @Test fun priorV5ScopeNeverAcquiresNewStableAnchor() {
+        val scoped=anchored()
+        val old=scoped.copy(anchor=null)
+        val id=open().use { member ->
+            val row=member.add()
+            val box=member.outbox(old){true}
+            val frozen=box.freeze(row.record,row.revision)
+            box.claim(frozen).bytes.fill(0)
+            frozen
+        }
+        net.zetetic.database.sqlcipher.SQLiteDatabase.openDatabase(file.path,key.copyOf(),null,0,null).use { raw ->
+            raw.execSQL("ALTER TABLE weight_outbox DROP COLUMN anchor")
+            raw.execSQL("UPDATE room_master_table SET identity_hash='5384eb8c48dc9f4bcf388b284eb38974' WHERE id=42")
+            raw.version=5
+        }
+        open().use { member ->
+            val p=member.originalTransfers(null){true}.single()
+            assertEquals(id,p.key)
+            assertEquals(old,p.grant)
+            assertNull(p.grant.anchor)
+            reject { member.outbox(scoped){true}.query(id) }
+            val box=member.outbox(old){true}
+            assertEquals(DeliveryState.UNKNOWN,box.state(id))
         }
     }
 }

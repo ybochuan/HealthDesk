@@ -13,7 +13,7 @@ import org.healthdesk.contract.R3Reply
 internal data class WeightGrant(
     val space: String, val slot: Slot, val slotId: String, val binding: String, val generation: Long,
     val from: Instant, val until: Instant, val once: Boolean, val instance: String = space,
-    val scopeDigest: String = ""
+    val scopeDigest: String = "", val anchor: WeightAnchor? = null
 ) {
     init {
         val token = Regex("[0-9a-f]{32}")
@@ -21,6 +21,7 @@ internal data class WeightGrant(
             token.matches(slotId) && token.matches(binding))
         require(scopeDigest.isEmpty() || (scopeDigest.matches(Regex("[0-9a-f]{64}")) && instance == sourceInstance(space)))
         require(generation in 1..4294967295L && from < until)
+        anchor?.requireMatch(this)
     }
 }
 
@@ -64,7 +65,8 @@ internal class WeightOutbox(
     private fun OutboxTables.Batch.identity(): ReceiptKey {
         check(spaceId == grant.space && slot == grant.slot.name && slotId == grant.slotId &&
             binding == grant.binding && generation == grant.generation && once == grant.once && scopeDigest == grant.scopeDigest &&
-            scopeStart == grant.from.toString() && scopeEnd == grant.until.toString())
+            scopeStart == grant.from.toString() && scopeEnd == grant.until.toString() &&
+            anchor == grant.anchor?.encode().orEmpty())
         return ReceiptKey(binding, generation, batchId, digest)
     }
 
@@ -115,6 +117,7 @@ internal class WeightOutbox(
             scopeEnd = grant.until.toString()
             once = grant.once
             scopeDigest = grant.scopeDigest
+            anchor = grant.anchor?.encode().orEmpty()
             recordId = record
             revisionId = revision
             sequence = history.size.toLong()
@@ -198,7 +201,7 @@ internal class WeightOutbox(
             val (boot, now) = clock()
             check(boot >= 0 && now >= 0 && dao.cooldown(batch.batchId, boot, Math.addExact(now, 60000L)) == 1)
         }
-        batch.move(next, stop = http == 401 || http == 403)
+        batch.move(next, stop = http == 401 || http == 403 || (http == 409 && grant.anchor!=null))
         next
     }
 }

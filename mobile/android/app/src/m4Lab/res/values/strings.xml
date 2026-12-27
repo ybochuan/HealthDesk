@@ -25,7 +25,7 @@
 <string name="m4_local_batches">View unresolved local originals</string>
 <string name="m4_local_only">Local only. Expired or missing invitation cannot authorize a query or resend. Keep the original for manual desktop verification.</string>
 <string name="m4_none_unresolved">No unresolved local batch.</string>
-<string name="m4_legacy">Old experiment: no retained UI approval. Never authorize it from a new invitation.</string>
+<string name="m4_legacy">This older original has no stable authorization anchor. Review it manually; never resend.</string>
 <string name="m4_pair_pending">Pairing not yet confirmed or completion result unknown. Check the same pairing once before the invitation expires.</string>
 <string name="m4_pair_retry">Check the same pairing once</string>
 <string name="m4_cooldown">Rate limited. Wait at least 60 seconds, then reopen to check only this original batch.</string>
@@ -34,4 +34,5 @@
 <string name="m4_binding">Original binding / generation</string>
 <string name="m4_pair_unknown">Pairing completion response unknown. Check the original pairing once within its remaining challenge and 60 seconds. Never start a second pairing.</string>
 <string name="m4_pair_expired">Original pairing recovery window ended. No retry or new pairing from this preview; verify on the desktop.</string>
+<string name="m4_resume">Resume original binding in new window</string>
 </resources>

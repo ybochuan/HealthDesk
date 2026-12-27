@@ -51,6 +51,7 @@ struct CompleteLoss {
     accounts: Arc<Mutex<Accounts>>,
     menu: String,
     listener: LoopbackWindow,
+    second_identity: Option<ServerIdentity>,
     good: Arc<ClientConfig>,
     wrong: Arc<ClientConfig>,
     pin: String,
@@ -92,6 +93,7 @@ impl CompleteLoss {
         let ca=Pki::new("M4 completion test");
         let phone=ca.leaf(false);
         let server=ca.leaf(true);
+        let second_identity=Some(identity(&ca,&server));
         let id=identity(&ca,&server);
         let pin=id.spki_sha256.clone();
         let good=config(&ca,Some(&phone));
@@ -109,7 +111,7 @@ impl CompleteLoss {
         let dropped=send(addr,good.clone(),&pin,pack(addr,"/api/v1/pair/complete",
             &serde_json::to_vec(&json!({"pairing_id":pairing})).unwrap(),""));
         assert!(dropped.is_err(),"native 200 must never reach TLS application client");
-        let fixture=Self{_temp:temp,accounts,menu:menu.token,listener,good,wrong,pin,pairing,binding,complete_at};
+        let fixture=Self{_temp:temp,accounts,menu:menu.token,listener,second_identity,good,wrong,pin,pairing,binding,complete_at};
         fixture.one_binding();
         fixture
     }
@@ -156,6 +158,67 @@ fn m4_complete_200_loss_expires_after_real_sixty_seconds() {
     let (status,reply)=f.complete(f.good.clone()).unwrap();
     assert!(status>=400 && reply.get("credential").is_none());
     f.one_binding();
+}
+
+// Independently exercise authorization after a new native receive gate. The
+// client must not treat a generation hint as authority to move the old batch.
+#[test]
+fn m4_new_window_exact_renew_denies_wrong_peer_target_pause_revoke_and_stale_generation() {
+    let mut f=CompleteLoss::new();
+    assert_eq!(f.complete(f.good.clone()).unwrap().0,200);
+    {
+        let mut a=f.accounts.lock().unwrap();
+        a.device_agent_close();
+        let menu=a.add_member_labeled(&f.menu,"Synthetic other","child","","","B").unwrap();
+        f.menu=menu.token;
+    }
+    assert!(f.complete(f.good.clone()).is_err());
+    let (owner,other)={
+        let mut a=f.accounts.lock().unwrap();
+        let menu=a.authenticate("M4 completion loss fixture","Synthetic M4 password!",false).unwrap();
+        f.menu=menu.token.clone();
+        let other=menu.members.iter().find(|m|m.id!=menu.self_member_id).unwrap().id.clone();
+        a.device_agent_open(&menu.token).unwrap();
+        (menu.self_member_id,other)
+    };
+    assert_ne!(owner,other);
+    let new_listener=LoopbackWindow::for_accounts(f.second_identity.take().unwrap(),f.accounts.clone()).unwrap();
+    let post=|peer:Arc<ClientConfig>,generation:u32| {
+        let p=new_listener.addr;
+        send(p,peer,&f.pin,pack(p,"/api/v1/device/renew",
+            &serde_json::to_vec(&json!({"binding_id":f.binding,"generation":generation})).unwrap(),"")).unwrap()
+    };
+    let (status,reply)=post(f.good.clone(),1);
+    assert_eq!(status,200);
+    assert_eq!(reply["bindingId"],f.binding);
+    assert_eq!(reply["generation"],1);
+    let (status,reply)=post(f.wrong.clone(),1);
+    assert!(status>=400 && reply.get("credential").is_none() && reply.get("generation").is_none());
+    let wrong_member=f.accounts.lock().unwrap().enter(&f.menu,&other).unwrap().token;
+    let (status,reply)=post(f.good.clone(),1);
+    assert!(status>=400 && reply.get("credential").is_none());
+    let menu=f.accounts.lock().unwrap().leave(&wrong_member).unwrap();
+    // Re-entering a different member must not change the original registry.
+    {
+        let mut a=f.accounts.lock().unwrap();
+        let rows=a.device_registry(&menu.token).unwrap().bindings;
+        assert_eq!(rows.len(),1);
+        assert_eq!(rows[0].member_id,owner);
+        assert_eq!(rows[0].binding_id,f.binding);
+        a.device_binding_change(&menu.token,&f.binding,1,"pause").unwrap();
+    }
+    let (status,reply)=post(f.good.clone(),1);
+    assert!(status>=400 && reply.get("credential").is_none() && reply.get("generation").is_none());
+    f.accounts.lock().unwrap().device_binding_change(&menu.token,&f.binding,2,"resume").unwrap();
+    let (status,reply)=post(f.good.clone(),1);
+    assert_eq!(status,409);
+    assert_eq!(reply["generation"],3);
+    assert!(reply.get("credential").is_none());
+    f.accounts.lock().unwrap().device_binding_change(&menu.token,&f.binding,3,"revoke").unwrap();
+    for generation in [1,3] {
+        let (status,reply)=post(f.good.clone(),generation);
+        assert!(status>=400 && reply.get("credential").is_none());
+    }
 }
 
 // This adapter is under cfg(test) only. It uses the same TLS/HTTP engine and
@@ -248,6 +311,10 @@ struct Fixture {
     wait_for_complete: bool,
     #[serde(default)]
     drop_complete_200: bool,
+    #[serde(default)]
+    resume_window: bool,
+    #[serde(default)]
+    key_run: String,
 }
 
 fn exercise_slot(
@@ -272,6 +339,7 @@ fn exercise_slot(
         let offer = a.device_pair_begin(menu, scope.clone()).unwrap();
         (Arc::new(a.r3_window_guard().unwrap()), offer)
     };
+    let original_gate=gate.clone();
     let run = adapter::account_dispatch(accounts.clone(), gate.clone());
     let (tx, rx) = mpsc::channel();
     assert!(!(f.wait_for_complete && f.drop_complete_200));
@@ -423,15 +491,97 @@ fn exercise_slot(
                 _ => {}
             }
         }
+        if f.resume_window && receipt.is_some() { break; }
     }
-    assert!(saw_lookup);
+    assert!(saw_lookup || f.resume_window);
     assert_eq!((starts,completes,uploads),(1,if f.wait_for_complete || f.drop_complete_200 {2} else {1},1));
     let receipt = receipt.unwrap();
+    let token=active.unwrap().0;
+    let token=if f.resume_window {
+        assert!(!saw_lookup && !done.exists());
+        let old_addr=listener.local;
+        drop(listener);
+        let (fresh,token)= {
+            let mut a=accounts.lock().unwrap();
+            let menu=a.leave(&token).unwrap();
+            a.device_agent_close();
+            assert!(original_gate.check().is_err());
+            assert!(TcpStream::connect_timeout(&old_addr,Duration::from_millis(100)).is_err());
+            a.device_agent_open(&menu.token).unwrap();
+            assert!(original_gate.check().is_err());
+            let g=Arc::new(a.r3_window_guard().unwrap());
+            assert!(g.check().is_ok());
+            let registry=a.device_registry(&menu.token).unwrap();
+            let bindings:Vec<_>=registry.bindings.iter().filter(|b| b.slot_id==f.slot).collect();
+            assert_eq!(bindings.len(),1);
+            assert_eq!(bindings[0].binding_id,receipt.binding_id);
+            assert_eq!(bindings[0].generation,receipt.generation);
+            assert_eq!(registry.desktop_id,offer.desktop_id);
+            (g,a.enter(&menu.token,&scope.member_id).unwrap().token)
+        };
+        let root=hash(&der("ca.der"));
+        let anchor=[
+            "m4-grant-anchor-1",&offer.desktop_id,&root,&pin,&peer,&f.key_run,&f.slot,&scope.mode,
+            "manual","android.manual.weight",&scope.source_instance,"weight",&scope.from_utc,
+            &scope.to_utc,"once",&receipt.binding_id,&receipt.generation.to_string(),&hash(descriptor.as_bytes())
+        ].join("|");
+        assert!(f.key_run.len()==32 && f.key_run.bytes().all(|x| x.is_ascii_hexdigit() && !x.is_ascii_uppercase()));
+        let id=ServerIdentity::from_der(vec![CertificateDer::from(der("server.der"))],
+            PrivatePkcs8KeyDer::from(der("server-key.der")).into(),CertificateDer::from(der("ca.der"))).unwrap();
+        assert_eq!(id.spki_sha256,pin);
+        let original=receipt.clone();
+        let (tx,rx)=mpsc::channel();
+        let run=adapter::account_dispatch(accounts.clone(),fresh.clone());
+        let dispatch:Dispatch=Arc::new(move |peer,req,rates,publish| {
+            let route=match &req {
+                Request::Renew(x) if x.binding_id==original.binding_id && x.generation==original.generation => "renew",
+                Request::Lookup(b,x) if b.id==original.binding_id && b.generation==original.generation &&
+                    x.batch_id==original.batch_id && x.digest==original.digest => "lookup",
+                _ => return publish(Outcome::Error(403))
+            };
+            run(peer,req,rates,&mut |out| {
+                if let Outcome::Ok(status,_)=&out {tx.send((route,*status)).unwrap();}
+                publish(out)
+            })
+        });
+        let mut fresh_listener=LabListener::new(id,Arc::new(move || fresh.check().is_ok()),
+            peer.clone(),f.slot.clone(),dispatch);
+        let fresh_port=fresh_listener.local.port();
+        assert_ne!(fresh_port,port);
+        let nonce=crate::id().unwrap();
+        let expiry=SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs()+280;
+        let locator=[
+            "2",&offer.desktop_id,"10.0.2.2",&fresh_port.to_string(),&root,&pin,&peer,&f.key_run,
+            &receipt.binding_id,&receipt.generation.to_string(),&receipt.batch_id,&receipt.digest,
+            &hash(anchor.as_bytes()),&nonce,&expiry.to_string()
+        ].join("|");
+        let path=dir.join(format!("resume-{}.json",f.label));
+        let tmp=path.with_extension("tmp");
+        fs::write(&tmp,serde_json::to_vec(&json!({"locator":locator,"oldPort":port,"newPort":fresh_port})).unwrap()).unwrap();
+        fs::rename(tmp,path).unwrap();
+        let accept=dir.join(format!("resume-accept-{}.txt",f.label));
+        let events=dir.join(format!("resume-trace-{}.txt",f.label));
+        let mut order=Vec::new();
+        while !done.exists() {
+            fresh_listener.step();
+            if fresh_listener.accepted>0 {fs::write(&accept,fresh_listener.accepted.to_string()).unwrap();}
+            for (route,status) in rx.try_iter() {
+                use std::io::Write;
+                let mut log=fs::OpenOptions::new().create(true).append(true).open(&events).unwrap();
+                writeln!(log,"{route} {status}").unwrap();
+                order.push((route,status));
+            }
+        }
+        assert_eq!(order,[("renew",200),("lookup",200)]);
+        assert_eq!(fresh_listener.accepted,2);
+        assert_eq!(accounts.lock().unwrap().ingest_history(&token,None,10).unwrap().len(),1);
+        token
+    } else { token };
     assert_eq!(
         fs::read_to_string(done).unwrap(),
         format!("{}|{}", receipt.batch_id, receipt.digest)
     );
-    (active.unwrap().0, receipt)
+    (token, receipt)
 }
 
 fn review_and_commit(

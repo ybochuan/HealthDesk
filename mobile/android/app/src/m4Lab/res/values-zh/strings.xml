@@ -25,7 +25,7 @@
 <string name="m4_local_batches">查看本机待核对原批</string>
 <string name="m4_local_only">仅本机核对。邀请已过期或缺失不能授权查询或重发；保留原批，交由电脑端人工核对。</string>
 <string name="m4_none_unresolved">没有未决原批。</string>
-<string name="m4_legacy">旧实验未保存前台审批范围，不得用新邀请重新授权。</string>
+<string name="m4_legacy">此旧批无稳定授权承诺，请人工核对；不得重发。</string>
 <string name="m4_pair_pending">电脑尚待确认或配对完成响应未知。仅允许在邀请期限内查询同一配对号一次。</string>
 <string name="m4_pair_retry">查询同一配对一次</string>
 <string name="m4_cooldown">触发限流。至少等待 60 秒，再重新进入，仅查询此原批。</string>
@@ -34,4 +34,5 @@
 <string name="m4_binding">原绑定号 / 代次</string>
 <string name="m4_pair_unknown">配对完成响应未知。仅在原挑战剩余且最多60秒内手动查同一配对一次，不重新发起配对。</string>
 <string name="m4_pair_expired">原配对恢复时限已结束。本次预览禁止重试或新配对，请在电脑端人工核对。</string>
+<string name="m4_resume">在新窗口查原绑定</string>
 </resources>

@@ -123,7 +123,7 @@ class AVD:
         if not re.fullmatch(r"[a-f0-9]{32}",instance):raise RuntimeError("invalid synthetic member identity")
         return instance
     def fixture(self,name,body):
-        if not re.fullmatch(r"(?:run|root.der|leaf.der|challenge|csr|proof|pin|label|offer|confirmed|verified|receiver|ui-[AB]-(?:run|offer|confirmed|receiver|root.der|leaf.der))",name):
+        if not re.fullmatch(r"(?:run|root.der|leaf.der|challenge|csr|proof|pin|label|offer|confirmed|verified|receiver|ui-[AB]-(?:run|offer|confirmed|receiver|root.der|leaf.der|resume|resume-confirmed))",name):
             raise RuntimeError("invalid fixed artifact")
         assert len(body)<=8192
         self.raw("shell","-T",f"run-as {PKG} sh -c 'base64 -d > files/{name}'",data=base64.b64encode(body)+b"\n")
@@ -152,7 +152,21 @@ class AVD:
         if slot:
             self.assert_visible("Space A · Self manual recording" if slot=="A" else "Space B · Caregiver manual recording",True)
         self.click("Preview independent invitation",True)
-        self.assert_visible("Confirm exact scope and pair",True)
+        try:
+            self.assert_visible("Confirm exact scope and pair",True)
+        except RuntimeError:
+            # Diagnose only the synthetic UI: an expanded START card changes scroll
+            # anchoring, and the confirmation may be above the old scroll position.
+            for _ in range(6):
+                if self.find("Confirm exact scope and pair") is not None:
+                    print("Observed confirmation above previous scroll position (test navigation)",flush=True)
+                    return
+                if self.find("Action unavailable or result unknown. Reopen to inspect the original batch; never resend.") is not None:
+                    raise RuntimeError("synthetic preview failed before confirmation")
+                if self.find("No unique eligible synthetic measurement. No pairing or send.") is not None:
+                    raise RuntimeError("synthetic weight missing")
+                self.adb("shell","input","swipe","540","650","540","1850","250")
+            raise
     def inspect_original(self):
         self.me()
         self.click("Open synthetic delivery",True)
@@ -227,7 +241,7 @@ def main():
                 for label in "AB":
                     msg=lab.challenge(label);v.fixture("challenge",msg);v.instrument("EnrollmentTest#enroll")
                     lab.issue(label,v.get("csr"),v.get("pin").decode(),v.get("proof"))
-                (d/"config.json").write_text(json.dumps([dict(label=l,slot=l.lower()*32,instance=instance[l],weight="62.40",wait_for_complete=(l=="B"),drop_complete_200=(l=="A")) for l in "AB"]))
+                (d/"config.json").write_text(json.dumps([dict(label=l,slot=l.lower()*32,instance=instance[l],weight="62.40",wait_for_complete=(l=="B"),drop_complete_200=(l=="A"),resume_window=(l=="A"),key_run=run) for l in "AB"]))
                 with (d/"host.log").open("wb") as out:
                     proc=subprocess.Popen([receiver,"m4_android_loopback","--ignored","--nocapture"],cwd=ROOT,
                         env={**os.environ,"HD_M4_DIR":folder},stdout=out,stderr=subprocess.STDOUT)
@@ -290,11 +304,44 @@ def main():
                         v.click("Confirm and send once",True)
                         wait_for(lambda:"upload 202" in trace.read_text(),"original upload",20)
                         # Real Android process restart. Durable row must be present, no replay.
-                        v.lock();v.member(label);v.inspect_original()
-                        assert trace.read_text().count("upload 202")==1
-                        v.click("Check original batch",True)
-                        v.assert_visible("Desktop committed this batch.",True)
-                        wait_for(lambda:"lookup 200" in trace.read_text(),"original receipt")
+                        if label=="A":
+                            # Desktop already committed, invalidated the old native gate and closed
+                            # its socket; new random native receive window retains the original grant.
+                            locator=d/f"resume-{label}.json"
+                            newtrace=d/f"resume-trace-{label}.txt"
+                            newaccept=d/f"resume-accept-{label}.txt"
+                            wait_for(locator.exists,"native new receive window",20)
+                            r=json.loads(locator.read_bytes())
+                            assert r["oldPort"]!=r["newPort"]
+                            raw=r["locator"].encode()
+                            v.adb("shell","run-as",PKG,"rm","-f","files/ui-A-offer","files/ui-A-confirmed")
+                            v.fixture("ui-A-resume",raw)
+                            v.fixture("ui-A-resume-confirmed",digest(raw).encode())
+                            v.fixture("ui-B-resume",raw)
+                            v.fixture("ui-B-resume-confirmed",digest(raw).encode())
+                            v.lock();v.member("B");v.me();v.click("Open synthetic delivery",True)
+                            v.click("Resume original binding in new window",True)
+                            v.assert_visible("Action unavailable or result unknown. Reopen to inspect the original batch; never resend.",True)
+                            assert not newaccept.exists()
+                            v.lock();v.member("A");v.me();v.click("Open synthetic delivery",True)
+                            v.click("Resume original binding in new window",True)
+                            v.assert_visible("Check original batch",True)
+                            v.assert_absent("Confirm exact scope and pair")
+                            v.assert_absent("Confirm and send once")
+                            assert not newaccept.exists()
+                            v.click("Check original batch",True)
+                            v.assert_visible("Desktop committed this batch.",True)
+                            wait_for(lambda:newtrace.exists() and "lookup 200" in newtrace.read_text(),"original receipt across native windows")
+                            assert newtrace.read_text().splitlines()==["renew 200","lookup 200"]
+                            assert trace.read_text().count("start 202")==1 and trace.read_text().count("upload 202")==1
+                            assert "renew" not in trace.read_text() and "lookup" not in trace.read_text()
+                            print("PASS native old gate closed and distinct port, Android restart B denied / A exact original Renew+Lookup only",flush=True)
+                        else:
+                            v.lock();v.member(label);v.inspect_original()
+                            assert trace.read_text().count("upload 202")==1
+                            v.click("Check original batch",True)
+                            v.assert_visible("Desktop committed this batch.",True)
+                            wait_for(lambda:"lookup 200" in trace.read_text(),"original receipt")
                         entry=v.root()
                         proofs=[n.get("text","") for n in entry.iter("node") if
                             re.fullmatch(r"[a-f0-9-]{36} · [a-f0-9]{64}",n.get("text",""))]
@@ -312,7 +359,7 @@ def main():
                 if proc is not None and proc.poll() is None:proc.terminate();proc.wait(timeout=10)
                 v.instrument("EnrollmentTest#dropLocalFixture")
                 for label in "AB":
-                    for name in ("run","offer","confirmed","receiver","root.der","leaf.der"):
+                    for name in ("run","offer","confirmed","receiver","root.der","leaf.der","resume","resume-confirmed"):
                         v.adb("shell","run-as",PKG,"rm","-f","files/ui-"+label+"-"+name)
     finally:
         if granted():

@@ -59,6 +59,7 @@ import kotlinx.coroutines.delay
                 ForegroundLab.Step.START -> {
                     HdButton(stringResource(R.string.m4_local_batches),true,state::inspectLocal)
                     HdButton(stringResource(R.string.m4_preview),nearbyAllowed(ctx),state::inspect)
+                    HdButton(stringResource(R.string.m4_resume),nearbyAllowed(ctx),state::inspectResume)
                 }
                 ForegroundLab.Step.LOCAL -> {
                     HdStatus(stringResource(R.string.m4_local_only))
