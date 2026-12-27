@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · P5 M5-05b 合成体重来源，分屏内认证待验
+
+本地 feat/p5-m5，05a 交接 4506240 → 产品 `2c3219b7afb28d99f25526418279a05e24f2cecd`。仅本人逐类前台模拟，先 token、窗口分页、补变化；成员 Room/SQLCipher 独立来源事件、待核对、删除与检查点同页提交。三轮独立复核发现的问题均有 RED 与回归。API36 instrumentation **40/40**，Gradle :contract:test **30/30**，三套严格离线 assembleDebug / assembleDebugAndroidTest / lintDebug 以及逐包 aapt、DEX 通过，python -B p0/verify_p5_plan.py 50 项、verify_mobile_contract.py 通过。
+
+真实模拟器 Compose 英文 A/B/A 与重启、中文宽屏深色和小屏浅色通过。已授权页面转分屏返回锁定页，**分屏内重新解锁未观察到系统凭据框**，未绕过，仍需专项。完整命令、产品哈希、失败复验及证据见 [05b 本地验收](docs/P5-M5-05b-v1.5本地验收.md)。无真实 HC、后台、传输、生产来源、远端 CI 或日用变更。按指令先汇报，待授权后从冻结共同基线另开 M6 工作树做 06e。
+
 ## 2026-12-27 · P5 M5-05a 合成能力/授权冻结，后续暂停
 
 独立 feat/p5-m5 基于 M4 61d85c9；产品源码冻结 `6a56fa1dd47fc748b3f3a3395356630d19e5b94b`。05a仅模拟 Health Connect 能力/逐类显式权限、本人A/代录B零供方调用、原生 lease+供方原子快照/代次CAS及撤权拒旧、30天首次批准历史边界；无真实HC SDK/权限/数据、联网/上传/后台/回写/生产来源。API36 x86_64 4KB 实际 instrumentation 26/26（HC11+Outbox9+Weight4+Home2），最终实际Compose A/B/A及重启全轮 exit0，独立审查三个竞态真实RED→GREEN且无阻断。共享契约30/30、P5静态50、R0向量通过；默认、M4、M5三套严格离线构建/Lint均成功并实测权限/DEX隔离、双开关互斥、实验release禁用。默认/M4未安装。按用户最新指令至此暂停，05b–d、M6未启动，未推送/合主线/更新日用。详见 [05a本地验收与Codex接力](docs/P5-M5-05a-v1.5本地验收与交接.md)；真实M4/HC/真机/正式发行门禁继续独立保留。
