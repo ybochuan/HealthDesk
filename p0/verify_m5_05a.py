@@ -19,12 +19,15 @@ def main():
     v=ui.AVD(a.adb,a.serial,PIN.read_text().strip())
 
     def seek(text,click=False):
-        for y1,y2 in [(650,1850)]*3+[(1850,650)]*8:
+        # Fast flings can skip an entire action row at 520 dpi.
+        moves = ([(920,1510)]*5+[(1510,920)]*16 if a.zh_smoke else
+                 [(650,1850)]*3+[(1850,650)]*8)
+        for y1,y2 in moves:
             n=v.find(text,click)
             if n is not None:
                 if click:v.tap(n)
                 return
-            v.adb("shell","input","swipe","540",str(y1),"540",str(y2),"250")
+            v.adb("shell","input","swipe","540",str(y1),"540",str(y2),"520" if a.zh_smoke else "250")
         wait_for(lambda:v.find(text,click) is not None,"M5 "+text,10)
         if click:v.tap(v.find(text,True))
     def enter(slot):
