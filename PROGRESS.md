@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · G2 前两批修补已合并（main 50fa6d0）
+
+- PR #12（GAP-02 私密 preview/测试 hook 编译隔离 + R3 编译隔离）已 squash 合并，main `8cd8c7b`，PR CI run 52034117560 全绿。handler 总数仍 235，无属性 204→172、cfg 门控 31→63；运行时拒绝矩阵、release profile 与物理验收仍未验证，不宣称 GAP-02/GAP-07 整体关闭。
+- PR #13（GAP-03/18 CI 补门禁 + GAP-16）已 squash 合并，main `50fa6d0`，PR CI run 52046479602 全绿（57m43s）：46 套浏览器脚本动态发现全量、0 豁免，Q 映射与 V2 检查入 CI，actions 升级消 Node20 warning，private/R3/sexual-health 单 feature 编译检查通过，设置中心 candidateExtensions.p4 对齐断言生效。
+- 下一步候选：GAP-01 Release 封包（先设计 Release 可用隔离数据根/smoke 方式）。全部修补合入后仍须对最终冻结 SHA 触发完整主线 CI 并绑定 headSha/tree（GAP-04）；物理 Windows、签名、供应商许可、P5 与正式发行门槛不变。
+- 以下两条为合并前候选记录，保留原文，状态以本条为准。
+
 ## 2026-12-27 · G2 第二批修补候选（GAP-03/18 CI 补门禁 + GAP-16，未合并）
 
 - 在独立分支 `audit/gap03-ci-gates` 实施：main CI 浏览器脚本改为动态发现全量 46 套（显式豁免表为空，含发现/豁免/实跑不变量与 46 下限守卫，新增脚本默认入 CI）；Q 映射检查与 V2 检查入 CI，paths 补 `docs/quality/q1-q8-evidence-map.*`、检查脚本与 `design/v2/**`；checkout/setup-node 升至 v7.0.1/v7.2.0（SHA 固定）消 Node20 warning；候选编译检查前移并追加 private/R3/sexual-health 单 feature 检查；设置中心补 candidateExtensions.p4 对齐断言（变异 RED 已验证）；browser-test-inventory 刷新至 46 套。
