@@ -5,12 +5,20 @@ plugins {
 }
 def m4Lab = providers.gradleProperty('m4Lab').orNull == 'true'
 def m5Lab = providers.gradleProperty('m5Lab').orNull == 'true'
+def m6Lab = providers.gradleProperty('m6Lab').orNull == 'true'
+if (m6Lab && (m4Lab || m5Lab)) throw new GradleException('M6 requires its own experiment')
 if (m4Lab && m5Lab) throw new GradleException('M4 and M5 experiments are mutually exclusive')
-if (m4Lab || m5Lab) {
-    layout.buildDirectory.set(file(m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
+if (m4Lab || m5Lab || m6Lab) {
+    layout.buildDirectory.set(file(m6Lab ? 'build/m6Lab' : m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
 }
 android {
+    if (m6Lab) {
+        buildTypes.debug.applicationIdSuffix = '.m6'
+        sourceSets.debug.java.srcDir 'src/m6Lab/kotlin'
+        sourceSets.debug.res.srcDir 'src/m6Lab/res'
+        sourceSets.androidTest.java.srcDir 'src/m6Test/kotlin'
+    } else sourceSets.main.java.srcDir 'src/noM6/kotlin'
     if (m5Lab) {
         buildTypes.debug.applicationIdSuffix = '.m5'
         sourceSets.debug.java.srcDir 'src/m5Lab/kotlin'
