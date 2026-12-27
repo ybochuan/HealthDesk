@@ -57,7 +57,7 @@ import org.healthdesk.contract.Failure
     if(item.voided) HdStatus(stringResource(R.string.weight_voided))
 }
 
-@Composable internal fun ManualEditor(state:ManualState) {
+@Composable internal fun ManualEditor(state:ManualState,onDate:(LocalDate)->Unit) {
     val enabled=!state.busy
     Text(stringResource(if(state.slot==Slot.A) R.string.weight_self else R.string.weight_care))
     ErrorText(state.failure)
@@ -118,8 +118,8 @@ import org.healthdesk.contract.Failure
         if(f.scene.isNotEmpty()) Text(sceneName(f.scene))
     }
     if(state.action!=ManualAction.ADD) LocalField(state.reason,stringResource(R.string.m6_reason),1000,enabled) { state.reason=it }
-    HdButton(stringResource(if(editing) R.string.local_save else R.string.local_confirm),enabled) { state.save() }
-    if(state.action==ManualAction.ADD) TextButton({ state.save(true) },enabled=enabled) { Text(stringResource(R.string.m6_again)) }
+    HdButton(stringResource(if(editing) R.string.local_save else R.string.local_confirm),enabled) { state.save(false,onDate) }
+    if(state.action==ManualAction.ADD) TextButton({ state.save(true,onDate) },enabled=enabled) { Text(stringResource(R.string.m6_again)) }
     TextButton({ state.back() },enabled=enabled) { Text(stringResource(R.string.local_cancel)) }
     ErrorText(state.failure)
 }

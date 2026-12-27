@@ -79,4 +79,27 @@ class M6MeasureTest {
             assertTrue(manualDays(rows,Metric.glucose,"fasting",day,7).last().isEmpty())
         }
     }
+
+    @Test fun dstOverlapLocalDatesAndCorrectionMovingAcrossWindows() {
+        val f=input(Metric.pulse,"81").copy(day="2026-11-01",time="01:30",zone="America/New_York",offset=null)
+        val date=LocalDate.parse(f.day)
+        open().use { a ->
+            val store=a.measurements
+            fun add(fields:ManualInput)=store.change(ManualChange(fields,a.spaceId)){true}
+            reject { add(f) }
+            val late=add(f.copy(offset=-300))
+            val early=add(f.copy(offset=-240,value="82"))
+            val rows=store.rows(Metric.pulse,date,date)
+            assertEquals(listOf(late,early),rows)
+            for(span in listOf(7,30,90)) {
+                val series=manualDays(rows.reversed(),Metric.pulse,"",date,span)
+                assertEquals(late,series.last().first())
+                assertEquals(span-1,series.count { it.isEmpty() })
+            }
+            store.change(late.next(ManualAction.EDIT,"new date",late.input.copy(day="2026-11-02"))){true}
+            assertEquals(listOf(early),store.rows(Metric.pulse,date,date))
+            assertEquals(1,store.rows(Metric.pulse,date.plusDays(1),date.plusDays(1)).size)
+            reject { a.verifyEmptyScope() }
+        }
+    }
 }

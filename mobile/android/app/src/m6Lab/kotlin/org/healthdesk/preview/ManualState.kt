@@ -41,11 +41,11 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
         draft=null;history=null;original=null;reason="";failure=null
         return true
     }
-    fun start(kind:Metric,day:LocalDate?=null) {
+    fun start(kind:Metric,day:LocalDate?=null,repeatScene:String?=null) {
         if(busy) return
         val now=ZonedDateTime.now()
         val date=day ?: now.toLocalDate()
-        edit(ManualAction.ADD,null,ManualInput(kind,"","",scene(kind),"",date.toString(),
+        edit(ManualAction.ADD,null,ManualInput(kind,"","",repeatScene ?: if(kind==Metric.pulse) "" else "unknown","",date.toString(),
             now.toLocalTime().withSecond(0).withNano(0).toString(),now.zone.id,
             if(date==now.toLocalDate()) now.offset.totalSeconds/60 else null))
     }
@@ -74,7 +74,7 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
             }
         }
     }
-    fun save(again:Boolean=false) {
+    fun save(again:Boolean=false,onDate:(LocalDate)->Unit) {
         val fields=draft ?: return
         if(busy) return
         val parent=original?.change?.operation
@@ -93,7 +93,8 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
                 end=LocalDate.parse(fields.day)
                 refresh++
                 back()
-                if(again) start(fields.kind)
+                onDate(end)
+                if(again) start(fields.kind,end,fields.scene)
             }.onFailure(::failed)
         }
     }

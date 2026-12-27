@@ -18,7 +18,9 @@ class M6ForegroundTest {
     private fun click(text:String) {
         val m=hasText(text) and hasClickAction() and isEnabled()
         await(m)
-        rule.onAllNodes(m).onFirst().performClick()
+        val target=rule.onAllNodes(m).onFirst()
+        if(text !in listOf("Calendar","Records","Home","Me")) target.performScrollTo()
+        target.performClick()
     }
     private fun fill(label:String,value:String) {
         val m=hasText(label) and hasSetTextAction()
@@ -33,6 +35,10 @@ class M6ForegroundTest {
         await(hasText("Space A · Lock and switch"),65000)
         rule.waitUntil(40000) { marker.exists() }
         marker.delete()
+        click("Quick record")
+        click("Temperature")
+        visible("Site · Recorded locally")
+        click("Cancel")
         click("Records")
         val suffix=System.nanoTime().toString().takeLast(4)
         click("Pulse")
@@ -41,6 +47,7 @@ class M6ForegroundTest {
         fill("Original reading","77.123")
         fill("Date (YYYY-MM-DD)",yesterday)
         click("Save and add another")
+        rule.waitUntil(10000) { rule.onAllNodes(hasText("77.123") and hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
         await(hasText(yesterday) and hasSetTextAction())
         click("Cancel")
         click("Today")
@@ -84,7 +91,7 @@ class M6ForegroundTest {
             val row=hasText("Revision history") and hasClickAction() and
                 hasAnyAncestor(hasAnyChild(hasText(edited+tail)))
             await(row)
-            rule.onAllNodes(row).onLast().performClick()
+            rule.onAllNodes(row).onLast().performScrollTo().performClick()
             click("Restore reading")
             fill("Reason (required)","undo")
             click("Confirm")
@@ -92,5 +99,15 @@ class M6ForegroundTest {
             visible(edited+tail)
             click("Records")
         }
+        click("Home")
+        click("Edit cards")
+        click("Add Pulse")
+        click("Save home layout")
+        visible("73.$suffix bpm")
+        click("Edit cards")
+        click("Hide Pulse")
+        click("Save home layout")
+        visible("Edit cards")
+        rule.onAllNodesWithText("73.$suffix bpm").assertCountEquals(0)
     }
 }

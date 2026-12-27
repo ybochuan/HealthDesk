@@ -291,7 +291,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DailyError(daily)
                 when {
-                    daily.manual.open -> ManualEditor(daily.manual)
+                    daily.manual.open -> ManualEditor(daily.manual) { if(page==2) change(it) }
                     home.editing -> HomeCardEditor(home, geometry)
                     confirmation != null -> WeightConfirmation(daily, confirmation)
                     daily.editing -> WeightEditor(daily)

@@ -25,7 +25,7 @@ def main():
         print(output)
         assert p.returncode==0 and "OK (1 test)" in output
     except Exception:
-        if p.poll() is not None:print(p.stdout.read())
+        if p.poll() is not None and not p.stdout.closed:print(p.stdout.read())
         raise
     finally:
         v.adb("shell","am","force-stop",PKG)
