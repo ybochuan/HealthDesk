@@ -81,11 +81,11 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
     private var offer: Offer? = null
     private var previous: PreviousTransfer? = null
     private var bearer: String? = null
-    private var pendingPair: R3Reply.Started? = null
+    private var pendingPair: OriginalPair? = null
     private var permit: OneShotConsent.Preview? = null
     private var identity: String? = null
 
-    enum class Step { START, LOCAL, LOADING, SCOPE, PAIR_PENDING, FROZEN, ABANDONED, WAITING, COOLDOWN, PAUSED, COMMITTED, REJECTED, FAILED, CANCELLED, NO_RECORD }
+    enum class Step { START, LOCAL, LOADING, SCOPE, PAIR_PENDING, PAIR_UNKNOWN, PAIR_EXPIRED, FROZEN, ABANDONED, WAITING, COOLDOWN, PAUSED, COMMITTED, REJECTED, FAILED, CANCELLED, NO_RECORD }
     var step by mutableStateOf(Step.START); private set
     var info by mutableStateOf(""); private set
     var record by mutableStateOf(""); private set
@@ -238,9 +238,12 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             p.grant.instance==o.approval.instance && p.grant.from==Instant.parse(o.approval.from) &&
             p.grant.until==Instant.parse(o.approval.until) && p.grant.once)
     }
-    private class PairResult(val started:R3Reply.Started, val frozen:PreviousTransfer?, val credential:String?)
+    private class OriginalPair(val started:R3Reply.Started, val retry:PairRecoveryWindow)
+    private class PairResult(val original:OriginalPair, val frozen:PreviousTransfer?, val credential:String?,
+                             val resultUnknown:Boolean=false)
     private fun complete(member:OpenMember,lease:MemberGate.ExperimentLease,o:Offer,row:WeightVersion,
-                         started:R3Reply.Started):PairResult {
+                         original:OriginalPair):PairResult {
+        val started=original.started
         check(valid(lease,o) && member.slot.name.lowercase().repeat(32)==o.approval.slot &&
             sourceInstance(member.spaceId)==o.approval.instance &&
             member.readWeight { history(row.record).firstOrNull() }==row)
@@ -248,23 +251,24 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             o.channel.exchange(R3Call.Complete(started.pairingId,started.bindingId,started.generation))
         }.getOrNull()
         check(valid(lease,o))
-        if(reply==null || reply is R3Reply.Pending) return PairResult(started,null,null)
+        if(reply==null || reply is R3Reply.Pending) return PairResult(original,null,null,reply==null)
         val done=reply as R3Reply.Credential
         val grant=WeightGrant(member.spaceId,member.slot,o.approval.slot,done.bindingId,done.generation,
             Instant.parse(o.approval.from),Instant.parse(o.approval.until),true,o.approval.instance,o.invite.scope)
         val key=lease.commit { member.outbox(grant){ valid(lease,o) }.freeze(row.record,row.revision) }
-        return PairResult(started,PreviousTransfer(grant,key,DeliveryState.FROZEN,false),done.credential)
+        return PairResult(original,PreviousTransfer(grant,key,DeliveryState.FROZEN,false),done.credential)
     }
     private fun receivePair(o:Offer,result:Result<PairResult>,allowOriginal:Boolean) {
         if(closed) return
         result.fold({ pair ->
             val p=pair.frozen
             if(p==null) {
-                if(allowOriginal) {
-                    pendingPair=pair.started
-                    step=Step.PAIR_PENDING
-                    action("complete|"+o.invite.scope+"|"+pair.started.pairingId+"|"+pair.started.bindingId+"|"+pair.started.generation)
-                } else step=Step.FAILED
+                if(allowOriginal && pair.original.retry.available(android.os.SystemClock.elapsedRealtime())) {
+                    pendingPair=pair.original
+                    val started=pair.original.started
+                    step=if(pair.resultUnknown) Step.PAIR_UNKNOWN else Step.PAIR_PENDING
+                    action("complete|"+o.invite.scope+"|"+started.pairingId+"|"+started.bindingId+"|"+started.generation)
+                } else step=if(allowOriginal) Step.PAIR_EXPIRED else Step.FAILED
             } else {
                 previous=p; bearer=pair.credential
                 bindingInfo=p.key.binding+" / "+p.key.generation
@@ -282,16 +286,23 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
             check(valid(lease,o) && member.slot.name.lowercase().repeat(32)==o.approval.slot &&
                 sourceInstance(member.spaceId)==o.approval.instance &&
                 member.readWeight { history(row.record).firstOrNull() }==row)
+            val startAt=android.os.SystemClock.elapsedRealtime()
             val started=o.channel.exchange(R3Call.Start(o.invite.challenge,o.approval.slot)) as R3Reply.Started
-            complete(member,lease,o,row,started)
+            val firstCompleteAt=android.os.SystemClock.elapsedRealtime()
+            val original=OriginalPair(started,PairRecoveryWindow(startAt,started.expiresInSeconds,firstCompleteAt,o.deadline))
+            complete(member,lease,o,row,original)
         }) { r -> receivePair(o,r,true) }
     }
     fun completeOriginal() {
         val o=offer ?: return
         val row=o.row ?: return
         val original=pendingPair ?: return
-        if(step!=Step.PAIR_PENDING || !accept()) return
+        if(step !in setOf(Step.PAIR_PENDING,Step.PAIR_UNKNOWN) || !accept()) return
         pendingPair=null // explicit one permitted completion retry, never another Start
+        if(!original.retry.consume(android.os.SystemClock.elapsedRealtime())) {
+            step=Step.PAIR_EXPIRED
+            return
+        }
         step=Step.LOADING
         gate.experiment(epoch,{ member,lease -> complete(member,lease,o,row,original) }) { r -> receivePair(o,r,false) }
     }
@@ -349,6 +360,13 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
     /** Polling is presentation-only; no requests. The socket fence itself rejects
      * changes immediately, even before the next frame. */
     fun invalidateChangedNetwork() {
+        val p=pendingPair
+        if(!closed && p!=null && !p.retry.available(android.os.SystemClock.elapsedRealtime())) {
+            dispose()
+            info="";record="";receipt="";bindingInfo=""
+            step=Step.PAIR_EXPIRED
+            return
+        }
         val o=offer
         if(!closed && fence != null && (fence?.live()!=true ||
                 (o!=null && (Instant.now().epochSecond>=o.invite.expires || android.os.SystemClock.elapsedRealtime()>=o.deadline)))) {
@@ -366,6 +384,7 @@ internal class ForegroundLab(private val gate: MemberGate, private val ctx: Cont
         fence?.close()
         fence=null
         bearer=null
+        pendingPair?.retry?.invalidate()
         pendingPair=null
         offer=null
         previous=null

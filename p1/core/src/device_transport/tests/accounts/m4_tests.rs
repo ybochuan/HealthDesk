@@ -45,6 +45,119 @@ fn m4_requires_exact_emulator_host_and_registered_peer_before_start() {
     worker.join().unwrap();
 }
 
+// Real TLS application response suppression at the test sink (not a mocked
+// result, no production route change). Account commit already happened.
+struct CompleteLoss {
+    accounts: Arc<Mutex<Accounts>>,
+    menu: String,
+    listener: LoopbackWindow,
+    good: Arc<ClientConfig>,
+    wrong: Arc<ClientConfig>,
+    pin: String,
+    pairing: String,
+    binding: String,
+    complete_at: Instant,
+    _temp: TestDir,
+}
+
+impl CompleteLoss {
+    fn new() -> Self {
+        let temp = tempfile_or_owned();
+        let mut a = Accounts::new(temp.0.clone()).unwrap();
+        let menu = a.authenticate("M4 completion loss fixture", "Synthetic M4 password!", true).unwrap();
+        a.device_agent_open(&menu.token).unwrap();
+        let scope = DeviceScopeInput {
+            member_id: menu.self_member_id.clone(), expected_revision: 1, mode: "self".into(),
+            capture: "manual".into(), source_namespace: "android.manual.weight".into(),
+            source_instance: "1".repeat(32), metrics: vec!["weight".into()],
+            from_utc: "2026-01-18T00:00:00.000Z".into(), to_utc: "2026-01-18T23:59:59.999Z".into(),
+            one_time: true, valid_days: 1, consent_confirmed: true,
+        };
+        let offer=a.device_pair_begin(&menu.token,scope).unwrap();
+        let gate=Arc::new(a.r3_window_guard().unwrap());
+        let check=gate.clone();
+        let accounts=Arc::new(Mutex::new(a));
+        let native=adapter::account_dispatch(accounts.clone(),gate);
+        let lost=AtomicBool::new(false);
+        let run: Dispatch=Arc::new(move |peer,req,rates,publish| {
+            let complete=matches!(&req,Request::Complete(_));
+            native(peer,req,rates,&mut |mut out| {
+                if complete && matches!(&out,Outcome::Ok(200,_)) && !lost.swap(true,Ordering::AcqRel) {
+                    if let Outcome::Ok(_,body)=&mut out {body.fill(0);}
+                    return Err(io::Error::new(io::ErrorKind::ConnectionAborted,"synthetic complete 200 withheld"));
+                }
+                publish(out)
+            })
+        });
+        let ca=Pki::new("M4 completion test");
+        let phone=ca.leaf(false);
+        let server=ca.leaf(true);
+        let id=identity(&ca,&server);
+        let pin=id.spki_sha256.clone();
+        let good=config(&ca,Some(&phone));
+        let wrong=config(&ca,Some(&ca.leaf(false)));
+        let listener=LoopbackWindow::start(id,Duration::from_secs(180),Arc::new(move || check.check().is_ok()),run).unwrap();
+        let addr=listener.addr;
+        let (status, reply)=send(addr,good.clone(),&pin,pack(addr,"/api/v1/pair/start",
+            &serde_json::to_vec(&json!({"challenge":offer.challenge,"slot_id":"a".repeat(32)})).unwrap(),"")).unwrap();
+        assert_eq!(status,202);
+        assert_eq!(reply["pairingId"],offer.request_id);
+        let pairing=reply["pairingId"].as_str().unwrap().to_owned();
+        let binding=reply["bindingId"].as_str().unwrap().to_owned();
+        accounts.lock().unwrap().device_pair_approve(&menu.token,&pairing,&hash(phone.cert.der())).unwrap();
+        let complete_at=Instant::now();
+        let dropped=send(addr,good.clone(),&pin,pack(addr,"/api/v1/pair/complete",
+            &serde_json::to_vec(&json!({"pairing_id":pairing})).unwrap(),""));
+        assert!(dropped.is_err(),"native 200 must never reach TLS application client");
+        let fixture=Self{_temp:temp,accounts,menu:menu.token,listener,good,wrong,pin,pairing,binding,complete_at};
+        fixture.one_binding();
+        fixture
+    }
+    fn one_binding(&self) {
+        let rows=self.accounts.lock().unwrap().device_registry(&self.menu).unwrap().bindings;
+        assert_eq!(rows.len(),1);
+        assert_eq!(rows[0].binding_id,self.binding);
+        assert_eq!(rows[0].generation,1);
+    }
+    fn complete(&self, cfg: Arc<ClientConfig>) -> io::Result<(u16,Value)> {
+        send(self.listener.addr,cfg,&self.pin,pack(self.listener.addr,"/api/v1/pair/complete",
+            &serde_json::to_vec(&json!({"pairing_id":self.pairing})).unwrap(),""))
+    }
+}
+
+#[test]
+fn m4_complete_200_loss_same_certificate_once_wrong_peer_and_close() {
+    let f=CompleteLoss::new();
+    let (status,body)=f.complete(f.wrong.clone()).unwrap();
+    assert!(status>=400 && body.get("credential").is_none());
+    f.one_binding();
+    let (status,reply)=f.complete(f.good.clone()).unwrap();
+    assert_eq!(status,200);
+    assert_eq!(reply["bindingId"],f.binding);
+    assert_eq!(reply["generation"],1);
+    f.one_binding();
+    let (status,reply)=f.complete(f.good.clone()).unwrap();
+    assert!(status>=400 && reply.get("credential").is_none());
+    f.one_binding();
+    // Separate lost receipt not already consumed: close its original receive
+    // window, so even the correct peer cannot restore completion.
+    let closed=CompleteLoss::new();
+    closed.accounts.lock().unwrap().device_agent_close();
+    assert!(closed.complete(closed.good.clone()).is_err());
+    closed.one_binding();
+}
+
+#[test]
+#[ignore = "Actual >60s monotonic elapsed; explicit local acceptance"]
+fn m4_complete_200_loss_expires_after_real_sixty_seconds() {
+    let f=CompleteLoss::new();
+    thread::sleep(Duration::from_secs(61));
+    assert!(f.complete_at.elapsed()>Duration::from_secs(60));
+    let (status,reply)=f.complete(f.good.clone()).unwrap();
+    assert!(status>=400 && reply.get("credential").is_none());
+    f.one_binding();
+}
+
 // This adapter is under cfg(test) only. It uses the same TLS/HTTP engine and
 // Accounts dispatcher as the desktop. The listening socket is always loopback;
 // the HTTP authority is the emulator's exact host alias and ephemeral port.
@@ -133,6 +246,8 @@ struct Fixture {
     weight: String,
     #[serde(default)]
     wait_for_complete: bool,
+    #[serde(default)]
+    drop_complete_200: bool,
 }
 
 fn exercise_slot(
@@ -159,6 +274,9 @@ fn exercise_slot(
     };
     let run = adapter::account_dispatch(accounts.clone(), gate.clone());
     let (tx, rx) = mpsc::channel();
+    assert!(!(f.wait_for_complete && f.drop_complete_200));
+    let drop_first_complete = f.drop_complete_200;
+    let dropped = AtomicBool::new(false);
     let dispatch: Dispatch = Arc::new(move |peer, req, rates, publish| {
         let route = match &req {
             Request::Start(_) => "start",
@@ -167,9 +285,17 @@ fn exercise_slot(
             Request::Lookup(..) => "lookup",
             Request::Renew(_) => "renew",
         };
-        run(peer, req, rates, &mut |out| {
+        run(peer, req, rates, &mut |mut out| {
+            // Native account_dispatch invoked this sink only after device_pair_complete
+            // actually returned its committed 200. Never publish those application bytes.
+            let abort = route == "complete" && matches!(&out, Outcome::Ok(200, _)) &&
+                drop_first_complete && !dropped.swap(true, Ordering::AcqRel);
             if let Outcome::Ok(status, _) = &out {
-                tx.send((route, *status)).unwrap();
+                tx.send((route, *status, abort)).unwrap();
+            }
+            if abort {
+                if let Outcome::Ok(_, bytes) = &mut out { bytes.fill(0); }
+                return Err(io::Error::new(io::ErrorKind::ConnectionAborted, "synthetic complete response lost"));
             }
             publish(out)
         })
@@ -225,6 +351,10 @@ fn exercise_slot(
     let mut observed = 0;
     let mut active = None;
     let mut saw_lookup = false;
+    let mut starts = 0;
+    let mut completes = 0;
+    let mut uploads = 0;
+    let mut suppressed_binding = None;
     while !done.exists() {
         listener.step();
         if listener.accepted != observed {
@@ -234,10 +364,12 @@ fn exercise_slot(
         for event in rx.try_iter() {
             use std::io::Write;
             let mut log = fs::OpenOptions::new().create(true).append(true).open(&trace).unwrap();
-            writeln!(log, "{} {}", event.0, event.1).unwrap();
+            writeln!(log, "{} {}{}", event.0, event.1, if event.2 {" dropped"} else {""}).unwrap();
             let mut a = accounts.lock().unwrap();
-            match event {
+            match (event.0,event.1) {
                 ("start", 202) => {
+                    starts += 1;
+                    assert_eq!(starts,1);
                     let pending = a.device_registry(menu).unwrap().pending.unwrap();
                     assert!(
                         pending.pairing_id == offer.request_id
@@ -250,13 +382,17 @@ fn exercise_slot(
                     }
                 }
                 ("complete", 202) => {
+                    completes += 1;
                     assert!(f.wait_for_complete);
                     let pending = a.device_registry(menu).unwrap().pending.unwrap();
                     assert_eq!(pending.pairing_id, offer.request_id);
                     a.device_pair_approve(menu, &offer.request_id, &peer).unwrap();
                 }
                 ("complete", 200) => {
+                    completes += 1;
+                    assert_eq!(uploads,0);
                     let r = a.device_registry(menu).unwrap();
+                    assert_eq!(r.bindings.iter().filter(|row| row.slot_id == f.slot).count(),1);
                     let row = r.bindings.iter().find(|row| row.slot_id == f.slot).unwrap();
                     assert!(
                         row.one_time
@@ -264,12 +400,21 @@ fn exercise_slot(
                             && row.peer_fingerprint == peer
                             && row.member_id == scope.member_id
                     );
-                    active = Some((
-                        a.enter(menu, &scope.member_id).unwrap().token,
-                        row.binding_id.clone(),
-                    ));
+                    if event.2 {
+                        assert!(f.drop_complete_200 && suppressed_binding.is_none() && active.is_none());
+                        suppressed_binding=Some(row.binding_id.clone());
+                    } else {
+                        if f.drop_complete_200 {
+                            assert_eq!(suppressed_binding.as_deref(),Some(row.binding_id.as_str()));
+                        }
+                        active = Some((
+                            a.enter(menu, &scope.member_id).unwrap().token,
+                            row.binding_id.clone(),
+                        ));
+                    }
                 }
                 ("upload", 202) => {
+                    uploads += 1;
                     assert!(receipt.is_none());
                     let (token, binding) = active.as_ref().unwrap();
                     receipt = Some(review_and_commit(&mut a, token, binding, &scope));
@@ -280,6 +425,7 @@ fn exercise_slot(
         }
     }
     assert!(saw_lookup);
+    assert_eq!((starts,completes,uploads),(1,if f.wait_for_complete || f.drop_complete_200 {2} else {1},1));
     let receipt = receipt.unwrap();
     assert_eq!(
         fs::read_to_string(done).unwrap(),

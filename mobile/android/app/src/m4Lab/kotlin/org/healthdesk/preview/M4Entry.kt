@@ -82,10 +82,11 @@ import kotlinx.coroutines.delay
                 }
                 ForegroundLab.Step.LOADING -> HdStatus(stringResource(R.string.running))
                 ForegroundLab.Step.SCOPE -> HdButton(stringResource(R.string.m4_pair),true,state::pair)
-                ForegroundLab.Step.PAIR_PENDING -> {
-                    HdStatus(stringResource(R.string.m4_pair_pending))
+                ForegroundLab.Step.PAIR_PENDING, ForegroundLab.Step.PAIR_UNKNOWN -> {
+                    HdStatus(stringResource(if(state.step==ForegroundLab.Step.PAIR_PENDING) R.string.m4_pair_pending else R.string.m4_pair_unknown))
                     HdButton(stringResource(R.string.m4_pair_retry),true,state::completeOriginal)
                 }
+                ForegroundLab.Step.PAIR_EXPIRED -> HdStatus(stringResource(R.string.m4_pair_expired),failed=true)
                 ForegroundLab.Step.FROZEN -> {
                     HdButton(stringResource(R.string.m4_send),true,state::send)
                     TextButton(state::cancelFrozen, Modifier.heightIn(min=48.dp)) { Text(stringResource(R.string.m4_cancel_batch)) }

@@ -32,4 +32,6 @@
 <string name="m4_paused">Authorization paused or denied. Keep the original batch for manual desktop verification. Do not resend.</string>
 <string name="m4_pending_review">Desktop review pending. No resend; check the original batch.</string>
 <string name="m4_binding">Original binding / generation</string>
+<string name="m4_pair_unknown">Pairing completion response unknown. Check the original pairing once within its remaining challenge and 60 seconds. Never start a second pairing.</string>
+<string name="m4_pair_expired">Original pairing recovery window ended. No retry or new pairing from this preview; verify on the desktop.</string>
 </resources>

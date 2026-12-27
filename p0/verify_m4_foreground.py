@@ -227,7 +227,7 @@ def main():
                 for label in "AB":
                     msg=lab.challenge(label);v.fixture("challenge",msg);v.instrument("EnrollmentTest#enroll")
                     lab.issue(label,v.get("csr"),v.get("pin").decode(),v.get("proof"))
-                (d/"config.json").write_text(json.dumps([dict(label=l,slot=l.lower()*32,instance=instance[l],weight="62.40",wait_for_complete=(l=="B")) for l in "AB"]))
+                (d/"config.json").write_text(json.dumps([dict(label=l,slot=l.lower()*32,instance=instance[l],weight="62.40",wait_for_complete=(l=="B"),drop_complete_200=(l=="A")) for l in "AB"]))
                 with (d/"host.log").open("wb") as out:
                     proc=subprocess.Popen([receiver,"m4_android_loopback","--ignored","--nocapture"],cwd=ROOT,
                         env={**os.environ,"HD_M4_DIR":folder},stdout=out,stderr=subprocess.STDOUT)
@@ -270,6 +270,14 @@ def main():
                             assert not accepted.exists()
                             print("PASS normal lock and A-B-A invalidation before socket",flush=True)
                         v.click("Confirm exact scope and pair",True)
+                        if label=="A":
+                            v.assert_visible("Pairing completion response unknown. Check the original pairing once within its remaining challenge and 60 seconds. Never start a second pairing.",True)
+                            wait_for(lambda:"complete 200 dropped" in trace.read_text(),"native committed 200 withheld before TLS response")
+                            assert trace.read_text().count("start 202")==1 and "upload" not in trace.read_text()
+                            v.click("Check the same pairing once",True)
+                            wait_for(lambda:trace.read_text().splitlines().count("complete 200")==1,"same pairing native restoration")
+                            assert trace.read_text().count("start 202")==1 and trace.read_text().count("complete 200")==2 and "upload" not in trace.read_text()
+                            print("PASS real native Complete 200 committed then withheld; same pairing recovery before any upload",flush=True)
                         if label=="B":
                             v.assert_visible("Check the same pairing once",True)
                             wait_for(lambda:"complete 202" in trace.read_text(),"desktop pairing pending")

@@ -32,4 +32,6 @@
 <string name="m4_paused">授权暂停或被拒绝。保留原批，交由电脑人工核对；禁止重发。</string>
 <string name="m4_pending_review">等待电脑审核。禁止重发，仅查原批。</string>
 <string name="m4_binding">原绑定号 / 代次</string>
+<string name="m4_pair_unknown">配对完成响应未知。仅在原挑战剩余且最多60秒内手动查同一配对一次，不重新发起配对。</string>
+<string name="m4_pair_expired">原配对恢复时限已结束。本次预览禁止重试或新配对，请在电脑端人工核对。</string>
 </resources>
