@@ -1,0 +1,33 @@
+# D6 独立打包工具与候选依赖准备记录（2026-12-27）
+
+**范围**：独立分支冻结源码基线 `8c1a23f`；仅下载/校验官方工具、解析依赖、复用既有已审查介质。用户确认 Windows x64、初始检查点、无真实健康档案且不共享宿主磁盘；隔离网络及来宾实际环境仍需执行前复核。未编译候选程序、未生成/读取任何私钥、未安装或访问来宾。
+
+| 输入 | 实际证据 |
+| --- | --- |
+| Tauri CLI Windows x64 预编译 [官方 2.12.0 Release](https://github.com/tauri-apps/tauri/releases/tag/tauri-cli-v2.12.0) | 7,769,561 bytes，ZIP SHA-256 `78785c9b574bbe4bbfe6cc3008422df068a0f661931a9fa9d13d08407604b6a9`，与官方 Release asset 一致；解包 EXE 15,868,928 bytes，SHA-256 `b9ee3e58c3398abe6c00f3291442712a45e9ed26908ffc81dc2a4f2e361ec173`；直接版本命令返回 2.12.0。 |
+| Windows x64 overlay | 原 manifest 的唯一 Windows 依赖表按原打包入口插入 updater 2.14.1 及 reqwest 0.13；暂存 manifest SHA-256 `5fc4b8d9fdc77861825707f62c63b835c332da6af10debfd7f383e25773195e8`。 |
+| 精确候选 lock | [d6-updater-candidate-8c1a23f.Cargo.lock](d6-updater-candidate-8c1a23f.Cargo.lock)，146,738 bytes，LF，SHA-256 `94e90c347168b3ad0593e8de4ef8ecb7b8fba86b4303ab484370fac01855a96b`。580 package sections，其中 579 个包均指向 crates.io 且携带 64 位十六进制 checksum，仅本项目是非 registry 包。原 lock 558 项；新增/变化版本 39、旧版本移除 17。Windows x64 解析 415 项，实际 tauri 2.13.0、updater 2.14.1、reqwest 0.13.5；tauri-utils 2.11.0→2.11.1 属候选依赖重解。不是日用 Cargo.lock，未来不同源码 SHA 需重新核验，不直接复用。 |
+| [NSIS 3.11 官方 ZIP](https://github.com/tauri-apps/binary-releases/releases/tag/nsis-3.11) | SHA-256 `c7d27f780ddb6cffb4730138cd1591e841f4b7edb155856901cdf5f214394fa1` 与官方 asset 一致，SHA-1 也与 CLI 2.12.0 源码固定值一致。 |
+| [NSIS Tauri Utils 0.5.3 官方 DLL](https://github.com/tauri-apps/nsis-tauri-utils/releases/tag/nsis_tauri_utils-v0.5.3) | SHA-256 `5ba143b5db4a87d32d6e7802e033330aae56cbceabe0d1e3ba41948385ad4709` 与官方 asset 一致，SHA-1 与 CLI 源码亦一致。Tauri 的 NSIS 13/13 要求文件具备，makensis /VERSION 真实返回 v3.11。宿主已有 3.04 不是此 Tauri 封包工具。 |
+| 原 Q8 Microsoft WebView2 媒体 | 295,406,344 bytes；SHA-256 `00e9d4b9a1fc262393234092f4aa5ec565479caed2801d2df01634a7429674eb`；本次重新读取确认已有 stable-offline-media-lock.json 的尺寸/摘要/版本一致、Authenticode Valid、签名证书指纹一致。没有运行。 |
+
+## 真实执行记录与遗留
+
+- 独立 Cargo home 只复制既有 `registry/index` 与 `registry/cache`（核对索引 api/dl 确为 crates.io/static.crates.io）；不复制任何账号配置或认证材料。原打包规则复用 218 个已跟踪源码输入，未读日用数据库。
+- 第一次 `cargo metadata --offline ... --filter-platform x86_64-pc-windows-msvc --features app-updater` 退出 101（缺 updater 索引）。接入官方 crates.io 补全后相同 metadata 成功退出0；再运行 `cargo metadata --offline --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc --features app-updater --manifest-path <独立 overlay/Cargo.toml>` 退出0。未编译、未执行第三方 build.rs，不宣称原生测试或最终打包成功。
+- CLI 与 NSIS 缓存放在忽略的 D6 独立工作区，不上传二进制、密钥或媒体。实际构建时，选择仅该构建过程的工具环境；不要改用户/系统 PATH。Tauri 的独立工具路径需按 [bundle config](https://v2.tauri.app/reference/config/#bundleconfig) 与 [CLI 固定 NSIS 源码](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.0/crates/tauri-bundler/src/bundle/windows/nsis/mod.rs) 确认，不能让 build 污染共享缓存、误用旧 NSIS。
+- **初次前置检查时发现的介质漂移**：[Tauri CLI 2.12.0 WebView2 工具代码](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.0/crates/tauri-bundler/src/bundle/windows/util.rs) 在离线安装器模式下先对微软 fwlink 发出 HEAD，再按最终 GUID 选择缓存；因此构建端不保证完全断网，即使来宾的最终安装可离线。2026-12-27 实际对微软官方 x64 链接做 HEAD 得 200，最终域名为官方微软分发域，**GUID/URL 与昨日 Q8 介质锁不同，长度 295,200,992**。没有下载或启用新媒体。须先为 D6 独立审查实际媒体版本、SHA-256、签名身份及许可；或另立可固定已审查介质的方案并复验。不伪造 DNS/HEAD、不关闭 TLS、不直接挪用旧 lock 标注为同一媒体。
+- 测试签名输入仍需独立的一次性测试身份：仅用于 app ID dev.healthdesk.updatercandidate，Tauri updater 测试签名与来宾 HTTPS TLS 独立；生产及其他产品密钥不复用。确认隔离密钥保存位置、来宾隔离 hostname 和信任后再由 CLI 生成/签名，密钥及密码不入工具输出、Git 或日志。
+- 待 M6 模拟器并发工作结束后，按既有隔离脚本运行两套真实版本，固定同一候选 lock（传入 -CandidateLock），复核 web build、OCR 资源、MSVC DLL、真实 NSIS、WebView2 嵌入媒体及两个安装包 SHA。D6-B/C 尚未完成；签名和版本号变化不等同于程序已验证升级。
+
+## 重连后：D6 专用真实介质和打包前后门禁
+
+断线前客户端下载实际已完整完成，重连后重新核对：
+
+- 微软官方不可变地址：<https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/dce095bb-66f3-4fd6-b0f0-fe4592ee7bc4/MicrosoftEdgeWebView2RuntimeInstallerX64.exe>。
+- 295,200,992 bytes，SHA-256 `3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac`；Authenticode Valid，Microsoft Corporation，证书指纹 `1C74821BF8D0EC04326C05EAED18ADB3841B44F9`，文件版本和产品版本 1.3.329.19（安装器版本，不能误认为内嵌 WebView2 runtime 安装后的版本）。旧 Q8 media lock 未更改。
+- 新增 D6 专用可选 `-D6VerifiedInputs`：独立临时 bundler cache 使用 Tauri 官方 `bundle.useLocalToolsDir`（CLI 源码 metadata.target_directory/.tauri），固定微软 HEAD 地址与长度、程序签名与摘要；从双重核对的官方 NSIS/插件媒体暂存。封包前再查 fwlink，封包完成后强制检查真正生成的 release/nsis/x64/installer.nsi 中 offlineInstaller 及实际 WEBVIEW2INSTALLERPATH 恰指向唯一指定介质，再验证其 SHA、签名、版本，另存脚本摘要。验证失败拒绝导出候选。不修改 CLI，不改变普通候选路径、日用配置或 Q8 许可锁。
+- RED：新增 PS 合成测试因辅助实现尚缺退出 1；GREEN：10/10 媒体/NSIS 语义与偏离负向通过。PowerShell 两个脚本 AST 0 错，原有候选合同测试 13/13。实际独立缓存准备入口成功运行，NSIS v3.11、微软新介质暂存后 SHA 与签名复验通过；未运行安装器。C01–C14 仍未执行。
+- 原 Q8 已审查 ONNX Runtime 静态库 / DirectML 复制到 D6 隔离 ORT cache，原件和复制件 SHA 与锁一致（2/2）；固定 OCR 模型四件从原已存在缓存复制，均原生 SHA 复验（4/4）。没有下载其他模型或改原本缓存。
+- 单独测试用 Tauri signer 已创建，随机密码加密私钥，密码另以 Windows 当前用户 DPAPI 封装；无内容或路径入 Git。公钥文件 SHA-256 `d5d3a4ce3c5f5b924692f8272954d5f31b20140d77d858e16bd25526b3d7e52d`。只用于 D6 app identifier dev.healthdesk.updatercandidate 和隔离 HTTPS 测试域名，非官方发布签名、非 TLS 信任授权。
+- 两版本须用此同一 signer 公钥、同一 D6 媒体证据、同一精确候选 lock；构建与 VM 实测分开。VM 网络隔离尚需确认。新媒体仅批准本机隔离候选验证，不表示可对外分发；禁止复用生产签名或放宽 HTTPS 校验。

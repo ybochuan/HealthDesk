@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [string]$CandidateLock
+    [string]$CandidateLock,
+    [string]$D6VerifiedInputs
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,6 +82,11 @@ try {
     # Do not pass signing credentials to the frontend build or Cargo build scripts.
     $env:TAURI_SIGNING_PRIVATE_KEY = $null
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $null
+    $d6 = $null
+    if ($PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
+        . (Join-Path $PSScriptRoot 'd6-bundler-inputs.ps1')
+        $d6 = Initialize-D6BundlerInputs $D6VerifiedInputs $env:CARGO_TARGET_DIR
+    }
 
     $tauriVersion = & cargo tauri --version
     if ($LASTEXITCODE -ne 0 -or $tauriVersion -ne 'tauri-cli 2.12.0') {
@@ -88,10 +94,12 @@ try {
     }
 
     $buildConfig = Join-Path $work 'build.json'
-    Write-Config @{
+    $cfg = @{
         version = $Version
         plugins = @{ updater = @{ endpoints = @($endpoint); pubkey = $publicKey } }
-    } $buildConfig
+    }
+    if ($d6) { $cfg.bundle = @{ useLocalToolsDir = $true } }
+    Write-Config $cfg $buildConfig
 
     foreach ($item in 'src', 'icons', 'medical-reference', 'capabilities', 'Cargo.toml', 'build.rs',
             'tauri.conf.json', 'tauri.updater-candidate.conf.json') {
@@ -168,6 +176,7 @@ try {
         $bundleConfig = Join-Path $work 'bundle.json'
         Write-Config @{ bundle = @{ resources = $resources } } $bundleConfig
 
+        if ($d6) { Assert-D6Fwlink $d6.Evidence }
         $env:TAURI_SIGNING_PRIVATE_KEY = $signingInput
         $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $privatePassword
         $wrongKey = $false
@@ -178,6 +187,7 @@ try {
                 Write-Host "$_"
             }
         if ($LASTEXITCODE -ne 0 -or $wrongKey) { throw 'Candidate bundling or updater signing failed.' }
+        if ($d6) { Assert-D6BundlerOutput $d6 $release }
     } finally {
         Pop-Location
     }
@@ -204,6 +214,7 @@ try {
     Copy-Item -LiteralPath $cargoLock -Destination $publishedLock
     $latestPath = Join-Path $output 'latest.json'
     Write-Config $latest $latestPath
+    if ($d6) { Write-Config $d6.Evidence (Join-Path $output 'D6-media-evidence.json') }
     Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $output $installer.Name), (Join-Path $output $signature.Name), $latestPath, $publishedLock
     $built = $true
 } finally {
