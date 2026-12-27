@@ -33,7 +33,8 @@ def main():
         v.assert_visible(expected,True)
         print("PASS",name,flush=True)
         v.click("Calendar")
-        v.click(name)
+        v.assert_visible(name)
+        v.assert_visible(expected,True)
         v.click("Records")
     v.adb("shell","am","force-stop",PKG)
 
