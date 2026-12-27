@@ -12,7 +12,7 @@ import androidx.room.Transaction;
 
 @Database(entities = {MemberDatabase.Member.class, WeightTables.Record.class,
     WeightTables.Revision.class, WeightTables.Draft.class, HomeTables.Layout.class,
-    HomeTables.Item.class, HomeTables.Receipt.class}, version = 3, exportSchema = true)
+    HomeTables.Item.class, HomeTables.Receipt.class, OutboxTables.Batch.class}, version = 4, exportSchema = true)
 public abstract class MemberDatabase extends RoomDatabase {
     @Entity(tableName = "member")
     public static class Member {
@@ -53,4 +53,5 @@ public abstract class MemberDatabase extends RoomDatabase {
     public abstract Members members();
     abstract WeightTables.Access weight();
     abstract HomeTables.Access home();
+    abstract OutboxTables.Access outbox();
 }

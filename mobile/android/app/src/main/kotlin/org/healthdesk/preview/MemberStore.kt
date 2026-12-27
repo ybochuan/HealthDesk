@@ -27,7 +27,8 @@ internal class OpenMember(
     val slot: Slot,
     val spaceId: String,
     private val database: MemberDatabase,
-    private val key: ByteArray
+    private val key: ByteArray,
+    private val clock: () -> Pair<Int,Long>
 ) : Closeable {
     private val weights by lazy {
         WeightRepository(database.weight(), spaceId,
@@ -38,6 +39,13 @@ internal class OpenMember(
 
     fun <T> writeWeight(stillAllowed: () -> Boolean, write: WeightRepository.() -> T): T =
         transaction(stillAllowed) { weights.write() }
+
+    fun outbox(grant: WeightGrant, live: () -> Boolean) = outbox(grant, clock, live)
+
+    internal fun outbox(grant: WeightGrant, time: () -> Pair<Int,Long>, live: () -> Boolean): WeightOutbox {
+        check(grant.space == spaceId && grant.slot == slot && live())
+        return WeightOutbox(database, weights, grant, time, live)
+    }
 
     private val layout by lazy { HomeRepository(database.home(), spaceId, deliveredCards) }
 
@@ -62,10 +70,10 @@ internal class OpenMember(
             while (cursor.moveToNext()) {
                 if (cursor.getString(0) !in setOf("android_metadata", "member", "room_master_table",
                         "weight_record", "weight_revision", "weight_draft",
-                        "home_layout", "home_layout_item", "home_layout_receipt")) refuse("restore.schemaUnsupported")
+                        "home_layout", "home_layout_item", "home_layout_receipt", "weight_outbox")) refuse("restore.schemaUnsupported")
             }
         }
-        if (database.weight().occupancy() != 0 || database.home().occupancy() != 0)
+        if (database.weight().occupancy() != 0 || database.home().occupancy() != 0 || database.outbox().count() != 0)
             refuse("restore.schemaUnsupported")
     }
 
@@ -244,7 +252,7 @@ internal object MemberStore {
             check(if (create) !file.exists() else file.isFile && file.length() > 0)
             val database = Room.databaseBuilder(context, MemberDatabase::class.java, name)
                 .openHelperFactory { config -> PreservingHelper(config, pass, create) }
-                .addMigrations(weightMigration, homeMigration)
+                .addMigrations(weightMigration, homeMigration, outboxMigration)
                 .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .build()
             handle = database
@@ -252,7 +260,11 @@ internal object MemberStore {
                 check(it.moveToFirst() && it.getString(0).isNotBlank())
             }
             database.members().verify(id, create)
-            return OpenMember(slot, id, database, pass)
+            if (!create) database.outbox().recover(id)
+            return OpenMember(slot, id, database, pass) {
+                Pair(android.provider.Settings.Global.getInt(context.contentResolver,
+                    android.provider.Settings.Global.BOOT_COUNT), android.os.SystemClock.elapsedRealtime())
+            }
         } catch (failure: Throwable) {
             try { handle?.close() } finally { pass.fill(0) }
             throw failure
