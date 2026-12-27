@@ -121,6 +121,14 @@ mod candidate {
         }
         Ok(())
     }
+    /// GAP-01 isolated smoke mode: updater channel permanently disabled,
+    /// no identity requirement, no network path.
+    pub fn isolated_root(root: &Path) -> std::io::Result<Runtime> {
+        std::fs::create_dir_all(root)?;
+        let instance = OpenOptions::new().read(true).write(true).create(true).truncate(false)
+            .share_mode(0).open(root.join("candidate-instance.lock"))?;
+        Ok(Runtime { channel: None, pending: Mutex::new(None), transfer: DownloadTracker::default(), busy: AtomicBool::new(false), receipt: root.join("program-update-receipt.json"), startup_attempt: None, _instance: instance })
+    }
     pub fn candidate_root(app: &AppHandle, root: &Path) -> std::io::Result<Runtime> {
         validate_identity(app)?;
         std::fs::create_dir_all(root)?;
