@@ -26,7 +26,9 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
     }
 
     fun write(source:String,expected:HcCursor?,next:HcCursor,firstPage:Boolean,
-              rows:List<HcPrepared>,windowStartMs:Long,windowEndMs:Long,validate:()->Unit) {
+              rows:List<HcPrepared>,windowStartMs:Long,windowEndMs:Long,
+              deletions:List<String> = emptyList(), segments:List<Pair<String,String>> = emptyList(),
+              refreshDays:Boolean=false, excluded:Set<String> = emptySet(), validate:()->Unit) {
         room.runInTransaction(Callable {
             val sql=db
             if(cursor(source)!=expected) refuse("operation.conflict")
@@ -54,7 +56,16 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                     PRIMARY KEY(source,origin,record))""")
                 sql.execSQL("CREATE INDEX IF NOT EXISTS hc_step_day_date ON hc_step_day(source,date,start_ms,end_ms)")
             }
-            if(firstPage)
+            // HC changes report deletions by record ID only, scoped to the
+            // per-member, installation and type-specific changes token.
+            if(segments.isNotEmpty()) {
+                sql.execSQL("""CREATE TABLE IF NOT EXISTS hc_step_segment(source TEXT NOT NULL,
+                    record TEXT NOT NULL, raw TEXT NOT NULL, deleted INTEGER NOT NULL,
+                    PRIMARY KEY(source,record,raw))""")
+                for((id,raw) in segments) sql.execSQL(
+                    "INSERT OR IGNORE INTO hc_step_segment VALUES(?,?,?,0)",arrayOf(source,id,raw))
+            }
+            if(firstPage || refreshDays)
                 sql.execSQL("DELETE FROM hc_seen WHERE source=?",arrayOf(source))
             for(item in rows) {
                 // No-record observations and today's temporary values do not become
@@ -165,6 +176,31 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 if(state=="active" || state=="deleted")
                     sql.execSQL("INSERT OR REPLACE INTO hc_head VALUES(?,?,?,?,?,?)",
                         arrayOf(source,row.origin,row.id,version,raw,if(row.deleted) 1 else 0))
+            }
+            for(id in excluded) sql.execSQL("DELETE FROM hc_seen WHERE source=? AND record=?",arrayOf(source,id))
+            if(deletions.isNotEmpty()) {
+                val tables=sql.query("SELECT name FROM sqlite_master WHERE type='table'").use {
+                    buildSet { while(it.moveToNext()) add(it.getString(0)) }
+                }
+                for(id in deletions.distinct()) {
+                    // Preserve prior facts and evidence. Never look up an
+                    // arbitrary member/manual ID or infer a deletion from absence.
+                    val args=arrayOf(source,id)
+                    sql.execSQL("""INSERT OR IGNORE INTO hc_event
+                        SELECT source,origin,record,NULL,'sdk-deletion','deleted'
+                        FROM hc_event WHERE source=? AND record=?""",args)
+                    sql.execSQL("""INSERT OR REPLACE INTO hc_head
+                        SELECT source,origin,record,NULL,raw,1 FROM hc_event
+                        WHERE source=? AND record=? AND raw='sdk-deletion'""",args)
+                    if("hc_sleep_range" in tables)
+                        sql.execSQL("DELETE FROM hc_sleep_range WHERE source=? AND record=?",args)
+                    if("hc_step_segment" in tables)
+                        sql.execSQL("UPDATE hc_step_segment SET deleted=1 WHERE source=? AND record=?",args)
+                    // Only project tombstones that were already in this window.
+                    sql.execSQL("""INSERT OR IGNORE INTO hc_seen
+                        SELECT source,origin,record,'' FROM hc_seen WHERE source=? AND record=?""",args)
+                    sql.execSQL("DELETE FROM hc_seen WHERE source=? AND record=? AND length(tag)>0",args)
+                }
             }
             sql.execSQL("INSERT OR REPLACE INTO hc_cursor VALUES(?,?,?,?,?,?,?)",
                 arrayOf(source,next.scope,next.token,next.page,next.change,next.serial,next.reason.ordinal))

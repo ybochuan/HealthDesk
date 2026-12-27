@@ -14,7 +14,8 @@ data class StepSample(val date:LocalDate,val start:SleepMoment,val end:SleepMome
     val completeSources:Boolean,val sources:List<StepOrigin>)
 
 data class StepDayWindow(val date:LocalDate,val zone:String,val start:SleepMoment,val end:SleepMoment) {
-    val id get()="$date|$zone|${DailyStepRules.RULE}"
+    val id get()=identity(DailyStepRules.RULE)
+    fun identity(rule:String)="$date|$zone|$rule"
     val elapsedMillis get()=Duration.between(start.instant,end.instant).toMillis()
 }
 
@@ -29,6 +30,7 @@ sealed class DailyStepAssessment {
  * provider provenance; never sum or invent a count, timezone or source. */
 object DailyStepRules {
     const val RULE="fixture-hc-aggregate-v1"
+    const val PLATFORM_RULE="hc-aggregate-v1"
     const val MAX_COUNT=9007199254740991L
     private val zones=ZoneId.getAvailableZoneIds()
 
@@ -66,7 +68,7 @@ object DailyStepRules {
         fun review(reason:String)=DailyStepAssessment.Review(reason)
         if(r.start!=day.start || r.end.zoneId!=day.zone ||
             SleepRules.evaluate(r.start,r.end,null) !is SleepAssessment.Valid) return review("day-window")
-        if(r.rule!=RULE || r.unit!="count") return review("aggregate-scope")
+        if(r.rule !in setOf(RULE,PLATFORM_RULE) || r.unit!="count") return review("aggregate-scope")
         if(!r.completeSources) return review("source-incomplete")
         if(r.value!=null && r.value !in 0..MAX_COUNT) return review("count")
         if(r.presence==StepPresence.PROVISIONAL) {

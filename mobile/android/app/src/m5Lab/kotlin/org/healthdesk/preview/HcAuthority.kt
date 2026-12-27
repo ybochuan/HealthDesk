@@ -14,7 +14,8 @@ internal data class HcOwner(val space:String,val slot:Slot,val epoch:Long) {
 internal data class HcDevice(val api:Int,val extension:Int,val availability:HcAvailability,val supported:Set<HcKind>) {
     init { require(api>=0 && extension>=0) }
 }
-internal data class HcProjection(val api:Int?,val extension:Int?,val types:Map<HcKind,HcAccess>)
+internal data class HcProjection(val api:Int?,val extension:Int?,val types:Map<HcKind,HcAccess>,
+    val nativeStepPrerequisites:Boolean?=null, val optionalFeatures:List<Int>?=null)
 internal data class HcWindow(val requestedFrom:Instant,val effectiveFrom:Instant?,val until:Instant,val historyGap:Boolean)
 
 internal enum class HcPermissionState { NEVER, GRANTED, DENIED, REVOKED }

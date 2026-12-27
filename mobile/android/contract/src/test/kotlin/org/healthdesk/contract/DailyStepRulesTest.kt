@@ -21,6 +21,19 @@ class DailyStepRulesTest {
             listOf(phone.copy(zone=z),vendor.copy(zone=z)))
     }
 
+    @Test fun platformDayIdentityNeverAliasesFixtureOrInventsPriority() {
+        val w=requireNotNull(DailyStepRules.window(day,zone))
+        val rule=DailyStepRules.PLATFORM_RULE
+        assertNotEquals(w.id,w.identity(rule))
+        assertEquals("2026-12-25|Asia/Shanghai|hc-aggregate-v1",w.identity(rule))
+        val request=sample(count=0).copy(rule=rule,completeSources=false)
+        assertEquals(DailyStepAssessment.Review("source-incomplete"),DailyStepRules.evaluate(request,end))
+        val unknown=phone.copy(priority=0,zone=null)
+        assertEquals(DailyStepAssessment.Review("source-proof"),
+            DailyStepRules.evaluate(request.copy(completeSources=true,sources=listOf(unknown)),end))
+        assertEquals(DailyStepAssessment.Review("aggregate-scope"),
+            DailyStepRules.evaluate(request.copy(rule="unknown"),end))
+    }
     @Test fun selectsEarliestRealMidnightAndActualDstElapsed() {
         for((date,z,hours) in listOf(Triple("2026-03-08","America/New_York",23),
             Triple("2026-11-01","America/New_York",25),Triple("2025-11-02","America/Havana",25))) {

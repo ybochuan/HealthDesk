@@ -1,0 +1,21 @@
+<resources>
+    <string name="hc_title">Health Connect · read only</string>
+    <string name="hc_privacy">Self (A) only. Weight, sleep and steps are read separately on request and kept in this encrypted local space until the space is removed. No uploads or writes. Granting steps may start Android step counting. You can remove access in Health Connect. Revocation stops new reads and keeps local history.</string>
+    <string name="hc_open">Open controls</string>
+    <string name="hc_sdk_check">Check system access</string>
+    <string name="hc_failed">Stopped. Check permission and retry. Completed pages are kept.</string>
+    <string name="hc_device">API %1$d · U extension %2$d</string>
+    <string name="hc_sdk_review">Review %1$s access</string>
+    <string name="hc_request">Request Android access to %1$s</string>
+    <string name="hc_update">%1$s needs a system update</string>
+    <string name="hc_missing">%1$s service unavailable</string>
+    <string name="hc_unsupported">%1$s unsupported</string>
+    <string name="hc_confirm">Confirm these %1$s records belong to me (A). Read the previous 7 days and today through now in %2$s. Steps use only closed days. Unverified source priority goes to review. A date or zone change or expired cursor triggers a new scan within this range.</string>
+    <string name="hc_once">Allow once and continue</string>
+    <string name="hc_reset">Allow once and rescan</string>
+    <string name="hc_result">Current %1$d · deleted at source %2$d · review %3$d · pages %4$d · days without steps data %5$d</string>
+    <string name="hc_gap">History gap. Baseline rebuilt in the selected range.</string>
+    <string name="hc_cancel">Cancel and close</string>
+    <string name="hc_step_capable">Phone step prerequisites present. Recording is unverified.</string>
+    <string name="hc_step_unknown">Phone step prerequisites absent. Other step sources may be available.</string>
+</resources>

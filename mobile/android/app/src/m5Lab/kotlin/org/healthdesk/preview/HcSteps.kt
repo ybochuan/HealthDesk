@@ -39,7 +39,8 @@ internal data class HcSteps(override val origin:String,override val id:String,ov
         // the unverified amount; the explicit flag is not a missing-count fact.
         fun rejected(reason:String)=HcPrepared(this,if(temporary) "" else encode(!provedClosedDay),reason,volatileStepReview=temporary)
         if(windowGap || !within(start,end)) return rejected("window")
-        if(kind!=HcKind.STEPS || origin!=AGGREGATOR) return rejected("identity")
+        if(kind!=HcKind.STEPS || origin!=AGGREGATOR && origin!=PLATFORM) return rejected("identity")
+        if(sample.rule!=(if(origin==PLATFORM) DailyStepRules.PLATFORM_RULE else DailyStepRules.RULE)) return rejected("aggregate-scope")
         if(version!=null && version !in 1..DailyStepRules.MAX_COUNT) return rejected("revision")
         val view=DailyStepRules.evaluate(sample,end)
         val day=when(view) {
@@ -48,7 +49,7 @@ internal data class HcSteps(override val origin:String,override val id:String,ov
             is DailyStepAssessment.Provisional -> view.window
             is DailyStepAssessment.Review -> return rejected(view.reason)
         }
-        if(id!=day.id) return rejected("day-identity")
+        if(id!=day.identity(sample.rule)) return rejected("day-identity")
         if(view is DailyStepAssessment.Fact) {
             if(version==null) return rejected("revision")
             return HcPrepared(this,raw(),null,steps=view)
@@ -57,6 +58,7 @@ internal data class HcSteps(override val origin:String,override val id:String,ov
         return HcPrepared(this,"",null,steps=view)
     }
     companion object {
+        const val PLATFORM="android.hc.steps"
         const val AGGREGATOR="fixture.aggregate"
         fun gap(index:Int,until:Instant):HcSteps {
             val t=SleepMoment(until,null,null)
