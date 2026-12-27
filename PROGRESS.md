@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · P5 M3 03a–03e 本地候选验收
+
+- feat/p5-desktop-m3 基线 16c6bdf，产品冻结 da7d3c2。手录体重按 R3 授权待审，原值与回执同事务写来源账本，旧版拒写，新身份恢复不复活信任。当前成员本地只读核对支持全未变和撤权后核对。默认无新增核对 IPC，无真实配对或监听。
+- npm test 420/420、build、浏览器 46/46、cargo test --locked --manifest-path p1/core/Cargo.toml --lib --bins 默认与 mobile-r3-candidate 各 675+54 通过、各 4 忽略。WebView2 双构建 M3、V2、R2 与家庭备份通过。旧版独立 SQLCipher 拒写 2/2。[命令、SHA、失败复验和门槛](docs/P5-M3-v1.5本地验收.md)。
+- 待用户确认推送与合并。未更新日用版，未改 Android，未启动 M4。保留真实设备、物理 OS、非空 HDMB、远端 CI 及发行门槛。
+
 ## 2026-12-27 · P5 M3 03e 按当前成员原分区核对冻结批次
 
 - 独立候选，合成验证与剩余门槛见 [M3 本地验收](docs/P5-M3-v1.5本地验收.md)。未开放真实传输。
