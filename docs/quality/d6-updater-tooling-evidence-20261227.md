@@ -73,3 +73,16 @@
 
 - 同一精确 lock、旧候选 SHA 再确认且仅 D6 短根下启动新版，首轮进入 fresh 入口前失败：PowerShell 文本替换时意外丢失 D6 fresh 初始化调用变量，运行时将 "=" 当命令。没有构建或签名新版，旧候选和 core/web 产品源码不变。
 - 仅恢复该行实际赋值语义并增加针对真实包装入口 AST AssignmentStatement 的断言：先红后29/29。实际从包装入口做合成无效签名占位/不存在一次性 verified input 的负向测试，真正进入 Initialize-D6BundlerInputs 后拒绝，未生成安装输出；原69/69。两个未编译诊断小目录和原日志保留，不复用未完成目录。真实新版本继续使用同锁、原媒体、已验证旧版公钥指纹的独立新工作叶。
+
+## 0.1.1 真实新版候选与双版本验签通过（当晚）
+
+- 从独立包装修补提交 `0b5c929` 的新短工作叶，冻结产品 core/web 仍等于 `8c1a23f`，同一精确 candidate Cargo.lock。真实 frontend build 16.36s，Rust Release 24m57s，OpenSSL/ORT 都通过，四件 OCR + DirectML gate PASS。原生 EXE SHA-256 `86ab0596bdf53e2d6892debebccaf3e2c3b114b410be1e85514f182a02f9712f`，Windows ProductVersion 与 FileVersion 均为0.1.1，81,541,632 bytes。真实官方 NSIS 路径与签名后置核验 exit0。
+- 新版五件真实候选文件：
+  - `HealthDesk Updater Candidate_0.1.1_x64-setup.exe`，343,610,337 bytes，SHA-256 `039a6060349a2ac30b7ae8616dd0f41d66055700762d18567f2b16d2073d2485`；
+  - 同名 `.sig`，464 bytes，SHA-256 `046098ae3fd2774115cf5b48482af38731c3af7c381a81c3f9e7573e8b8080a0`；
+  - `latest.json`，711 bytes，SHA-256 `1ab8fb6944a3a4d5f58edda48bca12949b0d85f1578df4289c938a13ac416c0a`；
+  - `Cargo.updater-candidate.lock`，146,738 bytes，SHA-256 `94e90c347168b3ad0593e8de4ef8ecb7b8fba86b4303ab484370fac01855a96b`；
+  - `D6-media-evidence.json`，807 bytes，SHA-256 `4b2c783f6b51d20c18fd1e765025213abe12a6c52d4ce49788de2253f40c35e5`，真实 NSIS 脚本SHA `f940aafb9459f9765fd3330affd6a28d23cf2c54cef9ac67f1ce2a1f6986d280`。
+- 再次实际确认两个版本锁SHA相同、测试公钥指纹相同、微软介质SHA `3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac` 与确切官方不可变URL相同；旧0.1.0原哈希374395cb...2a47仍未改变。两版本独立目录，未覆盖、未上传。
+- 独立公钥验证器真实 0.1.1 运行 exit0：签名验证通过，trusted signed version精确0.1.1，错误版本和在内存改一字节数据均拒绝。额外试旧0.1.0签名对应新0.1.1实际安装器，验签明确拒绝。新清单内容与实际签名、固定同源安装器URL一致。
+- **本专项当前闭合：两版本真实签名候选及固定介质、独立签名证明。尚未闭合：隔离VM C01–C14 真实首装、升级、重启后的档案保留/取消/无更新/异常/恢复路径。** 未碰宿主日用安装、生产服务、签名或真实数据，不授权发行。下一步按[双版本来宾交接清单](d6-candidate-pair-vm-handoff.md)进入隔离来宾。

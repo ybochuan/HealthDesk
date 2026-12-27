@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · D6 双版本真实签名候选已就绪，待 VM 验收
+
+- 0.1.0 与0.1.1真实 NSIS/Tauri封包、同锁同公钥同微软介质、原生资源、独立签名和 trusted signed version 均通过；错误版本、篡改单字节、旧签名套新安装器明确拒绝。两版目录独立不覆盖，未安装主机/来宾。C01–C14仍待隔离VM真实执行。[交接清单](docs/quality/d6-candidate-pair-vm-handoff.md)。
+
+
 ## 2026-12-27 · D6 0.1.0 真实签名旧版候选通过
 
 - 官方 NSIS 离线候选封包 exit0、真实五件输出及摘要固定；独立公钥验证签名和 signed version 0.1.0通过，错误版本及改一字节负向拒绝，0.1.0完整旧候选已成包。未安装或实测升级，0.1.1 待同锁同签名身份独立构建，C01–C14仍未跑。[证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。
