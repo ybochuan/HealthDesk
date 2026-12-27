@@ -28,5 +28,7 @@ def verify(aapt, variant):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aapt", type=Path, required=True)
-    for mode in ("", "m4Lab", "m5Lab"):
-        verify(parser.parse_args().aapt, mode)
+    parser.add_argument("--mode", choices=("ordinary", "m4Lab", "m5Lab"))
+    args = parser.parse_args()
+    for mode in ([args.mode] if args.mode else ["ordinary", "m4Lab", "m5Lab"]):
+        verify(args.aapt, "" if mode == "ordinary" else mode)
