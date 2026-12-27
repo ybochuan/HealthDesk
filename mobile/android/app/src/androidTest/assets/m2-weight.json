@@ -1,0 +1,13 @@
+{
+  "end": "2026-12-26",
+  "readings": [
+    {"id":"morning-shanghai","day":"2026-12-24","time":"12:00","zone":"Asia/Shanghai","offset":480,"original":"62.4007","unit":"kg","kg":"62.4007"},
+    {"id":"later-new-york","day":"2026-12-24","time":"07:00","zone":"America/New_York","offset":-300,"original":"62700.1","unit":"g","kg":"62.7001"},
+    {"id":"zero","day":"2026-12-22","time":"15:00","zone":"Asia/Shanghai","offset":480,"original":"0.00","unit":"kg","kg":"0.00"},
+    {"id":"excluded","day":"2026-12-25","time":"07:30","zone":"Asia/Shanghai","offset":480,"original":"64.20","unit":"kg","kg":"64.20","voided":true},
+    {"id":"corrected","day":"2026-12-21","time":"21:45","zone":"Europe/Paris","offset":60,"original":"61000.0","unit":"g","kg":"61.0000","before":"61200.0"},
+    {"id":"outside","day":"2026-11-16","time":"23:40","zone":"Asia/Shanghai","offset":480,"original":"62","unit":"kg","kg":"62"}
+  ],
+  "counts": {"7":4,"30":4,"90":5},
+  "sevenDayOrder": [[],["corrected"],["zero"],[],["later-new-york","morning-shanghai"],[],[]]
+}

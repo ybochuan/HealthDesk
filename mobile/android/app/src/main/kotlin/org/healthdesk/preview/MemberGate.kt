@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
 import org.healthdesk.contract.Failure
 import org.healthdesk.contract.LeaseArbiter
+import java.time.LocalDate
 import java.util.concurrent.Executors
 
 private typealias Ticket = LeaseArbiter.Request<Slot>
@@ -188,6 +189,81 @@ internal class MemberGate(private val activity: ComponentActivity) {
                     active = request.slot
                     schedule()
                 }
+            }
+        }
+    }
+
+    val dailyEpoch get() = checkNotNull(ticket).epoch
+    fun readDraft(epoch: Long, deliver: (Result<WeightDraft?>) -> Unit) = readWeight(epoch, { draft() }, deliver)
+
+    fun beginDraft(epoch: Long, record: String?, unit: WeightUnit, day: LocalDate?, deliver: (Result<WeightDraft>) -> Unit) =
+        writeWeight(epoch, { beginDraft(record, unit, day) }, deliver)
+
+    fun persistDraft(epoch: Long, draft: WeightDraft, deliver: (Result<WeightDraft>) -> Unit) =
+        writeWeight(epoch, { saveDraft(draft) }, deliver)
+
+    fun discardDraft(epoch: Long, draft: WeightDraft, deliver: (Result<Unit>) -> Unit) =
+        writeWeight(epoch, { discard(draft) }, deliver)
+
+    fun weightRows(epoch: Long, from: LocalDate, through: LocalDate, voids: Boolean, deliver: (Result<List<WeightVersion>>) -> Unit) =
+        readWeight(epoch, { rows(from, through, voids) }, deliver)
+
+    fun weightHistory(epoch: Long, record: String, deliver: (Result<List<WeightVersion>>) -> Unit) =
+        readWeight(epoch, { history(record) }, deliver)
+
+    fun changeWeight(epoch: Long, command: WeightChange, deliver: (Result<WeightVersion>) -> Unit) =
+        writeWeight(epoch, { change(command) }, deliver)
+
+    fun readHome(epoch: Long, deliver: (Result<HomePreferences>) -> Unit) =
+        scoped(epoch, { member, _ -> member.readHome { read() } }, deliver)
+
+    fun beginHome(epoch: Long, deliver: (Result<HomeDraft>) -> Unit) =
+        writeHome(epoch, { begin() }, deliver)
+
+    fun editHome(epoch: Long, draft: HomeDraft, deliver: (Result<HomeDraft>) -> Unit) =
+        writeHome(epoch, { edit(draft) }, deliver)
+
+    fun discardHome(epoch: Long, draft: HomeDraft, deliver: (Result<HomePreferences>) -> Unit) =
+        writeHome(epoch, { discard(draft); read() }, deliver)
+
+    fun saveHome(epoch: Long, draft: HomeDraft, deliver: (Result<HomePreferences>) -> Unit) =
+        writeHome(epoch, { save(draft); read() }, deliver)
+
+    private fun <T> writeHome(epoch: Long, write: HomeRepository.() -> T, deliver: (Result<T>) -> Unit) =
+        authorizedWrite(epoch, { member, live -> member.writeHome(live, write) }, deliver)
+
+    private fun <T> readWeight(epoch: Long, read: WeightRepository.() -> T, deliver: (Result<T>) -> Unit) =
+        scoped(epoch, { member, _ -> member.readWeight(read) }, deliver)
+
+    private fun <T> writeWeight(epoch: Long, write: WeightRepository.() -> T, deliver: (Result<T>) -> Unit) =
+        authorizedWrite(epoch, { member, live -> member.writeWeight(live, write) }, deliver)
+
+    private fun <T> authorizedWrite(epoch: Long, write: (OpenMember, () -> Boolean) -> T,
+                                    deliver: (Result<T>) -> Unit) =
+        scoped(epoch, { member, request ->
+            val foregroundAllowed = { foreground && deviceReady() }
+            authority.commit(request, foregroundAllowed) {
+                write(member) { foregroundAllowed() && authority.active(request) }
+            }
+        }, deliver)
+
+    private fun <T> scoped(epoch: Long, work: (OpenMember, Ticket) -> T, deliver: (Result<T>) -> Unit) {
+        val request = ticket?.takeIf { it.epoch == epoch } ?: return
+        val member = opened ?: return
+        if (!foreground || !deviceReady() || !authority.active(request)) return lock()
+        worker.execute {
+            if (!foreground || !deviceReady() || !authority.active(request)) return@execute
+            val result = try {
+                Result.success(work(member, request))
+            } catch (failure: LocalFailure) {
+                Result.failure(failure)
+            } catch (_: Exception) {
+                Result.failure(LocalFailure(Failure.local("storage.failed")))
+            }
+            main.post {
+                if (ticket !== request || owner !== this || opened !== member) return@post
+                if (!foreground || !deviceReady() || !authority.active(request)) return@post lock()
+                deliver(result)
             }
         }
     }

@@ -40,6 +40,34 @@ class LeaseTest {
         assertFalse(arbiter.approve(b))
     }
 
+    @Test fun activeLocalCommitOrdersAgainstRevocation() {
+        val a = arbiter.begin("A", false)
+        assertFalse(arbiter.active(a))
+        assertTrue(arbiter.approve(a))
+        assertTrue(arbiter.deliver(a))
+        val entered = CountDownLatch(1)
+        val revoking = CountDownLatch(1)
+        val revoker = thread {
+            entered.await()
+            revoking.countDown()
+            arbiter.revoke(a)
+        }
+        assertEquals(42, arbiter.commit(a, { true }) {
+            entered.countDown()
+            revoking.await()
+            assertTrue(arbiter.active(a))
+            42
+        })
+        revoker.join()
+        assertFalse(arbiter.active(a))
+        val b = arbiter.begin("B", false)
+        assertTrue(arbiter.approve(b))
+        assertTrue(arbiter.deliver(b))
+        assertThrows(IllegalStateException::class.java) { arbiter.commit(a, { true }) { fail("stale") } }
+        assertThrows(IllegalStateException::class.java) { arbiter.commit(b, { false }) { fail("background") } }
+        assertTrue(arbiter.active(b))
+    }
+
     @Test fun commitAndRevokeAreOrdered() {
         val a = arbiter.begin("A", true)
         arbiter.approve(a)

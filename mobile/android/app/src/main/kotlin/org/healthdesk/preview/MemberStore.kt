@@ -29,6 +29,30 @@ internal class OpenMember(
     private val database: MemberDatabase,
     private val key: ByteArray
 ) : Closeable {
+    private val weights by lazy {
+        WeightRepository(database.weight(), spaceId,
+            if (slot == Slot.A) WeightSource.SELF_MANUAL else WeightSource.CAREGIVER_MANUAL)
+    }
+
+    fun <T> readWeight(read: WeightRepository.() -> T): T = weights.read()
+
+    fun <T> writeWeight(stillAllowed: () -> Boolean, write: WeightRepository.() -> T): T =
+        transaction(stillAllowed) { weights.write() }
+
+    private val layout by lazy { HomeRepository(database.home(), spaceId, deliveredCards) }
+
+    fun <T> readHome(read: HomeRepository.() -> T): T = read(layout)
+
+    fun <T> writeHome(stillAllowed: () -> Boolean, write: HomeRepository.() -> T): T =
+        transaction(stillAllowed) { write(layout) }
+
+    private fun <T> transaction(stillAllowed: () -> Boolean, write: () -> T): T =
+        database.runInTransaction(java.util.concurrent.Callable {
+            val result = write()
+            if (!stillAllowed()) refuse("session.locked")
+            result
+        })
+
     fun verifyEmptyScope() {
         check(database.isOpen)
         database.members().verify(spaceId, false)
@@ -36,9 +60,13 @@ internal class OpenMember(
             "SELECT name FROM sqlite_master WHERE type='table'"
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                check(cursor.getString(0) in setOf("android_metadata", "member", "room_master_table"))
+                if (cursor.getString(0) !in setOf("android_metadata", "member", "room_master_table",
+                        "weight_record", "weight_revision", "weight_draft",
+                        "home_layout", "home_layout_item", "home_layout_receipt")) refuse("restore.schemaUnsupported")
             }
         }
+        if (database.weight().occupancy() != 0 || database.home().occupancy() != 0)
+            refuse("restore.schemaUnsupported")
     }
 
     override fun close() {
@@ -216,6 +244,7 @@ internal object MemberStore {
             check(if (create) !file.exists() else file.isFile && file.length() > 0)
             val database = Room.databaseBuilder(context, MemberDatabase::class.java, name)
                 .openHelperFactory { config -> PreservingHelper(config, pass, create) }
+                .addMigrations(weightMigration, homeMigration)
                 .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .build()
             handle = database

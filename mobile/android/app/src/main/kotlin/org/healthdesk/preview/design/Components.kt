@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 
@@ -17,10 +20,16 @@ data class HdPoint(val label: String, val original: String, val position: Float)
 }
 
 @Composable
-fun HdChart(points: List<HdPoint?>, unit: String, empty: String, onRead: (Int) -> Unit) {
+fun HdChart(points: List<HdPoint?>, unit: String, empty: String,
+            listPoints: Boolean = true, onRead: (Int) -> Unit) {
     if (points.none { it != null }) return HdEmpty(empty)
     val ink = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(104.dp).padding(8.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(104.dp).padding(8.dp).pointerInput(points, onRead) {
+        detectTapGestures { tap ->
+            val index = if (size.width == 0) 0 else (tap.x * points.lastIndex / size.width).roundToInt()
+            onRead(index.coerceIn(points.indices))
+        }
+    }) {
         var prior: Offset? = null
         points.forEachIndexed { index, point ->
             if (point == null) prior = null else {
@@ -32,6 +41,7 @@ fun HdChart(points: List<HdPoint?>, unit: String, empty: String, onRead: (Int) -
             }
         }
     }
+    if (!listPoints) return
     points.forEachIndexed { index, point ->
         if (point != null) TextButton({ onRead(index) }, Modifier.heightIn(min = 48.dp)) {
             Text("${point.label} · ${point.original} $unit")

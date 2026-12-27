@@ -34,8 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.time.YearMonth
 
 class MainActivity : ComponentActivity() {
     private val shell by viewModels<ShellState>()
@@ -69,20 +68,28 @@ class MainActivity : ComponentActivity() {
                     window.decorView.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 }
                 // No member identity, permission, value or credential in saved state.
+                val epoch = slot?.let { gate.dailyEpoch }
+                val daily = remember(epoch) { if (epoch == null) null else DailyState(gate) }
+                val home = remember(epoch) { if (epoch == null) null else HomeState(gate) }
+                LaunchedEffect(daily) { daily?.loadDraft(); home?.load() }
+                val hinges = windowHinges()
                 val page = shell.page
                 val select: (Int) -> Unit = { shell.accept(ShellEvent.Navigate(it)) }
                 var showFacts by rememberSaveable { mutableStateOf(false) }
                 PredictiveBackHandler(enabled = slot != null || gate.busy) { progress ->
                     progress.collect { }
-                    if (slot == null || page == 0) gate.lock() else select(0)
+                    if (home?.back() != true && daily?.back() != true) {
+                        if (slot == null || page == 0) gate.lock() else select(0)
+                    }
                 }
-                AdaptiveHost(windowHinges(), slot != null) { face, rail ->
+                AdaptiveHost(hinges, slot != null, daily?.editing == true || home?.editing == true) { face, rail ->
                     if (slot == null) LockedScreen(face, gate, showFacts, { showFacts = it }) { selected ->
                         shell.accept(ShellEvent.Choose(selected))
                         gate.authenticate(selected)
-                    } else key(slot) {
+                    } else key(epoch) {
                         PreviewApp(face, rail, slot, page, select, gate::lock, shell.day,
-                            { shell.accept(ShellEvent.Calendar(it)) }, gate.capabilities, gate::refresh)
+                            { shell.accept(ShellEvent.Calendar(it)) }, gate.capabilities, gate::refresh,
+                            checkNotNull(daily), checkNotNull(home), hinges)
                     }
                 }
             }
@@ -100,7 +107,7 @@ internal fun windowHinges() = currentWindowAdaptiveInfo().windowPosture.hingeLis
 }
 
 @Composable
-internal fun AdaptiveHost(folds: List<Hinge>, allowRail: Boolean,
+internal fun AdaptiveHost(folds: List<Hinge>, allowRail: Boolean, lowerWork: Boolean = false,
                           content: @Composable (Modifier, Modifier?) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val density = LocalDensity.current
@@ -119,7 +126,7 @@ internal fun AdaptiveHost(folds: List<Hinge>, allowRail: Boolean,
                 .size(area.width.toDp(), area.height.toDp()).clipToBounds()
             if (allowRail && parts.size == 2 && parts.all { it.height.toDp() >= 200.dp } &&
                 parts[0].width.toDp() >= 280.dp && parts[1].width.toDp() >= 320.dp) {
-                val menu = if (folds.first().vertical) 0 else 1
+                val menu = if (folds.first().vertical || lowerWork) 0 else 1
                 content(face(parts[1-menu]), face(parts[menu]))
             } else if (allowRail && largest.width.toDp() >= 600.dp && largest.height.toDp() >= 400.dp) {
                 val width = (if (largest.width.toDp() >= 840.dp) 280.dp else 168.dp).roundToPx()
@@ -183,19 +190,38 @@ private fun Capabilities(facts: DeviceFacts, refresh: () -> Unit, expanded: Bool
 
 @Composable
 private fun PreviewApp(modifier: Modifier, rail: Modifier?, slot: Slot, page: Int, select: (Int) -> Unit,
-                       lock: () -> Unit, date: Long, change: (Long) -> Unit, facts: DeviceFacts, refresh: () -> Unit) {
+                       lock: () -> Unit, date: Long, change: (Long) -> Unit, facts: DeviceFacts, refresh: () -> Unit,
+                       daily: DailyState, home: HomeState, geometry: List<Hinge>) {
+    val end = LocalDate.now()
+    val chosen = LocalDate.ofEpochDay(date)
+    val month = daily.recordMonth
+    val homeCards = home.layout?.let { deliveredCards.shown(it.items) }
+    val range = when (page) {
+        0 -> if (homeCards?.any { it.id == CardId.weight } == true)
+            WeightWindow(end.minusDays(daily.trendDays - 1L)..end) else null
+        1 -> WeightWindow(month.atDay(1)..month.atEndOfMonth(), includeVoids = true)
+        2 -> WeightWindow(calendarWindow(chosen, daily.calendarMonth))
+        else -> null
+    }
+    LaunchedEffect(range, daily.refresh) { range?.let(daily::loadRows) }
+    val rows = range?.let(daily::rows)
+    val detailState = rememberUpdatedState<@Composable (Modifier) -> Unit> { area ->
+        Detail(area, page, chosen, { change(it.toEpochDay()) }, facts, refresh, daily, rows, end, home, homeCards, geometry)
+    }
+    val detail = remember { movableContentOf { area: Modifier -> detailState.value(area) } }
+    val navigate: (Int) -> Unit = { if (!home.back() && !daily.back()) select(it) }
     if (rail != null) {
-        Navigation(rail, slot, page, select, lock)
-        Detail(modifier, page, date, change, facts, refresh)
+        Navigation(rail, slot, page, navigate, lock)
+        detail(modifier)
     } else {
         Column(modifier) {
             TextButton(onClick = lock, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.space, slot.name) + " · " + stringResource(R.string.lock))
             }
-            Detail(Modifier.weight(1f), page, date, change, facts, refresh)
+            detail(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 pages.forEachIndexed { i, id ->
-                    TabButton(id, page == i, Modifier.widthIn(min = 76.dp)) { select(i) }
+                    TabButton(id, page == i, Modifier.widthIn(min = 76.dp)) { navigate(i) }
                 }
             }
         }
@@ -207,14 +233,21 @@ internal fun Navigation(modifier: Modifier, slot: Slot, page: Int, select: (Int)
     Column(modifier.verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.space, slot.name), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(if (slot == Slot.A) R.string.space_self else R.string.space_care))
         TextButton(onClick = lock) { Text(stringResource(R.string.lock)) }
         pages.forEachIndexed { i, id -> TabButton(id, page == i, Modifier.fillMaxWidth()) { select(i) } }
     }
 }
 
 @Composable
-internal fun Detail(modifier: Modifier, page: Int, date: Long, change: (Long) -> Unit, facts: DeviceFacts, refresh: () -> Unit) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (LocalDate) -> Unit, facts: DeviceFacts,
+                   refresh: () -> Unit, daily: DailyState, rows: List<WeightVersion>?, end: LocalDate,
+                   home: HomeState, homeCards: List<CardItem>?, geometry: List<Hinge>) {
+    val confirmation = daily.confirmation
+    val history = daily.history
+    val scroll = key(page, daily.editing, history != null, confirmation != null, daily.quickChooser,
+        home.editing, home.exitPrompt, home.defaultPreview != null) { rememberScrollState() }
+    Column(modifier.verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Image(painterResource(R.drawable.brand), "HealthDesk", Modifier.width(146.dp))
         Text(stringResource(R.string.offline), color = MaterialTheme.colorScheme.primary)
@@ -222,17 +255,50 @@ internal fun Detail(modifier: Modifier, page: Int, date: Long, change: (Long) ->
             style = MaterialTheme.typography.headlineMedium)
         Surface(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (page) {
-                    0 -> {
-                        Text(stringResource(R.string.no_measure), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(R.string.hint))
-                    }
-                    1 -> Text(stringResource(R.string.no_record))
-                    2 -> CalendarDay(date, change)
-                    3 -> {
-                        var expanded by remember { mutableStateOf(false) }
-                        Text(stringResource(R.string.opened))
-                        Capabilities(facts, refresh, expanded) { expanded = it }
+                DailyError(daily)
+                when {
+                    home.editing -> HomeCardEditor(home, geometry)
+                    confirmation != null -> WeightConfirmation(daily, confirmation)
+                    daily.editing -> WeightEditor(daily)
+                    history != null -> WeightHistory(daily, history)
+                    daily.quickChooser -> QuickChooser(daily)
+                    else -> when (page) {
+                        0 -> {
+                            WeightQuick(daily)
+                            TextButton({ daily.quickChooser = true }, Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.local_quick_record))
+                            }
+                            HomeLayoutError(home)
+                            TextButton(home::open, Modifier.heightIn(min = 48.dp), enabled = !home.busy) {
+                                Text(stringResource(R.string.home_edit))
+                            }
+                            when {
+                                homeCards == null && home.failure == null -> HdStatus(stringResource(R.string.local_loading))
+                                homeCards?.isEmpty() == true -> HdStatus(stringResource(R.string.home_empty))
+                                else -> homeCards?.forEach { card ->
+                                    if (card.id == CardId.weight) HdCard {
+                                        WeightOverview(daily, rows, end, card.density == CardDensity.COMPACT)
+                                    }
+                                }
+                            }
+                        }
+                        1 -> {
+                            WeightQuick(daily)
+                            RecordMonth(daily, daily.recordMonth, rows)
+                        }
+                        2 -> WeightCalendar(daily, date, change, rows)
+                        3 -> {
+                            var expanded by remember { mutableStateOf(false) }
+                            Text(stringResource(R.string.opened))
+                            TextButton({ home.appearance = !home.appearance }, Modifier.heightIn(min = 48.dp)) {
+                                Text(stringResource(R.string.home_appearance))
+                            }
+                            if (home.appearance) {
+                                HomeLayoutError(home)
+                                HdButton(stringResource(R.string.home_cards), !home.busy, home::open)
+                            }
+                            Capabilities(facts, refresh, expanded) { expanded = it }
+                        }
                     }
                 }
             }
@@ -251,17 +317,4 @@ private fun TabButton(id: Int, active: Boolean, modifier: Modifier, action: () -
                 tween(Hd.feedback), label = "selection").value,
             contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         )) { Text(stringResource(id)) }
-}
-
-@Composable
-private fun CalendarDay(epoch: Long, change: (Long) -> Unit) {
-    val date = LocalDate.ofEpochDay(epoch)
-    Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { change(epoch - 1) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.previous)) }
-        TextButton(onClick = { change(LocalDate.now().toEpochDay()) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.today)) }
-        TextButton(onClick = { change(epoch + 1) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.next)) }
-    }
-    Text(stringResource(R.string.no_day))
 }

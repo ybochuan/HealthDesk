@@ -60,6 +60,14 @@ class LeaseArbiter<S>(private val clock: () -> Long) {
         return true
     }
 
+    @Synchronized fun active(ticket: Request<S>): Boolean = live(ticket) && stage == Stage.ACTIVE
+
+    /** The short local transaction and revocation have one ordering. */
+    @Synchronized fun <T> commit(ticket: Request<S>, foreground: () -> Boolean, write: () -> T): T {
+        check(active(ticket) && foreground())
+        return write()
+    }
+
     @Synchronized fun touch(ticket: Request<S>): Boolean {
         if (!live(ticket) || stage != Stage.ACTIVE) return false
         deadline = Math.addExact(last, 900_000L)
