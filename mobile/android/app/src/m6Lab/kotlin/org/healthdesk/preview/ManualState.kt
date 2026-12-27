@@ -10,6 +10,7 @@ internal val measurementCards=Metric.entries.map { CardId.valueOf(it.name) }.toS
 internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
     val sleep=SleepState(gate,epoch)
     val motion=MotionState(gate,epoch)
+    val care=CareController(gate,epoch) // This candidate is session-local; no data is read until a user action.
     var selected by mutableStateOf<CardId?>(null)
     val ready get()=!busy && !sleep.busy && !motion.busy
     var metric by mutableStateOf<Metric?>(null)

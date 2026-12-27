@@ -60,6 +60,7 @@ android {
 kotlin { jvmToolchain(17) }
 dependencies {
     implementation project(':contract')
+    if (m6Lab) debugImplementation project(':m6CareLab')
     implementation libs.activity
     implementation libs.material
     implementation libs.adaptive
