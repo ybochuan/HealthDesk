@@ -42,4 +42,21 @@ $rewritten="[build-dependencies]`ntauri-build = {version='2', features=[]}"
 Assert-D6ManifestSemantic $original $rewritten; $n++
 Expect-Reject {Assert-D6ManifestSemantic $original ($rewritten.Replace("'2'","'3'"))}
 Expect-Reject {Assert-D6ManifestSemantic $original ($rewritten.Replace('features=[]',"features=['test']"))}
-Write-Output "D6 media, NSIS, path, ORT and manifest semantic checks: $n/23"
+$fixture=Join-Path ([IO.Path]::GetTempPath()) ('hd-d6-bundle-fixture-'+[guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $fixture|Out-Null
+$fake=Join-Path $fixture 'HealthDesk-Updater-Candidate.exe'
+$other=Join-Path $fixture 'healthdesk.exe'
+try{
+    Assert-D6RetainedRelease $fixture ''; $n++
+    [IO.File]::WriteAllText($fake,'synthetic fixture not executable')
+    $h=(Get-FileHash -LiteralPath $fake -Algorithm SHA256).Hash.ToLowerInvariant()
+    Assert-D6RetainedRelease $fixture $h; $n++
+    Expect-Reject {Assert-D6RetainedRelease $fixture ('0'*64)}
+    Expect-Reject {Assert-D6RetainedRelease $fixture ''}
+    [IO.File]::WriteAllText($other,'synthetic other file')
+    Expect-Reject {Assert-D6RetainedRelease $fixture $h}
+}finally{
+    foreach($f in $fake,$other){ if(Test-Path -LiteralPath $f){Remove-Item -LiteralPath $f} }
+    Remove-Item -LiteralPath $fixture
+}
+Write-Output "D6 media, path, ORT, manifest and exact bundle recovery checks: $n/28"

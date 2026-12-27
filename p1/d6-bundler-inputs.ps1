@@ -128,7 +128,7 @@ function Assert-D6OrtCache([string]$InputDirectory,[string]$MediaLockFile) {
         if((Get-Item -LiteralPath $p).Length -ne $f.review.size -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -ne $f.review.sha256){throw 'D6 ORT verified cache mismatch.'}
     }
 }
-function Assert-D6ResumeState([string]$Work,[string]$SourceCore,[string]$SourceWeb,[string]$SourceLock,[string]$Version,[string]$Endpoint,[string]$PublicKey,[string]$Inputs) {
+function Assert-D6ResumeState([string]$Work,[string]$SourceCore,[string]$SourceWeb,[string]$SourceLock,[string]$Version,[string]$Endpoint,[string]$PublicKey,[string]$Inputs,[string]$ExpectedNativeSha256='') {
     $core=Join-Path $Work 'core';$web=Join-Path $Work 'web';$target=Join-Path $Work 'target'
     foreach($d in $Work,$core,$web,$target){ $item=Get-Item -LiteralPath $d -ErrorAction Stop;if(!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'D6 retained build directory not ordinary.'}}
     foreach($dir in 'src','icons','medical-reference','capabilities','models'){ Assert-D6SameTree (Join-Path $SourceCore $dir) (Join-Path $core $dir) }
@@ -146,9 +146,7 @@ function Assert-D6ResumeState([string]$Work,[string]$SourceCore,[string]$SourceW
     $cfg=Get-Content -LiteralPath (Join-Path $Work 'build.json') -Raw|ConvertFrom-Json
     if($cfg.version -cne $Version -or $cfg.plugins.updater.pubkey -cne $PublicKey -or @($cfg.plugins.updater.endpoints).Count -ne 1 -or $cfg.plugins.updater.endpoints[0] -cne $Endpoint -or $cfg.bundle.useLocalToolsDir -ne $true){throw 'D6 retained signed-channel configuration changed.'}
     $release=Join-Path $target 'x86_64-pc-windows-msvc/release'
-    foreach($f in 'healthdesk.exe','HealthDesk-Updater-Candidate.exe','bundle/nsis'){
-        if(Test-Path -LiteralPath (Join-Path $release $f)){throw 'D6 resume only accepts failure before app executable and installer creation.'}
-    }
+    Assert-D6RetainedRelease $release $ExpectedNativeSha256
     $cache=Join-Path $target '.tauri'
     $e=Get-Content -Raw -LiteralPath (Join-Path $Inputs 'webview2-reviewed-input/media-evidence.json')|ConvertFrom-Json
     $media=Join-Path $cache (Get-D6MediaRelativePath $e.downloadUrl)
@@ -183,4 +181,18 @@ print(hashlib.sha256(json.dumps(a,sort_keys=True,separators=(",",":"),ensure_asc
     $h=$payload|& python.exe -c $parser
     if($LASTEXITCODE -ne 0 -or $h -cnotmatch '^[a-f0-9]{64}$'){throw 'D6 manifest semantic content changed after Tauri normalization.'}
     if($PassThru){return $h}
+}
+
+function Assert-D6RetainedRelease([string]$Release,[string]$ExpectedNativeSha256) {
+    if(Test-Path -LiteralPath (Join-Path $Release 'bundle/nsis')){throw 'D6 resume refuses pre-existing installer output.'}
+    $approved=Join-Path $Release 'HealthDesk-Updater-Candidate.exe'
+    $alternate=Join-Path $Release 'healthdesk.exe'
+    if($ExpectedNativeSha256){
+        if($ExpectedNativeSha256 -cnotmatch '^[a-f0-9]{64}$' -or !(Test-Path -LiteralPath $approved -PathType Leaf) -or (Test-Path -LiteralPath $alternate) -or
+            (Get-FileHash -LiteralPath $approved -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedNativeSha256){
+            throw 'D6 bundle-only recovery requires the one exact frozen native EXE.'
+        }
+    } elseif((Test-Path -LiteralPath $approved) -or (Test-Path -LiteralPath $alternate)){
+        throw 'D6 native-stage resume only accepts failure before app executable creation.'
+    }
 }

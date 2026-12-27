@@ -47,3 +47,12 @@
 - 同路径恢复须校验 web/core 源文件逐个摘要及数量、原已构建 dist、version/endpoint/public key/独立工具目录配置、overlay 语义及 Cargo.lock、没有旧 app exe/installer、唯一微软介质、NSIS 工具摘要和 ORT 2/2 固定库。独立实际运行 preflight 退出0，无编译/签名/私钥读取。未直接复制旧长根 .obj；只恢复相同短根 `hd-upd-c4d0f0b907e6` 现有正常 Cargo fingerprint。初次失败日志和短根失败日志独立保留。
 - 实际 Tauri CLI 对候选 Cargo.toml 做格式重排（原 generated SHA-256 `5fc4b8d9fdc77861825707f62c63b835c332da6af10debfd7f383e25773195e8`，重排后 `634947f7d1fa8fe26c08db9c567db7d0ea5a91d07b725350975638143782eb02`）；唯一非空格差异是 tauri-build="2" 与 {version="2",features=[]} 官方等价。使用 Python 标准 TOML 解析逐项比较，仅允许此规范化；两边规范化 SHA-256 都为 `499ccf901f5bd68b939b2bea4091daae0518e0c834a19980a232058a0110f452`。保留候选锁 SHA `94e90c347168b3ad0593e8de4ef8ecb7b8fba86b4303ab484370fac01855a96b` 未变，git diff 对产品 core/web 相比8c1a23f无变化。
 - 本段仅证明原故障跨过和后段 ORT 恢复前置成立；完整旧版本封包/签名及来宾验收尚待真实结果。
+
+## 0.1.0 真实原生链接已完成，官方 NSIS bundler 单独重试
+
+- 断线后原恢复日志仅90 bytes，确认无 cargo/rustc/cl/link/nmake/makensis 进程、EXE 或候选输出，不盲启动。第二次同根恢复前置遇微软 fwlink HEAD 真实 TLS unexpected EOF；正常重试确认 HTTP200 精确 GUID/长度与已审查D6介质一致，未关闭任何校验。原日志保留。
+- 同短根真正恢复后 Cargo 仅编译剩余项（原 OpenSSL 与前端不重做），`ort-sys` 成功；DirectML.dll 实际尺寸18,527,776及 Q8 lock SHA一致。真实 Release 链接 7m18s，0.1.0 候选 EXE 恰 81,541,632 bytes，四件 OCR 与 DirectML 门禁 PASS，链接原 EXE SHA-256 `01a5013c9ae54a801ff0cea5fb4b39d0ae8e036d24b1d6c6dc767cc465a22f93`。
+- Tauri 官方真实 NSIS bundler 在类型 patch 后访问自己的微软官方 fwlink HEAD，真实 TLS io: unexpected end of file，中止无安装器/签名/NSIS脚本。原故障日志独立保留。此阶段不能标记封包成功。
+- 官方 [Tauri 2.12.0 bundle.rs](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.0/crates/tauri-bundler/src/bundle.rs) 明确对 NSIS EXE 类型固定 marker UNK→NSS；中途失败还未来得及恢复 EXE。实际保留 patched SHA-256 `8ec0fa78606eeb0d3ee3d5bfe996300f9fe131d8224e9adac71bbcabaa980abc`，唯一 NSS marker / 无 UNK。先只在内存反向这一官方 marker，得到原冻结 SHA 完全相同；保留 patched 独立证据副本及字节完全相同的原链接 EXE 副本，然后仅在明确 D6 短根恢复原始字节并重新计算 SHA。非其他二进制补丁，不跳过官方 bundler patch，不使用 no-binary-patching。
+- 增加严格 D6 bundle-only 恢复参数仅接收同一保留短根及精确原生 SHA；不能接受第二 EXE/既有 NSIS 输出，必须复验同源/lock/原 config/媒体/ORT、OCR及 DirectML、Windows 0.1.0 版本资源、已固定 CRT/DirectML 资源集合及配置。新增5条合成先失败后28/28，原69/69；实际 bundle-only 只读预检再次遇 EOF 后正常重试通过，完整原冻结 EXE、全部 OCR、DirectML 和版本复验通过。
+- 接续运行官方 `cargo tauri bundle`，不重新编译或改变端点、密钥/许可、署名要求、TLS 校验。真实媒体前后锁和签名输出仍是门禁。若 official HEAD 持续 EOF，保留冻结原生结果，不能以新来源/放宽证书伪造包。未执行宿主或来宾安装，0.1.1 仍待旧版真封包。

@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · D6 0.1.0 原生链接通过，NSIS 单独重试
+
+- 同短根 ORT 恢复成功，真实 Release 7m18s、OCR四件与 DirectML 通过；旧版原生 EXE 已真实冻结。官方 Tauri bundler 微软 HEAD TLS EOF 中止；验证仅官方类型 marker 改动并恢复字节精确相同的已冻结 EXE，保留 patched 和原始副本。严格 bundle-only 前置实际通过，合成28/28、原69/69。尚无安装器/签名，C01–C14 未跑。[证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。
+
+
 ## 2026-12-27 · D6 短根原生故障跨过、ORT 恢复前置
 
 - OpenSSL 原先失败对象及两个真实静态库已生成；后段 ORT 失败定位为进程空 override。D6 从相同短根恢复必须校验产品源、overlay TOML 语义、lock、已构建前端、唯一媒体、NSIS、ORT 和测试身份；实际恢复只读预检通过，合成23/23、原门禁69/69及 AST 0。尚无签名安装包，待继续原生编译，C01–C14 未跑。[专项证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。

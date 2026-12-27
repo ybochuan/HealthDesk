@@ -6,7 +6,8 @@ param(
     [string]$CandidateLock,
     [string]$D6VerifiedInputs,
     [string]$D6BuildRoot,
-    [string]$D6ResumeWork
+    [string]$D6ResumeWork,
+    [string]$D6BundleOnlySha256
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,8 +71,9 @@ $previousTarget = $env:CARGO_TARGET_DIR
 $previousPublicKey = $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY
 # Stage a separate project and target tree; the daily manifest, lock and outputs stay untouched.
 $leaf = 'hd-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
-if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.ContainsKey('D6VerifiedInputs') -or $PSBoundParameters.ContainsKey('D6ResumeWork')) {
+if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.ContainsKey('D6VerifiedInputs') -or $PSBoundParameters.ContainsKey('D6ResumeWork') -or $PSBoundParameters.ContainsKey('D6BundleOnlySha256')) {
     if (!$D6BuildRoot -or !$D6VerifiedInputs) { throw 'D6 short root and verified inputs must be specified together.' }
+    if ($D6BundleOnlySha256 -and !$D6ResumeWork) { throw 'D6 bundle-only requires an exact retained short work.' }
     . (Join-Path $PSScriptRoot 'd6-bundler-inputs.ps1')
     $work = Get-D6ShortWorkPath $D6BuildRoot $leaf
     $rootItem = Get-Item -LiteralPath $D6BuildRoot -ErrorAction Stop
@@ -103,7 +105,7 @@ try {
     $d6 = $null
     if ($PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
         if ($D6ResumeWork) {
-            $d6 = Assert-D6ResumeState $work $sourceCore $sourceWeb $sourceLock $Version $endpoint $publicKey $D6VerifiedInputs
+            $d6 = Assert-D6ResumeState $work $sourceCore $sourceWeb $sourceLock $Version $endpoint $publicKey $D6VerifiedInputs $D6BundleOnlySha256
         } else {  = Initialize-D6BundlerInputs   }
     }
 
@@ -171,8 +173,12 @@ try {
         & cargo @metadataArgs | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Candidate dependency resolution failed.' }
 
-        & cargo tauri build --ci --target $target --features app-updater --config $flavor --config $buildConfig --no-bundle -- --locked
-        if ($LASTEXITCODE -ne 0) { throw 'Candidate native build failed.' }
+        if (!$D6BundleOnlySha256) {
+            & cargo tauri build --ci --target $target --features app-updater --config $flavor --config $buildConfig --no-bundle -- --locked
+            if ($LASTEXITCODE -ne 0) { throw 'Candidate native build failed.' }
+        } else {
+            Write-Host 'D6 bundle-only resume: exact original frozen native EXE; no rebuild.'
+        }
 
         $release = Join-Path $env:CARGO_TARGET_DIR "$target/release"
         $directML = Join-Path $release 'DirectML.dll'
@@ -189,17 +195,33 @@ try {
         # Tauri bundles from the candidate core directory. Stage resources there:
         # its resource iterator must not interpret a drive-qualified DLL path.
         $runtimeDir = Join-Path $core 'bundle-runtime'
-        New-Item -ItemType Directory -Path $runtimeDir | Out-Null
-        Copy-Item -LiteralPath $directML -Destination $runtimeDir
-        foreach ($dll in $crtFiles) {
-            Copy-Item -LiteralPath (Join-Path $crt.FullName $dll) -Destination $runtimeDir
+        if ($D6BundleOnlySha256) {
+            $expectedFiles=@('DirectML.dll')+$crtFiles
+            $actualFiles=@(Get-ChildItem -LiteralPath $runtimeDir -Force)
+            if($actualFiles.Count -ne $expectedFiles.Count -or @($actualFiles|Where-Object {$_.PSIsContainer -or $_.Name -notin $expectedFiles}).Count){throw 'D6 retained runtime resource set changed.'}
+            foreach($dll in $expectedFiles){
+                $original=if($dll -eq 'DirectML.dll'){$directML}else{Join-Path $crt.FullName $dll}
+                if((Get-FileHash -LiteralPath $original -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath (Join-Path $runtimeDir $dll) -Algorithm SHA256).Hash){throw 'D6 retained runtime resource changed.'}
+            }
+        } else {
+            New-Item -ItemType Directory -Path $runtimeDir | Out-Null
+            Copy-Item -LiteralPath $directML -Destination $runtimeDir
+            foreach ($dll in $crtFiles) {
+                Copy-Item -LiteralPath (Join-Path $crt.FullName $dll) -Destination $runtimeDir
+            }
         }
         $resources = @{}
         foreach ($dll in (@('DirectML.dll') + $crtFiles)) {
             $resources["bundle-runtime/$dll"] = $dll
         }
         $bundleConfig = Join-Path $work 'bundle.json'
-        Write-Config @{ bundle = @{ resources = $resources } } $bundleConfig
+        if ($D6BundleOnlySha256) {
+            $existing=(Get-Content -LiteralPath $bundleConfig -Raw|ConvertFrom-Json -AsHashtable)
+            if($existing.Count -ne 1 -or $existing.bundle.Count -ne 1 -or $existing.bundle.resources.Count -ne $resources.Count){throw 'D6 retained bundle configuration changed.'}
+            foreach($key in $resources.Keys){if($existing.bundle.resources[$key] -cne $resources[$key]){throw 'D6 retained bundle resource mapping changed.'}}
+        } else {
+            Write-Config @{ bundle = @{ resources = $resources } } $bundleConfig
+        }
 
         if ($d6) { Assert-D6Fwlink $d6.Evidence }
         $env:TAURI_SIGNING_PRIVATE_KEY = $signingInput
