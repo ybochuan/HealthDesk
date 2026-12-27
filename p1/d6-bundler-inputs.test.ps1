@@ -22,4 +22,8 @@ Expect-Reject {Assert-D6NsiMediaReference ($s.Replace($guid,'different')) $p @($
 Expect-Reject {Assert-D6NsiMediaReference ($s+"`n"+$s) $p @($p)}
 Expect-Reject {Assert-D6NsiMediaReference $s $p @($p,'D:\other.exe')}
 Expect-Reject {Assert-D6NsiMediaReference $s $p @()}
-Write-Output "D6 media and NSIS contract synthetic checks: $n/10"
+Expect-True ((Get-D6ShortWorkPath 'D:\HD-D6-20261227' 'hd-upd-123456789abc') -eq 'D:\HD-D6-20261227\hd-upd-123456789abc')
+Expect-Reject {Get-D6ShortWorkPath 'D:\HealthDesk' 'hd-upd-123456789abc'}
+Expect-Reject {Get-D6ShortWorkPath 'D:\HD-D6-20261227\..\Other' 'hd-upd-123456789abc'}
+Expect-Reject {Get-D6ShortWorkPath 'D:\HD-D6-20261227' '..\Other'}
+Write-Output "D6 media, NSIS and short work path synthetic checks: $n/14"

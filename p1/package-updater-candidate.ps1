@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$CandidateLock,
-    [string]$D6VerifiedInputs
+    [string]$D6VerifiedInputs,
+    [string]$D6BuildRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,7 +68,21 @@ $target = 'x86_64-pc-windows-msvc'
 $previousTarget = $env:CARGO_TARGET_DIR
 $previousPublicKey = $env:HEALTHDESK_APP_UPDATE_PUBLIC_KEY
 # Stage a separate project and target tree; the daily manifest, lock and outputs stay untouched.
-$work = [IO.Path]::GetFullPath((Join-Path $sourceCore ('target/hd-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 12))))
+$leaf = 'hd-upd-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+if ($PSBoundParameters.ContainsKey('D6BuildRoot') -or $PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
+    if (!$D6BuildRoot -or !$D6VerifiedInputs) { throw 'D6 short root and verified inputs must be specified together.' }
+    . (Join-Path $PSScriptRoot 'd6-bundler-inputs.ps1')
+    $work = Get-D6ShortWorkPath $D6BuildRoot $leaf
+    $rootItem = Get-Item -LiteralPath $D6BuildRoot -ErrorAction Stop
+    if (!$rootItem.PSIsContainer -or ($rootItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        $rootItem.FullName -ne $D6BuildRoot -or
+        (Get-Content -LiteralPath (Join-Path $D6BuildRoot 'D6-staging.marker') -Raw).Trim() -cne 'HealthDesk D6 isolated packaging'){
+        throw 'D6 short root not an explicitly prepared ordinary staging directory.'
+    }
+    if (Test-Path -LiteralPath $work) { throw 'D6 work path unexpectedly exists.' }
+} else {
+    $work = [IO.Path]::GetFullPath((Join-Path $sourceCore ('target/' + $leaf)))
+}
 if ($output -eq $work -or $output.StartsWith($work + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Choose an output directory outside the temporary build tree.'
 }
@@ -84,7 +99,6 @@ try {
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $null
     $d6 = $null
     if ($PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
-        . (Join-Path $PSScriptRoot 'd6-bundler-inputs.ps1')
         $d6 = Initialize-D6BundlerInputs $D6VerifiedInputs $env:CARGO_TARGET_DIR
     }
 

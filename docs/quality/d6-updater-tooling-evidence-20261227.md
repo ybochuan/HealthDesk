@@ -31,3 +31,10 @@
 - 原 Q8 已审查 ONNX Runtime 静态库 / DirectML 复制到 D6 隔离 ORT cache，原件和复制件 SHA 与锁一致（2/2）；固定 OCR 模型四件从原已存在缓存复制，均原生 SHA 复验（4/4）。没有下载其他模型或改原本缓存。
 - 单独测试用 Tauri signer 已创建，随机密码加密私钥，密码另以 Windows 当前用户 DPAPI 封装；无内容或路径入 Git。公钥文件 SHA-256 `d5d3a4ce3c5f5b924692f8272954d5f31b20140d77d858e16bd25526b3d7e52d`。只用于 D6 app identifier dev.healthdesk.updatercandidate 和隔离 HTTPS 测试域名，非官方发布签名、非 TLS 信任授权。
 - 两版本须用此同一 signer 公钥、同一 D6 媒体证据、同一精确候选 lock；构建与 VM 实测分开。VM 网络隔离尚需确认。新媒体仅批准本机隔离候选验证，不表示可对外分发；禁止复用生产签名或放宽 HTTPS 校验。
+
+## 0.1.0 第一次真实封包失败与短路径修补（22:03 后）
+
+- 第一次从 D6 独立 SHA `64afcee`，有效锁 SHA 与上述媒体、公钥身份一致，job=1，已实际 npm ci、Vue/Vite 及 Rust Release 编译；编译日志记录311条。OpenSSL vendored build（openssl-sys 0.9.118、openssl-src 300.6.1+3.6.3）nmake 退出2，候选原生构建失败；未导出安装器、未进入 NSIS 签名或来宾验收。
+- 保留原始长路径构建与日志。仅从失败树复跑原 OpenSSL nmake build_libs 退出2，精确 C1083: cannot open compiler-generated file / Invalid argument。源文件存在（绝对长度249），要生成的 `libdefault-lib-cipher_aes_cbc_hmac_sha.obj` 绝对长度266且未产生。故障与传统 MAX_PATH 260 符合，不修改 OpenSSL/编译安全机制。
+- 增加 D6 optional 短根 `D:\HD-D6-20261227`：必须与 D6 verified input 一起传入，需普通已准备目录、不允许 reparse point、明确 marker；严格 drive-root、生成叶、绝对长度、路径包含及新工作目录检查。原打包默认路径不变。实测故障对象预计215字符；扫描原 Makefile 4036条对象引用，最长相对86、预计绝对225字符。未改变系统长路径策略、驱动映射或原失败目录。
+- 新增4条路径边界合成测试先失败（辅助函数未实现），修改后14/14，原门禁69/69，AST无错。接续使用同一产品源码、独立固定 Cargo lock、OCR/ORT、微软新介质和测试 signer；从新短路径创建完全新 target，不直接复用绝对路径耦合的旧对象。0.1.1 必须等 0.1.0 真实封包通过，不把路径预检作为签名或安装通过。

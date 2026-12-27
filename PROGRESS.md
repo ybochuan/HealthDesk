@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · D6 旧版真实构建失败定位与短根修补
+
+- 0.1.0 首次实际 Release 编译失败于 vendored OpenSSL nmake，保留失败树复跑证实 C1083（目标 .obj 绝对路径266字符）；D6 独立短根边界14/14及原69项门禁通过，最长预计225字符，不改系统及默认封包。待同锁同签名身份重建；尚无候选安装器、未进入 C01–C14。[专项证据](docs/quality/d6-updater-tooling-evidence-20261227.md)。
+
+
 ## 2026-12-27 · D6 独立官方工具与候选锁前置
 
 - Tauri CLI 2.12.0、NSIS 3.11 与其专用组件官方校验通过；Windows x64 overlay 415 项在线解析及严格离线 locked 复验。冻结候选锁，原 Q8 WebView2 签名/哈希复核通过，微软 fwlink 漂移后新介质独立下载并复验；可选 D6 封包前后门禁合成10/10、原合同13/13，真实暂存通过；固定 OCR/ORT 资源及专用测试 signer 就绪。用户确认来宾初始条件；未运行 C01–C14，未编译、签名包或安装。[证据/锁与阻塞](docs/quality/d6-updater-tooling-evidence-20261227.md)。

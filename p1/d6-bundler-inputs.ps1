@@ -72,3 +72,15 @@ function Assert-D6BundlerOutput($D6,[string]$ReleaseDirectory) {
     Assert-D6MediaIdentity $D6.Media $D6.Evidence
     $D6.Evidence|Add-Member -NotePropertyName nsisScriptSha256 -NotePropertyValue ((Get-FileHash -LiteralPath $nsi -Algorithm SHA256).Hash.ToLowerInvariant()) -Force
 }
+
+# Keep vendored MSVC OpenSSL source/object names below traditional MAX_PATH.
+function Get-D6ShortWorkPath([string]$Root,[string]$Leaf) {
+    if($Root -cnotmatch '^[A-Z]:\\HD-D6-[0-9]{8}$' -or $Leaf -cnotmatch '^hd-upd-[0-9a-f]{12}$'){
+        throw 'D6 requires a dedicated drive-root short build directory and a generated work leaf.'
+    }
+    $work=[IO.Path]::GetFullPath((Join-Path $Root $Leaf))
+    if(!$work.StartsWith($Root+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or $work.Length -gt 45){
+        throw 'D6 short path escaped the explicitly designated staging directory.'
+    }
+    return $work
+}
