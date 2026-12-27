@@ -256,6 +256,10 @@ pub(crate) fn isolated_root_not_daily(root:&Path,daily:&Path)->std::io::Result<(
         }
     };
     for name in tail.into_iter().rev(){resolved.push(name);}
+    // Canonicalize the isolated root too: on Windows canonicalize adds the
+    // \\?\ verbatim prefix, so comparing a raw root against a canonicalized
+    // daily path would never see the overlap.
+    let root=fs::canonicalize(root).unwrap_or_else(|_|root.to_path_buf());
     #[cfg(windows)]
     let overlap={
         let a=std::path::PathBuf::from(root.to_string_lossy().to_lowercase());
@@ -263,7 +267,7 @@ pub(crate) fn isolated_root_not_daily(root:&Path,daily:&Path)->std::io::Result<(
         a.starts_with(&b)||b.starts_with(&a)
     };
     #[cfg(not(windows))]
-    let overlap=root.starts_with(&resolved)||resolved.starts_with(root);
+    let overlap=root.starts_with(&resolved)||resolved.starts_with(&root);
     if overlap{Err(isolated_invalid())}else{Ok(())}
 }
 
