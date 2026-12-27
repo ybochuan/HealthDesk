@@ -1,4 +1,4 @@
-"""Verify local 05b debug artifacts only. No installs or access to member data."""
+"""Verify local M4/M5/M6 debug artifacts only. No installs or access to member data."""
 import argparse
 import hashlib
 import subprocess
@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1] / "mobile/android/app/build"
 def verify(aapt, variant):
     path = root / variant / "outputs/apk/debug/app-debug.apk"
     manifest = subprocess.check_output([aapt, "dump", "permissions", path], text=True)
-    package = "org.healthdesk.preview" + {"": "", "m4Lab": ".m4", "m5Lab": ".m5"}[variant]
+    package = "org.healthdesk.preview" + {"": "", "m4Lab": ".m4", "m5Lab": ".m5", "m6Lab": ".m6"}[variant]
     assert manifest.splitlines()[0] == "package: " + package, manifest
     assert "android.permission.health" not in manifest
     if variant != "m4Lab":
@@ -21,6 +21,8 @@ def verify(aapt, variant):
     assert dex and b"androidx/health/connect/client" not in dex
     for name in ("HcAuthority", "HcLedger", "HcWeight", "WeightFeed", "SyntheticHcProvider", "HcLabController"):
         assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m5Lab"), name
+    for name in ("ManualStore", "ManualInput", "ManualVersion", "MeasurementUiKt"):
+        assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m6Lab"), name
     assert (b"LabChannel;" in dex) == (variant == "m4Lab")
     print(package, hashlib.sha256(path.read_bytes()).hexdigest(), manifest.strip())
 
@@ -28,7 +30,7 @@ def verify(aapt, variant):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--aapt", type=Path, required=True)
-    parser.add_argument("--mode", choices=("ordinary", "m4Lab", "m5Lab"))
+    parser.add_argument("--mode", choices=("ordinary", "m4Lab", "m5Lab", "m6Lab"))
     args = parser.parse_args()
-    for mode in ([args.mode] if args.mode else ["ordinary", "m4Lab", "m5Lab"]):
+    for mode in ([args.mode] if args.mode else ["ordinary", "m4Lab", "m5Lab", "m6Lab"]):
         verify(args.aapt, "" if mode == "ordinary" else mode)

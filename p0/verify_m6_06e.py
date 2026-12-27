@@ -11,12 +11,29 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--adb",required=True,type=Path)
     ap.add_argument("--serial",required=True)
+    ap.add_argument("--zh-layout",action="store_true")
     args=ap.parse_args()
     ui.PKG=PKG
     ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
     v=ui.AVD(args.adb,args.serial,PIN.read_text().strip())
     v.lock()
     v.member("A")
+    if args.zh_layout:
+        v.click("记录")
+        v.click("脉搏",True)
+        v.assert_visible("来源为 A 空间本人手录",True)
+        v.assert_visible("修订历史",True)
+        v.click("日历")
+        v.assert_visible("修订历史",True)
+        v.click("首页")
+        v.click("快捷记录",True)
+        v.click("血压",True)
+        v.assert_visible("收缩压",True)
+        v.assert_visible("舒张压",True)
+        v.click("取消",True)
+        v.adb("shell","am","force-stop",PKG)
+        print("PASS Chinese records, calendar and quick entry")
+        return
     v.click("Records")
     for name,first,second,scene,unit in [
         ("Blood pressure","119.0","78.00","Left arm","mmHg"),
