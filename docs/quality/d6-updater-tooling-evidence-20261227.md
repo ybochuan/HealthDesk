@@ -68,3 +68,8 @@
   - `D6-media-evidence.json`，807 bytes，SHA-256 `c27625a6b7b8db8264bb2bdd3e4afed6790c70979ffc92a59505c0df59122792`，实际引用微软介质SHA `3676000d661ef2532b384d985c4e508862f3f7c0426a9e7c66895c28d9f0c8ac`，真实 NSIS 模板SHA `6e026e40d8ef938d37179b58e77e8cdc046befd5337c5a4ef173c638564af469`。
 - 复核 `latest.json` version 0.1.0、固定测试 HTTPS 同源精确安装器URL与签名文本等于实际 .sig。单独用 updater2.14.1 实际代码中的同一 minisign 检查 API 和精确锁依赖 base64=0.23.1、minisign-verify=0.3.2，离线编译独立 [仅公钥验证器](d6-signature-verifier/src/main.rs)。运行真实旧候选 exit 0：签名成功，签名所覆盖的 trusted version 为 0.1.0；错版本拒绝；只在内存改变安装器首字节后验签拒绝。没有修改原安装器或读取签名私钥。
 - 仅旧版候选封包/签名及离线安装介质门禁闭合，不等于干净VM首装、真实更新、重启保留和回退。0.1.1 必须使用同一产品源码、精确候选锁、测试签名身份和媒体且独立输出，不对已有0.1.0同版本原地覆盖。来宾隔离网络尚需实际核查。
+
+## 0.1.1 初次启动前置异常及入口修补
+
+- 同一精确 lock、旧候选 SHA 再确认且仅 D6 短根下启动新版，首轮进入 fresh 入口前失败：PowerShell 文本替换时意外丢失 D6 fresh 初始化调用变量，运行时将 "=" 当命令。没有构建或签名新版，旧候选和 core/web 产品源码不变。
+- 仅恢复该行实际赋值语义并增加针对真实包装入口 AST AssignmentStatement 的断言：先红后29/29。实际从包装入口做合成无效签名占位/不存在一次性 verified input 的负向测试，真正进入 Initialize-D6BundlerInputs 后拒绝，未生成安装输出；原69/69。两个未编译诊断小目录和原日志保留，不复用未完成目录。真实新版本继续使用同锁、原媒体、已验证旧版公钥指纹的独立新工作叶。

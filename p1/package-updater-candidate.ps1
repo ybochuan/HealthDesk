@@ -106,7 +106,7 @@ try {
     if ($PSBoundParameters.ContainsKey('D6VerifiedInputs')) {
         if ($D6ResumeWork) {
             $d6 = Assert-D6ResumeState $work $sourceCore $sourceWeb $sourceLock $Version $endpoint $publicKey $D6VerifiedInputs $D6BundleOnlySha256
-        } else {  = Initialize-D6BundlerInputs   }
+        } else { $d6 = Initialize-D6BundlerInputs $D6VerifiedInputs $env:CARGO_TARGET_DIR }
     }
 
     $tauriVersion = & cargo tauri --version

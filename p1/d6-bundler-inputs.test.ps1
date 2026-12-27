@@ -59,4 +59,13 @@ try{
     foreach($f in $fake,$other){ if(Test-Path -LiteralPath $f){Remove-Item -LiteralPath $f} }
     Remove-Item -LiteralPath $fixture
 }
-Write-Output "D6 media, path, ORT, manifest and exact bundle recovery checks: $n/28"
+$tokens=$null;$errors=$null
+$ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'package-updater-candidate.ps1'),[ref]$tokens,[ref]$errors)
+$assignments=@($ast.FindAll({
+    param($node)
+    $node -is [Management.Automation.Language.AssignmentStatementAst] -and
+        $node.Left.Extent.Text -ceq '$d6' -and
+        $node.Right.Extent.Text.Trim() -ceq 'Initialize-D6BundlerInputs $D6VerifiedInputs $env:CARGO_TARGET_DIR'
+},$true))
+Expect-True ($assignments.Count -eq 1)
+Write-Output "D6 media, path, ORT, manifest, exact recovery and fresh entry checks: $n/29"
