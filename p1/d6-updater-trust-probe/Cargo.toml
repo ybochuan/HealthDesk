@@ -1,0 +1,19 @@
+# Test-only standalone crate; never included in desktop packaging.
+[package]
+name = "healthdesk-d6-updater-trust-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dev-dependencies]
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }
+rcgen = { version = "=0.13.2", default-features = false, features = ["crypto", "ring"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["std", "ring"] }
+# Official cache-only fake-root verifier is used solely by this isolated test crate.
+rustls-platform-verifier = { version = "=0.7.1", features = ["dbg"] }
+
+[profile.dev]
+debug = 0

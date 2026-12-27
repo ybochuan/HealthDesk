@@ -34,7 +34,8 @@ test('native check and payload both bind fixed HTTPS source, reject redirects an
  assert.match(native,/url.username\(\).is_empty\(\)[\s\S]*?url.password\(\).is_none\(\)[\s\S]*?url.query\(\).is_none\(\)[\s\S]*?url.fragment\(\).is_none\(\)/)
  assert.match(native,/offer.download_url.origin\(\) != channel.endpoint.origin\(\)/)
  assert.match(native,/timeout\(Duration::from_secs\(20\)\)[\s\S]*?redirect\(reqwest::redirect::Policy::none\(\)\)/)
- assert.match(native,/https_only\(true\)[\s\S]*?max_redirects\(0\)\.timeout_global\(Some\(Duration::from_secs\(300\)\)\)/)
+ const http=read('core/src/app_update_http.rs')
+ assert.match(http,/https_only\(true\)[\s\S]*?max_redirects\(0\)\.timeout_global\(Some\(Duration::from_secs\(300\)\)\)/)
  assert.match(native,/body.status\(\).as_u16\(\)!=200/)
 })
 test('download cancellation/bounds precede publishing signature-verified bytes',()=>{
@@ -68,4 +69,19 @@ test('current packaging still stages just updater feature; no approval to silent
  assert.match(pack,/cargo tauri build[\s\S]*?--features app-updater/)
  assert.match(pack,/cargo tauri bundle[\s\S]*?--features app-updater/)
  assert.doesNotMatch(pack,/--features (?:personal-full|.*app-updater,personal-full)/)
+})
+
+test('candidate package opts into platform certificate validation only through the Windows staging overlay',()=>{
+ const overlay=read('core/updater-candidate-deps.toml')
+ const daily=read('core/Cargo.toml')
+ const reference=read('core/src/medical_reference_update.rs')
+ // The package download must use the dedicated tested policy, not an implicit WebPKI default.
+ assert.match(native,/#\[cfg\(all\(windows, feature = "app-updater"\)\)\]\s*#\[path = "app_update_http\.rs"\]\s*mod app_update_http;/)
+ assert.match(native,/fn get_package[\s\S]*?app_update_http::package_http_config\(\)\.into\(\)/)
+ const http=read('core/src/app_update_http.rs')
+ assert.match(http,/RootCerts::PlatformVerifier/)
+ assert.match(overlay,/^ureq\s*=\s*\{[^}]*version\s*=\s*"=3\.6\.0"[^}]*default-features\s*=\s*false[^}]*features\s*=\s*\["rustls",\s*"platform-verifier"\]/m)
+ assert.doesNotMatch(daily,/platform-verifier/)
+ assert.doesNotMatch(reference,/PlatformVerifier|app_update_http/)
+ assert.doesNotMatch(http,/disable_verification\(true\)|danger_accept_invalid|RootCerts::Specific/)
 })

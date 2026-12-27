@@ -24,8 +24,12 @@ pub struct Offer {
 const DISABLED: &str = healthdesk::error_codes::APP_UPDATE_DISABLED;
 
 #[cfg(all(windows, feature = "app-updater"))]
+#[path = "app_update_http.rs"]
+mod app_update_http;
+
+#[cfg(all(windows, feature = "app-updater"))]
 mod candidate {
-    use super::{AppHandle, AttemptResult, Info, Offer, DISABLED};
+    use super::{app_update_http, AppHandle, AttemptResult, Info, Offer, DISABLED};
     use healthdesk::{Accounts, Result};
     use healthdesk::app_update_transfer::{DownloadTracker,TransferProgress,receive_package,MAX_PACKAGE};
     use serde::{Deserialize, Serialize};
@@ -212,8 +216,7 @@ mod candidate {
     }
     fn get_package(update:&Update,tracker:&DownloadTracker,transfer_id:&str)->Result<Option<Vec<u8>>>{
         if !tracker.active(transfer_id)?{return Ok(None);}
-        let http: ureq::Agent = ureq::Agent::config_builder().https_only(true)
-            .max_redirects(0).timeout_global(Some(Duration::from_secs(300))).build().into();
+        let http: ureq::Agent = app_update_http::package_http_config().into();
         let response=http.get(update.download_url.as_str()).header("Accept-Encoding", "identity").call();
         if !tracker.active(transfer_id)?{return Ok(None);}
         let mut body=response.map_err(|_|NETWORK)?;

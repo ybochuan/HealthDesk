@@ -1,3 +1,5 @@
 # Inject only inside the staging Cargo.toml's existing Windows dependencies table.
 tauri-plugin-updater = { version = "=2.14.1" }
 reqwest = { version = "0.13", default-features = false }
+# Windows staging only. The default medical-reference client remains WebPKI.
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }
