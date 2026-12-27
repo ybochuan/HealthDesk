@@ -28,7 +28,7 @@ internal data class SleepClock(val day:String,val time:String,val zone:String,va
 
 internal data class SleepInput(val kind:SleepKind,val start:SleepClock,val end:SleepClock,val note:String) {
     fun checked():Pair<SleepInput,SleepAssessment.Valid> {
-        if(!sleepText(note,500)) refuse("input.invalid")
+        if(!manualText(note,500)) refuse("input.invalid")
         val a=start.resolved()
         val b=end.resolved()
         val result=SleepRules.evaluate(a.second,b.second,null) as? SleepAssessment.Valid ?: refuse("input.invalid")
@@ -36,9 +36,9 @@ internal data class SleepInput(val kind:SleepKind,val start:SleepClock,val end:S
         return copy(start=a.first,end=b.first) to result
     }
 }
-private fun sleepText(s:String,max:Int)=s.codePointCount(0,s.length)<=max && '\u0000' !in s &&
+internal fun manualText(s:String,max:Int)=s.codePointCount(0,s.length)<=max && '\u0000' !in s &&
     s.toByteArray().toString(Charsets.UTF_8)==s
-private val identity=Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+internal val manualIdentity=Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 internal data class SleepChange(val input:SleepInput,val space:String,val record:String=newId(),
     val parent:String?=null,val action:ManualAction=ManualAction.ADD,val reason:String="",val operation:String=newId())
@@ -98,9 +98,9 @@ internal class ManualSleepStore(private val room:MemberDatabase,private val spac
         if(request.space!=space || !live()) refuse("session.locked")
         val (fields,assessment)=request.input.checked()
         val cmd=request.copy(input=fields)
-        if(!sleepText(cmd.reason,200) || cmd.reason.any(Char::isISOControl) ||
+        if(!manualText(cmd.reason,200) || cmd.reason.any(Char::isISOControl) ||
             (if(cmd.action==ManualAction.ADD) cmd.reason.isNotEmpty() else cmd.reason.isBlank()) ||
-            listOfNotNull(cmd.record,cmd.operation,cmd.parent).any { !identity.matches(it) }) refuse("input.invalid")
+            listOfNotNull(cmd.record,cmd.operation,cmd.parent).any { !manualIdentity.matches(it) }) refuse("input.invalid")
         val since=fields.start.resolved().second.instant.toEpochMilli()
         val until=fields.end.resolved().second.instant.toEpochMilli()
         return room.runInTransaction(Callable {

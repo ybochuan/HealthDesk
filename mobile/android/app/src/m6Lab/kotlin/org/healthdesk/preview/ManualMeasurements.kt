@@ -56,6 +56,7 @@ internal fun measurementStore(room:MemberDatabase,space:String,slot:Slot)=Manual
 /** Append-only M6 debug tables on the existing member Room connection.
  * The operation UUID is also the revision ID. No batch, provider or outbox. */
 internal class ManualStore(private val room:MemberDatabase,private val space:String,slot:Slot) {
+    val motion by lazy { MotionStore(room,space,slot) }
     val sleep by lazy { ManualSleepStore(room,space,slot) }
     private val source=if(slot==Slot.A) "SELF_MANUAL" else "CAREGIVER_MANUAL"
     private val db get()=room.openHelper.writableDatabase

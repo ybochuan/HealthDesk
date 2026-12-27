@@ -8,6 +8,7 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--adb",type=Path,required=True)
     ap.add_argument("--serial",required=True)
+    ap.add_argument("--motion",action="store_true")
     args=ap.parse_args()
     ui.PKG=PKG
     ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
@@ -22,7 +23,18 @@ def main():
         shell("wm","density","520")
         shell("cmd","uimode","night","yes")
         shell("cmd","locale","set-app-locales",PKG,"--user","0","--locales","zh-CN")
-        v.lock();v.member("A");v.click("记录");v.click("睡眠",True);v.click("添加睡眠时段",True)
+        v.lock();v.member("A");v.click("记录")
+        if args.motion:
+            v.click("活动",True);v.click("新增运动",True)
+            v.assert_visible("运动类型（必选）",True);v.assert_visible("开始日期（YYYY-MM-DD）",True)
+            v.assert_visible("结束日期（YYYY-MM-DD）",True)
+            v.assert_visible("运动步数（最多 8 位整数）",True);v.click("取消",True)
+            v.click("身体尺寸",True);v.click("新增身体尺寸",True)
+            v.assert_visible("显示模型",True);v.assert_visible("身高 (cm)",True)
+            v.assert_visible("臀围 (cm)",True);v.click("取消",True)
+            print("PASS Chinese dark narrow manual activity and dimensions entry and cancellation")
+            return
+        v.click("睡眠",True);v.click("添加睡眠时段",True)
         v.assert_visible("夜间睡眠",True);v.assert_visible("开始日期（YYYY-MM-DD）",True)
         v.assert_visible("醒来日期（YYYY-MM-DD）",True)
         v.assert_visible("净睡眠与分期未知，不补算缺失时间。",True);v.click("取消",True)

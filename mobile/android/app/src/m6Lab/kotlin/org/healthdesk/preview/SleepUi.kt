@@ -14,14 +14,17 @@ import java.time.*
 @Composable private fun kindName(kind:SleepKind)=stringResource(if(kind==SleepKind.NIGHT) R.string.sl_night else R.string.sl_nap)
 @Composable private fun SleepError(f:Failure?) { f?.let { HdError(it.text(LocalConfiguration.current.locales[0].language=="zh")) } }
 
-@Composable private fun ClockFields(clock:SleepClock,start:Boolean,enabled:Boolean,edit:(SleepClock)->Unit) {
-    LocalField(clock.day,stringResource(if(start) R.string.sl_start_date else R.string.sl_end_date),10,enabled) {
+@Composable internal fun ClockFields(clock:SleepClock,start:Boolean,enabled:Boolean,
+    dateLabel:Int=if(start) R.string.sl_start_date else R.string.sl_end_date,
+    timeLabel:Int=if(start) R.string.sl_start_time else R.string.sl_end_time,
+    zoneLabel:Int=if(start) R.string.sl_start_zone else R.string.sl_end_zone,edit:(SleepClock)->Unit) {
+    LocalField(clock.day,stringResource(dateLabel),10,enabled) {
         edit(clock.copy(day=it,offset=null))
     }
-    LocalField(clock.time,stringResource(if(start) R.string.sl_start_time else R.string.sl_end_time),5,enabled) {
+    LocalField(clock.time,stringResource(timeLabel),5,enabled) {
         edit(clock.copy(time=it,offset=null))
     }
-    LocalField(clock.zone,stringResource(if(start) R.string.sl_start_zone else R.string.sl_end_zone),96,enabled) {
+    LocalField(clock.zone,stringResource(zoneLabel),96,enabled) {
         edit(clock.copy(zone=it,offset=null))
     }
     if(clock.zone.isBlank()) {
@@ -40,7 +43,7 @@ import java.time.*
     }
 }
 
-private fun SleepClock.display()=day+" "+time+" · "+zone+" "+ZoneOffset.ofTotalSeconds(checkNotNull(offset)*60).id
+internal fun SleepClock.display()=day+" "+time+" · "+zone+" "+ZoneOffset.ofTotalSeconds(checkNotNull(offset)*60).id
 
 @Composable private fun SleepReading(row:SleepVersion) {
     Text(kindName(row.input.kind),style=MaterialTheme.typography.titleMedium)

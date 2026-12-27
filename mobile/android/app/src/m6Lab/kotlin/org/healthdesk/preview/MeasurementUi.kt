@@ -43,7 +43,7 @@ import org.healthdesk.contract.Failure
     }
 }
 
-@Composable private fun ErrorText(error:Failure?) {
+@Composable internal fun ErrorText(error:Failure?) {
     error?.let { HdError(it.text(LocalConfiguration.current.locales[0].language=="zh")) }
 }
 
@@ -58,6 +58,7 @@ import org.healthdesk.contract.Failure
 }
 
 @Composable internal fun ManualEditor(state:ManualState,onDate:(LocalDate)->Unit) {
+    if(state.motion.open) { MotionEditor(state.motion,onDate);return }
     if(state.sleep.open) { SleepEditor(state.sleep,onDate);return }
     val enabled=!state.busy
     Text(stringResource(if(state.slot==Slot.A) R.string.weight_self else R.string.weight_care))
@@ -181,6 +182,7 @@ import org.healthdesk.contract.Failure
 }
 
 @Composable internal fun MeasurementCard(state:ManualState,card:CardItem,end:LocalDate) {
+    if(card.id in motionCards) { MotionCard(state.motion,card,end);return }
     if(card.id==CardId.sleep) { SleepCard(state.sleep,card,end);return }
     val kind=Metric.valueOf(card.id.name)
     HdCard {
@@ -195,13 +197,21 @@ import org.healthdesk.contract.Failure
 
 @Composable internal fun MeasurementPage(state:ManualState,date:LocalDate?,change:(LocalDate)->Unit,weight:@Composable ()->Unit) {
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        FilterOption(stringResource(R.string.weight_title),state.metric==null && !state.sleepSelected,!state.busy && !state.sleep.busy) { state.metric=null;state.sleepSelected=false }
+        FilterOption(stringResource(R.string.weight_title),state.metric==null && state.selected==null,state.ready) { state.metric=null;state.selected=null }
         Metric.entries.forEach { kind ->
-            FilterOption(title(kind),state.metric==kind && !state.sleepSelected,!state.busy && !state.sleep.busy) { state.metric=kind;state.sleepSelected=false }
+            FilterOption(title(kind),state.metric==kind && state.selected==null,state.ready) { state.metric=kind;state.selected=null }
         }
     }
-    FilterOption(cardTitle(CardId.sleep),state.sleepSelected,!state.busy && !state.sleep.busy) { state.sleepSelected=true }
-    if(state.sleepSelected) { SleepPage(state.sleep,date,change);return }
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        (listOf(CardId.sleep)+motionCards).forEach { id ->
+            FilterOption(cardTitle(id),state.selected==id,state.ready) { state.selected=id }
+        }
+    }
+    state.selected?.let { id ->
+        if(id==CardId.sleep) SleepPage(state.sleep,date,change)
+        else MotionPage(state.motion,id,date,change)
+        return
+    }
     val kind=state.metric
     if(kind==null) { weight();return }
     Text(stringResource(R.string.m6_local))
@@ -248,6 +258,11 @@ import org.healthdesk.contract.Failure
 @Composable internal fun ManualQuick(state:DailyState) {
     HdButton(cardTitle(CardId.sleep),!state.busy && !state.manual.sleep.busy) {
         state.quickChooser=false;state.manual.sleep.start()
+    }
+    motionCards.forEach { id ->
+        HdButton(cardTitle(id),!state.busy && state.manual.ready) {
+            state.quickChooser=false;state.manual.motion.start(id)
+        }
     }
     Metric.entries.forEach { kind ->
         HdButton(title(kind),!state.busy && !state.manual.busy) {

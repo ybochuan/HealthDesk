@@ -15,7 +15,7 @@ def main():
     v=ui.AVD(args.adb,args.serial,PIN.read_text().strip())
     try:
         v.lock();v.member("A")
-        skip="org.healthdesk.preview.M6ForegroundTest,org.healthdesk.preview.M6SleepForegroundTest"
+        skip="org.healthdesk.preview.M6ForegroundTest,org.healthdesk.preview.M6SleepForegroundTest,org.healthdesk.preview.M6MotionForegroundTest"
         r=subprocess.run([args.adb,"-s",args.serial,"shell","am","instrument","-w","-e","notClass",skip,
             PKG+".test/androidx.test.runner.AndroidJUnitRunner"],capture_output=True,text=True,errors="replace",timeout=240)
         print(r.stdout)

@@ -9,14 +9,16 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--adb",type=Path,required=True)
     ap.add_argument("--serial",required=True)
+    ap.add_argument("--motion",action="store_true")
     args=ap.parse_args()
+    title,add,last=("Activity","Add activity","End time (HH:MM)") if args.motion else ("Sleep","Add sleep period","Wake time (HH:MM)")
     ui.PKG=split.PKG=PKG
     ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
     v=ui.AVD(args.adb,args.serial,PIN.read_text().strip())
     lab=M6Split(v)
     lab.shell("am","start","-W","-a","android.settings.DISPLAY_SETTINGS")
     try:
-        v.lock();v.member("A");v.click("Records");v.click("Sleep",True);v.click("Add sleep period",True)
+        v.lock();v.member("A");v.click("Records");v.click(title,True);v.click(add,True)
         v.assert_visible("Start date (YYYY-MM-DD)",True)
         tasks=lab.tasks()
         assert len(tasks)==1 and "mode=fullscreen" in next(iter(tasks.values()))
@@ -31,13 +33,13 @@ def main():
         for slot in ("B","A"):
             lab.open(slot)
             lab.seek("Records",True)
-            lab.seek("Sleep",True,first=-1)
-            lab.seek("Add sleep period",True)
+            lab.seek(title,True,first=-1)
+            lab.seek(add,True)
             lab.seek("Start date (YYYY-MM-DD)")
-            lab.seek("Wake time (HH:MM)")
+            lab.seek(last)
             if slot=="B":lab.lose_focus()
         assert lab.split()
-        print("PASS actual split: A editor revoked; B and A individually reauthenticated into manual sleep; no old editor restored.")
+        print("PASS actual split: A editor revoked; B and A individually reauthenticated into manual "+title+"; no old editor restored.")
     finally:
         lab.clean()
 

@@ -5,11 +5,13 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import org.healthdesk.contract.Failure
 
-internal val measurementCards=Metric.entries.map { CardId.valueOf(it.name) }.toSet()+CardId.sleep
+internal val measurementCards=Metric.entries.map { CardId.valueOf(it.name) }.toSet()+CardId.sleep+motionCards
 
 internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
     val sleep=SleepState(gate,epoch)
-    var sleepSelected by mutableStateOf(false)
+    val motion=MotionState(gate,epoch)
+    var selected by mutableStateOf<CardId?>(null)
+    val ready get()=!busy && !sleep.busy && !motion.busy
     var metric by mutableStateOf<Metric?>(null)
     var end by mutableStateOf(LocalDate.now())
     var days by mutableIntStateOf(7)
@@ -30,13 +32,14 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
     var refresh by mutableIntStateOf(0)
         private set
     private var measureScrollKey by mutableIntStateOf(0)
-    val scrollKey get()=measureScrollKey+sleep.scrollKey
-    val open get()=draft!=null || history!=null || sleep.open
+    val scrollKey get()=measureScrollKey+sleep.scrollKey+motion.scrollKey
+    val open get()=draft!=null || history!=null || sleep.open || motion.open
     private var ticket=0
     private var original:ManualVersion?=null
     private var operation=newId()
     private var record=newId()
     fun back():Boolean {
+        if(motion.open || motion.busy) return motion.back()
         if(sleep.open || sleep.busy) return sleep.back()
         if(busy) return true
         ticket++
