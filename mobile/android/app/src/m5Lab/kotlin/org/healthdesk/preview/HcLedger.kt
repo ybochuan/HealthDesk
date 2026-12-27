@@ -20,7 +20,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
             return null
         return sql.query("SELECT scope,token,page,delta,serial,rebuilt FROM hc_cursor WHERE source=?",arrayOf(source)).use {
             if(!it.moveToFirst()) null else WeightCursor(it.getString(0),it.getString(1),
-                if(it.isNull(2)) null else it.getInt(2),it.getInt(3),it.getString(4),it.getInt(5)==1)
+                if(it.isNull(2)) null else it.getInt(2),it.getInt(3),it.getString(4),Rebuild.entries[it.getInt(5)])
         }
     }
 
@@ -46,7 +46,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 val state=issue ?: sql.query("""SELECT revision,raw,deleted FROM hc_head
                     WHERE source=? AND origin=? AND record=?""",identity).use { head ->
                     when {
-                        !head.moveToFirst() -> if(row.deleted) "unmatched" else "active"
+                        !head.moveToFirst() -> if(row.deleted) "deleted" else "active"
                         head.getString(1)==raw -> "same"
                         head.getInt(2)==1 -> "retired"
                         row.deleted && row.version!=null && !head.isNull(0) && row.version<head.getLong(0) -> "old-delete"
@@ -69,7 +69,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         arrayOf(source,row.origin,row.id,row.version,raw,if(row.deleted) 1 else 0))
             }
             sql.execSQL("INSERT OR REPLACE INTO hc_cursor VALUES(?,?,?,?,?,?,?)",
-                arrayOf(source,next.scope,next.token,next.page,next.change,next.serial,if(next.rebuilt) 1 else 0))
+                arrayOf(source,next.scope,next.token,next.page,next.change,next.serial,next.reason.ordinal))
             validate()
         })
     }

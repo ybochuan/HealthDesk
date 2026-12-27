@@ -75,7 +75,7 @@ private fun accessName(s:HcAccess)=when(s) {
                     }
                 }
                 controller.window?.let { plan ->
-                    if(controller.progress==null) HdStatus(stringResource(if(plan.historyGap) R.string.hc_lab_gap else R.string.hc_lab_window))
+                    if(!controller.busy && controller.progress==null) HdStatus(stringResource(if(plan.historyGap) R.string.hc_lab_gap else R.string.hc_lab_window))
                     Text(stringResource(R.string.hc_lab_effective,plan.effectiveFrom?.toString() ?: "—",plan.until.toString()),
                         style=MaterialTheme.typography.bodySmall)
                 }

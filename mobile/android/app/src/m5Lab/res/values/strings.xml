@@ -37,9 +37,9 @@
 <string name="hc_read">Read synthetic weight</string>
 <string name="hc_check">Check synthetic changes</string>
 <string name="hc_rescan">Rescan synthetic weight</string>
-<string name="hc_pages">Synthetic weight · %1$d pages · history gap</string>
-<string name="hc_pages_full">Synthetic weight · %1$d pages</string>
-<string name="hc_counts">Simulated sources · %1$d current · %2$d deleted</string>
+<string name="hc_pages">Synthetic weight · Pages read %1$d · history gap</string>
+<string name="hc_pages_full">Synthetic weight · Pages read %1$d</string>
+<string name="hc_counts">Simulated sources · Current %1$d · Deleted %2$d</string>
 <string name="hc_review">Pending review · %1$d</string>
 <string name="hc_rebuilt">Baseline rebuilt within the readable window</string>
 </resources>

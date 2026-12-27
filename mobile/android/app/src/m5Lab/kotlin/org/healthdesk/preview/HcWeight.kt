@@ -20,7 +20,7 @@ internal data class HcWeight(
         if(deleted) return null
         val u=WeightUnit.entries.find { it.name==unit } ?: return "unit"
         if(!WeightFields.exactAmount(value,u) || precision!=value.substringAfter('.',"").length) return "precision"
-        if(at<start || at>=end || at.nano%1000000!=0) return "window"
+        if(at.nano%1000000!=0) return "precision"
         if(offset==null || offset !in -1080..1080) return "offset"
         if(zone!=null && (zone !in ZoneId.getAvailableZoneIds() ||
                 ZoneId.of(zone).rules.getOffset(at).totalSeconds!=offset*60)) return "zone"
@@ -31,11 +31,13 @@ internal data class HcWeight(
 internal data class HcProgress(val active:Int,val deleted:Int,val review:Int,val pages:Int,
     val gap:Boolean,val rebuilt:Boolean)
 
-internal data class WeightCursor(val scope:String,val token:String,val page:Int?,val change:Int,val serial:String=newId(),val rebuilt:Boolean=false)
+internal enum class Rebuild { INITIAL, RESCAN, EXPIRED }
+
+internal data class WeightCursor(val scope:String,val token:String,val page:Int?,val change:Int,val serial:String=newId(),val reason:Rebuild=Rebuild.INITIAL)
 
 /** Each token freezes a baseline and an ordered catch-up stream. No system APIs. */
 internal class WeightFeed(private val baseline:List<List<HcWeight>>,private val changes:List<List<HcWeight>>,
-    val instance:String="synthetic-local",private var token:String="fixture-1") {
+    val instance:String="synthetic-local",@Volatile private var token:String="fixture-1") {
     val calls=mutableListOf<String>()
     var afterRead:()->Unit={}
     @Synchronized fun expire() { token=newId() }
@@ -43,9 +45,13 @@ internal class WeightFeed(private val baseline:List<List<HcWeight>>,private val 
         if(token!=expected) refuse("operation.conflict")
         return block()
     }
-    @Synchronized fun start(scope:String,rebuilt:Boolean):WeightCursor {
+    @Synchronized fun start(scope:String,rebuilt:Boolean,expired:Boolean=false):WeightCursor {
         calls+="token"
-        return WeightCursor(scope,token,0,0,rebuilt=rebuilt)
+        return WeightCursor(scope,token,0,0,reason=when {
+            expired -> Rebuild.EXPIRED
+            rebuilt -> Rebuild.RESCAN
+            else -> Rebuild.INITIAL
+        })
     }
     fun next(cursor:WeightCursor,start:Instant,end:Instant):Pair<List<HcWeight>,WeightCursor>? {
         val index=cursor.page
@@ -85,7 +91,7 @@ internal fun collectWeight(member:OpenMember,lease:MemberGate.ExperimentLease,ow
     val source=JSONArray(listOf(owner.space,feed.instance,permit.kind.name)).toString()
     val scope="$start/$until"
     var saved=store.cursor(source)
-    var rebuilt=reset || (saved!=null && saved.scope!=scope)
+    val rebuilt=reset || (saved!=null && saved.scope!=scope)
     verify()
     var current=saved?.takeUnless { rebuilt } ?: feed.start(scope,rebuilt)
     var pages=0
@@ -96,8 +102,7 @@ internal fun collectWeight(member:OpenMember,lease:MemberGate.ExperimentLease,ow
         verify()
         if(response==null) {
             if(current.token==saved?.token) {
-                rebuilt=true
-                current=feed.start(scope,rebuilt)
+                current=feed.start(scope,true,expired=true)
                 return@repeat
             }
             refuse("internal.unavailable")
@@ -121,7 +126,8 @@ internal fun collectWeight(member:OpenMember,lease:MemberGate.ExperimentLease,ow
         current=next
         if(delta && feed.done(next)) {
             verify()
-            return store.progress(source,pages,plan.historyGap,next.rebuilt).also { verify() }
+            return store.progress(source,pages,plan.historyGap || next.reason==Rebuild.EXPIRED,
+                next.reason!=Rebuild.INITIAL).also { verify() }
         }
     }
     refuse("internal.unavailable")
