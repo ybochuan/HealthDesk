@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · P5 M5-05b 分屏重新认证修复（独立合成验收通过）
+
+用户明确授权仅修 05b 分屏认证；独立 `fix/p5-split-auth-20261227`，源 `9263c45cbd4cd21d59ff7c9b4f972b366c5fffea`，与 `d679784` 原 M5 隔离。实际 Android16 活跃 05b→上下分屏锁定，未获原生信号禁用并双语解释；用户切邻窗返回后真实系统凭据两侧 A-B-A 共六次、取消2次、错误拒绝1次、真实失焦撤销/成员和授权隔离全过。普通全屏 M1凭据/M2记录导航/05b三页合成来源与B拒绝通过。Kotlin 32/32，实际新鲜凭据前置后的 Android native 55/55（原无认证时8条 Keystore 拒绝保留），默认/M4/M5 严格离线构建+Lint 0 error、实际权限/DEX隔离通过、R0/P5静态通过。未推/合并/日用/冻结修改/继续06e，准确证据及系统信号未齐的手动切窗恢复说明见 [专项验收](docs/P5-M5-05b-split-auth-fix-20261227.md)。真机/真实HC/实际厂商分屏/ARM64/16KB本次专项仍独立验收。
+
 ## 2026-12-27 · P5 M5-05b 合成体重来源，分屏内认证待验
 
 本地 feat/p5-m5，05a 交接 4506240 → 产品 `2c3219b7afb28d99f25526418279a05e24f2cecd`。仅本人逐类前台模拟，先 token、窗口分页、补变化；成员 Room/SQLCipher 独立来源事件、待核对、删除与检查点同页提交。三轮独立复核发现的问题均有 RED 与回归。API36 instrumentation **40/40**，Gradle :contract:test **30/30**，三套严格离线 assembleDebug / assembleDebugAndroidTest / lintDebug 以及逐包 aapt、DEX 通过，python -B p0/verify_p5_plan.py 50 项、verify_mobile_contract.py 通过。
