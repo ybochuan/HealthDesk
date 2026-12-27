@@ -324,6 +324,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                             }
                             Capabilities(facts, refresh, expanded) { expanded = it }
                             M4Entry(gate, geometry)
+                            M5Entry(gate, geometry)
                         }
                     }
                 }

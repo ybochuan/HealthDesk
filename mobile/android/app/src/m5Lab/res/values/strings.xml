@@ -1,0 +1,37 @@
+<resources>
+<string name="hc_lab_title">Synthetic Health Connect</string>
+<string name="hc_lab_boundary">Engineering simulation only. No system Health Connect permissions or reads, no records or upload.</string>
+<string name="hc_lab_open">Open synthetic Health Connect</string>
+<string name="hc_lab_weight">Weight</string>
+<string name="hc_lab_sleep">Sleep</string>
+<string name="hc_lab_steps">Steps</string>
+<string name="hc_lab_forbidden">caregiver source forbidden</string>
+<string name="hc_lab_unavailable">simulated provider unavailable</string>
+<string name="hc_lab_update">simulated provider update required</string>
+<string name="hc_lab_unsupported">simulated feature unsupported</string>
+<string name="hc_lab_required">simulated read permission required</string>
+<string name="hc_lab_denied">simulated permission denied</string>
+<string name="hc_lab_revoked">simulated permission revoked</string>
+<string name="hc_lab_ready">simulated read allowed</string>
+<string name="hc_lab_device">Mock API %1$d · extension %2$d (not a real system probe)</string>
+<string name="hc_lab_caregiver">Caregiver space cannot probe or read a system source.</string>
+<string name="hc_lab_scope">Simulate permission for %1$s only. This is not an Android system prompt.</string>
+<string name="hc_lab_allow">Simulate allow read</string>
+<string name="hc_lab_deny">Simulate deny</string>
+<string name="hc_lab_cancel">Cancel simulated request</string>
+<string name="hc_lab_status">%1$s: %2$s</string>
+<string name="hc_lab_review">Review simulated %1$s read</string>
+<string name="hc_lab_history">Preview synthetic %1$s 45-day window</string>
+<string name="hc_lab_revoke">Simulate revoke %1$s</string>
+<string name="hc_lab_gap">History gap: 30-day lookback only. No records read.</string>
+<string name="hc_lab_window">Synthetic window only. No records read.</string>
+<string name="hc_lab_effective">Effective window: %1$s to %2$s</string>
+<string name="hc_lab_scenario">Mock provider capability scenarios</string>
+<string name="hc_lab_missing">Simulate provider unavailable</string>
+<string name="hc_lab_needs_update">Simulate provider update required</string>
+<string name="hc_lab_partial">Simulate weight-only features</string>
+<string name="hc_lab_all">Simulate all types</string>
+<string name="hc_lab_close">Close synthetic Health Connect</string>
+<string name="hc_lab_wrong_device">Only the designated synthetic API 36 emulator is supported.</string>
+<string name="hc_lab_refresh">Refresh simulated capabilities</string>
+</resources>

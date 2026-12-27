@@ -1,0 +1,83 @@
+"""Actual Compose 05a on the dedicated API36 AVD; never open Health Connect or real data."""
+import argparse
+from pathlib import Path
+import verify_m4_foreground as ui
+from verify_android_auth import wait_for
+
+PKG="org.healthdesk.preview.m5"
+ROOT=Path(__file__).resolve().parents[1]
+PIN=ROOT.parent/"p5-m4"/".p0"/"m4-ui-pin"
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--adb",required=True,type=Path)
+    ap.add_argument("--serial",required=True)
+    a=ap.parse_args()
+    ui.PKG=PKG;ui.MAIN=PKG+"/org.healthdesk.preview.MainActivity"
+    # Read only the existing disposable AVD credential, never any real login.
+    v=ui.AVD(a.adb,a.serial,PIN.read_text().strip())
+
+    def seek(text,click=False):
+        for y1,y2 in [(650,1850)]*3+[(1850,650)]*8:
+            n=v.find(text,click)
+            if n is not None:
+                if click:v.tap(n)
+                return
+            v.adb("shell","input","swipe","540",str(y1),"540",str(y2),"250")
+        wait_for(lambda:v.find(text,click) is not None,"M5 "+text,10)
+        if click:v.tap(v.find(text,True))
+    def enter(slot):
+        v.lock();v.member(slot);v.me();seek("Open synthetic Health Connect",True)
+    def state(kind,value):seek(kind+": "+value)
+    def choose(text):seek(text,True)
+
+    enter("A")
+    state("Weight","simulated read permission required")
+    state("Sleep","simulated read permission required")
+    state("Steps","simulated read permission required")
+    choose("Review simulated Weight read")
+    choose("Cancel simulated request")
+    state("Weight","simulated read permission required")
+    choose("Review simulated Sleep read")
+    choose("Simulate deny")
+    state("Sleep","simulated permission denied")
+    choose("Review simulated Weight read")
+    choose("Simulate allow read")
+    state("Weight","simulated read allowed")
+    state("Sleep","simulated permission denied")
+    state("Steps","simulated read permission required")
+    choose("Preview synthetic Weight 45-day window")
+    seek("History gap: 30-day lookback only. No records read.")
+    choose("Simulate revoke Weight")
+    state("Weight","simulated permission revoked")
+    print("PASS A explicit per-type cancel/deny/grant/history gap/revoke",flush=True)
+
+    choose("Simulate provider unavailable")
+    state("Weight","simulated provider unavailable")
+    choose("Simulate provider update required")
+    state("Sleep","simulated provider update required")
+    choose("Simulate weight-only features")
+    state("Steps","simulated feature unsupported")
+    choose("Review simulated Weight read")
+    choose("Simulate allow read")
+    state("Weight","simulated read allowed")
+    print("PASS explicit mock provider states and no inferred support",flush=True)
+
+    # Real native member switch, not UI flag mutation; no old permission adopted.
+    choose("Space A · Lock and switch")
+    v.member("B");v.me();seek("Open synthetic Health Connect",True)
+    state("Weight","caregiver source forbidden");state("Sleep","caregiver source forbidden");state("Steps","caregiver source forbidden")
+    for name in ["Review simulated Weight read","Simulate provider unavailable"]:
+        v.assert_absent(name)
+    choose("Space B · Lock and switch")
+    v.member("A");v.me();seek("Open synthetic Health Connect",True)
+    state("Weight","simulated read permission required")
+    state("Sleep","simulated read permission required")
+    print("PASS actual A-B-A no synthetic grant reuse",flush=True)
+
+    v.lock();v.member("A");v.me();seek("Open synthetic Health Connect",True)
+    state("Weight","simulated read permission required")
+    print("PASS process restart requires fresh explicit synthetic consent",flush=True)
+    v.adb("shell","am","force-stop",PKG)
+
+if __name__=="__main__":main()

@@ -1,0 +1,37 @@
+<resources>
+<string name="hc_lab_title">Health Connect 合成实验</string>
+<string name="hc_lab_boundary">仅工程模拟。不申请系统健康权限、不读取真实健康资料、不发送。</string>
+<string name="hc_lab_open">打开 Health Connect 合成实验</string>
+<string name="hc_lab_weight">体重</string>
+<string name="hc_lab_sleep">睡眠</string>
+<string name="hc_lab_steps">步数</string>
+<string name="hc_lab_forbidden">代录禁止系统来源</string>
+<string name="hc_lab_unavailable">模拟提供方不可用</string>
+<string name="hc_lab_update">模拟提供方需更新</string>
+<string name="hc_lab_unsupported">模拟功能不支持</string>
+<string name="hc_lab_required">模拟读取权限待确认</string>
+<string name="hc_lab_denied">模拟权限已拒绝</string>
+<string name="hc_lab_revoked">模拟权限已撤回</string>
+<string name="hc_lab_ready">模拟读取已允许</string>
+<string name="hc_lab_device">模拟 API %1$d · 扩展 %2$d（不是真实系统探测）</string>
+<string name="hc_lab_caregiver">代录空间不允许探测或读取系统来源。</string>
+<string name="hc_lab_scope">仅模拟 %1$s 的读取许可，不是 Android 系统权限弹窗。</string>
+<string name="hc_lab_allow">模拟允许读取</string>
+<string name="hc_lab_deny">模拟拒绝</string>
+<string name="hc_lab_cancel">取消模拟申请</string>
+<string name="hc_lab_status">%1$s：%2$s</string>
+<string name="hc_lab_review">核对模拟%1$s读取许可</string>
+<string name="hc_lab_history">预览模拟%1$s45天窗口</string>
+<string name="hc_lab_revoke">模拟撤回%1$s</string>
+<string name="hc_lab_gap">存在历史缺口：只计划30天回溯，尚未读取记录。</string>
+<string name="hc_lab_window">仅合成读取窗口，尚未读取记录。</string>
+<string name="hc_lab_effective">有效窗口：%1$s 至 %2$s</string>
+<string name="hc_lab_scenario">模拟提供方能力场景</string>
+<string name="hc_lab_missing">模拟提供方不可用</string>
+<string name="hc_lab_needs_update">模拟提供方需更新</string>
+<string name="hc_lab_partial">模拟只支持体重</string>
+<string name="hc_lab_all">模拟支持全部三类</string>
+<string name="hc_lab_close">关闭 Health Connect 合成实验</string>
+<string name="hc_lab_wrong_device">仅支持指定的 API 36 合成模拟器。</string>
+<string name="hc_lab_refresh">刷新模拟能力状态</string>
+</resources>
