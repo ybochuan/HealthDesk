@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-27 · P5 M5 真机准备独立验收（非真实HC）
+
+从05d冻结29f98dd独立 feat/p5-m5-device-readiness 产品 d788fc4148c01a5f9e844ee68b1984c4ee40aef0；新独立 .m5readiness Debug唯一准备入口、无真实健康权限/网络/账户/传感器读、同签名无冲突首次安装，不覆盖原包。API36 x86_64 4KB AVD实际54/54（13.043s）及UI合成6/6，公共manager存在/U ext17/step feature缺失→原生步数前提ABSENT。用户PLP120 API37 ARM64 4KB实机54/54（9.3s）及UI6/6，真实启动338ms、manager存在/U ext22/step feature存在→仅前提PRESENT；无真实HC调用/授权/健康数据，准备包已停止且独立保留。45/45 Kotlin、两准备包（x86/ARM64）严格离线构建+lint0/7+实际APK权限/ABI/签名/唯一launcher；旧普通/M4/M5三包负控、非法组合/release禁用、R0/P5均过。证据见 [独立真机准备验收](docs/P5-M5-真机准备隔离验收.md)。此为公开平台可用前提与真机合成原生底座，**非API36物理真机/16KB/真实HC或正式采集验收**。真实AndroidX SDK/适配与真实授权待另行批准；未改原M5、M6、main或日用，未推/合/M7。
+
 ## 2026-12-27 · P5 M5-05d · 合成整日步数（本地合成收口）
 
 独立 feat/p5-m5-05d 产品源码最终 b9e30a684f5941bfa27aea26fbf2da52d1adf0c7，基线0f22a7f。纯规则45/45（3组桌面R0日步数golden）；真实API36 x86_64 4KB SQLCipher 15步数+9睡眠24/24，完整Native按真实系统凭据51+19+9=79/79。独立审查真实RED→GREEN修复今日错误标记/未知区及伪日期脱敏、待核高版本对旧/同版普通值或删除围栏、步数及睡眠扩窗同原头双计、来源不完整/不可证独立核对。中英文实际05d、英文05c、中文05b均过，普通/M4/M5严格离线构建、lint各0 errors/7 warnings、三包aapt/DEX、互斥开关/实验Release禁用、P5/R0静态均过；仅同签名合成M5保留数据安装、AVD设置已还原。早期13264d5的77/77及全部四组UI证据与原失败日志保留，最终验收详见 [05d实施与验收](docs/P5-M5-05d-v1.5本地验收.md)。M5-05a–05d本地合成阶段闭环，真实HC/真机/ARM64/16KB/正式来源及发行独立留待；原05c/M6/main/日用未改、未合并/推送、未启M7。
