@@ -181,4 +181,25 @@ class HcWeightTest {
             assertEquals("token",feed.calls.first())
         }
     }
+
+    @Test fun earlierConflictRemainsVisibleOnReplayAfterNewRevision() {
+        val conflict=row.copy(value="62.000")
+        val f=WeightFeed(listOf(listOf(row,conflict)),listOf(listOf(row.copy(version=2,value="63.000"))))
+        open().use { m ->
+            assertEquals(1,m.sync(f).review)
+            assertEquals(1,m.sync(f,true).review)
+        }
+    }
+
+    @Test fun changedWindowAndManualResetCannotEraseGap() {
+        open().use { m ->
+            fun read(seconds:Long,reset:Boolean=false)=
+                collectWeight(m,lease,owner,auth,permit,feed,now.minusSeconds(seconds),now,reset)
+            assertFalse(read(500).gap)
+            assertTrue(read(400).gap)
+            feed.expire()
+            assertTrue(read(400).gap)
+            assertTrue(read(400,true).gap)
+        }
+    }
 }
