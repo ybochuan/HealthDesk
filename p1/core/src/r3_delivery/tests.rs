@@ -438,3 +438,82 @@ fn window_receipt_budget_never_evicts_an_accepted_batch() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn m3_confirmation_fences_and_atomic_revision_conflict() -> Result<()> {
+    let tmp = MobileTmp::new()?;
+    let mut v = crate::Vault::new(tmp.0.join("m3"))?;
+    let session = v.unlock(None, "Synthetic M3 password!")?;
+    let guard = v.operation_guard(&session.token)?;
+    let mut g = grant(&session.profile);
+    g.source_namespace = ingest_contract::MANUAL_WEIGHT.into();
+    g.once = false;
+    let mut batch: Value =
+        serde_json::from_slice(include_bytes!("../ingest_contract/m3.json")).unwrap();
+    assert!(check_batch(&g, &batch).is_err());
+    g.capture = "manual".into();
+    let db = v.db(&session.token)?;
+    let actor = "e".repeat(32);
+    let mut inbox = R3Inbox::default();
+    for stage in 1..=3 {
+        let window = R3Window::new(Duration::from_secs(60))?;
+        inbox.bind(window.clone());
+        inbox.upload(
+            db,
+            &guard,
+            &g,
+            &ingest_contract::canonical_bytes(&batch),
+            || Ok(()),
+        )?;
+        let id = inbox.rows(&g)?[0].pending_id.clone();
+        let ticket = inbox.review(&id, &g)?.ticket;
+        let n = std::cell::Cell::new(0);
+        let result = inbox.confirm(db, &guard, &g, &actor, &id, &ticket, || {
+            n.set(n.get() + 1);
+            if n.get() == stage {
+                window.close();
+            }
+            Ok(())
+        });
+        assert!(result.is_err());
+        assert_eq!(n.get(), stage);
+        assert_eq!(
+            ingest_ledger::history(db, &guard, None, 10)?.len(),
+            if stage == 3 { 2 } else { 0 }
+        );
+    }
+    inbox.bind(R3Window::new(Duration::from_secs(60))?);
+    assert_eq!(
+        inbox
+            .upload(
+                db,
+                &guard,
+                &g,
+                &ingest_contract::canonical_bytes(&batch),
+                || Ok(())
+            )?
+            .status,
+        "committed"
+    );
+    batch["batch_id"] = json!("conflict");
+    batch["events"][0]["revision"] = json!(2);
+    batch["events"][1]["payload"]["value"] = json!("1.00");
+    inbox.upload(
+        db,
+        &guard,
+        &g,
+        &ingest_contract::canonical_bytes(&batch),
+        || Ok(()),
+    )?;
+    let id = inbox.rows(&g)?[0].pending_id.clone();
+    let ticket = inbox.review(&id, &g)?.ticket;
+    assert_eq!(
+        inbox
+            .confirm(db, &guard, &g, &actor, &id, &ticket, || Ok(()))
+            .unwrap_err(),
+        ec::RECORD_REVISION_CONFLICT
+    );
+    assert_eq!(ingest_ledger::history(db, &guard, None, 10)?.len(), 2);
+    assert_eq!(ingest_ledger::receipts(db, &guard, None, 10)?.len(), 1);
+    Ok(())
+}

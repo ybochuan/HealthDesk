@@ -187,6 +187,8 @@ fn utc(s: &str) -> Result<i64> {
 fn check_batch(g: &DeviceGrant, b: &Value) -> Result<()> {
     let s = &b["source"];
     if s["channel"] != "device_bridge"
+        || (g.source_namespace == ingest_contract::MANUAL_WEIGHT
+            && (g.capture != "manual" || g.metrics != ["weight"]))
         || s["namespace"] != g.source_namespace
         || s["instance"] != g.source_instance
         || !matches!(g.mode.as_str(), "self" | "delegate")
@@ -403,7 +405,7 @@ impl R3Inbox {
         if bytes.len() > 2 * 1024 * 1024 {
             return Err(ec::INPUT_INVALID);
         }
-        let (batch, projections, digest) = ingest_contract::validate_batch(bytes)?;
+        let (batch, projections, digest) = ingest_contract::validate_device(bytes)?;
         check_batch(g, &batch)?;
         gate()?;
         scope(g)?;

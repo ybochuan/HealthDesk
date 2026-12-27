@@ -452,7 +452,7 @@ fn validate_payload(p: &Payload) -> Result<()> {
     if (p.provenance.device.is_some() && p.batch["source"]["channel"] != "device_bridge")
         || !valid_prov(&p.provenance)
         || hex(&bytes) != p.provenance.batch_digest
-        || ingest_contract::read_batch(&bytes)? != p.batch
+        || ingest_contract::read_history(&bytes, p.provenance.device.is_some())? != p.batch
     {
         return Err(BAD);
     }

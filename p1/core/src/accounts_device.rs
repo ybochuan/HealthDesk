@@ -126,6 +126,7 @@ pub struct DeviceScopeInput {
 impl DeviceScopeInput {
     fn validate(&self) -> Result<()> {
         let allowed = match self.source_namespace.as_str() {
+            crate::ingest_contract::MANUAL_WEIGHT if self.capture == "manual" => "weight",
             "fixture.scale" => "weight",
             "fixture.pedometer" => "steps",
             "fixture.sleep" => "sleep",

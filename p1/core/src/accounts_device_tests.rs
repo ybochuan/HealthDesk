@@ -408,3 +408,51 @@ fn retry_lost_start_is_scoped_and_preserves_pending_approval() -> Result<()> {
     assert_eq!(a.device_registry(t)?.bindings.len(), 1);
     Ok(())
 }
+
+#[test]
+fn m3_scoped_manual_roundtrip() -> Result<()> {
+    let (_d, mut a, f) = setup()?;
+    let m = &f.self_member_id;
+    let p = peer('a');
+    a.device_agent_open(&f.token)?;
+    let mut s = scope(m, "demo-01");
+    s.source_namespace = crate::ingest_contract::MANUAL_WEIGHT.into();
+    s.capture = "file".into();
+    assert!(a.device_pair_begin(&f.token, s.clone()).is_err());
+    s.capture = "manual".into();
+    let c = grant(&mut a, &f.token, &p, s, &"4".repeat(32))?;
+    let t = a.enter(&f.token, m)?.token;
+    let upload =
+        |a: &mut Accounts, b: &[u8]| a.r3_upload(&p, &c.credential, &c.binding_id, c.generation, b);
+    let wire = include_bytes!("ingest_contract/m3.json");
+    let wrong_source = String::from_utf8_lossy(wire).replace("demo-01", "demo-02");
+    assert!(upload(&mut a, wrong_source.as_bytes()).is_err());
+    let pending = upload(&mut a, wire)?;
+    assert_eq!(pending.status, "pending");
+    assert!(a.ingest_history(&t, None, 10)?.is_empty());
+    let id = a.r3_inbox_list(&t)?[0].pending_id.clone();
+    assert!(a.r3_inbox_review("wrong", &id).is_err());
+    let preview = a.r3_inbox_review(&t, &id)?;
+    assert_eq!(preview.events.len(), 2);
+    let result = a.r3_inbox_confirm(&t, &id, &preview.ticket)?;
+    assert_eq!(result.status, "committed");
+    assert_eq!(upload(&mut a, wire)?, result);
+    let changed = String::from_utf8_lossy(wire).replace("62.4007", "62.4008");
+    assert!(upload(&mut a, changed.as_bytes()).is_err());
+    let rows = a.ingest_history(&t, None, 10)?;
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].event["payload"]["value"], "62700.1");
+    assert_eq!(rows[0].event["payload"]["unit"], "g");
+    assert_eq!(rows[1].event["payload"]["value"], "62.4007");
+    let menu = a.leave(&t)?;
+    let other = f.members.iter().find(|r| &r.id != m).unwrap();
+    let wrong = a.enter(&menu.token, &other.id)?.token;
+    assert!(upload(&mut a, wire).is_err());
+    assert!(a.ingest_history(&wrong, None, 10)?.is_empty());
+    let menu = a.leave(&wrong)?;
+    a.device_binding_change(&menu.token, &c.binding_id, c.generation, "revoke")?;
+    let active = a.enter(&menu.token, m)?;
+    assert!(upload(&mut a, wire).is_err());
+    assert_eq!(a.ingest_history(&active.token, None, 10)?.len(), 2);
+    Ok(())
+}

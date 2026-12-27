@@ -27,7 +27,7 @@ fn member_check(db: &Connection, m: &ActiveMember) -> Result<()> {
 fn member_guard(s: &SignedIn, local_token: Option<&str>) -> Result<OperationGuard> {
     let m = s.member.as_ref().ok_or(ec::SESSION_LOCKED)?;
     let a = s.vault.active.as_ref().ok_or(ec::SESSION_LOCKED)?;
-    if a.profile != m.id || local_token.is_some_and(|t| t != a.token) {
+    if !s.vault.profile_available(&m.id)? || a.profile != m.id || local_token.is_some_and(|t| t != a.token) {
         return Err(ec::SESSION_LOCKED);
     }
     let op = a.lease.guard(
