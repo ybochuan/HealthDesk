@@ -141,18 +141,26 @@ fn verified_payload(text: &str, expected: &[u8; 32]) -> Result<Payload> {
 pub(crate) fn marked(raw: i64) -> bool {
     matches!(raw,411..=415|511..=515|611..=615|711..=715) || device_marked(raw)
 }
+// +1600 only after the first Android receipt, including in restored profiles.
+pub(crate) fn manual_marked(raw: i64) -> bool {
+    matches!(raw,2811..=2815|2911..=2915|3011..=3015|3111..=3115)
+}
 pub(crate) fn device_marked(raw: i64) -> bool {
+    manual_marked(raw) ||
     matches!(raw,1211..=1215|1311..=1315|1411..=1415|1511..=1515)
 }
 // Marker follows the first R3 receipt atomically; old versions reject such
 // archives even after a clean family-restore has removed every live grant.
-fn mark_device(tx: &Connection) -> Result<()> {
+fn mark_device(tx: &Connection, manual: bool) -> Result<()> {
     let v = raw(tx)?;
     if !marked(v) || tx.is_autocommit() {
         return Err(BAD);
     }
     if !device_marked(v) {
         tx.pragma_update(None, "user_version", v + 800).storage()?;
+    }
+    if manual && !manual_marked(v) {
+        tx.pragma_update(None, "user_version", raw(tx)? + 1600).storage()?;
     }
     Ok(())
 }
@@ -190,7 +198,11 @@ pub(crate) fn check_schema(db: &Connection, v: i64) -> Result<()> {
                 |r| r.get::<_, bool>(0),
             )
             .storage()?;
-        if has_device != device_marked(v) {
+        let manual: bool = db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM r2_receipt WHERE ns GLOB ':R3:*:*:android.manual.weight')",
+            [], |r| r.get(0)
+        ).storage()?;
+        if has_device != device_marked(v) || manual != manual_marked(v) {
             return Err(BAD);
         }
     }
@@ -598,7 +610,7 @@ pub(crate) fn commit_tx(
         receipt(&p, false)?
     };
     if was_device {
-        mark_device(tx)?;
+        mark_device(tx, ns == ingest_contract::MANUAL_WEIGHT)?;
     }
     Ok(outcome)
 }
@@ -831,7 +843,7 @@ pub(crate) fn copy_guarded(
     }
     if let Some(dst) = dest {
         if device_marked(v) {
-            mark_device(dst)?;
+            mark_device(dst, manual_marked(v))?;
         }
     }
     if facts.next().storage()?.is_some() || built != terminal {

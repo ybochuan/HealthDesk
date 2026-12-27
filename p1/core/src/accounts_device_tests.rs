@@ -454,5 +454,67 @@ fn m3_scoped_manual_roundtrip() -> Result<()> {
     let active = a.enter(&menu.token, m)?;
     assert!(upload(&mut a, wire).is_err());
     assert_eq!(a.ingest_history(&active.token, None, 10)?.len(), 2);
+    let version = |db: &Connection| {
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .storage()
+    };
+    assert_eq!(version(&a.signed.as_ref().unwrap().db)?, 4);
+    let db = a.current()?.db(&active.token)?;
+    let v = version(db)?;
+    assert!(v == 2811);
+    let tail = crate::ingest_ledger::copy(db, None)?;
+    {
+        let tx = db.transaction().storage()?;
+        tx.pragma_update(None, "user_version", v - 1600).storage()?;
+        assert!(crate::ingest_ledger::copy(&tx, None).is_err());
+    }
+    let backup = a
+        .current()?
+        .backup(&active.token, "Synthetic archive password!")?;
+    let menu = a.leave(&active.token)?;
+    let family = a.add_member(
+        &menu.token,
+        "restored",
+        "restore",
+        &backup,
+        "Synthetic archive password!",
+    )?;
+    let copy = &family
+        .members
+        .iter()
+        .find(|r| r.name == "restored")
+        .unwrap()
+        .id;
+    assert_ne!(copy, m);
+    let restored = a.enter(&family.token, copy)?;
+    assert_eq!(
+        crate::ingest_ledger::copy(a.current()?.db(&restored.token)?, None)?,
+        tail
+    );
+    assert!(a.r3_inbox_list(&restored.token)?.is_empty());
+    let menu = a.leave(&restored.token)?;
+    let pack = a.backup_family(&menu.token, vec![m.clone()], "Synthetic household pack")?;
+    let preview = a.preview_family_backup(&menu.token, &pack, "Synthetic household pack")?;
+    a.restore_family(
+        &menu.token,
+        &pack,
+        "Synthetic household pack",
+        "Fresh M3",
+        "Synthetic clean login",
+        &preview.digest,
+    )?;
+    let fresh = a.authenticate("Fresh M3", "Synthetic clean login", false)?;
+    assert_ne!(fresh.account_id, f.account_id);
+    assert_ne!(&fresh.self_member_id, m);
+    assert!(a.device_registry(&fresh.token)?.bindings.is_empty());
+    a.device_agent_open(&fresh.token)?;
+    assert!(a.device_renew(&p, &c.binding_id, c.generation).is_err());
+    let fresh = a.enter(&fresh.token, &fresh.self_member_id)?;
+    assert_eq!(
+        crate::ingest_ledger::copy(a.current()?.db(&fresh.token)?, None)?,
+        tail
+    );
+    assert!(a.r3_inbox_list(&fresh.token)?.is_empty());
+    assert_eq!(a.ingest_receipts(&fresh.token, None, 10)?.len(), 1);
     Ok(())
 }
