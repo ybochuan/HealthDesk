@@ -139,6 +139,9 @@ internal class ProcessBleOwner(
         if(closed || poisoned || current?.handle!==handle) return null
         return refresh()?.takeIf { it.handle===handle }
     }
+    /** Poll the same deadline for adapter events that do not advance the engine. */
+    @Synchronized fun isLive(h:Handle)=on(h)!=null
+
     private inline fun action(handle:Handle,operation:(Active)->Boolean):Boolean {
         val a=on(handle) ?: return false
         val result=operation(a)
