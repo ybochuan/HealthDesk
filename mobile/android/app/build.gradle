@@ -5,19 +5,30 @@ plugins {
 }
 def m4Lab = providers.gradleProperty('m4Lab').orNull == 'true'
 def m5Lab = providers.gradleProperty('m5Lab').orNull == 'true'
+def m5Readiness = providers.gradleProperty('m5Readiness').orNull == 'true'
+def readinessAbi = providers.gradleProperty('m5ReadinessAbi').orNull ?: 'arm64-v8a'
+if ((!m5Readiness && providers.gradleProperty('m5ReadinessAbi').isPresent()) ||
+    !(readinessAbi in ['arm64-v8a', 'x86_64'])) throw new GradleException('Only an explicit readiness ABI may be selected')
+if (m5Readiness && (m4Lab || m5Lab)) throw new GradleException('Readiness is mutually exclusive with M4 and M5 labs')
 if (m4Lab && m5Lab) throw new GradleException('M4 and M5 experiments are mutually exclusive')
-if (m4Lab || m5Lab) {
-    layout.buildDirectory.set(file(m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
+if (m4Lab || m5Lab || m5Readiness) {
+    layout.buildDirectory.set(file(m5Readiness ? "build/m5Readiness-${readinessAbi}" : (m4Lab ? 'build/m4Lab' : 'build/m5Lab')))
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
 }
 android {
-    if (m5Lab) {
-        buildTypes.debug.applicationIdSuffix = '.m5'
+    if (m5Lab || m5Readiness) {
+        buildTypes.debug.applicationIdSuffix = m5Readiness ? '.m5readiness' : '.m5'
         sourceSets.debug.java.srcDir 'src/m5Lab/kotlin'
         sourceSets.debug.res.srcDir 'src/m5Lab/res'
         sourceSets.androidTest.java.srcDir 'src/m5Test/kotlin'
     }
-    if (!m5Lab) sourceSets.main.java.srcDir 'src/noM5/kotlin'
+    if (m5Readiness) {
+        sourceSets.debug.java.srcDir 'src/m5Readiness/kotlin'
+        sourceSets.debug.res.srcDir 'src/m5Readiness/res'
+        sourceSets.debug.manifest.srcFile 'src/m5Readiness/AndroidManifest.xml'
+        sourceSets.androidTest.java.srcDir 'src/m5ReadinessTest/kotlin'
+    }
+    if (!m5Lab && !m5Readiness) sourceSets.main.java.srcDir 'src/noM5/kotlin'
     if (m4Lab) {
         buildTypes.debug.applicationIdSuffix = '.m4'
         sourceSets.debug.java.srcDir 'src/m4Lab/kotlin'
@@ -33,7 +44,10 @@ android {
         applicationId 'org.healthdesk.preview'
         minSdk 36
         targetSdk 36
-        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        ndk {
+            if (m5Readiness) abiFilters readinessAbi
+            else abiFilters 'arm64-v8a', 'x86_64'
+        }
         versionCode 3
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         javaCompileOptions {

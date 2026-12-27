@@ -1,0 +1,12 @@
+<resources>
+    <string name="readiness_app_name">HealthDesk M5 Readiness (Synthetic)</string>
+    <string name="readiness_title">M5 device readiness · Synthetic only</string>
+    <string name="readiness_boundary">No Health Connect permission request, records query, sensor read, account login, or network. Platform capability only; this is not a real collection test.</string>
+    <string name="readiness_platform">API %1$d · 64-bit process: %2$s\nHealth Connect platform service: %3$s\nAndroid U extension: %4$s\nStep-counter feature: %5$s\nNative-step prerequisites: %6$s (not actual recording)</string>
+    <string name="readiness_present">Present</string>
+    <string name="readiness_absent">Absent</string>
+    <string name="readiness_unknown">Unknown</string>
+    <string name="readiness_run">Run synthetic source checks</string>
+    <string name="readiness_result">Synthetic source checks · %1$d/%2$d PASS</string>
+    <string name="readiness_failed">Synthetic source checks incomplete or failed</string>
+</resources>
