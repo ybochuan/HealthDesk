@@ -1,9 +1,10 @@
 use super::{vault, State};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use healthdesk::{
-    PrivateBook, PrivateChange, PrivateCredential, PrivateModule, PrivateModuleStatus, Result,
+    PrivateChange, PrivateCredential, PrivateModule, PrivateModuleStatus, Result,
 };
 use std::sync::{Arc, Mutex};
+#[cfg(feature = "private-space-candidate")]
 use std::time::Duration;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -13,6 +14,7 @@ static LINK_TEST_EPOCH: AtomicU64 = AtomicU64::new(0);
 
 #[cfg(feature = "sexual-health-candidate")]
 static B2_EPOCH: AtomicU64 = AtomicU64::new(0);
+#[cfg(feature = "private-space-candidate")]
 fn epoch(module: PrivateModule) -> &'static AtomicU64 {
     match module {
         PrivateModule::SafetyCard => &CARD_EPOCH,
@@ -29,8 +31,11 @@ pub(crate) fn interrupt_all() {
 }
 
 use zeroize::Zeroizing;
+#[cfg(any(feature = "private-space-candidate", feature = "sexual-health-candidate"))]
+use healthdesk::PrivateBook;
 
 #[derive(Default)]
+#[cfg_attr(not(feature = "private-space-candidate"), allow(dead_code))]
 struct Barrier {
     delay_ms: Option<u64>,
     phase: u8,
@@ -41,6 +46,7 @@ struct Barrier {
 pub struct Preview {
     pub enabled: bool,
     pub v15: bool,
+    #[cfg_attr(not(feature = "private-space-candidate"), allow(dead_code))]
     barrier: Arc<Mutex<Barrier>>,
 }
 
@@ -58,13 +64,14 @@ type Mode<'a> = tauri::State<'a, Preview>;
 const CARD: PrivateModule = PrivateModule::SafetyCard;
 
 fn require_preview(mode: &Mode<'_>) -> Result<()> {
-    if cfg!(debug_assertions) && mode.enabled {
+    if cfg!(all(debug_assertions, feature = "private-space-candidate")) && mode.enabled {
         Ok(())
     } else {
         Err(healthdesk::error_codes::PRIVATE_PREVIEW_UNAVAILABLE)
     }
 }
 
+#[cfg(feature = "private-space-candidate")]
 fn parse_module(code: &str) -> Result<PrivateModule> {
     match code {
         "card" => Ok(PrivateModule::SafetyCard),
@@ -104,6 +111,7 @@ pub fn preview_v15_enabled(mode: Mode<'_>) -> bool {
 }
 
 // Legacy single-module preview commands remain for the existing smoke mode.
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private_exists(mode: Mode<'_>, state: State<'_>, token: String) -> healthdesk::CommandResult<bool>{
     crate::guarded("private_exists", || -> Result<bool> {
@@ -113,6 +121,7 @@ pub fn private_exists(mode: Mode<'_>, state: State<'_>, token: String) -> health
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub async fn private_prepare(
     mode: Mode<'_>,
@@ -135,6 +144,7 @@ pub async fn private_prepare(
     }).await
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private_confirm(
     mode: Mode<'_>,
@@ -151,6 +161,7 @@ pub fn private_confirm(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub async fn private_view(
     mode: Mode<'_>,
@@ -179,6 +190,7 @@ pub async fn private_view(
     }).await
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub async fn private_original(
     mode: Mode<'_>,
@@ -210,6 +222,7 @@ pub async fn private_original(
     }).await
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private_close(mode: Mode<'_>, state: State<'_>, token: String) -> healthdesk::CommandResult<()>{
     crate::guarded("private_close", || -> Result<()> {
@@ -221,6 +234,7 @@ pub fn private_close(mode: Mode<'_>, state: State<'_>, token: String) -> healthd
 
 // v15 two-module preview: native grants, separate write/export confirmations,
 // and debug-only deterministic interruption hooks.
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_status(
     mode: Mode<'_>,
@@ -234,6 +248,7 @@ pub fn private15_status(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_init(
     mode: Mode<'_>,
@@ -256,6 +271,7 @@ pub fn private15_init(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_authorize(
     mode: Mode<'_>,
@@ -283,6 +299,7 @@ pub fn private15_authorize(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_view(
     mode: Mode<'_>,
@@ -302,6 +319,7 @@ pub fn private15_view(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub async fn private15_original(
     mode: Mode<'_>,
@@ -357,6 +375,7 @@ pub async fn private15_original(
     }).await
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_prepare_write(
     mode: Mode<'_>,
@@ -376,6 +395,7 @@ pub fn private15_prepare_write(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_confirm_write(
     mode: Mode<'_>,
@@ -398,6 +418,7 @@ pub fn private15_confirm_write(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_prepare_export(
     mode: Mode<'_>,
@@ -418,6 +439,7 @@ pub fn private15_prepare_export(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub async fn private15_confirm_export(
     mode: Mode<'_>,
@@ -465,6 +487,7 @@ pub async fn private15_confirm_export(
     }).await
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_revoke(
     mode: Mode<'_>,
@@ -482,6 +505,7 @@ pub fn private15_revoke(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_disable(
     mode: Mode<'_>,
@@ -498,6 +522,7 @@ pub fn private15_disable(
     })
 }
 
+#[cfg(feature = "private-space-candidate")]
 #[tauri::command]
 pub fn private15_enable(
     mode: Mode<'_>,
@@ -513,6 +538,7 @@ pub fn private15_enable(
     })
 }
 
+#[cfg(all(feature = "private-space-candidate", debug_assertions))]
 #[tauri::command]
 pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> healthdesk::CommandResult<Option<u64>>{
     healthdesk::command_result("private15_test_barrier", (|| -> Result<Option<u64>> {
@@ -525,6 +551,7 @@ pub fn private15_test_barrier(mode: Mode<'_>, delay_ms: Option<u64>) -> healthde
     })())
 }
 
+#[cfg(all(feature = "private-space-candidate", debug_assertions))]
 #[tauri::command]
 pub fn private15_test_status(mode: Mode<'_>) -> healthdesk::CommandResult<u8>{
     healthdesk::command_result("private15_test_status", (|| -> Result<u8> {
@@ -534,6 +561,7 @@ pub fn private15_test_status(mode: Mode<'_>) -> healthdesk::CommandResult<u8>{
     })())
 }
 
+#[cfg(all(feature = "private-space-candidate", debug_assertions))]
 #[tauri::command]
 pub fn private15_test_advance(
     mode: Mode<'_>,
@@ -548,6 +576,7 @@ pub fn private15_test_advance(
     })
 }
 
+#[cfg(all(feature = "private-space-candidate", debug_assertions))]
 #[tauri::command]
 pub fn private15_test_hook(
     mode: Mode<'_>,
@@ -568,6 +597,7 @@ pub fn private15_test_hook(
 }
 
 
+#[cfg(feature = "private-space-candidate")]
 fn require_v15_smoke(mode:&Mode<'_>)->Result<()> {
     require_preview(mode)?;
     if mode.v15 {Ok(())}else{Err(healthdesk::error_codes::PRIVATE_PREVIEW_UNAVAILABLE)}
