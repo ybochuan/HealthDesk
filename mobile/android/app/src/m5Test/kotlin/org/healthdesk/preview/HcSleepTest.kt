@@ -115,6 +115,25 @@ class HcSleepTest {
         }
     }
 
+    @Test fun sameRevisionCannotWithdrawAnActiveSession() {
+        val f=feed(listOf(listOf(row)),listOf(listOf(row.copy(deleted=true))))
+        open().use { m ->
+            val r=m.read(f)
+            assertEquals(1,r.active);assertEquals(0,r.deleted);assertEquals(1,r.review)
+        }
+    }
+
+    @Test fun narrowingWindowDoesNotRevealAnOldBoundaryCrossingSession() {
+        // Old window legitimately held A. It starts one millisecond before the new window.
+        val floor=a.instant.plusMillis(1)
+        val within=row.copy(origin="new-window",id="subset",start=a.copy(instant=floor),stages=null)
+        open().use { m ->
+            assertEquals(1,m.read(feed(listOf(listOf(row)))).active)
+            val r=collectSleep(m,lease,owner,auth,permit,feed(listOf(listOf(within))),floor,now)
+            assertEquals(1,r.active);assertEquals(0,r.review)
+        }
+    }
+
     @Test fun incompleteWindowRedactsEntireRecordAndStagesBeforeReturningThePage() {
         val floor=now.minusSeconds(10000)
         val outside=row.copy(id="out-of-window-secret",start=a.copy(instant=floor.minusMillis(1)))

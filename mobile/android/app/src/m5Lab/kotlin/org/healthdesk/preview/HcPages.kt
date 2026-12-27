@@ -69,6 +69,8 @@ internal fun <T:HcFact> collectSource(member:OpenMember,lease:MemberGate.Experim
     }
     val plan=verify()
     val start=plan.effectiveFrom ?: refuse("input.invalid")
+    val firstReadableMs=start.toEpochMilli()+if(start.nano%1_000_000==0) 0 else 1
+    val lastReadableMs=until.toEpochMilli()
     val store=member.sourceStore
     val source=JSONArray(listOf(owner.space,feed.instance,permit.kind.name)).toString()
     val scope="$start/$until"
@@ -97,7 +99,7 @@ internal fun <T:HcFact> collectSource(member:OpenMember,lease:MemberGate.Experim
         lease.commit {
             auth.publishSource(owner,permit,feed.kind) { recheck ->
                 feed.fence(next.token) {
-                    store.write(source,saved,next,current.page==0,prepared) {
+                    store.write(source,saved,next,current.page==0,prepared,firstReadableMs,lastReadableMs) {
                         beforeCommit()
                         if(!lease.live()) refuse("session.locked")
                         feed.fence(next.token) { recheck() }

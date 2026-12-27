@@ -25,7 +25,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
     }
 
     fun write(source:String,expected:HcCursor?,next:HcCursor,firstPage:Boolean,
-              rows:List<HcPrepared>,validate:()->Unit) {
+              rows:List<HcPrepared>,windowStartMs:Long,windowEndMs:Long,validate:()->Unit) {
         room.runInTransaction(Callable {
             val sql=db
             if(cursor(source)!=expected) refuse("operation.conflict")
@@ -49,6 +49,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
             if(firstPage)
                 sql.execSQL("DELETE FROM hc_seen WHERE source=?",arrayOf(source))
             for((row,raw,issue,sleep) in rows) {
+                val version=row.version
                 val identity=arrayOf(source,row.origin,row.id)
                 // A newer head cannot resolve an earlier review. Only re-project
                 // the exact event seen again in this authorized window.
@@ -67,20 +68,22 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                         !head.moveToFirst() -> if(row.deleted) "deleted" else "active"
                         head.getString(1)==raw -> "same"
                         head.getInt(2)==1 -> "retired"
-                        row.deleted && row.version!=null && !head.isNull(0) && row.version<head.getLong(0) -> "old-delete"
+                        row.deleted && version!=null && !head.isNull(0) && version<head.getLong(0) -> "old-delete"
+                        row is HcSleep && row.deleted && version==head.getLong(0) -> "conflict"
                         row.deleted -> "deleted"
-                        row.version==null || head.isNull(0) -> "unknown"
-                        row.version==head.getLong(0) -> "conflict"
-                        row.version<head.getLong(0) -> "stale"
+                        version==null || head.isNull(0) -> "unknown"
+                        version==head.getLong(0) -> "conflict"
+                        version<head.getLong(0) -> "stale"
                         else -> "active"
                     }
                 }
                 if(row is HcSleep && state=="active") {
                     // A different active source session is not silently combined with this one.
-                    // Include still-active heads across rescans; absence is not evidence of deletion.
+                    // Consult only heads wholly inside today's authorized window. Absence is not deletion.
                     val overlap=sql.query("""SELECT 1 FROM hc_sleep_range
-                        WHERE source=? AND NOT(origin=? AND record=?) AND start_ms<? AND end_ms>? LIMIT 1""",
-                        arrayOf(source,row.origin,row.id,row.end.instant.toEpochMilli(),row.start.instant.toEpochMilli())).use { it.moveToFirst() }
+                        WHERE source=? AND NOT(origin=? AND record=?) AND start_ms<? AND end_ms>?
+                        AND start_ms>=? AND end_ms<=? LIMIT 1""",
+                        arrayOf(source,row.origin,row.id,row.end.instant.toEpochMilli(),row.start.instant.toEpochMilli(),windowStartMs,windowEndMs)).use { it.moveToFirst() }
                     if(overlap) state="session-overlap"
                 }
                 if(state!="stale" && state!="retired") {
@@ -89,7 +92,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 }
                 if(state=="same" || state=="stale" || state=="retired") continue
                 sql.execSQL("INSERT OR IGNORE INTO hc_event VALUES(?,?,?,?,?,?)",
-                    arrayOf(source,row.origin,row.id,row.version,raw,state))
+                    arrayOf(source,row.origin,row.id,version,raw,state))
                 if(row is HcSleep && state=="deleted")
                     sql.execSQL("DELETE FROM hc_sleep_range WHERE source=? AND origin=? AND record=?",identity)
                 if(row is HcSleep && state=="active") {
@@ -101,7 +104,7 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
                 }
                 if(state=="active" || state=="deleted")
                     sql.execSQL("INSERT OR REPLACE INTO hc_head VALUES(?,?,?,?,?,?)",
-                        arrayOf(source,row.origin,row.id,row.version,raw,if(row.deleted) 1 else 0))
+                        arrayOf(source,row.origin,row.id,version,raw,if(row.deleted) 1 else 0))
             }
             sql.execSQL("INSERT OR REPLACE INTO hc_cursor VALUES(?,?,?,?,?,?,?)",
                 arrayOf(source,next.scope,next.token,next.page,next.change,next.serial,next.reason.ordinal))
