@@ -1,0 +1,10 @@
+FAIL owner-empty expected=DENIED actual=FACT
+FAIL space-empty expected=DENIED actual=FACT
+FAIL window-narrowed expected=DENIED actual=FACT
+FAIL window-reversed expected=DENIED actual=FACT
+FAIL window-invalid expected=DENIED actual=FACT
+FAIL raw-invalid-utf8 expected=REVIEW_INVALID_UTF8 actual=REVIEW_RAW_MISMATCH
+FAIL projection-owner-empty expected=DENIED actual=PROJECTION
+FAIL projection-space-empty expected=DENIED actual=PROJECTION
+Exception in thread "main" java.lang.IllegalStateException: Check failed.
+	at od1canonical.D3HarnessKt.main(D3Harness.kt:10)

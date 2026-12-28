@@ -1,0 +1,39 @@
+D3 exact source blobs 27
+annotations-13.0.jar: OK
+hamcrest-core-1.3.jar: OK
+junit-4.13.2.jar: OK
+kotlin-compiler-embeddable-2.0.21.jar: OK
+kotlin-daemon-embeddable-2.0.21.jar: OK
+kotlin-reflect-1.6.10.jar: OK
+kotlin-script-runtime-2.0.21.jar: OK
+kotlin-stdlib-2.0.21.jar: OK
+kotlinx-coroutines-core-jvm-1.6.4.jar: OK
+trove4j-1.0.20200330.jar: OK
+stable.toml: OK
+rustc-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+rust-std-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+cargo-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+Parent D2 ten actual locked registry packages and eleven verified archives; no new deps
+generated 80 fixed D3 weight golden, sha256 3ae54b86292a2d2e92bc7002e0807ea05c6200c2a44ee7974a58a3499fe09a30
+generated 94 fixed D3 weight golden, sha256 adaa6b6e39288cc37f92f31bd5780197836cb94caf0ce462cd6158892c183582
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.2.17
+   Compiling generic-array v0.14.7
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.bugVzgNzgF/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.38s
+legacy-red exit 1/101 RESULT 15/80 acd2334e4bf15ff9a5b9789988ac1a2933c30b1a7f16124c3dd2ed105e312b9d
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.bugVzgNzgF/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.91s
+green1 exit 0/0 RESULT 80/80 f4a2fb9f18331d4684b37d95039fbdd1a68dcc9f8417aaa2b20a881f330c4ef2
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.bugVzgNzgF/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.19s
+review-red exit 1/101 RESULT 86/94 273f7df31ffccbb28a06fcd71d70fc6118df9eebed3215edd0ad0d48911aa2b4
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.bugVzgNzgF/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
+green-final exit 0/0 RESULT 94/94 3c316fe05200d16114a7ee83e3018b4f815826775f3d4d59ea24a71cb8c9e85f

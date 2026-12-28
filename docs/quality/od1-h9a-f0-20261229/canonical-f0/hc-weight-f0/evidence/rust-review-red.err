@@ -1,0 +1,14 @@
+FAIL owner-empty expected=DENIED actual=FACT
+FAIL space-empty expected=DENIED actual=FACT
+FAIL window-narrowed expected=DENIED actual=FACT
+FAIL window-reversed expected=DENIED actual=FACT
+FAIL window-invalid expected=DENIED actual=FACT
+FAIL raw-invalid-utf8 expected=REVIEW_INVALID_UTF8 actual=REVIEW_RAW_MISMATCH
+FAIL projection-owner-empty expected=DENIED actual=PROJECTION
+FAIL projection-space-empty expected=DENIED actual=PROJECTION
+
+thread 'main' (181) panicked at src/main.rs:13:37:
+assertion `left == right` failed
+  left: 86
+ right: 94
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
