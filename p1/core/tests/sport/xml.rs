@@ -1,5 +1,5 @@
 //! Closed grammar for the two compact XML profiles. No general-purpose XML,
-//! expansion, I/O, optional extensions or unbounded recursion. Preview only.
+//! expansion, I/O, optional extensions or unbounded recursion.
 use super::{Result, BAD};
 struct Input<'a>(&'a str);
 impl<'a> Input<'a> {
@@ -126,6 +126,10 @@ impl<'a> Track<'a> {
 const TCX: &str = r#"<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport=""#;
 
 pub(super) fn preview(raw: &[u8]) -> Result<String> {
+    Ok(decode(raw)?.0)
+}
+
+pub(super) fn decode(raw: &[u8]) -> Result<(String, usize)> {
     if raw.len() > 4194304 || !raw.is_ascii() {
         return Err(BAD);
     }
@@ -187,9 +191,12 @@ pub(super) fn preview(raw: &[u8]) -> Result<String> {
     }
     let (start, zone) = track.start.ok_or(BAD)?;
     let end = start + track.last.ok_or(BAD)?;
-    Ok(format!(
-        "v1 {sport} {start} {end} {zone} {zone} {timer}\n{distance}\n{laps}{}{}",
-        track.segments.concat(),
-        track.points
+    Ok((
+        format!(
+            "v1 {sport} {start} {end} {zone} {zone} {timer}\n{distance}\n{laps}{}{}",
+            track.segments.concat(),
+            track.points
+        ),
+        track.count,
     ))
 }

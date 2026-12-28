@@ -36,6 +36,9 @@ pub(super) fn head(db: &Connection, activity: &str, before: usize) -> Result<(St
     .ok_or(CONFLICT)
 }
 pub(super) fn overlap(a: &Activity, b: &Activity) -> Result<()> {
+    if a.kind != b.kind {
+        return Err(BAD);
+    }
     let (x, y) = a.range()?;
     let (u, v) = b.range()?;
     if x >= v || y <= u {
@@ -64,19 +67,19 @@ fn verify_origin(db: &Connection, r: &Receipt, part: [u8; 32], retired: bool) ->
         SELECT 1 FROM sport_import_batch b
         JOIN sport_source s ON s.batch_id=b.batch_id AND s.file_sha256=b.file_manifest
         JOIN sport_link l ON l.source_id=s.source_id AND l.revision=s.revision
-        WHERE b.commit_operation_id=? AND b.batch_id=? AND b.status=? AND b.receipt_sha256=? AND b.format='FIT' AND b.parser_version=1
+        WHERE b.commit_operation_id=? AND b.batch_id=? AND b.status=? AND b.receipt_sha256=? AND b.format=? AND b.parser_version=1
           AND s.source_id=? AND s.revision=1 AND s.partition_hash=? AND s.file_sha256=? AND s.content_sha256=?
-          AND s.stable_record_locator='session/0' AND s.parser_version=1 AND s.source_kind='FIT' AND s.precision='s' AND s.quality=0
+          AND s.stable_record_locator=? AND s.parser_version=1 AND s.source_kind=b.format AND s.precision='s' AND s.quality=0
           AND l.activity_id=? AND l.action=? AND l.status=? AND l.event_seq=?)",
             params![
                 r.operation,
                 r.batch,
                 if retired { "undone" } else { "confirmed" },
-                digest(r)?,
+                digest(r)?,r.format.name(),
                 r.source,
                 part,
                 r.file,
-                r.facts,
+                r.facts,r.format.locator(),
                 r.activity,
                 r.action.name(),
                 if retired { "retired" } else { "attached" },
@@ -127,11 +130,10 @@ pub(super) fn audit(db: &Connection, profile: &str) -> Result<()> {
             return Err(BAD);
         }
     }
-    // This slice can only create FIT laps. Do not silently ignore extra
-    // segment or pause records during a copy or receipt lookup.
+    // The accepted formats cannot produce pause or derived intervals.
     if groups.is_empty()
         || db
-            .prepare("SELECT 1 FROM sport_interval WHERE kind!='lap' OR origin!='SOURCE' OR coverage!='unknown'")
+            .prepare("SELECT 1 FROM sport_interval WHERE kind NOT IN ('lap','segment') OR origin!='SOURCE' OR coverage!='unknown'")
             .storage()?
             .exists([])
             .storage()?
@@ -164,7 +166,8 @@ pub(super) fn audit(db: &Connection, profile: &str) -> Result<()> {
                 }
                 Action::Select | Action::Undo => {
                     let src = *active.iter().find(|s| s.source == r.source).ok_or(BAD)?;
-                    if src.batch != r.batch
+                    if src.format != r.format
+                        || src.batch != r.batch
                         || src.projection != r.projection
                         || src.file != r.file
                         || src.facts != r.facts

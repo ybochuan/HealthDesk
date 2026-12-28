@@ -38,7 +38,7 @@ fn preview_rejects_bad_inputs_and_cancel_never_writes() -> Result<()> {
     assert!(desk.preview(&t, &f, Some(841)).is_err());
     let p = desk.preview(&t, &f, Some(480))?;
     assert_eq!(p.elapsed, 59000);
-    assert_eq!(p.timer, 56500);
+    assert_eq!(p.timer, Some(56500));
     assert_eq!(p.distance, Some(123456));
     assert_eq!(p.hash, hash(&f));
     assert!(desk.cancel(&id()?, &p.ticket).is_err());
@@ -83,7 +83,7 @@ fn stale_revision_and_native_overlap() -> Result<()> {
     let (mut d, t) = Desk::new()?;
     let f = bytes("base.fit");
     let p = d.preview(&t, &f, Some(0))?;
-    let row = project(&fit::parse(&f).unwrap(), 0)?;
+    let row = project(&SportSession::decode(&f, 0)?.0, 0)?;
     d.vault.save_activity(
         &t,
         ActivityChange {
@@ -591,6 +591,193 @@ fn xml_limits_and_declared_sport() -> Result<()> {
         }
         src.push_str(tail);
         assert_eq!(xml::preview(src.as_bytes()).is_ok(), ok);
+    }
+    Ok(())
+}
+
+#[test]
+fn xml_commit_restore_and_replay() -> Result<()> {
+    for (file, kind, golden) in [
+        (
+            "run.tcx",
+            "run",
+            include_str!("../../../../fixtures/sport-contract/v1/run.facts"),
+        ),
+        (
+            "walk.gpx",
+            "walk",
+            include_str!("../../../../fixtures/sport-contract/v1/walk.facts"),
+        ),
+    ] {
+        let (mut d, t) = Desk::new()?;
+        let raw = bytes(file);
+        assert!(d.preview(&t, &raw, Some(0)).is_err());
+        let p = d.preview(&t, &raw, Some(480))?;
+        assert_eq!(p.timer, if kind == "run" { Some(52000) } else { None });
+        assert_eq!(p.distance, if kind == "run" { Some(15015) } else { None });
+        let op = id()?;
+        let r = d.commit(&t, &p.ticket, &op, 0)?;
+        assert_eq!(r.projection.kind, kind);
+        assert_eq!(r.projection.start.time, "08:00");
+        assert_eq!(
+            r.projection.distance,
+            if kind == "run" { "0.150" } else { "" }
+        );
+        assert_eq!(r, d.commit(&t, &p.ticket, &op, 0)?);
+        assert_eq!(
+            d.preview(&t, &raw, Some(480))?.state,
+            PreviewState::Duplicate
+        );
+        let pass = id()?;
+        let archive = backup::family(&mut [(&mut d, &t)], &pass)?;
+        let (mut copy, ct) = archive.restore(&pass)?.pop().unwrap();
+        assert_eq!(copy.reopen(&ct, &op)?.facts, golden);
+        assert_eq!(d.reopen(&t, &op)?.facts, golden);
+    }
+    Ok(())
+}
+
+#[test]
+fn xml_failures_leave_no_events() -> Result<()> {
+    let (mut d, t) = Desk::new()?;
+    let raw = bytes("walk.gpx");
+    let p = d.preview(&t, &raw, Some(480))?;
+    d.pending.get_mut(&p.ticket).unwrap().raw[1] = b'x';
+    assert!(d.commit(&t, &p.ticket, &id()?, 0).is_err());
+    let p = d.preview(&t, &raw, Some(480))?;
+    d.fault = Fault::AfterReceipt;
+    assert!(d.commit(&t, &p.ticket, &id()?, 0).is_err());
+    d.assert_empty(&t)
+}
+
+#[test]
+fn attach_biking_tcx_to_fit_and_reject_wrong_sport() -> Result<()> {
+    let (mut d, t) = Desk::new()?;
+    let p = d.preview(&t, &bytes("base.fit"), Some(480))?;
+    let root = d.commit(&t, &p.ticket, &id()?, 0)?;
+    let run = bytes("run.tcx");
+    let wrong = d.preview(&t, &run, Some(480))?;
+    assert!(d
+        .attach(&t, &wrong.ticket, &id()?, 1, &root.activity, 1)
+        .is_err());
+    let biking = String::from_utf8(run).unwrap().replace("Running", "Biking");
+    let next = d.preview(&t, biking.as_bytes(), Some(480))?;
+    let r = d.attach(&t, &next.ticket, &id()?, 1, &root.activity, 1)?;
+    d.select(&t, &id()?, &r.source, 2)?;
+    assert_eq!(d.summary(&t)?, vec![(r.source.clone(), 1)]);
+    d.select(&t, &id()?, &root.source, 3)?;
+    d.undo(&t, &id()?, &r.batch, 4)?;
+    assert_eq!(d.summary(&t)?, vec![(root.source, 1)]);
+    Ok(())
+}
+
+#[test]
+fn reject_changed_xml_metadata_or_segments() -> Result<()> {
+    let (mut d, t) = Desk::new()?;
+    let p = d.preview(&t, &bytes("walk.gpx"), Some(480))?;
+    let op = id()?;
+    d.commit(&t, &p.ticket, &op, 0)?;
+    let db = d.vault.db(&t)?;
+    for sql in [
+        "UPDATE sport_session SET timer_ms=0",
+        "UPDATE sport_session SET original_sport='Running'",
+        "UPDATE sport_session SET start_offset=0",
+        "UPDATE sport_source SET stable_record_locator='activity/0'",
+        "UPDATE sport_import_batch SET format='FIT'",
+        "DELETE FROM sport_interval WHERE ordinal=0",
+        "UPDATE sport_interval SET start_elapsed_ms=12000 WHERE ordinal=1",
+        "UPDATE sport_interval SET kind='lap'",
+        "UPDATE sport_stream_chunk SET metric='POWER'",
+    ] {
+        let tx = db.transaction().storage()?;
+        assert!(tx.execute(sql, []).storage()? > 0);
+        assert!(ledger::read(&tx, &d.profile, &op).is_err(), "{sql}");
+        tx.rollback().storage()?;
+    }
+    Ok(())
+}
+
+// Only the child creates a random synthetic member. No input path, profile,
+// token or key is accepted by the writer. The parent owns the temp directory.
+#[test]
+fn xml_process_exit_at_commit_boundary() -> Result<()> {
+    use std::{io::Write, process::Command};
+    const PHASE: &str = "HEALTHDESK_SD02_TEST_EXIT";
+    if let Ok(phase) = std::env::var(PHASE) {
+        let (mut d, t) = Desk::new()?;
+        let p = d.preview(&t, &bytes("run.tcx"), Some(480))?;
+        let op = id()?;
+        d.fault = match phase.as_str() {
+            "before" => Fault::ExitBeforeCommit,
+            "after" => Fault::ExitAfterCommit,
+            _ => return Err(BAD),
+        };
+        // Captured pipe to the parent only. No live profile or login lease.
+        println!("\nSD02 {} {} {}", d.profile, d.pass, op);
+        std::io::stdout().flush().storage()?;
+        d.commit(&t, &p.ticket, &op, 0)?;
+        return Err(BAD);
+    }
+    struct Root(PathBuf);
+    impl Drop for Root {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    for (phase, code) in [("before", 81), ("after", 82)] {
+        let path = std::env::temp_dir().join(format!("sd02-crash-{}", id()?));
+        fs::create_dir(&path).storage()?;
+        let dir = Root(path);
+        let output = Command::new(std::env::current_exe().storage()?)
+            .args([
+                "--exact",
+                "activity::sport_slice::tests::xml_process_exit_at_commit_boundary",
+                "--nocapture",
+            ])
+            .env(PHASE, phase)
+            .env("TMPDIR", &dir.0)
+            .env("TEMP", &dir.0)
+            .env("TMP", &dir.0)
+            .output()
+            .storage()?;
+        assert_eq!(output.status.code(), Some(code));
+        let text = std::str::from_utf8(&output.stdout).map_err(|_| BAD)?;
+        let line = text
+            .lines()
+            .find_map(|line| line.strip_prefix("SD02 "))
+            .ok_or(BAD)?;
+        let values = line.split_whitespace().collect::<Vec<_>>();
+        let [profile, pass, op] = values.as_slice() else {
+            return Err(BAD);
+        };
+        if !values.iter().all(|v| is_id(v)) {
+            return Err(BAD);
+        }
+        let root = fs::read_dir(&dir.0)
+            .storage()?
+            .flatten()
+            .find(|v| {
+                v.file_name()
+                    .to_string_lossy()
+                    .starts_with("sd02-synthetic-")
+            })
+            .ok_or(BAD)?
+            .path();
+        let file = root.join("profiles").join(format!("{profile}.db"));
+        let db = encrypted_db(&file, pass, false, false)?;
+        verify(&db)?;
+        assert_eq!(installed(&db)?, phase == "after");
+        assert_eq!(list(&db, None)?.len(), usize::from(phase == "after"));
+        if phase == "after" {
+            let detail = ledger::read(&db, profile, op)?;
+            assert_eq!(
+                detail.facts,
+                include_str!("../../../../fixtures/sport-contract/v1/run.facts")
+            );
+            assert_eq!(detail.receipt.operation, *op);
+        } else {
+            assert!(ledger::receipt(&db, profile, op)?.is_none());
+        }
     }
     Ok(())
 }

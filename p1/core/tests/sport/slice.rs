@@ -10,7 +10,9 @@ mod canonical;
 mod fit;
 mod fixtures;
 mod ledger;
+mod session;
 mod sources;
+use session::{Format, Session as SportSession};
 mod tests;
 mod xml;
 use canonical::canonical_fit;
@@ -42,7 +44,7 @@ struct Preview {
     revision: usize,
     hash: [u8; 32],
     elapsed: u64,
-    timer: u64,
+    timer: Option<u64>,
     distance: Option<u32>,
 }
 struct Held {
@@ -60,6 +62,8 @@ struct Held {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Receipt {
+    #[serde(default, skip_serializing_if = "Format::is_fit")]
+    format: Format,
     action: Action,
     head_before: usize,
     projection: Activity,
@@ -107,9 +111,11 @@ enum Fault {
     LostResponse,
     Revoke,
     RevokeAfterCommit,
+    ExitBeforeCommit,
+    ExitAfterCommit,
 }
 
-fn project(s: &fit::Session, offset: i32) -> Result<Activity> {
+fn project(s: &SportSession, offset: i32) -> Result<Activity> {
     let zone = chrono::FixedOffset::east_opt(offset.checked_mul(60).ok_or(BAD)?).ok_or(BAD)?;
     let moment = |minute: i64| -> Result<Moment> {
         let dt = chrono::DateTime::from_timestamp(minute * 60, 0)
@@ -122,8 +128,8 @@ fn project(s: &fit::Session, offset: i32) -> Result<Activity> {
             offset,
         })
     };
-    let a = s.span.start_ms as i64 / 60000;
-    let b = a + ((s.span.end_ms - s.span.start_ms + 30000) / 60000).max(1) as i64;
+    let a = s.start as i64 / 60000;
+    let b = a + ((s.end - s.start + 30000) / 60000).max(1) as i64;
     let days = (b + offset as i64).div_euclid(1440) - (a + offset as i64).div_euclid(1440);
     let row = Activity {
         start: moment(a)?,
@@ -136,7 +142,7 @@ fn project(s: &fit::Session, offset: i32) -> Result<Activity> {
                 format!("{}.{:03}", m / 1000, m % 1000)
             })
             .unwrap_or_default(),
-        kind: "cycle".into(),
+        kind: s.kind.into(),
         intensity: "unknown".into(),
         steps: String::new(),
         note: String::new(),
@@ -169,11 +175,11 @@ fn installed(db: &Connection) -> Result<bool> {
     }
 }
 
-fn duplicate(db: &Connection, partition: [u8; 32], file: [u8; 32]) -> Result<bool> {
+fn duplicate(db: &Connection, partition: [u8; 32], file: [u8; 32], format: Format) -> Result<bool> {
     db.query_row(
         "SELECT EXISTS(SELECT 1 FROM sport_source
-        WHERE partition_hash=? AND file_sha256=? AND stable_record_locator='session/0')",
-        params![partition, file],
+        WHERE partition_hash=? AND file_sha256=? AND stable_record_locator=?)",
+        params![partition, file, format.locator()],
         |r| r.get(0),
     )
     .storage()
@@ -270,8 +276,8 @@ impl Desk {
         {
             return Err(BAD);
         }
-        let s = fit::parse(raw).ok_or(BAD)?;
-        if self.pending.values().map(|p| p.points).sum::<usize>() + s.samples.len() > 16384 {
+        let (s, facts, points) = SportSession::decode(raw, offset)?;
+        if self.pending.values().map(|p| p.points).sum::<usize>() + points > 16384 {
             return Err(BAD);
         }
         let row = project(&s, offset)?;
@@ -279,7 +285,9 @@ impl Desk {
         let mut events = list(db, None)?;
         let revision = events.len();
         let digest = hash(raw);
-        let state = if installed(db)? && duplicate(db, ledger::partition(&self.profile)?, digest)? {
+        let state = if installed(db)?
+            && duplicate(db, ledger::partition(&self.profile)?, digest, s.format)?
+        {
             PreviewState::Duplicate
         } else {
             events.push(event(db, id()?, id()?, row)?);
@@ -291,14 +299,14 @@ impl Desk {
         };
         let ticket = id()?;
         let p = Held {
-            points: s.samples.len(),
+            points,
             guard,
             profile: self.profile.clone(),
             deadline: Instant::now() + Duration::from_secs(300),
             parser: VERSION,
             raw: zeroize::Zeroizing::new(raw.to_vec()),
             digest,
-            content: hash(canonical_fit(&s).as_bytes()),
+            content: hash(facts.as_bytes()),
             offset,
             revision,
         };
@@ -309,8 +317,8 @@ impl Desk {
             ticket,
             revision,
             hash: digest,
-            elapsed: s.span.end_ms - s.span.start_ms,
-            timer: s.span.timer_ms,
+            elapsed: s.end - s.start,
+            timer: s.timer,
             distance: s.distance_cm,
         })
     }
@@ -388,8 +396,10 @@ impl Desk {
         if p.parser != VERSION || hash(&p.raw) != p.digest {
             return Err(BAD);
         }
-        let s = fit::parse(&p.raw).ok_or(BAD)?;
-        let facts = canonical_fit(&s);
+        let (s, facts, points) = SportSession::decode(&p.raw, p.offset)?;
+        if points != p.points {
+            return Err(BAD);
+        }
         if hash(facts.as_bytes()) != p.content {
             return Err(BAD);
         }
@@ -405,7 +415,7 @@ impl Desk {
             tx.pragma_update(None, "user_version", ISOLATED).storage()?;
         }
         let partition = ledger::partition(&p.profile)?;
-        if duplicate(&tx, partition, p.digest)? {
+        if duplicate(&tx, partition, p.digest, s.format)? {
             return Err(ec::RECORD_STATE_CONFLICT);
         }
         let now: i64 = tx
@@ -432,6 +442,7 @@ impl Desk {
                 .ok_or(BAD)?,
         )?;
         let r = Receipt {
+            format: s.format,
             action,
             head_before,
             projection,
@@ -467,7 +478,13 @@ impl Desk {
         if Instant::now() >= p.deadline {
             return Err(LOCKED);
         }
+        if fault == Fault::ExitBeforeCommit {
+            std::process::exit(81)
+        }
         tx.commit().storage()?;
+        if fault == Fault::ExitAfterCommit {
+            std::process::exit(82)
+        }
         if fault == Fault::RevokeAfterCommit {
             barrier.invalidate();
         }

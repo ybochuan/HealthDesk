@@ -20,14 +20,18 @@ with tempfile.TemporaryDirectory(prefix='sd01-') as work:
         raise ValueError('unexpected synthetic fixture manifest')
     manifest = d/'Cargo.toml'
     shutil.copy(CORE/'Cargo.lock',d)
-    if sys.argv[1:] in (['--library'],['--slice']):
+    if sys.argv[1:] in (['--library'],['--slice'],['--legacy']):
         # For native regression only. Keep the actual library, SQLCipher and tests.
         # Do not use this build to certify shell, OCR, packaging or release behavior.
         text = (CORE/'Cargo.toml').read_text()
         text = '\n'.join(line for line in text.splitlines() if not line.startswith('tauri'))
         text = text.replace('[lib]',f'[lib]\npath="{CORE}/src/lib.rs"')
         manifest.write_text(text.replace('download-binaries','load-dynamic')+'\n')
-        flags = ['--features','sport-workbench-candidate'] if '--slice' in sys.argv else []
+        flags = ['--features','sport-workbench-candidate'] if '--library' not in sys.argv else []
+        if '--legacy' in sys.argv:
+            from legacy_probe import check
+            check(ROOT, d, manifest, flags)
+            sys.exit(0)
         for name in ('activity::','sport_tests::'):
             run('cargo','test','--manifest-path',manifest,'--lib',*flags,name,
                 env={**os.environ,'SPORT_FIXTURES':work})
@@ -47,4 +51,4 @@ path="{CORE}/tests/sport_contract.rs"
         run('cargo','test','--manifest-path',manifest,'--features','sport-workbench-candidate',
             env={**os.environ,'SPORT_FIXTURES':work})
     else:
-        raise SystemExit('expected no arguments, --library or --slice')
+        raise SystemExit('expected no arguments, --library, --slice or --legacy')
