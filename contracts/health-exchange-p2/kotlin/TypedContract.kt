@@ -96,10 +96,17 @@ private val integer=Regex("0|[1-9][0-9]{0,8}")
 private val zones=ZoneId.getAvailableZoneIds()
 private val min=Instant.parse("0001-01-01T00:00:00Z")
 private val max=Instant.parse("9999-12-31T23:59:59.999Z")
-private fun Stamp.time()=utc?.let{runCatching{Instant.parse(it)}.getOrNull()}
+// R0's archival spelling has exactly three decimal places; up to nanoseconds can
+// still prove an authorization window without qualifying as a local typed fact.
+private val inspectableUtc=Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{3,9}Z")
+private val revisionDigits=Regex("[1-9][0-9]{0,15}")
+private val offsetDigits=Regex("0|-?[1-9][0-9]{0,4}")
+private fun Stamp.time()=utc?.takeIf { it.length in 24..30&&!it.startsWith("0000")&&inspectableUtc.matches(it) }
+    ?.let{runCatching{Instant.parse(it)}.getOrNull()}
 private fun Stamp.proven():Boolean {
     val t=time()?:return false
-    val off=offsetSeconds?.toIntOrNull()?:return false
+    if(utc?.length!=24)return false
+    val off=offsetSeconds?.takeIf(offsetDigits::matches)?.toIntOrNull()?:return false
     if(t<min||t>max||t.nano%1000000!=0||off !in -50400..50400||off%60!=0)return false
     val z=zone
     if(z!=null&&(z !in zones||z=="localtime"||z.startsWith("right/")||z.startsWith("posix/")||ZoneId.of(z).rules.getOffset(t).totalSeconds!=off))return false
@@ -128,7 +135,7 @@ fun evaluate(e:Event,g:Grant):Decision {
     val series=e.body as? Body.OximetrySeries
     if(series!=null&&series.samples?.any{val t=it.time.time();t==null||t<a||b==null||t>=b}==true)return denied
     val identity=listOf(e.source,e.instance,e.issuer,e.id).all(token::matches)&&
-        e.client?.let(token::matches)==true&&e.revision?.toLongOrNull()?.let{it in 1..9007199254740991L}==true
+        e.client?.let(token::matches)==true&&e.revision?.takeIf(revisionDigits::matches)?.toLongOrNull()?.let{it in 1..9007199254740991L}==true
     val groupOK=e.group?.let{token.matches(it)&&e.groupProof}==true
     val optGroup=e.group?.let{groupOK}?:!e.groupProof
     var good=identity&&e.start.proven()&&(e.end==null||e.end.proven())&&e.sourceProof&&e.methodProof&&

@@ -83,10 +83,22 @@ fn zone_offset(zone:&str,t:DateTime<Utc>)->Option<i32>{
     let (orig,data)=jiff_tzdb::get(zone)?;if orig!=zone{return None}
     Some(TimeZone::from_tz_data(data).ok()?.find_local_time_type(t.timestamp()).ok()?.ut_offset())
 }
+fn inspectable_utc(s:&str)->bool{
+    let b=s.as_bytes(); let n=b.len();
+    if !(24..=30).contains(&n)||&b[..4]==b"0000"||b[n-1]!=b'Z'{return false}
+    if !b[..n-1].iter().enumerate().all(|(i,&v)|match i{
+        4|7=>v==b'-',10=>v==b'T',13|16=>v==b':',19=>v==b'.',_=>v.is_ascii_digit()
+    }){return false}
+    &b[11..13]<=b"23" && &b[14..16]<=b"59" && &b[17..19]<=b"59"
+}
+fn positive_digits(s:&str,n:usize)->bool{
+    (1..=n).contains(&s.len())&&s.as_bytes()[0]!=b'0'&&s.bytes().all(|v|v.is_ascii_digit())
+}
+fn offset_digits(s:&str)->bool{s=="0"||positive_digits(s.strip_prefix('-').unwrap_or(s),5)}
 impl Stamp<'_>{
-    fn time(self)->Option<DateTime<Utc>>{instant(self.utc?)}
+    fn time(self)->Option<DateTime<Utc>>{instant(self.utc.filter(|s|inspectable_utc(s))?)}
     fn proven(self)->bool{
-        let Some(t)=self.time()else{return false};let Some(off)=self.offset.and_then(|x|x.parse::<i32>().ok())else{return false};
+        let Some(t)=self.time()else{return false};if self.utc.unwrap_or("").len()!=24{return false}let Some(off)=self.offset.filter(|s|offset_digits(s)).and_then(|x|x.parse::<i32>().ok())else{return false};
         t>=instant("0001-01-01T00:00:00Z").unwrap()&&t<=instant("9999-12-31T23:59:59.999Z").unwrap()&&
         t.timestamp_subsec_nanos()%1_000_000==0&&(-50400..=50400).contains(&off)&&off%60==0&&
         self.zone.is_none_or(|z|zone_offset(z,t)==Some(off))&&
@@ -126,7 +138,7 @@ fn evaluate(e:&Event,g:&Grant)->Decision{
         if samples.iter().any(|s|s.time.time().is_none_or(|t|t<a||b.is_none_or(|b|t>=b))){return denied()}
     }
     let identity=[e.source,e.instance,e.issuer,e.id].iter().all(|s|token(s))&&e.client.is_some_and(token)&&
-        e.revision.and_then(|s|s.parse::<i64>().ok()).is_some_and(|v|(1..=9_007_199_254_740_991).contains(&v));
+        e.revision.filter(|s|positive_digits(s,16)).and_then(|s|s.parse::<i64>().ok()).is_some_and(|v|(1..=9_007_199_254_740_991).contains(&v));
     let group_ok=e.group.is_some_and(|s|token(s)&&e.group_proof);
     let opt_group=if e.group.is_some(){group_ok}else{!e.group_proof};
     let mut good=identity&&e.start.proven()&&e.end.is_none_or(Stamp::proven)&&e.source_proof&&e.method_proof&&e.quality=="valid"&&!e.extra_fields;

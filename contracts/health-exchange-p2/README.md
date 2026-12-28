@@ -75,3 +75,11 @@ Rust 单runner逐向量比较78项，不是78个Cargo test。P1原92/92 Kotlin�
 固定样本上限 4096；合成 TSV 的样本字段最多 2 MiB UTF-8，每个分号分隔的样本最多 512 字节，单样本恰好 7 列。以有界扫描解析，不整包 split 后计数。超限/无法解析的系列只有拒绝标记，时间审查不能跳过后降级为可保留记录。4097 点即使全部窗内也 DENIED；末点在窗外与窗内返回完全相同的固定 REDACTED，不留原样本。声明缺测且没有样本字段/额外值/summary 的已授权区间则 REVIEW/MISSING，原有带时刻的缺测样本仍保留待核，两者不得互换。Kotlin typed 工厂冻结外部列表并检查数量上限；Rust 判定器也拒绝超限 typed 列表。
 
 共享 `fixtures/series-bounds.tsv` 独立声明 8 个合成边界（含 4096/4097、半开端点、明确缺测、列数和 UTF-8 字节），运行器现场生成，不提交巨大文件。基于 `60c8dfc` 的完整两端实跑先 81/86，再 86/86；78 个历史向量原样不改。仅 test-only 候选，不改 R0、业务读写、Android/Windows、生产发送或真实数据。
+
+### 复核修订：共享时刻和整数词法
+
+桌面冻结 R0 `p1/core/src/ingest_contract/r0_shared.rs` 的 `instant_shape` / `utc` 要求 ASCII `YYYY-MM-DDTHH:mm:ss.sssZ`、有效公历日期、年 0001–9999、时 00–23、分秒 00–59。P2 只有同样的三位毫秒形式才有 ACCEPT 资格。4–9 位小数仅作已授权内的原始时间证据并 REVIEW，不四舍五入、不发出。其他拼法（包括无小数、空格、24:00、闰秒、非 UTC 偏移）不能证明窗口时一律 DENIED。原 zone/offset 不改写或推断；原非 ASCII、前置加号、多余前导零、负零的整数也不变造为合法值。P2 TSV 的 revision 按正 ASCII 十进制且 ≤2^53−1，offsetSeconds 按有符号规范十进制、整分钟且 ±14h；不宣称更改 R0 JSON 数字规范。两个本地程序保持独立。
+
+本批新增 21 条共享向量（含 start/end/sample、字面偏差、数值边界），同一个修前合成输入曾在 Kotlin ACCEPT/Rust DENIED 或反之。结合前批 8 条，双端先各 92/107 RED（失败项不完全相同），修后 Kotlin 与 Rust 各 107/107；保留原 78 个向量及原始小数文本/不可变集合断言。旧 P1 各 92/92，P1b Kotlin 17/17 / 冻结 R0 Rust 5/5，原 R0 oracle 10 个投影、26 个无效批、18 个 JSON + 5 个 wire、7 组/30 次尝试本轮实跑通过。仅说明合成候选行为，不是设备/端上/临床验证。
+
+本轮校验日志 SHA-256：本 P2a 完整两端最终日志 `1696c3cef38a4b3fc9c421a74d5d527345e69e681d3511f5d92cde9f67eb522e`，第一批双端最终 `ea54f53daa18dc13ba50959d3030d23e100bff2e933aafa501ebd6ecb2ce07c5`。
