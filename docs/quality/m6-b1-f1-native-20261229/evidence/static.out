@@ -1,0 +1,21 @@
+static:m6 explicit opt-in:PASS
+static:native tests only opt-in:PASS
+static:experiment release disabled:PASS
+static:Room v6 unchanged declaration:PASS
+static:existing CareStore API:PASS
+static:existing CareView shape:PASS
+static:existing native source derivation:PASS
+static:current scope before/after transaction:PASS
+static:existing CareController gate commit:PASS
+static:MemberGate actual authority ordering and delivery:PASS
+static:existing native facts resolution closed to medication external:PASS
+static:MemberStore.attach exact signature:PASS
+static:OpenMember scope/member and measurement access:PASS
+static:existing empty-scope fence still excludes care table:PASS
+static:existing instrumentation call shapes:PASS
+static:actual care CAS and parent independent:PASS
+static:CareJournal events/settings generation distinct:PASS
+static:reminder receipt independent CAS:PASS
+static:desktop cap all definitions, not enabled only:PASS
+static:desktop medication per-record CAS:PASS
+Source signature/static boundary checks=20/20; not Android compile/runtime
