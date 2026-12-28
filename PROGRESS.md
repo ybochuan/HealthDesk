@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · M3/GAP-01 主线复核、批2 Release 门禁候选
+
+- [主线围栏复核、GAP-17 15↔16↔main、GAP-24 与 OV3/备份口径](docs/quality/main-fence-release-gate-audit-20261228.md)。主线 60c81e0 已合 PR#15/#17、精确 CI 52097502286 成功；IPC 236=172+64，M3 11 个业务 IPC 编译隔离，旧 Q8 仍期待错误业务码的缺口候选已修，完整 64 个缺失命令检查静态通过。
+- 独立候选追加真实零 feature Release CI job（测试、链接、OCR、隔离启动），原 verify job 保留。组合本地 Node 11/11，YAML/JS静态通过；新 Windows job、真 Release EXE、封包、实机仍未执行，main/day-use 不变。
+- 经用户明确确认 [74 个旧分支清理记录](docs/quality/branch-cleanup-20261228.md)，在该时点远端 139→65、保留分支 SHA 无变动。
+
 ## 2026-12-27 · P5 M3 03a–03e 本地候选验收
 
 - feat/p5-desktop-m3 基线 16c6bdf，产品冻结 da7d3c2。手录体重按 R3 授权待审，原值与回执同事务写来源账本，旧版拒写，新身份恢复不复活信任。当前成员本地只读核对支持全未变和撤权后核对。默认无新增核对 IPC，无真实配对或监听。

@@ -72,6 +72,7 @@ jobs:
           npm run build
           Pop-Location
           node --test p1/package-updater-candidate.test.cjs
+          node --test p1/gap01-release-gate.test.cjs
           node --test p1/offline-webview-gate.test.cjs
           node --test p1/check-ocr-release.test.cjs
           node --test p1/package-stable-provenance.test.cjs
@@ -174,3 +175,59 @@ jobs:
           $targetDir = (cargo metadata --locked --no-deps --manifest-path p1/core/Cargo.toml --format-version 1 | ConvertFrom-Json).target_directory
           node p1/check-ocr-release.cjs (Join-Path $targetDir 'debug/healthdesk.exe')
           cargo check --locked --release --manifest-path p1/core/Cargo.toml --features $features
+
+  # GAP-01 batch 2: separate only the real zero-feature Release lane.
+  # Do not extend the existing 73–88 minute job by another cold Release link.
+  # Both Windows jobs must pass for the exact frozen commit. No package/install here.
+  release-verify:
+    runs-on: windows-2025
+    timeout-minutes: 150
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}\hd-main-release-target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Prepare Release frontend, pinned OCR and smoke dependency
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --test p1/gap01-release-gate.test.cjs
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm run build
+          Pop-Location
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+          $pw = Join-Path $env:RUNNER_TEMP 'hd-release-smoke-playwright'
+          npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
+      - name: Zero-feature Release native tests, real link and exact OCR payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cargo test --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --bins
+          cargo build --locked --release --no-default-features --manifest-path p1/core/Cargo.toml
+          $targetDir = (cargo metadata --locked --no-deps --no-default-features --manifest-path p1/core/Cargo.toml --format-version 1 | ConvertFrom-Json).target_directory
+          $exe = Join-Path $targetDir 'release/healthdesk.exe'
+          node p1/check-ocr-release.cjs $exe
+          $sha = (git rev-parse HEAD).Trim()
+          $tree = (git rev-parse 'HEAD^{tree}').Trim()
+          Write-Host "Release source=$sha tree=$tree profile=release features=none"
+          Get-FileHash -Algorithm SHA256 -LiteralPath $exe,(Join-Path $targetDir 'release/DirectML.dll') | Format-List
+          $env:HD_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'hd-release-smoke-playwright/node_modules/playwright'
+          $env:HEALTHDESK_SMOKE_MODE = 'release-isolated'
+          Remove-Item Env:HEALTHDESK_TEST_ID -ErrorAction SilentlyContinue
+          Remove-Item Env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue
+          node p1/smoke.cjs $exe

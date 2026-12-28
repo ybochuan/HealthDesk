@@ -483,8 +483,10 @@ fn restore(s:&SignedIn,modes:Option<&std::collections::BTreeMap<String,RestoreMo
     }
     drop(verified);
     g.check()?;publish_dir(&new_root,&target)?;
-    // Commit point passed: a fully restored account is preserved even on power loss
-    // or revocation immediately afterwards. Never auto-login or return a stale receipt.
+    // Publication point passed: do not undo a published account on revocation.
+    // Files are synced and Windows uses MoveFileExW(WRITE_THROUGH), but non-Unix
+    // sync_dir is a no-op; physical power-loss durability has not been proven.
+    // Never auto-login or return a stale receipt.
     sync_dir(parent)?;checkpoint("published");g.check()?;
     Ok(FamilyRestoreReceipt{account_id:acct,new_username:user.to_string(),members:mapping})
 }
