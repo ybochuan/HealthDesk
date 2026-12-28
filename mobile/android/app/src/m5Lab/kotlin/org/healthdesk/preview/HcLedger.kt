@@ -8,6 +8,18 @@ import org.json.JSONArray
 
 internal data class HcSegment(val id:String,val raw:String?,val start:Long,val end:Long)
 
+internal class HcCurrentSdkHead(val raw: String, val revision: Long?, val clientId: String?)
+
+// Query an exact, currently visible official SDK head; never scan the historical journal for a value.
+internal const val HC_CURRENT_SDK_HEAD = """SELECT h.raw,h.revision,i.client_id FROM hc_head h
+    JOIN hc_seen v ON v.source=h.source AND v.origin=h.origin AND v.record=h.record AND v.tag=''
+    JOIN hc_sdk_identity i ON i.source=h.source AND i.origin=h.origin AND i.record=h.record
+    JOIN hc_cursor c ON c.source=h.source
+    WHERE h.source=? AND h.origin=? AND h.record=? AND c.serial=? AND c.page IS NULL AND h.deleted=0
+    AND EXISTS (SELECT 1 FROM hc_event e WHERE e.source=h.source AND e.origin=h.origin AND e.record=h.record
+        AND e.revision IS h.revision AND e.raw=h.raw AND e.state='active')
+    AND NOT EXISTS (SELECT 1 FROM hc_sdk_deleted d WHERE d.source=h.source AND d.record=h.record) LIMIT 1"""
+
 internal fun memberSourceStore(database:MemberDatabase,space:String,slot:Slot)=
     HcLedger(database,space,slot)
 
@@ -17,6 +29,22 @@ internal class HcLedger(private val room:MemberDatabase,private val space:String
     private val db:SupportSQLiteDatabase get() {
         check(slot==Slot.A && room.members().read().spaceId==space)
         return room.openHelper.writableDatabase
+    }
+
+    // HcPlatform performs permission checks and holds the real member lease. No schema or write.
+    fun currentSdkHead(kind:HcKind,origin:String,record:String,serial:String,
+                       lease:MemberGate.ExperimentLease,verifyGrant:()->Unit):HcCurrentSdkHead? = lease.commit {
+        verifyGrant()
+        if(!lease.live()) refuse("session.locked")
+        require(kind==HcKind.WEIGHT || kind==HcKind.SLEEP)
+        val source=JSONArray(listOf(space,"android.hc.v1",kind.name)).toString()
+        db.query(HC_CURRENT_SDK_HEAD,arrayOf(source,origin,record,serial)).use {
+            if(!it.moveToFirst()) null else HcCurrentSdkHead(it.getString(0),
+                if(it.isNull(1)) null else it.getLong(1),if(it.isNull(2)) null else it.getString(2))
+        }.also {
+            verifyGrant()
+            if(!lease.live()) refuse("session.locked")
+        }
     }
 
     fun cursor(source:String):HcCursor? {

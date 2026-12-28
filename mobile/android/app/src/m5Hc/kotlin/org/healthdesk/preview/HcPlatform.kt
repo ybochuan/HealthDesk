@@ -104,7 +104,19 @@ internal class HcPlatform(
     }
 
     fun read(member: OpenMember, lease: MemberGate.ExperimentLease, kind: HcKind,
-             zone: ZoneId, reset: Boolean = false, beforeCommit: () -> Unit = {}): HcProgress {
+             zone: ZoneId, reset: Boolean = false, beforeCommit: () -> Unit = {}): HcProgress =
+        scan(member,lease,kind,zone,reset,beforeCommit,null,null)
+
+    /** Optional m5Hc lab path only. A deliberate fresh foreground scan, not a background retry
+     * or a browse-history API. Only the one selected item is offered synchronously to the
+     * member worker; consumers must not cache it or dispatch it outside the same grant. */
+    fun readFreshWithFact(member: OpenMember, lease: MemberGate.ExperimentLease, key: HcLocalKey,
+                          zone: ZoneId, consume: (HcLocalFact) -> Unit): HcProgress =
+        scan(member,lease,key.kind,zone,true,{},key,consume)
+
+    private fun scan(member: OpenMember, lease: MemberGate.ExperimentLease, kind: HcKind,
+                     zone: ZoneId, reset: Boolean, beforeCommit: () -> Unit,
+                     key: HcLocalKey?, consume: ((HcLocalFact) -> Unit)?): HcProgress {
         fun verify() {
             current()
             if (owner.slot != Slot.A || member.spaceId != owner.space || member.slot != owner.slot ||
@@ -121,6 +133,7 @@ internal class HcPlatform(
         val days = (7L downTo 1L).map {
             DailyStepRules.window(date.minusDays(it),zone.id) ?: refuse("input.invalid")
         }
+        if(key is HcLocalKey.Day && days.none { it.date==key.date }) refuse("input.invalid")
         val from = days.first().start.instant
         fun scope(until: Instant, page: String?) =
             JSONArray(listOf(zone.id,from.toEpochMilli(),until.toEpochMilli(),page)).toString()
@@ -214,9 +227,33 @@ internal class HcPlatform(
                 verify()
                 if (done) {
                     val missing = store.missingAggregates(source,batch.emptyDays)
-                    return@runBlocking store.progress(source,pages,gap,rebuilt,kind)
+                    val progress=store.progress(source,pages,gap,rebuilt,kind)
                         .copy(stepNoRecord=batch.emptyDays.size - missing,stepAggregateGaps=missing)
-                        .also { verify() }
+                    verify()
+                    if(key!=null) {
+                        // Never consult retained history while denied. The ordinary read() has no
+                        // selection and incurs no new probes. No P1 fixture grant or transfer path.
+                        fun checkSelection() {
+                            verify()
+                            if(store.cursor(source)!=next || Instant.now().atZone(zone).toLocalDate()!=date)
+                                refuse("operation.conflict")
+                        }
+                        withVerifiedSdkFact(lease,{ checked { Unit } },::checkSelection,{
+                            when(key) {
+                                is HcLocalKey.Record -> decodeSdkHead(key,
+                                    store.currentSdkHead(kind,key.origin,key.id,next.serial,lease,::verify),from,now)
+                                is HcLocalKey.Day -> {
+                                    val day=days.single { it.date==key.date }
+                                    val empty=day in batch.emptyDays
+                                    val item=batch.rows.singleOrNull {
+                                        it.row is HcSteps && it.row.id==day.identity(DailyStepRules.PLATFORM_RULE)
+                                    }
+                                    classifyClosedSdkDay(empty,empty && store.missingAggregates(source,listOf(day))>0,item?.issue)
+                                }
+                            }
+                        },checkNotNull(consume))
+                    }
+                    return@runBlocking progress
                 }
             }
             refuse("internal.unavailable")
