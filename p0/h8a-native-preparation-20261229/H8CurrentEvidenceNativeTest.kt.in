@@ -1,0 +1,279 @@
+package org.healthdesk.preview
+
+import android.app.Instrumentation
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.system.Os
+import android.system.OsConstants
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.healthdesk.contract.DailyStepRules
+import org.healthdesk.contract.LeaseArbiter
+import org.healthdesk.contract.SleepMoment
+import org.healthdesk.source.TimeEvidenceKindV1
+import org.json.JSONArray
+import org.junit.Assert.*
+import org.junit.Test
+import java.security.SecureRandom
+import java.time.Instant
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+
+/**
+ * Independent H8-A native overlay for two NEW synthetic API36 AVDs only.
+ * Real Room + SQLCipher/current SELECT/fence, synthetic rows and lease.
+ * No HealthConnectClient/HcPlatform call, no OS grant, real record, transfer,
+ * existing profile, historical raw scan or writable second authority.
+ */
+class H8CurrentEvidenceNativeTest {
+    private class GrantLost: RuntimeException()
+    private class ScopeLost: RuntimeException()
+    private class Calls(var refresh:Int=0,var read:Int=0,var consume:Int=0)
+
+    private fun assertHealthPermissionsDenied(app:Context) {
+        for(kind in listOf("WEIGHT","SLEEP","STEPS"))
+            check(app.checkSelfPermission("android.permission.health.READ_"+kind)==PackageManager.PERMISSION_DENIED) {
+                "H8 synthetic ledger fixture requires no health permission"
+            }
+    }
+    private fun requireDedicatedGuest(instr:Instrumentation):Context {
+        val app=instr.targetContext
+        check(Build.VERSION.SDK_INT==36 && Build.HARDWARE=="ranchu" &&
+            Build.SUPPORTED_ABIS.firstOrNull()=="x86_64" && app.packageName=="org.healthdesk.preview.m5hc")
+        assertHealthPermissionsDenied(app)
+        // Ordinary app UID, fixed public property read; no UiAutomation/shell,
+        // arbitrary arguments, fallback, permission modification or retry.
+        val process=ProcessBuilder("/system/bin/getprop","ro.boot.qemu.avd_name")
+            .redirectErrorStream(true).start()
+        val raw=try {
+            process.outputStream.close()
+            check(process.waitFor(2,TimeUnit.SECONDS)&&process.exitValue()==0) {"synthetic guest property unavailable"}
+            process.inputStream.use{it.readNBytes(65)}
+        } finally {
+            if(process.isAlive) process.destroyForcibly()
+            process.inputStream.close()
+        }
+        check(h8FixtureMatches(Build.VERSION.SDK_INT,Build.HARDWARE,Build.SUPPORTED_ABIS.first(),
+            Build.MODEL,Os.sysconf(OsConstants._SC_PAGESIZE),raw,app.packageName)) {"wrong dedicated H8 guest"}
+        assertHealthPermissionsDenied(app)
+        return app
+    }
+
+    private val point=Instant.parse("2026-11-01T07:00:00Z")
+    private val from=point.minusSeconds(3600)
+    private val until=point.plusSeconds(3600)
+    private val weight=HcWeight("h8-writer","h8-weight",2,"61000.0","g",1,point,480,null)
+    private val weightKey=HcLocalKey.Record(HcKind.WEIGHT,weight.origin,weight.id)
+
+    private inner class Fixture(val app:Context):AutoCloseable {
+        val space=newId()
+        private val key=ByteArray(32).also(SecureRandom()::nextBytes)
+        private val path=app.noBackupFilesDir.resolve("h8-native-"+space)
+        val arbiter=LeaseArbiter<String>{0L}
+        val ticket=arbiter.begin(space,false).also{check(arbiter.approve(it)&&arbiter.deliver(it))}
+        val lease=object:MemberGate.ExperimentLease(){
+            override fun live()=arbiter.active(ticket)
+            override fun <T> commit(work:()->T)=arbiter.commit(ticket,{true},work)
+        }
+        var grant=true // synthetic fixture switch only, not SDK or product authorization
+        private fun verified(){
+            assertHealthPermissionsDenied(app)
+            if(!grant||!lease.live()) throw GrantLost()
+        }
+        fun open():OpenMember {
+            verified()
+            check(!path.exists()) // never resume or open any pre-existing database
+            System.loadLibrary("sqlcipher")
+            return MemberStore.attach(app,path.path,Slot.A,space,key.copyOf(),true)
+        }
+        override fun close(){
+            arbiter.revoke(ticket);key.fill(0)
+        }
+        fun source(kind:HcKind)=JSONArray(listOf(space,"android.hc.v1",kind.name)).toString()
+        fun cursor()=HcCursor("h8-synthetic-scope","h8-baseline",null,0)
+        fun item(r:HcWeight=weight,client:String="h8-client"):HcPrepared {
+            val prepared=r.prepare(from,until)
+            check(prepared.issue==null)
+            return prepared.copy(raw=JSONArray(listOf(r.raw(),listOf(r.id,r.origin,client,r.version,
+                point.plusSeconds(1).toString(),0,null),
+                listOf(r.value.toDouble().toRawBits().toString(),r.offset?.times(60)))).toString(),
+                sdkIdentity=HcSdkIdentity(client))
+        }
+        fun write(member:OpenMember,kind:HcKind,expected:HcCursor?,next:HcCursor,
+                  rows:List<HcPrepared> = emptyList(),baseline:Boolean=false,
+                  deletions:List<String> = emptyList(),segments:List<HcSegment> = emptyList(),
+                  begin:Instant=from,end:Instant=until) =
+            member.sourceStore.write(source(kind),expected,next,baseline,rows,begin.toEpochMilli(),end.toEpochMilli(),
+                deletions=deletions,segments=segments,stepSource=kind==HcKind.STEPS) {}
+        fun record(member:OpenMember,k:HcLocalKey.Record,selected:HcCursor):HcLocalFact =
+            decodeSdkHead(k,member.sourceStore.currentSdkHead(k.kind,k.origin,k.id,selected.serial,lease,::verified),from,until)
+        fun observe(member:OpenMember,k:HcLocalKey,selected:HcCursor,calls:Calls=Calls(),
+                    beforeRefresh:(Int)->Unit={},afterRead:()->Unit={},read:()->HcLocalFact,
+                    consume:(CurrentSourceEvidence)->Unit) {
+            fun checkScope(){
+                verified()
+                if(member.slot!=Slot.A||member.spaceId!=space||member.sourceStore.cursor(source(k.kind))!=selected)
+                    throw ScopeLost()
+            }
+            runBlocking {
+                // Exact F0 wrapper invokes actual withVerifiedSdkFact. No separate
+                // selector/authority and no returned value or cross-thread caching.
+                withCurrentSourceEvidence(lease,{beforeRefresh(++calls.refresh);verified()},::checkScope,k,
+                    {calls.read++;read().also{afterRead()}}) {
+                    calls.consume++;check(lease.live());consume(it)
+                }
+            }
+        }
+    }
+    private fun fixture(work:(Fixture,OpenMember)->Unit){
+        val app=requireDedicatedGuest(InstrumentationRegistry.getInstrumentation())
+        Fixture(app).use{f->f.open().use{m->work(f,m)}}
+    }
+    private inline fun <reified E:Exception> expectFailure(block:()->Unit){
+        try {block();fail("expected "+E::class.java.simpleName)}
+        catch(e:Exception){if(e.javaClass!=E::class.java)throw e;return}
+        throw AssertionError("expected exact fence failure")
+    }
+
+    @Test fun actualCurrentWeightPreservesOriginalIdentityGramAndClock()=fixture{f,m->
+        val c=f.cursor()
+        f.write(m,HcKind.WEIGHT,null,c,listOf(f.item()),true)
+        val calls=Calls()
+        f.observe(m,weightKey,c,calls,read={f.record(m,weightKey,c)}){result->
+            assertTrue(result is CurrentSourceEvidence.Weight)
+            val fact=result as CurrentSourceEvidence.Weight
+            assertEquals("h8-writer",fact.identity.origin);assertEquals("h8-weight",fact.identity.recordId)
+            assertEquals("h8-client",fact.identity.clientId);assertEquals(2L,fact.identity.revision)
+            assertEquals("61000.0",fact.rawGrams);assertEquals("g",fact.unit)
+            assertEquals(point,fact.time.utc);assertEquals(28800,fact.time.originalOffsetSeconds)
+            assertNull(fact.time.originalZoneId);assertEquals(TimeEvidenceKindV1.OFFSET_ONLY,fact.time.kind)
+        }
+        assertEquals(2,calls.refresh);assertEquals(1,calls.read);assertEquals(1,calls.consume)
+        assertEquals(c,m.sourceStore.cursor(f.source(HcKind.WEIGHT)))
+        assertEquals(1,m.sourceStore.progress(f.source(HcKind.WEIGHT),1,false,false,HcKind.WEIGHT).active)
+        val wrong=HcLocalKey.Record(HcKind.WEIGHT,"different-issuer",weight.id)
+        f.observe(m,wrong,c,read={f.record(m,wrong,c)}){assertSame(CurrentSourceEvidence.NotCurrent,it)}
+    }
+
+    @Test fun actualRevisionCursorAndSdkTombstoneRemainAuthoritative()=fixture{f,m->
+        val c=f.cursor()
+        f.write(m,HcKind.WEIGHT,null,c,listOf(f.item()),true)
+        val next=c.copy(serial=newId(),token="h8-v3")
+        f.write(m,HcKind.WEIGHT,c,next,listOf(f.item(weight.copy(version=3,value="63000.0"))))
+        val old=Calls()
+        expectFailure<ScopeLost>{
+            f.observe(m,weightKey,c,old,read={f.record(m,weightKey,c)}){fail("old cursor released")}
+        }
+        assertEquals(0,old.read);assertEquals(0,old.consume)
+        f.observe(m,weightKey,next,read={f.record(m,weightKey,next)}){
+            val value=it as CurrentSourceEvidence.Weight
+            assertEquals(3L,value.identity.revision);assertEquals("63000.0",value.rawGrams)
+        }
+        val deleted=next.copy(serial=newId(),token="h8-deleted")
+        f.write(m,HcKind.WEIGHT,next,deleted,deletions=listOf(weight.id))
+        f.observe(m,weightKey,deleted,read={f.record(m,weightKey,deleted)}){assertSame(CurrentSourceEvidence.NotCurrent,it)}
+        val late=deleted.copy(serial=newId(),token="h8-late")
+        f.write(m,HcKind.WEIGHT,deleted,late,listOf(f.item(weight.copy(version=9))))
+        f.observe(m,weightKey,late,read={f.record(m,weightKey,late)}){assertSame(CurrentSourceEvidence.NotCurrent,it)}
+        assertEquals(late,m.sourceStore.cursor(f.source(HcKind.WEIGHT)))
+        assertEquals(0,m.sourceStore.progress(f.source(HcKind.WEIGHT),1,false,false,HcKind.WEIGHT).active)
+    }
+
+    @Test fun actualSelectedRowNeverEscapesChangedCurrentCursor()=fixture{f,m->
+        val c=f.cursor();f.write(m,HcKind.WEIGHT,null,c,listOf(f.item()),true)
+        val next=c.copy(serial=newId(),token="h8-new-current")
+        val calls=Calls()
+        expectFailure<ScopeLost>{
+            f.observe(m,weightKey,c,calls,beforeRefresh={if(it==2){
+                // Deliberately publish another synthetic native head after the first
+                // selected fact, before final consumption. No real source or race guessing.
+                f.write(m,HcKind.WEIGHT,c,next,listOf(f.item(weight.copy(version=3,value="63000.0"))))
+            }},read={f.record(m,weightKey,c)}){fail("superseded native head released")}
+        }
+        assertEquals(2,calls.refresh);assertEquals(1,calls.read);assertEquals(0,calls.consume)
+        assertEquals(next,m.sourceStore.cursor(f.source(HcKind.WEIGHT)))
+        f.observe(m,weightKey,next,read={f.record(m,weightKey,next)}){
+            assertEquals("63000.0",(it as CurrentSourceEvidence.Weight).rawGrams)
+        }
+    }
+
+    @Test fun admittedNativeOffsetOutsideEvidenceRangeStaysReview()=fixture{f,m->
+        // Native current schema accepts a minute offset up to 18h; the
+        // narrower frozen SourceMomentV1 requires +/-14h and never clamps it.
+        val r=weight.copy(offset=900)
+        val c=f.cursor();f.write(m,HcKind.WEIGHT,null,c,listOf(f.item(r)),true)
+        val calls=Calls()
+        f.observe(m,weightKey,c,calls,read={
+            val actual=f.record(m,weightKey,c)
+            assertEquals(900,(actual as HcLocalFact.Weight).time.offsetMinutes)
+            actual
+        }){assertSame(CurrentSourceEvidence.NeedsReview,it)}
+        assertEquals(1,calls.consume)
+        assertEquals(c,m.sourceStore.cursor(f.source(HcKind.WEIGHT)))
+    }
+
+    @Test fun actualCurrentRowNeverEscapesSecondSyntheticGrantCheck()=fixture{f,m->
+        val c=f.cursor();f.write(m,HcKind.WEIGHT,null,c,listOf(f.item()),true)
+        val calls=Calls()
+        expectFailure<GrantLost>{
+            f.observe(m,weightKey,c,calls,beforeRefresh={if(it==2)f.grant=false},
+                read={f.record(m,weightKey,c)}){fail("stale grant released")}
+        }
+        assertEquals(2,calls.refresh);assertEquals(1,calls.read);assertEquals(0,calls.consume)
+        assertEquals(c,m.sourceStore.cursor(f.source(HcKind.WEIGHT)))
+    }
+
+    @Test fun actualCurrentRowNeverEscapesRevokedSyntheticLease()=fixture{f,m->
+        val c=f.cursor();f.write(m,HcKind.WEIGHT,null,c,listOf(f.item()),true)
+        val calls=Calls()
+        expectFailure<GrantLost>{
+            f.observe(m,weightKey,c,calls,afterRead={f.arbiter.revoke(f.ticket)},
+                read={f.record(m,weightKey,c)}){fail("revoked lease released")}
+        }
+        assertFalse(f.lease.live());assertEquals(1,calls.read);assertEquals(0,calls.consume)
+        assertEquals(c,m.sourceStore.cursor(f.source(HcKind.WEIGHT)))
+    }
+
+    @Test fun nativeSleepRetainsEndpointEvidenceNotInventedStagesOrZone()=fixture{f,m->
+        val r=HcSleep("h8-writer","h8-sleep",2,SleepMoment(point.minusSeconds(1800),null,null),
+            SleepMoment(until,480,null),null)
+        val p=r.prepare(from,until)
+        check(p.issue==null)
+        val item=p.copy(raw=JSONArray(listOf(r.raw(),listOf(r.id,r.origin,"h8-client",r.version,point.toString(),0,null),
+            listOf(null,28800,emptyList<Int>()))).toString(),sdkIdentity=HcSdkIdentity("h8-client"))
+        val c=f.cursor()
+        f.write(m,HcKind.SLEEP,null,c,listOf(item),true)
+        val k=HcLocalKey.Record(HcKind.SLEEP,r.origin,r.id)
+        f.observe(m,k,c,read={f.record(m,k,c)}) {
+            val evidence=it as CurrentSourceEvidence.Sleep
+            assertEquals("h8-sleep",evidence.identity.recordId);assertEquals(2L,evidence.identity.revision)
+            assertEquals(TimeEvidenceKindV1.UTC_ONLY,evidence.interval.start.kind)
+            assertEquals(r.start.instant,evidence.interval.start.utc);assertNull(evidence.interval.start.originalOffsetSeconds)
+            assertEquals(until,evidence.interval.end.utc);assertEquals(28800,evidence.interval.end.originalOffsetSeconds)
+            assertNull(evidence.interval.end.originalZoneId)
+        }
+        assertEquals(c,m.sourceStore.cursor(f.source(HcKind.SLEEP)))
+    }
+
+    @Test fun actualStepIndexDistinguishesAggregateGapAndNoRecordWithoutCount()=fixture{f,m->
+        val day=checkNotNull(DailyStepRules.window(LocalDate.parse("2026-11-01"),"America/New_York"))
+        val a=day.start.instant;val b=day.end.instant
+        val rawIndex=checkNotNull(sdkStepIndex(a.minusSeconds(60),a.plusSeconds(60),a,b,b))
+        assertFalse(rawIndex.keepRaw)
+        val page=HcPage();page.day(day,null,emptySet(),null)
+        assertTrue(day in page.emptyDays);assertTrue(page.rows.isEmpty())
+        val c=f.cursor();val k=HcLocalKey.Day(day.date)
+        f.write(m,HcKind.STEPS,null,c,baseline=true,segments=listOf(HcSegment("h8-interval",null,rawIndex.start,rawIndex.end)),begin=a,end=b)
+        fun gap()=classifyClosedSdkDay(true,m.sourceStore.missingAggregates(f.source(HcKind.STEPS),listOf(day))>0,null)
+        f.observe(m,k,c,read=::gap){assertSame(CurrentSourceEvidence.AggregateGap,it)}
+        val gone=c.copy(serial=newId(),token="h8-removed")
+        f.write(m,HcKind.STEPS,c,gone,deletions=listOf("h8-interval"),begin=a,end=b)
+        f.observe(m,k,gone,read=::gap){assertSame(CurrentSourceEvidence.NoRecord,it)}
+        val incomplete=HcPage();incomplete.day(day,0L,setOf("android","h8-vendor"),null)
+        val row=incomplete.rows.single()
+        assertEquals("source-incomplete",row.issue)
+        f.observe(m,k,gone,read={classifyClosedSdkDay(false,false,row.issue)}){assertSame(CurrentSourceEvidence.SourcesIncomplete,it)}
+        assertEquals(gone,m.sourceStore.cursor(f.source(HcKind.STEPS)))
+    }
+}

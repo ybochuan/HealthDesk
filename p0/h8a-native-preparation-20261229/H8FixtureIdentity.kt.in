@@ -1,0 +1,14 @@
+package org.healthdesk.preview
+
+// Test-only guard logic. Names belong to new disposable API36 x86_64 AVDs only.
+internal fun h8FixtureMatches(sdk:Int,hardware:String,abi:String,model:String,page:Long,
+    rawName:ByteArray,pkg:String):Boolean {
+    if(sdk!=36 || hardware!="ranchu" || abi!="x86_64" || pkg!="org.healthdesk.preview.m5hc") return false
+    return when(page) {
+        4096L -> model=="sdk_gphone64_x86_64" &&
+            rawName.contentEquals("HDH8Current4K\n".toByteArray(Charsets.US_ASCII))
+        16384L -> model=="sdk_gphone16k_x86_64" &&
+            rawName.contentEquals("HDH8Current16K\n".toByteArray(Charsets.US_ASCII))
+        else -> false
+    }
+}

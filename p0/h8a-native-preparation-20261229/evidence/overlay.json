@@ -1,0 +1,12 @@
+{
+  "base": "cae76e58754a0efd96514ecf2ce5a293b0126c17",
+  "base_tree": "dc84803c742e7cc7e3190a4a9eeb5de410a1087a",
+  "files": {
+    "overlay/mobile/android/app/src/m5HcTest/kotlin/org/healthdesk/preview/H8CurrentEvidenceNativeTest.kt": "d795c9fc092fd53e572d38e0f7e7551e31f0f467cf94297393367f9193141796",
+    "overlay/mobile/android/app/src/m5HcTest/kotlin/org/healthdesk/preview/H8FixtureIdentity.kt": "16ce6836b6193b038df26363f2ffd6a21dae0e19fa65239049581bd9aa846722",
+    "overlay/mobile/android/app/src/m5HcTest/kotlin/org/healthdesk/preview/NativeSourceEvidence.kt": "864829132e1386ec7bab88221183af272d8bf496eaf3070fed964ade6ccae972",
+    "overlay/mobile/android/app/src/m5HcTest/kotlin/org/healthdesk/preview/SourceTimeEvidenceV1.kt": "a265e554e94847e0e268b76459014d8fec7e770f904cd2120e909c4284a2bb5d"
+  },
+  "purpose": "SYNTHETIC_NATIVE_TEST_ONLY_NOT_OFFICIAL_APK",
+  "source_count": 34
+}

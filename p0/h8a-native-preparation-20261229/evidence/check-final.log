@@ -1,0 +1,41 @@
+EXACT_SOURCE_BLOBS 34
+LOCKED_JARS 12 FIXED_API36_STUB 1 LOCKED_AARS 4
+OVERLAY SYNTHETIC_NATIVE_TEST_ONLY_NOT_OFFICIAL_APK files 4
+OVERLAY_EXACT_EXISTING_AND_TAMPER_NEGATIVES PASS
+GUARD_RED 3/4 EXPECTED
+JUnit version 4.13.2
+.......................
+Time: 0.087
+
+OK (23 tests)
+
+test_clipped_interval_has_no_raw_evidence (__main__.LedgerProbe.test_clipped_interval_has_no_raw_evidence) ... ok
+test_delete_unknown_fences_late_fact (__main__.LedgerProbe.test_delete_unknown_fences_late_fact) ... ok
+test_deleted_segment_never_reenters_visible_index (__main__.LedgerProbe.test_deleted_segment_never_reenters_visible_index) ... ok
+test_recovered_legacy_step_tombstones_clear_old_visible (__main__.LedgerProbe.test_recovered_legacy_step_tombstones_clear_old_visible) ... ok
+test_rollback_and_source_scope (__main__.LedgerProbe.test_rollback_and_source_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.006s
+
+OK
+test_deleted_head (__main__.Admission.test_deleted_head) ... ok
+test_independent_review_does_not_replace_active (__main__.Admission.test_independent_review_does_not_replace_active) ... ok
+test_missing_active_event (__main__.Admission.test_missing_active_event) ... ok
+test_other_source_tombstone_does_not_hide (__main__.Admission.test_other_source_tombstone_does_not_hide) ... ok
+test_previous_window_with_retained_history (__main__.Admission.test_previous_window_with_retained_history) ... ok
+test_review_is_not_effective (__main__.Admission.test_review_is_not_effective) ... ok
+test_revision_identity_including_null (__main__.Admission.test_revision_identity_including_null) ... ok
+test_sdk_fence_even_if_legacy_head_survives (__main__.Admission.test_sdk_fence_even_if_legacy_head_survives) ... ok
+test_serial_and_base_page (__main__.Admission.test_serial_and_base_page) ... ok
+test_valid (__main__.Admission.test_valid) ... ok
+test_wrong_anchor (__main__.Admission.test_wrong_anchor) ... ok
+test_wrong_origin_or_source_or_id (__main__.Admission.test_wrong_origin_or_source_or_id) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.007s
+
+OK
+ACTUAL_HC_PLATFORM_LEDGER_TYPES PASS (public types, non-runtime MemberStore/MemberGate shells)
+H8_NATIVE_TEST_OVERLAY_TYPES PASS (separate friend compile; NOT Android native runtime/APK)
+H8_NATIVE_RUNTIME_4K_16K NOT_RUN
