@@ -9,7 +9,7 @@ internal fun domains(base: Permit, row: Change) {
     val end = start.plusSeconds(86400)
     val a = SleepMoment(start, 0, "UTC")
     val b = SleepMoment(end, 0, "UTC")
-    val routes = Registry(listOf(Metric.SLEEP, Metric.DAILY_STEPS).map {
+    val routes = Registry.legacyFixture(listOf(Metric.SLEEP, Metric.DAILY_STEPS).map {
         base.source to Capability(it, changes = true, deletes = true)
     })
     fun reader(metric: Metric, asOf: Instant = end): Reader {

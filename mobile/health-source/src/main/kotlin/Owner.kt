@@ -7,12 +7,14 @@ enum class CommitOutcome { COMMITTED, NOT_COMMITTED, UNKNOWN }
 /** One bounded local trace, including tombstones. Never a desktop receipt. */
 class Commit internal constructor(
     val binding: Permit, val previous: String?, val checkpoint: String?, val rows: List<Change>,
-    val operationId: UUID = UUID.randomUUID()
+    val operationId: UUID = UUID.randomUUID(),
+    val adapterVersion: String? = null, val readRequestId: UUID? = null
 )
 
 fun interface Storage {
     /**
-     * Atomically compare binding/previous position and apply the exact batch.
+     * Atomically compare binding/adapterVersion/previous position and apply the exact batch.
+     * readRequestId identifies the final verified page in this in-process trace, not a desktop receipt.
      * Journal the operation ID and outcome durably before acknowledging. Only
      * NOT_COMMITTED proves no write; exceptions and uncertain outcomes are UNKNOWN.
      */

@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 import org.healthdesk.contract.*
 
 enum class Transport { SDK, BLE, FILE, API }
-enum class Metric { WEIGHT, PULSE, SLEEP, DAILY_STEPS }
+enum class Metric { WEIGHT, PULSE, SLEEP, DAILY_STEPS, BODY_FAT_PERCENT }
 data class Source(val provider: String, val region: String, val instance: String, val transport: Transport) {
     init { require(listOf(provider, region, instance).all(::validId)) }
     override fun toString() = "Source($transport)"
@@ -17,9 +17,16 @@ data class Capability(val metric: Metric, val changes: Boolean = false, val dele
     init { require(changes || (!deletes && !idleCheckpoint)) }
 }
 
-class Registry(entries: List<Pair<Source, Capability>>) {
+class Registry private constructor(entries: List<Pair<Source, Capability>>, internal val legacyFixture: Boolean) {
+    constructor(entries: List<Pair<Source, Capability>>) : this(entries,false)
     companion object {
         val reserved = ReservedDevice.entries
+        // Existing standalone fixture tests only. No open-ended vendor or body-fat bypass.
+        internal fun legacyFixture(entries: List<Pair<Source, Capability>>): Registry {
+            require(entries.all { (source,cap) -> source.provider in setOf("fixture","hc","scale","export") &&
+                cap.metric != Metric.BODY_FAT_PERCENT })
+            return Registry(entries,true)
+        }
     }
 
     private val routes = entries.associate { (s, c) -> (s to c.metric) to c }
@@ -58,8 +65,22 @@ data class SleepInterval(val start: SleepMoment, val end: SleepMoment, val stage
 data class DaySteps(val raw: StepSample) : Body {
     override fun toString() = "DaySteps"
 }
-data class Point(val value: String, val unit: String, val at: Instant, val zone: String, val offset: String) : Body {
+sealed interface TimedPoint : Body {
+    val value: String
+    val unit: String
+    val at: Instant
+    val zone: String
+    val offset: String
+}
+data class Point(override val value: String, override val unit: String, override val at: Instant,
+    override val zone: String, override val offset: String, val measurementGroup: String? = null) : TimedPoint {
     override fun toString() = "Point"
+}
+
+/** Local-only body composition observation; never a R0 v1 record. */
+data class BodyFatPoint(override val value: String, override val unit: String, override val at: Instant,
+    override val zone: String, override val offset: String, val measurementGroup: String?) : TimedPoint {
+    override fun toString() = "BodyFatPoint"
 }
 
 /** No record produces no event. Explicit missing counts remain facts. */
@@ -68,15 +89,18 @@ data class Change(val origin: String, val id: String, val client: String?, val v
 }
 sealed interface Measurement
 class Scalar(val amount: BigDecimal, val unit: String) : Measurement
+class BodyFatPercent(val amount: BigDecimal, val measurementGroup: String?) : Measurement {
+    val unit get() = "%"
+}
 class SleepSummary(val assessment: SleepAssessment.Valid) : Measurement
 class DayTotal(val fact: DailyStepAssessment.Fact) : Measurement
-data class Sample(val binding: Permit, val original: Change, val value: Measurement) {
+data class Sample(val binding: Permit, val original: Change, val value: Measurement, val adapterVersion: String? = null) {
     override fun toString() = "Sample"
 }
 
 sealed interface Result
 class Page(val rows: List<Change>, val checkpoint: String? = null, val continuation: String? = null) : Result
-enum class Fault : Result { RETRY, EXPIRED, UNAVAILABLE, DENIED }
+enum class Fault : Result { RETRY, EXPIRED, UNAVAILABLE, DENIED, INVALID_SOURCE }
 enum class Status { COMPLETE, STAGED, UNCHANGED, INVALID, CONFLICT, RETRY, REBUILD, DENIED, UNAVAILABLE,
     COMMIT_UNKNOWN, REVIEW_REQUIRED }
 
@@ -100,13 +124,14 @@ private fun <T> List<T>.frozen() = java.util.Collections.unmodifiableList(toList
 internal fun Change.freeze(): Change? = when (val b = body) {
     is SleepInterval -> if ((b.stages?.size ?: 0) > 256) null else copy(body = b.copy(stages = b.stages?.frozen()))
     is DaySteps -> if (b.raw.sources.size > 32) null else copy(body = DaySteps(b.raw.copy(sources = b.raw.sources.frozen())))
-    is Point, Delete -> this
+    is TimedPoint, Delete -> this
 }
 
 internal fun Permit.normalize(row: Change): Sample? {
     val value = when (val b = row.body) {
         Delete -> return null
         is Point -> scalar(b) ?: return null
+        is BodyFatPoint -> bodyFat(b) ?: return null
         is SleepInterval -> {
             if (rights.metric != Metric.SLEEP || b.start.zoneId == null || b.end.zoneId == null ||
                 b.start.instant < from || b.end.instant > until) return null
@@ -127,7 +152,7 @@ private val r0Last = Instant.parse("9999-12-31T23:59:59.999Z")
 
 /** R0 wire times are exact milliseconds, minute offsets, and four-digit UTC/local years. */
 internal fun Change.needsTimeReview(): Boolean {
-    val p = body as? Point ?: return false
+    val p = body as? TimedPoint ?: return false
     if (p.offset.length > 9) return false
     val offset = runCatching { ZoneOffset.of(p.offset) }.getOrNull() ?: return false
     if (p.at < r0First || p.at > r0Last) return true
@@ -135,11 +160,34 @@ internal fun Change.needsTimeReview(): Boolean {
         offset.totalSeconds !in -14 * 3600..14 * 3600 || p.at.atOffset(offset).year !in 1..9999
 }
 
-private fun Permit.scalar(p: Point): Scalar? {
+private fun Permit.decimalPoint(p: TimedPoint): BigDecimal? {
     if (p.at < from || p.at >= until || p.zone !in zones || p.offset.length > 9) return null
     val offset = runCatching { ZoneOffset.of(p.offset) }.getOrNull() ?: return null
     if (p.at.atZone(ZoneId.of(p.zone)).offset != offset || !decimal.matches(p.value)) return null
-    val value = p.value.toBigDecimal()
+    return p.value.toBigDecimal()
+}
+
+private fun Permit.bodyFatAmount(p: BodyFatPoint): BigDecimal? {
+    if (rights.metric != Metric.BODY_FAT_PERCENT || p.unit != "%" ||
+        (p.measurementGroup != null && !validId(p.measurementGroup))) return null
+    return decimalPoint(p)
+}
+
+/** A well-formed but structurally out-of-range reading needs review, not a corrected value. */
+internal fun Permit.needsBodyFatReview(row: Change): Boolean {
+    val p = row.body as? BodyFatPoint ?: return false
+    return bodyFatAmount(p)?.let { it < BigDecimal.ZERO || it > BigDecimal("100") } ?: false
+}
+
+private fun Permit.bodyFat(p: BodyFatPoint): BodyFatPercent? {
+    val amount = bodyFatAmount(p) ?: return null
+    if (amount < BigDecimal.ZERO || amount > BigDecimal("100")) return null
+    return BodyFatPercent(amount,p.measurementGroup)
+}
+
+private fun Permit.scalar(p: Point): Scalar? {
+    if (p.measurementGroup != null && !validId(p.measurementGroup)) return null
+    val value = decimalPoint(p) ?: return null
     return when (rights.metric) {
         Metric.WEIGHT -> Scalar(when (p.unit) {
             "kg" -> value

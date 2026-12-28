@@ -22,6 +22,9 @@ class Reader(
     private val current: () -> Permit?
 ) {
     private val route = registry.lookup(permit.source, permit.rights.metric)
+    private val legacyFixture = registry.legacyFixture
+    private var legacyUsed = false
+    private var boundPort: BoundPort? = null
     private var entries = mapOf<Key, Entry>()
     private var pending: PendingCommit? = null
     private val checkpoints = mutableSetOf<String>()
@@ -39,13 +42,14 @@ class Reader(
     private fun active(): Boolean {
         if (retired) return false
         val live = try { current() } catch (_: SecurityException) { null }
-        if (route == permit.rights && live == permit) return true
+        if (route == permit.rights && live == permit && boundPort?.live() != false) return true
         retire()
         return false
     }
 
     private fun retire() {
         retired = true
+        boundPort?.cancel(this)
         phase = Phase.REVOKED
         published = null
         entries = emptyMap()
@@ -97,7 +101,10 @@ class Reader(
     fun ble(port: Ble) = read(Transport.BLE) { Page(listOf(port.measurement()), null) }
     fun file(port: LocalFile) = read(Transport.FILE) { Page(port.selectedRows(), null) }
 
-    private fun read(transport: Transport, fetch: () -> Result): Status {
+    internal fun bound(port: BoundPort) = read(permit.source.transport,port) { ticket -> port.retrieve(ticket!!) }
+
+    private fun read(transport: Transport, port: BoundPort? = null, fetch: (ReadTicket?) -> Result): Status {
+        var ticket: ReadTicket? = null
         val stop = owner.fence {
             when {
                 owner.storage == null || route == null -> Status.UNAVAILABLE
@@ -106,9 +113,19 @@ class Reader(
                 pending != null -> Status.COMMIT_UNKNOWN
                 expired -> Status.REBUILD
                 permit.source.transport != transport -> finish(Status.UNAVAILABLE)
+                port == null && (!legacyFixture || boundPort != null) -> finish(Status.UNAVAILABLE)
+                port != null && (legacyUsed || (boundPort != null && boundPort !== port) ||
+                    !port.claim(this,owner,permit)) -> finish(Status.INVALID)
+                port != null && !port.live() -> { retire(); Status.DENIED }
                 complete -> finish(Status.COMPLETE)
                 pages >= 64 -> finish(Status.REBUILD)
                 else -> {
+                    if (port == null) legacyUsed = true
+                    else {
+                        boundPort = port
+                        ticket = port.ticket(this,checkpoint,continuation)
+                        if (ticket == null) { retire(); return@fence Status.DENIED }
+                    }
                     busy = true
                     phase = Phase.READING
                     null
@@ -119,7 +136,7 @@ class Reader(
         try {
             // A blocking provider must not prevent revocation.
             val result = try {
-                fetch()
+                if (owner.fence { active() }) fetch(ticket) else Fault.DENIED
             } catch (_: SecurityException) {
                 Fault.DENIED
             } catch (_: java.io.IOException) {
@@ -132,7 +149,8 @@ class Reader(
                     Fault.UNAVAILABLE -> Status.UNAVAILABLE
                     Fault.RETRY -> Status.RETRY
                     Fault.EXPIRED -> Status.REBUILD
-                    is Page -> stage(result)
+                    Fault.INVALID_SOURCE -> Status.INVALID
+                    is Page -> stage(result,ticket)
                 })
             }
         } finally {
@@ -143,7 +161,7 @@ class Reader(
         }
     }
 
-    private fun stage(page: Page): Status {
+    private fun stage(page: Page, ticket: ReadTicket?): Status {
         if (page.rows.size > 100) return Status.INVALID
         val next = page.continuation
         val advance = page.checkpoint
@@ -171,10 +189,10 @@ class Reader(
             val key = Key(row.origin, row.id)
             val previous = proposed[key]?.row
             // Scope rejection precedes wire review, then representability precedes zone conversion.
-            val point = row.body as? Point
+            val point = row.body as? TimedPoint
             if (point != null && (point.at < permit.from || point.at >= permit.until)) return Status.INVALID
-            if (row.needsTimeReview()) return Status.REVIEW_REQUIRED
-            val sample = if (row.body != Delete) permit.normalize(row) ?: return Status.INVALID else {
+            if (row.needsTimeReview() || permit.needsBodyFatReview(row)) return Status.REVIEW_REQUIRED
+            val sample = if (row.body != Delete) (permit.normalize(row) ?: return Status.INVALID).copy(adapterVersion = boundPort?.version) else {
                 if (!permit.rights.deletes || previous == null || row.version == null) return Status.INVALID
                 null
             }
@@ -192,7 +210,8 @@ class Reader(
         if (!active()) return Status.DENIED
         if (next == null && (changed || continuation != null || advance != null || published == null)) {
             val batch = Commit(permit, checkpoint, advance,
-                java.util.Collections.unmodifiableList(proposed.values.map { it.row }))
+                java.util.Collections.unmodifiableList(proposed.values.map { it.row }),
+                adapterVersion = boundPort?.version, readRequestId = ticket?.id)
             val attempt = PendingCommit(batch, proposed, advance, changed)
             pending = attempt
             val outcome = storageOutcome { owner.storage!!.commit(batch) }

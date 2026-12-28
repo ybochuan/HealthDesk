@@ -5,7 +5,7 @@ internal val fixtureOwner = Owner.synthetic { CommitOutcome.COMMITTED }
 internal fun ownership(base: Permit, row: Change) {
     val source = base.source.copy(transport = Transport.API)
     val permit = base.copy(source = source)
-    val registry = Registry(listOf(source to base.rights))
+    val registry = Registry.legacyFixture(listOf(source to base.rights))
     val disabled = Reader(registry, permit) { permit }
     check(disabled.api { _, _ -> error("default route") } == Status.UNAVAILABLE)
     check(disabled.snapshot().phase == Phase.UNAVAILABLE)
@@ -36,7 +36,7 @@ internal fun ownership(base: Permit, row: Change) {
     val written = transactions.last()
     check(written.previous == "c1" && written.checkpoint == "c2" && written.rows.contains(deleted))
     check(r.view()!!.single().original.id == "r2")
-    val peer = Reader(Registry(listOf(base.source to base.rights)), base, fixtureOwner) { base }
+    val peer = Reader(Registry.legacyFixture(listOf(base.source to base.rights)), base, fixtureOwner) { base }
     check(peer.sdk { Page(listOf(row), "ok") } == Status.STAGED)
     check(select(listOf(peer, r), source) == null)
     check(r.api { _, _ ->

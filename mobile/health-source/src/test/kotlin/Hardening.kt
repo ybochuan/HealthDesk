@@ -9,7 +9,7 @@ private val start = Instant.parse("2026-12-01T00:00:00Z")
 private val grant = Permit(source, ReadScope(SpaceLease("A", "slot", 1, Mode.SELF), Capture.SYSTEM, source.instance),
     "partition", 1, capability, start, start.plusSeconds(60))
 private val row = Change("issuer", "r1", "client", 1, Point("60", "kg", start, "Asia/Shanghai", "+08:00"))
-private val registry = Registry(listOf(source to capability))
+private val registry = Registry.legacyFixture(listOf(source to capability))
 
 internal fun hardening() {
     val failures = buildList {
@@ -29,7 +29,7 @@ internal fun hardening() {
         check(good.api { _, _ -> Page(listOf(row), "c1") } == Status.STAGED)
         val peerSource = source.copy(instance = "peer")
         val peerGrant = grant.copy(source = peerSource, scope = grant.scope.copy(sourceInstance = "peer"))
-        val uninitialized = Reader(Registry(listOf(peerSource to capability)), peerGrant, fixtureOwner) { peerGrant }
+        val uninitialized = Reader(Registry.legacyFixture(listOf(peerSource to capability)), peerGrant, fixtureOwner) { peerGrant }
         if (select(listOf(good, uninitialized), source) == null) add("uninitialized peer blocks chosen source")
         val nano = row.copy(id="nano", body=(row.body as Point).copy(at=start.plusNanos(1)))
         if (good.api { _, _ -> Page(listOf(nano), "c2") } != Status.REVIEW_REQUIRED) add("submillisecond accepted without review")
@@ -107,7 +107,7 @@ private fun selection() {
     val otherSource = source.copy(instance="other")
     val otherGrant = grant.copy(source=otherSource, scope=grant.scope.copy(sourceInstance="other"))
     var live: Permit? = otherGrant
-    val b = Reader(Registry(listOf(otherSource to capability)), otherGrant, fixtureOwner) { live }
+    val b = Reader(Registry.legacyFixture(listOf(otherSource to capability)), otherGrant, fixtureOwner) { live }
     check(select(listOf(a,b),source)==a.view())
     check(select(listOf(a,b),otherSource)==null)
     check(b.api { _, _ -> Fault.UNAVAILABLE }==Status.UNAVAILABLE)

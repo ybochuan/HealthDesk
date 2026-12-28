@@ -7,7 +7,7 @@ private val hc = Source("hc", "GLOBAL", "app1", Transport.SDK)
 private val scale = Source("scale", "CN", "device1", Transport.BLE)
 private val export = Source("export", "CN", "app2", Transport.FILE)
 private val weight = Capability(Metric.WEIGHT, changes = true, deletes = true, idleCheckpoint = true)
-private val registry = Registry(mapOf(
+private val registry = Registry.legacyFixture(mapOf(
     hc to weight, scale to Capability(Metric.PULSE), export to Capability(Metric.WEIGHT)
 ).toList())
 private val at = Instant.parse("2026-12-01T00:00:00Z")
@@ -25,7 +25,7 @@ private class Fixture(val permit: Permit = grant()) {
 private fun regressionProbes() {
     val source = Source("fixture", "CN", "probe", Transport.API)
     val permit = grant().copy(source = source, scope = grant().scope.copy(sourceInstance = source.instance))
-    val r = Reader(Registry(listOf(source to weight)), permit, fixtureOwner) { permit }
+    val r = Reader(Registry.legacyFixture(listOf(source to weight)), permit, fixtureOwner) { permit }
     check(r.snapshot().phase == Phase.UNREAD)
     val failures = buildList {
         if (r.view() != null || select(listOf(r), source) != null) add("unread")
@@ -60,7 +60,7 @@ private fun regressionProbes() {
     check(r.api { _, _ -> Fault.EXPIRED } == Status.REBUILD)
     check(r.snapshot().phase == Phase.REBUILD && r.snapshot().lastComplete == null)
     val strict = permit.copy(rights = weight.copy(idleCheckpoint = false))
-    val empty = Reader(Registry(listOf(source to strict.rights)), strict, fixtureOwner) { strict }
+    val empty = Reader(Registry.legacyFixture(listOf(source to strict.rights)), strict, fixtureOwner) { strict }
     check(empty.api { _, _ -> Page(emptyList(), "c") } == Status.UNCHANGED)
     check(empty.snapshot().phase == Phase.EMPTY && empty.view()!!.isEmpty())
     check(empty.api { _, _ -> Page(emptyList(), "c") } == Status.INVALID)
@@ -72,11 +72,13 @@ private fun regressionProbes() {
 fun main() {
     hardening()
     vendorReview()
+    bindingContract()
+    bodyFatContract()
     regressionProbes()
     domains(grant(), row)
     ownership(grant(), row)
     reserved()
-    check(runCatching { Registry(listOf(hc to weight, hc to weight)) }.exceptionOrNull() is IllegalArgumentException)
+    check(runCatching { Registry.legacyFixture(listOf(hc to weight, hc to weight)) }.exceptionOrNull() is IllegalArgumentException)
     for (vendor in listOf(Huawei, Oppo)) check(vendor.read(null, null) == Fault.UNAVAILABLE)
     val denied = Fixture()
     denied.live = null
@@ -142,7 +144,7 @@ fun main() {
     check(bounded.view() == null)
 
     val api = Source("fixture", "CN", "remote1", Transport.API)
-    val routes = Registry(listOf(api to weight, api to Capability(Metric.PULSE)))
+    val routes = Registry.legacyFixture(listOf(api to weight, api to Capability(Metric.PULSE)))
     val apiGrant = grant().copy(source = api, scope = grant().scope.copy(sourceInstance = api.instance))
     val online = Reader(routes, apiGrant, fixtureOwner) { apiGrant }
     val foreign = Fixture(grant(export).copy(account = "partition2")).reader
