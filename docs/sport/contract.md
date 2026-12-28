@@ -68,3 +68,5 @@ cargo test --locked --manifest-path p1/core/Cargo.toml --test sport_contract --f
 ## 未开放边界
 
 本提交只调整候选测试原生契约/合成 golden；未运行完整 Windows/Tauri/真实设备、供应商接口、真实成员 profile 或旧二进制；未批准 +3200 迁移。后续 SD02-A 使用单独隔离 SQLCipher 验证。
+
+SD02-A 合成隔离原生纵切已完成，[实跑证据与真实 profile 待验边界](sd02a-dot.md)。不批准 marker。

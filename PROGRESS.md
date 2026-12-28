@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · SD01-B 对齐 + SD02-A 隔离 Rust → SQLCipher → 详情/回执（Dot 候选）
+
+- [隔离实跑与边界](docs/sport/sd02a-dot.md)：重建后 Rust 7/7（候选4/4、合同3/3），Kotlin ratio 19正9负+旧18 golden，真实 SQLCipher 4.6.1，确认单条 FIT 原生重算摘要、合成票据与幂等、9表原子写/回滚、跨成员/过期/重叠拒绝、重开与4096点无截断。默认测试入口0。只在 scratch 测试库，主线/生产IPC/真实成员/Android/marker未改；真实 Vault、旧 ActivityEvent 与 Windows 全套门禁仍待。独立候选，不是日用可发布版本。
+
 ## 2026-12-28 · SD01 原生验证与 FIT 字节核对
 
 [分支复验及交接](docs/sport/contract.md) · 合成 FIT 6 正 10 负，223 截断及 223 单比特改动拒绝。隔离 Rust 契约 2/2、隔离原库 33/33，含 SQLCipher 未知格式拒写、旧活动/TCX、家庭备份恢复和普通导出。npm test 420/420，build 通过。未接业务 IPC。+3200 未批准，Windows 全组合、实际旧程序、源账本与 UI 仍待验。
