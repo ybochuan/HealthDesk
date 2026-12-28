@@ -101,3 +101,7 @@ fn sport_legacy_migrations_and_incomplete_markers() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "sport-workbench-candidate")]
+#[path = "sport/real_boundary_tests.rs"]
+mod real_boundary_tests;
