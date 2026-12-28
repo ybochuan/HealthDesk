@@ -46,8 +46,10 @@ internal val publicEvidence = Matrix(listOf(
         Op.HISTORY, Status.DOCUMENTED, "H5")
 ))
 internal data class Source(val space: String, val instance: String, val accountPartition: String, val route: Route)
+internal data class Permissions(val read: Boolean = false, val changes: Boolean = false,
+    val deleteNotice: Boolean = false)
 internal data class Grant(val source: Source, val scope: ReadScope, val generation: Long,
-    val requested: Window, val authorized: Window, val expires: Instant)
+    val requested: Window, val authorized: Window, val expires: Instant, val permissions: Permissions = Permissions())
 internal data class Live(val source: Source, val scope: ReadScope?, val owner: String?, val foreground: Boolean,
     val permission: Boolean, val generation: Long, val now: Instant)
 internal sealed interface Decision
@@ -60,7 +62,7 @@ internal fun plan(g: Grant, live: Live, matrix: Matrix): Decision {
     val source = g.source
     if (source != live.source || source.accountPartition.isBlank() || source.space != g.scope.lease.space ||
         source.instance != g.scope.sourceInstance || g.scope.capture != Capture.SYSTEM ||
-        !live.foreground || !g.scope.accepts(live.scope, live.permission, live.owner) ||
+        !g.permissions.read || !live.foreground || !g.scope.accepts(live.scope, live.permission, live.owner) ||
         g.generation <= 0 || g.generation != live.generation || live.now >= g.expires) return Denied
     val capability = matrix.allowed(source.route, Op.READ, live.now) ?: return Denied
     val from = maxOf(g.requested.from, g.authorized.from, capability.from)

@@ -11,7 +11,7 @@ internal val window = Window(start, end)
 internal val scope = ReadScope(SpaceLease("local", "A", 2, Mode.SELF), Capture.SYSTEM, "one")
 internal val route = Route(Vendor.FIXTURE, Region.CN, Path.SYNTHETIC, "1", Metric.WEIGHT)
 internal val source = Source("local", "one", "account", route)
-internal val grant = Grant(source, scope, 3, window, window, end.plusSeconds(60))
+internal val grant = Grant(source, scope, 3, window, window, end.plusSeconds(60), Permissions(true,true,true))
 internal val live = Live(source, scope, "local", true, true, 3, end)
 internal fun proof(r: Route = route, op: Op = Op.READ) =
     Evidence(r, op, Status.SYNTHETIC, "D1", window, end.plusSeconds(45))

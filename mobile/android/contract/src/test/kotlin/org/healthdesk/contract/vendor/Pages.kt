@@ -16,7 +16,8 @@ internal class Fixture(first: Cursor, private val matrix: Matrix) {
     private data class State(val cursor: Cursor, val heads: Map<Key,Reading> = emptyMap(),
         val tombstones: Set<Key> = emptySet(), val visited: Set<Cursor> = emptySet())
     private var state = State(first)
-    private var expired = false
+    private var closed = false
+    private var observed = java.time.Instant.MIN
     private val ticket = first.ticket
     private val grant = ticket.grant
     private val source = grant.source
@@ -30,19 +31,24 @@ internal class Fixture(first: Cursor, private val matrix: Matrix) {
     private fun permits(live: Live): Boolean {
         fun can(op: Op) = matrix.allowed(source.route,op,live.now)?.covers(grant.requested) == true
         // This fixture has one combined change feed. Gate both operations before fetching.
-        return Synthetic.open(grant,live,matrix) == Ready(ticket) &&
-            (cursor.page != null || (can(Op.CHANGES) && can(Op.DELETE_NOTICE)))
+        if (closed || live.now < observed || Synthetic.open(grant,live,matrix) != Ready(ticket) ||
+            (cursor.page == null && (!grant.permissions.changes || !grant.permissions.deleteNotice ||
+                !can(Op.CHANGES) || !can(Op.DELETE_NOTICE)))) {
+            closed = true
+            return false
+        }
+        observed = live.now
+        return true
     }
 
     fun read(expected: Cursor, live: () -> Live, fetch: () -> Page): Result {
         val before = state
-        if (expired || expected != cursor || !permits(live())) return Stopped
+        if (closed || expected != cursor || !permits(live())) return Stopped
         val page = fetch()
         val current = live()
-        if (state !== before || expired || page.expected != expected ||
-            !permits(current)) return Stopped
+        if (!permits(current) || state !== before || page.expected != expected) return Stopped
         if (page.expired) {
-            expired = true
+            closed = true
             return Rebuild
         }
 
@@ -59,12 +65,13 @@ internal class Fixture(first: Cursor, private val matrix: Matrix) {
         page.deleted.forEach { heads.remove(it) }
         for (input in page.rows) {
             val row = input.snapshot()
+            if (!row.valid(source,grant.requested,current.now)) return Stopped
             if (row.key in retired) continue
-            if (!row.valid(source,grant.requested,current.now) || !row.follows(heads[row.key])) return Stopped
+            if (!row.follows(heads[row.key])) return Stopped
             heads[row.key] = row
         }
         val candidate = State(next,heads,retired,before.visited + expected)
-        if (!permits(live()) || expired || state !== before) return Stopped
+        if (!permits(live()) || state !== before) return Stopped
         state = candidate
         return Applied
     }

@@ -64,13 +64,17 @@ class PagesTest {
     }
 
     @Test fun revocationAndExpiryAreNotEmptySuccess() {
-        val f = Fixture(first,matrix())
+        var f = Fixture(first,matrix())
         var state = live.copy(foreground=false)
         assertEquals(Stopped,f.read(first,{state}) { error("not foreground") })
+        assertEquals(Stopped,f.read(first,{live}) { error("old foreground ticket") })
+        f = Fixture(first,matrix())
         state = live
         assertEquals(Stopped,f.read(first,{state}) { state=live.copy(generation=4); base })
         assertEquals(first,f.cursor)
         assertNull(f.head(key))
+        assertEquals(Stopped,f.read(first,{live}) { error("old generation") })
+        f = Fixture(first,matrix())
         assertEquals(Applied,f.read(first,{live}) { base })
         val before = f.cursor
         assertEquals(Rebuild,f.read(before,{live}) { Page(before,null,"c1",emptyList(),expired=true) })
@@ -126,6 +130,11 @@ class PagesTest {
         assertEquals(Stopped,f.read(first,{ if (++checks == 3) live.copy(permission=false) else live }) { base })
         assertNull(f.head(key))
         assertEquals(first,f.cursor)
+        cycleCheck()
+    }
+
+    private fun cycleCheck() {
+        val f = Fixture(first,matrix())
         assertEquals(Applied,f.read(first,{live}) { base.copy(nextPage="p1") })
         val second = f.cursor
         assertEquals(Stopped,f.read(second,{live}) { base.copy(expected=second,nextPage="p0") })
@@ -153,5 +162,33 @@ class PagesTest {
             Page(f.cursor,null,"c1",emptyList(),setOf(key))
         })
         assertFalse(fetched)
+    }
+
+    @Test fun invalidDeletedRecordCannotBypassValidation() {
+        val f = Fixture(first,matrix())
+        assertEquals(Applied,f.read(first,{live}) { base })
+        val checkpoint = f.cursor
+        assertEquals(Stopped,f.read(checkpoint,{live}) {
+            Page(checkpoint,null,"c1",listOf(row.copy(value=weight.copy(scale=0))),setOf(key))
+        })
+        assertEquals(row,f.head(key))
+        assertEquals(checkpoint,f.cursor)
+    }
+
+    @Test fun clockRollbackInvalidatesTrace() {
+        val f = Fixture(first,matrix())
+        assertEquals(Applied,f.read(first,{live.copy(now=end.plusSeconds(10))}) { base })
+        assertEquals(Stopped,f.read(f.cursor,{live}) { error("rollback") })
+        assertEquals(Stopped,f.read(f.cursor,{live.copy(now=end.plusSeconds(11))}) { error("retired") })
+    }
+
+    @Test fun capabilitiesCannotReplaceUserConsent() {
+        assertEquals(Denied,plan(grant.copy(permissions=Permissions()),live,matrix()))
+        for (p in listOf(Permissions(true),Permissions(true,true),Permissions(true,false,true))) {
+            val c = first.copy(ticket=Ticket(grant.copy(permissions=p)))
+            val f = Fixture(c,matrix())
+            assertEquals(Applied,f.read(c,{live}) { base.copy(expected=c) })
+            assertEquals(Stopped,f.read(f.cursor,{live}) { error("no user grant") })
+        }
     }
 }
