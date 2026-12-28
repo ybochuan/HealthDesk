@@ -1,8 +1,8 @@
-# HealthDesk P5 Android 独立 CI 门禁（候选 v2，2026-12-29：宿主 classifier 精确补签）
+# HealthDesk P5 Android 独立 CI 门禁（候选 v3，2026-12-29：宿主 classifier 与首轮三件 BOM 精确补签）
 
 ## 1. 结论与范围
 
-本 v2 独立审查候选仅新增原 workflow、四份 p0 策略/构建/负控/锁定依赖与本文件（6 ADD），并精确修改 Android verification metadata 同版 Linux AAPT2 一个 artifact（1 M），合计7路径。原 v1 `67b00a0` 保留，不用它直接开正式CI。基线 `3a028883af3fdcb542fd90e47a155d7b21e8b132`（M1–M4 已入主线）。Android 业务、依赖版本清单、Gradle lockfile、既有 `main-regression.yml`、PR18（桌面拆分/更新）、PR20（M5–M7）均不改。暂未开 PR、未触发 Actions、未配置分支保护，当前不宣称任何新 Android APK 或 Hosted CI 通过。
+本 v3 独立审查候选仍仅新增原 workflow、四份 p0 策略/构建/负控/锁定依赖与本文件（6 ADD），并精确修改 Android verification metadata 四个经官方校验的同版本 artifact（原 Linux AAPT2 加首轮实际请求的三件 BOM metadata，1 M），合计7路径。原 v1 `67b00a0` 与 v2 `6cca1a9` 原样保留。基线 `3a028883af3fdcb542fd90e47a155d7b21e8b132`（M1–M4 已入主线）。Android 业务、依赖版本清单、Gradle lockfile、既有 `main-regression.yml`、PR18（桌面拆分/更新）、PR20（M5–M7）均不改。v2 已正式进入 PR21，首轮真实 run 失败，v3 未更新该 PR、未触发下一轮 Actions、未配置分支保护，不宣称任何新 Android APK 或 Hosted CI 通过。
 
 ### 为什么必须拆开验证
 
@@ -12,7 +12,7 @@
 
 ## 2. 真实源码、固定门禁与触发
 
-现有基线均为 org.healthdesk.preview、preview 0.3-m2 / versionCode 3、JDK17、AGP8.9.2、Kotlin2.0.21、Gradle8.11.1、compile/min/target SDK36、build-tools36.0.0；根使用 `LockMode.STRICT`，项目 metadata 校验 SHA256（不是密码学签名依赖验证的替代）。wrapper 固定 distribution SHA256 `f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6`。所有项目构建、锁文件、version catalog、wrapper jar/scripts 的 Git blob 是策略中的确切名单，共同基线14项、M567配置19项；PR20 比基线多独立 m5Hc、m6CareLab、m7Lab 等锁和模块。拒绝未知、不完整配置或从 M567 回退到 M14 的减项构建。未来 Gradle/锁升级必须有独立策略审查，不默默换依赖或减模式；现有名单不足以批准任何新增 SDK/生产权限。两套受信构建 profile 均要求精确新增的 Linux classifier metadata blob；旧仅Windows metadata 在候选、未来main或M567一律拒绝，只容许旧 M14 `3a02888` 成为唯一首次引入门禁的历史父树。
+现有基线均为 org.healthdesk.preview、preview 0.3-m2 / versionCode 3、JDK17、AGP8.9.2、Kotlin2.0.21、Gradle8.11.1、compile/min/target SDK36、build-tools36.0.0；根使用 `LockMode.STRICT`，项目 metadata 校验 SHA256（不是密码学签名依赖验证的替代）。wrapper 固定 distribution SHA256 `f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6`。所有项目构建、锁文件、version catalog、wrapper jar/scripts 的 Git blob 是策略中的确切名单，共同基线14项、M567配置19项；PR20 比基线多独立 m5Hc、m6CareLab、m7Lab 等锁和模块。拒绝未知、不完整配置或从 M567 回退到 M14 的减项构建。未来 Gradle/锁升级必须有独立策略审查，不默默换依赖或减模式；现有名单不足以批准任何新增 SDK/生产权限。两套受信构建 profile 均要求四件精确新增的最终 review metadata blob；旧Windows-only与v2 AAPT2-only metadata 在候选、未来main或M567均拒绝，只容许旧 M14 `3a02888` 成为唯一首次引入门禁的历史父树。
 
 ### 2.1 实际 AAPT2 宿主依赖缺口，必须先补同版 checksum
 
@@ -22,7 +22,30 @@
 - 同版本官方 POM 实测 SHA256 `ea462f7f0d66a2bce906d761f51e391aeaea30bf790d8c4fe2082c747ef3be0b`，坐标精确一致；Windows jar SHA256 `a1c812cc3100ef5ae90d46c12b2b8288133691ab63c5ec7b0f9a5da23b26549e`，两者匹配原仓两套元数据，不变化。实物/sidecar对照摘要日志 SHA `a6db20ad1b1955e7a7a4a391e3bc810fe207ea5d8ce46fc0dc15e47bb6dea1f4`。
 - 保留所有原 XML 字节，在唯一 AAPT2 component 插入3行、213B，`origin="Google Maven official SHA-256"`。实际完整 XML artifacts 对照没有任何旧项增删/变化。原M14 blob `c53ecd27c882643f27cd3ce786bdcee18f1e66b6` 902 artifacts → 新 `f3956fcddf359eb8cbebff9f90015cd68f8539ff` 903。原M567 blob `1411e81e73806521eac80ff8fa50aea078fd52b7` 923 → 新 `1004b48e20b2fe06cd8da1eb4bd4aba13ff16f68` 924。实际 `git merge-file` 对原 b34/3a/精确新增项的3a XML 三方文件合并 exit0，逐字等于预期新M567；证据 SHA `fd56c3906e6f211fa2e718cf4bf0603d6ba9579ec73f96d4e83c040c4a65349b`。此只证明 XML 层承接，不是 PR20 已合并或新 Gradle 已跑。
 - 两完整 metadata 中另一个显式宿主 classifier 是 `kotlin-native-prebuilt:2.0.21` Windows x86_64 ZIP；Android/JVM这些任务是否实际解析 `kotlinNativeBundleConfiguration` 尚无法确认，当前不调用全配置 dependencies/native 构建，不预加其它依赖。如果真实 Hosted Gradle 请求其他未锁 artifact，strict 必须失败、保留准确日志、独立核证再处理。既有配置中的通用 JAR 与 NDK Android ABI 不是宿主 classifier，不盲改。
-- 可选 Windows hosted runner 仍须实际官方 API36/Build-tools36.0.0/JDK17 预检，并另适配路径、签名工具、Python Windows wheel、脚本和ELF验证；不等于用户 Windows 环境或真实 AVD。其私库 runner 计费/计算资源与 Linux 不同，不能无依据承诺更快/更省。采用当前 Ubuntu + 唯一官方同版 checksum 是最小改动，不使用 `android.aapt2FromMavenOverride`、lenient/off 或自动写整个 verification metadata。首轮仍需真正 hosted build验证全部锁覆盖。
+- 可选 Windows hosted runner 仍须实际官方 API36/Build-tools36.0.0/JDK17 预检，并另适配路径、签名工具、Python Windows wheel、脚本和ELF验证；不等于用户 Windows 环境或真实 AVD。其私库 runner 计费/计算资源与 Linux 不同，不能无依据承诺更快/更省。v2 采用 Ubuntu + 唯一官方同版 AAPT2 checksum；本 v3 只补首轮确证的三件 metadata，不使用 `android.aapt2FromMavenOverride`、lenient/off 或自动写整个 verification metadata。首轮仍需真正 hosted build验证全部锁覆盖。
+
+### 2.2 PR21 首轮真实红灯和三件 BOM 缺失（v3）
+
+正式 PR21 head `e9aa4a1f2f1ed8055da0b842e6cc5e408bd75c2f`, base `3a028883af3fdcb542fd90e47a155d7b21e8b132`, merge `f974bc60806e9c9006de378fd866c0087704353d`；[run 52358394651](https://github.com/ybochuan/HealthDesk/actions/runs/52358394651)。真实 plan job `161943728414` 22/22测试，准确7路径、m14两模式、`impacted=true`，paths SHA256 `9bbfc74e90ca4bbc190ec8d5cf8cdb3a5cc76acfb18f1f67b1afc301cbe9f678`；aggregate job `161944283865` 正确因 contract、matrix未成功而失败，不是 N/A 或假绿。原始私库日志保留原 run，完整解码日志分别 SHA256 `d39ab2136d0f126074b45563a9cc89caa41e333458f5d443111806fc6435c07e` / `ac4118692eacc56f11eb1fa5841e9d9c5749fd2606e8d092df6469deb01034aa`。
+
+| 实际失效 job | Gradle root `classpath` 同3项未能验证（非编译、设备或SDK失败） | 原完整日志 SHA256 |
+|---|---|---|
+| ordinary `161943822456` | BUILD FAILED in 33s | `82b36f4f21f8103accb0de4c4cb43d1661667a13e950afab468399c332cb6cce` |
+| m4 `161943822535` | BUILD FAILED in 29s | `07f962aedb928ea7bfe85008fb1a84b06bfbe44c6d698c2ebfcdcebc63471376` |
+| contract `161943822537` | BUILD FAILED in 24s | `d07526edff269829ab686fcc9819e56d975b619ca54b3f2709b1018715ae23d1` |
+
+三个 job 实际同时指出 MavenRepo 的 `org.junit:junit-bom:5.10.2`、`:5.9.2` 的 `.module` 和 `org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4` 的 `.pom`。两真实原 metadata 与v2追加 AAPT2 后的两真实预演树中，JUnit同坐标已包含原 `.pom` SHA，但这两 `.module` 从未存在；coroutines-bom1.6.4整个component缺失。这是明确缺失验证项，不是现有 checksum 不匹配；不能替换旧hash或新添可接受备份hash。
+
+| 官方 Maven Central 原件（下列全部真实 HTTPS200，独立 `.sha256` 文件也是200/逐字匹配，`.sha1`也匹配） | Bytes | 经实物验算 + 官方 SHA256 |
+|---|---:|---|
+| [JUnit 5.10.2 module](https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.10.2/junit-bom-5.10.2.module) · [官方SHA256](https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.10.2/junit-bom-5.10.2.module.sha256) | 6995 | `de23b114b3e4119a8fe6eb17bed5a3852816698bace67071579d6d927ebb080a` |
+| [JUnit 5.9.2 module](https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.9.2/junit-bom-5.9.2.module) · [官方SHA256](https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.9.2/junit-bom-5.9.2.module.sha256) | 6956 | `ab137ba5a8e32c9b066bf9126a1c76dd5614b724ba5c0b02549772b5e9f4cf1f` |
+| [Coroutines BOM 1.6.4 POM](https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.6.4/kotlinx-coroutines-bom-1.6.4.pom) · [官方SHA256](https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.6.4/kotlinx-coroutines-bom-1.6.4.pom.sha256) | 4291 | `ab2614855fba66aa8a42514dbe3d5a884315ffe1ed63f5932e710a8006245ce1` |
+
+- 实读两 JUnit 同版本已锁 POM 控制件及官方 sidecar，原 SHA256 `169dd904a4b0f6520cffe658cc62292bfe9f3c14a989fa92120724cde43a9968` / `2ed07d65845131f5336a86476c9a4056b59d0b58b9815ab3679bb0f36f35f705` 完全相符；各 `.module` 的 api/runtime 18项 `(group,module,version)`约束分别与原 POM 18项逐值相同、没有文件或额外依赖，继续对应 JUnit 5.x/JUnit Platform 1.x 原版本。原POM保留。
+- 实读官方 `kotlinx-coroutines-core-jvm:1.6.4` POM（SHA256 `09d960f85922903c2e52e126b17e9fa5020b425c469ec61944b3c01835547224`）已直接 import 同一 `kotlinx-coroutines-bom:1.6.4`。BOM17个管理项全部仍为1.6.4。原 app lock `e7dca7b0...`、contract `836625a1...` 两树一致，M567的m5Hc `a68b3c86...`/M6 `4e58d990...`/M7 `746284e1...`及原其他全部 lock 不变；这些原已有 KotlinCompiler 等 classpath 的 core-jvm1.6.4，原 app运行时的1.7.1/1.7.3不变，未升级任何依赖。官方实物/sidecar/坐标证据摘要 SHA256 `a73f771942f996fa60a36212a6a15cfe1b7d0fd0071425464dddc28eaa2d996d`。
+- 在同一个 metadata 文件保留原 AAPT2 +3行，新增以上两 JUnit artifact 各3行及 coroutine component5行。相对旧main/B34总14行955B，旧所有 artifact XML逐字不变、只加四项；相对v2额外11行742B。逆操作分别逐字恢复历史原件、v2，未重排、替换或生成全文件。原M14 `c53ecd27...` 902→906 artifact，新 `39497d66f3ecc8bbb44c6bb54791ac42e1fad9de`；原M567 `1411e81...` 923→927，新 `437527ed19fadd5661ad0f4e363d32507d924443`。实际 `git merge-file` exit0，结果逐字等于预期M567新XML；证明原两树XML层承接，不冒称PR20合并。完整预演摘要 SHA256 `31e67a4ddd22539f10a088b6eb19edc53f0b8bafac526d6863a405c730d8ae1d`。
+- 四个job first-loader 自身、可信 Python首轮与2/8profile同时更新精确新blob与仅四项内容白名单，旧 v2 AAPT2-only也拒绝，不能沿用失败head重跑。为若后续再遇冷缓存差异时更好定位，在隔离 `GRADLE_USER_HOME/gradle.properties` 只设置 [Gradle 官方 verbose console诊断](https://docs.gradle.org/8.11.1/userguide/dependency_verification.html#sec:troubleshooting-verification)，不改项目配置、网络仓库或 `--dependency-verification strict`，不写 metadata。当前冷依赖完整图未在本候选重新跑，其他未知件仍必须先失败再按实际原日志和官方来源逐件核验。
 
 新 `android-p5.yml` 只响应同私库、目标 `main` 的 `pull_request` opened/synchronize/reopened/ready_for_review；无路径级触发过滤、无 push、无 workflow_dispatch、无 schedule。重新指向 main 的 PR 应由拥有者确认正常评审/同步触发，不伪造状态。本门禁不处理外部 fork。权限只有 `contents: read`、checkout不持久化凭据、固定官方 action commit、无真实 secrets、第三方账户、个人数据、日用包/发行或部署。每个 PR 新变更取消已过期的 run；每个 matrix job 独立环境，最多3路并发，时间上限是保护而非测得耗时。
 
@@ -33,7 +56,7 @@
 | candidate | 同一精确合并提交，逐 mode 独立 Debug app/test/Lint、真正 SDK 工具验 APK、静态 native ABI/权限/DEX，冻结 artifact。fail-fast=false，失败不吞；并行上限3；没有真实 APK 安装。 |
 | android-gate | `if: always()` 无条件读取三个 job 的实际结果、重新计算同一个可信 Git plan（不得减矩阵、丢模式、停跑、fail/cancel、缺结果）。有影响只接受完整 contract + matrix success，结果 `PASS_STATIC_BUILD_ONLY`；无影响仅要求分类成功且两 job skipped，输出 `NOT_APPLICABLE`，不叫 Android 已验证。 |
 
-分类宁可多跑：明确不相关的根文档、`design/v2/`、`docs/sport/`/`docs/ui/`/`docs/ocr/` 下 markdown 可以 N/A；Android、shared contract、核心会话/数据层、p0、CI 及未知路径一律有影响。若 profile 发生变化，N/A 非法。每次计划记录 base/head/merge SHA、模式数、变更路径数、排序后路径 SHA。所有四份执行规则从实际 **base** 的固定 blob 独立加载并运行；首装仅允许基线 3a02888 + 本候选六个纯新增路径 + `mobile/android/gradle/verification-metadata.xml` 唯一精确修改；每个job独立校验原新Git blob、逐字唯一插入，六个A/一个M，无任何产品改动、删除/重名，且要求独立拥有者审查。CI workflow 本身也须独立审查；这不是对可任意修改仓库或 GitHub Actions 的敌对贡献者沙箱。后续更新策略先单独审查，不用变更后的产品脚本替换本次可信计划，不以跳过 GitHub 必需检查替代审核。如 main 前移应重新核对 first-rollout 基线后才走独立 PR。
+分类宁可多跑：明确不相关的根文档、`design/v2/`、`docs/sport/`/`docs/ui/`/`docs/ocr/` 下 markdown 可以 N/A；Android、shared contract、核心会话/数据层、p0、CI 及未知路径一律有影响。若 profile 发生变化，N/A 非法。每次计划记录 base/head/merge SHA、模式数、变更路径数、排序后路径 SHA。所有四份执行规则从实际 **base** 的固定 blob 独立加载并运行；首装仅允许基线 3a02888 + 本候选六个纯新增路径 + `mobile/android/gradle/verification-metadata.xml` 唯一精确修改；每个job独立校验原新Git blob、仅允许四个精确artifact插入，六个A/一个M，无任何产品改动、删除/重名，且要求独立拥有者审查。CI workflow 本身也须独立审查；这不是对可任意修改仓库或 GitHub Actions 的敌对贡献者沙箱。后续更新策略先单独审查，不用变更后的产品脚本替换本次可信计划，不以跳过 GitHub 必需检查替代审核。如 main 前移应重新核对 first-rollout 基线后才走独立 PR。
 
 ## 3. 初期矩阵（真实 build.gradle 已核对）
 
@@ -66,13 +89,13 @@
 | 项目 | 实证 |
 |---|---|
 | 原路径过滤负控 | 实际使用旧规则运行新增移动路径必进门禁测试，1失败（预期），不是旧安卓业务失败。 |
-| 新门禁单测 | v1 原19/19仍只对应旧归档；v2 新22/22（新增真实临时Git 6ADD+1M受控首次版本、重复段/改旧checksum或其它XML/旧Windows-only降级拒绝、额外路径拒绝；包含真实临时 Git 双父/删除/两次diff、模式完整性及降级拒绝、非 Android N/A、job cancellation/skip、未知配置/锁、APK权限/ELF/JUnit/Lint结构和 stub 负控）。`classifier-green-final.log` SHA256 `567aedb2c81a2b8be6152fe34936cabedcaf3c86ac67051c3fd313915dea5fde`；增补测试先在原v1策略实跑21条，3个预期RED（2 error/1 failure），日志SHA `064efda90d50839423f3aa8f25692c37eb1ddd656a808548529baaee063085d6`。临时 Git 只合成文本，无账号数据，不是测试目标真实 PR。 |
+| 新门禁单测 | v1 原19/19仍只对应旧归档；v2 22/22保留于前一候选并已真实 PR21 plan 重跑22/22；v3 23/23（新增固定四项+旧v2拒绝、diagnostic-only严格参数及原有真实临时Git 6ADD+1M受控首次版本、重复段/改旧checksum或其它XML/旧Windows-only降级拒绝、额外路径拒绝；包含真实临时 Git 双父/删除/两次diff、模式完整性及降级拒绝、非 Android N/A、job cancellation/skip、未知配置/锁、APK权限/ELF/JUnit/Lint结构和 stub 负控）。`bom-tdd-green.log` SHA256 `20c9ecaa104fe76da4a197cceee7483ceac1eee9106310621a8ccbd5b85dcde0`；增补负控先在原v2策略实跑22条，4个预期RED（3 error/1 failure），日志SHA `dbe47b20e3cf533532d2fe24e7eb79ac3059fb9c5b40b1f1db211d4edf4d4c32`。临时 Git 只合成文本，无账号数据，不是测试目标真实 PR。 |
 | R0 | main3a 与 PR20 五个原始文件逐 Git blob 一致：使用 CPython3.12 fresh venv、锁定7个官方 wheel、实际 pip check 无破依赖、原 oracle 运行通过，覆盖上述全部数量。依赖锁 SHA256 `a4b10c6b1bed00d663f422aa4ab6372f663cd3ec3c06768137c29c3082151730`，完整安装log SHA256 `c503a0ac9d35e387b0e81a34c70b12f1450252cf983b20f4c62ab27f66bf114d`，oracle log SHA256 `de4a3ec815fcc2cd4502c5452dd8235eb1df31084eb65bcad5a72cd5888b6f1a`。 |
 | M7 固定 AOSP 公开 stub 来源 | 本轮实际向上述官方固定 URL 只读下载，HTTP200，解码27,624,637字节，精确 SHA256/Git blob 都匹配（不声称本轮重新编译 M7）。 |
-| YAML/脚本 | 本轮实际4 jobs、8固定actions、8 Bash blocks语法、4份Python bootstrap byte-identical且编译通过；日志SHA `2340429b6d5d6f8f6d55d019dfba5f3d21a1a9d1c06beab29e85c42dc29f6fad`。另在独立临时Git合并树放入真实原/新 XML 与完整6候选文件，直接执行 workflow 内嵌的4份Python入口：4/4 正确七路径通过，4/4 额外路径拒绝，4/4 额外XML字节拒绝，日志 SHA `b89110ffe33e181e13bc4029fe3b962e6ce952a80c0d7f7fea6b02d3896e4fc8`（合成 Git commit ID，仅 XML 文件是真实字节）。脚本逻辑测试不代替 GitHub runner。 |
+| YAML/脚本 | 本轮实际4 jobs、8固定actions、8 Bash blocks语法、4份Python bootstrap byte-identical且编译通过；另以最终可信政策直接验真实两套XML；独立临时Git合并树放实际原/新 XML、完整6候选文件，直接运行 workflow 内嵌4份Python入口：4/4正确七路径通过，4/4额外路径拒绝，4/4旧v2 AAPT2-only拒绝，4/4额外XML字节拒绝，综合日志 SHA `2d860c2340f6bc0082518a3feb18930161190da39fec79f42a2126ec1ee07e2c`（合成 Git commit ID，仅 XML 文件是真实字节）。脚本逻辑测试不代替 GitHub runner。 |
 | APK/真实Android | 本候选无实际 Hosted Gradle、SDK 工具、签名或APK生成、设备测试；待首个正式run验证配置、公开下载/代理可用性、Lint/依赖完整性及实际 ELF/DEX等。失败应完整保留并处理真实原因。 |
 
-可在隔离源码复核：`python3 -B -m unittest discover -s p0 -p test_android_ci_gate.py -v`（静态策略测试）；R0 按上文独立安装依赖从项目根 `python -B p0/verify_mobile_contract.py`。不得以静态22条或R0的结果直接合 PR20。
+可在隔离源码复核：`python3 -B -m unittest discover -s p0 -p test_android_ci_gate.py -v`（静态策略测试）；R0 按上文独立安装依赖从项目根 `python -B p0/verify_mobile_contract.py`。不得以静态23条或R0的结果直接合 PR20。
 
 ## 6. 真实设备/运行时另行验收，不在本 CI 冒充通过
 
@@ -80,9 +103,9 @@
 
 ## 7. 合法实施次序（避免额外空跑）
 
-1. 拥有者独立评审本候选6个新增文件及唯一同版本host checksum改动（7路径）、固定动作/锁、实际 main SHA。本独立存证commit带 `[skip ci]`，不能直接用它产生正式必要检查；获认可后从同一精确父树冻结相同经审查tree的正式非skip commit，核对tree及7路径，再建立独立 CI + checksum-only PR 到 main，单次正常 PR run 应得到 2 模式的真实验收；不把 PR18 或 PR20 代码塞入首次 bootstrap。若平台不产生新 workflow 检查，保留未通过，查事件/授权状态，不以 dispatch 假冒。
+1. 拥有者独立评审本候选6个新增文件及 metadata 仅四个官方同版artifact（7路径）、固定动作/锁、实际 main SHA。PR21 现正式旧head `e9aa4a1` 首轮已红；本独立存证commit `[skip ci]`，不能直接用它产生检查。获认可且旧 PR21 精确head未变后，创建非skip正常后继commit，父为现PR21 head、tree为本经审查v3 tree；仅非force更新现有PR21一次，核对相对main仍6个ADD+1个精确M。使用此真实新head的单次PR synchronize run，不启动旧SHA rerun、不重开/另建重复PR、不混PR18/20。首轮应重新实际验证普通/M4两mode、合同及aggregate；不得因原 plan通过而外推后续。
 2. 仅其真实合同+全部APK组通过、必需检查对应同一 SHA 后才合入。核对本私库当前保护/ruleset 需要的旧 desktop verify 与新固定名 `Android P5 merge gate (static build only)`；新增或更改规则须拥有者明确批准。不得删除旧门禁来让 Android 过，且 N/A 与真实通过区分。
-3. PR20 当前缺 Android CI、不得先合。第一 phase CI 合入后，重新核对 PR20 head 和新 main、合并树差异与 source SHA 后，核对真实合并树 metadata 恰为新M567 blob `1004b48e...`（旧b34自身仍旧工件，不能独立作为Linux构建目标），以合法正常 synchronize 产生该 PR 的新 `pull_request` run（需拥有者分配；不是 dispatch）。必须计划 M567 全8模式+合同，并独立补齐旧必需 desktop 检查（如规则/共享改动要求）；若 PR18 尚未合入，仍保持独立，不能借它解决 Android。仅验证实际 required check 名/commit、无失败及被跳过组、完整 APK构件 evidence 后考虑合并。任何失败保留红灯，不用旧 #32、祖先 `[skip ci]` 或空提交假跑，不越过保护。
+3. PR20 当前缺 Android CI、不得先合。第一 phase CI 合入后，重新核对 PR20 head 和新 main、合并树差异与 source SHA 后，核对真实合并树 metadata 恰为最终新M567 blob `437527ed...`（旧b34自身仍旧工件，不能独立作为Linux构建目标），以合法正常 synchronize 产生该 PR 的新 `pull_request` run（需拥有者分配；不是 dispatch）。必须计划 M567 全8模式+合同，并独立补齐旧必需 desktop 检查（如规则/共享改动要求）；若 PR18 尚未合入，仍保持独立，不能借它解决 Android。仅验证实际 required check 名/commit、无失败及被跳过组、完整 APK构件 evidence 后考虑合并。任何失败保留红灯，不用旧 #32、祖先 `[skip ci]` 或空提交假跑，不越过保护。
 4. 实测真实 CI 耗时后再决定缓存/runner并行策略；初始不做持久 Gradle 缓存，避免错用依赖与签名，先保证证据可靠。后续针对安全 CI 限速、独立升级与设备运行组按批准逐步落实。正式 Windows CI、PR18、Android平台门禁不同任务，不能混为一个大 CI。
 
 ## 可信资料（用当前官方清单作预期，不等于 runner 当轮实证）

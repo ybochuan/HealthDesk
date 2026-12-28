@@ -19,6 +19,8 @@ import zipfile
 from android_ci_gate import (make_plan, mode_spec, modes, require, tree_profile, git)
 
 PACKAGE = "org.healthdesk.preview"
+# Official Gradle diagnostic output only, kept in the isolated runner Gradle home.
+VERIFICATION_DIAGNOSTICS = b"org.gradle.dependency.verification.console=verbose\n"
 EXP = ("m4Lab","m5Lab","m5Readiness","m5Hc","m6Lab","m7NativeLab")
 BASE_CLASSES = ("libsqlcipher.so","libsodium.so","libjnidispatch.so")
 STUB_SHA = "738e68485655e955b2703adfdd838f27b62a2f5fc4f95b2ad1be82ca3d7a9f46"
@@ -271,11 +273,12 @@ class Runner:
         self.env["GRADLE_USER_HOME"]=str(self.work/"gradle");self.env["ANDROID_USER_HOME"]=str(self.work/"android")
         self.env["TMPDIR"]=str(self.work/"tmp")
         for name in ("gradle","android","tmp"): (self.work/name).mkdir()
+        (self.work/"gradle/gradle.properties").write_bytes(VERIFICATION_DIAGNOSTICS)
         self.bt,self.jar,sdk=sdk_env(self.env)
         self.info={"source":plan,"runner_os":self.env.get("RUNNER_OS"),"runner_arch":self.env.get("RUNNER_ARCH"),
                    "image_os":self.env.get("ImageOS"),"image_version":self.env.get("ImageVersion"),"javac":javac,"sdk":sdk,
                    "gradle_wrapper":"8.11.1","dependency_policy":"strict locked verification, public repository downloads allowed; actual build not described as offline",
-                   "commands":[],"native_or_device_run":False}
+                   "commands":[],"native_or_device_run":False,"verification_diagnostics":"verbose console only; strict unchanged"}
         self.write()
         self.assert_clean()
     def write(self):

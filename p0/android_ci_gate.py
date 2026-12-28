@@ -19,15 +19,32 @@ ROLLOUT_FILES = {
 METADATA_PATH = "mobile/android/gradle/verification-metadata.xml"
 METADATA_KEY = "gradle/verification-metadata.xml"
 FIRST_METADATA_BASE_BLOB = "c53ecd27c882643f27cd3ce786bdcee18f1e66b6"
-M14_LINUX_METADATA_BLOB = "f3956fcddf359eb8cbebff9f90015cd68f8539ff"
-M567_LINUX_METADATA_BLOB = "1004b48e20b2fe06cd8da1eb4bd4aba13ff16f68"
+M14_REVIEWED_METADATA_BLOB = "39497d66f3ecc8bbb44c6bb54791ac42e1fad9de"
+M567_REVIEWED_METADATA_BLOB = "437527ed19fadd5661ad0f4e363d32507d924443"
 LINUX_AAPT2_SHA = "ffb7b7d419c7341dd013f2f87bfb0148f8bff0a2a47c222f54935b3b8f233605"
 AAPT2_ANCHOR = b'      <component group="com.android.tools.build" name="aapt2" version="8.9.2-12782657">\n'
 LINUX_AAPT2_ENTRY = (b'         <artifact name="aapt2-8.9.2-12782657-linux.jar">\n'
                     b'            <sha256 value="'+LINUX_AAPT2_SHA.encode()+b'" origin="Google Maven official SHA-256"/>\n'
                     b'         </artifact>\n')
+JUNIT_5102_ANCHOR = b'      <component group="org.junit" name="junit-bom" version="5.10.2">\n'
+JUNIT_592_ANCHOR = b'      <component group="org.junit" name="junit-bom" version="5.9.2">\n'
+COROUTINES_171_ANCHOR = b'      <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-bom" version="1.7.1">\n'
+def central_artifact(name,sha):
+    return (b'         <artifact name="'+name+b'">\n'
+            b'            <sha256 value="'+sha+b'" origin="Maven Central official SHA-256"/>\n'
+            b'         </artifact>\n')
+JUNIT_5102_ENTRY = central_artifact(b'junit-bom-5.10.2.module',b'de23b114b3e4119a8fe6eb17bed5a3852816698bace67071579d6d927ebb080a')
+JUNIT_592_ENTRY = central_artifact(b'junit-bom-5.9.2.module',b'ab137ba5a8e32c9b066bf9126a1c76dd5614b724ba5c0b02549772b5e9f4cf1f')
+COROUTINES_164_ENTRY = (b'      <component group="org.jetbrains.kotlinx" name="kotlinx-coroutines-bom" version="1.6.4">\n'
+    +central_artifact(b'kotlinx-coroutines-bom-1.6.4.pom',b'ab2614855fba66aa8a42514dbe3d5a884315ffe1ed63f5932e710a8006245ce1')
+    +b'      </component>\n')
+METADATA_ADDITIONS = ((AAPT2_ANCHOR,AAPT2_ANCHOR+LINUX_AAPT2_ENTRY),
+    (JUNIT_5102_ANCHOR,JUNIT_5102_ANCHOR+JUNIT_5102_ENTRY),
+    (JUNIT_592_ANCHOR,JUNIT_592_ANCHOR+JUNIT_592_ENTRY),
+    (COROUTINES_171_ANCHOR,COROUTINES_164_ENTRY+COROUTINES_171_ANCHOR))
+METADATA_NEW_ARTIFACTS = (b'aapt2-8.9.2-12782657-linux.jar',b'junit-bom-5.10.2.module',b'junit-bom-5.9.2.module',b'kotlinx-coroutines-bom-1.6.4.pom')
 # Existing product layouts, actual blob identities from main 3a02888 and PR20 b34ecaf,
-# plus the sole officially verified Linux AAPT2 classifier addition in each metadata.
+# plus the four independently verified exact Maven artifacts (one AAPT2 and three BOM metadata).
 # No future Gradle configuration, lock, wrapper or module drift is silently accepted.
 COMMON = {
     "build.gradle": "8c07808ec43ea27ed83915abe033febbf2ceaaa4",
@@ -46,13 +63,13 @@ PROFILES = {
         "app/build.gradle": "7bdabca678f08a72de658618bc20e55dbd690274",
         "settings.gradle": "3fe099496023c19bf703c332627a81608a061fa5",
         "gradle/libs.versions.toml": "336f2fa70063e6ee93f29eaa94b3353549ce1ddb",
-        "gradle/verification-metadata.xml": M14_LINUX_METADATA_BLOB,
+        "gradle/verification-metadata.xml": M14_REVIEWED_METADATA_BLOB,
     },
     "m567": {**COMMON,
         "app/build.gradle": "6672f8224cf8a4e9f0b04e46099b92a039fde6ee",
         "settings.gradle": "a5ac20f03cf1f20c7b83d13bde516f33d5545256",
         "gradle/libs.versions.toml": "cc4ea4cf19e9832e49a592d6e776d26ba15f770b",
-        "gradle/verification-metadata.xml": M567_LINUX_METADATA_BLOB,
+        "gradle/verification-metadata.xml": M567_REVIEWED_METADATA_BLOB,
         "app/m5Hc.lockfile": "a68b3c864ea81facdea000782d9a9c16c843128d",
         "m6CareLab/gradle.lockfile": "4e58d990919ff53757da514537805c182cd4af9f",
         "m7Lab/gradle.lockfile": "746284e143c98c9903fd92920064356a306ac5e5",
@@ -103,13 +120,16 @@ def profile(blobs,*,allow_first_rollout_base=False):
     # The one historical M14 tree may be the first rollout base, not a build target.
     if allow_first_rollout_base and blobs=={**PROFILES["m14"],METADATA_KEY:FIRST_METADATA_BASE_BLOB}:
         return "m14"
-    raise ValueError("unknown/partial/Windows-only Android Gradle identity; review profile and locks before any candidate build")
+    raise ValueError("unknown/partial/unreviewed Android Gradle identity; review profile and locks before any candidate build")
 
-def verify_classifier_only_transition(before,after):
-    require(before.count(AAPT2_ANCHOR)==1 and b'aapt2-8.9.2-12782657-linux.jar' not in before,
-            "unexpected existing AAPT2 component or Linux artifact")
-    require(after==before.replace(AAPT2_ANCHOR,AAPT2_ANCHOR+LINUX_AAPT2_ENTRY,1),
-            "first Android rollout metadata must add exactly the approved same-version Linux AAPT2 classifier")
+def verify_first_rollout_metadata_transition(before,after):
+    require(not any(b'name="'+name+b'"' in before for name in METADATA_NEW_ARTIFACTS),
+            "unexpected already-present approved Maven artifact")
+    expected=before
+    for anchor,replacement in METADATA_ADDITIONS:
+        require(expected.count(anchor)==1,"unexpected or duplicate exact metadata component anchor")
+        expected=expected.replace(anchor,replacement,1)
+    require(after==expected,"first rollout metadata permits only four approved exact Maven artifact additions")
 
 def layout_transition(base, current):
     require(base in PROFILES and current in PROFILES, "unknown profile")
@@ -179,9 +199,9 @@ def verify_first_rollout(root,base,merge):
         row=git(root,"ls-tree",merge,"--",path).decode().strip()
         require(row.startswith(("100644 blob ","100755 blob ")),"nonregular first-rollout input")
     require(git(root,"rev-parse",base+":"+METADATA_PATH).decode().strip()==FIRST_METADATA_BASE_BLOB
-            and git(root,"rev-parse",merge+":"+METADATA_PATH).decode().strip()==M14_LINUX_METADATA_BLOB,
+            and git(root,"rev-parse",merge+":"+METADATA_PATH).decode().strip()==M14_REVIEWED_METADATA_BLOB,
             "first rollout metadata blob mismatch")
-    verify_classifier_only_transition(git(root,"show",base+":"+METADATA_PATH),git(root,"show",merge+":"+METADATA_PATH))
+    verify_first_rollout_metadata_transition(git(root,"show",base+":"+METADATA_PATH),git(root,"show",merge+":"+METADATA_PATH))
 
 def tree_profile(root,sha,*,allow_first_rollout_base=False):
     raw=git(root,"ls-tree","-r","-z",sha,"--",ROOT_REL)
