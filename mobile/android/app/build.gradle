@@ -5,12 +5,21 @@ plugins {
 }
 def m4Lab = providers.gradleProperty('m4Lab').orNull == 'true'
 def m5Lab = providers.gradleProperty('m5Lab').orNull == 'true'
+def m7NativeLab = providers.gradleProperty('m7NativeLab').orNull == 'true'
+if (m7NativeLab && providers.gradleProperty('m7Lab').orNull != 'true') throw new GradleException('M7 native fixture requires m7Lab')
+if (m7NativeLab && (m4Lab || m5Lab)) throw new GradleException('M7 native fixture is mutually exclusive with M4/M5')
 if (m4Lab && m5Lab) throw new GradleException('M4 and M5 experiments are mutually exclusive')
-if (m4Lab || m5Lab) {
-    layout.buildDirectory.set(file(m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
+if (m4Lab || m5Lab || m7NativeLab) {
+    layout.buildDirectory.set(file(m7NativeLab ? 'build/m7NativeLab' : m4Lab ? 'build/m4Lab' : 'build/m5Lab'))
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
 }
 android {
+    if (m7NativeLab) {
+        buildTypes.debug.applicationIdSuffix = '.m7native'
+        sourceSets.debug.java.srcDir 'src/m7NativeLab/kotlin'
+        sourceSets.debug.res.srcDir 'src/m7NativeLab/res'
+        sourceSets.androidTest.java.srcDir 'src/m7NativeTest/kotlin'
+    } else sourceSets.main.java.srcDir 'src/noM7Native/kotlin'
     if (m5Lab) {
         buildTypes.debug.applicationIdSuffix = '.m5'
         sourceSets.debug.java.srcDir 'src/m5Lab/kotlin'
@@ -52,6 +61,7 @@ android {
 kotlin { jvmToolchain(17) }
 dependencies {
     implementation project(':contract')
+    if (m7NativeLab) debugImplementation project(':m7Lab')
     implementation libs.activity
     implementation libs.material
     implementation libs.adaptive

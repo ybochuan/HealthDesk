@@ -1,0 +1,9 @@
+<resources>
+    <string name="m7_fixture_title">M7 synthetic callback fixture</string>
+    <string name="m7_fixture_boundary">Isolated experiment only. No Bluetooth access or health records.</string>
+    <string name="m7_fixture_start">Run one synthetic exercise</string>
+    <string name="m7_fixture_running">Synthetic exercise running</string>
+    <string name="m7_fixture_reviewed">Synthetic callback accepted; no record created</string>
+    <string name="m7_fixture_rejected">Synthetic exercise rejected or cancelled</string>
+    <string name="m7_fixture_exit">Exit experiment</string>
+</resources>

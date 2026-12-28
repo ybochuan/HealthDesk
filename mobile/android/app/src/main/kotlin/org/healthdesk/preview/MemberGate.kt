@@ -70,23 +70,35 @@ internal class MemberGate(private val activity: ComponentActivity) {
     var interrupted by mutableStateOf(false)
         private set
     private var destroyed = false
-    private var experimentRevoked: (() -> Unit)? = null
+    private val experiments = ExperimentRevocations()
     var experimentOpen by mutableStateOf(false)
         private set
     var experimentGeneration by mutableLongStateOf(0L)
         private set
     fun cancelExperiment() {
-        if(experimentRevoked != null) {
-            experimentRevoked?.invoke()
-            experimentRevoked=null
-            experimentOpen=false
+        if (experiments.cancel()) {
+            experimentOpen = false
             experimentGeneration++
         }
     }
 
     fun experimentRevocation(registered: (() -> Unit)?) {
-        experimentRevoked = registered
-        experimentOpen = registered != null
+        if (experiments.legacy(registered)) experimentOpen = registered != null
+    }
+
+    // Main-thread only. The experimental UI cannot steal an existing slot or
+    // clear a newer owner, nor use a delegate member as the system source.
+    internal fun claimM7Experiment(epoch: Long, revoke: () -> Unit): ExperimentRevocations.Claim? {
+        val request = ticket ?: return null
+        if (request.epoch != epoch || active != Slot.A || !foreground || !deviceReady() || !authority.active(request)) return null
+        return experiments.claim(revoke)?.also { experimentOpen = true }
+    }
+
+    internal fun releaseM7Experiment(claim: ExperimentRevocations.Claim) {
+        if (experiments.release(claim)) {
+            experimentOpen = false
+            experimentGeneration++
+        }
     }
 
     // The experiment module receives this only through the current member worker.
