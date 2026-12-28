@@ -10,3 +10,7 @@
 - 正常系统 UI 逐项授权合成 reader/writer 三个权限；Activity data sources 仅观察，必须可证 writer 位于源列表。通过 capture writer-permissions、reader-permissions、activity-sources-before 固定真正 UI 见证。若不能显示来源、无法正常授权或任何身份不一致，停止，不 seed。
 - 同样参数 run --priority-before present --confirm-only-synthetic-normal-ui-grants，仅原 mode=all 一次，initial/delta 各一次原 fixture 写入，严格状态码/OK 1/exit0/真实两阶段，不 retries、不 fallback、不补零、不重启、不自动源排序。记录原0/1234为 source-incomplete review，不当作已发布业务值。完成观察截图、公开 UI 撤销双方合成权限，关闭独立 AVD；不使用 pm grant/revoke、不进入私有平台数据库。
 - 纯验证：最终 host guard Python5/5、实际 API36 android.jar Kotlin 类型编译通过，JVM fixture guard 14/14。实际 16KB writer 构件与最终 app/test 构建证据另单独冻结，不以纯验证冒充设备实证。
+
+## 测试夹具并发只读修正
+
+Reader 运行原测试等待 writer 初始与增量 rendezvous，两份 instrumentation 同时活跃，默认 UiAutomation 会注册 accessibility service；[AOSP UiAutomationManager](https://android.googlesource.com/platform/frameworks/base/+/master/services/accessibility/java/com/android/server/accessibility/UiAutomationManager.java) 明确已有 service 时拒绝再次注册。两个测试守卫均改用 [公开 API31 FLAG_DONT_USE_ACCESSIBILITY](https://developer.android.com/reference/android/app/UiAutomation#FLAG_DONT_USE_ACCESSIBILITY) 仅执行固定只读 getprop，避免不必要的 accessibility 注册。生产、权限、写入内容、原测试断言、SDK读取逻辑与 host one-shot 均未改变。此为编译前的机制核对，不宣称已实际触发该红灯或已完成16KB实跑。

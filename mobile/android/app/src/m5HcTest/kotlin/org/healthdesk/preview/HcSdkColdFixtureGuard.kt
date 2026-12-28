@@ -1,6 +1,7 @@
 package org.healthdesk.preview
 
 import android.app.Instrumentation
+import android.app.UiAutomation
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.Os
@@ -23,7 +24,9 @@ internal fun requireHcColdSyntheticFixture(instrumentation: Instrumentation) {
     check(Build.VERSION.SDK_INT == 36 && Build.HARDWARE == "ranchu" &&
         Build.SUPPORTED_ABIS.first() == "x86_64" &&
         instrumentation.targetContext.packageName == "org.healthdesk.preview.m5hc")
-    val shell = instrumentation.uiAutomation.executeShellCommand("getprop ro.boot.qemu.avd_name")
+    // Both reader and synthetic writer run concurrently. No accessibility service is needed.
+    val shell = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY)
+        .executeShellCommand("getprop ro.boot.qemu.avd_name")
     val name = ParcelFileDescriptor.AutoCloseInputStream(shell).bufferedReader().use { it.readText().trim() }
     check(coldFixtureMatches(Build.VERSION.SDK_INT, Build.HARDWARE, Build.SUPPORTED_ABIS.first(),
         Build.MODEL, Os.sysconf(OsConstants._SC_PAGESIZE), name,

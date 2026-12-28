@@ -1,6 +1,7 @@
 package org.healthdesk.synthetic.hc05e;
 
 import android.app.Instrumentation;
+import android.app.UiAutomation;
 import android.health.connect.*;
 import android.health.connect.datatypes.*;
 import android.health.connect.datatypes.Record;
@@ -59,7 +60,8 @@ public final class Seed extends Instrumentation {
             throw new IllegalStateException();
         String name;
         try (var in = new ParcelFileDescriptor.AutoCloseInputStream(
-                getUiAutomation().executeShellCommand("getprop ro.boot.qemu.avd_name"))) {
+                getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY)
+                        .executeShellCommand("getprop ro.boot.qemu.avd_name"))) {
             name = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
         }
         long page = Os.sysconf(OsConstants._SC_PAGESIZE);
