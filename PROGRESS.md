@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · GAP-01 批2：D6 已合主线后的 CI 并行与分层整合候选
+
+- D6 主线 `f0fdf662cdf2a6f7d884f5fd4af4bf9efdcb3b88` 与此前独立 CI 设计 `111fd9eee6eeaf47128f625bfc7da5bd7e5d2f9d` 作双亲整合，D6 既有产品与信任/签名/锁不变，保留双方全部历史。旧主线 CI #29 已自动启动，不是新五路实跑证据。
+- [五路并行候选](docs/quality/main-ci-parallel-split-20261228.md)、[草稿分层门禁](docs/quality/main-ci-tiered-preview-20261228.md)、[整合复验](docs/quality/main-ci-d6-integration-20261228.md)。两个 README 与两份独立原型样式仅在严格匹配的草稿 PR 可预览；准备合并、main、merge queue、v* 标签、夜间和其它变更须五路完整验证。Release 真实链接、IPC 236=172+64、原始七段回归、隔离及来源证明保持。
+- 此条记录为独立整合候选，尚未合 main；完成云端静态/合成复验，真实 Windows 五路、首次可信基线启用后草稿转正式、缓存实际命中/排队、物理升级及日用发行待验。不启签名或真实更新发布，不安装/覆盖日用版本，原分支保持不变。
+
+
 ## 2026-12-28 · D6 R2 实际热更新主流程通过，后续档案核验待补
 
 - 冻结候选4f93ae7：新版0.1.2/0.1.3 Release签名、版本及哈希均验；新只读ISO 18/18、纯夹具16/16、来宾介质12/12。真实Windows隔离来宾安装0.1.2、同版本HTTPS检查、实际篡改包下载拒绝、正确包签名校验、再次确认发布、安装自动重启到0.1.3并复查无更新通过。用户已手动quit，观察夹具退出；未抓取本轮三项精确清理结果，合成档案对账及其余C01–C14未验，留待下次来宾启动。[R2实际验收记录](docs/quality/d6-guest-r2-actual-20261228.md)。
@@ -66,6 +73,12 @@
 
 - 专项代码基线 8c1a23f 本机复验 63+6 项及 AST；实际打包入口两项负向预检未产生输出。区分独立打包机与无开发工具的验收来宾；C01–C14 未跑，不改变日用安装。[一次性确认与执行顺序](docs/quality/d6-windows-guest-preflight-20261227.md)。
 
+
+## 2026-12-28 · M3/GAP-01 主线复核、批2 Release 门禁候选
+
+- [主线围栏复核、GAP-17 15↔16↔main、GAP-24 与 OV3/备份口径](docs/quality/main-fence-release-gate-audit-20261228.md)。主线 60c81e0 已合 PR#15/#17、精确 CI 52097502286 成功；IPC 236=172+64，M3 11 个业务 IPC 编译隔离，旧 Q8 仍期待错误业务码的缺口候选已修，完整 64 个缺失命令检查静态通过。
+- 独立候选追加真实零 feature Release CI job（测试、链接、OCR、隔离启动），原 verify job 保留。组合本地 Node 11/11，YAML/JS静态通过；新 Windows job、真 Release EXE、封包、实机仍未执行，main/day-use 不变。
+- 经用户明确确认 [74 个旧分支清理记录](docs/quality/branch-cleanup-20261228.md)，在该时点远端 139→65、保留分支 SHA 无变动。
 
 ## 2026-12-27 · P5 M3 03a–03e 本地候选验收
 
