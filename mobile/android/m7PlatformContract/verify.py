@@ -40,10 +40,20 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hd-m7-contract-") as d:
         jvm = Path(d) / "contract.jar"
         sdk = Path(d) / "sdk-edge.jar"
-        subprocess.run([*compiler, "-classpath", cp, "-d", jvm, source, *core,
+        ble = android / "m7Lab/src"
+        gate = android / "app/src/main/kotlin/org/healthdesk/preview/ExperimentRevocations.kt"
+        gate_test = android / "app/src/m7NativeTest/kotlin/org/healthdesk/preview/ExperimentRevocationsTest.kt"
+        scope = android / "contract/src/main/kotlin/org/healthdesk/contract/Scope.kt"
+        # Fail closed if baseline tests disappear rather than silently reducing coverage.
+        original = ["FixtureNativeBridgeTest", "NativeCallbackBindingTest", "NativeFixtureSessionTest",
+                    "ProcessBleOwnerTest", "SigMeasurementTest", "SyntheticBleAdapterTest", "SyntheticBleTest"]
+        tests = [ble / ("test/kotlin/org/healthdesk/ble/" + n + ".kt") for n in original]
+        subprocess.run([*compiler, "-classpath", cp, "-d", jvm, *sorted((ble/"main").rglob("*.kt")),
+                        *tests, gate, gate_test, scope, *core,
                         *sorted((HERE/"test").rglob("*.kt"))], check=True)
         subprocess.run(["java", "-cp", str(jvm)+os.pathsep+cp, "org.junit.runner.JUnitCore",
-                        "org.healthdesk.ble.GattIngressTest"], check=True)
+                        *["org.healthdesk.ble." + n for n in original], "org.healthdesk.preview.ExperimentRevocationsTest",
+                        "org.healthdesk.ble.GattIngressTest", "org.healthdesk.ble.SubscriptionLifecycleTest"], check=True)
         subprocess.run([*compiler, "-classpath", str(a.android_jar.resolve())+os.pathsep+cp,
                         "-d", sdk, source, *core, *sorted((HERE/"android").rglob("*.kt"))], check=True)
         print("API 36 typed callback compilation passed; no APK or radio test.")

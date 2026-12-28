@@ -7,60 +7,71 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothStatusCodes
 
 /**
- * Compile-only API 36 edge. NO entry point and NO registered callback in any app variant.
- * A future owner creates one callback for an explicit selection, owns foreground revocation,
- * separately verifies link security/CCCD completion, and closes on every loss of authority.
- * Never route to the fixture (which fabricates security evidence), UI, member store or sync.
+ * Detached API 36 passive edge, never registered, no operational driver or Gradle source set.
+ * One explicit foreground selection, one exclusive original grant and a fresh GATT per callback.
+ * No real authority or link provider is implemented by this candidate.
  */
-internal class DetachedM7GattCallback(selected: BluetoothDevice, profile: Profile,
-                                      originalLeaseStillAllowed: () -> Boolean) : BluetoothGattCallback(), AutoCloseable {
-    private val route = GattIngress<BluetoothDevice,BluetoothGatt,BluetoothGattService,BluetoothGattCharacteristic>(
-        selected, profile, originalLeaseStillAllowed, BluetoothGatt::close)
+internal class DetachedM7GattCallback(
+    selected: BluetoothDevice, private val profile: Profile, owner:Any, lease:Any, epoch:Long,
+    currentGrant:()->GrantView<BluetoothDevice>?, currentLink:()->LinkView<BluetoothDevice,BluetoothGatt>?,
+    elapsedRealtime:()->Long
+): BluetoothGattCallback(), AutoCloseable {
+    private val session=SubscriptionLifecycle<BluetoothDevice,BluetoothGatt,BluetoothGattService,
+        BluetoothGattCharacteristic,BluetoothGattDescriptor>(
+        selected,profile,owner,lease,epoch,currentGrant,currentLink,elapsedRealtime,BluetoothGatt::close)
 
-    // Call exactly once, with the return of this callback's own explicit foreground connection.
-    // Android does not promise wrapper identity for every path. Mismatch fails closed.
-    // On rejected initial handoff, the creator (not the callback) must dispose its returned client.
-    fun takeReturnedClient(gatt: BluetoothGatt) = route.takeReturnedClient(gatt.device, gatt)
+    /** False: handoff did not take ownership; the caller must release its own returned client. */
+    fun takeReturnedClient(g:BluetoothGatt):Boolean = try { session.returned(g.device,g) }
+        catch (_: SecurityException) { session.unreadableClient(g); false }
 
-    override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-        if (status == BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_CONNECTED)
-            route.connectedOriginal(gatt.device,gatt)
-        else route.invalidateOriginal(gatt.device,gatt)
+    private inline fun observe(g:BluetoothGatt, event:(BluetoothDevice)->Unit) {
+        try { event(g.device) } catch (_: SecurityException) { session.unreadableClient(g) }
     }
-
-    override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) =
-        route.discovered(gatt.device,gatt,status == BluetoothGatt.GATT_SUCCESS)
-
-    override fun onServiceChanged(gatt: BluetoothGatt) = route.invalidateOriginal(gatt.device,gatt)
-
-    override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-        // Successful writes do NOT prove subscription; the owner must correlate its exact CCCD operation.
-        if (status != BluetoothGatt.GATT_SUCCESS) route.invalidateOriginal(gatt.device,gatt)
+    override fun onConnectionStateChange(gatt: BluetoothGatt, status:Int, newState:Int) = observe(gatt) {
+        session.connected(it,gatt,status==BluetoothGatt.GATT_SUCCESS && newState==BluetoothProfile.STATE_CONNECTED)
     }
+    // These three methods accept actual SDK returns from a future exclusive operation owner.
+    // No SDK operation is issued here; a delayed callback cannot stand in for its start, or vice versa.
+    fun discoveryStartResult(g:BluetoothGatt, accepted:Boolean) = observe(g) {session.discoveryStarted(it,g,accepted)}
+    fun localRegistrationResult(g:BluetoothGatt,h:BluetoothGattCharacteristic,accepted:Boolean) =
+        observe(g) { session.localRegistered(it,g,h,accepted) }
+    fun descriptorWriteStartResult(g:BluetoothGatt,d:BluetoothGattDescriptor,attemptedValue:ByteArray,code:Int) =
+        observe(g) { session.writeStarted(it,g,d,attemptedValue,code==BluetoothStatusCodes.SUCCESS) }
 
-    /** No discovery or write here. Check the cached object graph only AFTER independent confirmation. */
-    fun bindAfterVerifiedSubscription(gatt: BluetoothGatt, service: BluetoothGattService,
-                                      endpoint: BluetoothGattCharacteristic): Boolean =
-        try {
-            endpoint.service === service && gatt.services.any { it === service } &&
-                service.characteristics.any { it === endpoint } &&
-                route.bindAfterVerifiedSubscription(gatt.device,gatt,service,endpoint,service.uuid,endpoint.uuid,
-                    endpoint.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0,
-                    endpoint.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE != 0)
-        } catch (_: SecurityException) {
-            route.invalidateOriginal(gatt.device,gatt)
-            false
+    override fun onServicesDiscovered(gatt:BluetoothGatt,status:Int) = observe(gatt) { p ->
+        session.services(p,gatt,status==BluetoothGatt.GATT_SUCCESS) {
+            // Read cached hierarchy only for the authorized original client after its discovery.
+            gatt.services.filter { it.uuid==sigUuid(profile.service) }.map { s ->
+                ServiceNode(s,s.uuid,s.type==BluetoothGattService.SERVICE_TYPE_PRIMARY,
+                    s.characteristics.filter { it.uuid==sigUuid(profile.characteristic) }.map { h ->
+                        CharacteristicNode(h,h.service,h.uuid,
+                            h.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY!=0,
+                            h.properties and BluetoothGattCharacteristic.PROPERTY_INDICATE!=0,
+                            h.descriptors.filter { it.uuid==sigUuid(0x2902) }.map { d ->
+                                DescriptorNode(d,d.characteristic,d.uuid)
+                            })
+                    })
+            }
         }
-
-    override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic,
-                                         value: ByteArray) {
-        val service = characteristic.service ?: return
-        route.notification(gatt.device,gatt,service,characteristic,value) // Deliberately discard even FORMAT_VALID.
     }
-
-    // No legacy getValue(), read replies, scanner, autoconnect, bonding, retry, log or result sink.
-    val shutdown: Shutdown get() = route.shutdown
-    override fun close() = route.close()
+    override fun onDescriptorWrite(gatt:BluetoothGatt,descriptor:BluetoothGattDescriptor,status:Int) = observe(gatt) { p ->
+        session.descriptor(p,gatt,descriptor,status==BluetoothGatt.GATT_SUCCESS) { s,h,d ->
+            // A graph replaced since discovery cannot provide the old subscription's receipt.
+            s.type==BluetoothGattService.SERVICE_TYPE_PRIMARY &&
+                gatt.services.singleOrNull { it.uuid==sigUuid(profile.service) }===s &&
+                h.service===s && s.characteristics.singleOrNull { it.uuid==sigUuid(profile.characteristic) }===h &&
+                d.characteristic===h && h.descriptors.singleOrNull { it.uuid==sigUuid(0x2902) }===d &&
+                h.properties and (if(profile.notify) BluetoothGattCharacteristic.PROPERTY_NOTIFY
+                    else BluetoothGattCharacteristic.PROPERTY_INDICATE)!=0
+        }
+    }
+    override fun onServiceChanged(gatt:BluetoothGatt) = observe(gatt) { session.changed(it,gatt) }
+    override fun onCharacteristicChanged(gatt:BluetoothGatt,characteristic:BluetoothGattCharacteristic,value:ByteArray) =
+        observe(gatt) { p -> characteristic.service?.let { session.packet(p,gatt,it,characteristic,value) }; Unit }
+    fun checkDeadline() = session.tick()
+    val releaseFailed get()=session.releaseFailed
+    override fun close() = session.close()
 }
