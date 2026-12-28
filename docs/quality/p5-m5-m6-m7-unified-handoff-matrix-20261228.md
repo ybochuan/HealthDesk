@@ -76,3 +76,56 @@ b3d07cb [旧 M3 主干]
 2. 实施分两个交接批：先站得住独立原生 Android 与共享安全围栏（H0–H6），允许 M5 冷 SDK 与 M7 真实证明两个禁用功能明确保留；再做 H8/H9 统一管理桥接。D6/CI H7 可并行但不争占本机验收资源。统一来源及合同研究无需手机。
 3. 全量合并前显式建立当前冻结树与源证据清单，确认 M5/M6/M7 同一主干的 `build.gradle`、`settings.gradle`、`MemberGate`、普通 APK 安全隔离、各独立验收结果；不允许因原来三分支各自绿而直接合入共同候选。桌面 main 保持 D6 产品信任与安装边界。
 4. 对合并后的共享代码、实际被构建源和与历史完全不同的依赖保持新门禁；对完全不变的独立合同和 hash 已绑定构件引用原证据，无需反复执行同样的历史 build。任何未证的物理/原生/实际网络状态统一标“待验”，不混算日志行数或用例类型。
+
+
+## 4. 23:08 后的结项复核补记（截至 2026-12-28 23:16:30 UTC+08:00）
+
+**结论：可以冻结和交接本轮合成开发成果；不得把原规范的 M5/M6/M7 全范围、最新组合的原生验收或生产同步写为已完成。** 23:08 请求后按原 H0–H10 门禁定义复核。第1–3节保留原基线、历史失败与验收口径；其中涉及“当前”或“仍 RED”的叙述是该节记录时的状态，今晚新增证据从以下附表读取。与新冻结源码/构件不同的成功也仅保留为原版本证据。本附录只核对 GitHub 源码、冻结文档、负责人回报以及已有 CI 结果，未复跑 AVD、Windows、SQLCipher 或真实 SDK；不触发 CI 或交付。
+
+### 4.1 最新版本、范围与证据区分
+
+|对象|精确版本和核实内容|
+|---|---|
+|最终本轮 Android 冻结源|[`b860c3ea875f04a6625ca531ddfe22666f43a3bf`](https://github.com/ybochuan/HealthDesk/commit/b860c3ea875f04a6625ca531ddfe22666f43a3bf)，责任人报告 tree `0c348deace0292fcbea0868861bece63fd28c27c`。源 `87c3493` 合成 `80098c9` 与 `6219fac`，真实双父；本次远端 compare 证实 b860c3e 相对87c3493 ahead1/behind0，只增加 M5 test/Seed/guard/runner/说明7文件；对比产品父80098c9 ahead3/behind0，13个变化全在 M5/M6 test、p0 验收工具/文档，未换产品源码/Gradle/锁。**这是源冻结，不是该 SHA 已原生通过。**|
+|统一来源新质量组合|[`f86611719c006665aa76f2d3c4000604153ae2de`](https://github.com/ybochuan/HealthDesk/blob/f86611719c006665aa76f2d3c4000604153ae2de/mobile/health-source/CombinedQualityReview.md)：原冻结12文件两支精确合成；109源blob/12jar校验；组合 V1 JVM37/37、M5冻结SQL探针12/12、M7→来源→P1/P2 8/8；两编译入口各34组输出不重复计68项；冻结 P1 Kotlin92、P2a107、P2b126和R0 oracle绿。Rust本轮未重跑；App/SDK接线未做。V1 UTC_ONLY、OFFSET_ONLY、IANA_AND_OFFSET 是结构证据不是授权，不补时区或把接收时间变测量时间。|
+|六类型双语言冻结|[`1015013`](https://github.com/ybochuan/HealthDesk/blob/10150133290f2c69fe38ac3abed83a0539ee2b26/contracts/health-exchange-p2/COMBINED.md)：P2a Kotlin/Rust 各107、P2b各126、P1各92、P1b 17+5、旧R0全部实过，新增512B/2MiB/4096序列界限。P2a 4–9位UTC小数仅授权范围内 REVIEW；P2b 拒绝，不放宽，正式准入均三位毫秒。原单位、原decimal text、null/零、样本与序列/运动Session来源分开；生产发送固定false。|
+|桌面只读承接|[`882d548`](https://github.com/ybochuan/HealthDesk/blob/882d548e14ddd4b3031a0cf38870a38db00dc416/contracts/health-exchange-p2/desktop-handoff/README.md)：7个冻结实际R0/R2 decoder、投影源码/夹具，旧6个+实际新拒绝4个+合成只读对账7个 Rust test，17/17。旧R0手录体重只允许 native device policy，新类型/未知版本/伪造scope/混合非法批整拒。真实R3/原生SQLCipher/同步未运行。|
+|桌面最小原子承接|[`ed4adf0`](https://github.com/ybochuan/HealthDesk/blob/ed4adf0199c2ce5ae9242f03644d8a9e0f3437cc/contracts/health-exchange-p2/desktop-handoff/atomic-review/README.md)：对照真实 f0fdf66 的8个源码blob，SQLite3.55.0 两个 :memory: 合成库13/13；真实trigger ABORT/4故障阶段/一次授权stable partition跨gen/restore不恢复票据或grant。故意前移commit的独立mutation负控失败，证明能捕获错误事务顺序。**非真实 native、非SQLCipher、非产品ACK**。R2先账号reserve后成员commit跨库并非原子，残留reserve只能保护原目标、不能视为收据。|
+|桌面 CI 与 M8 独立|主线仍 `f0fdf66`。PR18/run #30 [52310355969](https://github.com/ybochuan/HealthDesk/actions/runs/52310355969) 已实际完成失败：快检、web-contract、rust-default、candidate-isolated、candidate-p4 success，release-verify/verify failure。Release实际672通过、3失败、4忽略；独立 test-only `1f2d874` profile oracle27/27不等于Windows完整Release。M8负责人本地预验收 `484cd1a` 报告（本次远端未取到该commit）：9历史/current Debug app、54/54 ELF+ZIP16对齐，80098 ordinary 缺失、同包 versionCode=3且signer不一、无合法升级对；这些是静态预检非安装/升级。|
+
+### 4.2 同一 H0–H10 当前结项门禁（非重编号）
+
+机器可读快照：[p5-m567-closeout-status-20261228.json](p5-m567-closeout-status-20261228.json)。本表的“冻结合同绿”不表示相应生产功能开启；“历史构件绿”只属于列明的原SHA和签名；未获当前结果的门禁明确保持待验。下列入口沿用第3节的安全操作规程、专用合成环境与单worker；不要自行打开正在被验机代理独占的 AVD。
+
+|原门禁|当前状态、实际晚间增量|下一步精确入口/通过条件|
+|---|---|---|
+|H0/P0 源整合|**源组成已冻，构件配对待验。** cf7d6b旧真实7/7正配置、15/15双flag拒绝、3/3错配置保留；87c3493 JVM撤权7/7、claim Python3/3、APK审计5/5、M6诊断7/7。b860c3e最终M5测试追加仅7文件，Python5/5、实际API36 Kotlin类型编译、JVM14/14，与App无产品差异。|在 b860c3e 实际工作树确认 commit/tree、clean/锁/SDK、产品与test独立SHA；由本机负责验受影响lane；`p0/verify_m567_configuration_logs.py` 配实际 Gradle task list 和退出码证据、`test_m567_foreground_claim_source.py`；普通和M4/M5Lab/M5Readiness/M5HC/M6/M7 mutually exclusive、候选release关闭，M7Native必须有m7Lab。对不变构件可按完全字节+签名证明复用，不用历史SHA冒充新构件。|
+|H1/P0 共享合同|**独立冻结合同绿。** 1015013和f866117证据见4.1；Rust完整冻结双语言与f866本轮JVM不要混计。|合同变动才复跑`contracts/health-exchange-p2/check-combined.sh`、`python mobile/health-source/check-combined-quality.py --deps <冻结jar目录>`，严格原manifest/样本/权限窗/原值/版本/字节对账。当前Android引用还须实际 P2 source adapter+原生同成员契约接线；这属于H8/H9，不提高生产发送。|
+|H2/P0 M7平台/共享授权|**平台合同绿，实际BLE禁止启动。** c09f31f 115 JVM+3 API36 类型/guard；新源claim撤权7/7；f866桥8/8。|冻结 `mobile/android/m7PlatformContract/verify.py --deps <锁定依赖> --android-jar <官方冻结jar>` 及新版共享 auth；`DetachedM7GattCallback` exact client/service/characteristic/attempt实例、source time+stable identity，API36缺可信 attempt-bound加密证明继续 `UNAVAILABLE_NO_ATTEMPT_BOUND_LINK_PROOF`。不得用 bond、广播、隐藏 API或合成信号代替；新APK撤权原生测试在H6。|
+|H3/P0 APK|**多轮局部真实构建，最终组合受影响构件待核。** cf7d6b原四模式严格构建125 JVM，b1eda五lane实际strict/aapt（M5HC D8红），80098 M5HC修复真实65任务/官方aapt及签名通过；其app `d128501bff0147a80500376b527226eb6e982f065a957ef1c5c78e4720b467d2`、test `603b67fae0fc9773d709f3f04c6db2cf2b8212a8a58386581f056aba97e01ac4` 属原产品父而非 b860c3e新test。|按H0一次普通 strict build，分别构建必要 app/test，官方aapt读取APK本身：`p0/verify_m5_apks.py --mode <实际隔离变体> --aapt …`、`p0/verify_m567_hc_apk.py --aapt … --apk …`、`p0/verify_m5_readiness_apk.py`。核验SDK36/版本/签名、DEX、导出组件/权限、源隔离、候选release禁用、新冻结两个测试构件；普通当前版本缺失不借用其它签名的APK。真实安装回读属于H4–H6。|
+|H4/P0 M5|**旧真实SDK冷成功一次，最终构件验收待做。** [U1法](https://github.com/ybochuan/HealthDesk/blob/fa9a3758ddeb101a30a49ec6a5fd0c4037d793af/docs/P5-M5-05e-HC-U1-cold-evidence-20261228.md) b7f4226旧构件在官方冷4KB正常UI授权，writer源首次可见、mode=all1/1、gap0；105→104+墓碑，原0/1234仍2 source-incomplete REVIEW（active=0），不代发值；两次旧pm-grant冷RED保留，夹具优先级注册假设有较强对照但不声称每个旧根因已证。caf9db2/旧cf7的16KB原生19/19是合成事实/SQLCipher，不是实际SDK读完成。|b860c3e新专用 `p0/hc05e/hc_final_ui_grant_probe.py --adb … --serial <named> --manifest <actual source-bound JSON> --evidence <NEW> preflight`；分别 HD05eFinal4K/HD05eFinal16K 官方API36 rev7、16K非compat精确状态。正常公开系统UI授权并观察writer priority-before=present再独立一次 `run --priority-before present --confirm-only-synthetic-normal-ui-grants`；新reader/test同签，4KB原writer，16KB通过`p0/hc05e/build.ps1`独立真实编译/签名writer。每端initial/delta各一次，保留原SDK及撤权，禁止pm grant、重复seed、填0或重排来源；另外按H4原三类 `HcCurrentNativeLedgerTest/HcCurrentFactTest/HcFactFenceTest` 当前受影响19个事实门禁。详 [final guard](https://github.com/ybochuan/HealthDesk/blob/b860c3ea875f04a6625ca531ddfe22666f43a3bf/docs/P5-M567-final-M5-SDK-cold-guard-20261228.md)。|
+|H5/P0 M6|**原合成业务证据保留，最新两页待验。** 06e 四测量、06a睡眠/运动尺寸原各自冻结通过，dp/双语/分屏亦有独立旧证；cf7 16KB native17/17、前台RED。b1eda app与6219fac新test同签，443/443产品编译条目相同，真实冷4KB正常OS解锁+成员认证、1个JUnit前台通过、32/32诊断阶段（非32测试），四次Save各一次；旧失败不回填，不宣称业务界面锁屏耐受。|b860c3e最终 app/test冻结后运行 `-Pm6Lab=true :m6CareLab:test :contract:test :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug`；4/16KB实际受影响 `M6CareNativeTest/M6MeasureTest/M6MotionTest/M6SleepTest` 和 `p0/verify_m6_foreground.py --follow --adb … --serial …` 32阶段及原1项断言、A/B/A、业务界面真正熄屏/锁→授权B空/A原数据保留；分屏/双语按受影响范围实证；既有合成PIN经真实系统UI，不额外Save/延时放宽、不抄历史的17或1。06b作息/提醒其它部分、06b1等未开发项单列。|
+|H6/P0 M7|**合成解码/授权/隔离候选，最新两页待验。** cf7的16KB原撤权4/4+前台5/5是责任人精确构件报告；87c3493新JVM7/7，最新原生未完成；真实GATT不可用不等于业务设备接入。|b860c3e `-Pm7Lab=true :m7Lab:test :contract:test`、`-Pm7NativeLab=true -Pm7Lab=true :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug`；专用4KB/16KB每页最新 `ExperimentRevocationsTest` 7（前4+新3）和5前台原生项，设备名/页/非compat/签名/回读严格；旧3506213脚本固定4K；独立新验机脚本 [6f41b29](https://github.com/ybochuan/HealthDesk/blob/6f41b292ce846b64938a1e43e0f95cc62663f7dd/p0/verify_m7_final_fixture.py) 已冻结，纯Python入场5/5，实际待验；按当前负责人专用4/16K身份、签名及回读执行，不替代旧脚本原证，拒绝真手机/真实无线电。07a实物F5、07b双桌面、07c体重业务同步、07d逐域都不能以合成结项替代。|
+|H7/P1 桌面 CI|**RED。** [PR18 run #30](https://github.com/ybochuan/HealthDesk/actions/runs/52310355969)，四业务lane+快检绿，release-verify失败于真实zero-feature Release lib，672 pass/3 fail/4 ignored，聚合verify失败正确；`1f2d874` 修正debug正向夹具profile并增加Release拒绝负控，独立oracle 8组27/27，未跑完整Windows Release。|团队批准新候选后才完整跑五路+verify；实际Release lib/links/OCR/provenance/隔离WebView2 smoke不缺，保持默认关闭业务feature。**本工作不另启CI、不将oracle当真实门禁通过。**|
+|H8/P1 来源→原生|**待实现/验收。** f866和P2合成语义过；真实App/设备不得仅凭测试标签授予权限。|按`mobile/health-source/src/main/kotlin/SourceTimeEvidenceV1.kt`、HcSdkEvidence/HcLedger/HcFacts/Owner gate和 P2b 明确真实来源承接接口，先建立逐类型 native 可验证 authority/issuer/origin/source instance/外部id+client/revision/原UTC+offset+zone/quality、授权范围/撤权/墓碑/增量游标；保留M7未可信设备时间与接收时刻差别、HRS RR和接触信息、离散血糖/CGM、运动连续样本独立。M6手录、复查不自动从外源生成完成事实。真机权限与模型另审。|
+|H9/P1 跨端|**新类型未接真实端对端入库。** 882d548实际桌面旧R0拒绝新类型并测只读预览+17/17；ed4adf0 SQLite内存13/13是真引擎事务非真实SQLCipher。旧M4真实双设备LAN、M7业务同步未全验。|两侧应先建立各自独立持久 typed 事实与回执；新 wire版本能力协商、未知版本拒绝、receipt绑定 member/account/source/binding/generation，事实identity跨合法换代稳定，源修订不可猜，确认后单次消费跨generation。按`contracts/health-exchange-p2/desktop-handoff/check.sh`及`atomic-review/check.sh`作为前置，正式 native Accounts/MemberGate → typed staging → 原生同成员 SQLCipher transaction + durable receipts/恢复另实现。R2 route reservation只是持久意图不是ACK；锁后/撤权后提交若已发生，UNKNOWN并另授权对账；restore只保留历史不恢复绑定。实体LAN、断线/重放/撤权/取消/成员切换及两端读回核对通过后，才能逐范围开关。不得扩旧R0 v1或共享数据库；原协议仅原三类及专门手录体重路径。|
+|H10/P2 厂商/实体|**按许可/证据逐家，仍关闭。** 当前国行OPPO/荣耀体脂秤及行者/iGPSPORT作为专项，实际权限和数据未取得；M7 BLE安全证明仍缺。|按原 H10 型号/固件/地区/SDK/官方文档与用户实际授权核验；荣耀旧配对保留，Apple导入保留，国行OPPO不得假设国际Health Connect兼容；行者/iGPSPORT合法FIT/TCX/GPX/官方导出优先。真实权限、原始数据、同步/撤权、非健康业务分类、真实必要实测与许可均需按范围独立验证。|
+
+### 4.3 三端承接不可偷换
+
+- **采集端**独立 adapter/capabilities/owner，负责合法源、时钟证据、质量与原始事实；未知或撤权时不可交付。即使未来是独立程序或 BLE/File/SDK路径，也不迫使经过手机。H8 尚欠真实源授权接线。
+- **手机端**为独立 Android 程序，负责自身 member SQLCipher/操作revision/日志/授权/取消和明确本机显示。M5系统数据、M6手录及照护、M7 BLE各自入口/事实不互写，禁止低质量输入补值及跨源简单累加。没有新跨端授权则“仅本机”；不以候选 owner/合成时间或版本当真事实。
+- **桌面端**为独立 Windows程序，能够单独读文件/手录和管理已有数据；正式迁移新增 typed表/独立review而不强塞旧 Entry/R0。账号/principal/member/device binding各自语义清楚，现有 native guard原则可复用但不能直接挪用R2/R3旧decoder/ledger projection/staging表；新的明确 schema 和备份/兼容拒写门槛先验。组内血压成对，体脂关联有证明，CGM/SpO2/运动多样本不拆成未经授权的孤点，不生成统计真值；原始等级、标准化派生视图和提交状态独立。
+- **宿主对齐**统一的是字段、来源、版本、授权、时间与组原子含义，以及新的有版交换协议，不是同进程、共享库或隐式同步。真实 cross-device ACK 只能在两端对应协议与已核验持久化之后产生；所有本地 PREVIEW/SEEN/合成 ACCEPT/测试值均不能是生产 ACK。失败保留可核对历史，恢复/换代不自动授予 live grant。
+
+### 4.4 阶段结项与 M8 入口决策
+
+依据 [原P5 v1.5阶段表](https://github.com/ybochuan/HealthDesk/blob/b860c3ea875f04a6625ca531ddfe22666f43a3bf/docs/P5-Android客户端与桌面同步技术规范.md) 的 M5、M6、M7、M8 阶段表定义，区分“本轮选定合成功能收口”和“原里程碑所有功能完成”。此处不是压缩或取消原需求。
+
+|阶段|本轮可归档|当前仍未结项／最终验收出口|
+|---|---|---|
+|M5 系统采集|05a–05d/05e 合成SDK状态、体重分页/增量墓碑、睡眠及步数来源事实的独立历史证据；U1原冻结4K正常UI冷SDK对照、旧组合16K事实19项及统一收集合同。|最新版H0/H3/H4精确原生与真实SDK双页待验，原步数source-incomplete仍review、旧冷失败保留。真实用户许可、真实设备来源稳定性及原M4真实LAN前置仍欠，不能宣称生产M5接通。新采集源接线通过H8/H9后按已验证源逐一纳入M8，而非全量启用。|
+|M6 日常扩展|06e四项手录、06a睡眠／运动身体尺寸历史闭环、06b局部前台复查。合成源状态、独立 Room/SQLCipher、真实UI证据按原冻结构件归档。|最新版H5及共用H0/H3未完成。原规范06b作息/提醒未全覆盖、06b1用药与反应、06c1经期、06c2口腔、06c3饮食饮水、06c4生活指标、06d拍照/报告/06d1病程就诊复查、06f1–4私密/随访/生殖域及授权等，未取得逐领域原生结果，不划入本轮已完成。各域未获跨端能力的只本地，已验选定能力经M8签名/保全/隐私/可用性验证后分批交付，其他业务继续独立开发，不把M8当实现代办。|
+|M7 设备与同步|标准 BLE 合成帧、来源/owner撤权、平台API36 类型/禁止激活门禁、原合成原生和UI。|最新版H6待验；07a真实型号/F5、07b双桌面F1/F2、07c体重真实业务同步、07d逐域扩展均未验；7项撤权和5项UI合成不等于连接到荣耀/OPPO/实体传感器或R3真实收发。真实BLE保持关闭，仅安全合成候选可冻结；H8/H9/H10各领域通过才允许新增M8交付范围。|
+
+**M8 分批出场**（仅已实现且通过门禁的能力，而非全阶段“修不动推后”）：按原08a签名/升级/保全（同package、同证书链、versionCode递增、非空档案与HDMB/回退真实测试、不能用清库或卸载跳过）；08b对应Windows同源产物和H7完整Release另验；08c真设备可访问性、锁屏隐私、性能、故障/断电回退实证；08d T01–T11 按所选功能列实际结果/未测/关闭范围；08e SBOM/ABI/许可证声明、安全复核。选定范围的原生验收才算达标；未达标能力明确禁用、不能误删已有数据。先截住 H0–H6 当前一轮缺口，桌面H7独立；真机/OEM/H8/H9真实入库同步是另批有权限的工作。任何版本未获发布批准，不替换日用版，不宣告原规范的全里程碑或生产交付已结项。

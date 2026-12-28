@@ -1,0 +1,211 @@
+{
+  "schema": "p5-m5-m6-m7-closeout-snapshot-v1",
+  "as_of": "2026-12-28T23:16:30+08:00",
+  "scope": "历史/冻结/当前分级；仅结项交接台账，不是发布授权",
+  "basis": {
+    "matrix": "a7ee389f3746bdf852deb8c0f8d68e78d5daec04",
+    "product": "80098c9371e8cc95da138b5524d90f2cf74ca9e0",
+    "composition": "87c34938389abf10dc8d9d846d75722a2c343a1b",
+    "compositionTree": "354d2e8970975ba3b58f08f9651426143d187d94",
+    "compositionOld": "cf7d6b142590347fc516cceff0432e5660388d1e",
+    "compositionOldEvidence": "7d64fda8327aa6a554e8b55ff468c8ae1c693635",
+    "m6tests": "6219fac51f50d61d4f562aa110eee43cbe1b0722",
+    "m6UIHistorical": "6b5837da65363652493db274e12bc443945328d5",
+    "m6ProductHistorical": "b1eda4fce7cf9b109b893732a4498a70135ec18e",
+    "m5U1Historical": "fa9a3758ddeb101a30a49ec6a5fd0c4037d793af",
+    "m5U1Product": "b7f422619aef3fff37c2aed776514a12c32821ea",
+    "m5factsHistorical": "caf9db2fbd6cb42bbdd024fd7a339b3506f54e7a",
+    "m7platform": "c09f31fdcba16e0a6f4e9c61a1c0d2a5cfb80812",
+    "contract": "10150133290f2c69fe38ac3abed83a0539ee2b26",
+    "sourceQuality": "f86611719c006665aa76f2d3c4000604153ae2de",
+    "desktopPreflight": "882d548e14ddd4b3031a0cf38870a38db00dc416",
+    "desktopAtomic": "ed4adf0199c2ce5ae9242f03644d8a9e0f3437cc",
+    "desktopMain": "f0fdf662cdf2a6f7d884f5fd4af4bf9efdcb3b88",
+    "ciFailed": "1b9a9371e78053f53569437070b75efff8af13e7",
+    "ciFixOracle": "1f2d874590b91bb3e28c2418a8c5f5b692f262d8",
+    "m8LocalOnly": "484cd1a76ae3a538e5176040c5e7fe0d07e8090a",
+    "finalComposition": "b860c3ea875f04a6625ca531ddfe22666f43a3bf",
+    "finalTree": "0c348deace0292fcbea0868861bece63fd28c27c",
+    "m7FinalFixture": "6f41b292ce846b64938a1e43e0f95cc62663f7dd"
+  },
+  "h0_h10": [
+    {
+      "id": "H0",
+      "status": "PASS_SOURCE_COMPOSITION_ONLY",
+      "basis": [
+        "compositionOldEvidence",
+        "composition",
+        "product",
+        "m6tests",
+        "finalComposition"
+      ],
+      "verified_evidence": "cf7d6b曾通过7/7配置、15/15双flag拒绝、3/3非法配置；87c3493合成JVM7/7及Python3/3、5/5、7/7；新b860c3e远端commit确证ahead1/behind0，仅M5 test/writer/runner/说明7文件增量，Python5/5、SDK36 Kotlin类型编译、JVM14/14。",
+      "remaining": "本机最终b860c3e SHA/tree/干净树/依赖和实际构件完整绑定；受影响lane按H3–H6复验，不视作新整体验收通过。"
+    },
+    {
+      "id": "H1",
+      "status": "PASS_FROZEN_CONTRACT_ONLY",
+      "basis": [
+        "contract",
+        "sourceQuality"
+      ],
+      "verified_evidence": "1015013实际双端107/126/92+bridge17+5及旧R0；f866117本轮独立JVM 37、SQL12、M7承接8、原Kotlin 92/107/126与R0，原34组重复输出不叠加。",
+      "remaining": "原生app未接统一源，需核实际adapter/owner/Room/映射。"
+    },
+    {
+      "id": "H2",
+      "status": "PASS_FROZEN_FAIL_CLOSED",
+      "basis": [
+        "m7platform",
+        "composition",
+        "sourceQuality"
+      ],
+      "verified_evidence": "c09f31f 115 JVM+3 API36；新共享撤权7/7及合成来源承接8/8；真实BLE硬关闭。",
+      "remaining": "无同一GATT实例/代次可核验链路加密证明，不得绕过；新APK原生撤权/前台见H6。"
+    },
+    {
+      "id": "H3",
+      "status": "PARTIAL_CURRENT_APK_FREEZE",
+      "basis": [
+        "compositionOldEvidence",
+        "m6ProductHistorical",
+        "product",
+        "composition",
+        "finalComposition"
+      ],
+      "verified_evidence": "旧cf7四lane构建与125独立JVM；b1eda五lane真实strict/aapt，M5HC D8红；80098 M5HC修复真实65/65与新app/test证明。",
+      "remaining": "最终组合各受影响APK/签名/SDK/DEX/权限与所选lane；普通/Readiness等明确缺口。"
+    },
+    {
+      "id": "H4",
+      "status": "PARTIAL_OLD_NATIVE_CURRENT_PENDING",
+      "basis": [
+        "m5factsHistorical",
+        "m5U1Historical",
+        "m5U1Product",
+        "compositionOldEvidence",
+        "product",
+        "composition",
+        "finalComposition"
+      ],
+      "verified_evidence": "caf9db2与旧组合16KB合成原生19/19；U1旧b7f4226真冷4K mode=all 1/1，priority存在、gap0但2来源不完整review。",
+      "remaining": "新冻结4KB/16KB source-bound SDK writer/app/test与正常公开授权；旧2次冷RED保留；实跑真实SDK/撤权，与19类合成证据分开。 远端b860c3e guard已冻结，不将编译/合同记为新原生或真实SDK实跑。"
+    },
+    {
+      "id": "H5",
+      "status": "PARTIAL_OLD_NATIVE_CURRENT_PENDING",
+      "basis": [
+        "compositionOldEvidence",
+        "m6ProductHistorical",
+        "m6tests",
+        "m6UIHistorical",
+        "composition",
+        "finalComposition"
+      ],
+      "verified_evidence": "cf7原16K17 native通过，UI红；b1eda+6219fac同签4K真实UI1/1、32诊断阶段，443/443产品编译条目相同。",
+      "remaining": "最新目标16K与4K受影响回归、真实业务中锁屏/再授权/分屏/双语、A/B/A；未实施子域另立待办。"
+    },
+    {
+      "id": "H6",
+      "status": "PARTIAL_FIXTURE_CURRENT_PENDING",
+      "basis": [
+        "m7platform",
+        "compositionOldEvidence",
+        "composition",
+        "finalComposition",
+        "m7FinalFixture"
+      ],
+      "verified_evidence": "旧cf7 16K撤权4/4+前台5/5本机报告；87c JVM撤权7/7。 独立当前验机guard6f41b29纯Python5/5（不计原生通过）。",
+      "remaining": "新冻结4KB/16KB各7撤权+5UI专用脚本/真实安装回读，无真实BLE授权或链路proof。 使用verify_m7_final_fixture.py，真实AVD须现负责人的独立身份/签名回读；当前没有同一新冻结构件结果。"
+    },
+    {
+      "id": "H7",
+      "status": "RED_RELEASE_CI",
+      "basis": [
+        "ciFailed",
+        "ciFixOracle"
+      ],
+      "verified_evidence": "PR18 run #30快检与四业务lane成功，Release失败，聚合verify红；新修补仅profile oracle27/27。",
+      "remaining": "新冻结Windows Release原生与全部后续link/OCR/provenance/smoke及五路聚合必须实测；本轮不触CI。"
+    },
+    {
+      "id": "H8",
+      "status": "PENDING_NATIVE_BRIDGE",
+      "basis": [
+        "sourceQuality",
+        "contract"
+      ],
+      "verified_evidence": "统一来源与类型/时间/质量跨合同合成围栏已验。",
+      "remaining": "采集真实可信origin/权限/撤权/游标、两端独立加密库原始事实、派生显示和备份恢复，不将V1时间结构当授权。"
+    },
+    {
+      "id": "H9",
+      "status": "PENDING_REAL_NEW_PROTOCOL",
+      "basis": [
+        "desktopMain",
+        "contract",
+        "desktopPreflight",
+        "desktopAtomic"
+      ],
+      "verified_evidence": "实际冻结桌面R0解析和投影+只读计划17/17；SQLite内存原子13/13；正式发送恒关，R0新类型拒绝。",
+      "remaining": "新版本协商、真实独立SQLCipher入库、native租约/事务/持久回执与恢复、M4实体LAN及M7分域，不能修改R0旧合同；未验一律仅本机/关闭。"
+    },
+    {
+      "id": "H10",
+      "status": "BLOCKED_APPROVAL_OR_PROOF",
+      "basis": [
+        "m7platform",
+        "sourceQuality"
+      ],
+      "verified_evidence": "实体厂商仍无真实许可/数据与适用链路证明；标准/厂商只是预留。",
+      "remaining": "具体OEM/型号/固件/地区/官方SDK+用户许可；国行OPPO/荣耀、行者/iGPSPORT合法导出先研究；真实BLE默认关闭。"
+    }
+  ],
+  "milestones": [
+    {
+      "stage": "M5",
+      "current_full_milestone_closed": false,
+      "release_eligible": false,
+      "decision": "系统采集合成基础归档；新冻结两页冷SDK验收尚缺，step incomplete仍review；真实用户权限和新同步关闭",
+      "pending_gates": [
+        "H0",
+        "H3",
+        "H4",
+        "H8",
+        "H9",
+        "H10"
+      ]
+    },
+    {
+      "stage": "M6",
+      "current_full_milestone_closed": false,
+      "release_eligible": false,
+      "decision": "手录/睡眠运动尺寸/局部复查合成候选；现版复验及06b1、06c1–4、06d/d1、06f1–4等未完子域分开",
+      "pending_gates": [
+        "H0",
+        "H3",
+        "H5",
+        "H8",
+        "H9"
+      ]
+    },
+    {
+      "stage": "M7",
+      "current_full_milestone_closed": false,
+      "release_eligible": false,
+      "decision": "标准BLE合成/撤权与禁止激活候选；07a真实F5，07b、07c、07d未完成",
+      "pending_gates": [
+        "H0",
+        "H2",
+        "H3",
+        "H6",
+        "H9",
+        "H10"
+      ]
+    }
+  ],
+  "m8": {
+    "release_eligible": false,
+    "decision": "仅实际所选能力逐批验收；未开发功能不由M8代替；本地预检报告待独立远端归档、同包同签递增与非空保全待验"
+  }
+}
