@@ -70,6 +70,9 @@ private fun regressionProbes() {
 }
 
 fun main() {
+    exerciseContract()
+    sportInputsContract()
+    sportCloudContract()
     hardening()
     vendorReview()
     bindingContract()

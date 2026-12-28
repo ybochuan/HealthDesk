@@ -196,6 +196,7 @@ class Reader(
                 if (!permit.rights.deletes || previous == null || row.version == null) return Status.INVALID
                 null
             }
+            if (sample?.value is ExerciseSummary && sample.value.session.sport == Sport.UNKNOWN) return Status.REVIEW_REQUIRED
             if (previous == row) continue
             if (previous != null) {
                 if (!permit.rights.changes || previous.client != row.client ||
@@ -207,6 +208,10 @@ class Reader(
             if (proposed.size > 6400) return Status.REBUILD
             changed = true
         }
+        if (permit.rights.metric == Metric.EXERCISE && proposed.values.sumOf {
+            val session = it.row.body as ExerciseSession
+            session.samples.size + session.laps.size + session.segments.size + session.pauses.orEmpty().size
+        } > 16384) return Status.REBUILD
         if (!active()) return Status.DENIED
         if (next == null && (changed || continuation != null || advance != null || published == null)) {
             val batch = Commit(permit, checkpoint, advance,

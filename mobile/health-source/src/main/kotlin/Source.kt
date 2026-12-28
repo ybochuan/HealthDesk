@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 import org.healthdesk.contract.*
 
 enum class Transport { SDK, BLE, FILE, API }
-enum class Metric { WEIGHT, PULSE, SLEEP, DAILY_STEPS, BODY_FAT_PERCENT }
+enum class Metric { WEIGHT, PULSE, SLEEP, DAILY_STEPS, BODY_FAT_PERCENT, EXERCISE }
 data class Source(val provider: String, val region: String, val instance: String, val transport: Transport) {
     init { require(listOf(provider, region, instance).all(::validId)) }
     override fun toString() = "Source($transport)"
@@ -24,7 +24,7 @@ class Registry private constructor(entries: List<Pair<Source, Capability>>, inte
         // Existing standalone fixture tests only. No open-ended vendor or body-fat bypass.
         internal fun legacyFixture(entries: List<Pair<Source, Capability>>): Registry {
             require(entries.all { (source,cap) -> source.provider in setOf("fixture","hc","scale","export") &&
-                cap.metric != Metric.BODY_FAT_PERCENT })
+                cap.metric !in setOf(Metric.BODY_FAT_PERCENT, Metric.EXERCISE) })
             return Registry(entries,true)
         }
     }
@@ -33,12 +33,14 @@ class Registry private constructor(entries: List<Pair<Source, Capability>>, inte
     init {
         require(routes.size == entries.size)
         entries.forEach { (source, cap) ->
+            require(cap.metric != Metric.EXERCISE || !cap.changes)
             require(!cap.changes || source.transport in setOf(Transport.SDK, Transport.API))
         }
     }
     fun lookup(source: Source, metric: Metric) = routes[source to metric]
     fun lookup(source: Source) = routes.filterKeys { it.first == source }.values.singleOrNull()
-    fun matrix() = fixtureRows() + reserved.map { it.matrixRow() } + PlannedProvider.entries.map { it.matrixRow() }
+    fun matrix() = fixtureRows() + reserved.map { it.matrixRow() } + PlannedProvider.entries.map { it.matrixRow() } +
+        SportDevice.entries.map { it.matrixRow() } + SportFormat.entries.map { "$it RESERVED/UNAVAILABLE" } + ExerciseRoute.row
     internal fun fixtureRows() = routes.map { (key, c) ->
         val s = key.first
         "SYNTHETIC ${s.provider} ${s.region} ${s.transport} ${c.metric} changes=${c.changes} deletes=${c.deletes} idle=${c.idleCheckpoint}"
@@ -119,17 +121,19 @@ internal fun validId(id: String) = id.matches(idPattern)
 private val decimal = Regex("(0|[1-9][0-9]{0,8})([.][0-9]{1,9})?")
 private val zones = ZoneId.getAvailableZoneIds()
 
-private fun <T> List<T>.frozen() = java.util.Collections.unmodifiableList(toList())
+internal fun <T> List<T>.frozen() = java.util.Collections.unmodifiableList(toList())
 
 internal fun Change.freeze(): Change? = when (val b = body) {
     is SleepInterval -> if ((b.stages?.size ?: 0) > 256) null else copy(body = b.copy(stages = b.stages?.frozen()))
     is DaySteps -> if (b.raw.sources.size > 32) null else copy(body = DaySteps(b.raw.copy(sources = b.raw.sources.frozen())))
+    is ExerciseSession -> b.snapshot()?.let { copy(body = it) }
     is TimedPoint, Delete -> this
 }
 
 internal fun Permit.normalize(row: Change): Sample? {
     val value = when (val b = row.body) {
         Delete -> return null
+        is ExerciseSession -> exercise(b) ?: return null
         is Point -> scalar(b) ?: return null
         is BodyFatPoint -> bodyFat(b) ?: return null
         is SleepInterval -> {

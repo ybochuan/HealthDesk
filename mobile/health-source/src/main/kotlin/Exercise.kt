@@ -1,0 +1,105 @@
+package org.healthdesk.source
+
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+
+internal enum class Sport { CYCLING, WALK, HIKE, RUN, INDOOR_BIKE, TREADMILL, ELLIPTICAL, ROWER, UNKNOWN }
+internal enum class Statistic { INSTANT, AVERAGE, CUMULATIVE }
+internal enum class Calculation { SOURCE, LOCAL }
+
+// Conservative fixture limits, not clinical thresholds or wire profile widths.
+internal enum class Field(val unit: String, val max: Int) {
+    HEART_RATE("bpm", 300), SPEED("m/s", 150), CADENCE("rpm", 500), POWER("W", 10000),
+    ALTITUDE("m", 12000), DISTANCE("m", 10000000), STEP_RATE("steps/min", 500), STROKE_RATE("strokes/min", 300)
+}
+
+private val number = Regex("-?(0|[1-9][0-9]{0,7})([.][0-9]{1,9})?")
+internal data class Reading(val field: Field, val raw: String?, val unit: String,
+    val statistic: Statistic = Statistic.INSTANT, val calculation: Calculation = Calculation.SOURCE) {
+    private val divisor get() = when {
+        unit == field.unit -> 1
+        unit == "half-rpm" && field == Field.CADENCE -> 2
+        unit == "half-strokes/min" && field == Field.STROKE_RATE -> 2
+        unit == "1/256-m/s" && field == Field.SPEED -> 256
+        else -> null
+    }
+    // Preserve original lexical input. Exact division only, never round to the input scale.
+    val amount get() = divisor?.let { scale ->
+        raw?.takeIf { number.matches(it) }?.toBigDecimal()?.divide(scale.toBigDecimal())
+    }
+    fun valid(): Boolean {
+        if (divisor == null || (divisor != 1 && raw?.contains('.') == true) || (field == Field.DISTANCE) != (statistic == Statistic.CUMULATIVE)) return false
+        if (raw == null) return true
+        val value = amount ?: return false
+        val min = if (field == Field.ALTITUDE) -12000 else 0
+        return value in min.toBigDecimal()..field.max.toBigDecimal() &&
+            (field != Field.HEART_RATE || statistic != Statistic.INSTANT || value.scale() == 0)
+    }
+    override fun toString() = "Reading"
+}
+
+internal data class Observation(val at: Instant, val reading: Reading) {
+    override fun toString() = "Observation"
+}
+internal data class Interval(val start: Instant, val end: Instant) {
+    val duration get() = Duration.between(start,end)
+    operator fun contains(t: Instant) = t >= start && t < end
+    override fun toString() = "Interval"
+}
+
+// Original issuer/id/client/version stay on Change. Unknown pause coverage cannot imply full active time.
+internal data class ExerciseSession(val sport: Sport, val window: Interval, val zone: String,
+    val startOffset: String, val endOffset: String, val distance: Reading? = null,
+    val pauses: List<Interval>? = null, val laps: List<Interval> = emptyList(),
+    val segments: List<Interval> = emptyList(), val samples: List<Observation> = emptyList(),
+    val unverified: UnverifiedFields? = null) : Body {
+    fun snapshot(): ExerciseSession? {
+        if ((pauses?.size ?: 0) > 256 || laps.size > 256 || segments.size > 256 || samples.size > 4096) return null
+        return copy(pauses=pauses?.frozen(), laps=laps.frozen(), segments=segments.frozen(), samples=samples.frozen())
+    }
+    override fun toString() = "ExerciseSession"
+}
+
+internal class ExerciseSummary(val session: ExerciseSession, val active: Duration?) : Measurement {
+    val elapsed get() = session.window.duration
+}
+
+private val sportZones = ZoneId.getAvailableZoneIds()
+internal fun Permit.exercise(s: ExerciseSession): ExerciseSummary? {
+    val (start,end) = s.window
+    if (rights.metric != Metric.EXERCISE || start < from || end > until || start >= end ||
+        s.window.duration > Duration.ofDays(7) || s.zone !in sportZones) return null
+    if (source.transport == Transport.BLE && SportDevice.entries.none { it.name == source.provider && it.accepts(s) }) return null
+    if (s.unverified != null && (source.transport != Transport.API || !s.unverified.valid())) return null
+    val rules = ZoneId.of(s.zone).rules
+    fun matches(at: Instant, offset: String) = at.epochSecond in -62135596800L..253402300799L &&
+        rules.getOffset(at).id == offset
+    if (!matches(start,s.startOffset) || !matches(end,s.endOffset)) return null
+    if (s.distance != null && (s.distance.field != Field.DISTANCE || !s.distance.valid())) return null
+    for (parts in listOf(s.pauses.orEmpty(),s.laps,s.segments)) {
+        var cursor = start
+        for (part in parts) {
+            if (part.start < cursor || part.start >= part.end || part.end > end) return null
+            cursor = part.end
+        }
+    }
+    val last = mutableMapOf<Triple<Field, Statistic, Calculation>,Instant>()
+    val cumulative = mutableMapOf<Calculation,java.math.BigDecimal>()
+    val pauses = s.pauses.orEmpty()
+    var index = 0
+    var previous = start
+    for ((at,r) in s.samples) {
+        while (index < pauses.size && at >= pauses[index].end) index++
+        val key = Triple(r.field,r.statistic,r.calculation)
+        if (at < previous || at !in s.window || !r.valid() || last.put(key,at) == at ||
+            (index < pauses.size && at in pauses[index])) return null
+        previous = at
+        if (r.statistic == Statistic.CUMULATIVE) {
+            val value = r.amount ?: continue
+            if (cumulative.put(r.calculation,value)?.let { it > value } == true) return null
+            if (s.distance?.calculation == r.calculation && s.distance.amount?.let { it < value } == true) return null
+        }
+    }
+    return ExerciseSummary(s,s.pauses?.fold(s.window.duration) { active, pause -> active.minus(pause.duration) })
+}

@@ -24,7 +24,8 @@ internal sealed interface VerifiedResult
 internal class VerifiedPage(val rows: List<VerifiedRow>, val checkpoint: String? = null,
     val continuation: String? = null) : VerifiedResult
 internal class VerifiedFailure(val fault: Fault) : VerifiedResult
-internal class VerifiedReply(val ticket: ReadTicket, val observed: ReadContext, val result: VerifiedResult)
+internal class VerifiedReply(val ticket: ReadTicket, val observed: ReadContext, val result: VerifiedResult,
+    val sportProof: SportProof? = null)
 
 /**
  * One owner-created adapter session, one Reader. The callback is a trusted *synthetic verifier*;
@@ -96,6 +97,11 @@ internal class BoundPort private constructor(
         return when (val outcome = reply.result) {
             is VerifiedFailure -> outcome.fault
             is VerifiedPage -> {
+                if (permit.rights.metric == Metric.EXERCISE &&
+                    permit.source.transport in setOf(Transport.FILE,Transport.API)) {
+                    val proof = reply.sportProof ?: return Fault.INVALID_SOURCE
+                    if (proof.ticket !== ticket || proof.page !== outcome) return Fault.INVALID_SOURCE
+                }
                 if (outcome.rows.size > 100) return Fault.INVALID_SOURCE
                 val rows = ArrayList<Change>(outcome.rows.size)
                 for (item in outcome.rows) {
