@@ -38,6 +38,7 @@ internal fun hardening() {
         check(good.api { c, _ -> check(c == "c1"); Page(listOf(row.copy(id="millis", body=(row.body as Point).copy(at=start.plusMillis(1)))), "c2") } == Status.STAGED)
     }
     check(failures.isEmpty()) { failures }
+    r0YearBoundaries()
     reconciliation()
     storageDenial()
     selection()
@@ -125,4 +126,42 @@ private fun storageDenial() {
     check(reader.api { _, _ -> Page(listOf(row.copy(id="r2")), "c2") } == Status.DENIED)
     check(reader.snapshot().phase == Phase.REVOKED && reader.snapshot().lastComplete == null)
     check(reader.api { _, _ -> error("must not retry on denial") } == Status.DENIED)
+}
+
+private fun r0YearBoundaries() {
+    val fixtures = listOf(
+        Triple("+10000-01-01T00:00:00Z", "UTC", "+00:00"),
+        Triple("0000-12-31T23:59:59Z", "UTC", "+00:00"),
+        Triple("9999-12-31T23:00:00Z", "Asia/Shanghai", "+08:00"),
+        Triple("0001-01-01T00:01:00Z", "Etc/GMT+8", "-08:00"),
+        Triple("+1000000000-12-31T23:58:00Z", "UTC", "+00:00")
+    )
+    val failures = mutableListOf<String>()
+    for ((text, zone, offset) in fixtures) {
+        val at = Instant.parse(text)
+        val p = grant.copy(from = at, until = at.plusSeconds(1))
+        var commits = 0
+        val reader = Reader(registry,p,Owner.synthetic { commits++; CommitOutcome.COMMITTED }) { p }
+        val input = row.copy(body = (row.body as Point).copy(at = at,zone = zone,offset = offset))
+        val status = runCatching { reader.api { _, _ -> Page(listOf(input),"c1") } }.getOrNull()
+        if (status != Status.REVIEW_REQUIRED || commits != 0 || reader.view() != null)
+            failures.add("$text/$zone status=$status commits=$commits")
+        if (status == Status.REVIEW_REQUIRED) {
+            check(reader.snapshot().phase == Phase.REVIEW_REQUIRED)
+            check(reader.api { c, _ -> check(c == null); Fault.UNAVAILABLE } == Status.UNAVAILABLE)
+        }
+    }
+    check(failures.isEmpty()) { failures }
+    for (text in listOf("0001-01-01T00:00:00Z","9999-12-31T23:59:59.999Z")) {
+        val at=Instant.parse(text)
+        val p=grant.copy(from=at,until=at.plusSeconds(1))
+        var commits=0
+        val reader=Reader(registry,p,Owner.synthetic { commits++; CommitOutcome.COMMITTED }) { p }
+        val input=row.copy(body=(row.body as Point).copy(at=at,zone="UTC",offset="+00:00"))
+        check(reader.api { _, _ -> Page(listOf(input),"c1") } == Status.STAGED && commits==1)
+    }
+    val scoped = Reader(registry,grant,Owner.synthetic { error("outside grant must not commit") }) { grant }
+    val outOfScope=row.copy(body=(row.body as Point).copy(at=Instant.parse("+10000-01-01T00:00:00Z"), zone="UTC", offset="+00:00"))
+    check(scoped.api { _, _ -> Page(listOf(outOfScope), "outside") } == Status.INVALID)
+    println("PASS R0 UTC/local year bounds, extreme Instant, no write/advance, valid edge years")
 }

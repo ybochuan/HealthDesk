@@ -170,11 +170,14 @@ class Reader(
                 return Status.INVALID
             val key = Key(row.origin, row.id)
             val previous = proposed[key]?.row
+            // Scope rejection precedes wire review, then representability precedes zone conversion.
+            val point = row.body as? Point
+            if (point != null && (point.at < permit.from || point.at >= permit.until)) return Status.INVALID
+            if (row.needsTimeReview()) return Status.REVIEW_REQUIRED
             val sample = if (row.body != Delete) permit.normalize(row) ?: return Status.INVALID else {
                 if (!permit.rights.deletes || previous == null || row.version == null) return Status.INVALID
                 null
             }
-            if (row.needsTimeReview()) return Status.REVIEW_REQUIRED
             if (previous == row) continue
             if (previous != null) {
                 if (!permit.rights.changes || previous.client != row.client ||

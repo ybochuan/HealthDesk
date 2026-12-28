@@ -122,12 +122,17 @@ internal fun Permit.normalize(row: Change): Sample? {
     return Sample(this, row, value)
 }
 
-/** R0 wire times are exact milliseconds and minute offsets. Never silently truncate. */
+private val r0First = Instant.parse("0001-01-01T00:00:00Z")
+private val r0Last = Instant.parse("9999-12-31T23:59:59.999Z")
+
+/** R0 wire times are exact milliseconds, minute offsets, and four-digit UTC/local years. */
 internal fun Change.needsTimeReview(): Boolean {
     val p = body as? Point ?: return false
+    if (p.offset.length > 9) return false
     val offset = runCatching { ZoneOffset.of(p.offset) }.getOrNull() ?: return false
+    if (p.at < r0First || p.at > r0Last) return true
     return p.at.nano % 1_000_000 != 0 || offset.totalSeconds % 60 != 0 ||
-        offset.totalSeconds !in -14 * 3600..14 * 3600
+        offset.totalSeconds !in -14 * 3600..14 * 3600 || p.at.atOffset(offset).year !in 1..9999
 }
 
 private fun Permit.scalar(p: Point): Scalar? {

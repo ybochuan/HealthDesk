@@ -71,6 +71,7 @@ private fun regressionProbes() {
 
 fun main() {
     hardening()
+    vendorReview()
     regressionProbes()
     domains(grant(), row)
     ownership(grant(), row)
