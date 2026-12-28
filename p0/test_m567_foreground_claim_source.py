@@ -28,10 +28,32 @@ class ForegroundClaimSource(unittest.TestCase):
                 condition = source.index('if (admitted != true)')
                 self.assertLess(source.index('admitted = claim != null'),condition)
                 self.assertLess(condition,source.index(launch,condition))
-                self.assertRegex(source[condition:source.index(launch,condition)],r'return@(?:HdCard|key)')
+                guard = source[condition:source.index(launch,condition)]
+                if lane == 'm5Hc':
+                    # Compose inline key must use a structured branch.
+                    self.assertNotIn('return@key',source)
+                    self.assertRegex(guard,r'\n                \} else \{\n\s*$')
+                else:
+                    self.assertRegex(guard,r'return@HdCard')
         hc = self.text('m5Hc','HcEntry.kt')
         self.assertIn('AtomicBoolean(false)',hc)
         self.assertIn('valid.set(claim != null)',hc)
+
+    def test_hc_return_free_branch_contains_all_authorized_work(self):
+        source = self.text('m5Hc','HcEntry.kt')
+        begin = source.index('                if (admitted != true) {')
+        self.assertIn('\n                } else {\n',source[begin:])
+        boundary = source.index('\n                } else {\n',begin)
+        end = source.index('\n                }\n            }\n        }\n    }\n}',boundary)
+        denied = source[begin:boundary]
+        allowed = source[boundary:end]
+        for token in ['fun work(', 'gate.experiment(epoch,', 'permission.launch(', 'platform.read(',
+                      'R.string.hc_sdk_check', 'R.string.hc_once', 'R.string.hc_reset']:
+            self.assertNotIn(token,denied)
+            self.assertEqual(source.count(token),allowed.count(token))
+            self.assertIn(token,allowed)
+        self.assertIn('if (busy || !valid.get()) return',allowed)
+        self.assertNotIn('return@key',source)
 
     def test_gate_admission_remains_authorized_and_disposal_cannot_restart_composable(self):
         source=self.text('main','MemberGate.kt')

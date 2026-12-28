@@ -71,72 +71,72 @@ private fun HcKind.label() = when (this) {
                         HdStatus(stringResource(R.string.hc_failed),failed=true)
                         TextButton({ opened=false }) { Text(stringResource(R.string.hc_cancel)) }
                     }
-                    return@key
-                }
-                fun work(kind: HcKind? = null, reset: Boolean = false) {
-                    if (busy || !valid.get()) return
-                    pending = null
-                    busy = true
-                    failed = false
-                    progress = null
-                    gate.experiment(epoch,{ member,lease ->
-                        HcPlatform(context,HcOwner(member.spaceId,member.slot,epoch)) {
-                            valid.get() && lease.live() && zone == ZoneId.systemDefault()
-                        }.use { platform ->
-                            val result = kind?.let { platform.read(member,lease,it,zone,reset) }
-                            val state = platform.inspect()
-                            if (kind != null && state.types[kind] != HcAccess.READY) refuse("session.locked")
-                            state to result
-                        }
-                    }) { result ->
-                        if (valid.get()) {
-                            busy = false
-                            failed = result.isFailure
-                            access = result.getOrNull()?.first
-                            progress = result.getOrNull()?.second
+                } else {
+                    fun work(kind: HcKind? = null, reset: Boolean = false) {
+                        if (busy || !valid.get()) return
+                        pending = null
+                        busy = true
+                        failed = false
+                        progress = null
+                        gate.experiment(epoch,{ member,lease ->
+                            HcPlatform(context,HcOwner(member.spaceId,member.slot,epoch)) {
+                                valid.get() && lease.live() && zone == ZoneId.systemDefault()
+                            }.use { platform ->
+                                val result = kind?.let { platform.read(member,lease,it,zone,reset) }
+                                val state = platform.inspect()
+                                if (kind != null && state.types[kind] != HcAccess.READY) refuse("session.locked")
+                                state to result
+                            }
+                        }) { result ->
+                            if (valid.get()) {
+                                busy = false
+                                failed = result.isFailure
+                                access = result.getOrNull()?.first
+                                progress = result.getOrNull()?.second
+                            }
                         }
                     }
-                }
-                HdButton(stringResource(R.string.hc_sdk_check),!busy) { work() }
-                if (busy) HdStatus(stringResource(R.string.local_loading))
-                if (failed) HdStatus(stringResource(R.string.hc_failed),failed=true)
-                access?.let { state ->
-                    Text(stringResource(R.string.hc_device,state.api ?: 0,state.extension ?: 0))
-                    Text(stringResource(if (state.nativeStepPrerequisites == true)
-                        R.string.hc_step_capable else R.string.hc_step_unknown))
-                    state.types.forEach { (kind,status) ->
-                        val label = stringResource(kind.label())
-                        when (status) {
-                            HcAccess.READY -> HdButton(stringResource(R.string.hc_sdk_review,label),!busy) {
-                                progress = null
-                                pending = kind
-                            }
-                            HcAccess.NEEDS_PERMISSION -> HdButton(stringResource(R.string.hc_request,label),!busy) {
-                                if (valid.get() && gate.active == Slot.A && gate.dailyEpoch == epoch) {
-                                    gate.cancelExperiment()
-                                    permission.launch(setOf(kind.permission()))
+                    HdButton(stringResource(R.string.hc_sdk_check),!busy) { work() }
+                    if (busy) HdStatus(stringResource(R.string.local_loading))
+                    if (failed) HdStatus(stringResource(R.string.hc_failed),failed=true)
+                    access?.let { state ->
+                        Text(stringResource(R.string.hc_device,state.api ?: 0,state.extension ?: 0))
+                        Text(stringResource(if (state.nativeStepPrerequisites == true)
+                            R.string.hc_step_capable else R.string.hc_step_unknown))
+                        state.types.forEach { (kind,status) ->
+                            val label = stringResource(kind.label())
+                            when (status) {
+                                HcAccess.READY -> HdButton(stringResource(R.string.hc_sdk_review,label),!busy) {
+                                    progress = null
+                                    pending = kind
                                 }
+                                HcAccess.NEEDS_PERMISSION -> HdButton(stringResource(R.string.hc_request,label),!busy) {
+                                    if (valid.get() && gate.active == Slot.A && gate.dailyEpoch == epoch) {
+                                        gate.cancelExperiment()
+                                        permission.launch(setOf(kind.permission()))
+                                    }
+                                }
+                                else -> HdStatus(stringResource(when (status) {
+                                    HcAccess.UPDATE_REQUIRED -> R.string.hc_update
+                                    HcAccess.UNAVAILABLE -> R.string.hc_missing
+                                    else -> R.string.hc_unsupported
+                                },label))
                             }
-                            else -> HdStatus(stringResource(when (status) {
-                                HcAccess.UPDATE_REQUIRED -> R.string.hc_update
-                                HcAccess.UNAVAILABLE -> R.string.hc_missing
-                                else -> R.string.hc_unsupported
-                            },label))
                         }
                     }
+                    pending?.let { kind ->
+                        Text(stringResource(R.string.hc_confirm,stringResource(kind.label()),zone.id))
+                        HdButton(stringResource(R.string.hc_once),!busy) { work(kind) }
+                        HdButton(stringResource(R.string.hc_reset),!busy) { work(kind,true) }
+                    }
+                    progress?.let {
+                        Text(stringResource(R.string.hc_result,it.active,it.deleted,it.review,it.pages,it.stepNoRecord))
+                        if (it.stepAggregateGaps > 0)
+                            HdStatus(stringResource(R.string.hc_aggregate_gap,it.stepAggregateGaps))
+                        if (it.gap) HdStatus(stringResource(R.string.hc_gap))
+                    }
+                    HdButton(stringResource(R.string.hc_cancel)) { gate.cancelExperiment() }
                 }
-                pending?.let { kind ->
-                    Text(stringResource(R.string.hc_confirm,stringResource(kind.label()),zone.id))
-                    HdButton(stringResource(R.string.hc_once),!busy) { work(kind) }
-                    HdButton(stringResource(R.string.hc_reset),!busy) { work(kind,true) }
-                }
-                progress?.let {
-                    Text(stringResource(R.string.hc_result,it.active,it.deleted,it.review,it.pages,it.stepNoRecord))
-                    if (it.stepAggregateGaps > 0)
-                        HdStatus(stringResource(R.string.hc_aggregate_gap,it.stepAggregateGaps))
-                    if (it.gap) HdStatus(stringResource(R.string.hc_gap))
-                }
-                HdButton(stringResource(R.string.hc_cancel)) { gate.cancelExperiment() }
             }
         }
     }
