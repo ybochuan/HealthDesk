@@ -1,0 +1,226 @@
+"""One-shot frozen 05e cold acceptance after manual, public Health Connect UI grants.
+No permission grant/revoke command, no AVD creation/reboot, no APK installation,
+no Health Connect private storage access, no aggregate retry. Synthetic AVD only.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import tempfile
+import time
+
+AVD="HD05eUiGrantSynthetic"
+APP="org.healthdesk.preview.m5hc"
+WRITER="org.healthdesk.synthetic.hc05e"
+TEST=APP+".test"
+FROZEN={
+    APP:"d1c12b7b1744a8549b0867c87f37c8ddbeee131d3a0707020d517bbb19d3c7fc",
+    TEST:"474ba526b9a7347cbaa6b8ae815558f621a7049061cd3dba816d097c02a1f42e",
+    WRITER:"3aba131860c46cc6692f8fdf969e79ed03a6a37c8a3812050fecdb37d2346561"
+}
+UI_PRE=("writer-permissions","reader-permissions","activity-sources-before")
+UI_AFTER=("activity-sources-after","writer-steps-entries","writer-revoked","reader-revoked")
+PROPS={"name":AVD,"guest_name":AVD,"sdk":"36","hardware":"ranchu","abi":"x86_64",
+       "model":"sdk_gphone64_x86_64","page":"4096","boot_complete":"1","airplane":"1"}
+
+def validate_serial(serial):
+    m=re.fullmatch(r"emulator-(\d{4})",serial)
+    if not m or int(m[1])%2 or not 5554<=int(m[1])<=5598:
+        raise ValueError("Dedicated emulator serial only")
+
+def guard_device(serial,props):
+    validate_serial(serial)
+    if any(props.get(k)!=v for k,v in PROPS.items()):
+        raise ValueError("Unexpected fixture identity/model/page/offline state")
+    if not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}",props.get("boot_id","")):
+        raise ValueError("No trustworthy boot ID")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",props.get("utc_day","")):
+        raise ValueError("No trustworthy UTC date")
+    try: datetime.date.fromisoformat(props.get("utc_day",""))
+    except ValueError: raise ValueError("No trustworthy UTC date") from None
+
+def verify_same_boot(before,after):
+    if before!=after:
+        raise ValueError("Fixture identity, offline state, boot or UTC date changed")
+
+def strict_result(rc,text):
+    codes=re.findall(r"^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",text,re.M)
+    return (rc==0 and codes==["1","0"] and
+            len(re.findall(r"^OK \(1 test\)\s*$",text,re.M))==1 and
+            re.findall(r"^INSTRUMENTATION_CODE: (-?\d+)\s*$",text,re.M)==["-1"] and
+            not re.search(r"FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)",text))
+
+def diagnostic_result(text):
+    # Only presence/provenance, never read or record steps counts here.
+    if re.findall(r"^HC05E_DIAG sdk=(\d+) extension=(\d+)\s*$",text,re.M)!=[("36","17")]:
+        return "INCONCLUSIVE_FIXTURE"
+    lines=re.findall(r"^HC05E_DIAG ago=(\d+) segments=(\d+) defaultMetric=(true|false) defaultSources=(\d+) defaultWriter=(true|false) filteredMetric=(true|false) filteredSources=(\d+) filteredWriter=(true|false)\s*$",text,re.M)
+    if len(lines)!=7 or [int(r[0]) for r in lines]!=list(range(7,0,-1)) or [int(r[1]) for r in lines]!=[0,0,0,0,0,1,1]:
+        return "INCONCLUSIVE_FIXTURE"
+    absent=("false","0","false")*2
+    visible=("true","1","true")*2
+    if not all(tuple(r[2:])==absent for r in lines[:5]):return "INCONCLUSIVE_FIXTURE"
+    if all(tuple(r[2:])==absent for r in lines[5:]):return "RAW_PRESENT_AGGREGATE_ABSENT"
+    if all(tuple(r[2:])==visible for r in lines[5:]):return "AGGREGATE_VISIBLE"
+    return "INCONCLUSIVE_MIXED"
+
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def save_json(path,value):
+    with path.open("x",encoding="utf-8") as out: json.dump(value,out,indent=2,sort_keys=True)
+
+class Fixture:
+    def __init__(self,adb,serial,evidence):
+        validate_serial(serial)
+        self.base=[str(adb),"-s",serial]
+        self.serial=serial
+        self.evidence=evidence
+
+    def adb(self,*args,timeout=25):
+        return subprocess.check_output(self.base+list(args),timeout=timeout).decode("utf-8",errors="strict").strip()
+
+    def shell(self,*args):return self.adb("shell",*args)
+
+    def identity(self):
+        first=self.adb("emu","avd","name").splitlines()[0]
+        props={
+            "name":first,"guest_name":self.shell("getprop","ro.boot.qemu.avd_name"),
+            "sdk":self.shell("getprop","ro.build.version.sdk"),"hardware":self.shell("getprop","ro.hardware"),
+            "abi":self.shell("getprop","ro.product.cpu.abi"),"model":self.shell("getprop","ro.product.model"),
+            "page":self.shell("getconf","PAGE_SIZE"),"boot_complete":self.shell("getprop","sys.boot_completed"),
+            "airplane":self.shell("settings","get","global","airplane_mode_on"),
+            "boot_id":self.shell("cat","/proc/sys/kernel/random/boot_id"),"utc_day":self.shell("date","-u","+%F")}
+        guard_device(self.serial,props)
+        return props
+
+    def load(self):
+        state=json.loads((self.evidence/"preflight.json").read_text(encoding="utf-8"))
+        if state["serial"]!=self.serial or state["apk_sha256"]!=FROZEN:raise ValueError("Preflight mismatch")
+        verify_same_boot(state["identity"],self.identity())
+        return state
+
+    def apks(self):
+        # Read package paths and installed bytes only; no application database.
+        actual=self.shell("pm","list","packages","org.healthdesk").splitlines()
+        if set(actual)!={"package:"+name for name in FROZEN}:raise ValueError("Unexpected installed fixture packages")
+        with tempfile.TemporaryDirectory() as temp:
+            for pkg,expected in FROZEN.items():
+                location=self.shell("pm","path",pkg)
+                if not re.fullmatch(r"package:/data/app/[A-Za-z0-9_.~=/+-]+/base.apk",location):
+                    raise ValueError("Unexpected installed APK path/split")
+                path=pathlib.Path(temp)/f"{pkg}.apk"
+                self.adb("pull",location.removeprefix("package:"),str(path),timeout=45)
+                if sha(path)!=expected:raise ValueError("Frozen APK identity mismatch: "+pkg)
+        return dict(FROZEN)
+
+    def marker(self,phase,state):
+        # Only the original synthetic test's fixed rendezvous marker, no cache contents.
+        path=f"cache/hc05e-{phase}-{state}"
+        result=subprocess.run(self.base+["shell","run-as",APP,"ls","-d",path],capture_output=True,text=True,timeout=15)
+        if result.returncode==0:
+            if result.stdout.strip()!=path:raise RuntimeError("Unexpected marker path")
+            return True
+        missing=result.stderr+result.stdout
+        if result.returncode==1 and "No such file or directory" in missing and "Permission denied" not in missing:return False
+        raise RuntimeError("Could not prove fixture rendezvous marker state")
+
+    def preflight(self):
+        proof=self.identity()
+        self.apks()
+        if any(self.marker(phase,flag) for phase in ("initial","delta") for flag in ("ready","done")):
+            raise ValueError("Stale rendezvous marker; fresh fixture required")
+        self.evidence.mkdir(parents=True,exist_ok=False)
+        save_json(self.evidence/"preflight.json",{"serial":self.serial,"identity":proof,"apk_sha256":FROZEN,
+                                                 "freeze":"b7f422619aef3fff37c2aed776514a12c32821ea"})
+
+    def capture(self,label):
+        self.load()
+        if label in UI_PRE and (self.evidence/"run-started.json").exists():raise ValueError("Capture pre-seed UI before starting")
+        if label in UI_AFTER and not (self.evidence/"run-started.json").exists():raise ValueError("No acceptance attempt")
+        shot=subprocess.check_output(self.base+["exec-out","screencap","-p"],timeout=15)
+        if not shot.startswith(b"\x89PNG\r\n\x1a\n"):raise ValueError("No PNG")
+        file=self.evidence/(label+".png")
+        with file.open("xb") as out:out.write(shot)
+        print(label,sha(file))
+
+    def seed(self,phase,before):
+        verify_same_boot(before,self.identity())
+        # Original unmodified, frozen writer instrumentation; finite fixture and no retry.
+        if self.marker(phase,"done") or not self.marker(phase,"ready"):raise ValueError("Unexpected writer handshake")
+        result=subprocess.run(self.base+["shell","am","instrument","-w","-e","mode",phase,WRITER+"/.Seed"],
+                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=45)
+        (self.evidence/f"seed-{phase}.log").write_text(result.stdout,encoding="utf-8")
+        if (result.returncode or f"fixture={phase}-ok" not in result.stdout or
+            "INSTRUMENTATION_CODE: -1" not in result.stdout):
+            raise RuntimeError("Frozen synthetic writer failed (no retry)")
+        self.shell("run-as",APP,"touch",f"cache/hc05e-{phase}-done")
+
+    def run_once(self,priority):
+        state=self.load()
+        self.apks()
+        witness={name:sha(self.evidence/(name+".png")) for name in UI_PRE}
+        before=state["identity"]
+        if any(self.marker(phase,flag) for phase in ("initial","delta") for flag in ("ready","done")):
+            raise ValueError("Stale rendezvous marker")
+        # Exclusive one-shot marker; any attempted run, even aborted, consumes this directory.
+        save_json(self.evidence/"run-started.json",{"phase":"all","identity":before,
+            "operator_attests_manual_ui_only":True,"operator_observed_priority_before":priority,"ui_sha256":witness})
+        cmd=self.base+["shell","am","instrument","-w","-r","-e","class",
+                       "org.healthdesk.preview.HcEmulatorTest","-e","synthetic05e","all",TEST+"/androidx.test.runner.AndroidJUnitRunner"]
+        log=self.evidence/"cold-all.log"
+        executed=[]
+        try:
+            with log.open("x",encoding="utf-8") as out:
+                # A regular file avoids blocked PIPE while a test is waiting at the bounded rendezvous.
+                proc=subprocess.Popen(cmd,stdout=out,stderr=subprocess.STDOUT,text=True)
+                try:
+                    for phase in ("initial","delta"):
+                        deadline=time.monotonic()+100
+                        while proc.poll() is None and time.monotonic()<deadline:
+                            if self.marker(phase,"ready"):
+                                self.seed(phase,before)
+                                executed.append(phase)
+                                break
+                            time.sleep(.5) # rendezvous only, never a repeated health query
+                        else:
+                            break
+                    rc=proc.wait(timeout=75)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill() # only this host client; operator stops exact fixture if abandoned
+                        proc.wait(timeout=10)
+            verify_same_boot(before,self.identity())
+            self.apks()
+            result=strict_result(rc,log.read_text(encoding="utf-8"))
+            passed=result and executed==["initial","delta"]
+            save_json(self.evidence/"result.json",{"passed":passed,"rc":rc,"phases":executed,
+                "log_sha256":sha(log),"identity":before,"apk_sha256":FROZEN})
+            if not passed:raise RuntimeError("Cold gate RED or incomplete; do not re-seed")
+        except Exception as exc:
+            with (self.evidence/"stop-reason.txt").open("x",encoding="utf-8") as out:
+                out.write(type(exc).__name__+"\n")
+            raise
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--adb",type=pathlib.Path,required=True)
+    p.add_argument("--serial",required=True)
+    p.add_argument("--evidence",type=pathlib.Path,required=True)
+    sub=p.add_subparsers(dest="command",required=True)
+    sub.add_parser("preflight")
+    cap=sub.add_parser("capture")
+    cap.add_argument("label",choices=UI_PRE+UI_AFTER)
+    go=sub.add_parser("run")
+    go.add_argument("--priority-before",choices=("present","absent","not-listable"),required=True)
+    go.add_argument("--confirm-only-synthetic-normal-ui-grants",action="store_true",required=True)
+    a=p.parse_args()
+    if not a.adb.is_file() or a.adb.name.lower() not in ("adb","adb.exe"):
+        raise ValueError("Use the existing verified SDK platform-tools adb executable")
+    f=Fixture(a.adb.resolve(),a.serial,a.evidence)
+    if a.command=="preflight":f.preflight()
+    elif a.command=="capture":f.capture(a.label)
+    elif a.command=="run":f.run_once(a.priority_before)
+
+if __name__=="__main__":main()
