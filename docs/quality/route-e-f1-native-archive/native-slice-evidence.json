@@ -1,0 +1,74 @@
+{
+  "schema": "hd-f1-native-slice-evidence/1",
+  "sourceCommit": "cae76e58754a0efd96514ecf2ce5a293b0126c17",
+  "scope": "Exact original Rust source slices + test-only fixture, real statically bundled SQLCipher; not complete Core, Vault/family copier, Android T08 or production",
+  "sourceFiles": 32,
+  "sourceSlices": 17,
+  "parentCargoLockSha256": "98b75387a74939b202807043c811761dc473ff2483d21d58a17449ab7b61ac79",
+  "sliceCargoLockSha256": "3dc90b1604e83193da64eecbbfde387f8c578f3ceac233105b3a35bb85f20966",
+  "vendor": {
+    "officialArchiveCount": 40,
+    "bytes": 15721046,
+    "actualResolvedExactParentSubset": 37
+  },
+  "toolchain": {
+    "version": "1.101.0",
+    "host": "x86_64-unknown-linux-gnu",
+    "manifestDate": "2026-12-24",
+    "manifestSha256": "b750ac42a1da37e4f7cb272b27926dccfd7832a5c502ec5706a4bb9c6e1f441f",
+    "verifiedRegularFiles": 87
+  },
+  "native": {
+    "cipherVersion": "4.6.1 community",
+    "rusqlite": "0.37.0",
+    "libsqlite3Sys": "0.35.0",
+    "opensslSrc": "300.6.1+3.6.3",
+    "libsqlcipherSha256": "5e7cd365bae6fc3371d929e99a311a4b2ab7c64a810a72bddeaa2f3878c87b6f",
+    "libcryptoSha256": "bd6c1c8e789af942e8aa1eb8328243439f812756d68fdb1a2c47af3c7405b639",
+    "libsslSha256": "857b744fadfee846c8cf639f7d01621aafb91405bc3433e16d6cec9425d10773",
+    "testExecutableSha256": "4ca065c0555342ea384e0ad8bf331ec2247e8a9cf27e3f2f2839e44da3c6c64b",
+    "dynamicLinkLibraries": [
+      "libgcc_s.so.1",
+      "libm.so.6",
+      "libc.so.6",
+      "ld-linux-x86-64.so.2"
+    ],
+    "noDynamicSQLiteOrOpenSSL": true
+  },
+  "red": {
+    "passed": 3,
+    "failed": 2,
+    "exit": 101,
+    "logSha256": "f2aa4950e639d7ff30c02e8bd2bcbef2f9e0628b9e813e65fa577a307ed1576b"
+  },
+  "green": {
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0,
+    "exit": 0,
+    "logSha256": "a33b756b052096231a6391088f6bbe1459a5b93590be3fa7d89c2e3bde62da90",
+    "testsSeconds": 4.93
+  },
+  "generatedSliceSha256": "c42a0bc1638b3e03dcde03bb153a5b8f50f2209cb869e37ce86f72c630fda01e",
+  "sliceTestsSha256": "bd6f289428b4ae46046418d1bf5bfbd8d79c867b6a46e13430e68c46e8eb3778",
+  "verifiedRunnerPreflight": {
+    "files": 32,
+    "slices": 17,
+    "vendorArchives": 40,
+    "toolPayloads": 87,
+    "packageLock": 37,
+    "fullCoreLinuxMissing": [
+      "gtk+-3.0",
+      "webkit2gtk-4.1",
+      "libsoup-3.0",
+      "javascriptcoregtk-4.1"
+    ]
+  },
+  "fullCore": {
+    "status": "UNRUN_UNCOMPILED",
+    "testScenariosPrepared": 3,
+    "testSourceSha256": "d65be471a625a1bd492455653ba1e2ca1788317b2efd76d6d8105193c44af918",
+    "actualFullCoreOutput": null
+  },
+  "androidT08": "UNVERIFIED"
+}

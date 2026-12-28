@@ -1,0 +1,11 @@
+[package]
+name = "healthdesk-f1-native-slice"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+rusqlite = { version = "=0.37.0", features = ["bundled-sqlcipher-vendored-openssl","serialize","hooks"] }
+sha2 = "=0.11.3"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["raw_value","float_roundtrip"] }
+[profile.dev]
+debug = 0
