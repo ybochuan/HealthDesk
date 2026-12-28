@@ -1,0 +1,58 @@
+plugins {
+    alias(libs.plugins.android)
+    alias(libs.plugins.kotlinAndroid)
+    alias(libs.plugins.compose)
+}
+def m4Lab = providers.gradleProperty('m4Lab').orNull == 'true'
+if (m4Lab) {
+    layout.buildDirectory.set(file('build/m4Lab'))
+    androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
+}
+android {
+    if (m4Lab) {
+        buildTypes.debug.applicationIdSuffix = '.m4'
+        sourceSets.debug.java.srcDir 'src/m4Lab/kotlin'
+        sourceSets.debug.res.srcDir 'src/m4Lab/res'
+        sourceSets.debug.manifest.srcFile 'src/m4Lab/AndroidManifest.xml'
+        sourceSets.androidTest.java.srcDir 'src/m4Test/kotlin'
+    }
+    if (!m4Lab) sourceSets.main.java.srcDir 'src/offline/kotlin'
+    namespace 'org.healthdesk.preview'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'org.healthdesk.preview'
+        minSdk 36
+        targetSdk 36
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        versionCode 3
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ['room.schemaLocation': "$projectDir/schemas".toString()]
+            }
+        }
+        versionName '0.3-m2'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { compose true }
+}
+kotlin { jvmToolchain(17) }
+dependencies {
+    implementation project(':contract')
+    implementation libs.activity
+    implementation libs.material
+    implementation libs.adaptive
+    implementation libs.window
+    implementation libs.room
+    annotationProcessor libs.processor
+    implementation libs.cipher
+    androidTestImplementation libs.runner
+    androidTestImplementation libs.androidjunit
+    androidTestImplementation libs.composeTest
+    debugImplementation(libs.sodium) { transitive = false }
+    debugImplementation 'net.java.dev.jna:jna:5.17.0@aar'
+}

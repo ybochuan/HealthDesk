@@ -1,0 +1,1393 @@
+{
+  "baseline": "013513c0bd6f43b2cb3a403e6bd495be32d861bc",
+  "platformBaseline": {
+    "edition": "v1.5",
+    "compileSdk": 36,
+    "targetSdk": 36,
+    "minSdk": 36,
+    "primaryApi": 36,
+    "compatibilityApis": [],
+    "layoutGate": "T07",
+    "migrationTask": "01a"
+  },
+  "android16Gates": [
+    {
+      "id": "A16-G01",
+      "stage": "M0",
+      "tasks": [
+        "00a",
+        "00b",
+        "00c",
+        "00d"
+      ]
+    },
+    {
+      "id": "A16-G02",
+      "stage": "M1",
+      "tasks": [
+        "01a"
+      ]
+    },
+    {
+      "id": "A16-G03",
+      "stage": "M1",
+      "tasks": [
+        "01a"
+      ]
+    },
+    {
+      "id": "A16-G04",
+      "stage": "M1",
+      "tasks": [
+        "01b",
+        "01c"
+      ]
+    },
+    {
+      "id": "A16-G05",
+      "stage": "M1",
+      "tasks": [
+        "01d"
+      ]
+    },
+    {
+      "id": "A16-G06",
+      "stage": "M1",
+      "tasks": [
+        "01d",
+        "01e"
+      ]
+    },
+    {
+      "id": "A16-G07",
+      "stage": "M1",
+      "tasks": [
+        "01b",
+        "01c",
+        "01d"
+      ]
+    },
+    {
+      "id": "A16-G08",
+      "stage": "M4",
+      "tasks": [
+        "04a",
+        "04b",
+        "04c",
+        "04d"
+      ]
+    },
+    {
+      "id": "A16-G09",
+      "stage": "M5",
+      "tasks": [
+        "05a",
+        "05b",
+        "05c",
+        "05d"
+      ]
+    },
+    {
+      "id": "A16-G10",
+      "stage": "M6",
+      "tasks": [
+        "06b",
+        "06d"
+      ]
+    },
+    {
+      "id": "A16-G11",
+      "stage": "M7",
+      "tasks": [
+        "07a",
+        "07b",
+        "07c",
+        "07d"
+      ]
+    },
+    {
+      "id": "A16-G12",
+      "stage": "M8",
+      "tasks": [
+        "08a",
+        "08b",
+        "08c",
+        "08d",
+        "08e"
+      ]
+    }
+  ],
+  "architectureChecks": [
+    {
+      "id": "ARCH-01",
+      "gates": [
+        "A16-G01"
+      ]
+    },
+    {
+      "id": "ARCH-02",
+      "gates": [
+        "A16-G02"
+      ]
+    },
+    {
+      "id": "ARCH-03",
+      "gates": [
+        "A16-G03"
+      ]
+    },
+    {
+      "id": "ARCH-04",
+      "gates": [
+        "A16-G04"
+      ]
+    },
+    {
+      "id": "ARCH-05",
+      "gates": [
+        "A16-G05",
+        "A16-G07"
+      ]
+    },
+    {
+      "id": "ARCH-06",
+      "gates": [
+        "A16-G06"
+      ]
+    },
+    {
+      "id": "ARCH-07",
+      "gates": [
+        "A16-G08"
+      ]
+    },
+    {
+      "id": "ARCH-08",
+      "gates": [
+        "A16-G09",
+        "A16-G10",
+        "A16-G11",
+        "A16-G12"
+      ]
+    }
+  ],
+  "purpose": "桌面导航到手机任务的设计映射，不能用于授权。所有移动能力待实施，默认无传输。",
+  "pages": {
+    "overview": {
+      "tab": "首页",
+      "task": "趋势与身体活动摘要",
+      "ids": [
+        "02b",
+        "06a",
+        "02e"
+      ],
+      "boundary": "derived"
+    },
+    "history": {
+      "tab": "记录",
+      "task": "测量及修订",
+      "ids": [
+        "02a",
+        "07c",
+        "06e"
+      ],
+      "boundary": "local"
+    },
+    "externalHistory": {
+      "tab": "记录",
+      "task": "采集来源和回执",
+      "ids": [
+        "04c",
+        "05b",
+        "03e"
+      ],
+      "boundary": "ownReceipts"
+    },
+    "r3Inbox": {
+      "tab": "我的",
+      "task": "连接电脑及提交状态，批准仅桌面",
+      "ids": [
+        "04c",
+        "03e",
+        "07a"
+      ],
+      "boundary": "ownReceipts"
+    },
+    "reports": {
+      "tab": "记录",
+      "task": "就医资料和报告草稿",
+      "ids": [
+        "06d",
+        "06d1"
+      ],
+      "boundary": "local"
+    },
+    "calendar": {
+      "tab": "日历",
+      "task": "按日安排与记录",
+      "ids": [
+        "02c"
+      ],
+      "boundary": "derived"
+    },
+    "sleep": {
+      "tab": "记录",
+      "task": "作息与活动",
+      "ids": [
+        "05c",
+        "06a"
+      ],
+      "boundary": "local"
+    },
+    "routine": {
+      "tab": "日历",
+      "task": "作息计划",
+      "ids": [
+        "06b"
+      ],
+      "boundary": "local"
+    },
+    "episode": {
+      "tab": "记录",
+      "task": "就医时间线",
+      "ids": [
+        "06d1"
+      ],
+      "boundary": "local"
+    },
+    "encounter": {
+      "tab": "记录",
+      "task": "就医时间线",
+      "ids": [
+        "06d1"
+      ],
+      "boundary": "local"
+    },
+    "medLog": {
+      "tab": "记录",
+      "task": "用药与反应，计划投影到日历",
+      "ids": [
+        "06b",
+        "06b1"
+      ],
+      "boundary": "local"
+    },
+    "familyCabinet": {
+      "tab": "我的",
+      "task": "仅桌面账户管理，无手机库存入口",
+      "ids": [
+        "00a"
+      ],
+      "boundary": "desktopOnly"
+    },
+    "womenHealth": {
+      "tab": "记录",
+      "task": "普通成员专题，在日历投影",
+      "ids": [
+        "06c1"
+      ],
+      "boundary": "local"
+    },
+    "lifestyle": {
+      "tab": "记录",
+      "task": "日常习惯",
+      "ids": [
+        "06c4"
+      ],
+      "boundary": "local"
+    },
+    "oralHealth": {
+      "tab": "记录",
+      "task": "日常护理与就医关联",
+      "ids": [
+        "06c2"
+      ],
+      "boundary": "local"
+    },
+    "meals": {
+      "tab": "记录",
+      "task": "饮食与饮水",
+      "ids": [
+        "06c3"
+      ],
+      "boundary": "local"
+    },
+    "activity": {
+      "tab": "记录",
+      "task": "作息与活动",
+      "ids": [
+        "06a"
+      ],
+      "boundary": "local"
+    },
+    "visit": {
+      "tab": "记录",
+      "task": "就医摘要预览，打印留桌面",
+      "ids": [
+        "06d1"
+      ],
+      "boundary": "derived"
+    }
+  },
+  "version": "1.1",
+  "cards": {
+    "task": "M2-02e",
+    "test": "T11",
+    "minimum": 0,
+    "scope": "local_space",
+    "entries": [
+      "首页/编辑卡片",
+      "我的/外观与布局/首页卡片"
+    ],
+    "ids": [
+      "weight",
+      "bp",
+      "pulse",
+      "glucose",
+      "temp",
+      "heartRate",
+      "sleep",
+      "steps",
+      "activity",
+      "bodySize",
+      "water",
+      "today",
+      "recentMedication"
+    ]
+  },
+  "instruments": {
+    "task": "07a",
+    "scope": "self",
+    "gates": [
+      "T02",
+      "T03",
+      "T05",
+      "T06",
+      "T08",
+      "T10"
+    ],
+    "enabled": false
+  },
+  "privateCandidate": {
+    "source": "b2Candidate",
+    "entry": "我的/隐私/独立解锁",
+    "tasks": [
+      "06f1",
+      "06f2",
+      "06f3",
+      "06f4"
+    ],
+    "tabs": [
+      "性生活记录",
+      "身体感受",
+      "性功能健康",
+      "检测与筛查",
+      "避孕与生育",
+      "用药与预防",
+      "统计与趋势",
+      "隐私与授权",
+      "生殖健康档案"
+    ],
+    "ordinaryBackup": false,
+    "r3": false,
+    "enabled": false
+  },
+  "domains": [
+    {
+      "entry": "首页",
+      "area": "三类总览",
+      "desktop": "趋势与场景、人体旋转及区域指标关联、活动环和周柱、最近动态、今日安排、常用卡",
+      "mobile": "一张首页，趋势点入原记录，尺寸摘要先行，人体交互后置",
+      "phase": "M2/6"
+    },
+    {
+      "entry": "记录",
+      "area": "日常测量",
+      "desktop": "五类读数、场景、同日多次、批次、修订、作废与恢复、合并拆分撤销",
+      "mobile": "快捷表单和详情历史，分组操作留电脑",
+      "phase": "M2/6"
+    },
+    {
+      "entry": "记录",
+      "area": "身体尺寸",
+      "desktop": "模型选择、身高、胸腰臀围、体重来源、历史版本",
+      "mobile": "触控标注和列表，缺项留空",
+      "phase": "M6"
+    },
+    {
+      "entry": "记录",
+      "area": "睡眠与作息",
+      "desktop": "夜间、小睡、跨日、睡眠来源、作息计划与执行",
+      "mobile": "醒来日记录，计划放日历，CSV 留电脑",
+      "phase": "M5/6"
+    },
+    {
+      "entry": "记录",
+      "area": "运动",
+      "desktop": "类别、强度、时段、步数、距离、跨日、TCX 预览",
+      "mobile": "手录与系统来源分开，TCX 文件处理留电脑",
+      "phase": "M5/6"
+    },
+    {
+      "entry": "记录",
+      "area": "经期与女性健康",
+      "desktop": "开始、结束、持续、完整性、周期统计、备注与摘要",
+      "mobile": "独立普通成员专题，月历补记；不并入私密",
+      "phase": "06c1"
+    },
+    {
+      "entry": "记录",
+      "area": "口腔",
+      "desktop": "日常护理、耗材、牙位、症状、诊疗和复查",
+      "mobile": "护理计时与牙位点选，复查投影日历",
+      "phase": "06c2"
+    },
+    {
+      "entry": "记录",
+      "area": "饮食与饮水",
+      "desktop": "餐次、食材、数量单位、时段、模板和上下文",
+      "mobile": "快捷水量、常用餐复用，来源可查",
+      "phase": "06c3"
+    },
+    {
+      "entry": "记录",
+      "area": "生活指标",
+      "desktop": "自定义模板、时长、数量、状态与事件",
+      "mobile": "固定常用项，模板版本和历史分开",
+      "phase": "06c4"
+    },
+    {
+      "entry": "记录",
+      "area": "病程与症状",
+      "desktop": "病程分段、症状变化、关联就诊和复查",
+      "mobile": "按事件串联，时间线和列表共享有效版本",
+      "phase": "06d1"
+    },
+    {
+      "entry": "记录",
+      "area": "就诊与摘要",
+      "desktop": "就诊记录、关联病程、报告、用药和摘要预览、打印",
+      "mobile": "就医时间线和就诊前摘要，打印留电脑",
+      "phase": "06d1"
+    },
+    {
+      "entry": "记录",
+      "area": "体检与检验",
+      "desktop": "PDF 原件、逐页 OCR、候选人工核对、修订、检验趋势",
+      "mobile": "手机拍照和核对草稿，批量 PDF 与完整原件管理留电脑",
+      "phase": "06d1"
+    },
+    {
+      "entry": "记录",
+      "area": "用药与反应",
+      "desktop": "实际用药、反应、提醒规则、与就诊和共享批次关联",
+      "mobile": "手动确认服药，不从库存或通知推测",
+      "phase": "06b1"
+    },
+    {
+      "entry": "日历",
+      "area": "健康日历与复查",
+      "desktop": "按日汇总、随访、复查、作息、提醒目标与待办",
+      "mobile": "周月切换、直达记录；日期选择不改全局统计",
+      "phase": "M2/6"
+    },
+    {
+      "entry": "日历",
+      "area": "通知中心",
+      "desktop": "应用内、桌面、锁定提醒、批量确认、稍后提醒、时间调整",
+      "mobile": "通用通知解锁后跳转，勿同步系统调度状态",
+      "phase": "06b"
+    },
+    {
+      "entry": "我的",
+      "area": "账户与家庭",
+      "desktop": "注册、登录、改密、成员新增编辑、归档恢复、切人、缺档状态、锁定退出",
+      "mobile": "手机本地空间与代录槽独立；家庭管理由电脑负责",
+      "phase": "M1/2"
+    },
+    {
+      "entry": "我的",
+      "area": "共享药箱与用药共享",
+      "desktop": "批次库存、原件、操作审计、柜备份恢复、成员自愿共享与反查",
+      "mobile": "账户管理留电脑；手机仅本人用药，默认不共享",
+      "phase": "桌面"
+    },
+    {
+      "entry": "我的",
+      "area": "数据备份与恢复",
+      "desktop": "成员、家庭、独立柜备份，范围预览、校验、存储管理",
+      "mobile": "独立单空间手机加密包，不互当恢复格式",
+      "phase": "01e"
+    },
+    {
+      "entry": "记录",
+      "area": "外部采集与导入",
+      "desktop": "表格、睡眠 CSV、TCX、R2 多人文件、来源历史及批次回执",
+      "mobile": "历史展示按来源分区，手机仅本地及本批回执",
+      "phase": "M3/4"
+    },
+    {
+      "entry": "我的",
+      "area": "手机授权与设备",
+      "desktop": "R3 挑战、批准、绑定、暂停、撤销、待核对、拒绝与确认",
+      "mobile": "手机管理提交队列；成员批准和账本复核留电脑",
+      "phase": "M4"
+    },
+    {
+      "entry": "我的",
+      "area": "健康仪器",
+      "desktop": "桌面仅消费获准的来源事实，未提供通用仪器驱动",
+      "mobile": "新增 HC、标准 BLE 和逐型号审核，详见 §6",
+      "phase": "M5/7"
+    },
+    {
+      "entry": "我的",
+      "area": "性健康",
+      "desktop": "B2 私密候选九项能力，含摘要及原件授权",
+      "mobile": "独立解锁后四组任务，不进普通导航与备份",
+      "phase": "06f1–06f4"
+    },
+    {
+      "entry": "我的",
+      "area": "通用私密空间",
+      "desktop": "独立口令、授权、原件、记录、启停、导出与撤权",
+      "mobile": "专项延期，禁用旧调试接口，不复用普通会话",
+      "phase": "另审"
+    },
+    {
+      "entry": "我的",
+      "area": "生活安全卡",
+      "desktop": "结构化卡片、独立授权、原件、编辑、导出与撤权候选",
+      "mobile": "独立延期，不自动在锁屏公开",
+      "phase": "另审"
+    },
+    {
+      "entry": "记录",
+      "area": "医学参考",
+      "desktop": "目录、检索、详情、版本检查、更新安装与回滚",
+      "mobile": "具备本地授权版本才展示相关参考，更新另审",
+      "phase": "后置"
+    },
+    {
+      "entry": "记录",
+      "area": "本地归档与时间线",
+      "desktop": "跨域事件、筛选、原始记录定位、分析资料关联",
+      "mobile": "并入时间线，未授权域不显示标题或计数",
+      "phase": "M6"
+    },
+    {
+      "entry": "我的",
+      "area": "天气与环境",
+      "desktop": "城市、偏好、公共产品、预警、空气、定位、成员历史与关联",
+      "mobile": "真实源关闭，不迁旧 Key，不自动定位，不随记录同步",
+      "phase": "另审"
+    },
+    {
+      "entry": "我的",
+      "area": "AI 与联网控制",
+      "desktop": "服务配置、密钥、探针、证据预览、分析发送、历史、删除与导出",
+      "mobile": "移动端默认关闭，不能随配对继承密钥或外发许可",
+      "phase": "另审"
+    },
+    {
+      "entry": "我的",
+      "area": "导出与诊断",
+      "desktop": "普通导出目录、预览许可、提交取消、诊断自检、错误码",
+      "mobile": "完整导出和系统目录留电脑，手机仅最小诊断",
+      "phase": "M8"
+    },
+    {
+      "entry": "我的",
+      "area": "设置与系统",
+      "desktop": "语言、主题、导航、缩放、动效、窗口、托盘、应用升级与许可",
+      "mobile": "移动布局本机独立，窗口托盘不迁移，发布更新按渠道另验",
+      "phase": "M1/8"
+    }
+  ],
+  "handlerReferences": {
+    "窗体": [
+      "window_chrome::set_window_surface",
+      "desktop_close_policy"
+    ],
+    "更新候选": [
+      "app_update::app_update_info",
+      "app_update::app_update_check",
+      "app_update::app_update_download",
+      "app_update::app_update_install",
+      "app_update::app_update_transfer_status",
+      "app_update::app_update_cancel_download"
+    ],
+    "医学参考": [
+      "medical_reference_commands::medical_reference_info",
+      "medical_reference_commands::medical_reference_search",
+      "medical_reference_commands::medical_reference_detail",
+      "medical_reference_commands::medical_update_status",
+      "medical_reference_commands::medical_update_check",
+      "medical_reference_commands::medical_update_install",
+      "medical_reference_commands::medical_update_rollback"
+    ],
+    "性健康候选": [
+      "private_preview::b2_candidate_enabled",
+      "private_preview::b2_status",
+      "private_preview::b2_init",
+      "private_preview::b2_authorize",
+      "private_preview::b2_view",
+      "private_preview::b2_summary",
+      "private_preview::b2_original",
+      "private_preview::b2_prepare_write",
+      "private_preview::b2_confirm_write",
+      "private_preview::b2_revoke",
+      "private_preview::b2_set_enabled"
+    ],
+    "安全卡候选": [
+      "private_preview::safety_candidate_enabled",
+      "private_preview::safety_status",
+      "private_preview::safety_init",
+      "private_preview::safety_authorize",
+      "private_preview::safety_view",
+      "private_preview::safety_original",
+      "private_preview::safety_prepare_write",
+      "private_preview::safety_confirm_write",
+      "private_preview::safety_prepare_export",
+      "private_preview::safety_confirm_export",
+      "private_preview::safety_revoke",
+      "private_preview::safety_set_enabled"
+    ],
+    "私密与历史接口": [
+      "private_preview::preview_enabled",
+      "private_preview::preview_v15_enabled",
+      "private_preview::private_exists",
+      "private_preview::private_prepare",
+      "private_preview::private_confirm",
+      "private_preview::private_view",
+      "private_preview::private_original",
+      "private_preview::private_close",
+      "private_preview::private15_status",
+      "private_preview::private15_init",
+      "private_preview::private15_authorize",
+      "private_preview::private15_view",
+      "private_preview::private15_original",
+      "private_preview::private15_prepare_write",
+      "private_preview::private15_confirm_write",
+      "private_preview::private15_prepare_export",
+      "private_preview::private15_confirm_export",
+      "private_preview::private15_revoke",
+      "private_preview::private15_disable",
+      "private_preview::private15_enable"
+    ],
+    "测试钩子禁止迁移": [
+      "private_preview::private15_test_barrier",
+      "private_preview::private15_test_status",
+      "private_preview::private15_test_advance",
+      "private_preview::private15_test_hook"
+    ],
+    "提醒": [
+      "read_alerts",
+      "save_alerts",
+      "arm_alerts",
+      "dose_labels",
+      "pending_alerts",
+      "locked_alert_status",
+      "reminder_agenda",
+      "reminder_target",
+      "acknowledge_batch",
+      "snooze_alert",
+      "acknowledge_alert",
+      "alert_language",
+      "preview_alert",
+      "sync_alerts",
+      "retime_alerts",
+      "suspend_alerts",
+      "resume_locked"
+    ],
+    "账户家庭": [
+      "logout",
+      "authenticate",
+      "change_account_password",
+      "enter",
+      "leave",
+      "refresh_family",
+      "add_member",
+      "edit_member",
+      "change_member_state"
+    ],
+    "报告": [
+      "import_pdf",
+      "original_pdf",
+      "review",
+      "revise"
+    ],
+    "会话": [
+      "lock",
+      "touch"
+    ],
+    "日常与复查": [
+      "add",
+      "import_daily",
+      "follow_up",
+      "edit_daily",
+      "group_daily"
+    ],
+    "睡眠运动作息": [
+      "save_sleep",
+      "change_sleep_sources",
+      "save_activity",
+      "change_tcx",
+      "save_routine"
+    ],
+    "病程就诊": [
+      "save_episode",
+      "save_encounter"
+    ],
+    "成员专题": [
+      "oral_lots",
+      "meal_calendar",
+      "meal_records",
+      "oral_calendar",
+      "oral_records",
+      "lifestyle",
+      "save_lifestyle",
+      "member_book",
+      "save_member_record"
+    ],
+    "共享药箱": [
+      "read_household_cabinet",
+      "save_household_cabinet",
+      "household_cabinet_original",
+      "export_household_cabinet",
+      "list_household_cabinet_backups",
+      "backup_household_cabinet",
+      "restore_household_cabinet",
+      "open_household_cabinet_folder"
+    ],
+    "家庭备份": [
+      "list_family_backups",
+      "backup_family",
+      "preview_family_backup",
+      "restore_family",
+      "open_family_backup_folder"
+    ],
+    "天气测试及候选与历史路径": [
+      "p4_forecast_smoke",
+      "p4_weather_history_available",
+      "p4_weather_history",
+      "p4_weather_service_capabilities",
+      "p4_weather_service_prepare",
+      "p4_weather_service_start",
+      "p4_weather_service_cancel",
+      "p4_weather_legacy_status",
+      "p4_weather_legacy_prepare",
+      "p4_weather_legacy_confirm",
+      "p4_weather_legacy_cancel",
+      "p4_weather_providers_available",
+      "p4_weather_providers",
+      "p4_weather_credentials_available",
+      "p4_commercial_weather_available",
+      "p4_commercial_weather_products",
+      "p4_commercial_weather_quota_status",
+      "activate_p4_commercial_weather_quota",
+      "prepare_p4_commercial_weather",
+      "start_p4_commercial_weather",
+      "cancel_p4_commercial_weather",
+      "p4_weather_credential",
+      "p4_save_weather_credential_host",
+      "p4_save_weather_credential_key",
+      "p4_revoke_weather_credential_key",
+      "p4_weather_live_available",
+      "prepare_p4_weather_live",
+      "start_p4_weather_live",
+      "cancel_p4_weather_live",
+      "p4_location_available",
+      "prepare_p4_location",
+      "start_p4_location",
+      "cancel_p4_location",
+      "p4_air_live_available",
+      "prepare_p4_air_live",
+      "start_p4_air_live",
+      "cancel_p4_air_live"
+    ],
+    "P4配置与分析": [
+      "p4_settings_available",
+      "p4_ai_key_available",
+      "p4_device_settings",
+      "p4_list_ai_profiles",
+      "p4_save_ai_profile",
+      "p4_delete_ai_profile",
+      "p4_save_ai_key",
+      "p4_revoke_ai_key",
+      "p4_probe_available",
+      "p4_probe_prepare",
+      "p4_probe_start",
+      "p4_probe_cancel",
+      "p4_probe_status",
+      "p4_analysis_available",
+      "p4_analysis_prepare",
+      "p4_analysis_confirm",
+      "p4_analysis_cancel",
+      "save_p4_analysis",
+      "delete_p4_analysis",
+      "p4_analysis_history",
+      "p4_analysis_detail",
+      "p4_analysis_send_available",
+      "prepare_p4_analysis_send",
+      "start_p4_analysis_send",
+      "cancel_p4_analysis_send"
+    ],
+    "R3": [
+      "device_candidate_enabled",
+      "device_registry",
+      "device_pair_begin",
+      "device_pair_approve",
+      "device_pair_cancel",
+      "device_binding_change",
+      "r3_local_receipt",
+      "r3_inbox_list",
+      "r3_inbox_review",
+      "r3_inbox_confirm",
+      "r3_inbox_reject",
+      "r3_inbox_cancel"
+    ],
+    "R2及历史": [
+      "ingest_package_preview",
+      "ingest_group_prepare",
+      "ingest_group_commit",
+      "cancel_ingest_review",
+      "cancel_ingest_package",
+      "ingest_history",
+      "ingest_receipts"
+    ],
+    "用药及共享": [
+      "dose_sharing",
+      "set_dose_sharing",
+      "cabinet_links",
+      "save_cabinet_link",
+      "save_medication"
+    ],
+    "会话与工作区": [
+      "refresh_session",
+      "body_links",
+      "workspace_preferences",
+      "body_profile"
+    ],
+    "OCR": [
+      "ocr_page"
+    ],
+    "设置支持": [
+      "settings_last_backup",
+      "settings_storage",
+      "settings_backup_ids",
+      "settings_verify_backup",
+      "settings_ocr_status",
+      "settings_ocr_test",
+      "settings_diagnostics",
+      "settings_export_diagnostics",
+      "settings_open_diagnostics_folder",
+      "settings_project_page"
+    ],
+    "备份与导出": [
+      "backup",
+      "ordinary_export_catalog",
+      "prepare_export",
+      "commit_export",
+      "cancel_export",
+      "export_folder",
+      "backup_folder"
+    ]
+  },
+  "settings": [
+    {
+      "id": "general.language",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "general.startPage",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "general.restoreWindow",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "general.autoStart",
+      "scope": "local",
+      "deliveryState": "deferred",
+      "gate": "explicit"
+    },
+    {
+      "id": "general.closeBehavior",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "appearance.theme",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "appearance.density",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "appearance.textScale",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "appearance.reducedMotion",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "appearance.memberView",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "appearance.memberCards",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "appearance.bodyVisible",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "appearance.navOrder",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "family.accountInfo",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu"
+    },
+    {
+      "id": "family.password",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu+current-password"
+    },
+    {
+      "id": "family.members",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu"
+    },
+    {
+      "id": "family.cabinet",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu"
+    },
+    {
+      "id": "privacy.autoLock",
+      "scope": "local",
+      "deliveryState": "policy",
+      "gate": "none"
+    },
+    {
+      "id": "privacy.osLock",
+      "scope": "local",
+      "deliveryState": "policy",
+      "gate": "none"
+    },
+    {
+      "id": "privacy.privatePolicy",
+      "scope": "private",
+      "deliveryState": "policy",
+      "gate": "none"
+    },
+    {
+      "id": "privacy.privateCredentials",
+      "scope": "private",
+      "deliveryState": "candidate",
+      "gate": "separate-grant"
+    },
+    {
+      "id": "privacy.networkOverview",
+      "scope": "local",
+      "deliveryState": "policy",
+      "gate": "none"
+    },
+    {
+      "id": "notifications.master",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.inAppOnly",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.follow",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.followTime",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.routine",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.routineMode",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.doseRules",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "notifications.preview",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "notifications.retry",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "data.memberBackup",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member+backup-password"
+    },
+    {
+      "id": "data.memberExport",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member+confirm"
+    },
+    {
+      "id": "data.familyBackup",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu+backup-password"
+    },
+    {
+      "id": "data.cabinetBackup",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu+backup-password"
+    },
+    {
+      "id": "data.recovery",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu+backup-password"
+    },
+    {
+      "id": "data.storage",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu"
+    },
+    {
+      "id": "data.lastBackup",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "data.verifyBackup",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu+backup-password"
+    },
+    {
+      "id": "data.clearCache",
+      "scope": "local",
+      "deliveryState": "deferred",
+      "gate": "explicit"
+    },
+    {
+      "id": "devices.offlineImport",
+      "scope": "account",
+      "deliveryState": "connected",
+      "gate": "family-menu"
+    },
+    {
+      "id": "devices.receipts",
+      "scope": "member",
+      "deliveryState": "connected",
+      "gate": "member"
+    },
+    {
+      "id": "devices.bindings",
+      "scope": "account",
+      "deliveryState": "candidate",
+      "gate": "family-menu"
+    },
+    {
+      "id": "devices.ocrStatus",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "devices.ocrAccel",
+      "scope": "local",
+      "deliveryState": "deferred",
+      "gate": "explicit"
+    },
+    {
+      "id": "devices.ocrTest",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "reference.browse",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "reference.status",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "reference.check",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "reference.install",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "reference.rollback",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "update.version",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "update.check",
+      "scope": "local",
+      "deliveryState": "candidate",
+      "gate": "signed-out+explicit"
+    },
+    {
+      "id": "update.download",
+      "scope": "local",
+      "deliveryState": "candidate",
+      "gate": "signed-out+explicit"
+    },
+    {
+      "id": "update.install",
+      "scope": "local",
+      "deliveryState": "candidate",
+      "gate": "signed-out+confirm"
+    },
+    {
+      "id": "update.lastAttempt",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "update.channel",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "about.identity",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "about.project",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "about.privacy",
+      "scope": "local",
+      "deliveryState": "draft",
+      "gate": "none"
+    },
+    {
+      "id": "about.terms",
+      "scope": "local",
+      "deliveryState": "draft",
+      "gate": "none"
+    },
+    {
+      "id": "about.medical",
+      "scope": "local",
+      "deliveryState": "draft",
+      "gate": "none"
+    },
+    {
+      "id": "about.notices",
+      "scope": "local",
+      "deliveryState": "draft",
+      "gate": "none"
+    },
+    {
+      "id": "about.selfTest",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit"
+    },
+    {
+      "id": "about.errors",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "none"
+    },
+    {
+      "id": "about.diagnostics",
+      "scope": "local",
+      "deliveryState": "connected",
+      "gate": "explicit-confirm"
+    }
+  ],
+  "extensions": [
+    "weather.preferences",
+    "ai.services",
+    "privacy.p4Pause"
+  ],
+  "tasks": {
+    "M0": [
+      "00a",
+      "00b",
+      "00d",
+      "00c"
+    ],
+    "M1": [
+      "01a",
+      "01b",
+      "01c",
+      "01d",
+      "01e"
+    ],
+    "M2": [
+      "02a",
+      "02b",
+      "02c",
+      "02d",
+      "02e"
+    ],
+    "M3": [
+      "03a",
+      "03b",
+      "03c",
+      "03d",
+      "03e"
+    ],
+    "M4": [
+      "04a",
+      "04b",
+      "04c",
+      "04d"
+    ],
+    "M5": [
+      "05a",
+      "05b",
+      "05c",
+      "05d"
+    ],
+    "M6": [
+      "06e",
+      "06a",
+      "06b",
+      "06b1",
+      "06c1",
+      "06c2",
+      "06c3",
+      "06c4",
+      "06d",
+      "06d1",
+      "06f1",
+      "06f2",
+      "06f3",
+      "06f4"
+    ],
+    "M7": [
+      "07a",
+      "07b",
+      "07c",
+      "07d"
+    ],
+    "M8": [
+      "08a",
+      "08b",
+      "08c",
+      "08d",
+      "08e"
+    ]
+  },
+  "measurementGates": {
+    "M2": [
+      "weight"
+    ],
+    "M4": [
+      "weight"
+    ],
+    "M5": [
+      "weight",
+      "sleep_session",
+      "daily_steps"
+    ],
+    "M6": [
+      "bp",
+      "pulse",
+      "weight",
+      "glucose",
+      "temp"
+    ]
+  },
+  "planStatus": "final",
+  "planTargetOutOf10": 10,
+  "implementationStatus": "notStarted"
+}
