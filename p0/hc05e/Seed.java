@@ -6,6 +6,9 @@ import android.health.connect.datatypes.*;
 import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.units.Mass;
 import android.os.*;
+import android.system.Os;
+import android.system.OsConstants;
+import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -48,12 +51,28 @@ public final class Seed extends Instrumentation {
         @Override public void onResult(T result) { complete(result); }
         @Override public void onError(HealthConnectException e) { completeExceptionally(e); }
     }
+    // Test-only: fixed public getprop, actual native page size, exact dedicated guest.
+    private void requireSyntheticFixture() throws Exception {
+        if (Build.VERSION.SDK_INT != 36 || !Build.HARDWARE.equals("ranchu")
+                || !Build.SUPPORTED_ABIS[0].equals("x86_64")
+                || !getTargetContext().getPackageName().equals("org.healthdesk.synthetic.hc05e"))
+            throw new IllegalStateException();
+        String name;
+        try (var in = new ParcelFileDescriptor.AutoCloseInputStream(
+                getUiAutomation().executeShellCommand("getprop ro.boot.qemu.avd_name"))) {
+            name = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+        }
+        long page = Os.sysconf(OsConstants._SC_PAGESIZE);
+        boolean original4k = page == 4096 && Build.MODEL.equals("sdk_gphone64_x86_64")
+                && (name.equals("HD05eSynthetic") || name.equals("HD05eFinal4K"));
+        boolean isolated16k = page == 16384 && Build.MODEL.equals("sdk_gphone16k_x86_64")
+                && name.equals("HD05eFinal16K");
+        if (!(original4k || isolated16k)) throw new IllegalStateException();
+    }
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
-            if (Build.VERSION.SDK_INT != 36 || !Build.HARDWARE.equals("ranchu")
-                    || !Build.SUPPORTED_ABIS[0].equals("x86_64")
-                    || !Build.MODEL.equals("sdk_gphone64_x86_64")) throw new IllegalStateException();
+            requireSyntheticFixture();
             HealthConnectManager hc = getTargetContext().getSystemService(HealthConnectManager.class);
             List<Record> rows = new ArrayList<>();
             if ("initial".equals(mode)) {

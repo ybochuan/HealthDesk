@@ -1,6 +1,5 @@
 package org.healthdesk.preview
 
-import android.os.Build
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -64,9 +63,7 @@ class HcEmulatorTest {
     @Test fun platformRoundTrip() {
         val mode = InstrumentationRegistry.getArguments().getString("synthetic05e")
         assumeTrue(mode in listOf("denied", "all", "fresh", "seeded", "revoked"))
-        check(Build.VERSION.SDK_INT == 36 && Build.HARDWARE == "ranchu" &&
-            Build.SUPPORTED_ABIS.first() == "x86_64" && Build.MODEL == "sdk_gphone64_x86_64")
-        check(context.packageName == "org.healthdesk.preview.m5hc")
+        requireHcColdSyntheticFixture(InstrumentationRegistry.getInstrumentation())
         System.loadLibrary("sqlcipher")
         val zone = ZoneId.of("Etc/UTC")
         ActivityScenario.launch(MainActivity::class.java).use {
