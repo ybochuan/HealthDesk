@@ -1,0 +1,16 @@
+FAIL native-empty-source expected-class=REVIEW_UNKNOWN_SOURCE actual-class=LOCAL_EVIDENCE_ONLY
+FAIL native-client-empty expected-class=REVIEW_UNKNOWN_CLIENT actual-class=LOCAL_EVIDENCE_ONLY
+FAIL origin-unbound-issuer expected-class=REVIEW_NO_ORIGIN actual-class=ORIGIN
+FAIL origin-unbound-record expected-class=REVIEW_NO_ORIGIN actual-class=ORIGIN
+FAIL origin-unbound-kind expected-class=REVIEW_NO_ORIGIN actual-class=ORIGIN
+FAIL fact-empty-client expected-class=REVIEW_NATIVE_VERSION actual-class=FACT
+FAIL fact-long-id expected-class=REVIEW_NONPORTABLE actual-class=FACT
+FAIL group-other-subject expected-class=REVIEW_SCOPE actual-class=GROUP
+FAIL group-empty expected-class=REVIEW_GROUP actual-class=GROUP
+FAIL group-limit101 expected-class=REVIEW_GROUP actual-class=GROUP
+
+thread 'main' (220) panicked at src/main.rs:11:39:
+assertion `left == right` failed
+  left: 77
+ right: 87
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

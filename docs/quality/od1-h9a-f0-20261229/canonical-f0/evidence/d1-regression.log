@@ -1,0 +1,37 @@
+locked repository blobs: 24
+annotations-13.0.jar: OK
+hamcrest-core-1.3.jar: OK
+junit-4.13.2.jar: OK
+kotlin-compiler-embeddable-2.0.21.jar: OK
+kotlin-daemon-embeddable-2.0.21.jar: OK
+kotlin-reflect-1.6.10.jar: OK
+kotlin-script-runtime-2.0.21.jar: OK
+kotlin-stdlib-2.0.21.jar: OK
+kotlinx-coroutines-core-jvm-1.6.4.jar: OK
+trove4j-1.0.20200330.jar: OK
+stable.toml: OK
+rustc-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+rust-std-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+cargo-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+installed compiler libs and stdlib match extracted components
+red1 exit 1/101 RESULT 11/60
+a3bbded43f101474b383bdd15114fba0bf18dfcd53f168c6631ea0857b30685f  /tmp/tmp.rZwMZc73nY/red1-k.out
+a3bbded43f101474b383bdd15114fba0bf18dfcd53f168c6631ea0857b30685f  /tmp/tmp.rZwMZc73nY/red1-r.out
+green1 exit 0/0 RESULT 60/60
+fa0243c65a66ff3e7f82732599b6900330a15b3271716e355b1e58b7423c89eb  /tmp/tmp.rZwMZc73nY/green1-k.out
+fa0243c65a66ff3e7f82732599b6900330a15b3271716e355b1e58b7423c89eb  /tmp/tmp.rZwMZc73nY/green1-r.out
+red2 exit 1/101 RESULT 70/75
+4e0e025a7a8862d1402e42c27a00f21c50c99c1962e3d0558e9243afe7feac6e  /tmp/tmp.rZwMZc73nY/red2-k.out
+4e0e025a7a8862d1402e42c27a00f21c50c99c1962e3d0558e9243afe7feac6e  /tmp/tmp.rZwMZc73nY/red2-r.out
+red2 exit 1/101 RESULT 70/79
+86c324f0f1d5be306e89bc2e2f068877438b5328294b6156bfa04c2ef25ff87d  /tmp/tmp.rZwMZc73nY/red2-k.out
+86c324f0f1d5be306e89bc2e2f068877438b5328294b6156bfa04c2ef25ff87d  /tmp/tmp.rZwMZc73nY/red2-r.out
+green exit 0/0 RESULT 79/79
+ae1b1776845755c9f6640869f672dbda6b3332bbe25e0a01caf65c7a4d014418  /tmp/tmp.rZwMZc73nY/green-k.out
+ae1b1776845755c9f6640869f672dbda6b3332bbe25e0a01caf65c7a4d014418  /tmp/tmp.rZwMZc73nY/green-r.out
+PASS: IANA 2026f; schema; 10 coexisting projections; 26 invalid batches; 18 raw JSON vectors + 5 wire cases; 7 sequences / 30 attempts
+new_version	SCHEMA
+new_envelope_field	SCHEMA
+new_typed_fact	SCHEMA
+new_action	SCHEMA
+PASS 4/4 exact R0 refusals

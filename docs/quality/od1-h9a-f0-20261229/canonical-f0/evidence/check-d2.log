@@ -1,0 +1,39 @@
+D2 exact source blobs 27
+annotations-13.0.jar: OK
+hamcrest-core-1.3.jar: OK
+junit-4.13.2.jar: OK
+kotlin-compiler-embeddable-2.0.21.jar: OK
+kotlin-daemon-embeddable-2.0.21.jar: OK
+kotlin-reflect-1.6.10.jar: OK
+kotlin-script-runtime-2.0.21.jar: OK
+kotlin-stdlib-2.0.21.jar: OK
+kotlinx-coroutines-core-jvm-1.6.4.jar: OK
+trove4j-1.0.20200330.jar: OK
+stable.toml: OK
+rustc-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+rust-std-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+cargo-1.101.0-x86_64-unknown-linux-gnu.tar.xz: OK
+Rust 10 real locked registry packages + 1 optional archive, all project checksum matched
+generated 76 fixed golden, sha256 0fb021223aa71072eac3a126c3ebcf1129cdf1b6abd2afa250c0e6b1f78d9c80
+generated 87 fixed golden, sha256 90b7dbc117fa6757568474c18188eca6fd1b9437de26507d12561e6945538b63
+   Compiling version_check v0.9.5
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.2.17
+   Compiling generic-array v0.14.7
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.ZHaCAnNPVl/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.90s
+red1 exit 1/101 RESULT 1/76 8090e8c8db6aa5d7a1cbf2c51e9721d8b58562c2f43f1b014e7b162c7542b77d
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.ZHaCAnNPVl/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.61s
+green1 exit 0/0 RESULT 76/76 abb7c6e1756442f68f3f4cd5b8e4f7f1d3c8ff4b5c3cc9e7a3c6572ea27086ba
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.ZHaCAnNPVl/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.61s
+red2 exit 1/101 RESULT 77/87 0fcac491565f1d43f722d6af3690fcfffbbc2dc27c6eea7d29b84787328ae71d
+   Compiling od1-canonical-fixture v0.1.0 (/tmp/tmp.ZHaCAnNPVl/rust)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.69s
+green2 exit 0/0 RESULT 87/87 cf966758287561d52fb62c7db6fff58933b67b00a3c17bd95656dd34b51f1497
