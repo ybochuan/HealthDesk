@@ -1,0 +1,10 @@
+native-clock-changed	EVIDENCE_CHANGED|FACT_UNCHANGED
+native-clock-group-changed	STAGED|REPLAY_GROUP
+native-value-unit-changed	EVIDENCE_CHANGED|FACT_UNCHANGED
+same-proof-new-space	ORIGIN_UNCHANGED
+missing-vs-empty-raw	REVIEW_NO_RAW|FACT
+non-P1-token-retained-candidate	FACT
+group-limit100	GROUP
+projection-boundary	DENIED|DENIED
+origin-invalid-unicode	MalformedInputException
+OBSERVED 9/9 (current behavior, not final acceptance)
