@@ -74,6 +74,18 @@ internal class SubscriptionLifecycle<P:Any,C:Any,S:Any,H:Any,D:Any>(
         }
     } finally { flushRelease() }
 
+    // Single owning event loop: permit one bounded operation only from its exact predecessor.
+    // A one-shot timer that fires early cannot silently abandon the establishment deadline.
+    fun deadlineFired() = event(Unit) { if(step!=Step.LIVE) retire() }
+    fun mayConnect() = event(false) { step==Step.HANDOFF }
+    fun mayDiscover(p:P,c:C) = event(false) { original(p,c) && step==Step.CONNECTED }
+    fun localTarget(p:P,c:C):H? = event(null as H?) {
+        if(original(p,c) && step==Step.RESOLVED) endpoint?.ref else null
+    }
+    fun writeTarget(p:P,c:C):D? = event(null as D?) {
+        if(original(p,c) && step==Step.LOCAL) cccd else null
+    }
+
     /** A false initial transfer leaves the returned client owned by its creator. */
     fun returned(p:P,c:C):Boolean = event(false) {
         if(step!=Step.HANDOFF) false
