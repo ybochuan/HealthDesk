@@ -1,0 +1,15 @@
+FAIL grant-exact-content-required expected=DENIED|0,0,0,0 actual=STAGED|0,0,0,0
+FAIL grant-no-lookup-wrong-content-existing expected=STAGED|DENIED|0,0,0,0 actual=STAGED|BATCH_CONFLICT|0,0,0,0
+FAIL commit-exact-approval expected=STAGED|DENIED|0,0,0,0 actual=STAGED|SIM_COMMITTED|2,3,1,1
+FAIL unknown-revision-new-operation expected=STAGED|RECONCILE_ORIGINAL|0,0,0,0 actual=STAGED|STAGED|0,0,0,0
+FAIL unknown-revision-across-generation expected=STAGED|RECONCILE_ORIGINAL|0,0,0,0 actual=STAGED|STAGED|0,0,0,0
+FAIL committed-unknown-new-operation expected=STAGED|SIM_COMMITTED|RECONCILE_ORIGINAL|2,3,1,1 actual=STAGED|SIM_COMMITTED|STAGED|2,3,1,1
+FAIL committed-unknown-rebind-new-operation expected=STAGED|SIM_COMMITTED|RECONCILE_ORIGINAL|2,3,1,1 actual=STAGED|SIM_COMMITTED|STAGED|2,3,1,1
+FAIL same-batch-digest-and-version-change expected=STAGED|BATCH_CONFLICT|0,0,0,0 actual=STAGED|UNSUPPORTED|0,0,0,0
+FAIL same-batch-raw-version-change expected=STAGED|BATCH_CONFLICT|0,0,0,0 actual=STAGED|UNSUPPORTED|0,0,0,0
+
+thread 'main' (24) panicked at red2.rs:219:39:
+assertion `left == right` failed
+  left: 70
+ right: 79
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

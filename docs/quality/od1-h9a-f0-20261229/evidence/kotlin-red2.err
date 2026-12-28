@@ -1,0 +1,7 @@
+FAIL grant-exact-content-required expected=DENIED|0,0,0,0 actual=STAGED|0,0,0,0
+FAIL grant-no-lookup-wrong-content-existing expected=STAGED|DENIED|0,0,0,0 actual=STAGED|BATCH_CONFLICT|0,0,0,0
+FAIL commit-exact-approval expected=STAGED|DENIED|0,0,0,0 actual=STAGED|SIM_COMMITTED|2,3,1,1
+FAIL unknown-revision-new-operation expected=STAGED|RECONCILE_ORIGINAL|0,0,0,0 actual=STAGED|STAGED|0,0,0,0
+FAIL unknown-revision-across-generation expected=STAGED|RECONCILE_ORIGINAL|0,0,0,0 actual=STAGED|STAGED|0,0,0,0
+Exception in thread "main" java.lang.IllegalStateException: Check failed.
+	at od1fixture.Harness2Kt.main(Harness2.kt:97)

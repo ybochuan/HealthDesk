@@ -1,0 +1,5 @@
+new_version	SCHEMA
+new_envelope_field	SCHEMA
+new_typed_fact	SCHEMA
+new_action	SCHEMA
+PASS 4/4 exact R0 refusals

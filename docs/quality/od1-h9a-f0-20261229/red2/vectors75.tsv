@@ -1,0 +1,78 @@
+# Each row starts an empty in-memory model. `;` separates independent commands; `|` outputs.
+# Fixture identity tokens/digests are synthetic labels, not wire bytes or authentication.
+id	commands	expected
+manual-stable-origin	origin manual manualCopy	SAME
+provider-vs-transport	origin provider providerBridge	SAME
+provider-distinct-issuer	origin provider providerOther	DISTINCT
+typed-provider-vs-manual	origin provider manual	DISTINCT
+file-distinct-locator	origin file fileOther	DISTINCT
+file-distinct-byte-hash	origin file fileNewHash	DISTINCT
+subject-distinct	origin manual foreign	DISTINCT
+domain-distinct	origin manual otherDomain	DISTINCT
+batch-key-excludes-digest	identity A AChanged	SAME
+batch-generation-partition	identity A ARenew	DISTINCT
+operation-key-excludes-digest	operation A AGroup	SAME
+stage-not-commit	stage A;stats;water A;history A	STAGED|0,0,0,0|1,0,-|UNRESOLVED
+group-many-revisions	stage A;commit A;stats;water A;history A	STAGED|SIM_COMMITTED|2,3,1,1|1,1,1|UNRESOLVED
+identical-batch-no-new-stage	stage A;stage A;stats	STAGED|ALREADY_STAGED|0,0,0,0
+same-batch-different-digest	stage A;stage AChanged;stats	STAGED|BATCH_CONFLICT|0,0,0,0
+same-batch-same-digest-different-group	stage A;stage AGroup;stats	STAGED|BATCH_CONFLICT|0,0,0,0
+same-batch-same-digest-different-sequence	stage A;stage ASeq;water A	STAGED|BATCH_CONFLICT|1,0,-
+group-conflict-across-batches	stage A;stage AOtherBatchGroup;stats	STAGED|OP_CONFLICT|0,0,0,0
+same-op-member-set-conflict	stage A;stage AOtherBatchTrim;stats	STAGED|OP_CONFLICT|0,0,0,0
+new-id-old-unknown	stage A;stage AOtherBatch;stats	STAGED|RECONCILE_ORIGINAL|0,0,0,0
+renewed-binding-old-unknown	stage A;stage ARenew;stats	STAGED|RECONCILE_ORIGINAL|0,0,0,0
+committed-but-missing-receipt	stage A;commit A;stage ARenew;stats	STAGED|SIM_COMMITTED|RECONCILE_ORIGINAL|2,3,1,1
+exact-historical-reconciliation	stage A;commit A;reconcile A;history A;stage ARenew;stats	STAGED|SIM_COMMITTED|HISTORICAL_PROOF|CONFIRMED_HISTORY|OP_REPLAY|2,3,1,1
+wrong-original-digest	stage A;commit A;reconcile AChanged;history A	STAGED|SIM_COMMITTED|NOT_PROVEN|UNRESOLVED
+wrong-original-generation	stage A;commit A;reconcile ARenew;history A	STAGED|SIM_COMMITTED|NOT_PROVEN|UNRESOLVED
+missing-receipt-no-resend	stage A;reconcile A;stage ARenew	STAGED|NOT_PROVEN|RECONCILE_ORIGINAL
+wrong-scope-no-disclosure-absent	lookup A denied	DENIED
+wrong-scope-no-disclosure-present	stage A;commit A;lookup A denied	STAGED|SIM_COMMITTED|DENIED
+wrong-scope-no-lookup-before-auth	stage A;commit A;lookup A wrongScope	STAGED|SIM_COMMITTED|DENIED
+expired-consent-no-lookups	stage A;commit A;lookup A revoked	STAGED|SIM_COMMITTED|DENIED
+denied-stage-absent	stage A revoked;stats	DENIED|0,0,0,0
+denied-stage-existing	stage A;stage AChanged revoked;stats	STAGED|DENIED|0,0,0,0
+deny-before-commit	stage A;commit A revoked;stats;water A	STAGED|DENIED|0,0,0,0|1,0,-
+atomic-group-failure	stage A;commit A failSecond;stats;water A;lookup A	STAGED|ROLLED_BACK|0,0,0,0|1,0,-|NOT_PROVEN
+commit-after-rollback	stage A;commit A failSecond;commit A;stats	STAGED|ROLLED_BACK|SIM_COMMITTED|2,3,1,1
+old-consumed-permit-new-generation	stage A;commit A;stage BReused;stats	STAGED|SIM_COMMITTED|PERMIT_CONSUMED|2,3,1,1
+reserved-permit-second-stage	stage A;stage BReused;stats	STAGED|PERMIT_RESERVED|0,0,0,0
+new-op-fresh-permit	stage A;commit A;stage BFresh;commit BFresh;stats	STAGED|SIM_COMMITTED|STAGED|SIM_COMMITTED|3,4,2,2
+sequence-gap-not-processed	stage B;commit B;water B;stats	STAGED|SIM_COMMITTED|0,0,2|1,1,1,1
+distinct-processed-committed	stage A;stage B;reject A;commit B;water A;stats	STAGED|STAGED|SIM_REJECTED|SIM_COMMITTED|2,2,2|1,1,1,1
+pending-prevents-processed	stage A;stage B;commit B;water A;stats	STAGED|STAGED|SIM_COMMITTED|2,0,2|1,1,1,1
+reject-retains-original-operation	stage A;reject A;stage AOtherBatch;stats	STAGED|SIM_REJECTED|TERMINAL_OPERATION|0,0,0,0
+already-committed-not-new-apply	stage A;commit A;commit A;stats	STAGED|SIM_COMMITTED|ALREADY_TERMINAL|2,3,1,1
+reject-committed-no-overwrite	stage A;commit A;reject A;stats	STAGED|SIM_COMMITTED|ALREADY_TERMINAL|2,3,1,1
+source-revision-conflict-new-op	stage A;commit A;stage Clash;commit Clash;stats	STAGED|SIM_COMMITTED|STAGED|FACT_CONFLICT|2,3,1,1
+missing-parent-no-write	stage MissingParent;commit MissingParent;stats	STAGED|MISSING_PARENT|0,0,0,0
+group-duplicate-revision-early	stage Duplicate;stats	INVALID_GROUP|0,0,0,0
+unknown-protocol-no-fallback	stage OldProtocol;stats	UNSUPPORTED|0,0,0,0
+unknown-mapping-version	stage MapV2;stats	UNSUPPORTED|0,0,0,0
+independent-raw-version	stage RawV2;stats	UNSUPPORTED|0,0,0,0
+independent-fact-version	stage FactV2;stats	UNSUPPORTED|0,0,0,0
+independent-group-version	stage GroupV2;stats	UNSUPPORTED|0,0,0,0
+independent-wire-version	stage WireV2;stats	UNSUPPORTED|0,0,0,0
+source-subject-unbound	stage ForeignFact;stats	INVALID_GROUP|0,0,0,0
+source-domain-unbound	stage DomainFact;stats	INVALID_GROUP|0,0,0,0
+receipt-read-not-live-permit	stage A;commit A;lookup A;commit A revoked;stats	STAGED|SIM_COMMITTED|HISTORICAL_PROOF|DENIED|2,3,1,1
+stage-sequence-collision	stage A;stage BSlot1;water A	STAGED|SEQUENCE_CONFLICT|1,0,-
+changed-raw-same-group-digest	stage A;stage RawChangedOther;stats	STAGED|OP_CONFLICT|0,0,0,0
+not-same-scope-fact-branch	stage A;stage OtherTarget;commit A;commit OtherTarget;stats	STAGED|STAGED|SIM_COMMITTED|SIM_COMMITTED|4,6,2,2
+cross-scope-reconcile-denied	stage A;commit A;lookup A wrongScope;stats	STAGED|SIM_COMMITTED|DENIED|2,3,1,1
+grant-exact-content-required	stage A wrongBody;stats	DENIED|0,0,0,0
+grant-no-lookup-wrong-content-existing	stage A;stage AChanged wrongBody;stats	STAGED|DENIED|0,0,0,0
+commit-exact-approval	stage A;commit A wrongBody;stats	STAGED|DENIED|0,0,0,0
+grant-mismatched-target	stage A wrongTarget;stats	DENIED|0,0,0,0
+wrong-original-generation-proof	stage A;commit A;lookup A wrongGeneration	STAGED|SIM_COMMITTED|DENIED
+unknown-revision-new-operation	stage A;stage Clash;stats	STAGED|RECONCILE_ORIGINAL|0,0,0,0
+unknown-revision-across-generation	stage A;stage RebindClash;stats	STAGED|RECONCILE_ORIGINAL|0,0,0,0
+concurrent-head-conflict	stage A;commit A;stage Fork;commit Fork;stats	STAGED|SIM_COMMITTED|STAGED|FACT_CONFLICT|2,3,1,1
+valid-ordered-head-advance	stage A;commit A;stage Next;commit Next;stats	STAGED|SIM_COMMITTED|STAGED|SIM_COMMITTED|2,4,2,2
+same-native-version-no-advance	stage A;commit A;stage Stale;commit Stale;stats	STAGED|SIM_COMMITTED|STAGED|FACT_CONFLICT|2,3,1,1
+exact-revision-across-ops-no-write	stage A;commit A;stage ExactFact;commit ExactFact;stats	STAGED|SIM_COMMITTED|STAGED|FACT_REPLAY|2,3,1,1
+complete-group-count-boundary	stage Limit100;commit Limit100;stats	STAGED|SIM_COMMITTED|100,100,1,1
+oversize-no-splitting	stage Limit101;stats	INVALID_GROUP|0,0,0,0
+stage-list-reorder-not-identical-batch	stage A;stage Reordered;stats	STAGED|BATCH_CONFLICT|0,0,0,0
+same-operation-members-set-reorder	stage A;stage ReorderedOther;stats	STAGED|RECONCILE_ORIGINAL|0,0,0,0
