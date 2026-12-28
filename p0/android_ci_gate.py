@@ -66,7 +66,7 @@ PROFILES = {
         "gradle/verification-metadata.xml": M14_REVIEWED_METADATA_BLOB,
     },
     "m567": {**COMMON,
-        "app/build.gradle": "6672f8224cf8a4e9f0b04e46099b92a039fde6ee",
+        "app/build.gradle": "e1d2fd5cf794fdad53813adb948369a6dc84e172",
         "settings.gradle": "a5ac20f03cf1f20c7b83d13bde516f33d5545256",
         "gradle/libs.versions.toml": "cc4ea4cf19e9832e49a592d6e776d26ba15f770b",
         "gradle/verification-metadata.xml": M567_REVIEWED_METADATA_BLOB,
@@ -77,6 +77,12 @@ PROFILES = {
         "m7Lab/build.gradle": "94ac2b98fc92bd25a4b69f7c7038ab44b47d1cf4",
     },
 }
+# One fixture implementation is compiled into synthetic/readiness apps and HC-test only.
+M5_FIXTURE_PREFIX = "app/src/m5Fixture/kotlin/org/healthdesk/preview/"
+M5_FIXTURE_SOURCES = {M5_FIXTURE_PREFIX+n+".kt" for n in (
+    "HcFixtureAuthority","HcFixturePages","HcFixtureWeight","HcFixtureSleep","HcFixtureSteps")}
+M5_FIXTURE_SOURCES.add("app/src/m5Synthetic/kotlin/org/healthdesk/preview/HcLabController.kt")
+M5_OLD_CONTROLLER = "app/src/m5Lab/kotlin/org/healthdesk/preview/HcLabController.kt"
 ABIS = ("arm64-v8a", "x86_64")
 SPECS = {
     "ordinary": ([], "", "", ABIS),
@@ -206,12 +212,14 @@ def verify_first_rollout(root,base,merge):
 def tree_profile(root,sha,*,allow_first_rollout_base=False):
     raw=git(root,"ls-tree","-r","-z",sha,"--",ROOT_REL)
     require(raw.endswith(b"\0"),"missing Android source tree")
-    blobs={}; paths=[]
+    blobs={}; paths=[]; regular_sources=set()
     for entry in raw.split(b"\0")[:-1]:
         meta,path=entry.split(b"\t",1); mode,kind,oid=meta.decode().split()
         full=safe_path(path.decode("utf-8",errors="strict"))
         require(full.startswith(ROOT_REL),"unexpected tree path")
         rel=full[len(ROOT_REL):]; paths.append(rel)
+        if kind=="blob" and mode in ("100644","100755") and SHA.fullmatch(oid):
+            regular_sources.add(rel)
         if CONFIG_NAME.fullmatch(PurePosixPath(rel).name):
             require(kind=="blob" and mode in ("100644","100755") and SHA.fullmatch(oid)
                     and rel not in blobs,"nonregular Android build input")
@@ -221,6 +229,8 @@ def tree_profile(root,sha,*,allow_first_rollout_base=False):
         require(not any(x.startswith(("m6CareLab/","m7Lab/","m7PlatformContract/","app/src/m5","app/src/m6","app/src/m7")) for x in paths),
                 "new experiment source not covered by approved build profile")
     else:
+        require(M5_FIXTURE_SOURCES<=regular_sources and M5_OLD_CONTROLLER not in paths,
+                "M5 fixture source isolation is incomplete")
         for prefix in ("m6CareLab/src/","m7Lab/src/","m7PlatformContract/","app/src/m5Hc/","app/src/m6Lab/","app/src/m7NativeLab/"):
             require(any(x.startswith(prefix) for x in paths),"missing known experiment source")
     return found

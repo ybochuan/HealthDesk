@@ -198,13 +198,77 @@ def inspect_native(apk,abis,app):
         dex=b"".join(z.read(n) for n in z.namelist() if re.fullmatch(r"classes(?:\d+)?\.dex",n))
         require(bool(dex),"APK has no DEX")
         return libs,dex
+# Shared DTOs and the true SDK owner stay in HC; executable synthetic authority,
+# page/record fixtures and entry UI are forbidden from the HC application.
+HC_SHARED_CLASSES = ("HcPlatform","HcKind","HcOwner","HcProjection","HcLedger","HcWeight","HcSleep","HcSteps")
+HC_FIXTURE_CLASSES = ("HcAuthority","HcProvider","HcPermissionState","HcPermission","HcSnapshot","SyntheticHcProvider",
+                      "PageFeed","WeightFeed","SleepFeed","StepsFeed","HcFixturePagesKt","HcFixtureWeightKt",
+                      "HcFixtureSleepKt","HcFixtureStepsKt")
+HC_FIXTURE_ENTRY_CLASSES = ("HcLabController","HcLabEntryKt","HcScenario","HcPagesKt","HcWeightKt","HcSleepKt","HcStepsKt")
+HC_TEST_CLASSES = ("HcAuthorityTest","HcWeightTest","HcSleepTest","HcStepsTest","HcCurrentFactTest","HcCurrentNativeLedgerTest",
+                   "HcFactFenceTest","HcSdkColdFixtureGateTest","HcEmulatorTest","HcPlatformLedgerTest")
+HC_SYNTHETIC_METHODS = ("syntheticWeightFeed","syntheticSleepFeed","syntheticStepsFeed")
+def hc_descriptor(name):
+    return ("Lorg/healthdesk/preview/"+name+";").encode()
+def dex_class_defs(data):
+    # DEX class definitions, not references/string markers. Accept the standard
+    # production versions <= 040; Android 16's experimental 041 container is not
+    # approved by this audited toolchain. Bounds checks fail closed on other layouts.
+    require(len(data)>=112 and data[:8] in (b"dex\n035\0",b"dex\n037\0",b"dex\n038\0",b"dex\n039\0",b"dex\n040\0"),
+            "unexpected DEX class-table format")
+    file_size,header_size,endian=struct.unpack_from("<III",data,32)
+    require(file_size==len(data) and header_size==112 and endian==0x12345678,"invalid DEX header")
+    def table(at,width):
+        count,offset=struct.unpack_from("<II",data,at)
+        require((count==0 and offset==0) or (count>0 and offset>=112 and offset%4==0
+                and offset+count*width<=len(data)),"invalid DEX table bounds")
+        return count,offset
+    ns,so=table(56,4);nt,to=table(64,4);nc,co=table(96,32)
+    defs=set()
+    for i in range(nc):
+        type_idx=struct.unpack_from("<I",data,co+i*32)[0]
+        require(type_idx<nt,"invalid DEX class type index")
+        string_idx=struct.unpack_from("<I",data,to+type_idx*4)[0]
+        require(string_idx<ns,"invalid DEX class string index")
+        start=struct.unpack_from("<I",data,so+string_idx*4)[0]
+        require(112<=start<len(data),"invalid DEX class string offset")
+        # The descriptor follows the bounded ULEB128 UTF-16 length and is
+        # zero-terminated MUTF-8. Keep bytes to avoid interpreting arbitrary names.
+        for index in range(5):
+            require(start<len(data),"truncated DEX string length")
+            v=data[start];start+=1
+            if v<128:
+                require(index<4 or v<=15,"invalid DEX string length")
+                break
+        else:raise ValueError("invalid DEX string length")
+        end=data.find(b"\0",start)
+        require(end>start,"unterminated DEX class descriptor")
+        name=data[start:end]
+        require(name.startswith(b"L") and name.endswith(b";") and name not in defs,"invalid or duplicate DEX class descriptor")
+        defs.add(name)
+    return defs
+def verify_hc_class_definitions(apk,test):
+    all_defs=set()
+    with zipfile.ZipFile(apk) as z:
+        files=[n for n in z.namelist() if re.fullmatch(r"classes(?:\d+)?\.dex",n)]
+        require(bool(files) and len(files)==len(set(files)),"missing or repeated HC DEX")
+        for path in files:
+            defs=dex_class_defs(z.read(path))
+            require(not (defs&all_defs),"duplicate HC class across DEX files")
+            all_defs.update(defs)
+    required=HC_FIXTURE_CLASSES+HC_TEST_CLASSES if test else HC_SHARED_CLASSES
+    for name in required:
+        require(hc_descriptor(name) in all_defs,"required HC class not actually defined: "+name)
+    if test:
+        for name in HC_SHARED_CLASSES+HC_FIXTURE_ENTRY_CLASSES:
+            require(hc_descriptor(name) not in all_defs,"HC test duplicates app or defines fixture entry: "+name)
 def dex_guard(dex,mode):
     for k in (b"DetachedM7GattCallback;",b"AttemptDriver;",b"SubscriptionLifecycle;"):
         require(k not in dex,"real/unattested BLE driver in application")
     def marker(n,p="org/healthdesk/preview/"):
         return ("L"+p+n+";").encode() in dex
     for n,want,p in [
-        ("HcAuthority",mode in ("m5-synthetic","m5-hc") or mode.startswith("m5-readiness"),"org/healthdesk/preview/"),
+        ("HcAuthority",mode=="m5-synthetic" or mode.startswith("m5-readiness"),"org/healthdesk/preview/"),
         ("SyntheticHcProvider",mode=="m5-synthetic" or mode.startswith("m5-readiness"),"org/healthdesk/preview/"),
         ("HcPlatform",mode=="m5-hc","org/healthdesk/preview/"),
         ("ReadinessActivity",mode.startswith("m5-readiness"),"org/healthdesk/preview/"),
@@ -214,6 +278,16 @@ def dex_guard(dex,mode):
         ("NativeFixtureSession",mode=="m7","org/healthdesk/ble/"),
     ]:
         require(marker(n,p)==want,"unexpected candidate DEX marker: "+n)
+    if mode=="m5-hc":
+        for name in HC_SHARED_CLASSES:
+            require(marker(name),"missing shared HC DEX marker: "+name)
+        for name in HC_FIXTURE_CLASSES+HC_FIXTURE_ENTRY_CLASSES:
+            descriptor=hc_descriptor(name)[:-1]
+            require(descriptor+b";" not in dex and descriptor+b"$" not in dex,
+                    "synthetic fixture class entered HC application: "+name)
+        for name in HC_SYNTHETIC_METHODS:
+            raw=name.encode()
+            require(bytes([len(raw)])+raw+b"\0" not in dex,"synthetic factory entered HC application: "+name)
     require((b"LabChannel;" in dex)==(mode=="m4"),"M4 channel leaked or missing")
     require((b"androidx/health/connect/client" in dex)==(mode=="m5-hc"),"Health Connect SDK leaked or missing")
     require((b"Landroid/health/connect/HealthConnectManager;" in dex)==mode.startswith("m5-readiness") or mode=="m5-hc",
@@ -256,6 +330,7 @@ def inspect_apk(bt,apk,mode,test=False):
         elif mode.startswith("m5-readiness"):required="ReadinessProbeTest"
         else:required="StorageTest"
         require(("Lorg/healthdesk/preview/"+required+";").encode() in dex,"required candidate instrumented test missing from APK")
+    if mode=="m5-hc":verify_hc_class_definitions(apk,test)
     require(original==sha(apk),"APK changed during actual SDK tool verification")
     return {"sha256":original,"bytes":apk.stat().st_size,"package":expected,"requested_permissions":sorted(permissions),
             "signer_sha256":signer[0].lower(),"version":version,"minSdk":36,"targetSdk":36,"zipalign_16kb":True,
@@ -393,7 +468,7 @@ class Runner:
             if mode.startswith("m5-readiness"):
                 self.run("existing-apk-guard",[sys.executable,"-B","p0/verify_m5_readiness_apk.py","--aapt",self.bt/"aapt","--abi",spec["abis"][0]])
             elif mode=="m5-hc":
-                self.run("existing-apk-guard",[sys.executable,"-B","p0/verify_m567_hc_apk.py","--aapt",self.bt/"aapt","--apk",app])
+                self.run("existing-apk-guard",[sys.executable,"-B","p0/verify_m567_hc_apk.py","--aapt",self.bt/"aapt","--apk",app,"--test-apk",test])
             else:
                 name={"ordinary":"ordinary","m4":"m4Lab","m5-synthetic":"m5Lab","m6":"m6Lab","m7":"m7NativeLab"}[mode]
                 self.run("existing-apk-guard",[sys.executable,"-B","p0/verify_m5_apks.py","--aapt",self.bt/"aapt","--mode",name])
