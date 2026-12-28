@@ -5,7 +5,7 @@
 fixtures/sport-contract/v1 下 encode.py、fixtures.sha256 原样来自 bdfe371217a4860f9985d5e898f0196354f92251:mobile/health-source。运行时生成合成字节，不提交 4 MiB 填充文件。vectors.tsv 映射到拒绝或精确 UTF-8 LF 字节（末行含 LF）。仅合成测例使用此无自由文本的语法，不能把它当作可接受外部数据的解码器。
 
 - 首行 v1、运动枚举、UTC 起止 Unix ms、原始两端 offset、timer ms。第二行距离读数或缺失。lap 为起止相对 ms、timer ms、原始米数字串。segment 为独立区间。point 为相对 ms 和读数。读数依次为指标、原数、原单位、精确十进制数、规范单位、统计方式、来源。单个空格分隔，缺测为独立的减号，零有效。暂停覆盖与 active 未知，不能从差值推算。终点采样可保留，统计仍半开。不保留轨迹或设备序号。
-- U07 Exercise.kt 的 HEART_RATE bpm 0–300（瞬时整数），SPEED m/s 0–150，CADENCE rpm 0–500，POWER W 0–10000，ALTITUDE m ±12000，DISTANCE m 0–10000000（累计），STEP_RATE steps/min 0–500，STROKE_RATE strokes/min 0–300。原数最多八位整数、九位小数，不接受指数和非有限。cm、0.01-km/h、half-rpm、half-strokes/min、1/256-m/s 分别精确除 100、360、2、2、256，不可有限精确表示时拒绝。原时区证据不够则待核，FIT UTC 不代表当地日界。旧版投影见 source-inventory.md。
+- U07 Exercise.kt 的 HEART_RATE bpm 0–300（瞬时整数），SPEED m/s 0–150，CADENCE rpm 0–500，POWER W 0–10000，ALTITUDE m ±12000，DISTANCE m 0–10000000（累计），STEP_RATE steps/min 0–500，STROKE_RATE strokes/min 0–300。原数最多八位整数、九位小数，不接受指数和非有限。cm、0.01-km/h、half-rpm、half-strokes/min、1/256-m/s 分别精确除 100、360、2、2、256，按 U07 修复 0a6138637f15bf6f76a06b6ef692248093dc1b1d 保留原始数和单位以及精确分子/分母；可有限表示时精确，不可有限表示时仅展示使用小数点后 9 位 HALF_EVEN，标记 rounded，范围和身份不以展示值处理。旧 v1 有限 fixture 的规范字节保持不变。新增 ratio.tsv 对照带原字段、原数和源单位的精确分子/整数除数、展示值、rounded。原时区证据不够则待核，FIT UTC 不代表当地日界。旧版投影见 source-inventory.md。
 - 仅合成成员。单文件 4194304 B，4096 观测/场，16384/Reader，256 圈或段，10000 FIT 消息，7 天。候选票据 20 张/会话、原始总计 16 MiB、单调 300 秒，解码峰值未验证前不得开放。每块 ≤256 点且 ≤65536 B，raw 页 ≤512 点，plot 每指标 ≤2048，游标绑定活动、源版本、指标、范围及读取代次。旧 TCX 限制独立。
 
 ## 候选结构与事务约束
@@ -60,3 +60,11 @@ cargo test --locked --manifest-path p1/core/Cargo.toml --test sport_contract --f
 1. 从本候选 HEAD 开分段提交。完整 Windows 上先复验默认/候选的主窗探针、旧 TCX 入口、R2/R3、私密域与 W12 feature 组合，运行实际旧程序拒写。用有效域回放补齐全部组合，不能用缺表测试代替。不得预设 +3200 已批准。
 2. 审核通过后再统一 codec、写入器与恢复 preflight。先增加源身份、精确事实、原子事件与投影、冲突回执和票据的负控，再连单条 FIT 的原生闭环。UTC 日界不确定时待核。单独核验 SQLCipher 重开、备份、撤销和超配额失败。旧入口遇到增强记录需先有版本隔离。
 3. 后续按 SD02-B、SD03、SD04 顺序推进。没有业务 IPC 与真实来源 DTO 前不展示增强 UI。视觉以原包两张 1440×900 PNG 与 HTML 为准，验中英、明暗、缩放、键盘、窄窗、四曲线、圈次和来源选择。SD05/06 保持范围外。
+
+## SD01-B · Dot 接手对齐（2026-12-28）
+
+独立基线 bda4c6b41137e094a2147e85ed98ae73cb60469c，参考已冻结 U07 0a6138637f15bf6f76a06b6ef692248093dc1b1d；不修改 Android、R0、默认功能及真实 profile。ratio.rs 与 Golden.kt 共用 ratio.tsv（19 正、9 负：0、0.01/10/20/25/36 km/h、上界及越界、缺测、错单位、词法、相同展示值但原始身份不同）。`fit::canonical` 由原定向测试提取为共用函数，原始 18 份 FIT/TCX/GPX fixture 和 facts 不改，SHA 18/18。云端意外重置后实际重新编译核验：Rust 1.101.0 `cargo test --features sport-workbench-candidate --test sport_contract` 3/3（独立事实、FIT 6正10负和223截断+223翻位、比例向量）；Kotlin 2.0.21 从精确 Git blob 重建 U07 与固定 contract 后独立 Golden.kt 19正9负、旧18 fixture 8正10负全部通过。JDK21/Jackson 固定摘要；Golden.kt SHA256 89b0abec973c9d3b42963c0d8893d6104536e4ca23d3ab1e8fb5e14620238508，ratio.tsv SHA256 8217354525be0610f0710b404999af1a894597b82605d5242edc9a87ce954cfe。
+
+## 未开放边界
+
+本提交只调整候选测试原生契约/合成 golden；未运行完整 Windows/Tauri/真实设备、供应商接口、真实成员 profile 或旧二进制；未批准 +3200 迁移。后续 SD02-A 使用单独隔离 SQLCipher 验证。

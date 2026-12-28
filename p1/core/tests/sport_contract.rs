@@ -104,46 +104,6 @@ fn exact_facts() {
 #[path = "../src/sport/parsers/fit.rs"]
 mod fit;
 
-fn canonical_fit(s: fit::Session) -> String {
-    let t = s.span.start_ms;
-    let mut out = format!("v1 CYCLING {t} {} Z Z {}\n", s.span.end_ms, s.span.timer_ms);
-    if let Some(cm) = s.distance_cm {
-        let metres = format!("{}.{:02}", cm / 100, cm % 100);
-        writeln!(
-            out,
-            "DISTANCE {cm} cm {} m CUMULATIVE SOURCE",
-            metres.trim_end_matches('0').trim_end_matches('.')
-        )
-        .unwrap();
-    } else {
-        out.push_str("-\n")
-    }
-    for lap in s.laps {
-        writeln!(
-            out,
-            "lap {} {} {} -",
-            lap.start_ms - t,
-            lap.end_ms - t,
-            lap.timer_ms
-        )
-        .unwrap();
-    }
-    for p in s.samples {
-        let (metric, unit) = match p.metric {
-            fit::Metric::HeartRate => ("HEART_RATE", "bpm"),
-            fit::Metric::Power => ("POWER", "W"),
-            fit::Metric::Cadence => ("CADENCE", "rpm"),
-        };
-        let raw = p.value.map_or_else(|| "-".into(), |n| n.to_string());
-        writeln!(
-            out,
-            "point {} {metric} {raw} {unit} {raw} {unit} INSTANT SOURCE",
-            p.at_ms - t
-        )
-        .unwrap();
-    }
-    out
-}
 
 #[test]
 fn synthetic_files() {
@@ -202,7 +162,7 @@ fn check_files(folder: &std::path::Path) {
             counts.1 += 1;
         } else {
             assert_eq!(
-                canonical_fit(result.expect(file)),
+                fit::canonical(&result.expect(file)),
                 facts(expected),
                 "{file}"
             );
@@ -220,4 +180,35 @@ fn check_files(folder: &std::path::Path) {
         }
     }
     assert_eq!(counts, (6, 10, 2));
+}
+
+#[path = "../src/sport/ratio.rs"]
+mod ratio;
+
+#[test]
+fn exact_ratio_contract() {
+    let mut good = 0;
+    let mut rejected = 0;
+    for line in include_str!("../../../fixtures/sport-contract/v1/ratio.tsv").lines() {
+        let c = line.split('\t').collect::<Vec<_>>();
+        let result = ratio::validate(ratio::Field::from_name(c[0]).unwrap(),
+            (c[1] != "-").then_some(c[1]), c[2], c[3]);
+        if c[4] == "REJECT" {
+            assert_eq!(result, None, "{line}");
+            rejected += 1;
+        } else {
+            let actual = match result.expect(line) {
+                ratio::Validated::Missing => vec!["-".into(), "-".into(), "-".into(), "false".into()],
+                ratio::Validated::Exact(v) => vec![v.numerator, v.divisor.to_string(), v.display, v.rounded.to_string()],
+            };
+            assert_eq!(actual, c[4..], "{line}");
+            good += 1;
+        }
+    }
+    assert_eq!((good,rejected),(19,9));
+    let recurring = ratio::validate(ratio::Field::Speed,Some("1000"),"0.01-km/h","INSTANT").unwrap();
+    let finite = ratio::validate(ratio::Field::Speed,Some("2.777777778"),"m/s","INSTANT").unwrap();
+    assert_ne!(recurring,finite);
+    use sha2::{Digest,Sha256};
+    assert_ne!(Sha256::digest(b"SPEED\t1000\t0.01-km/h\tINSTANT"),Sha256::digest(b"SPEED\t2.777777778\tm/s\tINSTANT"));
 }
