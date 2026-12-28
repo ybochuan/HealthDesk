@@ -1,0 +1,11 @@
+package healthdesk.b2.x1.synthetic
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.ObjectNode
+import java.io.File
+import java.time.LocalDate
+// Reproducible no-op control; feature absent, must fail positive assertions.
+class Candidate(schema: File,today: LocalDate) {
+    fun validate(raw: ByteArray,mode:String,contract:String): ObjectNode? = null
+    fun projectValue(record: ObjectNode,key:String): JsonNode? = null
+    fun statistics(rows:JsonNode,from:String,to:String): ObjectNode? = null
+}
