@@ -4,12 +4,15 @@ use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::time::{Duration, Instant};
 
+mod backup;
 mod canonical;
 #[path = "../../src/sport/parsers/fit.rs"]
 mod fit;
 mod fixtures;
 mod ledger;
+mod sources;
 mod tests;
+mod xml;
 use canonical::canonical_fit;
 
 const DDL: &str = include_str!("../../../../docs/sport/candidate.sql");
@@ -57,6 +60,9 @@ struct Held {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Receipt {
+    action: Action,
+    head_before: usize,
+    projection: Activity,
     operation: String,
     batch: String,
     activity: String,
@@ -68,6 +74,23 @@ struct Receipt {
     facts: [u8; 32],
     event_hash: [u8; 32],
     offset: i32,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+enum Action {
+    Import,
+    Attach,
+    Select,
+    Undo,
+}
+impl Action {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Import => "sportImport",
+            Self::Attach => "sportAttach",
+            Self::Select => "sportSelect",
+            Self::Undo => "sportUndo",
+        }
+    }
 }
 struct Detail {
     receipt: Receipt,
@@ -109,7 +132,7 @@ fn project(s: &fit::Session, offset: i32) -> Result<Activity> {
         distance: s
             .distance_cm
             .map(|cm| {
-                let m = (cm + 50) / 100;
+                let m = (u64::from(cm) + 50) / 100;
                 format!("{}.{:03}", m / 1000, m % 1000)
             })
             .unwrap_or_default(),
@@ -306,6 +329,32 @@ impl Desk {
         Ok(receipt)
     }
     fn commit(&mut self, token: &str, ticket: &str, op: &str, expected: usize) -> Result<Receipt> {
+        self.import(token, ticket, op, expected, None)
+    }
+    fn attach(
+        &mut self,
+        token: &str,
+        ticket: &str,
+        op: &str,
+        expected: usize,
+        activity: &str,
+        head: usize,
+    ) -> Result<Receipt> {
+        self.import(token, ticket, op, expected, Some((activity, head)))
+    }
+    fn import(
+        &mut self,
+        token: &str,
+        ticket: &str,
+        op: &str,
+        expected: usize,
+        target: Option<(&str, usize)>,
+    ) -> Result<Receipt> {
+        let action = if target.is_some() {
+            Action::Attach
+        } else {
+            Action::Import
+        };
         let guard = self.auth(token)?;
         if !is_id(op) || !is_id(ticket) {
             return Err(BAD);
@@ -319,7 +368,13 @@ impl Desk {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .storage()?;
         if let Some(previous) = ledger::receipt(&tx, &self.profile, op)? {
-            if previous.ticket_hash != proof || previous.expected != expected {
+            if previous.ticket_hash != proof
+                || previous.expected != expected
+                || previous.action != action
+                || target.is_some_and(|(id, head)| {
+                    previous.activity != id || previous.head_before != head
+                })
+            {
                 return Err(ec::OPERATION_CONFLICT);
             }
             guard.check()?;
@@ -356,29 +411,42 @@ impl Desk {
         let now: i64 = tx
             .query_row("SELECT unixepoch()", [], |row| row.get(0))
             .storage()?;
-        let activity = id()?;
-        events.push(event(
-            &tx,
-            activity.clone(),
-            op.into(),
-            project(&s, p.offset)?,
-        )?);
-        validate(&events)?;
-        let mut r = Receipt {
+        let projection = project(&s, p.offset)?;
+        let (activity, head_before, seq) = if let Some((activity, head)) = target {
+            let active = sources::head(&tx, activity, head)?;
+            let primary = sources::origin(&tx, &active.0)?;
+            sources::overlap(&primary.projection, &projection)?;
+            (activity.to_owned(), head, active.1)
+        } else {
+            let activity = id()?;
+            events.push(event(&tx, activity.clone(), op.into(), projection.clone())?);
+            validate(&events)?;
+            insert(&tx, events.last().ok_or(BAD)?)?;
+            (activity, 0, tx.last_insert_rowid())
+        };
+        let event_hash = digest(
+            events
+                .iter()
+                .rev()
+                .find(|e| e.edit.id == activity)
+                .ok_or(BAD)?,
+        )?;
+        let r = Receipt {
+            action,
+            head_before,
+            projection,
             operation: op.into(),
             batch: id()?,
             activity,
             source: id()?,
-            seq: 0,
+            seq,
             expected,
             ticket_hash: proof,
             file: p.digest,
             facts: p.content,
-            event_hash: digest(events.last().ok_or(BAD)?)?,
+            event_hash,
             offset: p.offset,
         };
-        insert(&tx, events.last().ok_or(BAD)?)?;
-        r.seq = tx.last_insert_rowid();
         if fault == Fault::AfterEvent {
             return Err(ec::STORAGE_FAILED);
         }

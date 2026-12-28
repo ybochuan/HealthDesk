@@ -4,18 +4,41 @@ use std::collections::BTreeMap;
 pub(super) fn partition(profile: &str) -> Result<[u8; 32]> {
     digest(&("sport-v1", "local", "file", profile))
 }
-fn request(partition: [u8; 32], r: &Receipt) -> Result<[u8; 32]> {
+pub(super) fn request(partition: [u8; 32], r: &Receipt) -> Result<[u8; 32]> {
     digest(&(
-        "sportImport",
         VERSION,
         partition,
+        r.action,
+        r.operation.as_str(),
+        r.activity.as_str(),
+        r.source.as_str(),
+        r.batch.as_str(),
         r.file,
         "session/0",
         r.facts,
         r.offset,
         r.expected,
+        r.head_before,
         r.ticket_hash,
     ))
+}
+
+pub(super) fn record(db: &Connection, r: &Receipt, part: [u8; 32], now: i64) -> Result<()> {
+    db.execute(
+        "INSERT INTO sport_operation VALUES(?,?,?,?,?,?,?,?)",
+        params![
+            r.operation,
+            r.action.name(),
+            request(part, r)?,
+            r.expected,
+            r.batch,
+            r.activity,
+            serde_json::to_vec(r).storage()?,
+            now
+        ],
+    )
+    .storage()?;
+    Ok(())
 }
 
 pub(super) fn write(
@@ -90,89 +113,42 @@ pub(super) fn write(
         return Err(ec::STORAGE_FAILED);
     }
     db.execute(
-        "INSERT INTO sport_link VALUES(?,?,1,'sportImport',?,'attached')",
-        params![r.activity, r.source, r.seq],
+        "INSERT INTO sport_link VALUES(?,?,1,?,?,'attached')",
+        params![r.activity, r.source, r.action.name(), r.seq],
     )
     .storage()?;
-    db.execute(
-        "INSERT INTO sport_activity_head VALUES(?,?,1,?,1)",
-        params![r.activity, r.source, r.seq],
-    )
-    .storage()?;
-    db.execute(
-        "INSERT INTO sport_operation VALUES(?,'sportImport',?,?,?,?,?,?)",
-        params![
-            r.operation,
-            request(part, r)?,
-            r.expected,
-            r.batch,
-            r.activity,
-            blob,
-            now
-        ],
-    )
-    .storage()?;
-    Ok(())
+    if r.action == Action::Import {
+        db.execute(
+            "INSERT INTO sport_activity_head VALUES(?,?,1,?,1)",
+            params![r.activity, r.source, r.seq],
+        )
+        .storage()?;
+    } else {
+        sources::advance(db, r, None)?;
+    }
+    record(db, r, part, now)
 }
 
 pub(super) fn receipt(db: &Connection, profile: &str, op: &str) -> Result<Option<Receipt>> {
     if !installed(db)? {
         return Ok(None);
     }
-    let found = db
-        .query_row(
-            "SELECT receipt,canonical_request_digest FROM sport_operation WHERE operation_id=?",
-            [op],
-            |row| Ok((row.get::<_, Vec<u8>>(0)?, row.get::<_, [u8; 32]>(1)?)),
-        )
-        .optional()
-        .storage()?;
-    let Some((bytes, stored)) = found else {
-        return Ok(None);
-    };
-    let r: Receipt = serde_json::from_slice(&bytes).map_err(|_| BAD)?;
-    let part = partition(profile)?;
-    if r.operation != op || stored != request(part, &r)? {
-        return Err(BAD);
-    }
-    let ok=db.query_row("SELECT EXISTS(
-        SELECT 1 FROM sport_operation o
-        JOIN sport_import_batch b ON b.commit_operation_id=o.operation_id AND b.batch_id=o.batch_id
-        JOIN sport_source s ON s.batch_id=b.batch_id AND s.file_sha256=b.file_manifest
-        JOIN sport_link l ON l.source_id=s.source_id AND l.revision=s.revision AND l.activity_id=o.target
-        JOIN sport_activity_head h ON h.activity_id=l.activity_id AND h.primary_source_id=s.source_id AND h.revision=s.revision
-        WHERE o.operation_id=? AND o.action='sportImport' AND o.expected_revision=? AND o.target=?
-          AND b.batch_id=? AND b.status='confirmed' AND b.receipt_sha256=? AND b.format='FIT' AND b.parser_version=1
-          AND s.source_id=? AND s.revision=1 AND s.partition_hash=? AND s.file_sha256=? AND s.content_sha256=?
-          AND s.stable_record_locator='session/0' AND s.parser_version=1 AND s.source_kind='FIT' AND s.precision='s' AND s.quality=0
-          AND l.action='sportImport' AND l.status='attached' AND l.event_seq=? AND h.active_event_seq=l.event_seq AND h.head_revision=1)",
-        params![op,r.expected,r.activity,r.batch,hash(&bytes),r.source,part,r.file,r.facts,r.seq],|row|row.get::<_,bool>(0)).storage()?;
-    if !ok {
-        return Err(BAD);
-    }
-    Ok(Some(r))
+    sources::audit(db, profile)?;
+    sources::lookup(db, op)
 }
 
 pub(super) fn read(db: &Connection, profile: &str, op: &str) -> Result<Detail> {
-    let r = receipt(db, profile, op)?.ok_or(BAD)?;
-    let events = list(db, None)?;
-    let e = events.get(r.expected).ok_or(BAD)?;
-    let payload: String = db
-        .query_row(
-            "SELECT payload FROM activity_events WHERE seq=?",
-            [r.seq],
-            |row| row.get(0),
-        )
-        .storage()?;
-    if e.edit.id != r.activity
-        || e.edit.operation != op
-        || e.edit.action != "create"
-        || digest(e)? != r.event_hash
-        || serde_json::to_string(e).storage()? != payload
-    {
-        return Err(BAD);
-    }
-    let row = e.edit.row.clone().ok_or(BAD)?;
+    let receipt = receipt(db, profile, op)?.ok_or(BAD)?;
+    let facts = read_facts(db, &receipt)?;
+    Ok(Detail {
+        row: receipt.projection.clone(),
+        receipt,
+        facts,
+    })
+}
+
+pub(super) fn read_facts(db: &Connection, r: &Receipt) -> Result<String> {
+    let row = &r.projection;
     let (mut facts,elapsed,start,finish,timer):(Vec<u8>,u64,u64,u64,u64)=db.query_row(
         "SELECT facts,elapsed_ms,start_utc_ms,end_utc_ms,timer_ms FROM sport_session
          WHERE source_id=? AND revision=1 AND start_offset=? AND end_offset=? AND active_ms IS NULL
@@ -244,9 +220,29 @@ pub(super) fn read(db: &Connection, profile: &str, op: &str) -> Result<Detail> {
     if hash(&facts) != r.facts {
         return Err(BAD);
     }
-    Ok(Detail {
-        receipt: r,
-        row,
-        facts: String::from_utf8(facts).map_err(|_| BAD)?,
-    })
+    let text = String::from_utf8(facts).map_err(|_| BAD)?;
+    let distance_cm = match text.lines().nth(1).ok_or(BAD)? {
+        "-" => None,
+        line => Some(
+            line.split_ascii_whitespace()
+                .nth(1)
+                .ok_or(BAD)?
+                .parse()
+                .map_err(|_| BAD)?,
+        ),
+    };
+    let s = fit::Session {
+        span: fit::Span {
+            start_ms: start,
+            end_ms: finish,
+            timer_ms: timer,
+        },
+        distance_cm,
+        laps: Vec::new(),
+        samples: Vec::new(),
+    };
+    if project(&s, r.offset)? != *row {
+        return Err(BAD);
+    }
+    Ok(text)
 }

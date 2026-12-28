@@ -237,6 +237,8 @@ fn reject_damaged_receipt_and_corrupt_chunk() -> Result<()> {
         "UPDATE sport_activity_head SET head_revision=2",
         "UPDATE sport_link SET status='retired'",
         "UPDATE sport_interval SET facts=x'01'",
+        "INSERT INTO sport_interval SELECT source_id,revision,'pause',ordinal,start_elapsed_ms,end_elapsed_ms,facts,origin,coverage FROM sport_interval",
+        "UPDATE sport_operation SET receipt=CAST(receipt || ' ' AS BLOB)",
     ] {
         let tx = db.transaction().storage()?;
         tx.execute(sql, []).storage()?;
@@ -280,5 +282,315 @@ fn revocation_after_commit_suppresses_delivery_without_rollback() -> Result<()> 
     let db = encrypted_db(&d.vault.path(&d.profile, false)?, &d.pass, false, true)?;
     assert_eq!(ledger::read(&db, &d.profile, &op)?.receipt.operation, op);
     assert_eq!(list(&db, None)?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn touching_projected_minutes_do_not_overlap() -> Result<()> {
+    let (mut d, t) = Desk::new()?;
+    let a = d.preview(&t, &bytes("base.fit"), Some(0))?;
+    let root = d.commit(&t, &a.ticket, &id()?, 0)?;
+    let b = d.preview(&t, &bytes("limit.fit"), Some(0))?;
+    assert_eq!(
+        d.attach(&t, &b.ticket, &id()?, b.revision, &root.activity, 1)
+            .unwrap_err(),
+        ec::ACTIVITY_OVERLAP
+    );
+    Ok(())
+}
+
+fn pair() -> Result<(Desk, String, Receipt, Receipt)> {
+    let (mut d, t) = Desk::new()?;
+    let a = d.preview(&t, &bytes("base.fit"), Some(0))?;
+    let root = d.commit(&t, &a.ticket, &id()?, 0)?;
+    // encode.py activity(count=303), crosses midnight with two chunks.
+    let hex = include_str!("../../../../fixtures/sport-contract/v1/overlap.hex").trim();
+    let raw: Vec<_> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    assert_eq!(
+        hash(&raw)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>(),
+        "3be9485055b14d19266b679ada48bb51dcb6221e7612566a4048f788a9530f59"
+    );
+    let b = d.preview(&t, &raw, Some(0))?;
+    let op = id()?;
+    let second = d.attach(&t, &b.ticket, &op, b.revision, &root.activity, 1)?;
+    assert_eq!(
+        second,
+        d.attach(&t, &b.ticket, &op, b.revision, &root.activity, 1)?
+    );
+    assert!(d
+        .attach(&t, &b.ticket, &op, b.revision, &root.activity, 2)
+        .is_err());
+    assert_eq!(d.vault.refresh(&t)?.activities.len(), 1);
+    Ok((d, t, root, second))
+}
+
+#[test]
+fn attach_switch_undo_preserves_one_count_and_history() -> Result<()> {
+    let (mut d, t, a, b) = pair()?;
+    assert_eq!(d.summary(&t)?.len(), 1);
+    assert_eq!(d.summary(&t)?[0].1, 1);
+    assert!(d.select(&t, &id()?, &b.source, 1).is_err());
+    assert!(d.undo(&t, &id()?, &a.batch, 2).is_err());
+    let op = id()?;
+    let r = d.select(&t, &op, &b.source, 2)?;
+    assert_eq!(r, d.select(&t, &op, &b.source, 2)?);
+    assert!(d.select(&t, &op, &a.source, 2).is_err());
+    assert_eq!(d.summary(&t)?, vec![(b.source.clone(), 6)]);
+    assert!(d.undo(&t, &id()?, &b.batch, 3).is_err());
+    d.select(&t, &id()?, &a.source, 3)?;
+    let undo = id()?;
+    let u = d.undo(&t, &undo, &b.batch, 4)?;
+    assert_eq!(u, d.undo(&t, &undo, &b.batch, 4)?);
+    assert_eq!(d.summary(&t)?, vec![(a.source.clone(), 1)]);
+    assert!(d.select(&t, &id()?, &b.source, 5).is_err());
+    assert!(d.undo(&t, &id()?, &b.batch, 5).is_err());
+    d.undo(&t, &id()?, &a.batch, 5)?;
+    assert!(d.summary(&t)?.is_empty());
+    assert_eq!(d.reconcile(&t, &b.operation)?, Some(b));
+    assert_eq!(d.reconcile(&t, &op)?, Some(r));
+    assert_eq!(d.reopen(&t, &a.operation)?.receipt, a);
+    Ok(())
+}
+
+#[test]
+fn overlapping_switch_and_later_manual_edit_are_blocked() -> Result<()> {
+    let (mut d, t, a, b) = pair()?;
+    let mut earlier = a.projection.clone();
+    earlier.start.date = "2026-11-30".into();
+    earlier.end.date = earlier.start.date.clone();
+    earlier.start.time = "23:56".into();
+    earlier.end.time = "23:57".into();
+    d.vault.save_activity(
+        &t,
+        ActivityChange {
+            id: id()?,
+            operation: id()?,
+            expected: 0,
+            action: "create".into(),
+            row: Some(earlier),
+            reason: String::new(),
+        },
+    )?;
+    assert_eq!(
+        d.select(&t, &id()?, &b.source, 2).unwrap_err(),
+        ec::ACTIVITY_OVERLAP
+    );
+    assert_eq!(d.summary(&t)?, vec![(a.source.clone(), 1)]);
+    let mut row = a.projection.clone();
+    row.note = "synthetic revision".into();
+    d.vault.save_activity(
+        &t,
+        ActivityChange {
+            id: a.activity.clone(),
+            operation: id()?,
+            expected: 1,
+            action: "correct".into(),
+            row: Some(row),
+            reason: "synthetic".into(),
+        },
+    )?;
+    assert!(d.undo(&t, &id()?, &b.batch, 2).is_err());
+    assert!(d.select(&t, &id()?, &b.source, 2).is_err());
+    assert_eq!(d.vault.refresh(&t)?.activities.len(), 3);
+    Ok(())
+}
+
+#[test]
+fn foreign_sources_and_interrupted_mutations_fail_closed() -> Result<()> {
+    let (mut d, t, a, b) = pair()?;
+    let (mut other, ot) = Desk::new()?;
+    assert!(other.select(&ot, &id()?, &b.source, 2).is_err());
+    assert!(other.undo(&ot, &id()?, &a.batch, 2).is_err());
+    assert!(d.select(&ot, &id()?, &b.source, 2).is_err());
+    let op = id()?;
+    d.fault = Fault::AfterReceipt;
+    assert!(d.select(&t, &op, &b.source, 2).is_err());
+    assert!(d.reconcile(&t, &op)?.is_none());
+    assert_eq!(d.summary(&t)?, vec![(a.source, 1)]);
+    d.fault = Fault::LostResponse;
+    assert!(d.select(&t, &op, &b.source, 2).is_err());
+    assert_eq!(
+        d.reconcile(&t, &op)?.unwrap(),
+        d.select(&t, &op, &b.source, 2)?
+    );
+    Ok(())
+}
+
+#[test]
+fn encrypted_family_roundtrip_changes_identity_not_history() -> Result<()> {
+    let (mut d, t, a, b) = pair()?;
+    let switched = d.select(&t, &id()?, &b.source, 2)?;
+    let (mut e, et, c, other) = pair()?;
+    e.undo(&et, &id()?, &other.batch, 2)?;
+    let pass = id()?;
+    let mut archive = backup::family(&mut [(&mut d, &t), (&mut e, &et)], &pass)?;
+    let missing = archive.members.pop().unwrap();
+    assert!(archive.restore(&pass).is_err());
+    archive.members.push(missing);
+    archive.members.reverse();
+    assert!(archive.restore(&pass).is_err());
+    archive.members.reverse();
+    assert!(archive.restore(&id()?).is_err());
+    let mut restored = archive.restore(&pass)?;
+    assert_eq!(restored.len(), 2);
+    let (mut y, yt) = restored.pop().unwrap();
+    let (mut x, xt) = restored.pop().unwrap();
+    assert_ne!(x.profile, d.profile);
+    assert_ne!(y.profile, e.profile);
+    assert!(x.summary(&t).is_err());
+    assert!(y.summary(&xt).is_err());
+    assert_eq!(x.summary(&xt)?, vec![(b.source.clone(), 6)]);
+    assert_eq!(y.summary(&yt)?, vec![(c.source, 1)]);
+    assert_eq!(x.reconcile(&xt, &switched.operation)?, Some(switched));
+    assert!(x.reconcile(&xt, &other.operation)?.is_none());
+    assert!(y.select(&yt, &id()?, &other.source, 3).is_err());
+    x.select(&xt, &id()?, &a.source, 3)?;
+    assert_eq!(x.summary(&xt)?, vec![(a.source, 1)]);
+    assert_eq!(d.summary(&t)?, vec![(b.source, 6)]);
+    Ok(())
+}
+
+#[test]
+fn restore_rejects_partial_or_malformed_member_and_old_opener() -> Result<()> {
+    let (mut d, t, _, _) = pair()?;
+    let pass = id()?;
+    assert!(backup::family(&mut [(&mut d, &id()?)], &pass).is_err());
+    let archive = backup::family(&mut [(&mut d, &t)], &pass)?;
+    let file = &archive.members[0].path;
+    let before = fs::read(file).storage()?;
+    assert_ne!(&before[..16], b"SQLite format 3\0");
+    for ro in [true, false] {
+        assert_eq!(
+            open(file, &pass, false, ro).err(),
+            Some(ec::RESTORE_SCHEMA_UNSUPPORTED)
+        );
+        assert_eq!(before, fs::read(file).storage()?);
+    }
+    let db = encrypted_db(file, &pass, false, false)?;
+    db.execute("DELETE FROM sport_stream_chunk WHERE chunk_no=1", [])
+        .storage()?;
+    drop(db);
+    assert!(archive.restore(&pass).is_err());
+    assert_eq!(d.summary(&t)?.len(), 1);
+    d.vault
+        .db(&t)?
+        .execute("UPDATE sport_activity_head SET head_revision=42", [])
+        .storage()?;
+    assert!(backup::family(&mut [(&mut d, &t)], &pass).is_err());
+    Ok(())
+}
+
+#[test]
+fn same_projection_advances_head_without_event() -> Result<()> {
+    let (mut d, t) = Desk::new()?;
+    let a = d.preview(&t, &bytes("base.fit"), Some(0))?;
+    let root = d.commit(&t, &a.ticket, &id()?, 0)?;
+    let b = d.preview(&t, &bytes("terminal.fit"), Some(0))?;
+    let next = d.attach(&t, &b.ticket, &id()?, b.revision, &root.activity, 1)?;
+    d.select(&t, &id()?, &next.source, 2)?;
+    d.select(&t, &id()?, &root.source, 3)?;
+    assert!(d.select(&t, &id()?, &next.source, 2).is_err());
+    assert_eq!(d.vault.refresh(&t)?.activities.len(), 1);
+    assert_eq!(d.summary(&t)?, vec![(root.source, 1)]);
+    Ok(())
+}
+
+#[test]
+fn xml_golden_and_negative_controls() -> Result<()> {
+    for (name, expected) in [
+        (
+            "run.tcx",
+            include_str!("../../../../fixtures/sport-contract/v1/run.facts"),
+        ),
+        (
+            "walk.gpx",
+            include_str!("../../../../fixtures/sport-contract/v1/walk.facts"),
+        ),
+    ] {
+        let raw = bytes(name);
+        let src = std::str::from_utf8(&raw).unwrap();
+        assert_eq!(xml::preview(&raw)?, expected);
+        for i in 0..raw.len() {
+            assert!(xml::preview(&raw[..i]).is_err());
+        }
+        for bad in [
+            format!("<!DOCTYPE x SYSTEM 'file:///invalid'>{src}"),
+            format!("{src}!"),
+            src.replace("+08:00", ""),
+            src.replacen("+08:00", "-04:00", 1),
+            src.replace("08:00:59", "08:00:00"),
+            src.replace("2026-12", "2026-13"),
+            src.replace("http:", "https:"),
+            src.replace("2026", "&#50;026"),
+        ] {
+            assert!(xml::preview(bad.as_bytes()).is_err());
+        }
+    }
+    for (file, cases) in [
+        (
+            "run.tcx",
+            [
+                ("Running", "Other"),
+                ("110", "300"),
+                ("50.05", "NaN"),
+                (">16<", ">21<"),
+                ("Trackpoint", "Position"),
+            ],
+        ),
+        (
+            "walk.gpx",
+            [
+                ("trk", "rte"),
+                ("walking", "unknown"),
+                ("2.5", "1e300"),
+                ("lat=\"0", "lat=\"91"),
+                ("ele", "extensions"),
+            ],
+        ),
+    ] {
+        let src = String::from_utf8(bytes(file)).unwrap();
+        for (a, b) in cases {
+            assert!(src.contains(a));
+            assert!(xml::preview(src.replace(a, b).as_bytes()).is_err());
+        }
+    }
+    assert!(xml::preview(&vec![0; 4194305]).is_err());
+    Ok(())
+}
+
+#[test]
+fn xml_limits_and_declared_sport() -> Result<()> {
+    let run = String::from_utf8(bytes("run.tcx")).unwrap();
+    let cycling = run.replace("Running", "Biking");
+    assert_eq!(
+        xml::preview(cycling.as_bytes())?,
+        xml::preview(run.as_bytes())?.replace("RUN", "CYCLING")
+    );
+    let walk = String::from_utf8(bytes("walk.gpx")).unwrap();
+    let (head, body) = walk.split_once("<trkseg>").unwrap();
+    let (_, tail) = body.rsplit_once("</trkseg>").unwrap();
+    for (segments, points, ok) in [(256, 16, true), (257, 2, false), (1, 4097, false)] {
+        let mut src = head.to_owned();
+        for i in 0..segments {
+            src.push_str("<trkseg>");
+            for j in 0..points {
+                let t =
+                    chrono::DateTime::from_timestamp(1796083200 + i * points + j, 0).ok_or(BAD)?;
+                src.push_str(&format!(
+                    "<trkpt lat=\"0\" lon=\"0\"><ele>0.0</ele><time>{}</time></trkpt>",
+                    t.format("%Y-%m-%dT%H:%M:%S%:z")
+                ));
+            }
+            src.push_str("</trkseg>");
+        }
+        src.push_str(tail);
+        assert_eq!(xml::preview(src.as_bytes()).is_ok(), ok);
+    }
     Ok(())
 }
