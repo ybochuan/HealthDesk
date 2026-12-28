@@ -1,6 +1,9 @@
 package org.healthdesk.preview
 
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
 import androidx.test.platform.app.InstrumentationRegistry
 import org.healthdesk.contract.LeaseArbiter
 import org.healthdesk.contract.SleepMoment
@@ -34,8 +37,18 @@ class HcCurrentNativeLedgerTest {
     private fun source(k:HcKind=kind)=JSONArray(listOf(space,"android.hc.v1",k.name)).toString()
     private fun open(create:Boolean=true,slot:Slot=Slot.A):OpenMember {
         check(Build.VERSION.SDK_INT==36 && Build.HARDWARE=="ranchu" &&
-            Build.SUPPORTED_ABIS.first()=="x86_64" && Build.MODEL=="sdk_gphone64_x86_64")
-        check(app.packageName=="org.healthdesk.preview.m5hc")
+            Build.SUPPORTED_ABIS.first()=="x86_64" && app.packageName=="org.healthdesk.preview.m5hc")
+        // The official 16 KiB system image has a different model identifier.
+        // Bind the model/page-size pair and isolated AVD name, not an arbitrary emulator.
+        val avdName=when {
+            Build.MODEL=="sdk_gphone16k_x86_64" && Os.sysconf(OsConstants._SC_PAGESIZE)==16384L -> "HDM5Current16K"
+            Build.MODEL=="sdk_gphone64_x86_64" && Os.sysconf(OsConstants._SC_PAGESIZE)==4096L -> "HDM5Current4K"
+            else -> error("wrong synthetic image")
+        }
+        val shell=InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand("getprop ro.boot.qemu.avd_name")
+        val actual=ParcelFileDescriptor.AutoCloseInputStream(shell).bufferedReader().use { it.readText().trim() }
+        check(actual==avdName) { "wrong synthetic AVD" }
         System.loadLibrary("sqlcipher")
         return MemberStore.attach(app,path.path,slot,space,bytes.copyOf(),create)
     }
