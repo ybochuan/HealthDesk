@@ -1,5 +1,38 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 23:54 · M5/M6/M7 合成主验收收口与剩余门禁（最终晚间快照）
+
+- **阶段口径：本轮已选、保持功能围栏的合成主验收三路均有实际通过证据，可以冻结和交接这些已验切片。** 不是原规范 M5/M6/M7 全功能结项，更不是实体设备、生产采集/发送、完整新一轮4KB全覆盖或发行通过。下方23:23/23:25快照仍是原时点真实记录；以下只增记新结果。Android产品保持 80098c9 的代码、b860c3e 构建；不同页的实际 App/Test/Writer 和签名按各自准确清单，不将 test-only 候选/文档SHA冒称重编产品。未构建日用版、未调用Codex、不合main、未启动新CI。
+
+### M5 05e（H4）：最终合成双页实际冷 SDK
+
+1. [最终双页历史归档 e899bd2](https://github.com/ybochuan/HealthDesk/blob/e899bd2b5137f04bbc6180f764d75b27036e93ff/docs/P5-M5-final-SDK-dual-cold-evidence-20261228.md) 记载同一 b860 App `615b07d02764ac61e08b069580b7be5a7777d1d1b78e53b50bf61039d2ae261f` 与73f Test `a24dc071552f7a7f483d8b3bf9504cc7593ce1a48f961dd3495658b5b75c7e72` 的实际新4KB官方API36冷合成 1/1 GREEN（4.966s、status1/0、OK(1 test)、instrumentation=-1、exit0，initial/delta真实各一次）；原合成writer3aba1318不变。公开正常UI源注册/实际授权，原aggregate gap0、两日source-incomplete REVIEW保持，不能直接发布步数。
+2. 同批原73f16KB非兼容出现真实 teardown RED：业务status0且initial/delta均成功，但 AndroidJUnitRunner.finish 的 UiAutomation 清理异常、Process crashed、instrumentation=0且没有OK(1)。**仍保留该错误，不回填成功、不视为原SDK或页对齐故障已证实**；两台均公开撤权及停机（详原归档）。4KB严格SDK已绿，但事后总量额外截图曾被新增系统锁屏提示挡住，保留原UI日志、不为截图重新授权。更早2次pm-grant冷RED和 U1 fa9a375 旧冻结正常UI通过亦保留。
+3. 最终16KB修复仅为测试准入夹具，以本机未推送 `04839a3816beec38eb2b6aa1155c7b641fc55c7a`（tree `c88029bc1ac15dc54f5ea905be8ab9190a1309c0`）精确绑定；远端推送该测试候选曾被拒绝，未绕过，源与匿名完整日志仍本机独立保留。本处只登记负责人核实的状态/摘要，不上传该源、APK、原始证据或任何凭据，不称它已经远端归档。两个守卫使用正常应用UID的固定只读平台前置检查，真实普通UID guard-reader 1/1、guard-writer guard-ok且当时无HC权限，避免并发UIAutomation注册/断开；既有App、业务测试断言及合成SDK读写逻辑不变（App编译426/426条目相同、App完整SHA不变）。
+
+|最终16KB实际构件|SHA256|
+|---|---|
+|b860 已冻结 reader App|`615b07d02764ac61e08b069580b7be5a7777d1d1b78e53b50bf61039d2ae261f`|
+|04839a3 新 reader Test|`b295465de26cc9bda3bc0e779a75716afc16bd3e74cafbd72ddd1a26485b90d2`|
+|04839a3 新合成 writer|`f8ce3b4a9d672416ad8bf22e0235eee20eb69b81e0d348675ac3e0d6df09de9b`|
+
+Reader App/Test同独立合成签名证书 `383e6028f52b970ba0308c3377861bf816a30cc01b96a093f510a7a2fc6b02f4`；writer独立合成签名 `e4754fb4c50f509089268b47d7e7dacf17514f49809b8c19be16abbf2f9d4690`。最终新专用合成 Android16/API36 实际 PAGE_SIZE=16384、compat关闭；同一boot通过公共系统UI writer三项WRITE／reader三项READ正常授权，seed前公开Activity sources证实writer。唯一一次冷SDK原mode=all实际 **1/1**，5.228秒、终态-1、exit0；不重复seed、不补零。实际事后观察公开合成步数总计与原条目1234一致，原规则的 source-incomplete 两日仍为review（未自动成为有效日值）。负责人确认双方各三项合成权限已由正常公开UI撤销（reader、writer撤权截图SHA256分别 `080f6bf92df6ca53b9df1c2c75351e4da69435fa7a1b2c5b571f9f2cfd8c0b05` 与 `0a7addd4708b16d32c04638854ef32ee5fb05ea54f28a2d9163363a25011cdbc`），仅最终独立合成 emulator-5592停机、ADB读回为空且无原 qemu/emulator；资源已释放。结果 JSON SHA256 `19e71955be7f870f58fe3d2d4fbc3613b1a5fae52f3015805c402cfa5802dbb4`、普通UID双前置 receipt SHA256 `6e912f645193d53583db9434517e5fabdbd1e8c2b055a66563efea382089d83d`、原SDK日志 SHA256 `00f667bee037309494c208e20f9dd76a0f2b79a9d2bf4f29c032f66f00fd240b`，皆只由本机证据负责人确认，不冒充远端CI。4KB和16KB分别绑定其实际不同Test/Writer，历史 native事实19/19仍属此前候选，未宣称最终19项全部新重跑。未授真实用户 HC 权限、未接实体手机/厂商来源或真实数据/生产发送。
+
+### M6（H5）：最终 b860 合成16KB主验
+
+[8500bf5c31fa6f425ed3ea74ff8c2928c5993139 实际验收归档](https://github.com/ybochuan/HealthDesk/blob/8500bf5c31fa6f425ed3ea74ff8c2928c5993139/docs/P5-M6-最终组合16KB原生前台锁屏验收.md) 精确绑定 b860 App `8dd607a8708cb38f54fd139f151cf9d530b73142f9e31f88b1918d1dc90e7447` / Test `50d8d6be6f58b424485f83e6e68d563c7f7bc51629919782f9878d479448136a`（同签、装后真实guest和拉回base.apk复查一致）。新合成 API36 实际16384、禁compat，真实正常OS PIN与成员授权：原生17/17（Care3、Measure6、Motion6、Sleep2）、复查前台 **1/1 JUnit +32/32阶段**（四次原Save各一次；不是32条独立测试）、真实重启A/B/A 3/3、业务详情活界面真实显示熄灭/锁屏/PIN/原member会话失效/B空与A明确重授权保留原记录八项8/8，同一实际计划及历史不被误标服药或完成；无额外保存或绕过。实际专用AVD正常停止 exit0。native.log SHA `9a0e1f78d779d288e3d04c4d684b0a7b2ce8b5bbe77b85d5f84700eefdf1365e`，result SHA `6f8aa16668e1ca3673f4ac928e5487621765f976341ac8830b16cc534a8db067`。旧cf7 UI RED 和此前b1eda产品+6219fac4KB1/1及32阶段仍各自独立；**最终 b860 4KB未重新运行**，双语/分屏新构件尚按受影响范围补证，不宣称所有机型。06e四项、06a手录与06b局部复查合成主验范围可结项；06b其余作息/提醒、明确复测凭证选择、06b1用药反应、06c1–4、06d/d1、06f1–4等仍未全面实施/验收，不勾销原M6全范围。
+
+### M7（H2/H6）：最终 b860 合成16KB主验，真实激活继续关闭
+
+[aa120c9380e7b4fbcafbffa6455239611c7e29a6 验收归档](https://github.com/ybochuan/HealthDesk/blob/aa120c9380e7b4fbcafbffa6455239611c7e29a6/docs/P5-M7-final-16KB-synthetic-acceptance-20261228.md) 实际 b860 App `b254b708f5f2b3dfbae4c2b51692096045718957b618aa67b61f0221683d9146` / Test `3f9f89565aeeecda91177d3a1ec53f75db88861e01c4886efd5ff55c873b0eb7`，原签名、aapt/DEX、zipalign16及实际安装回读一致；独立新API36 AVD 16384禁compat，真实7个 `ExperimentRevocationsTest` 确切方法 start/success + OK7/instrumentation -1/exit0，合成前台A运行/退出、导航撤销、锁及新A不复活旧状态、B无M7、失焦锁定无泄露 **5/5**，整体 exit0；唯一原专用AVD5590停止exit0。result SHA `cbd69d53b5ece9d8e8d48a165abf64bd888ce38480f634bd7a14c7cf64e8e965`。本次没有新M7 4KB实跑，不复用旧4+5或伪称双页全过。API36真实attempt-bound GATT原加密证明仍不可用、c09f31f真实BLE硬围栏保持；原07a实体F5、07b双桌面、07c体重跨端业务、07d逐域入库同步均未完成。M7只能在真实BLE关闭的**合成主验范围**收口。
+
+### M1–M4、统一数据、CI 和 M8 的独立下一步
+
+- 用户授权先整合M1–M4；[PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 独立候选 `3a028883af3fdcb542fd90e47a155d7b21e8b132` 由D6 main及冻结M4组成，仅合成候选/合同、Android独立工程和相关桌面测试，不含M5–M7。单次 [run #31](https://github.com/ybochuan/HealthDesk/actions/runs/52327168539) 在本次快照核查仍 in_progress，未合main。[纯合同9bd3952](https://github.com/ybochuan/HealthDesk/blob/9bd3952e07e913da2de11ba51020b0a106c1a12d/docs/quality/p5-m1-m4-pure-contract-evidence-20261228.md) 实测旧R0全部、PKI3/3、认证XML4/4、HDMB空域2/2、Kotlin30/30；首轮cwd错误导致29/30保留。同一 Android 新冻结源码还需本机真实 ordinary/M4 strict APK/test、签名/权限、原生/联调门禁，正在安排；旧冻结成功不是新合并APK已过，真实双机LAN、非空HDMB及发行未过。
+- 上方23:23进度中的 [六类型合同1015013](https://github.com/ybochuan/HealthDesk/blob/10150133290f2c69fe38ac3abed83a0539ee2b26/contracts/health-exchange-p2/COMBINED.md)、f866117独立来源质量、桌面882d548实际冻结旧R0拒绝新类型与只读对账17、ed4adf0内存SQLite13，均保持原证据；三程序独立，H8真实来源/本地加密库及H9新协议/原子回执/恢复待完成，H10实体厂商授权/证明待完。不得把采集回调/接收时钟当可信测量事件，不扩旧R0、不能以统一合成合同代替新真实跨端或生产ACK。D6 main仍f0fdf66且CI#29已绿，CI拆分 #30 Release红与1f2d874独立profile oracle27/27不等于正式Release修复复验；未另触发CI。
+- M8静态报告仍只限定9件APK、54/54 ELF+ZIP16静态，当前合法同pkg同签名递增的升级对、非空备份/HDMB保全及恢复、实体ARM64/硬件密钥/断电/双设备等落地门禁独立未验；日用版仍不构建或覆盖。M8按已实现-已验范围分批，保留H0–H10原编号和完整计划，不把06未实施、07未接通作为M8已经实现。SD02-A与T01真实Windows/旧EXE/完整schema/备份的待验保持，不本轮扩大。下一次只基于 PR #19 实际完成结果、新冻结普通/M4/M6/M7补页、M8独立验收或获授权的真实跨端证据更新，不自动合入 main 或触发额外CI。**本次仅进度文档追加，原历史、红灯、代码、构件、M1–M4 PR 与未推本机夹具保持原样。**
+
+
 ## 2026-12-28 23:23 · D6、P5 M5/M6/M7 与统一接入结项交接（最新快照，23:25 补记构建）
 
 - **范围和状态：** 以独立 Android 最终候选源码 `73f7559f20fea5a2fbc9ec20189d11f1312f6fd0` 为本记录父提交；桌面 main、统一来源、跨端合同、运动桌面 SD02、Android App 各是独立验证线。桌面端、采集端和手机端各自独立程序/数据库，统一指标、原始来源、授权及交换契约，不强迫依赖手机或共享库。下方所有历史段保持原文；历史的“暂停／未合并／失败”是对应当时证据。当前可以收口**已冻结合成开发范围**，不宣称原 M5/M6/M7 全量功能、最终构件运行、真实健康设备、生产同步或正式发布已通过。用户已明确日用版先不构建；不启动新的远端 CI，不调用 Codex，不改 main。
