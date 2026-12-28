@@ -1,0 +1,373 @@
+{
+  "actual_negative_controls": {
+    "actual_cross_package_errors": [
+      "PACKAGE_MISMATCH",
+      "VERSION_NOT_INCREASING",
+      "SIGNER_MISMATCH_ROTATION_UNSUPPORTED"
+    ],
+    "actual_m5hc_app_sha256": "89bc28da4bdfdd02ebb2f652c7eb9e65e866fa417f27b8ec464a6f7977ae61e0",
+    "actual_test_apk_sha256": "03952b38d7992665e30a18558015909d5418f4ec17c9382edd5962e20aeb6a63",
+    "ordinary_app_sha256": "fb3039af3caffdb822988203e9d41cd8a044b0339fc1089553bf8a32a23ec2ce",
+    "real_ordinary_zip_elf16_pass": true,
+    "real_test_apk_as_app_rejected": "NATIVE_INVENTORY_MISMATCH",
+    "scope": "actual historical bytes/metadata for negative controls only"
+  },
+  "actual_new_pair": null,
+  "cli_prerequisite_checks": [
+    {
+      "exit": 2,
+      "reason": "SCRATCH_NOT_ISOLATED",
+      "scratch_created": false
+    },
+    {
+      "exit": 2,
+      "reason": "SDK_TOOL_OR_FILE_MISSING",
+      "scratch_created": false
+    }
+  ],
+  "device_or_release_run": false,
+  "historical_local_json_sha256": "7aef636c087790a0869d9a95377c5ab1bfb2da3000bcbe2ba1b077c5e867c84f",
+  "historical_readback": {
+    "identity_errors": [
+      "VERSION_NOT_INCREASING",
+      "SIGNER_MISMATCH_ROTATION_UNSUPPORTED"
+    ],
+    "not_verified": [
+      "same-signer upgrade pair build",
+      "installation",
+      "runtime",
+      "data preservation"
+    ],
+    "results": {
+      "run2": {
+        "app": {
+          "apk_sha256": "edb8a010b60a7ebffcfdbc9f615108e1eed7631eca55f38004dc522a4656dafd",
+          "binary_manifest_sha256": "14345d895b72fe5c55cdc0ee657c270611b9253eaed2f85e186ba1a146d10d3b",
+          "bytes": 34404897,
+          "certificate_sha256": "67b0c8ea4b5bf83540d9e5320fb067a92645c0b435ac272d8e4e59a62d8f0e19",
+          "dex_fence": true,
+          "native_libraries": [
+            {
+              "file": "lib/arm64-v8a/libjnidispatch.so",
+              "load_alignments": [
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/arm64-v8a/libsodium.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/arm64-v8a/libsqlcipher.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/x86_64/libjnidispatch.so",
+              "load_alignments": [
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/x86_64/libsodium.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/x86_64/libsqlcipher.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384
+              ]
+            }
+          ],
+          "package": "org.healthdesk.preview",
+          "permissions": [
+            "android.permission.USE_BIOMETRIC",
+            "org.healthdesk.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "sdk": [
+            36,
+            36
+          ],
+          "signing_block_ids": [
+            "0x7109871a",
+            "0x42726577"
+          ],
+          "stored_entries_actual_alignment_checked": 105,
+          "target": null,
+          "v2_independent_signature_and_content_digest": [
+            "0x103"
+          ],
+          "version": {
+            "versionCode": "3",
+            "versionName": "0.3-m2"
+          },
+          "zip_crc": true
+        },
+        "artifact_zip_sha256": "354bfd15e55ef45ed80d7754607f17c7e4843e999a8f347a873795551db5e3f4",
+        "bytes": 37031885,
+        "evidence_sha256": "2396b819d76a7d6e2c1339247ec8661aa18e812ea30e790b8d240fd4b303a22e",
+        "sdk": {
+          "aapt_sha256": "c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b",
+          "android_jar_sha256": "d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a",
+          "apksigner_sha256": "b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0",
+          "build_tools": "36.0.0",
+          "platform": "android-36",
+          "platform_revision": "2",
+          "zipalign_sha256": "c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a"
+        },
+        "source": {
+          "base_profile": "m14",
+          "base_sha": "3a028883af3fdcb542fd90e47a155d7b21e8b132",
+          "changed_count": 7,
+          "head_sha": "f5d10138c05d48da6768c974a9eb23e71c717dda",
+          "impacted": true,
+          "matrix": {
+            "include": [
+              {
+                "mode": "ordinary"
+              },
+              {
+                "mode": "m4"
+              }
+            ]
+          },
+          "merge_sha": "7f3784dcfcdb60db78cc28df23fe1dfce13bd2d2",
+          "mode_count": 2,
+          "paths_sha256": "9bbfc74e90ca4bbc190ec8d5cf8cdb3a5cc76acfb18f1f67b1afc301cbe9f678",
+          "profile": "m14",
+          "schema": "hd-android-plan/v1"
+        },
+        "test": {
+          "apk_sha256": "0a8c827a2e34e07af92c012decf6c981dca2e9bd96ffce50449cab5e4559711b",
+          "binary_manifest_sha256": "c487e11287f0fab7d0ca4e3fb386fcdacd1a425f835bf1ca388388a9ba8e6dda",
+          "bytes": 2523075,
+          "certificate_sha256": "67b0c8ea4b5bf83540d9e5320fb067a92645c0b435ac272d8e4e59a62d8f0e19",
+          "dex_fence": true,
+          "native_libraries": [],
+          "package": "org.healthdesk.preview.test",
+          "permissions": [
+            "android.permission.REORDER_TASKS"
+          ],
+          "sdk": [
+            36,
+            36
+          ],
+          "signing_block_ids": [
+            "0x7109871a",
+            "0x42726577"
+          ],
+          "stored_entries_actual_alignment_checked": 62,
+          "target": "org.healthdesk.preview",
+          "v2_independent_signature_and_content_digest": [
+            "0x103"
+          ],
+          "version": null,
+          "zip_crc": true
+        }
+      },
+      "run5": {
+        "app": {
+          "apk_sha256": "fb3039af3caffdb822988203e9d41cd8a044b0339fc1089553bf8a32a23ec2ce",
+          "binary_manifest_sha256": "14345d895b72fe5c55cdc0ee657c270611b9253eaed2f85e186ba1a146d10d3b",
+          "bytes": 34471117,
+          "certificate_sha256": "57d392f6fded279a00dd121fbd4aa146a7b431841ddb7a2288edec391d81e77a",
+          "dex_fence": true,
+          "native_libraries": [
+            {
+              "file": "lib/arm64-v8a/libjnidispatch.so",
+              "load_alignments": [
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/arm64-v8a/libsodium.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/arm64-v8a/libsqlcipher.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/x86_64/libjnidispatch.so",
+              "load_alignments": [
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/x86_64/libsodium.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384,
+                16384
+              ]
+            },
+            {
+              "file": "lib/x86_64/libsqlcipher.so",
+              "load_alignments": [
+                16384,
+                16384,
+                16384
+              ]
+            }
+          ],
+          "package": "org.healthdesk.preview",
+          "permissions": [
+            "android.permission.USE_BIOMETRIC",
+            "org.healthdesk.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          ],
+          "sdk": [
+            36,
+            36
+          ],
+          "signing_block_ids": [
+            "0x7109871a",
+            "0x42726577"
+          ],
+          "stored_entries_actual_alignment_checked": 105,
+          "target": null,
+          "v2_independent_signature_and_content_digest": [
+            "0x103"
+          ],
+          "version": {
+            "versionCode": "3",
+            "versionName": "0.3-m2"
+          },
+          "zip_crc": true
+        },
+        "artifact_zip_sha256": "e010d0e1fd28356ee8b1a1eeb8f3c87694d92e87ebb09820b0d2970f18789237",
+        "bytes": 37100409,
+        "evidence_sha256": "904e70dad7e3f016281212a431003a5a5b41024ec38f14d7b0be723add053862",
+        "sdk": {
+          "aapt_sha256": "c076aeeee8bd3ce58395a093747202265ab80c6c12e59358f598a30a81fde13b",
+          "android_jar_sha256": "d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a",
+          "apksigner_sha256": "b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0",
+          "build_tools": "36.0.0",
+          "platform": "android-36",
+          "platform_revision": "2",
+          "zipalign_sha256": "c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a"
+        },
+        "source": {
+          "base_profile": "m14",
+          "base_sha": "2d732ca3e932f6676a501e0c8a59658ba9d59e62",
+          "changed_count": 213,
+          "head_sha": "cae76e58754a0efd96514ecf2ce5a293b0126c17",
+          "impacted": true,
+          "matrix": {
+            "include": [
+              {
+                "mode": "ordinary"
+              },
+              {
+                "mode": "m4"
+              },
+              {
+                "mode": "m5-synthetic"
+              },
+              {
+                "mode": "m5-readiness-arm64"
+              },
+              {
+                "mode": "m5-readiness-x86_64"
+              },
+              {
+                "mode": "m5-hc"
+              },
+              {
+                "mode": "m6"
+              },
+              {
+                "mode": "m7"
+              }
+            ]
+          },
+          "merge_sha": "70b004dd88d4910dd1a62caa2820b9616291bf88",
+          "mode_count": 8,
+          "paths_sha256": "bd229b0e9ed1025e730299b19d16bef0a2708a209df1375c60fa6ea76de3278d",
+          "profile": "m567",
+          "schema": "hd-android-plan/v1"
+        },
+        "test": {
+          "apk_sha256": "03952b38d7992665e30a18558015909d5418f4ec17c9382edd5962e20aeb6a63",
+          "binary_manifest_sha256": "c487e11287f0fab7d0ca4e3fb386fcdacd1a425f835bf1ca388388a9ba8e6dda",
+          "bytes": 2525027,
+          "certificate_sha256": "57d392f6fded279a00dd121fbd4aa146a7b431841ddb7a2288edec391d81e77a",
+          "dex_fence": true,
+          "native_libraries": [],
+          "package": "org.healthdesk.preview.test",
+          "permissions": [
+            "android.permission.REORDER_TASKS"
+          ],
+          "sdk": [
+            36,
+            36
+          ],
+          "signing_block_ids": [
+            "0x7109871a",
+            "0x42726577"
+          ],
+          "stored_entries_actual_alignment_checked": 62,
+          "target": "org.healthdesk.preview",
+          "v2_independent_signature_and_content_digest": [
+            "0x103"
+          ],
+          "version": null,
+          "zip_crc": true
+        }
+      }
+    },
+    "status": "HISTORICAL_CI_REFERENCE_ONLY_NOT_UPGRADE_PAIR"
+  },
+  "host_tests": {
+    "errors": 0,
+    "failures": 0,
+    "log_sha256": "14427fe498fdeb423848050c79443193ff96d4e66edcc813c1dab919ec339909",
+    "old_30_not_recounted": true,
+    "skipped": 0,
+    "tests": 11
+  },
+  "real_package_abi_local_json_sha256": "b9cb8ee8da812d8d82548c2859e23c5a2bf4ef2d5fcb09aec64beb1790506b80",
+  "scope": "synthetic upgrade preparation only",
+  "script_sha256": {
+    "prepare_upgrade_build.py": "625adde7482617791b3c3fc0efa0a672cd0a4ed04fa0c7991e9dca3d52a70fdc",
+    "test_prepare_upgrade_build.py": "db09bd236e8685db4afdb850fef9b330250cbf64c82ccd66ea3459903b0e11a2",
+    "verify_upgrade_pair.py": "99500172c0f85a6ef48ee2e27d9607370a93f31a352f13142a07195f43afcf12"
+  },
+  "status": "NOT_BUILT_NOT_APPROVED_NOT_INSTALLED",
+  "tools_present": {
+    "Git": "2.56.1",
+    "Gradle": false,
+    "Java": "21.0.13.1 JRE only",
+    "Python": "3.12.16",
+    "SDK36_build_tools": false,
+    "javac17": false
+  }
+}
