@@ -28,17 +28,40 @@ fn source_id(partition:&[u8;32],file:&[u8;32])->String{
     let mut h=Sha256::new();h.update(b"healthdesk-sport-local-file-v1\0");h.update(partition);h.update(file);h.update(LOCATOR.as_bytes());hex(&h.finalize())
 }
 
-/// Test authority only: real Vault/member session is not wired.
+/// Synthetic partition and token, but the actual native session guard implementation.
+/// This module remains exclusively in the test target.
 #[derive(Clone,Debug,PartialEq,Eq)]
 struct SessionKey{partition:[u8;32],epoch:u64,token:String}
-struct Gate{active:Option<SessionKey>,epoch:u64,partition:[u8;32]}
+struct Gate{
+    active:Option<SessionKey>,epoch:u64,partition:[u8;32],
+    barrier:super::access_context::AccessBarrier,
+    lease:Option<super::access_context::SessionLease>,
+    guard:Option<super::access_context::OperationGuard>,
+    // Deterministic test-only fault injection: invalidate the real OS barrier
+    // immediately before the Nth guard check in a controlled operation.
+    revoke_on_check:std::cell::Cell<Option<usize>>,
+}
 impl Gate{
-    fn new(member:&str)->Self{Self{active:None,epoch:0,partition:digest(format!("sd02a-test-owner:{member}").as_bytes())}}
+    fn new(member:&str)->Self{Self{active:None,epoch:0,partition:digest(format!("sd02a-test-owner:{member}").as_bytes()),barrier:Default::default(),lease:None,guard:None,revoke_on_check:std::cell::Cell::new(None)}}
     fn unlock(&mut self)->Outcome<SessionKey>{
         self.epoch=self.epoch.checked_add(1).ok_or(Reject::Denied)?;
-        let key=SessionKey{partition:self.partition,epoch:self.epoch,token:id()?};self.active=Some(key.clone());Ok(key)
+        let key=SessionKey{partition:self.partition,epoch:self.epoch,token:id()?};
+        let lease=super::access_context::live_session();
+        let guard=lease.guard(self.barrier.clone(),self.barrier.generation(),Instant::now()+Duration::from_secs(900));
+        self.lease=Some(lease);self.guard=Some(guard);self.active=Some(key.clone());self.revoke_on_check.set(None);Ok(key)
     }
-    fn check(&self,key:&SessionKey)->Outcome<()>{if self.active.as_ref()==Some(key){Ok(())}else{Err(Reject::Denied)}}
+    fn lock(&mut self){self.active=None;self.guard=None;self.lease=None;self.revoke_on_check.set(None);}
+    fn check(&self,key:&SessionKey)->Outcome<()>{
+        if let Some(n)=self.revoke_on_check.get(){
+            if n==1{
+                self.revoke_on_check.set(None);
+                let barrier=self.barrier.clone();
+                std::thread::spawn(move||barrier.invalidate()).join().map_err(|_|Reject::Denied)?;
+            }else{self.revoke_on_check.set(Some(n-1));}
+        }
+        if self.active.as_ref()!=Some(key){return Err(Reject::Denied);}
+        self.guard.as_ref().ok_or(Reject::Denied)?.check().map_err(|_|Reject::Denied)
+    }
 }
 /// Isolated, exclusively created scratch SQLCipher database. No recognized profile marker.
 struct CandidateDb{conn:Connection,partition:[u8;32]}
@@ -129,7 +152,7 @@ struct Prepared{key:SessionKey,created:Instant,bytes:Vec<u8>,file:[u8;32],fact:[
 #[derive(Default)]
 struct Stage{tickets:HashMap<String,Prepared>}
 impl Stage{
-    fn lock(&mut self,gate:&mut Gate){gate.active=None;self.tickets.clear();}
+    fn lock(&mut self,gate:&mut Gate){gate.lock();self.tickets.clear();}
     fn purge(&mut self,gate:&Gate,now:Instant){self.tickets.retain(|_,p|gate.check(&p.key).is_ok()&&now.checked_duration_since(p.created).is_some_and(|d|d<TTL));}
     fn preview(&mut self,gate:&Gate,key:&SessionKey,bytes:&[u8],now:Instant)->Outcome<Preview>{
         gate.check(key)?;self.purge(gate,now);
@@ -137,7 +160,8 @@ impl Stage{
             self.tickets.values().map(|p|p.bytes.len()).sum::<usize>()+bytes.len()>STAGED_MAX{return Err(Reject::Invalid);}
         let s=fit::parse(bytes).ok_or(Reject::Invalid)?;let file=digest(bytes);let fact=digest(fit::canonical(&s).as_bytes());let ticket=id()?;
         let preview=Preview{ticket:ticket.clone(),file_hash:hex(&file),fact_hash:hex(&fact),elapsed_ms:s.span.end_ms-s.span.start_ms};
-        self.tickets.insert(ticket,Prepared{key:key.clone(),created:now,bytes:bytes.to_vec(),file,fact});Ok(preview)
+        let staged=Prepared{key:key.clone(),created:now,bytes:bytes.to_vec(),file,fact};
+        gate.check(key)?;self.tickets.insert(ticket,staged);Ok(preview)
     }
     fn cancel(&mut self,gate:&Gate,key:&SessionKey,ticket:&str)->Outcome<()>{
         gate.check(key)?;if self.tickets.get(ticket).is_none_or(|p|p.key!=*key){return Err(Reject::Denied);}
@@ -148,6 +172,7 @@ impl Stage{
         if day!=DayEvidence::ConfirmedUtc{return Err(Reject::ReviewRequired);}
         let ticket_hash=hex(&digest(ticket.as_bytes()));
         if let Some(prior)=stored_receipt(&db.conn,op)?{
+            db.guard(gate,key)?;
             if prior.ticket_hash==ticket_hash&&prior.expected_revision==expected{return Ok(prior);}
             return Err(Reject::Conflict);
         }

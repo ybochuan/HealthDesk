@@ -117,3 +117,48 @@ fn large_fixture_is_chunked_and_reconstructed_without_truncation(){
     let blocks:i64=db.conn.query_row("SELECT count(*) FROM sport_stream_chunk",[],|r|r.get(0)).unwrap();
     assert_eq!((points,blocks),(4096,17));assert_eq!(db.detail_facts(&gate,&key,&r.activity_id).unwrap(),include_str!("../../../../fixtures/sport-contract/v1/limit.facts"));
 }
+
+
+#[test]
+fn actual_guard_revokes_after_preview_parse_and_before_ticket_delivery(){
+    let scratch=Scratch::new();let mut gate=Gate::new("member-a");let key=gate.unlock().unwrap();
+    let mut stage=Stage::default();let bytes=scratch.fixture("base.fit");let now=Instant::now();
+    gate.revoke_on_check.set(Some(2));
+    assert!(matches!(stage.preview(&gate,&key,&bytes,now),Err(Reject::Denied)));
+    assert!(stage.tickets.is_empty());
+}
+#[test]
+fn actual_guard_revokes_before_atomic_commit_and_after_commit_reconciles(){
+    let scratch=Scratch::new();let mut gate=Gate::new("member-a");let key=gate.unlock().unwrap();
+    let mut db=CandidateDb::create(&scratch.file(),PASS,&gate).unwrap();
+    let mut stage=Stage::default();let bytes=scratch.fixture("base.fit");let now=Instant::now();
+    let p=stage.preview(&gate,&key,&bytes,now).unwrap();
+    gate.revoke_on_check.set(Some(2)); // after all nine INSERTs, before SQL COMMIT
+    assert_eq!(stage.commit(&mut db,&gate,&key,&p.ticket,OP1,0,DayEvidence::ConfirmedUtc,now),Err(Reject::Denied));
+    assert_eq!(counts(&db),vec![0;9]);
+    assert_eq!(db.reconcile(&gate,&key,OP1),Err(Reject::Denied));
+    let key=gate.unlock().unwrap();
+    let p=stage.preview(&gate,&key,&bytes,now).unwrap();
+    gate.revoke_on_check.set(Some(3)); // transaction committed, delivery forbidden
+    assert_eq!(stage.commit(&mut db,&gate,&key,&p.ticket,OP1,0,DayEvidence::ConfirmedUtc,now),Err(Reject::Denied));
+    assert_eq!(counts(&db),vec![1,1,1,2,2,1,1,1,1]);
+    assert_eq!(db.reconcile(&gate,&key,OP1),Err(Reject::Denied));
+    let key=gate.unlock().unwrap();
+    let r=db.reconcile(&gate,&key,OP1).unwrap().unwrap();
+    let replay=stage.commit(&mut db,&gate,&key,&p.ticket,OP1,0,DayEvidence::ConfirmedUtc,now).unwrap();
+    assert_eq!(r,replay);
+    assert_eq!(counts(&db),vec![1,1,1,2,2,1,1,1,1]);
+}
+#[test]
+fn actual_guard_revokes_during_exact_replay_before_receipt_delivery(){
+    let scratch=Scratch::new();let mut gate=Gate::new("member-a");let key=gate.unlock().unwrap();
+    let mut db=CandidateDb::create(&scratch.file(),PASS,&gate).unwrap();
+    let mut stage=Stage::default();let now=Instant::now();let bytes=scratch.fixture("base.fit");
+    let p=stage.preview(&gate,&key,&bytes,now).unwrap();
+    let original=stage.commit(&mut db,&gate,&key,&p.ticket,OP1,0,DayEvidence::ConfirmedUtc,now).unwrap();
+    gate.revoke_on_check.set(Some(2));
+    assert_eq!(stage.commit(&mut db,&gate,&key,&p.ticket,OP1,0,DayEvidence::ConfirmedUtc,now),Err(Reject::Denied));
+    let key=gate.unlock().unwrap();
+    assert_eq!(db.reconcile(&gate,&key,OP1).unwrap(),Some(original));
+    assert_eq!(counts(&db),vec![1,1,1,2,2,1,1,1,1]);
+}

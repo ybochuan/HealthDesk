@@ -1840,3 +1840,5 @@ node p1/smoke.cjs
 
 - 跨分支扫描发现基准 main 10 个无同名资料路径：医学参考 3 个旧编号内容已在 16–18 同步；撤权历史 checkpoint 1 份归档；许可候选的 6 个新资料路径待并入。详见 [专项复核](docs/36-主线资料归档专项复核.md)。
 - 最终 CI [51934571794](https://github.com/ybochuan/HealthDesk/actions/runs/51934571794) 前端与默认原生 671+54 通过（4 ignored）；P4 network 155/156，Windows member keyed loopback 返回 storage.failed，后续组合构建/Release 未运行。整合产品不宣称 CI 全绿，保留 main 与独立文档候选，待另行收尾。
+
+- SD02-A Windows 独立门禁（2026-12-28）：基线 92e6d94 真实 SQLCipher 候选4/4+契约3/3，实际 native guard 接入合成闭环后 11/11+3/3，负控两项先红后绿；真实成员库、旧EXE、全应用、迁移仍未验，默认功能不变。证据 docs/sport/sd02a-win.md。

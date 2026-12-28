@@ -70,3 +70,5 @@ cargo test --locked --manifest-path p1/core/Cargo.toml --test sport_contract --f
 本提交只调整候选测试原生契约/合成 golden；未运行完整 Windows/Tauri/真实设备、供应商接口、真实成员 profile 或旧二进制；未批准 +3200 迁移。后续 SD02-A 使用单独隔离 SQLCipher 验证。
 
 SD02-A 合成隔离原生纵切已完成，[实跑证据与真实 profile 待验边界](sd02a-dot.md)。不批准 marker。
+
+2026-12-28 Windows 独立 SD02-A：在 92e6d94 实跑 Rust/MSVC + SQLCipher，候选4/4、契约3/3、fixture18/18、schema4/4。真实 access_context 组件 guard 接入 test-only Gate，红测证实 preview/replay 退出验权漏检两项，修后候选11/11（含事务前后撤权与 reconcile）、contract3/3、OFF各0。完整证据及当前生产接线门禁见 docs/sport/sd02a-win.md。仍未打通真实 Vault / ActivityEvent、未批准 +3200、未验旧 EXE/全应用、无业务 IPC。
