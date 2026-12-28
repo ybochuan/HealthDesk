@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · SD01-B U07 复审对齐
+
+[契约与复验](docs/sport/contract.md) 对齐 0a61386。Kotlin 与 Rust 同验 15 行速度样例和 65536 编码，原始比例摘要一致，18 份夹具不变。纯合成，无设备或 API。下一步单条 FIT 隔离提交。
+
 ## 2026-12-28 · SD01 原生验证与 FIT 字节核对
 
 [分支复验及交接](docs/sport/contract.md) · 合成 FIT 6 正 10 负，223 截断及 223 单比特改动拒绝。隔离 Rust 契约 2/2、隔离原库 33/33，含 SQLCipher 未知格式拒写、旧活动/TCX、家庭备份恢复和普通导出。npm test 420/420，build 通过。未接业务 IPC。+3200 未批准，Windows 全组合、实际旧程序、源账本与 UI 仍待验。

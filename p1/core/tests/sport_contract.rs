@@ -221,3 +221,108 @@ fn check_files(folder: &std::path::Path) {
     }
     assert_eq!(counts, (6, 10, 2));
 }
+
+#[test]
+fn exact_speed() {
+    use sha2::{Digest, Sha256};
+    for line in include_str!("../../../fixtures/sport-contract/v1/speed.tsv").lines() {
+        let cols: Vec<_> = line.split('\t').collect();
+        let speed = Speed::ftms((cols[0] != "-").then_some(cols[0]));
+        assert_eq!(speed.is_some(), cols[1] != "reject", "{}", cols[0]);
+        if let Some(s) = speed {
+            assert_eq!(s.ratio(), cols[1]);
+            let (display, rounded) = s.display();
+            assert_eq!(display, cols[2]);
+            assert_eq!(rounded.to_string(), cols[3]);
+            assert_eq!(Some(s), Speed::ftms(s.raw));
+        }
+    }
+    assert_ne!(Speed::ftms(None), Speed::ftms(Some("0")));
+    let ten = Speed::ftms(Some("3600")).unwrap();
+    let native = Speed {
+        raw: Some("10"),
+        unit: "m/s",
+        numerator: Some(10),
+        divisor: 1,
+    };
+    assert_eq!(ten.display(), native.display());
+    assert_ne!(ten, native);
+    let mut digest = Sha256::new();
+    for i in 0..=65536 {
+        let raw = i.to_string();
+        let speed = Speed::ftms((i != 65536).then_some(raw.as_str()));
+        assert_eq!(speed.is_some(), i <= 54000 || i == 65536);
+        if let Some(s) = speed {
+            digest.update(format!(
+                "v1 SPEED {} {} {} m/s INSTANT SOURCE\n",
+                s.raw.unwrap_or("-"),
+                s.unit,
+                s.ratio()
+            ));
+        }
+    }
+    let hex: String = digest
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(
+        hex,
+        include_str!("../../../fixtures/sport-contract/v1/speed.sha256").trim()
+    );
+}
+
+// Fixture contract only. A ratio is authoritative, decimal text is presentation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Speed<'a> {
+    raw: Option<&'a str>,
+    unit: &'static str,
+    numerator: Option<u64>,
+    divisor: u64,
+}
+impl<'a> Speed<'a> {
+    fn ftms(raw: Option<&'a str>) -> Option<Self> {
+        let numerator = match raw {
+            None => None,
+            Some(s) => {
+                let digits = s.strip_prefix('-').unwrap_or(s);
+                if !(1..=8).contains(&digits.len())
+                    || !digits.bytes().all(|b| b.is_ascii_digit())
+                    || (digits.len() > 1 && digits.starts_with('0'))
+                {
+                    return None;
+                }
+                let n = s.parse::<i64>().ok()?;
+                if !(0..=150 * 360).contains(&n) {
+                    return None;
+                }
+                Some(n as u64)
+            }
+        };
+        Some(Self {
+            raw,
+            unit: "0.01-km/h",
+            numerator,
+            divisor: 360,
+        })
+    }
+    fn ratio(&self) -> String {
+        self.numerator
+            .map_or_else(|| "-".into(), |n| format!("{n}/{}", self.divisor))
+    }
+    fn display(&self) -> (String, bool) {
+        let Some(n) = self.numerator else {
+            return ("-".into(), false);
+        };
+        let scaled = n * 1_000_000_000;
+        let (mut q, r) = (scaled / self.divisor, scaled % self.divisor);
+        if 2 * r > self.divisor || (2 * r == self.divisor && q % 2 == 1) {
+            q += 1
+        }
+        let text = format!("{}.{:09}", q / 1_000_000_000, q % 1_000_000_000);
+        (
+            text.trim_end_matches('0').trim_end_matches('.').into(),
+            r != 0,
+        )
+    }
+}

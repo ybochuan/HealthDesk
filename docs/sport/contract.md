@@ -5,8 +5,16 @@
 fixtures/sport-contract/v1 下 encode.py、fixtures.sha256 原样来自 bdfe371217a4860f9985d5e898f0196354f92251:mobile/health-source。运行时生成合成字节，不提交 4 MiB 填充文件。vectors.tsv 映射到拒绝或精确 UTF-8 LF 字节（末行含 LF）。仅合成测例使用此无自由文本的语法，不能把它当作可接受外部数据的解码器。
 
 - 首行 v1、运动枚举、UTC 起止 Unix ms、原始两端 offset、timer ms。第二行距离读数或缺失。lap 为起止相对 ms、timer ms、原始米数字串。segment 为独立区间。point 为相对 ms 和读数。读数依次为指标、原数、原单位、精确十进制数、规范单位、统计方式、来源。单个空格分隔，缺测为独立的减号，零有效。暂停覆盖与 active 未知，不能从差值推算。终点采样可保留，统计仍半开。不保留轨迹或设备序号。
-- U07 Exercise.kt 的 HEART_RATE bpm 0–300（瞬时整数），SPEED m/s 0–150，CADENCE rpm 0–500，POWER W 0–10000，ALTITUDE m ±12000，DISTANCE m 0–10000000（累计），STEP_RATE steps/min 0–500，STROKE_RATE strokes/min 0–300。原数最多八位整数、九位小数，不接受指数和非有限。cm、0.01-km/h、half-rpm、half-strokes/min、1/256-m/s 分别精确除 100、360、2、2、256，不可有限精确表示时拒绝。原时区证据不够则待核，FIT UTC 不代表当地日界。旧版投影见 source-inventory.md。
+- U07 Exercise.kt 的 HEART_RATE bpm 0–300（瞬时整数），SPEED m/s 0–150，CADENCE rpm 0–500，POWER W 0–10000，ALTITUDE m ±12000，DISTANCE m 0–10000000（累计），STEP_RATE steps/min 0–500，STROKE_RATE strokes/min 0–300。原数最多八位整数、九位小数，不接受指数和非有限。cm、0.01-km/h、half-rpm、half-strokes/min、1/256-m/s 分别精确除 100、360、2、2、256，保留原始词法、原单位和未舍入分子/分母，按原比例比较边界。可终止小数精确展示，循环 m/s 仅展示投影取小数点后 9 位 HALF_EVEN，显式标识 amountRounded，不用作聚合、事实摘要、传输或相等性依据。原时区证据不够则待核，FIT UTC 不代表当地日界。旧版投影见 source-inventory.md。
 - 仅合成成员。单文件 4194304 B，4096 观测/场，16384/Reader，256 圈或段，10000 FIT 消息，7 天。候选票据 20 张/会话、原始总计 16 MiB、单调 300 秒，解码峰值未验证前不得开放。每块 ≤256 点且 ≤65536 B，raw 页 ≤512 点，plot 每指标 ≤2048，游标绑定活动、源版本、指标、范围及读取代次。旧 TCX 限制独立。
+
+## U07 复审补充
+
+以 0a6138637f15bf6f76a06b6ef692248093dc1b1d 的 Exercise.kt、XingzheJson.kt 和 U07-review-fix.md 取代旧版速度判断。复验命令中的 U 应导出此提交的 mobile/health-source，K 使用干净目录。与 bdfe371217a4860f9985d5e898f0196354f92251 比对 encode.py、fixtures.sha256 无差异。旧 JVM 无 exactAmount，不能通过新版适配器编译。修复版 BoundariesKt 的 U07a–i 和 Golden.kt 均通过，Rust check_native.py 3/3。
+
+speed.tsv 15 行依次给出原始百分之一 km/h 编码、原比例、展示和舍入标识。缺测与零不同，3600/360 与 10 m/s 展示同值但源读数不同。两端各遍历 uint16，54001 个有效、11535 个超限。按编码升序对所有有效值再追加缺测，将每条记录写为 UTF-8 LF 的 `v1 SPEED 原数 0.01-km/h 分子/360 m/s INSTANT SOURCE`，缺测的原数和比例均为减号。两端比对 speed.sha256，展示文本不入摘要。此项是合成单位契约，不引入 BLE。
+
+行者仅核对合成公开详情形状。code 决定结果，msg 不能覆盖错误，user_id 不授予身份，thumbnail 不访问，未证实单位的辅助字段不进流。weather 只接受空数组，非空拒绝。未连接厂商或合并移动实现。
 
 ## 候选结构与事务约束
 
