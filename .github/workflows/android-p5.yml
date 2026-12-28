@@ -1,0 +1,360 @@
+name: HealthDesk Android P5 gates
+
+# The required aggregate job is not filtered out by top-level paths.
+"on":
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: healthdesk-android-p5-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Android trusted plan and policy tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      impacted: ${{ steps.plan.outputs.impacted }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, existing project pin
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load reviewed base Android gate (first rollout is exact and review-only)
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          mkdir -m 700 "$trusted"
+          files=(android_ci_gate.py android_ci_build.py android_ci_r0_requirements.txt test_android_ci_gate.py)
+          count=0
+          for f in "${files[@]}"; do
+            if git cat-file -e "$BASE_SHA:p0/$f" 2>/dev/null; then count=$((count + 1)); fi
+          done
+          if [[ "$count" == "${#files[@]}" ]]; then
+            ref="$BASE_SHA"
+          elif [[ "$count" == "0" && "$BASE_SHA" == "3a028883af3fdcb542fd90e47a155d7b21e8b132" ]]; then
+            # The only pre-base-policy rollout is the reviewed six CI additions plus one exact
+            # same-version Linux AAPT2 checksum addition. No product/PR18/PR20 source change.
+            python3 -B - "$BASE_SHA" "$GITHUB_SHA" <<'PY_VERIFY_ROLLOUT'
+          import subprocess,sys
+          expected={'.github/workflows/android-p5.yml','p0/android_ci_gate.py','p0/android_ci_build.py',
+                    'p0/android_ci_r0_requirements.txt','p0/test_android_ci_gate.py','docs/quality/p5-android-ci-gates-20261229.md'}
+          metadata='mobile/android/gradle/verification-metadata.xml'
+          a,b=sys.argv[1:]
+          def git(*args): return subprocess.check_output(['git',*args])
+          def paths(*flags):
+              raw=git('diff','--name-only','-z','--no-renames',*flags,a,b,'--')
+              return {p.decode('utf-8',errors='strict') for p in raw.split(b'\0') if p}
+          if (paths()!=expected|{metadata} or paths('--diff-filter=A')!=expected
+              or paths('--diff-filter=M')!={metadata}):
+              raise SystemExit('CI first rollout requires six exact additions and one metadata modification')
+          for path in expected|{metadata}:
+              row=git('ls-tree',b,'--',path).decode().strip()
+              if not row.startswith(('100644 blob ','100755 blob ')):
+                  raise SystemExit('nonregular rollout input')
+          if (git('rev-parse',a+':'+metadata).decode().strip()!='c53ecd27c882643f27cd3ce786bdcee18f1e66b6'
+              or git('rev-parse',b+':'+metadata).decode().strip()!='f3956fcddf359eb8cbebff9f90015cd68f8539ff'):
+              raise SystemExit('first rollout metadata Git identity differs')
+          old,new=git('show',a+':'+metadata),git('show',b+':'+metadata)
+          anchor=b'      <component group="com.android.tools.build" name="aapt2" version="8.9.2-12782657">\n'
+          linux=(b'         <artifact name="aapt2-8.9.2-12782657-linux.jar">\n'
+                 b'            <sha256 value="ffb7b7d419c7341dd013f2f87bfb0148f8bff0a2a47c222f54935b3b8f233605" origin="Google Maven official SHA-256"/>\n'
+                 b'         </artifact>\n')
+          if (old.count(anchor)!=1 or b'aapt2-8.9.2-12782657-linux.jar' in old
+              or new!=old.replace(anchor,anchor+linux,1)):
+              raise SystemExit('first rollout metadata must add only the approved classifier')
+          PY_VERIFY_ROLLOUT
+            ref="$GITHUB_SHA"
+          else
+            echo 'Android CI policy unavailable or incomplete on trusted base; stop'
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            git show "$ref:p0/$f" > "$trusted/$f"
+          done
+      - name: Verify trusted policy and exact PR identity
+        shell: bash
+        id: plan
+        run: |
+          set -euo pipefail
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          (cd "$trusted" && python3 -B -m unittest -v test_android_ci_gate.py)
+          python3 -B "$trusted/android_ci_gate.py" plan --root "$GITHUB_WORKSPACE" --event "$GITHUB_EVENT_PATH" --output "$GITHUB_OUTPUT"
+
+  contract:
+    name: Android locked JVM, shared contract and configuration gates
+    needs: plan
+    if: ${{ needs.plan.outputs.impacted == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, existing project pin
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load reviewed base Android gate (first rollout is exact and review-only)
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          mkdir -m 700 "$trusted"
+          files=(android_ci_gate.py android_ci_build.py android_ci_r0_requirements.txt test_android_ci_gate.py)
+          count=0
+          for f in "${files[@]}"; do
+            if git cat-file -e "$BASE_SHA:p0/$f" 2>/dev/null; then count=$((count + 1)); fi
+          done
+          if [[ "$count" == "${#files[@]}" ]]; then
+            ref="$BASE_SHA"
+          elif [[ "$count" == "0" && "$BASE_SHA" == "3a028883af3fdcb542fd90e47a155d7b21e8b132" ]]; then
+            # The only pre-base-policy rollout is the reviewed six CI additions plus one exact
+            # same-version Linux AAPT2 checksum addition. No product/PR18/PR20 source change.
+            python3 -B - "$BASE_SHA" "$GITHUB_SHA" <<'PY_VERIFY_ROLLOUT'
+          import subprocess,sys
+          expected={'.github/workflows/android-p5.yml','p0/android_ci_gate.py','p0/android_ci_build.py',
+                    'p0/android_ci_r0_requirements.txt','p0/test_android_ci_gate.py','docs/quality/p5-android-ci-gates-20261229.md'}
+          metadata='mobile/android/gradle/verification-metadata.xml'
+          a,b=sys.argv[1:]
+          def git(*args): return subprocess.check_output(['git',*args])
+          def paths(*flags):
+              raw=git('diff','--name-only','-z','--no-renames',*flags,a,b,'--')
+              return {p.decode('utf-8',errors='strict') for p in raw.split(b'\0') if p}
+          if (paths()!=expected|{metadata} or paths('--diff-filter=A')!=expected
+              or paths('--diff-filter=M')!={metadata}):
+              raise SystemExit('CI first rollout requires six exact additions and one metadata modification')
+          for path in expected|{metadata}:
+              row=git('ls-tree',b,'--',path).decode().strip()
+              if not row.startswith(('100644 blob ','100755 blob ')):
+                  raise SystemExit('nonregular rollout input')
+          if (git('rev-parse',a+':'+metadata).decode().strip()!='c53ecd27c882643f27cd3ce786bdcee18f1e66b6'
+              or git('rev-parse',b+':'+metadata).decode().strip()!='f3956fcddf359eb8cbebff9f90015cd68f8539ff'):
+              raise SystemExit('first rollout metadata Git identity differs')
+          old,new=git('show',a+':'+metadata),git('show',b+':'+metadata)
+          anchor=b'      <component group="com.android.tools.build" name="aapt2" version="8.9.2-12782657">\n'
+          linux=(b'         <artifact name="aapt2-8.9.2-12782657-linux.jar">\n'
+                 b'            <sha256 value="ffb7b7d419c7341dd013f2f87bfb0148f8bff0a2a47c222f54935b3b8f233605" origin="Google Maven official SHA-256"/>\n'
+                 b'         </artifact>\n')
+          if (old.count(anchor)!=1 or b'aapt2-8.9.2-12782657-linux.jar' in old
+              or new!=old.replace(anchor,anchor+linux,1)):
+              raise SystemExit('first rollout metadata must add only the approved classifier')
+          PY_VERIFY_ROLLOUT
+            ref="$GITHUB_SHA"
+          else
+            echo 'Android CI policy unavailable or incomplete on trusted base; stop'
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            git show "$ref:p0/$f" > "$trusted/$f"
+          done
+      - name: Actual locked contract and fail-closed configuration checks (no device)
+        shell: bash
+        run: |
+          set -euo pipefail
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          python3 -B "$trusted/android_ci_build.py" contract --root "$GITHUB_WORKSPACE" --event "$GITHUB_EVENT_PATH" --r0-lock "$trusted/android_ci_r0_requirements.txt"
+      - name: Retain synthetic contract evidence
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 official frozen
+        with:
+          name: android-contract-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hd-android-evidence-contract/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Retain failed contract evidence without changing failure
+        if: ${{ failure() && !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: android-contract-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hd-android-evidence-contract/
+          if-no-files-found: warn
+          retention-days: 7
+
+  candidate:
+    name: Android compile and APK proof (${{ matrix.mode }})
+    needs: plan
+    if: ${{ needs.plan.outputs.impacted == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, existing project pin
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load reviewed base Android gate (first rollout is exact and review-only)
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          mkdir -m 700 "$trusted"
+          files=(android_ci_gate.py android_ci_build.py android_ci_r0_requirements.txt test_android_ci_gate.py)
+          count=0
+          for f in "${files[@]}"; do
+            if git cat-file -e "$BASE_SHA:p0/$f" 2>/dev/null; then count=$((count + 1)); fi
+          done
+          if [[ "$count" == "${#files[@]}" ]]; then
+            ref="$BASE_SHA"
+          elif [[ "$count" == "0" && "$BASE_SHA" == "3a028883af3fdcb542fd90e47a155d7b21e8b132" ]]; then
+            # The only pre-base-policy rollout is the reviewed six CI additions plus one exact
+            # same-version Linux AAPT2 checksum addition. No product/PR18/PR20 source change.
+            python3 -B - "$BASE_SHA" "$GITHUB_SHA" <<'PY_VERIFY_ROLLOUT'
+          import subprocess,sys
+          expected={'.github/workflows/android-p5.yml','p0/android_ci_gate.py','p0/android_ci_build.py',
+                    'p0/android_ci_r0_requirements.txt','p0/test_android_ci_gate.py','docs/quality/p5-android-ci-gates-20261229.md'}
+          metadata='mobile/android/gradle/verification-metadata.xml'
+          a,b=sys.argv[1:]
+          def git(*args): return subprocess.check_output(['git',*args])
+          def paths(*flags):
+              raw=git('diff','--name-only','-z','--no-renames',*flags,a,b,'--')
+              return {p.decode('utf-8',errors='strict') for p in raw.split(b'\0') if p}
+          if (paths()!=expected|{metadata} or paths('--diff-filter=A')!=expected
+              or paths('--diff-filter=M')!={metadata}):
+              raise SystemExit('CI first rollout requires six exact additions and one metadata modification')
+          for path in expected|{metadata}:
+              row=git('ls-tree',b,'--',path).decode().strip()
+              if not row.startswith(('100644 blob ','100755 blob ')):
+                  raise SystemExit('nonregular rollout input')
+          if (git('rev-parse',a+':'+metadata).decode().strip()!='c53ecd27c882643f27cd3ce786bdcee18f1e66b6'
+              or git('rev-parse',b+':'+metadata).decode().strip()!='f3956fcddf359eb8cbebff9f90015cd68f8539ff'):
+              raise SystemExit('first rollout metadata Git identity differs')
+          old,new=git('show',a+':'+metadata),git('show',b+':'+metadata)
+          anchor=b'      <component group="com.android.tools.build" name="aapt2" version="8.9.2-12782657">\n'
+          linux=(b'         <artifact name="aapt2-8.9.2-12782657-linux.jar">\n'
+                 b'            <sha256 value="ffb7b7d419c7341dd013f2f87bfb0148f8bff0a2a47c222f54935b3b8f233605" origin="Google Maven official SHA-256"/>\n'
+                 b'         </artifact>\n')
+          if (old.count(anchor)!=1 or b'aapt2-8.9.2-12782657-linux.jar' in old
+              or new!=old.replace(anchor,anchor+linux,1)):
+              raise SystemExit('first rollout metadata must add only the approved classifier')
+          PY_VERIFY_ROLLOUT
+            ref="$GITHUB_SHA"
+          else
+            echo 'Android CI policy unavailable or incomplete on trusted base; stop'
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            git show "$ref:p0/$f" > "$trusted/$f"
+          done
+      - name: Actual isolated debug app/test APK, lint and SDK tool proof
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          python3 -B "$trusted/android_ci_build.py" "$MODE" --root "$GITHUB_WORKSPACE" --event "$GITHUB_EVENT_PATH" --r0-lock "$trusted/android_ci_r0_requirements.txt"
+      - name: Freeze debug candidate artifacts and evidence only
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 official frozen
+        with:
+          name: android-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hd-android-evidence-${{ matrix.mode }}/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Retain failed candidate evidence without changing failure
+        if: ${{ failure() && !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: android-${{ matrix.mode }}-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hd-android-evidence-${{ matrix.mode }}/
+          if-no-files-found: warn
+          retention-days: 7
+
+  android-gate:
+    name: Android P5 merge gate (static build only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    needs: [plan, contract, candidate]
+    if: ${{ always() }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, existing project pin
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load reviewed base Android gate (first rollout is exact and review-only)
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          trusted="$RUNNER_TEMP/hd-android-trusted"
+          mkdir -m 700 "$trusted"
+          files=(android_ci_gate.py android_ci_build.py android_ci_r0_requirements.txt test_android_ci_gate.py)
+          count=0
+          for f in "${files[@]}"; do
+            if git cat-file -e "$BASE_SHA:p0/$f" 2>/dev/null; then count=$((count + 1)); fi
+          done
+          if [[ "$count" == "${#files[@]}" ]]; then
+            ref="$BASE_SHA"
+          elif [[ "$count" == "0" && "$BASE_SHA" == "3a028883af3fdcb542fd90e47a155d7b21e8b132" ]]; then
+            # The only pre-base-policy rollout is the reviewed six CI additions plus one exact
+            # same-version Linux AAPT2 checksum addition. No product/PR18/PR20 source change.
+            python3 -B - "$BASE_SHA" "$GITHUB_SHA" <<'PY_VERIFY_ROLLOUT'
+          import subprocess,sys
+          expected={'.github/workflows/android-p5.yml','p0/android_ci_gate.py','p0/android_ci_build.py',
+                    'p0/android_ci_r0_requirements.txt','p0/test_android_ci_gate.py','docs/quality/p5-android-ci-gates-20261229.md'}
+          metadata='mobile/android/gradle/verification-metadata.xml'
+          a,b=sys.argv[1:]
+          def git(*args): return subprocess.check_output(['git',*args])
+          def paths(*flags):
+              raw=git('diff','--name-only','-z','--no-renames',*flags,a,b,'--')
+              return {p.decode('utf-8',errors='strict') for p in raw.split(b'\0') if p}
+          if (paths()!=expected|{metadata} or paths('--diff-filter=A')!=expected
+              or paths('--diff-filter=M')!={metadata}):
+              raise SystemExit('CI first rollout requires six exact additions and one metadata modification')
+          for path in expected|{metadata}:
+              row=git('ls-tree',b,'--',path).decode().strip()
+              if not row.startswith(('100644 blob ','100755 blob ')):
+                  raise SystemExit('nonregular rollout input')
+          if (git('rev-parse',a+':'+metadata).decode().strip()!='c53ecd27c882643f27cd3ce786bdcee18f1e66b6'
+              or git('rev-parse',b+':'+metadata).decode().strip()!='f3956fcddf359eb8cbebff9f90015cd68f8539ff'):
+              raise SystemExit('first rollout metadata Git identity differs')
+          old,new=git('show',a+':'+metadata),git('show',b+':'+metadata)
+          anchor=b'      <component group="com.android.tools.build" name="aapt2" version="8.9.2-12782657">\n'
+          linux=(b'         <artifact name="aapt2-8.9.2-12782657-linux.jar">\n'
+                 b'            <sha256 value="ffb7b7d419c7341dd013f2f87bfb0148f8bff0a2a47c222f54935b3b8f233605" origin="Google Maven official SHA-256"/>\n'
+                 b'         </artifact>\n')
+          if (old.count(anchor)!=1 or b'aapt2-8.9.2-12782657-linux.jar' in old
+              or new!=old.replace(anchor,anchor+linux,1)):
+              raise SystemExit('first rollout metadata must add only the approved classifier')
+          PY_VERIFY_ROLLOUT
+            ref="$GITHUB_SHA"
+          else
+            echo 'Android CI policy unavailable or incomplete on trusted base; stop'
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            git show "$ref:p0/$f" > "$trusted/$f"
+          done
+      - name: Independently recompute plan and require actual job results
+        shell: bash
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          CONTRACT_RESULT: ${{ needs.contract.result }}
+          BUILD_RESULT: ${{ needs.candidate.result }}
+          PLAN_JSON: ${{ needs.plan.outputs.plan }}
+        run: |
+          set -euo pipefail
+          python3 -B "$RUNNER_TEMP/hd-android-trusted/android_ci_gate.py" aggregate --root "$GITHUB_WORKSPACE" --event "$GITHUB_EVENT_PATH"
