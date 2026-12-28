@@ -9,7 +9,7 @@ def slot_button(root, pkg, slot):
         if (node.get('package') == pkg and node.get('clickable') == 'true' and
                 node.get('enabled') == 'true' and any(
                     child.get('package') == pkg and child.get('text') in
-                    ('Unlock space ' + slot, 'Create space ' + slot) for child in node.iter('node'))):
+                    ('Unlock space ' + slot, 'Create space ' + slot, '解锁空间 ' + slot) for child in node.iter('node'))):
             bounds = tuple(map(int, re.findall(r'\d+', node.get('bounds', ''))))
             if len(bounds) == 4 and bounds[0] < bounds[2] and bounds[1] < bounds[3]:
                 return bounds
@@ -26,7 +26,7 @@ def credential_ready(root, focus):
 
 
 def opened_slot(root, pkg, slot):
-    return any(n.get('package') == pkg and n.get('text', '').startswith('Space ' + slot + ' ·')
+    return any(n.get('package') == pkg and n.get('text', '').startswith(('Space ' + slot + ' ·', '空间 ' + slot + ' ·'))
                for n in root.iter('node'))
 
 
@@ -45,6 +45,18 @@ def current_focus(adb):
                  if 'mCurrentFocus=' in line), '')
 
 
+def requesting_activity_ready(adb, pkg):
+    # Each split task may report its own resumed activity. Require the
+    # actual focused app and window as well as this task's resumed activity;
+    # the application itself requires the real OS top-resumed callback.
+    windows = adb('shell', 'dumpsys', 'window').splitlines()
+    if not all(any(field in line and (' ' + pkg + '/') in line for line in windows)
+               for field in ('mCurrentFocus=', 'mFocusedApp=')):
+        return False
+    return any('topResumedActivity=' in line and (' ' + pkg + '/') in line
+               for line in adb('shell', 'dumpsys', 'activity', 'activities').splitlines())
+
+
 def hierarchy(adb):
     path = '/data/local/tmp/hd-auth-readiness.xml'
     if 'dumped to' not in adb('shell', 'uiautomator', 'dump', path):
@@ -57,10 +69,10 @@ def hierarchy(adb):
 
 def open_slot(adb, pkg, slot, pin):
     def button():
-        if pkg + '/' not in current_focus(adb):
+        if not requesting_activity_ready(adb, pkg):
             return None
         root = hierarchy(adb)
-        return slot_button(root, pkg, slot) if root is not None else None
+        return slot_button(root, pkg, slot) if root is not None and requesting_activity_ready(adb, pkg) else None
 
     x, y, r, b = wait_for(button, 'enabled member button')
     adb('shell', 'input', 'tap', str((x+r)//2), str((y+b)//2))
@@ -77,7 +89,7 @@ def open_slot(adb, pkg, slot, pin):
     adb('shell', 'input', 'text', pin)
     adb('shell', 'input', 'keyevent', 'ENTER')
     started = time.monotonic()
-    wait_for(lambda: pkg + '/' in current_focus(adb), 'return to requesting app')
+    wait_for(lambda: requesting_activity_ready(adb, pkg), 'return to focused top-resumed requesting app')
     returned = time.monotonic() - started
 
     def visible():

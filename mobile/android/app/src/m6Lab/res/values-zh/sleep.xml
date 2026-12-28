@@ -1,0 +1,28 @@
+<resources>
+    <string name="sl_local">手录睡眠 · 仅本机</string>
+    <string name="sl_night">夜间睡眠</string>
+    <string name="sl_nap">小睡</string>
+    <string name="sl_all">全部类型</string>
+    <string name="sl_add">添加睡眠时段</string>
+    <string name="sl_edit">修订睡眠时段</string>
+    <string name="sl_void">作废睡眠时段</string>
+    <string name="sl_restore">恢复睡眠时段</string>
+    <string name="sl_start_date">开始日期（YYYY-MM-DD）</string>
+    <string name="sl_end_date">醒来日期（YYYY-MM-DD）</string>
+    <string name="sl_start_time">开始时间（HH:MM）</string>
+    <string name="sl_end_time">醒来时间（HH:MM）</string>
+    <string name="sl_start_zone">开始时区（如已知）</string>
+    <string name="sl_end_zone">醒来时区（如已知）</string>
+    <string name="sl_offset">当时 UTC 偏移分钟数（例如 +480）</string>
+    <string name="sl_span">记录跨度：%1$d 分钟</string>
+    <string name="sl_unknown">净睡眠与分期未知，不补算缺失时间。</string>
+    <string name="sl_day">按醒来当地日归属；缺测日留空。</string>
+    <string name="sl_starts">开始：%1$s</string>
+    <string name="sl_ends">醒来：%1$s</string>
+    <string name="sl_days">%1$d 个时段 · %2$d 个记录日</string>
+    <string name="sl_latest">最近醒来日期：%1$s</string>
+    <string name="sl_sum">所选时段跨度合计（非净睡眠）</string>
+    <string name="sl_minutes">分钟</string>
+    <string name="sl_zone_hint">请核对起止时区；如不知道地名时区，请留空并填当时实际偏移。</string>
+    <string name="sl_missing">此范围没有手录睡眠时段。</string>
+</resources>

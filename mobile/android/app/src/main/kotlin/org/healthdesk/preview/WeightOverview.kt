@@ -137,26 +137,7 @@ internal fun WeightCalendar(state: DailyState, selected: LocalDate, pick: (Local
         if (state.failure == null) Text(stringResource(R.string.local_loading))
         return
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 336.dp) {
-            val width = maxWidth / 7
-            val padding = dates.start.dayOfWeek.value - 1
-            val cells = List<WeightDay?>(padding) { null } + projected
-            cells.chunked(7).forEach { week ->
-                Row {
-                    week.forEach { cell ->
-                        if (cell == null) androidx.compose.foundation.layout.Spacer(Modifier.widthIn(min = width))
-                        else CalendarCell(cell, cell.day == selected, Modifier.widthIn(min = width, max = width), true, pick)
-                    }
-                }
-            }
-        } else {
-            // Full date labels and 48dp hit areas when seven columns cannot fit the actual pane.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                projected.forEach { CalendarCell(it, it.day == selected, Modifier, false, pick) }
-            }
-        }
-    }
+    MeasurementGrid(projected.map { it.day to it.readings.size },selected,pick)
     Text(selected.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)), Modifier.semantics { heading() },
         style = MaterialTheme.typography.titleMedium)
     val items = projected.firstOrNull { it.day == selected }?.readings.orEmpty()
@@ -170,11 +151,37 @@ internal fun WeightCalendar(state: DailyState, selected: LocalDate, pick: (Local
 }
 
 @Composable
-private fun CalendarCell(cell: WeightDay, active: Boolean, modifier: Modifier, grid: Boolean, pick: (LocalDate) -> Unit) {
-    val spokenDate = cell.day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
-    val count = cell.readings.size
+internal fun MeasurementGrid(projected:List<Pair<LocalDate,Int>>,selected:LocalDate,pick:(LocalDate)->Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 336.dp) {
+            val width = maxWidth / 7
+            val padding = projected.first().first.dayOfWeek.value - 1
+            val cells = List<Pair<LocalDate,Int>?>(padding) { null } + projected
+            Column {
+                cells.chunked(7).forEach { week ->
+                    Row {
+                        week.forEach { cell ->
+                            if (cell == null) androidx.compose.foundation.layout.Spacer(Modifier.widthIn(min = width))
+                            else CalendarCell(cell, cell.first == selected, Modifier.widthIn(min = width, max = width), true, pick)
+                        }
+                    }
+                }
+            }
+        } else {
+            // Full date labels and 48dp hit areas when seven columns cannot fit the actual pane.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                projected.forEach { CalendarCell(it, it.first == selected, Modifier, false, pick) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarCell(cell: Pair<LocalDate,Int>, active: Boolean, modifier: Modifier, grid: Boolean, pick: (LocalDate) -> Unit) {
+    val spokenDate = cell.first.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
+    val count = cell.second
     val countLabel = pluralStringResource(R.plurals.weight_samples, count, count)
-    TextButton(onClick = { pick(cell.day) },
+    TextButton(onClick = { pick(cell.first) },
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics {
             contentDescription = "$spokenDate · $countLabel"
             selected = active
@@ -182,8 +189,8 @@ private fun CalendarCell(cell: WeightDay, active: Boolean, modifier: Modifier, g
         },
         contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp)) {
         Column {
-            Text(if (grid) cell.day.dayOfMonth.toString() else
-                cell.day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+            Text(if (grid) cell.first.dayOfMonth.toString() else
+                cell.first.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
                 color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelSmall)
         }

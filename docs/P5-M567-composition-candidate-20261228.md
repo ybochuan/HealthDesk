@@ -1,0 +1,11 @@
+# P5 M5/M6/M7 source composition candidate (not release)
+    
+Parents: M5 caf9db2fbd6cb42bbdd024fd7a339b3506f54e7a; M6 6fc317e512c7eab8d0af5f49c79202b406e9a40c; M7 c09f31fdcba16e0a6f4e9c61a1c0d2a5cfb80812 (fbbf9dd is the frozen M7 synthetic UI ancestor). No main merge.
+    
+All-off ordinary debug, or one of m4Lab, m5Lab, m5Readiness, m5Hc, m6Lab, m7NativeLab (the last requires m7Lab). Standalone JVM modules remain explicit. Do not combine application experiments. All experimental release variants remain disabled. No real BLE, real HC access, phone installation, real data, production release or background actions.
+    
+Conflict resolutions: app/build.gradle (retain independent build paths IDs permissions/manifest/dependencies including HC-specific lock; add single app-mode fence), settings.gradle (include only explicit modules; detached M7 SDK contract outside APK), MainActivity.kt (M6 UI plus disjoint M7 entry; empty ordinary stubs), p0/verify_m5_apks.py (union M5/M6 manifest+DEX guard and M7 negative/positive). AGENTS.md/PROGRESS.md integrate historical sections, not claim combined validation.
+    
+Shared contract: newer M5 DailyStepRules keeps fixture/platform day identities distinct; common SleepRules byte-identical; m3.json and p0/fixtures/mobile-ingest-r0 retained. All ordinary Room version 6 schema, SQLCipher 4.9.0, Room 2.6.1, normal app lock/contract lock and manifest unchanged. M6 member-bound journal schema separate; M7 uses the newer MemberGate revocation slot/claims; M7 detached GATT code is not in a source set.
+    
+Gate order (run in isolated checkout with JDK17/SDK36 pinned local cache and strict offline verification): ordinary :contract:test, :app:assembleDebug; actual app mode/Release task-list matrix, reject 15 illegal dual flags, reject M7 native missing module and readiness ABI misuse; then isolated M5 HC, M6 care+app, M7 fixture+app assemble/test with preserved locks. Validate package/permissions/DEX by variant, compare ordinary schema/lock blob after build; keep real SDK/GATT activation off. No devices are part of this composition build. Actual results must be recorded with candidate SHA. Passing constituent tests cannot establish the combined candidate's runtime behavior.

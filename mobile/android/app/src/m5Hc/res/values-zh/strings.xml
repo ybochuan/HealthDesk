@@ -1,0 +1,26 @@
+<resources>
+    <string name="hc_title">健康连接 · 仅读</string>
+    <string name="hc_privacy">仅限本人 A。体重、睡眠、步数逐项确认后读取，在此加密空间保留至空间移除。不上传、不写回。授予步数权限可能开启 Android 系统计步。可在健康连接中撤权，撤权后停止读取，已存历史保留。</string>
+    <string name="hc_open">打开读取管理</string>
+    <string name="hc_sdk_check">检查系统权限</string>
+    <string name="hc_failed">已停止，请检查权限后重试。已提交的页面保留。</string>
+    <string name="hc_device">API %1$d · U 扩展 %2$d</string>
+    <string name="hc_sdk_review">核对 %1$s 读取范围</string>
+    <string name="hc_request">向系统申请仅读 %1$s</string>
+    <string name="hc_update">%1$s 需要更新系统服务</string>
+    <string name="hc_missing">%1$s 服务不可用</string>
+    <string name="hc_unsupported">不支持 %1$s</string>
+    <string name="hc_confirm">确认 %1$s 属于本人 A。按 %2$s 读取过去 7 天及今天至当前时刻，步数仅核对已结束的整日。来源优先级无法证实时待核对。跨日、换时区或游标过期时，在此范围内重新扫描。</string>
+    <string name="hc_once">仅本次允许并继续</string>
+    <string name="hc_reset">仅本次允许并重扫</string>
+    <string name="hc_result">有效 %1$d · 来源删除 %2$d · 待核对 %3$d · %4$d 页 · 无步数记录 %5$d 天</string>
+    <string name="hc_gap">历史有缺口，已在所选范围重建基线。</string>
+    <string name="hc_cancel">取消并关闭</string>
+    <string name="hc_step_capable">具备手机计步前提，尚未证明已采集。</string>
+    <string name="hc_step_unknown">手机计步前提不全，其他步数来源仍可能可用。</string>
+    <string name="hc_aggregate_gap">有步数分段但健康连接未提供合计的天数为 %1$d。请检查来源优先级，未自行相加。</string>
+    <string name="hc_lab_weight">体重</string>
+    <string name="hc_lab_sleep">睡眠</string>
+    <string name="hc_lab_steps">步数</string>
+    <string name="hc_lab_caregiver">代录空间不允许探测或读取系统来源。</string>
+</resources>

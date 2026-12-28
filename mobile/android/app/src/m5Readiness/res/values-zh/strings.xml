@@ -1,0 +1,12 @@
+<resources>
+    <string name="readiness_app_name">HealthDesk M5 设备准备（合成）</string>
+    <string name="readiness_title">M5 设备准备 · 仅合成</string>
+    <string name="readiness_boundary">不申请 Health Connect 权限、不查询记录、不读取传感器、不登录账户、不联网。仅平台可用性，不代表真实采集验收。</string>
+    <string name="readiness_platform">API %1$d · 64位进程：%2$s\nHealth Connect 平台服务：%3$s\nAndroid U 扩展：%4$s\n步数传感器能力：%5$s\n原生步数前提：%6$s（非实际记录）</string>
+    <string name="readiness_present">存在</string>
+    <string name="readiness_absent">不存在</string>
+    <string name="readiness_unknown">未知</string>
+    <string name="readiness_run">运行合成来源检查</string>
+    <string name="readiness_result">合成来源检查 · %1$d/%2$d 通过</string>
+    <string name="readiness_failed">合成来源检查未完成或失败</string>
+</resources>

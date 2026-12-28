@@ -2,6 +2,8 @@ package org.healthdesk.preview
 
 import android.os.Bundle
 import android.content.res.Configuration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -44,7 +46,6 @@ import java.time.YearMonth
 class MainActivity : ComponentActivity() {
     private val shell by viewModels<ShellState>()
     private lateinit var gate: MemberGate
-    override fun onPostResume() { super.onPostResume(); gate.resume() }
     override fun onUserLeaveHint() { gate.leave(); super.onUserLeaveHint() }
     override fun onPause() { gate.pause(); super.onPause() }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -73,6 +74,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         gate = MemberGate(this)
         gate.register()
+        // onPostResume precedes AndroidX ON_RESUME. A top-resumed/focus callback
+        // arriving before it must not leave the credential selector disabled.
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) gate.resume()
+        })
         // Native posture state includes FLAT/HALF_OPENED and separating/occlusion
         // even when hinge geometry is identical. Invalidate before re-rendering.
         lifecycleScope.launch {
@@ -107,7 +113,7 @@ class MainActivity : ComponentActivity() {
                         if (slot == null || page == 0) gate.lock() else select(0)
                     }
                 }
-                AdaptiveHost(hinges, slot != null, daily?.editing == true || home?.editing == true || gate.experimentOpen) { face, rail ->
+                AdaptiveHost(hinges, slot != null, daily?.editing == true || daily?.manual?.open == true || home?.editing == true || gate.experimentOpen) { face, rail ->
                     if (slot == null) LockedScreen(face, gate, showFacts, { showFacts = it }) { selected ->
                         shell.accept(ShellEvent.Choose(selected))
                         gate.authenticate(selected)
@@ -172,10 +178,13 @@ private fun LockedScreen(modifier: Modifier, gate: MemberGate, showFacts: Boolea
         HdCard {
             for (slot in Slot.entries) {
                 val label = if (slot in gate.existing) R.string.unlock_space else R.string.create_space
-                HdButton(stringResource(label, slot.name), gate.ready && !gate.busy && gate.capabilities.secure) { choose(slot) }
+                HdButton(stringResource(label, slot.name),
+                    gate.ready && gate.foregroundReady && !gate.busy && gate.capabilities.secure) { choose(slot) }
             }
             if (gate.interrupted) HdStatus(stringResource(R.string.interrupted))
             if (!gate.capabilities.secure) HdStatus(stringResource(R.string.need_lock))
+            if (!gate.foregroundReady && !gate.busy && gate.capabilities.secure)
+                HdStatus(stringResource(R.string.auth_focus_required))
             if (gate.busy) HdStatus(stringResource(R.string.running))
             gate.error?.let { error ->
                 val zh = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "zh"
@@ -270,7 +279,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                    home: HomeState, homeCards: List<CardItem>?, geometry: List<Hinge>, gate: MemberGate) {
     val confirmation = daily.confirmation
     val history = daily.history
-    val scroll = key(page, daily.editing, history != null, confirmation != null, daily.quickChooser,
+    val scroll = key(page, daily.manual.open, daily.manual.scrollKey, daily.editing, history != null, confirmation != null, daily.quickChooser,
         home.editing, home.exitPrompt, home.defaultPreview != null) { rememberScrollState() }
     Column(modifier.verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -282,6 +291,7 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DailyError(daily)
                 when {
+                    daily.manual.open -> ManualEditor(daily.manual) { if(page==2) change(it) }
                     home.editing -> HomeCardEditor(home, geometry)
                     confirmation != null -> WeightConfirmation(daily, confirmation)
                     daily.editing -> WeightEditor(daily)
@@ -303,15 +313,15 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                                 else -> homeCards?.forEach { card ->
                                     if (card.id == CardId.weight) HdCard {
                                         WeightOverview(daily, rows, end, card.density == CardDensity.COMPACT)
-                                    }
+                                    } else MeasurementCard(daily.manual,card,end)
                                 }
                             }
                         }
-                        1 -> {
+                        1 -> MeasurementPage(daily.manual,null,change) {
                             WeightQuick(daily)
                             RecordMonth(daily, daily.recordMonth, rows)
                         }
-                        2 -> WeightCalendar(daily, date, change, rows)
+                        2 -> MeasurementPage(daily.manual,date,change) { WeightCalendar(daily, date, change, rows) }
                         3 -> {
                             var expanded by remember { mutableStateOf(false) }
                             Text(stringResource(R.string.opened))
@@ -324,6 +334,8 @@ private fun Detail(modifier: Modifier, page: Int, date: LocalDate, change: (Loca
                             }
                             Capabilities(facts, refresh, expanded) { expanded = it }
                             M4Entry(gate, geometry)
+                            M5Entry(gate, geometry)
+                            M7NativeEntry(gate)
                         }
                     }
                 }

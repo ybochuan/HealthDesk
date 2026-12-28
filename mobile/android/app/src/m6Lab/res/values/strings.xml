@@ -1,0 +1,27 @@
+<resources>
+<string name="m6_local">On this device only · Manual entries</string>
+<string name="m6_add">Add reading</string>
+<string name="m6_edit">Edit reading</string>
+<string name="m6_again">Save and add another</string>
+<string name="m6_note">Note (optional)</string>
+<string name="m6_sys">Systolic</string>
+<string name="m6_dia">Diastolic</string>
+<string name="m6_left">Left arm</string>
+<string name="m6_right">Right arm</string>
+<string name="m6_unknown">Unknown</string>
+<string name="m6_fast">Fasting</string>
+<string name="m6_after">After meal</string>
+<string name="m6_ear">Ear</string>
+<string name="m6_oral">Oral</string>
+<string name="m6_under">Underarm</string>
+<string name="m6_forehead">Forehead</string>
+<string name="m6_rectal">Rectal</string>
+<string name="m6_arm">Arm</string>
+<string name="m6_scene">Measurement context</string>
+<string name="m6_site">Site · Recorded locally</string>
+<string name="m6_count">Readings %1$d · Days recorded %2$d</string>
+<string name="m6_key">Latest per day · Gaps indicate no reading</string>
+<string name="m6_history">Revision history</string>
+<string name="m6_reason">Reason (required)</string>
+<string name="m6_hint">Up to 6 whole digits and 4 decimal places. Unsaved input is cleared on exit or lock.</string>
+</resources>

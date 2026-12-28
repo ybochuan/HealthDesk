@@ -1,0 +1,16 @@
+<resources>
+    <string name="m6_follow_title">Follow-up plans</string>
+    <string name="m6_follow_scope">Local to this member. No system notifications. A plan or reminder is not a completed measurement.</string>
+    <string name="m6_follow_open">Open</string>
+    <string name="m6_follow_ignored">Dismissed</string>
+    <string name="m6_follow_finished">Completed</string>
+    <string name="m6_follow_add">Add follow-up</string>
+    <string name="m6_follow_postpone">Postpone follow-up</string>
+    <string name="m6_follow_dismiss">Dismiss follow-up</string>
+    <string name="m6_follow_restore">Reopen follow-up</string>
+    <string name="m6_follow_date">Due date (YYYY-MM-DD)</string>
+    <string name="m6_follow_reason">Original reason</string>
+    <string name="m6_follow_change_reason">Reason for change</string>
+    <string name="m6_follow_reload">Reload plans</string>
+    <string name="m6_follow_more">Show more</string>
+</resources>

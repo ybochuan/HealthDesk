@@ -1,0 +1,28 @@
+<resources>
+    <string name="sl_local">Manual sleep · This device only</string>
+    <string name="sl_night">Night sleep</string>
+    <string name="sl_nap">Nap</string>
+    <string name="sl_all">All types</string>
+    <string name="sl_add">Add sleep period</string>
+    <string name="sl_edit">Edit sleep period</string>
+    <string name="sl_void">Void sleep period</string>
+    <string name="sl_restore">Restore sleep period</string>
+    <string name="sl_start_date">Start date (YYYY-MM-DD)</string>
+    <string name="sl_end_date">Wake date (YYYY-MM-DD)</string>
+    <string name="sl_start_time">Start time (HH:MM)</string>
+    <string name="sl_end_time">Wake time (HH:MM)</string>
+    <string name="sl_start_zone">Start time zone (if known)</string>
+    <string name="sl_end_zone">Wake time zone (if known)</string>
+    <string name="sl_offset">Original UTC offset in minutes (e.g. +480)</string>
+    <string name="sl_span">Recorded interval: %1$d min</string>
+    <string name="sl_unknown">Net sleep and stages are unknown. No missing time is filled.</string>
+    <string name="sl_day">Grouped by local wake date. Missing days stay blank.</string>
+    <string name="sl_starts">Start: %1$s</string>
+    <string name="sl_ends">Wake: %1$s</string>
+    <string name="sl_days">Periods: %1$d · Recorded days: %2$d</string>
+    <string name="sl_latest">Latest wake date: %1$s</string>
+    <string name="sl_sum">Total recorded intervals (not net sleep)</string>
+    <string name="sl_minutes">min</string>
+    <string name="sl_zone_hint">Confirm the zone at each endpoint. If unknown, leave the zone blank and enter the original offset.</string>
+    <string name="sl_missing">No manual sleep periods in this range.</string>
+</resources>

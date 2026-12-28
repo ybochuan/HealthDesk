@@ -36,9 +36,18 @@ import kotlinx.coroutines.delay
             HdButton(stringResource(R.string.m4_open),true) { opened=true }
         } else {
             val state=remember(epoch,windowKey) { ForegroundLab(gate,ctx,epoch) }
+            var admitted by remember(state) { mutableStateOf<Boolean?>(null) }
             DisposableEffect(state) {
-                gate.experimentRevocation(state::dispose)
-                onDispose { state.dispose(); gate.experimentRevocation(null) }
+                val claim = gate.claimForegroundExperiment(epoch, state::dispose)
+                admitted = claim != null
+                onDispose { claim?.let(gate::releaseForegroundExperiment) }
+            }
+            if (admitted != true) {
+                if (admitted == false) {
+                    HdStatus(stringResource(R.string.m4_failed),failed=true)
+                    TextButton({ opened=false }) { Text(stringResource(R.string.m4_close)) }
+                }
+                return@HdCard
             }
             LaunchedEffect(state) {
                 while(true) { delay(250); state.invalidateChangedNetwork() }

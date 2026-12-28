@@ -1,0 +1,9 @@
+<resources>
+    <string name="m7_fixture_title">M7 合成回调实验</string>
+    <string name="m7_fixture_boundary">仅隔离实验，不访问蓝牙或健康记录。</string>
+    <string name="m7_fixture_start">运行一次合成实验</string>
+    <string name="m7_fixture_running">合成实验运行中</string>
+    <string name="m7_fixture_reviewed">合成回调已接收，未创建记录</string>
+    <string name="m7_fixture_rejected">合成实验已拒绝或取消</string>
+    <string name="m7_fixture_exit">退出实验</string>
+</resources>

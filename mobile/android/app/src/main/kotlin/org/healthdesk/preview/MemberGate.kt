@@ -8,6 +8,7 @@ import android.os.*
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.*
 import androidx.lifecycle.Lifecycle
+import org.healthdesk.contract.CredentialWindow
 import org.healthdesk.contract.Failure
 import org.healthdesk.contract.LeaseArbiter
 import java.time.LocalDate
@@ -34,6 +35,20 @@ internal class MemberGate(private val activity: ComponentActivity) {
     private var top = false
     private var focused = false
     @Volatile private var foreground = false
+    var foregroundReady by mutableStateOf(false)
+        private set
+
+    // Main-thread only: the native top-resumed and focus callbacks must agree
+    // with the actual window focus and the completed lifecycle transition.
+    private fun nativeForeground() = CredentialWindow(
+        focused, activity.hasWindowFocus(), top,
+        activity.lifecycle.currentState == Lifecycle.State.RESUMED
+    ).eligible
+
+    private fun updateForeground(value: Boolean) {
+        foreground = value
+        foregroundReady = value
+    }
     private val timeout = Runnable { lock() }
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -55,23 +70,46 @@ internal class MemberGate(private val activity: ComponentActivity) {
     var interrupted by mutableStateOf(false)
         private set
     private var destroyed = false
-    private var experimentRevoked: (() -> Unit)? = null
+    private val experiments = ExperimentRevocations()
     var experimentOpen by mutableStateOf(false)
         private set
     var experimentGeneration by mutableLongStateOf(0L)
         private set
     fun cancelExperiment() {
-        if(experimentRevoked != null) {
-            experimentRevoked?.invoke()
-            experimentRevoked=null
-            experimentOpen=false
+        if (experiments.cancel()) {
+            experimentOpen = false
             experimentGeneration++
         }
     }
 
-    fun experimentRevocation(registered: (() -> Unit)?) {
-        experimentRevoked = registered
-        experimentOpen = registered != null
+    // M4/M5 foreground entry must either own a token or dispose before work.
+    // Delegated member access remains governed by each existing experiment.
+    internal fun claimForegroundExperiment(epoch: Long, revoke: () -> Unit): ExperimentRevocations.Claim? {
+        val request = ticket
+        val admitted = request != null && request.epoch == epoch && active != null &&
+            foreground && deviceReady() && authority.active(request)
+        return experiments.claimOrDispose(admitted, revoke)?.also { experimentOpen = true }
+    }
+
+    internal fun releaseForegroundExperiment(claim: ExperimentRevocations.Claim) {
+        // Composable-owned disposal must not invalidate its own remember key.
+        // External cancellation still advances experimentGeneration.
+        if (experiments.release(claim)) experimentOpen = false
+    }
+
+    // Main-thread only. The experimental UI cannot steal an existing slot or
+    // clear a newer owner, nor use a delegate member as the system source.
+    internal fun claimM7Experiment(epoch: Long, revoke: () -> Unit): ExperimentRevocations.Claim? {
+        val request = ticket ?: return null
+        if (request.epoch != epoch || active != Slot.A || !foreground || !deviceReady() || !authority.active(request)) return null
+        return experiments.claim(revoke)?.also { experimentOpen = true }
+    }
+
+    internal fun releaseM7Experiment(claim: ExperimentRevocations.Claim) {
+        if (experiments.release(claim)) {
+            experimentOpen = false
+            experimentGeneration++
+        }
     }
 
     // The experiment module receives this only through the current member worker.
@@ -123,7 +161,11 @@ internal class MemberGate(private val activity: ComponentActivity) {
     private fun deviceReady() = power.isInteractive && keyguard.isDeviceSecure && !keyguard.isDeviceLocked
 
     fun authenticate(slot: Slot) {
-        if (!ready || busy || active != null || !foreground) return
+        if (!ready || busy || active != null) return
+        if (!nativeForeground()) return pause()
+        // A late native callback can leave the cache closed. Refresh inventory
+        // as usual; require a fresh click rather than replaying this request.
+        if (!foreground) return resume()
         refresh()
         if (!deviceReady()) {
             error = Failure.local("session.locked")
@@ -168,12 +210,12 @@ internal class MemberGate(private val activity: ComponentActivity) {
     fun focus(value: Boolean) { focused = value; resume() }
     fun top(value: Boolean) { top = value; resume() }
     fun leave() {
-        foreground = false
+        updateForeground(false)
         lock()
     }
 
     fun pause() {
-        foreground = false
+        updateForeground(false)
         if (cancellation == null) lock()
         // Only the system credential request may survive loss of top focus.
         // It has no open space, cannot publish and is bounded by the original deadline.
@@ -181,7 +223,7 @@ internal class MemberGate(private val activity: ComponentActivity) {
 
     fun resume() {
         val regained = !foreground
-        foreground = focused && top && activity.lifecycle.currentState == Lifecycle.State.RESUMED
+        updateForeground(nativeForeground())
         if (!foreground) return pause()
         refresh()
         if (owner != null && owner !== this) owner?.lock()
@@ -303,7 +345,13 @@ internal class MemberGate(private val activity: ComponentActivity) {
     }
 
     fun touch() {
-        val current = ticket ?: return
+        val current = ticket
+        if (current == null) {
+            // A tap can return focus to the split-screen pane. Re-evaluate
+            // without opening a member, extending a lease or launching a prompt.
+            if (!foreground && nativeForeground()) resume()
+            return
+        }
         if (active == null) return
         if (!foreground || !deviceReady() || !authority.touch(current)) lock() else schedule()
     }

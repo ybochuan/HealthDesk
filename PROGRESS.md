@@ -1,5 +1,14 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · M5–M7 顺序主线整合候选（待第一批真实合并与本批门禁）
+
+- 用户 00:25 明确要求先完成 M1–M4、再将 M5–M7 现有切片源码并入主线。本次独立候选仅以 PR #19 的精确预期基线 `3a028883af3fdcb542fd90e47a155d7b21e8b132` 和远端最终测试源 `04839a3816beec38eb2b6aa1155c7b641fc55c7a` 双父整合。共同祖先 `61d85c9e00d6d6ca2195e1b7c4d89f40ac4df446`，仅 AGENTS/PROGRESS 双侧新增历史重叠，其余 D6/旧桌面/旧 CI 与冻结 Android 路径各自保留。历史段中的“不合main”、暂停、红灯与未推送状态均为对应当时记录。当前只备独立候选；实际 PR #19 门禁、主线精确匹配/树核验、本批正式门禁及合并另证，不以跳过CI代替合并验证。未构建日用、未调用Codex、不启真实BLE/健康生产权限。
+- [23:54 全量进度原证据 ceb69a3](https://github.com/ybochuan/HealthDesk/blob/ceb69a398f359482f55db7cf95a7eea5b2f13167/PROGRESS.md) 详述 D6、M1–M4、M5–M7、CI分离、统一来源/交换、SD02/M8；此处仅对最终已验及待验做精准补记，未引入独立工作分支代码。该快照中 04839a3 当时未推送的描述现已更新：本次通过私库精确提交读取并核对该冻结测试源；本机原始日志/APK仍留原处，不上传实际构件。04839a3 相对生产80098c9 与构建 b860c3e 的变更仅测试/夹具和文档，实际生产代码保持同源。
+- **M5（H4）**：[e933502 最终16KB冷SDK](https://github.com/ybochuan/HealthDesk/blob/e933502f65ebec8bc7bbac87933fc58e85b4a083/docs/P5-M5-final-16K-SDK-guard-only-green-evidence-20261228.md)。同生产 App SHA `615b07d02764ac61e08b069580b7be5a7777d1d1b78e53b50bf61039d2ae261f`，原73f 4KB 1/1、04839a3新 Test/Writer 的真实非兼容16KB 1/1及双方普通UID无权限guard通过，实际SDK仅各一次initial/delta和真实UI授权/撤权，摘要 result `19e71955be7f870f58fe3d2d4fbc3613b1a5fae52f3015805c402cfa5802dbb4`。历史73f 16KB runner teardown RED及两个早期冷RED仍保留；没有为新Test再跑4KB/19项，不把原两个source-incomplete REVIEW转成有效日值。未开放真实用户/厂商读取、生产数据同步。
+- **M6（H5）**：[8500bf5 最终16KB原生/前台/锁屏](https://github.com/ybochuan/HealthDesk/blob/8500bf5c31fa6f425ed3ea74ff8c2928c5993139/docs/P5-M6-最终组合16KB原生前台锁屏验收.md)。产品 b860 同签冻结实际17/17 native、1/1复查UI及32/32阶段（非32独立测试）、A/B/A3/3、真实系统熄屏锁屏再授权8/8，result `6f8aa16668e1ca3673f4ac928e5487621765f976341ac8830b16cc534a8db067`。旧4KB证据独立；最终 b860 的4KB/分屏双语未重跑；06b其余/06b1/06c/06d/06f原范围未全部实现和验收。
+- **M7（H2/H6）**：[aa120c9 最终16KB合成主验](https://github.com/ybochuan/HealthDesk/blob/aa120c9380e7b4fbcafbffa6455239611c7e29a6/docs/P5-M7-final-16KB-synthetic-acceptance-20261228.md)。b860冻结同签名真实16KB非兼容撤权7/7和前台5/5，result `cbd69d53b5ece9d8e8d48a165abf64bd888ce38480f634bd7a14c7cf64e8e965`；最终新构件4KB未跑，旧4KB独立。API36原 GATT attempt-bound 加密证明缺失，真实激活仍脱离APK且关闭；实体F5/双桌面/07c真实业务/07d逐域同步未完成。
+- 以上三路只允许已验合成主切片冻结，不等于所有 M5–M7 全功能、真机、数据交换、发布。统一数据H8–H10、桌面运动专项、原CI #18未过及修复候选、M8升级和真实非空备份恢复各自独立，不随此分支引入。下一步：等待 PR #19 与真实主线、检查精确提交/树，再正式一次本批CI和受影响 Android 模式严格验证，需时另验实机；不改变门槛、不占本机当前独立任务。
+
 ## 2026-12-28 · M1–M4 独立主线整合候选（未合并）
 
 - 用户明确要求先合 M1–M4。以 D6 已合主线 f0fdf66 和已归档 M4 61d85c9 为双亲；包含 M1/M2 巩固 e0ff3f4、已合 PR17 的 M3 及 M4 合成冻结6beaa5d 的验收资料。仅纳入至 M4 的 Android 独立工程、合成验收工具与两份桌面测试文件，保留 D6 产品、CI 工作流、原桌面合同与双方历史；不引入 M5/M6/M7、未通过的 CI #18、日用版或生产接入。
@@ -72,6 +81,64 @@
 
 - 专项代码基线 8c1a23f 本机复验 63+6 项及 AST；实际打包入口两项负向预检未产生输出。区分独立打包机与无开发工具的验收来宾；C01–C14 未跑，不改变日用安装。[一次性确认与执行顺序](docs/quality/d6-windows-guest-preflight-20261227.md)。
 
+
+## 2026-12-28 · P5 M5/M6/M7 independent source composition
+
+Historical sections below remain source-specific evidence. This candidate supersedes none of their frozen APKs. Only ordinary all-off or one isolated application experiment at a time is permitted; no real health/BLE/phone/session authorization, distribution, daily install, or main merge. M7 API36 activation remains detached and disabled. See docs/P5-M567-composition-candidate-20261228.md.
+
+## 2026-12-28 · P5 M5-05e 接续夜间暂停（WIP）
+
+Codex基线1f0d3c9；接手保留11项有效变更，build5真实77任务通过、旧round4即时Aggregate失败仍留、seeded4旧构件通过；本机独立合成AVD实际复验52/52（49已有＋3新增ledger）+系统拒权1/1；新增 SDK 未知删除早于旧值迟到的真实 RED expected0/actual1，尚未产品修复。以[接续清单](docs/P5-M5-05e-接续记录.md)为明日恢复点（墓碑/跨日不造无记录/SDK版本身份/权限围栏，之后实际合成平台及完整隔离回归）；用户要求今晚暂停。只保留独立开发WIP，不宣称05e关闭，不触及个人设备真实数据或main。
+
+## 2026-12-27 · P5 M5 真机准备独立验收（非真实HC）
+
+从05d冻结29f98dd独立 feat/p5-m5-device-readiness 产品 d788fc4148c01a5f9e844ee68b1984c4ee40aef0；新独立 .m5readiness Debug唯一准备入口、无真实健康权限/网络/账户/传感器读、同签名无冲突首次安装，不覆盖原包。API36 x86_64 4KB AVD实际54/54（13.043s）及UI合成6/6，公共manager存在/U ext17/step feature缺失→原生步数前提ABSENT。用户PLP120 API37 ARM64 4KB实机54/54（9.3s）及UI6/6，真实启动338ms、manager存在/U ext22/step feature存在→仅前提PRESENT；无真实HC调用/授权/健康数据，准备包已停止且独立保留。45/45 Kotlin、两准备包（x86/ARM64）严格离线构建+lint0/7+实际APK权限/ABI/签名/唯一launcher；旧普通/M4/M5三包负控、非法组合/release禁用、R0/P5均过。证据见 [独立真机准备验收](docs/P5-M5-真机准备隔离验收.md)。此为公开平台可用前提与真机合成原生底座，**非API36物理真机/16KB/真实HC或正式采集验收**。真实AndroidX SDK/适配与真实授权待另行批准；未改原M5、M6、main或日用，未推/合/M7。
+
+## 2026-12-27 · P5 M5-05d · 合成整日步数（本地合成收口）
+
+独立 feat/p5-m5-05d 产品源码最终 b9e30a684f5941bfa27aea26fbf2da52d1adf0c7，基线0f22a7f。纯规则45/45（3组桌面R0日步数golden）；真实API36 x86_64 4KB SQLCipher 15步数+9睡眠24/24，完整Native按真实系统凭据51+19+9=79/79。独立审查真实RED→GREEN修复今日错误标记/未知区及伪日期脱敏、待核高版本对旧/同版普通值或删除围栏、步数及睡眠扩窗同原头双计、来源不完整/不可证独立核对。中英文实际05d、英文05c、中文05b均过，普通/M4/M5严格离线构建、lint各0 errors/7 warnings、三包aapt/DEX、互斥开关/实验Release禁用、P5/R0静态均过；仅同签名合成M5保留数据安装、AVD设置已还原。早期13264d5的77/77及全部四组UI证据与原失败日志保留，最终验收详见 [05d实施与验收](docs/P5-M5-05d-v1.5本地验收.md)。M5-05a–05d本地合成阶段闭环，真实HC/真机/ARM64/16KB/正式来源及发行独立留待；原05c/M6/main/日用未改、未合并/推送、未启M7。
+
+## 2026-12-27 · P5 M5-05c · 合成系统睡眠（独立候选）
+
+独立 feat/p5-m5-05c 产品源码冻结 2f1592aa7aa0b43c19906b9f5fbf392e0b700fe9，共享契约 ae63767（醒来当地日、半开区间、分期、跨度/已知/净睡眠，06a可独立消费）。合成来源分页与变化、复扫、SQLCipher原始身份/修订、重叠待核对、成员/逐类权限及原租约围栏、双语 Compose 已验。JVM 38/38、SQLCipher新增05c 8/8，完整原生首次30秒Keystore窗导致2条拒绝（保留失败），重新实 auth 两组54+9=63/63；实际API36 4KB x86_64 中英文睡眠与05b四组UI回归通过，三包严格离线构建/lint 0 error/7 warning、权限/DEX/双开关/M5 release隔离与R0/P5静态通过。详情和封包哈希见 [05c 实施与验收](docs/P5-M5-05c-v1.5本地验收.md)。05c仅本地合成通过，真实HC/16KB物理设备/ARM64/正式传输及发行独立留待；main、原05b/M6、日用未改；05d/M7未启动。
+
+## 2026-12-28 · P5 M6-06a 睡眠、运动与身体尺寸合成整合
+
+本地独立 feat/p5-m6-06a，从睡眠冻结 ae4386b 接续；产品 f072b15d6473974428fd8b9a69ebe034c26f7c30，运动/尺寸新增本地手录、原始时段/跨午夜、日历趋势、密钥域内修订及可选首页。最终同一安装 APK 原生44/44、运动真实前台1/1、Dot 补验睡眠及06e真实前台各1/1；真实分屏 A/B/A、中文深色窄窗通过且设置恢复；lint 0错误/7警告、R0/P5通过，普通/M6实际包隔离通过，M4/M5冻结构件复验（非重编）。[详细证据](docs/P5-M6-06a-运动身体尺寸验收.md)。仅合成候选，不表示全 M6、人体图触控标注、实体/ARM64/16KB、非空备份或实际跨端/发行完成；仅按用户最终授权提交并推送独立候选，不合、不启动后续。
+
+## 2026-12-27 · P5 M6-06a 手录睡眠独立候选
+
+从 06e 冻结 2610e69 分支开发夜间/小睡手录，复用共享 03f0aad。已完成成员加密修订、醒来日与 7/30/90 天视图、首页可选和双语界面。产品 f480232：合成 AVD 原生全套 38/38、真实前台 1/1、A/B/A 系统分屏、中文 332dp 深色、四包隔离与离线契约 37/37 通过；其他证据与未验边界以[专项证据](docs/P5-M6-06a-手录睡眠验收.md)为准。不等于整个 06a 或 M6 完成。
+
+## 2026-12-27 · P5 M6-06e 四项手录，独立合成验收通过
+
+`feat/p5-m6` 基于 05b 分屏修复 `47ec203`，产品冻结 `c1972bdb3444155e5c38a78dc15182167e09fef4`。血压双值、脉搏、血糖、体温的手录、修订、作废/恢复、日历/趋势、首页可选卡及快捷录入完成合成闭环。Android 36/36＋实际前台交互 1/1、契约 32/32、P5 50 项及 R0 通过；默认/M4/M5/M6 四包严格离线构建、Lint 零错误及实际 manifest/DEX 隔离通过。Dot 接力真实上下分屏 A/B/A，B 空记录、A 重开历史原读数一致；中文 332dp 深色记录/日历/快捷入口通过，恢复模拟器设置。两处失败定位于验收脚本滚动方向和裁剪按钮命中，未修改产品认证。详见 [06e 本地验收](docs/P5-M6-06e-v1.5本地验收.md)。不推送、不合 main、不启动真实 HC/网络/M7，实体与发行独立验收。
+
+## P5 M7 · 云端合成设备适配候选
+
+- 从冻结 `fc9ba99` 独立开发，代码与测试 `31b64ea`。显式 `-Pm7Lab=true` 下验证设备就绪与成员代次、配对及加密、失密后的手动重配和单次连接关闭，锁外清理期间撤权可阻止原帧与预览交付。JDK 17 严格离线 Gradle 实跑 M7 47/47（原 30 + 新 17）、contract 45/45。默认项目列表与负控通过，云端缺 Android SDK，未验 APK、真机及原矩阵 07a–07d。见 [合成适配复核、限制与回退](docs/P5-M7-合成设备适配云端复核.md)。
+
+## 2026-12-28 · M7 云端合成所有者仲裁
+
+- 基于独立已推送 `c4f063f`，仅在 `-Pm7Lab=true` JVM 模块新增进程级合成 owner、四方前台和连续事件/epoch 围栏、单设备授权与旧回调隔离。云端实际 Kotlin/JUnit 30/30（原21＋新增9），独立复跑亦30/30；锁定依赖哈希及单调时钟回退 RED/GREEN 保留。见 [云端候选验收](docs/P5-M7-合成所有者仲裁云端复核.md)。不改变原共享契约/默认 APK；未重新构建 Gradle/Android SDK 或验证真实 BLE、真实全局装配/权限、设备/传输及发行。独立云端候选，不合 main。
+
+## 2026-12-28 · P5 M7 标准 BLE 合成候选
+
+- 独立 feat/p5-m7，从 05d `29f98dd` 至 `11e3c8e`。实现合成外设与本人单次授权、四类 SIG 帧解析、重放与失权隔离。复审修正撤权后原帧读取和超时重新发现。严格离线 JVM M7 21/21、共享契约 45/45，默认 Debug 构建、权限与六个 DEX 隔离及 P5 计划检查通过。见 [完整 SHA、构件、命令与未验项](docs/P5-M7-BLE合成验收.md)。未接 Android 蓝牙或真实设备，原 07b–07d 双桌面与业务同步未验，待统一审核整合。
+
+## 2026-12-27 · P5 M5-05b 分屏重新认证修复（独立合成验收通过）
+
+用户明确授权仅修 05b 分屏认证；独立 `fix/p5-split-auth-20261227`，源 `9263c45cbd4cd21d59ff7c9b4f972b366c5fffea`，与 `d679784` 原 M5 隔离。实际 Android16 活跃 05b→上下分屏锁定，未获原生信号禁用并双语解释；用户切邻窗返回后真实系统凭据两侧 A-B-A 共六次、取消2次、错误拒绝1次、真实失焦撤销/成员和授权隔离全过。普通全屏 M1凭据/M2记录导航/05b三页合成来源与B拒绝通过。Kotlin 32/32，实际新鲜凭据前置后的 Android native 55/55（原无认证时8条 Keystore 拒绝保留），默认/M4/M5 严格离线构建+Lint 0 error、实际权限/DEX隔离通过、R0/P5静态通过。未推/合并/日用/冻结修改/继续06e，准确证据及系统信号未齐的手动切窗恢复说明见 [专项验收](docs/P5-M5-05b-split-auth-fix-20261227.md)。真机/真实HC/实际厂商分屏/ARM64/16KB本次专项仍独立验收。
+
+## 2026-12-27 · P5 M5-05b 合成体重来源，分屏内认证待验
+
+本地 feat/p5-m5，05a 交接 4506240 → 产品 `2c3219b7afb28d99f25526418279a05e24f2cecd`。仅本人逐类前台模拟，先 token、窗口分页、补变化；成员 Room/SQLCipher 独立来源事件、待核对、删除与检查点同页提交。三轮独立复核发现的问题均有 RED 与回归。API36 instrumentation **40/40**，Gradle :contract:test **30/30**，三套严格离线 assembleDebug / assembleDebugAndroidTest / lintDebug 以及逐包 aapt、DEX 通过，python -B p0/verify_p5_plan.py 50 项、verify_mobile_contract.py 通过。
+
+真实模拟器 Compose 英文 A/B/A 与重启、中文宽屏深色和小屏浅色通过。已授权页面转分屏返回锁定页，**分屏内重新解锁未观察到系统凭据框**，未绕过，仍需专项。完整命令、产品哈希、失败复验及证据见 [05b 本地验收](docs/P5-M5-05b-v1.5本地验收.md)。无真实 HC、后台、传输、生产来源、远端 CI 或日用变更。按指令先汇报，待授权后从冻结共同基线另开 M6 工作树做 06e。
+
+## 2026-12-27 · P5 M5-05a 合成能力/授权冻结，后续暂停
+
+独立 feat/p5-m5 基于 M4 61d85c9；产品源码冻结 `6a56fa1dd47fc748b3f3a3395356630d19e5b94b`。05a仅模拟 Health Connect 能力/逐类显式权限、本人A/代录B零供方调用、原生 lease+供方原子快照/代次CAS及撤权拒旧、30天首次批准历史边界；无真实HC SDK/权限/数据、联网/上传/后台/回写/生产来源。API36 x86_64 4KB 实际 instrumentation 26/26（HC11+Outbox9+Weight4+Home2），最终实际Compose A/B/A及重启全轮 exit0，独立审查三个竞态真实RED→GREEN且无阻断。共享契约30/30、P5静态50、R0向量通过；默认、M4、M5三套严格离线构建/Lint均成功并实测权限/DEX隔离、双开关互斥、实验release禁用。默认/M4未安装。按用户最新指令至此暂停，05b–d、M6未启动，未推送/合主线/更新日用。详见 [05a本地验收与Codex接力](docs/P5-M5-05a-v1.5本地验收与交接.md)；真实M4/HC/真机/正式发行门禁继续独立保留。
 
 ## 2026-12-27 · P5 M4 原配对丢包与稳定原绑定跨窗候选
 
