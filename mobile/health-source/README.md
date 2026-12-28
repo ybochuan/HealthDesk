@@ -1,6 +1,6 @@
 # P5 U01–U07 · 只读来源候选（2026-12-28）
 
-[U05 同步状态、数据域、事务和预留设备](U05.md) · [U05d 独立复审及修补](U05d.md) · [荣耀接入能力预留](Honor.md) · [三品牌专项复审](VendorReview.md) · [U06 来源强绑定与体脂独立契约](U06.md) · [U07 运动场次、只读设备与文件、行者及 iGPSPORT 合成边界](U07.md) · [U07 第二批离线文件与测量字节](U07-files.md)
+[U05 同步状态、数据域、事务和预留设备](U05.md) · [U05d 独立复审及修补](U05d.md) · [荣耀接入能力预留](Honor.md) · [三品牌专项复审](VendorReview.md) · [U06 来源强绑定与体脂独立契约](U06.md) · [U07 运动场次、只读设备与文件、行者及 iGPSPORT 合成边界](U07.md) · [U07 第二批离线文件与测量字节](U07-files.md) · [U07 第三批互操作与行者 JSON](U07-third.md)
 
 ## 选择与顺序
 
@@ -42,7 +42,7 @@
 
 ## 复现与证据
 
-在仓库根准备 JDK 21、bash、unzip，GRADLE_HOME 指向已解压的 Gradle 8.11.1（bin.zip SHA256 f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6）。默认用内置 Kotlin 2.0.20，设置 KOTLIN_HOME 时 check.sh 改用指定编译器和 JVM 17 目标。两者均独立于 Android 工程。脚本离线读取三个固定 Git 对象，不修改检出。若缺少对象先取分支，仍以固定 SHA 为准。
+在仓库根准备 JDK 21、Python 3.12、bash、diff、sha256sum、unzip，GRADLE_HOME 指向已解压的 Gradle 8.11.1（bin.zip SHA256 f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6）。默认用内置 Kotlin 2.0.20，设置 KOTLIN_HOME 时 check.sh 改用指定编译器和 JVM 17 目标。两者均独立于 Android 工程。第三批 check.sh 先核对独立编码器样本和 Gradle 包中的 Jackson Core 2.16.1 摘要。单用 KOTLIN_HOME 时另用 JACKSON_CORE 指定同摘要 JAR。脚本离线读取三个固定 Git 对象，不修改检出。若缺少对象先取分支，仍以固定 SHA 为准。
 
 ```sh
 git fetch origin fix/p5-m5-05e-cloud-ledger-20261228 feat/p5-m7-cloud-adapter feat/p5-vendor-sync-contract-20261228

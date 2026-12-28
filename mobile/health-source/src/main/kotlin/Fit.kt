@@ -5,12 +5,13 @@ import java.nio.ByteOrder
 import java.time.Duration
 import java.time.Instant
 
-// FIT protocol 2.0, profile 21.00. Deliberately closed subset of activity messages.
+// FIT protocol 1.0/2.0, profiles 21.00/21.60. Deliberately closed subset of activity messages.
 private const val U16 = 0x84
 private const val U32 = 0x86
 private const val S32 = 0x85
 private val layouts = mapOf(
     0 to mapOf(0 to 0, 1 to U16, 2 to U16, 3 to 0x8c, 4 to U32),
+    49 to mapOf(0 to U16, 1 to 2), // file_creator software/hardware versions only
     20 to mapOf(253 to U32, 0 to S32, 1 to S32, 3 to 2, 4 to 2, 7 to U16),
     19 to mapOf(253 to U32, 2 to U32, 7 to U32, 8 to U32),
     18 to mapOf(253 to U32, 2 to U32, 5 to 0, 7 to U32, 8 to U32, 9 to U32, 26 to U16),
@@ -79,14 +80,18 @@ internal fun decodeFit(bytes: ByteArray): ExerciseSession {
     require(bytes.size in 15..4_194_304)
     val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
     val header = b.u8()
-    require(header in listOf(12,14) && b.u8() == 0x20 && b.u16() == 2100)
+    require(header in listOf(12,14) && b.u8() in listOf(0x10,0x20) && b.u16() in listOf(2100,2160))
     require(b.u32() == (bytes.size-header-2).toLong() && b.int == 0x5449462e)
-    if (header == 14) require(b.u16() == crc16(bytes,12))
+    if (header == 14) {
+        val declared = b.u16()
+        require(declared == 0 || declared == crc16(bytes,12))
+    }
     require(b.getShort(bytes.size-2).toInt() and 65535 == crc16(bytes,bytes.size-2))
     b.limit(bytes.size-2)
     val definitions = arrayOfNulls<Definition>(16)
     val samples = mutableListOf<Observation>()
     val laps = mutableListOf<Interval>()
+    val timers = mutableListOf<Duration>()
     var lapTimer = 0L
     var session: ExerciseSession? = null
     var identified = false
@@ -111,6 +116,7 @@ internal fun decodeFit(bytes: ByteArray): ExerciseSession {
                 v.time(4)
                 identified = true
             }
+            49 -> Unit
             20 -> {
                 val at = v.time(253)
                 require(last?.let { it < at } != false && laps.lastOrNull()?.let { at >= it.end } != false)
@@ -130,8 +136,9 @@ internal fun decodeFit(bytes: ByteArray): ExerciseSession {
                 require(laps.size < 256)
                 val lap = v.interval()
                 require(laps.lastOrNull()?.end?.let { it == lap.start } != false)
-                require(last?.let { it < lap.end } != false)
+                require(last?.let { it <= lap.end } != false)
                 laps.add(lap)
+                timers.add(Duration.ofMillis(v.required(8)))
                 lapTimer += v.required(8)
             }
             18 -> {
@@ -140,7 +147,7 @@ internal fun decodeFit(bytes: ByteArray): ExerciseSession {
                     laps.first().start == span.start && laps.last().end == span.end && v.required(8) == lapTimer)
                 val distance = v[9]?.let { Reading(Field.DISTANCE,it.toString(),"cm",Statistic.CUMULATIVE) }
                 session = ExerciseSession(Sport.CYCLING,span,"UTC","Z","Z",distance,laps=laps,
-                    samples=samples,timer=Duration.ofMillis(lapTimer))
+                    samples=samples,timer=Duration.ofMillis(lapTimer),lapTimers=timers)
             }
             34 -> {
                 require(v.required(1) == 1L && v.time(253) == requireNotNull(session).window.end && v.required(0) == lapTimer)

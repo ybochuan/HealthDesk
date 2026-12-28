@@ -1,8 +1,8 @@
 package org.healthdesk.source
 
 import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneOffset
+import java.time.OffsetDateTime
+import java.time.Duration
 import java.time.format.DateTimeParseException
 import javax.xml.XMLConstants
 import javax.xml.stream.XMLInputFactory
@@ -13,13 +13,8 @@ import javax.xml.stream.XMLStreamReader
 
 private const val TCX = "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
 private const val GPX = "http://www.topografix.com/GPX/1/1"
-private val utc = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?Z")
+private val timestamp = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})")
 private val decimalText = Regex("[0-9]{1,8}([.][0-9]{1,9})?")
-
-private fun time(text: String): Instant {
-    require(utc.matches(text))
-    return LocalDateTime.parse(text.dropLast(1)).toInstant(ZoneOffset.UTC)
-}
 
 private fun coordinate(text: String, limit: Int) {
     require(decimalText.matches(text.removePrefix("-")))
@@ -31,6 +26,18 @@ private fun coordinate(text: String, limit: Int) {
 private class Cursor(private val xml: XMLStreamReader, val namespace: String) {
     private var depth = 0
     private var nodes = 0
+
+    private var offsetId: String? = null
+    val offset get() = requireNotNull(offsetId)
+    val zone get() = if (offset=="Z") "UTC" else offset
+    fun time(value: String): Instant {
+        require(timestamp.matches(value) && !value.endsWith("-00:00"))
+        val parsed = OffsetDateTime.parse(value)
+        require(kotlin.math.abs(parsed.offset.totalSeconds) <= 14*3600)
+        if (offsetId == null) offsetId = parsed.offset.id
+        require(offsetId == parsed.offset.id)
+        return parsed.toInstant()
+    }
 
     fun next() {
         while (true) {
@@ -77,52 +84,103 @@ private class Cursor(private val xml: XMLStreamReader, val namespace: String) {
     }
 }
 
+private class Tracks {
+    val segments = mutableListOf<Interval>()
+    val samples = mutableListOf<Observation>()
+    private var last: Instant? = null
+    private var count = 0
+
+    fun read(c: Cursor, biking: Boolean): Interval = with(c) {
+        require(segments.size < 256)
+        val tcx = namespace == TCX
+        val track = if (tcx) "Track" else "trkseg"
+        val point = if (tcx) "Trackpoint" else "trkpt"
+        open(track)
+        var start: Instant? = null
+        while (at(point)) {
+            require(++count <= 4096)
+            if (tcx) open(point) else {
+                val (lat,lon) = open(point,"lat","lon")
+                coordinate(lat,90)
+                coordinate(lon,180)
+            }
+            val altitude = if (!tcx && at("ele")) text("ele") else null
+            val instant = time(text(if (tcx) "Time" else "time"))
+            require(last?.let { it < instant } != false)
+            if (start == null) start = instant
+            last = instant
+            fun add(field: Field, raw: String) {
+                require(samples.size < 4096 && (!tcx || raw.toUByteOrNull()!=null))
+                samples.add(Observation(instant,Reading(field,raw,field.unit)))
+            }
+            if (altitude != null) add(Field.ALTITUDE,altitude)
+            if (tcx && at("Position")) {
+                open("Position")
+                coordinate(text("LatitudeDegrees"),90)
+                coordinate(text("LongitudeDegrees"),180)
+                close("Position")
+            }
+            if (tcx && at("HeartRateBpm")) {
+                open("HeartRateBpm")
+                add(Field.HEART_RATE,text("Value"))
+                close("HeartRateBpm")
+            }
+            if (tcx && biking && at("Cadence")) add(Field.CADENCE,text("Cadence"))
+            close(point)
+        }
+        close(track)
+        val interval = Interval(requireNotNull(start),requireNotNull(last))
+        require(interval.start < interval.end)
+        segments.add(interval)
+        interval
+    }
+}
+
 private fun Cursor.tcx(): ExerciseSession {
     open("TrainingCenterDatabase")
     open("Activities")
-    require(open("Activity","Sport").single()=="Biking")
-    val start = time(text("Id"))
-    require(time(open("Lap","StartTime").single())==start)
-    val seconds = text("TotalTimeSeconds").also { require(decimalText.matches(it)) }.toBigDecimal()
-    val distance = Reading(Field.DISTANCE,text("DistanceMeters"),"m",Statistic.CUMULATIVE)
-    require(text("Calories").toUShortOrNull()!=null && text("Intensity")=="Active" && text("TriggerMethod")=="Manual")
-    open("Track")
-    val samples = mutableListOf<Observation>()
-    var previous: Instant? = null
-    var count = 0
-    while (at("Trackpoint")) {
-        require(++count <= 4096)
-        open("Trackpoint")
-        val instant = time(text("Time"))
-        require(previous?.let { it < instant } ?: (instant == start))
-        previous = instant
-        if (at("Position")) {
-            open("Position")
-            coordinate(text("LatitudeDegrees"),90)
-            coordinate(text("LongitudeDegrees"),180)
-            close("Position")
-        }
-        fun add(field: Field, value: String) {
-            require(samples.size < 4096 && value.toUByteOrNull()!=null)
-            samples.add(Observation(instant,Reading(field,value,field.unit)))
-        }
-        if (at("HeartRateBpm")) {
-            open("HeartRateBpm")
-            add(Field.HEART_RATE,text("Value"))
-            close("HeartRateBpm")
-        }
-        if (at("Cadence")) add(Field.CADENCE,text("Cadence"))
-        close("Trackpoint")
+    val sport = when (open("Activity","Sport").single()) {
+        "Biking" -> Sport.CYCLING
+        "Running" -> Sport.RUN
+        "Other" -> Sport.UNKNOWN
+        else -> throw IllegalArgumentException()
     }
-    close("Track")
-    close("Lap")
+    val start = time(text("Id"))
+    val tracks = Tracks()
+    val laps = mutableListOf<Interval>()
+    val timers = mutableListOf<Duration>()
+    val metres = mutableListOf<String>()
+    while (at("Lap")) {
+        require(laps.size < 256)
+        val from = time(open("Lap","StartTime").single())
+        if (laps.isEmpty()) require(start == from)
+        val seconds = text("TotalTimeSeconds").also { require(decimalText.matches(it)) }.toBigDecimal()
+        val raw = text("DistanceMeters")
+        require(Reading(Field.DISTANCE,raw,"m",Statistic.CUMULATIVE).valid())
+        metres.add(raw)
+        require(text("Calories").toUShortOrNull()!=null && text("Intensity")=="Active" && text("TriggerMethod")=="Manual")
+        var segment = tracks.read(this,sport==Sport.CYCLING)
+        require(segment.start == from)
+        var timer = segment.duration
+        while (at("Track")) {
+            segment = tracks.read(this,sport==Sport.CYCLING)
+            timer = timer.plus(segment.duration)
+        }
+        require(seconds.compareTo(timer.seconds.toBigDecimal()+timer.nano.toBigDecimal().movePointLeft(9))==0)
+        timers.add(timer)
+        laps.add(Interval(from,segment.end))
+        close("Lap")
+    }
     close("Activity")
     close("Activities")
     close("TrainingCenterDatabase")
-    val span = Interval(start,requireNotNull(previous))
-    require(count >= 2 && seconds.movePointRight(9).compareTo(
-        span.duration.seconds.toBigDecimal().movePointRight(9) + span.duration.nano.toBigDecimal()) == 0)
-    return ExerciseSession(Sport.CYCLING,span,"UTC","Z","Z",distance,laps=listOf(span),samples=samples)
+    require(laps.isNotEmpty())
+    val distance = if (metres.size==1) Reading(Field.DISTANCE,metres.single(),"m",Statistic.CUMULATIVE)
+        else Reading(Field.DISTANCE,metres.sumOf { it.toBigDecimal() }.toPlainString(),"m",
+            Statistic.CUMULATIVE,Calculation.LOCAL)
+    return ExerciseSession(sport,Interval(start,laps.last().end),zone,offset,offset,distance,
+        laps=laps,segments=tracks.segments,samples=tracks.samples,lapTimers=timers,lapMetres=metres,
+        timer=timers.fold(Duration.ZERO,Duration::plus))
 }
 
 private fun Cursor.gpx(): ExerciseSession {
@@ -136,29 +194,13 @@ private fun Cursor.gpx(): ExerciseSession {
         "hiking" -> Sport.HIKE
         else -> throw IllegalArgumentException()
     }
-    open("trkseg")
-    val samples = mutableListOf<Observation>()
-    var start: Instant? = null
-    var previous: Instant? = null
-    var count = 0
-    while (at("trkpt")) {
-        require(++count <= 4096)
-        val (lat,lon) = open("trkpt","lat","lon")
-        coordinate(lat,90)
-        coordinate(lon,180)
-        val altitude = if (at("ele")) text("ele") else null
-        val instant = time(text("time"))
-        if (start == null) start = instant
-        require(previous?.let { it < instant } != false)
-        previous = instant
-        if (altitude != null) samples.add(Observation(instant,Reading(Field.ALTITUDE,altitude,"m")))
-        close("trkpt")
-    }
-    close("trkseg")
+    val tracks = Tracks()
+    while (at("trkseg")) tracks.read(this,false)
     close("trk")
     close("gpx")
-    require(count >= 2 && samples.isNotEmpty())
-    return ExerciseSession(sport,Interval(requireNotNull(start),requireNotNull(previous)),"UTC","Z","Z",samples=samples)
+    require(tracks.samples.isNotEmpty())
+    val span = Interval(tracks.segments.first().start,tracks.segments.last().end)
+    return ExerciseSession(sport,span,zone,offset,offset,segments=tracks.segments,samples=tracks.samples)
 }
 
 internal fun decodeSportXml(bytes: ByteArray, format: SportFormat): ExerciseSession {

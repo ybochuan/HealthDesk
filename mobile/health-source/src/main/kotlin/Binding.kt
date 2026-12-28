@@ -104,6 +104,8 @@ internal class BoundPort private constructor(
                     val proof = reply.sportProof ?: return Fault.INVALID_SOURCE
                     if (permit.source.transport == Transport.FILE && permit.source.provider != "FIT-fixture" &&
                         (proof !is ParsedFile || issuers != setOf(proof.digest))) return Fault.INVALID_SOURCE
+                    if (permit.source.transport == Transport.API && version in setOf("xingzhe-list-v1","xingzhe-detail-v1") &&
+                        !proof.isJsonProof()) return Fault.INVALID_SOURCE
                     if (proof.ticket !== ticket || proof.page !== outcome) return Fault.INVALID_SOURCE
                 }
                 if (outcome.rows.size > 100) return Fault.INVALID_SOURCE

@@ -56,10 +56,12 @@ internal data class ExerciseSession(val sport: Sport, val window: Interval, val 
     val startOffset: String, val endOffset: String, val distance: Reading? = null,
     val pauses: List<Interval>? = null, val laps: List<Interval> = emptyList(),
     val segments: List<Interval> = emptyList(), val samples: List<Observation> = emptyList(),
-    val unverified: UnverifiedFields? = null, val timer: Duration? = null) : Body {
+    val unverified: UnverifiedFields? = null, val timer: Duration? = null,
+    val lapTimers: List<Duration> = emptyList(), val lapMetres: List<String> = emptyList(),
+    val cloud: CloudEvidence? = null) : Body {
     fun snapshot(): ExerciseSession? {
-        if ((pauses?.size ?: 0) > 256 || laps.size > 256 || segments.size > 256 || samples.size > 4096) return null
-        return copy(pauses=pauses?.frozen(), laps=laps.frozen(), segments=segments.frozen(), samples=samples.frozen())
+        if (lapMetres.size > 256 || lapTimers.size > 256 || (pauses?.size ?: 0) > 256 || laps.size > 256 || segments.size > 256 || samples.size > 4096) return null
+        return copy(lapMetres=lapMetres.frozen(), lapTimers=lapTimers.frozen(), pauses=pauses?.frozen(), laps=laps.frozen(), segments=segments.frozen(), samples=samples.frozen())
     }
     override fun toString() = "ExerciseSession"
 }
@@ -71,8 +73,11 @@ internal class ExerciseSummary(val session: ExerciseSession, val active: Duratio
 private val sportZones = ZoneId.getAvailableZoneIds()
 internal fun Permit.exercise(s: ExerciseSession): ExerciseSummary? {
     val (start,end) = s.window
+    val fixed = source.transport == Transport.FILE && s.zone == s.startOffset && s.zone == s.endOffset &&
+        s.zone.matches(Regex("[+-][0-9]{2}:[0-9]{2}")) &&
+        runCatching { kotlin.math.abs(java.time.ZoneOffset.of(s.zone).totalSeconds) <= 50400 }.getOrDefault(false)
     if (rights.metric != Metric.EXERCISE || start < from || end > until || start >= end ||
-        s.window.duration > Duration.ofDays(7) || s.zone !in sportZones) return null
+        s.window.duration > Duration.ofDays(7) || (!fixed && s.zone !in sportZones)) return null
     if (source.transport == Transport.BLE && SportDevice.entries.none { it.name == source.provider && it.accepts(s) }) return null
     if (s.unverified != null && (source.transport != Transport.API || !s.unverified.valid())) return null
     val rules = ZoneId.of(s.zone).rules
@@ -81,6 +86,12 @@ internal fun Permit.exercise(s: ExerciseSession): ExerciseSummary? {
     if (!matches(start,s.startOffset) || !matches(end,s.endOffset)) return null
     if (s.timer != null && (s.timer.isNegative || s.timer > s.window.duration || s.pauses != null)) return null
     if (s.distance != null && (s.distance.field != Field.DISTANCE || !s.distance.valid())) return null
+    if (s.lapMetres.isNotEmpty() && (s.lapMetres.size != s.laps.size ||
+        s.lapMetres.any { !number.matches(it) || it.startsWith("-") } ||
+        s.lapMetres.sumOf { it.toBigDecimal() }.compareTo(s.distance?.amount ?: return null) != 0)) return null
+    if (s.lapTimers.isNotEmpty() && (s.lapTimers.size != s.laps.size ||
+        s.lapTimers.indices.any { s.lapTimers[it].isNegative || s.lapTimers[it] > s.laps[it].duration } ||
+        s.lapTimers.fold(Duration.ZERO,Duration::plus) != s.timer)) return null
     for (parts in listOf(s.pauses.orEmpty(),s.laps,s.segments)) {
         var cursor = start
         for (part in parts) {
@@ -96,7 +107,9 @@ internal fun Permit.exercise(s: ExerciseSession): ExerciseSummary? {
     for ((at,r) in s.samples) {
         while (index < pauses.size && at >= pauses[index].end) index++
         val key = Triple(r.field,r.statistic,r.calculation)
-        if (at < previous || at !in s.window || !r.valid() || last.put(key,at) == at ||
+        // A file may carry a closing observation. It never extends the duration or the grant.
+        val endpoint = source.transport == Transport.FILE && at == end && at < until
+        if (at < previous || (!endpoint && at !in s.window) || !r.valid() || last.put(key,at) == at ||
             (index < pauses.size && at in pauses[index])) return null
         previous = at
         if (r.statistic == Statistic.CUMULATIVE) {

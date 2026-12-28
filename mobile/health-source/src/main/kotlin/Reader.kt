@@ -178,6 +178,16 @@ class Reader(
                 return Status.INVALID
         }
         val proposed = entries.toMutableMap()
+        // A JSON snapshot has a single issuer. Its numeric IDs and UUIDs are unique
+        // across the whole snapshot, including pages staged but not yet published.
+        val jsonList = ticket?.context?.version == "xingzhe-list-v1" &&
+            permit.rights.metric == Metric.EXERCISE && permit.source.transport == Transport.API
+        val uuids = mutableSetOf<String>()
+        var issuer: String? = null
+        if (jsonList) for (entry in entries.values) {
+            issuer = entry.row.origin
+            uuids.add((entry.row.body as? ExerciseSession)?.cloud?.uuid ?: return Status.INVALID)
+        }
         var changed = false
         for (input in page.rows) {
             val row = input.freeze() ?: return Status.INVALID
@@ -188,10 +198,20 @@ class Reader(
                 return Status.INVALID
             val key = Key(row.origin, row.id)
             val previous = proposed[key]?.row
+            if (jsonList) {
+                val uuid = (row.body as? ExerciseSession)?.cloud?.uuid ?: return Status.INVALID
+                if (previous != null || !uuids.add(uuid) || (issuer != null && issuer != row.origin))
+                    return Status.INVALID
+                issuer = row.origin
+            }
             // Scope rejection precedes wire review, then representability precedes zone conversion.
             val point = row.body as? TimedPoint
             if (point != null && (point.at < permit.from || point.at >= permit.until)) return Status.INVALID
             if (row.needsTimeReview() || permit.needsBodyFatReview(row)) return Status.REVIEW_REQUIRED
+            val exercise = row.body as? ExerciseSession
+            if (permit.source.transport == Transport.FILE && permit.rights.metric == Metric.EXERCISE &&
+                exercise?.window?.end == permit.until && exercise.samples.any { it.at == permit.until })
+                return Status.REVIEW_REQUIRED
             val sample = if (row.body != Delete) (permit.normalize(row) ?: return Status.INVALID).copy(adapterVersion = boundPort?.version) else {
                 if (!permit.rights.deletes || previous == null || row.version == null) return Status.INVALID
                 null

@@ -8,8 +8,9 @@ internal object IGPSport : OfficialApi {
 }
 
 /** Keep ambiguous values out of typed streams, including lexical zero. */
-internal data class UnverifiedFields(val speed: String?, val calories: String?) {
-    fun valid() = listOfNotNull(speed,calories).all { it.matches(Regex("-?[0-9]{1,12}([.][0-9]{1,9})?")) }
+internal data class UnverifiedFields(val speed: String?, val calories: String?,
+    val maxSpeed: String? = null, val distance: String? = null) {
+    fun valid() = listOfNotNull(speed,calories,maxSpeed,distance).all { it.matches(Regex("-?[0-9]{1,12}([.][0-9]{1,16})?")) }
     override fun toString() = "UnverifiedFields"
 }
 

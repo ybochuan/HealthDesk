@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 U07 第三批离线互操作候选
+
+- 从 c59af3f 续接。[第三批证据](mobile/health-source/U07-third.md) 含 Python 独立编码器、18 个合成样本摘要、FIT 兼容子集、分段 TCX/GPX、行者严格列表和详情 JSON 及分页防重。真实 API 与 GPS 关闭。未改桌面 TCX、R0 或默认应用。
+- mobile/health-source/check.sh 全部通过，check-history.sh 76/76，python3 -B p0/verify_mobile_contract.py 通过。厂商文件与权利、原生存储、设备和跨端待审仍需独立验收。
+
 ## 2026-12-28 · P5 U07 第二批离线运动文件候选
 
 - 续接 5fa15ab。[第二批范围和实跑证据](mobile/health-source/U07-files.md) 覆盖限定 FIT 二进制双 CRC、TCX v2 和 GPX 1.1 受限 XML、五类 BLE 合成测量字节。选定摘要固定到请求，旧自报 decoder 移到测试源集。未开放文件系统、GPS、设备和厂商网络。
