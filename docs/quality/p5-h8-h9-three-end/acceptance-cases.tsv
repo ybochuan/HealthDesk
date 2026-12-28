@@ -1,0 +1,45 @@
+gate	case_id	precondition	scenario	expected	status
+H8	A01	授权前	错误成员或代录请求系统源；既有原生行	零provider调用/零历史查询/无值或存在性；手录代录路径仍可独立合法	PLANNED_NOT_RUN
+H8	A02	授权前	来源实例/发行者/指标/窗口/adapter版本任一不同	DENIED或同义中性；不比较上一版本，不推进游标	PLANNED_NOT_RUN
+H8	A03	已授权前台	源权限撤回、锁屏、A→B→A、旧租约回调	旧票据作废；无展示/写入；新A须重授权；不读B	PLANNED_NOT_RUN
+H8	A04	源真实许可	SDK返回原ID、同client与可比version；UTC+原offset无zone	原ID、g原精度、offset保留；结构见证不填zone；合法本地候选而非发送	PLANNED_NOT_RUN
+H8	A05	源真实许可	无法证明来源原offset/时区或亚毫秒UTC	留证据由现有owner处理或拒绝；不可截断、补0/UTC或造当地日；尊重P2a与P2b差异	PLANNED_NOT_RUN
+H8	A06	HC日窗口	真实平台合计缺失，有原分段	GAP；不补0或手工相加；无有效日值	PLANNED_NOT_RUN
+H8	A07	HC日窗口	无分段无合计；明确零；来源优先级未知的0/1234	无记录≠有效0≠来源不完整REVIEW；只有完整已证闭日0才可投影	PLANNED_NOT_RUN
+H8	A08	HC日窗口	DST 23/25小时、跨授权边界与今日未闭合	使用原IANA相邻日界；今日/片段不当闭日；缺源REVIEW	PLANNED_NOT_RUN
+H8	A09	SDK现有账本	同一ID的ID-only删除，然后迟到同ID旧值与重新扫描	现有_sdk_deleted阻止复活；不猜版本、不将旧墓碑传R0	PLANNED_NOT_RUN
+H8	A10	源当前事实	高版本有冲突/不完整、低版本旧值/合法同client新版本	复用现有admitted head和review；不回填低版、不覆盖原生历史	PLANNED_NOT_RUN
+H8	A11	Reader与native绑定	重复页、伪issuer、过期/循环游标、冒认ticket	整页拒或REBUILD；无假推进，不调用未知来源I/O	PLANNED_NOT_RUN
+H8	A12	Reader与native事务	真实成员原生写入后/游标写入前故障	原事实/head/cursor同事务回滚；提交结果不明则UNKNOWN	PLANNED_NOT_RUN
+H8	A13	Reader与native事务	commit实际成功、callback异常/撤权/重启	同operationId原journal持久保留，当前不可读；仅新合法holder精确查询，不重复写/自动重试	PLANNED_NOT_RUN
+H8	A14	文件导入	同一实际文件SHA+locator连续导入/中断恢复	同原身份幂等；不以文件名作来源，选错字节拒；不中断复用错票	PLANNED_NOT_RUN
+H8	A15	运动文件	base vs legacy等事实异SHA；终点功率0、HR缺测	保留双源事实、不猜重复；半开终点不计统计；缺测与真0不混，未知offset不制造	PLANNED_NOT_RUN
+H8	A16	六类型	BP收舒组及辅助pulse；HR contact=false/RR raw	组原子、辅助脉搏不入独立心率；保留接触/原计数；不到业务准入保持REVIEW	PLANNED_NOT_RUN
+H8	A17	六类型	CGM/SpO2序列4096/4097、512B/513B、2MiB边界、空/0	现合同上限逐点完整验；超限DENIED不留前缀；无插值/拆组	PLANNED_NOT_RUN
+H8	A18	普通手录	06e temp部位原scene、BP双值、glucose context及小数；旧Entry不足	保留原语义并独立映射；不可丢字段强塞Entry；必要时REVIEW	PLANNED_NOT_RUN
+H8	A19	普通手录	UUID parent分支冲突、作废/恢复、同operation不同内容	原native CAS拒；不使用时间戳/跨记录计数伪造外部revision；接收端只读副本	PLANNED_NOT_RUN
+H8	A20	照护/关联	同成员旧测量修订已作废或外部来自B；尝试自动完成复查/服药	CareStore按当前native链接拒；不自动完成/扣库存；普通来源无照护写权限	PLANNED_NOT_RUN
+H8	A21	私密 06f	扫描普通registry、视图、日志、出站、备份/恢复，存在独立私密记录	完全不触及私密存储、权限、字段、标签或数量；普通UI/拒绝不泄露	PLANNED_NOT_RUN
+H9	B01	版本协商	未知协议/类型、对端仅支持R0、typed字段穿越旧v1	新类型不可发；旧R0拒绝；不能降级改标manual.weight；原体重路径不受影响	PLANNED_NOT_RUN
+H9	B02	原有R0	同手录体重record active head，校验完整revision链；旧void作为删除	现ManualBatch仅active upsert；仍可原协议一笔；void不是R0删除，拒额外	PLANNED_NOT_RUN
+H9	B03	发送方冻结	确认前修改head、目标、选集/方向、generation、范围	旧ticket/outbox不能发送；重新明确预览，旧已冻结payload不可改	PLANNED_NOT_RUN
+H9	B04	接收前授权	伪member/issuer/route；猜源ID/receipt；授权外窗口样本	先鉴权后查历史；拒绝零存在性；整批禁止写和收据	PLANNED_NOT_RUN
+H9	B05	接收方待审	已收到但未确认；取消/过期/锁屏	仅PENDING；不入业务head、不形成COMMITTED；取消旧票据，不改变原件	PLANNED_NOT_RUN
+H9	B06	精确接收重复	同源ID同版同raw再发新批；精确相同原批+digest重查	仅幂等链接/匹配receipt，无重复事实/统计；新批身份与旧批分别登记	PLANNED_NOT_RUN
+H9	B07	源修订	同源同client可靠rev2>rev1，随后rev1；同rev2不同raw；改client	rev2追加/替旧有效head，历史保留；rev1过期；同版异raw/不可比冲突整批待审	PLANNED_NOT_RUN
+H9	B08	多路来源	同一真实来源经两条路具有已认证同底层origin proof；仅另一方声明同source	前者独立许可/映射后可引用同origin；后者不同route或证据待核，不凭声明归并	PLANNED_NOT_RUN
+H9	B09	跨源重复	同分钟同值的手录与设备，两平台运动重叠、两个日步数源	均保留原事实；相关性待审，显示明确选源，不双加；可撤销关系不是删除	PLANNED_NOT_RUN
+H9	B10	接收方原子确认	组中第二事实失败/提交前撤权/错误密钥/磁盘满	整批事实+head+receipt+一次授权消费回滚；旧事实保持；不发成功	PLANNED_NOT_RUN
+H9	B11	收据与确认	提交已成功、返回前锁/网络断开/ACK遗失	发送方UNKNOWN；接收方耐久证据保持；新合法原范围仅精确查询，不自动重发/重新配对	PLANNED_NOT_RUN
+H9	B12	收据绑定	HTTP200不匹配batch/digest/generation/member/协议版本	不标COMMITTED、不改变已冻结任务或新修订；UNKNOWN/拒绝同义	PLANNED_NOT_RUN
+H9	B13	回执迟到	旧发送rev1确认时本机已改rev2; A→B→A旧callback	只解除确切rev1待发送标记，rev2仍待；旧成员callback拒/不显示	PLANNED_NOT_RUN
+H9	B14	授权续代	一次许可已消费，重新签发generation；新绑定不同源	稳定partition不可续代复用一次许可；新源不继承历史身份/授权	PLANNED_NOT_RUN
+H9	B15	删除协议	旧R0收到墓碑；新版同源可信墓碑晚于upsert；迟到旧值	旧R0拒；新版仅经专门授权/准确原身份与epoch后组审，防复活；他源和手录不删	PLANNED_NOT_RUN
+H9	B16	跨端编辑	桌面与手机均尝试同一普通手录record从共同parent修改	首批副本不可改origin；未来经授权编辑用当前parent CAS，分叉保留待审、人工合并新修订	PLANNED_NOT_RUN
+H9	B17	文件R2	账号reserve已成、成员事务故障/重启，尝试另选成员	保留原目标reservation，仅原目标可重新确认；无事实/receipt不能算已导入	PLANNED_NOT_RUN
+H9	B18	重启与备份	业务库复制到新账户/成员、旧binding/receipt/票据恢复	历史原provenance保留；新owner绑定显式许可；不自动发送/恢复live grant	PLANNED_NOT_RUN
+H9	B19	两端真实范围	同源精确原始字节/原offset/原单位/两端有效值和receipt	分别native读回；一个收据连接精确fact/group；确认后再次查原批、无重复	PLANNED_NOT_RUN
+H9	B20	双向/双桌面	同一origin记录从A传B，B另传A；07b双桌面不同账号成员	保持origin与transfer-id区分，明确新许可，防回环；不同账号/成员不越界，未协商方向不传	PLANNED_NOT_RUN
+H9	B21	安全关闭	普通APK/默认desktop；新wire feature-off/未知gate/私密domain	零生产发送/监听/私密响应；无后台或自动代录；本地普通业务正常	PLANNED_NOT_RUN
+H10	C01	官方厂商/实物	未知国行OPPO权限、荣耀型号、真实GATT attempt proof缺失	保持UNAVAILABLE；合法文件可独立评审，不重置/私有协议/猜API或真数据	PLANNED_NOT_RUN
+H10	C02	逐实际许可	官方合法只读许可与稳定真实source ID、真实member和授权撤销证据	仅已通过单源、单domain、单方向开关；未证源及其它类型维持关闭	PLANNED_NOT_RUN
