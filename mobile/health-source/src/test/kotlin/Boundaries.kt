@@ -70,6 +70,7 @@ private fun regressionProbes() {
 }
 
 fun main() {
+    hardening()
     regressionProbes()
     domains(grant(), row)
     ownership(grant(), row)

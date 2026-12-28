@@ -1,6 +1,6 @@
 package org.healthdesk.source
 
-internal val fixtureOwner = Owner.synthetic { true }
+internal val fixtureOwner = Owner.synthetic { CommitOutcome.COMMITTED }
 
 internal fun ownership(base: Permit, row: Change) {
     val source = base.source.copy(transport = Transport.API)
@@ -14,7 +14,7 @@ internal fun ownership(base: Permit, row: Change) {
     var live: Permit? = permit
     val owner = Owner.synthetic { batch ->
         check(batch.binding == permit)
-        if (fail) false else { transactions.add(batch); true }
+        if (fail) CommitOutcome.NOT_COMMITTED else { transactions.add(batch); CommitOutcome.COMMITTED }
     }
     val r = Reader(registry, permit, owner) { live }
     check(r.api { _, _ -> Page(listOf(row), "c1") } == Status.STAGED)
@@ -49,7 +49,7 @@ internal fun ownership(base: Permit, row: Change) {
     check(r.snapshot().lastComplete == null && transactions.size == 2)
     live = permit
     check(r.view() == null)
-    val after = Owner.synthetic { live = null; true }
+    val after = Owner.synthetic { live = null; CommitOutcome.COMMITTED }
     val retired = Reader(registry, permit, after) { live }
     check(retired.api { _, _ -> Page(listOf(row), "end") } == Status.DENIED)
     check(retired.snapshot().phase == Phase.REVOKED)

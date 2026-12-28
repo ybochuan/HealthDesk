@@ -1,13 +1,25 @@
 package org.healthdesk.source
 
+import java.util.UUID
+
+enum class CommitOutcome { COMMITTED, NOT_COMMITTED, UNKNOWN }
+
 /** One bounded local trace, including tombstones. Never a desktop receipt. */
 class Commit internal constructor(
-    val binding: Permit, val previous: String?, val checkpoint: String?, val rows: List<Change>
+    val binding: Permit, val previous: String?, val checkpoint: String?, val rows: List<Change>,
+    val operationId: UUID = UUID.randomUUID()
 )
 
 fun interface Storage {
-    /** Compare binding and previous position and apply atomically. False means no write. */
-    fun commit(batch: Commit): Boolean
+    /**
+     * Atomically compare binding/previous position and apply the exact batch.
+     * Journal the operation ID and outcome durably before acknowledging. Only
+     * NOT_COMMITTED proves no write; exceptions and uncertain outcomes are UNKNOWN.
+     */
+    fun commit(batch: Commit): CommitOutcome
+
+    /** Read-only reconciliation of the exact operation, binding, position and rows. */
+    fun reconcile(batch: Commit): CommitOutcome = CommitOutcome.UNKNOWN
 }
 
 /** All grant changes and projections for a member session must share this monitor. */

@@ -1,6 +1,7 @@
 package org.healthdesk.source
 
-enum class Phase { UNREAD, READING, PARTIAL, EMPTY, DATA, RETRY, INVALID, UNAVAILABLE, REVOKED, REBUILD, CONFLICT }
+enum class Phase { UNREAD, READING, PARTIAL, EMPTY, DATA, RETRY, INVALID, UNAVAILABLE, REVOKED, REBUILD, CONFLICT,
+    COMMIT_UNKNOWN, REVIEW_REQUIRED }
 
 class Snapshot(val phase: Phase, val lastComplete: List<Sample>?) {
     val fresh get() = phase == Phase.EMPTY || phase == Phase.DATA
@@ -9,6 +10,7 @@ class Snapshot(val phase: Phase, val lastComplete: List<Sample>?) {
 
 private data class Key(val origin: String, val id: String)
 private class Entry(val row: Change, val sample: Sample?)
+private class PendingCommit(val batch: Commit, val proposed: Map<Key, Entry>, val advance: String?, val changed: Boolean)
 private val digest = Regex("[0-9a-f]{64}")
 
 /**
@@ -21,6 +23,7 @@ class Reader(
 ) {
     private val route = registry.lookup(permit.source, permit.rights.metric)
     private var entries = mapOf<Key, Entry>()
+    private var pending: PendingCommit? = null
     private val checkpoints = mutableSetOf<String>()
     private val continuations = mutableSetOf<String>()
     private var checkpoint: String? = null
@@ -46,6 +49,8 @@ class Reader(
         phase = Phase.REVOKED
         published = null
         entries = emptyMap()
+        // Native storage must retain the durable attempt journal independently of this Reader.
+        pending = null
         checkpoints.clear()
         continuations.clear()
         checkpoint = null
@@ -69,6 +74,8 @@ class Reader(
             Status.RETRY -> Phase.RETRY
             Status.CONFLICT -> Phase.CONFLICT
             Status.INVALID -> Phase.INVALID
+            Status.COMMIT_UNKNOWN -> Phase.COMMIT_UNKNOWN
+            Status.REVIEW_REQUIRED -> Phase.REVIEW_REQUIRED
             Status.REBUILD -> {
                 expired = true
                 published = null
@@ -96,6 +103,7 @@ class Reader(
                 owner.storage == null || route == null -> Status.UNAVAILABLE
                 !active() -> Status.DENIED
                 busy -> Status.CONFLICT
+                pending != null -> Status.COMMIT_UNKNOWN
                 expired -> Status.REBUILD
                 permit.source.transport != transport -> finish(Status.UNAVAILABLE)
                 complete -> finish(Status.COMPLETE)
@@ -166,6 +174,7 @@ class Reader(
                 if (!permit.rights.deletes || previous == null || row.version == null) return Status.INVALID
                 null
             }
+            if (row.needsTimeReview()) return Status.REVIEW_REQUIRED
             if (previous == row) continue
             if (previous != null) {
                 if (!permit.rights.changes || previous.client != row.client ||
@@ -181,17 +190,61 @@ class Reader(
         if (next == null && (changed || continuation != null || advance != null || published == null)) {
             val batch = Commit(permit, checkpoint, advance,
                 java.util.Collections.unmodifiableList(proposed.values.map { it.row }))
-            val committed = try {
-                owner.storage!!.commit(batch)
-            } catch (_: SecurityException) {
-                retire()
-                return Status.DENIED
-            } catch (_: java.io.IOException) {
-                false
-            }
+            val attempt = PendingCommit(batch, proposed, advance, changed)
+            pending = attempt
+            val outcome = storageOutcome { owner.storage!!.commit(batch) }
             if (!active()) return Status.DENIED
-            if (!committed) return Status.RETRY
+            when (outcome) {
+                CommitOutcome.UNKNOWN -> return Status.COMMIT_UNKNOWN
+                CommitOutcome.NOT_COMMITTED -> {
+                    pending = null
+                    return Status.RETRY
+                }
+                CommitOutcome.COMMITTED -> pending = null
+            }
         }
+        return applyPage(proposed, next, advance, changed)
+    }
+
+    private fun storageOutcome(operation: () -> CommitOutcome): CommitOutcome =
+        try {
+            operation()
+        } catch (_: SecurityException) {
+            // Denial never proves no write. Retire this grant, leave the durable
+            // operation journal for the independently authorized recovery path.
+            retire()
+            CommitOutcome.UNKNOWN
+        } catch (_: Exception) {
+            CommitOutcome.UNKNOWN
+        }
+
+    /** No fetch or submit while unresolved. Only the exact durable attempt may be reconciled. */
+    fun reconcile(): Status = owner.fence {
+        if (owner.storage == null || route == null) return@fence Status.UNAVAILABLE
+        if (!active()) return@fence Status.DENIED
+        if (busy) return@fence Status.CONFLICT
+        val attempt = pending ?: return@fence Status.INVALID
+        busy = true
+        try {
+            val outcome = storageOutcome { owner.storage.reconcile(attempt.batch) }
+            if (!active()) return@fence Status.DENIED
+            when (outcome) {
+                CommitOutcome.UNKNOWN -> finish(Status.COMMIT_UNKNOWN)
+                CommitOutcome.NOT_COMMITTED -> {
+                    pending = null
+                    finish(Status.RETRY)
+                }
+                CommitOutcome.COMMITTED -> {
+                    pending = null
+                    finish(applyPage(attempt.proposed, null, attempt.advance, attempt.changed))
+                }
+            }
+        } finally {
+            busy = false
+        }
+    }
+
+    private fun applyPage(proposed: Map<Key, Entry>, next: String?, advance: String?, changed: Boolean): Status {
         entries = proposed
         if (permit.source.transport == Transport.API || permit.rights.changes) pages++
         continuation = next
@@ -220,6 +273,8 @@ private fun project(readers: List<Reader>, preferred: Source?): List<Sample>? {
             it.permit.scope.lease != first.scope.lease || it.permit.rights.metric != first.rights.metric ||
             it.permit.from != first.from || it.permit.until != first.until }) return null
     val selected = readers.singleOrNull { it.permit.source == preferred } ?: return null
-    if (readers.any { it !== selected && !it.snapshot().fresh }) return null
+    // Never consume unselected data. Unread/unavailable/stale peers do not veto a
+    // fresh explicit choice, but revoked/mismatched sessions still fail closed.
+    if (readers.any { it !== selected && it.snapshot().phase == Phase.REVOKED }) return null
     return selected.view()
 }

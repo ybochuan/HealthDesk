@@ -77,7 +77,8 @@ data class Sample(val binding: Permit, val original: Change, val value: Measurem
 sealed interface Result
 class Page(val rows: List<Change>, val checkpoint: String? = null, val continuation: String? = null) : Result
 enum class Fault : Result { RETRY, EXPIRED, UNAVAILABLE, DENIED }
-enum class Status { COMPLETE, STAGED, UNCHANGED, INVALID, CONFLICT, RETRY, REBUILD, DENIED, UNAVAILABLE }
+enum class Status { COMPLETE, STAGED, UNCHANGED, INVALID, CONFLICT, RETRY, REBUILD, DENIED, UNAVAILABLE,
+    COMMIT_UNKNOWN, REVIEW_REQUIRED }
 
 fun interface Sdk { fun changes(token: String?): Result }
 fun interface OfficialApi { fun read(checkpoint: String?, continuation: String?): Result }
@@ -116,6 +117,14 @@ internal fun Permit.normalize(row: Change): Sample? {
         }
     }
     return Sample(this, row, value)
+}
+
+/** R0 wire times are exact milliseconds and minute offsets. Never silently truncate. */
+internal fun Change.needsTimeReview(): Boolean {
+    val p = body as? Point ?: return false
+    val offset = runCatching { ZoneOffset.of(p.offset) }.getOrNull() ?: return false
+    return p.at.nano % 1_000_000 != 0 || offset.totalSeconds % 60 != 0 ||
+        offset.totalSeconds !in -14 * 3600..14 * 3600
 }
 
 private fun Permit.scalar(p: Point): Scalar? {

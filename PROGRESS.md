@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 U05d 统一来源独立续修
+
+- [U05d 复审与实跑证据](mobile/health-source/U05d.md)。从 fd0e9f9 本人直接复验，修复入库结果未知时重复提交、点值 R0 精度、未初始化/不可用未选来源阻断投影。提交三态、同一操作 ID 只读核账、精度待核对和撤权保护，五组合成断言、历史 76/76、R0 校验通过。仍独立 JVM，原生及真机待验；未调用 Codex、不启用厂商或设备权限。
+
 ## 2026-12-28 · P5 U05 统一来源复核
 
 - [U05 设计、迁移与实跑日志](mobile/health-source/U05.md)。基于 b76c7c2，修复未读与失败误作成功、空变化检查点，增加睡眠与闭日步数、合成授权锁与事务端口。Classic/SPP、局域网、USB/OTG、NFC 仅预留。mobile/health-source/check.sh 两套 Kotlin 通过，check-history.sh 76/76，python3 -B p0/verify_mobile_contract.py 通过。后续按 API 36 原生授权、成员 SQLCipher、恢复及真实许可逐项验收，未接 App 或 R3。
