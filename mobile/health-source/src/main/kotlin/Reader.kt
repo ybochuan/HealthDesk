@@ -11,8 +11,12 @@ private val digest = Regex("[0-9a-f]{64}")
 class Reader(registry: Registry, internal val permit: Permit, private val current: () -> Permit?) {
     private val route = registry.lookup(permit.source, permit.rights.metric)
     private var entries = mapOf<Key, Entry>()
-    private val seen = mutableSetOf<String>()
-    private var token: String? = null
+    private val checkpoints = mutableSetOf<String>()
+    private val continuations = mutableSetOf<String>()
+    private var checkpoint: String? = null
+    private var continuation: String? = null
+    private var pages = 0
+    private var complete = false
     private var retired = false
     private var expired = false
     private var busy = false
@@ -26,21 +30,25 @@ class Reader(registry: Registry, internal val permit: Permit, private val curren
     private fun retire() {
         retired = true
         entries = emptyMap()
-        seen.clear()
-        token = null
+        checkpoints.clear()
+        continuations.clear()
+        checkpoint = null
+        continuation = null
     }
 
-    fun view(): List<Sample>? = if (active() && !expired) entries.values.mapNotNull { it.sample } else null
+    internal fun ready() = active() && !expired && continuation == null
+    fun view(): List<Sample>? = if (ready()) entries.values.mapNotNull { it.sample } else null
 
-    fun sdk(port: Sdk) = read(Transport.SDK) { port.changes(token) }
-    fun api(port: OfficialApi) = read(Transport.API) { port.read(token) }
+    fun sdk(port: Sdk) = read(Transport.SDK) { port.changes(checkpoint) }
+    fun api(port: OfficialApi) = read(Transport.API) { port.read(checkpoint, continuation) }
     fun ble(port: Ble) = read(Transport.BLE) { Page(listOf(port.measurement()), null) }
     fun file(port: LocalFile) = read(Transport.FILE) { Page(port.selectedRows(), null) }
 
     private fun read(transport: Transport, fetch: () -> Result): Status {
         if (permit.source.transport != transport || route == null) return Status.UNAVAILABLE
         if (!active()) return Status.DENIED
-        if (expired || seen.size >= 64) {
+        if (complete) return Status.COMPLETE
+        if (expired || pages >= 64) {
             expired = true
             return Status.REBUILD
         }
@@ -68,9 +76,17 @@ class Reader(registry: Registry, internal val permit: Permit, private val curren
     }
 
     private fun stage(page: Page): Status {
-        val next = page.next
-        if (page.rows.size > 100 || permit.rights.changes != (next != null)) return Status.INVALID
-        if (next != null && (next.isBlank() || next.length > 2048 || next in seen)) return Status.INVALID
+        if (page.rows.size > 100) return Status.INVALID
+        val next = page.continuation
+        val advance = page.checkpoint
+        if (next != null) {
+            if (permit.source.transport != Transport.API || advance != null ||
+                next.isBlank() || next.length > 2048 || next in continuations) return Status.INVALID
+        } else {
+            if (permit.rights.changes != (advance != null)) return Status.INVALID
+            if (advance != null && (advance.isBlank() || advance.length > 2048 || advance in checkpoints))
+                return Status.INVALID
+        }
         val proposed = entries.toMutableMap()
         var changed = false
         for (row in page.rows) {
@@ -98,8 +114,16 @@ class Reader(registry: Registry, internal val permit: Permit, private val curren
         }
         if (!active()) return Status.DENIED
         entries = proposed
-        token = next
-        if (next != null) seen.add(next)
+        if (permit.source.transport == Transport.API || permit.rights.changes) pages++
+        continuation = next
+        if (next != null) {
+            continuations.add(next)
+        } else {
+            continuations.clear()
+            checkpoint = advance
+            if (advance != null) checkpoints.add(advance)
+            complete = permit.source.transport == Transport.API && !permit.rights.changes
+        }
         return if (changed) Status.STAGED else Status.UNCHANGED
     }
 }
@@ -107,7 +131,10 @@ class Reader(registry: Registry, internal val permit: Permit, private val curren
 /** Explicit single-source projection. Never sum streams or collapse same-time measurements. */
 fun select(readers: List<Reader>, preferred: Source?): List<Sample>? {
     val first = readers.firstOrNull()?.permit ?: return null
-    if (readers.any { it.permit.scope.lease != first.scope.lease || it.permit.rights.metric != first.rights.metric ||
+    if (readers.any { it.permit.account != first.account ||
+            it.permit.scope.lease != first.scope.lease || it.permit.rights.metric != first.rights.metric ||
             it.permit.from != first.from || it.permit.until != first.until }) return null
-    return readers.singleOrNull { it.permit.source == preferred }?.view()
+    val selected = readers.singleOrNull { it.permit.source == preferred } ?: return null
+    if (readers.any { it !== selected && !it.ready() }) return null
+    return selected.view()
 }

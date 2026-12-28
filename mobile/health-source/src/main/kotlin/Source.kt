@@ -59,16 +59,16 @@ data class Sample(val original: Change, val kgOrBpm: BigDecimal) {
 }
 
 sealed interface Result
-class Page(val rows: List<Change>, val next: String?) : Result
+class Page(val rows: List<Change>, val checkpoint: String? = null, val continuation: String? = null) : Result
 enum class Fault : Result { RETRY, EXPIRED, UNAVAILABLE, DENIED }
-enum class Status { STAGED, UNCHANGED, INVALID, CONFLICT, RETRY, REBUILD, DENIED, UNAVAILABLE }
+enum class Status { COMPLETE, STAGED, UNCHANGED, INVALID, CONFLICT, RETRY, REBUILD, DENIED, UNAVAILABLE }
 
 fun interface Sdk { fun changes(token: String?): Result }
-fun interface OfficialApi { fun read(continuation: String?): Result }
+fun interface OfficialApi { fun read(checkpoint: String?, continuation: String?): Result }
 fun interface Ble { fun measurement(): Change }
 fun interface LocalFile { fun selectedRows(): List<Change> }
-object Huawei : OfficialApi { override fun read(continuation: String?) = Fault.UNAVAILABLE }
-object Oppo : OfficialApi { override fun read(continuation: String?) = Fault.UNAVAILABLE }
+object Huawei : OfficialApi { override fun read(checkpoint: String?, continuation: String?) = Fault.UNAVAILABLE }
+object Oppo : OfficialApi { override fun read(checkpoint: String?, continuation: String?) = Fault.UNAVAILABLE }
 
 private val idPattern = Regex("[A-Za-z0-9][A-Za-z0-9:._-]{0,95}")
 internal fun validId(id: String) = id.matches(idPattern)

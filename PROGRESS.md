@@ -2,6 +2,7 @@
 
 ## 2026-12-28 · P5 统一只读来源 U01–U04 独立 JVM 候选
 
+- 复核 f96c9b8 后修复跨账号投影、未选来源失权、历史快照翻页。各来源独立代次分别重验，分页 continuation 与增量 checkpoint 分离。重跑下列三组校验均通过，原生统一授权锁、稳定 ID 归属及跨进程恢复仍待验证。
 - 基于 main 60c81e0，新增 [来源契约、分支拓扑、许可与迁移证据](mobile/health-source/README.md)。仅合成，未接 App。mobile/health-source/check.sh 通过，mobile/health-source/check-history.sh 76/76，python3 -B p0/verify_mobile_contract.py 通过。05e 离线 Gradle test 缺 AGP 8.9.2，Android 测试未执行。先验 API 36 的 05e 原生授权与账本，再分来源接入。华为、OPPO 关闭，M1–M4、R0/R3 保持原状。
 
 ## 2026-12-27 · P5 M3 03a–03e 本地候选验收

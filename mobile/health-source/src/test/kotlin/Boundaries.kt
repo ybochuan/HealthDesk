@@ -24,7 +24,7 @@ private class Fixture(val permit: Permit = grant()) {
 
 fun main() {
     check(runCatching { Registry(listOf(hc to weight, hc to weight)) }.exceptionOrNull() is IllegalArgumentException)
-    for (vendor in listOf(Huawei, Oppo)) check(vendor.read(null) == Fault.UNAVAILABLE)
+    for (vendor in listOf(Huawei, Oppo)) check(vendor.read(null, null) == Fault.UNAVAILABLE)
     val denied = Fixture()
     denied.live = null
     check(denied.reader.sdk { error("must not invoke") } == Status.DENIED)
@@ -91,12 +91,56 @@ fun main() {
     val routes = Registry(listOf(api to weight, api to Capability(Metric.PULSE)))
     val apiGrant = grant().copy(source = api, scope = grant().scope.copy(sourceInstance = api.instance))
     val online = Reader(routes, apiGrant) { apiGrant }
+    val foreign = Fixture(grant(export).copy(account = "partition2")).reader
+    check(foreign.file { listOf(sample) } == Status.STAGED)
+    val independent = Fixture(grant(export).copy(generation = 7))
+    check(independent.reader.file { listOf(sample) } == Status.STAGED)
+    check(select(listOf(other, independent.reader), export) == independent.reader.view())
+    val oldScope = grant(export).scope
+    val newSession = Fixture(grant(export).copy(scope = oldScope.copy(lease = oldScope.lease.copy(epoch = 2))))
+    check(select(listOf(newSession.reader, other), hc) == null)
+    independent.live = null
+    val snapshotGrant = apiGrant.copy(rights = Capability(Metric.PULSE))
+    val snapshot = Reader(routes, snapshotGrant) { snapshotGrant }
+    val violations = buildList {
+        if (select(listOf(other, foreign), export) != null) add("mixed account")
+        if (select(listOf(independent.reader, other), hc) != null) add("revoked peer")
+        if (snapshot.api { _, _ -> Page(listOf(beat), continuation = "page2") } != Status.STAGED) add("paged snapshot")
+    }
+    check(violations.isEmpty()) { violations }
+    check(snapshot.view() == null)
+    check(snapshot.api { checkpoint, page ->
+        check(checkpoint == null && page == "page2")
+        Page(emptyList(), continuation = "page2")
+    } == Status.INVALID)
+    check(snapshot.api { _, _ -> Page(emptyList(), checkpoint = "wrong") } == Status.INVALID)
+    check(snapshot.api { checkpoint, page ->
+        check(checkpoint == null && page == "page2")
+        Page(emptyList())
+    } == Status.UNCHANGED)
+    check(snapshot.view()!!.single().original == beat)
+    check(snapshot.api { _, _ -> error("snapshot finished") } == Status.COMPLETE)
     check(online.api(Huawei) == Status.UNAVAILABLE)
     check(online.api(Oppo) == Status.UNAVAILABLE)
-    check(online.api { Page(listOf(row), "next") } == Status.STAGED)
-    check(online.api { Fault.DENIED } == Status.DENIED)
+    check(online.api { _, _ -> Page(listOf(row), checkpoint = "next") } == Status.STAGED)
+    check(online.api { checkpoint, page ->
+        check(checkpoint == "next" && page == null)
+        Page(listOf(update), continuation = "next")
+    } == Status.STAGED)
+    check(online.api { _, _ -> Page(emptyList(), "c2", "p3") } == Status.INVALID)
+    check(online.api { _, _ -> Page(emptyList()) } == Status.INVALID)
+    check(online.api { _, _ -> Fault.RETRY } == Status.RETRY)
+    check(online.api { checkpoint, page ->
+        check(checkpoint == "next" && page == "next")
+        Page(emptyList(), checkpoint = "c2")
+    } == Status.UNCHANGED)
+    check(online.view()!!.single().original == update)
+    check(online.api { checkpoint, page ->
+        check(checkpoint == "c2" && page == null)
+        Fault.DENIED
+    } == Status.DENIED)
     check(online.view() == null)
-    check(online.api { error("no retry after denial") } == Status.DENIED)
+    check(online.api { _, _ -> error("no retry after denial") } == Status.DENIED)
     val stale = Fixture()
     check(stale.reader.sdk { Page(listOf(row.copy(point = null)), "x") } == Status.INVALID)
     check(stale.reader.sdk { Page(listOf(row), "x") } == Status.STAGED)
@@ -112,8 +156,8 @@ fun main() {
     val reader = Reader(registry, fenced.permit) { if (++checks < 3) fenced.permit else null }
     check(reader.sdk { Page(listOf(row), "ok") } == Status.DENIED)
     check(reader.view() == null)
-    println("PASS synthetic boundaries")
+    println("PASS synthetic boundaries (fixture matrix only, no real integrations)")
     routes.matrix().forEach(::println)
-    for (vendor in listOf(Huawei, Oppo)) println("${vendor.javaClass.simpleName} API ${vendor.read(null)}")
+    for (vendor in listOf(Huawei, Oppo)) println("${vendor.javaClass.simpleName} API ${vendor.read(null, null)}")
     registry.matrix().forEach(::println)
 }
