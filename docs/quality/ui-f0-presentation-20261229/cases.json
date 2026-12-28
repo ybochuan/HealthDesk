@@ -1,0 +1,1376 @@
+[
+  {
+    "name": "local-good-zero",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "fact": "ACTIVE",
+      "value": "0",
+      "quality": "KNOWN",
+      "capability": "AUTHORIZED",
+      "delivery": "NOT_QUEUED",
+      "currentConfirmed": false,
+      "actions": [
+        "PREVIEW"
+      ]
+    }
+  },
+  {
+    "name": "draft-not-send",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "DRAFT",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "fact": "DRAFT",
+      "delivery": "NOT_QUEUED",
+      "actions": []
+    }
+  },
+  {
+    "name": "source-review-not-send",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "REVIEW",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "fact": "REVIEW",
+      "delivery": "NOT_QUEUED",
+      "actions": []
+    }
+  },
+  {
+    "name": "void-not-trend-send",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "VOID",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "trend": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "partial-source-not-false-zero",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "INCOMPLETE",
+        "value": null
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "quality": "INCOMPLETE",
+      "value": null,
+      "actions": []
+    }
+  },
+  {
+    "name": "unknown-value-not-zero",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "MISSING",
+        "value": null
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "quality": "MISSING",
+      "value": null,
+      "actions": []
+    }
+  },
+  {
+    "name": "scope-switch",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-B",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": false,
+      "actions": [],
+      "delivery": null,
+      "value": null
+    }
+  },
+  {
+    "name": "old-A-B-A-epoch",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 3
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": false,
+      "actions": [],
+      "delivery": null,
+      "value": null
+    }
+  },
+  {
+    "name": "lock-no-sensitive-row",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": false,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": false,
+      "actions": [],
+      "delivery": null,
+      "value": null
+    }
+  },
+  {
+    "name": "ordinary-private-input-denied",
+    "input": {
+      "domain": "private-health",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "SYNTHETIC_PRIVATE"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": false,
+      "actions": [],
+      "delivery": null,
+      "value": null
+    }
+  },
+  {
+    "name": "local-only-preserves-fact",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "LOCAL_ONLY",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "fact": "ACTIVE",
+      "delivery": null,
+      "actions": [],
+      "currentConfirmed": false
+    }
+  },
+  {
+    "name": "offline-local-only",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": false
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "fact": "ACTIVE",
+      "delivery": "NOT_QUEUED",
+      "actions": []
+    }
+  },
+  {
+    "name": "preview-not-frozen",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "FROZEN",
+        "nativeFrozen": false
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "NOT_QUEUED",
+      "actions": [
+        "PREVIEW"
+      ]
+    }
+  },
+  {
+    "name": "valid-frozen",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "FROZEN",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "FROZEN",
+      "actions": [
+        "SEND",
+        "CANCEL"
+      ]
+    }
+  },
+  {
+    "name": "frozen-wrong-binding",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "FROZEN",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-B",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNVERIFIED",
+      "actions": []
+    }
+  },
+  {
+    "name": "pending-reconcile-only",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "PENDING",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "PENDING",
+      "actions": [
+        "RECONCILE"
+      ],
+      "currentConfirmed": false
+    }
+  },
+  {
+    "name": "unknown-reconcile-only",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "UNKNOWN",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNKNOWN",
+      "actions": [
+        "RECONCILE"
+      ],
+      "currentConfirmed": false
+    }
+  },
+  {
+    "name": "unknown-offline-no-send",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": false
+      },
+      "delivery": {
+        "state": "UNKNOWN",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNKNOWN",
+      "actions": []
+    }
+  },
+  {
+    "name": "real-durable-receipt",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "COMMITTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 2,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "digest-A",
+          "version": "v2",
+          "terminal": "COMMITTED",
+          "nativeDurable": true
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "COMMITTED",
+      "currentConfirmed": true,
+      "actions": []
+    }
+  },
+  {
+    "name": "fake-receipt-unknown",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "COMMITTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 2,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "digest-A",
+          "version": "v2",
+          "terminal": "COMMITTED",
+          "nativeDurable": false
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNVERIFIED",
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "digest-mismatch",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "COMMITTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 2,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "other",
+          "version": "v2",
+          "terminal": "COMMITTED",
+          "nativeDurable": true
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNVERIFIED",
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "old-version-historical",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v3",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "COMMITTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 2,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "digest-A",
+          "version": "v2",
+          "terminal": "COMMITTED",
+          "nativeDurable": true
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "HISTORICAL",
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "grant-revoked-committed",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "REVOKED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "COMMITTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 2,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "digest-A",
+          "version": "v2",
+          "terminal": "COMMITTED",
+          "nativeDurable": true
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": null,
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "processed-rejected-not-committed",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "REJECTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 2,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "digest-A",
+          "version": "v2",
+          "terminal": "REJECTED",
+          "nativeDurable": true
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "REJECTED",
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "inflight-never-cancel-blind",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "IN_FLIGHT",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "IN_FLIGHT",
+      "actions": []
+    }
+  },
+  {
+    "name": "unexpected-delivery-state",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "PROCESSED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNVERIFIED",
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "nonboolean-local-grant-rejected",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": "true",
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": false,
+      "value": null,
+      "delivery": null,
+      "actions": []
+    }
+  },
+  {
+    "name": "unknown-capability-neutral",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "SYNTHETIC_UNKNOWN_LABEL",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "capability": "UNSUPPORTED",
+      "delivery": null,
+      "actions": []
+    }
+  },
+  {
+    "name": "malformed-freeze-never-sends",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "FROZEN",
+        "nativeFrozen": "true",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "delivery": "UNVERIFIED",
+      "actions": []
+    }
+  },
+  {
+    "name": "wrong-receipt-generation",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "COMMITTED",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2",
+        "receipt": {
+          "scope": "synthetic-A",
+          "binding": "binding-A",
+          "generation": 3,
+          "batch": "batch-A",
+          "operation": "op-A",
+          "digest": "digest-A",
+          "version": "v2",
+          "terminal": "COMMITTED",
+          "nativeDurable": true
+        }
+      }
+    },
+    "expect": {
+      "delivery": "UNVERIFIED",
+      "currentConfirmed": false,
+      "actions": []
+    }
+  },
+  {
+    "name": "old-frozen-revision-cancel-only",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v3",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "FROZEN",
+        "nativeFrozen": true,
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "binding": "binding-A",
+        "generation": 2,
+        "batch": "batch-A",
+        "operation": "op-A",
+        "digest": "digest-A",
+        "version": "v2"
+      }
+    },
+    "expect": {
+      "delivery": "FROZEN",
+      "currentConfirmed": false,
+      "actions": [
+        "CANCEL"
+      ]
+    }
+  },
+  {
+    "name": "old-transfer-lease-local-still-readable",
+    "input": {
+      "domain": "weight",
+      "local": {
+        "allowed": true,
+        "scope": "synthetic-A",
+        "epoch": 1
+      },
+      "record": {
+        "scope": "synthetic-A",
+        "epoch": 1,
+        "state": "ACTIVE",
+        "version": "v2",
+        "quality": "KNOWN",
+        "value": "0"
+      },
+      "cap": {
+        "mode": "AUTHORIZED",
+        "scope": "synthetic-A",
+        "epoch": 0,
+        "binding": "binding-A",
+        "generation": 2,
+        "online": true
+      },
+      "delivery": {
+        "state": "NOT_QUEUED"
+      }
+    },
+    "expect": {
+      "visible": true,
+      "capability": "LOCAL_ONLY",
+      "delivery": null,
+      "actions": []
+    }
+  }
+]
