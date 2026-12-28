@@ -23,15 +23,21 @@ internal enum class SportDevice(val sport: Sport?, vararg supported: Field) : De
         this == FTMS_ROWER && field == STROKE_RATE && unit == "half-strokes/min" ||
         this == RSC && field == SPEED && unit == "1/256-m/s")
 
+    // For the direct HRS subset a literal zero is not a valid pulse. Match the
+    // frozen M7 HRS decoder; preserve explicit absence and legitimate zero power.
+    // This is not a clinical range or a change to imported historical readings.
+    private fun acceptsReading(r: Reading) = supports(r.field,r.unit) &&
+        (this != HRS || r.raw == null || r.amount?.signum() == 1)
+
     fun decode(field: Field, value: Int?, unit: String): Reading? {
         if (!supports(field,unit)) return null
         val statistic = if (field == DISTANCE) Statistic.CUMULATIVE else Statistic.INSTANT
-        return Reading(field,value?.toString(),unit,statistic).takeIf { it.valid() }
+        return Reading(field,value?.toString(),unit,statistic).takeIf { it.valid() && acceptsReading(it) }
     }
 
     fun accepts(s: ExerciseSession) = fields.isNotEmpty() && (sport == null || s.sport == sport) &&
         (s.distance == null || DISTANCE in fields) && s.samples.isNotEmpty() &&
-        s.samples.all { supports(it.reading.field,it.reading.unit) }
+        s.samples.all { acceptsReading(it.reading) }
 }
 
 /** One already identified crank peer, monotonic owner connection generation.

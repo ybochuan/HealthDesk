@@ -40,6 +40,13 @@ internal fun sportInputsContract() {
     check(SportDevice.RSC.decode(Field.SPEED,384,"1/256-m/s")!!.amount!!.compareTo("1.5".toBigDecimal())==0)
     check(SportDevice.RSC.decode(Field.SPEED,384,"unknown")==null)
     check(SportDevice.HRS.decode(Field.HEART_RATE,301,"bpm")==null)
+    check(SportDevice.HRS.decode(Field.HEART_RATE,0,"bpm")==null)
+    val zeroHrs=sportPermit("HRS",Transport.BLE)
+    val zeroHrsReader=testReader(zeroHrs,owner)
+    val zeroHrsSession=session().copy(distance=null,samples=listOf(
+        Observation(bindFrom,Reading(Field.HEART_RATE,"0","bpm"))))
+    check(zeroHrsReader.bound(testPort(zeroHrs,owner){goodReply(it,listOf(testChange(body=zeroHrsSession)))})==Status.INVALID)
+    check(zeroHrsReader.view()==null)
     check(SportDevice.FTMS_ROWER.decode(Field.STROKE_RATE,0,"half-strokes/min")!!.amount!!.signum()==0)
     val crank = RevolutionCounter()
     check(crank.observe(1,65535)==null && crank.observe(1,1)==null)

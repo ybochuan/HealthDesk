@@ -4,6 +4,8 @@ internal fun telemetryContract() {
     fun read(device: SportDevice, vararg data: Int) = device.measurement(ByteArray(data.size) { data[it].toByte() })
     check(read(SportDevice.HRS,0,123)!!.values.single().raw=="123")
     check(read(SportDevice.HRS,1,4,1)!!.values.single().raw=="260")
+    // M7 HRS rejects zero bpm; it is not an affirmative sports measurement.
+    check(read(SportDevice.HRS,0,0)==null && read(SportDevice.HRS,1,0,0)==null) { "HRS zero was accepted" }
     check(read(SportDevice.HRS,0,123,2)==null && read(SportDevice.HRS,1,2)==null)
     check(read(SportDevice.HRS,16,125)==null)
     val crank = read(SportDevice.CSC,2,255,255,0,1)!!
@@ -38,6 +40,7 @@ internal fun telemetryContract() {
     check(read(SportDevice.FTMS_INDOOR_BIKE,1,0,0,0)==null)
     check(read(SportDevice.CYCLING_POWER,0,0,44,1)!!.values.single().raw=="300")
     check(read(SportDevice.CYCLING_POWER,0,0,255,255)==null)
+    check(read(SportDevice.CYCLING_POWER,0,0,0,0)!!.values.single().amount!!.signum()==0)
     check(read(SportDevice.ANT_PLUS,0,0)==null)
     for (device in SportDevice.entries) {
         check(device.measurement(ByteArray(0))==null && device.measurement(ByteArray(20))==null)
