@@ -45,9 +45,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Keep the historical check name. Explicit candidate lanes let this check
+  # require each one, including a skipped/cancelled lane, without matrix-output ambiguity.
   verify:
+    if: ${{ always() }}
+    needs: [web-contract, rust-default, candidate-isolated, candidate-p4, release-verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require every lane to succeed
+        if: ${{ always() }}
+        shell: bash
+        env:
+          WEB_RESULT: ${{ needs.web-contract.result }}
+          DEFAULT_RESULT: ${{ needs.rust-default.result }}
+          ISOLATED_RESULT: ${{ needs.candidate-isolated.result }}
+          P4_RESULT: ${{ needs.candidate-p4.result }}
+          RELEASE_RESULT: ${{ needs.release-verify.result }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const expected = ['WEB_RESULT','DEFAULT_RESULT','ISOLATED_RESULT','P4_RESULT','RELEASE_RESULT']
+          const rejected = expected.filter(name => process.env[name] !== 'success')
+          if (rejected.length) {
+            console.error('Regression lanes not successful: ' + rejected.map(name => name + '=' + (process.env[name] || '<missing>')).join(', '))
+            process.exit(1)
+          }
+          console.log('All five regression lanes succeeded.')
+          NODE
+      - name: Reject cancelled workflow
+        if: ${{ cancelled() }}
+        shell: bash
+        run: |
+          echo 'Workflow cancelled; refusing aggregate success.' >&2
+          exit 1
+
+  web-contract:
     runs-on: windows-2025
-    timeout-minutes: 130
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +96,25 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
+      - name: Isolate npm download cache
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'hd-npm-cache'
+          "npm_config_cache=$cacheDir" >> $env:GITHUB_ENV
+      - name: Cache npm integrity-checked downloads only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}\hd-npm-cache\_cacache
+          key: hd-npm-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('p1/web/package-lock.json') }}-pw1.57.0-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
+      - name: CI topology and gate regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --test p1/main-regression-split.test.cjs
       - name: Web, contracts, browser and isolation regression
         shell: pwsh
         run: |
@@ -112,6 +171,40 @@ jobs:
             $ran++
           }
           if ($ran -ne $suites.Count) { throw 'Browser suite run count invariant violated' }
+
+  rust-default:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Isolate npm download cache
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'hd-npm-cache'
+          "npm_config_cache=$cacheDir" >> $env:GITHUB_ENV
+      - name: Cache npm integrity-checked downloads only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}\hd-npm-cache\_cacache
+          key: hd-npm-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('p1/web/package-lock.json') }}-pw1.57.0-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
+      - name: Prepare pinned native frontend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm run build
+          Pop-Location
       - name: Prepare pinned OCR models and MSVC
         id: prereq
         shell: pwsh
@@ -121,8 +214,102 @@ jobs:
           rustup default stable-x86_64-pc-windows-msvc
           perl -v
           & ./p1/fetch-ocr-models.ps1
+      - name: Fingerprint Rust dependency cache
+        id: rust-identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $identity = ((rustc -vV) -join "`n") + "`n" + (cargo -V)
+          if (!$identity.Contains('host: x86_64-pc-windows-msvc')) { throw 'Unexpected Rust host for dependency cache' }
+          $rustKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+          "rust_key=$rustKey" >> $env:GITHUB_OUTPUT
+      - name: Cache Cargo registry downloads and index only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+          key: hd-cargo-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-pc-windows-msvc-${{ steps.rust-identity.outputs.rust_key }}-${{ hashFiles('p1/core/Cargo.lock', 'services/weather-broker/Cargo.lock', 'p1/core/tests/**/Cargo.lock') }}-rust-default-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
+      - name: Default native full regression and build including OCR
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          # The Broker has its own Cargo manifest; desktop tests alone do not exercise it.
+          cargo test --locked --manifest-path services/weather-broker/Cargo.toml
+          cargo test --locked --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --manifest-path p1/core/Cargo.toml --bins
+          cargo build --locked --manifest-path p1/core/Cargo.toml
+          $targetDir = (cargo metadata --locked --no-deps --manifest-path p1/core/Cargo.toml --format-version 1 | ConvertFrom-Json).target_directory
+          node p1/check-ocr-release.cjs (Join-Path $targetDir 'debug/healthdesk.exe')
+
+  candidate-isolated:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Isolate npm download cache
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'hd-npm-cache'
+          "npm_config_cache=$cacheDir" >> $env:GITHUB_ENV
+      - name: Cache npm integrity-checked downloads only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}\hd-npm-cache\_cacache
+          key: hd-npm-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('p1/web/package-lock.json') }}-pw1.57.0-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
+      - name: Prepare pinned native frontend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm run build
+          Pop-Location
+      - name: Prepare pinned OCR models and MSVC
+        id: prereq
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Fingerprint Rust dependency cache
+        id: rust-identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $identity = ((rustc -vV) -join "`n") + "`n" + (cargo -V)
+          if (!$identity.Contains('host: x86_64-pc-windows-msvc')) { throw 'Unexpected Rust host for dependency cache' }
+          $rustKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+          "rust_key=$rustKey" >> $env:GITHUB_OUTPUT
+      - name: Cache Cargo registry downloads and index only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+          key: hd-cargo-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-pc-windows-msvc-${{ steps.rust-identity.outputs.rust_key }}-${{ hashFiles('p1/core/Cargo.lock', 'services/weather-broker/Cargo.lock', 'p1/core/tests/**/Cargo.lock') }}-candidate-isolated-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
       - name: Compile-isolated candidate check (GAP-02)
-        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -141,24 +328,68 @@ jobs:
           cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features private-space-candidate
           cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features mobile-r3-candidate
           cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features sexual-health-candidate
-      - name: Default native full regression and build including OCR
+
+  candidate-p4:
+    runs-on: windows-2025
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Isolate npm download cache
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'hd-npm-cache'
+          "npm_config_cache=$cacheDir" >> $env:GITHUB_ENV
+      - name: Cache npm integrity-checked downloads only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}\hd-npm-cache\_cacache
+          key: hd-npm-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('p1/web/package-lock.json') }}-pw1.57.0-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
+      - name: Prepare pinned native frontend
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
-          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-          # The Broker has its own Cargo manifest; desktop tests alone do not exercise it.
-          cargo test --locked --manifest-path services/weather-broker/Cargo.toml
-          cargo test --locked --manifest-path p1/core/Cargo.toml --lib
-          cargo test --locked --manifest-path p1/core/Cargo.toml --bins
-          cargo build --locked --manifest-path p1/core/Cargo.toml
-          $targetDir = (cargo metadata --locked --no-deps --manifest-path p1/core/Cargo.toml --format-version 1 | ConvertFrom-Json).target_directory
-          node p1/check-ocr-release.cjs (Join-Path $targetDir 'debug/healthdesk.exe')
+          Push-Location p1/web
+          npm ci --no-audit --no-fund
+          npm run build
+          Pop-Location
+      - name: Prepare pinned OCR models and MSVC
+        id: prereq
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup default stable-x86_64-pc-windows-msvc
+          perl -v
+          & ./p1/fetch-ocr-models.ps1
+      - name: Fingerprint Rust dependency cache
+        id: rust-identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $identity = ((rustc -vV) -join "`n") + "`n" + (cargo -V)
+          if (!$identity.Contains('host: x86_64-pc-windows-msvc')) { throw 'Unexpected Rust host for dependency cache' }
+          $rustKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+          "rust_key=$rustKey" >> $env:GITHUB_OUTPUT
+      - name: Cache Cargo registry downloads and index only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+          key: hd-cargo-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-pc-windows-msvc-${{ steps.rust-identity.outputs.rust_key }}-${{ hashFiles('p1/core/Cargo.lock', 'services/weather-broker/Cargo.lock', 'p1/core/tests/**/Cargo.lock') }}-candidate-p4-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
       - name: Explicit combined P4 candidate and Release check
-        if: ${{ !cancelled() && steps.prereq.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -176,14 +407,10 @@ jobs:
           node p1/check-ocr-release.cjs (Join-Path $targetDir 'debug/healthdesk.exe')
           cargo check --locked --release --manifest-path p1/core/Cargo.toml --features $features
 
-  # GAP-01 batch 2: separate only the real zero-feature Release lane.
-  # Do not extend the existing 73–88 minute job by another cold Release link.
-  # Both Windows jobs must pass for the exact frozen commit. No package/install here.
+  # Independent GAP-01 zero-feature Release lane; no package or install.
   release-verify:
     runs-on: windows-2025
     timeout-minutes: 150
-    env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}\hd-main-release-target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,6 +419,25 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
+      - name: Bind isolated Release target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $targetDir = Join-Path $env:RUNNER_TEMP 'hd-main-release-target'
+          "CARGO_TARGET_DIR=$targetDir" >> $env:GITHUB_ENV
+      - name: Isolate npm download cache
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'hd-npm-cache'
+          "npm_config_cache=$cacheDir" >> $env:GITHUB_ENV
+      - name: Cache npm integrity-checked downloads only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}\hd-npm-cache\_cacache
+          key: hd-npm-v1-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('p1/web/package-lock.json') }}-pw1.57.0-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
       - name: Prepare Release frontend, pinned OCR and smoke dependency
         shell: pwsh
         run: |
@@ -207,6 +453,24 @@ jobs:
           & ./p1/fetch-ocr-models.ps1
           $pw = Join-Path $env:RUNNER_TEMP 'hd-release-smoke-playwright'
           npm install --prefix $pw --no-audit --no-fund playwright@1.57.0
+      - name: Fingerprint Rust dependency cache
+        id: rust-identity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $identity = ((rustc -vV) -join "`n") + "`n" + (cargo -V)
+          if (!$identity.Contains('host: x86_64-pc-windows-msvc')) { throw 'Unexpected Rust host for dependency cache' }
+          $rustKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity))).ToLowerInvariant()
+          "rust_key=$rustKey" >> $env:GITHUB_OUTPUT
+      - name: Cache Cargo registry downloads and index only
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+          key: hd-cargo-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-pc-windows-msvc-${{ steps.rust-identity.outputs.rust_key }}-${{ hashFiles('p1/core/Cargo.lock', 'services/weather-broker/Cargo.lock', 'p1/core/tests/**/Cargo.lock') }}-release-verify-${{ hashFiles('.github/workflows/main-regression.yml') }}
+          enableCrossOsArchive: false
       - name: Zero-feature Release native tests, real link and exact OCR payload
         shell: pwsh
         run: |

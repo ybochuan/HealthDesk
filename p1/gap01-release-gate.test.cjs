@@ -48,7 +48,9 @@ test('CI contains a separately bounded default Release link/OCR/isolated smoke l
  const lane=s.split(/^  release-verify:\s*$/m)[1]
  assert(lane,'release lane missing')
  assert.match(lane,/runs-on: windows-2025/)
- assert.match(lane,/CARGO_TARGET_DIR:/)
+ assert.match(lane,/Join-Path \$env:RUNNER_TEMP 'hd-main-release-target'/)
+ assert.match(lane,/CARGO_TARGET_DIR=\$targetDir.*\$env:GITHUB_ENV/)
+ assert(!/CARGO_TARGET_DIR:\s*\$\{\{\s*runner\.temp/.test(lane))
  assert.match(lane,/npm run build/)
  assert.match(lane,/cargo test --locked --release --no-default-features --manifest-path p1\/core\/Cargo.toml --lib/)
  assert.match(lane,/cargo test --locked --release --no-default-features --manifest-path p1\/core\/Cargo.toml --bins/)
