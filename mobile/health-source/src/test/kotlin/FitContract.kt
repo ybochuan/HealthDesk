@@ -118,7 +118,7 @@ internal fun fitContract() {
         val reply = selectedFile(t,digest,bytes)
         val page = reply.result as VerifiedPage
         when (mode) {
-            0 -> VerifiedReply(t,t.context,VerifiedPage(page.rows+page.rows),reply.sportProof)
+            0 -> VerifiedReply(t,t.context,VerifiedPage(page.rows+page.rows),reply.proof)
             1 -> selectedFile(ReadTicket(t.context),digest,bytes)
             else -> fileFixture(t,digest,bytes,DecodedFixture(digest,bytes.size,true,page.rows.map { it.change }))
         }

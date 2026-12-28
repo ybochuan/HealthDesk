@@ -70,6 +70,10 @@ private fun regressionProbes() {
 }
 
 fun main() {
+    scalarQualityContract()
+    dailyIdentityContract()
+    callbackQualityContract()
+    fileBindingQualityContract()
     exerciseContract()
     sportInputsContract()
     sportCloudContract()

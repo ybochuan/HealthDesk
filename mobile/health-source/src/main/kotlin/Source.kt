@@ -189,16 +189,31 @@ private fun Permit.bodyFat(p: BodyFatPoint): BodyFatPercent? {
     return BodyFatPercent(amount,p.measurementGroup)
 }
 
-private fun Permit.scalar(p: Point): Scalar? {
+// Candidate structural review bounds, not diagnostic thresholds. Units are validated
+// separately; missing/invalid source readings must never be fabricated as zero.
+private fun Permit.scalarAmount(p: Point): BigDecimal? {
     if (p.measurementGroup != null && !validId(p.measurementGroup)) return null
     val value = decimalPoint(p) ?: return null
     return when (rights.metric) {
-        Metric.WEIGHT -> Scalar(when (p.unit) {
+        Metric.WEIGHT -> when (p.unit) {
             "kg" -> value
             "g" -> value.movePointLeft(3)
-            else -> return null
-        }, "kg")
-        Metric.PULSE -> if (p.unit == "bpm" && value.scale() == 0) Scalar(value, "bpm") else null
+            else -> null
+        }
+        Metric.PULSE -> value.takeIf { p.unit == "bpm" && it.scale() == 0 }
         else -> null
     }
+}
+private fun Permit.scalarInBounds(value: BigDecimal) = value.signum() > 0 && when (rights.metric) {
+    Metric.WEIGHT -> value <= BigDecimal("1000")
+    Metric.PULSE -> value <= Field.HEART_RATE.max.toBigDecimal()
+    else -> false
+}
+internal fun Permit.needsScalarReview(row: Change): Boolean {
+    val p = row.body as? Point ?: return false
+    return scalarAmount(p)?.let { !scalarInBounds(it) } ?: false
+}
+private fun Permit.scalar(p: Point): Scalar? {
+    val value = scalarAmount(p)?.takeIf { scalarInBounds(it) } ?: return null
+    return Scalar(value, if (rights.metric == Metric.WEIGHT) "kg" else "bpm")
 }

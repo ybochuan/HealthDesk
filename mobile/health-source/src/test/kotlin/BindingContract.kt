@@ -155,10 +155,13 @@ internal fun bindingContract(){
             Transport.FILE -> ReadOperation.FILE
             Transport.API -> error("API exercised above")
         }
-        val issuer=if(transport==Transport.FILE) "a".repeat(64) else "issuer"
+        val selectedBytes="61.20".toByteArray()
+        val issuer=if(transport==Transport.FILE) fileDigest(selectedBytes) else "issuer"
         val port2=BoundPort.synthetic(owner,route,"fixture-v1",setOf(issuer),setOf(op),bindIssued,bindExpiry,{bindIssued}){t->
             check(t.context.operation==op)
-            goodReply(t,listOf(testChange().copy(origin=issuer)),if(route.rights.changes)"token" else null)
+            if (transport==Transport.FILE) selectedRecordFile(t,selectedBytes) { bytes ->
+                listOf(FileRecord("r",Point(bytes.decodeToString(),"kg",bindFrom,"Asia/Shanghai","+08:00")))
+            } else goodReply(t,listOf(testChange().copy(origin=issuer)),if(route.rights.changes)"token" else null)
         }
         check(rr.bound(port2)==Status.STAGED && rr.view()!!.single().binding.source.transport==transport)
     }

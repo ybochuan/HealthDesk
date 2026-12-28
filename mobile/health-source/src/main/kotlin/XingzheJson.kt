@@ -11,8 +11,8 @@ internal data class CloudEvidence(val digest: String, val uuid: String?, val dur
     override fun toString() = "CloudEvidence"
 }
 
-private class JsonProof(override val ticket: ReadTicket, override val page: VerifiedPage) : SportProof
-internal fun SportProof.isJsonProof() = this is JsonProof
+private class JsonProof(override val ticket: ReadTicket, override val page: VerifiedPage) : ReadProof
+internal fun ReadProof.isJsonProof() = this is JsonProof
 
 private val factory = JsonFactoryBuilder()
     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)

@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · 统一接口全链路质量复审续修（独立候选）
+
+- 续接 U07 修复 `0a61386`。纠正指标异常值待核、同来源闭日步数唯一性、非致命回调异常及普通文件实际摘要强绑定。[设计质量与红绿证据](mobile/health-source/UnifiedQualityReview.md)。
+- 4 组 RED→GREEN；34 条 JVM PASS 日志、18/18 fixture、历史 JUnit 76/76、R0 通过；仍无实际厂商授权、原生存储、Windows 或跨端新能力。main 与其他候选保持不变。
+
 ## 2026-12-28 · P5 U07 独立复审修复（候选）
 
 - 续接第三批 `bdfe371`。修复 FTMS 非整除速度丢失（保留准确分子/分母、显式小数投影），行者公开详情已知字段严格兼容；[复审与证据](mobile/health-source/U07-review-fix.md)。

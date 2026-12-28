@@ -21,11 +21,7 @@ internal data class ActivityFixture(val observed: Permit, val issuer: String, va
     override fun toString() = "ActivityFixture"
 }
 
-internal sealed interface SportProof {
-    val ticket: ReadTicket
-    val page: VerifiedPage
-}
-private class ActivityProof(override val ticket: ReadTicket, override val page: VerifiedPage) : SportProof
+private class ActivityProof(override val ticket: ReadTicket, override val page: VerifiedPage) : ReadProof
 
 internal fun activityPage(ticket: ReadTicket, observed: ReadContext, offset: Int, items: List<ActivityFixture>,
     nextOffset: Int?): VerifiedReply {

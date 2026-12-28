@@ -24,8 +24,16 @@ internal sealed interface VerifiedResult
 internal class VerifiedPage(val rows: List<VerifiedRow>, val checkpoint: String? = null,
     val continuation: String? = null) : VerifiedResult
 internal class VerifiedFailure(val fault: Fault) : VerifiedResult
+internal sealed interface ReadProof {
+    val ticket: ReadTicket
+    val page: VerifiedPage
+}
+internal sealed interface SelectedBytesProof : ReadProof {
+    val digest: String
+}
 internal class VerifiedReply(val ticket: ReadTicket, val observed: ReadContext, val result: VerifiedResult,
-    val sportProof: SportProof? = null)
+    val proof: ReadProof? = null)
+private val selectedSha = Regex("[0-9a-f]{64}")
 
 /**
  * One owner-created adapter session, one Reader. The callback is a trusted *synthetic verifier*;
@@ -53,6 +61,7 @@ internal class BoundPort private constructor(
     // Called only inside the corresponding owner fence.
     internal fun claim(candidate: Reader, expectedOwner: Owner, expected: Permit): Boolean {
         if (owner !== expectedOwner || permit != expected || (consumer != null && consumer !== candidate)) return false
+        if (permit.source.transport == Transport.FILE && issuers.singleOrNull()?.matches(selectedSha) != true) return false
         consumer = candidate
         return true
     }
@@ -77,8 +86,7 @@ internal class BoundPort private constructor(
         }
         if (op !in operations || (op == ReadOperation.CHANGES && (!permit.rights.changes ||
             (permit.rights.deletes && ReadOperation.DELETE_NOTICE !in operations)))) return null
-        val digest = if (op == ReadOperation.FILE && permit.rights.metric == Metric.EXERCISE)
-            issuers.singleOrNull() else null
+        val digest = if (op == ReadOperation.FILE) issuers.singleOrNull() else null
         return ReadTicket(ReadContext(permit,version,op,checkpoint,continuation,digest)).also { issued = it }
     }
 
@@ -99,13 +107,16 @@ internal class BoundPort private constructor(
         return when (val outcome = reply.result) {
             is VerifiedFailure -> outcome.fault
             is VerifiedPage -> {
-                if (permit.rights.metric == Metric.EXERCISE &&
-                    permit.source.transport in setOf(Transport.FILE,Transport.API)) {
-                    val proof = reply.sportProof ?: return Fault.INVALID_SOURCE
-                    if (permit.source.transport == Transport.FILE && permit.source.provider != "FIT-fixture" &&
-                        (proof !is ParsedFile || issuers != setOf(proof.digest))) return Fault.INVALID_SOURCE
-                    if (permit.source.transport == Transport.API && version in setOf("xingzhe-list-v1","xingzhe-detail-v1") &&
-                        !proof.isJsonProof()) return Fault.INVALID_SOURCE
+                if (permit.source.transport == Transport.FILE) {
+                    val proof = reply.proof as? SelectedBytesProof ?: return Fault.INVALID_SOURCE
+                    if (proof.ticket !== ticket || proof.page !== outcome ||
+                        proof.digest != ticket.context.selectedDigest || issuers != setOf(proof.digest)) return Fault.INVALID_SOURCE
+                    if (permit.rights.metric == Metric.EXERCISE) {
+                        if (permit.source.provider != "FIT-fixture" && proof !is ParsedFile) return Fault.INVALID_SOURCE
+                    } else if (proof !is ParsedRecordFile) return Fault.INVALID_SOURCE
+                } else if (permit.rights.metric == Metric.EXERCISE && permit.source.transport == Transport.API) {
+                    val proof = reply.proof ?: return Fault.INVALID_SOURCE
+                    if (version in setOf("xingzhe-list-v1","xingzhe-detail-v1") && !proof.isJsonProof()) return Fault.INVALID_SOURCE
                     if (proof.ticket !== ticket || proof.page !== outcome) return Fault.INVALID_SOURCE
                 }
                 if (outcome.rows.size > 100) return Fault.INVALID_SOURCE

@@ -41,7 +41,10 @@ class Reader(
 
     private fun active(): Boolean {
         if (retired) return false
-        val live = try { current() } catch (_: SecurityException) { null }
+        val live = try { current() } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        } catch (_: Exception) { null } // no trusted current permit: fail closed
         if (route == permit.rights && live == permit && boundPort?.live() != false) return true
         retire()
         return false
@@ -141,6 +144,15 @@ class Reader(
                 Fault.DENIED
             } catch (_: java.io.IOException) {
                 Fault.RETRY
+            } catch (_: IllegalArgumentException) {
+                Fault.INVALID_SOURCE
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Fault.RETRY
+            } catch (_: Exception) {
+                // A source failure before storage cannot prove an event or advance its cursor.
+                // Do not catch JVM Error or reinterpret uncertain storage outcomes.
+                Fault.RETRY
             }
             return owner.fence {
                 if (!active()) return@fence Status.DENIED
@@ -207,7 +219,8 @@ class Reader(
             // Scope rejection precedes wire review, then representability precedes zone conversion.
             val point = row.body as? TimedPoint
             if (point != null && (point.at < permit.from || point.at >= permit.until)) return Status.INVALID
-            if (row.needsTimeReview() || permit.needsBodyFatReview(row)) return Status.REVIEW_REQUIRED
+            if (row.needsTimeReview() || permit.needsBodyFatReview(row) || permit.needsScalarReview(row))
+                return Status.REVIEW_REQUIRED
             val exercise = row.body as? ExerciseSession
             if (permit.source.transport == Transport.FILE && permit.rights.metric == Metric.EXERCISE &&
                 exercise?.window?.end == permit.until && exercise.samples.any { it.at == permit.until })
@@ -227,6 +240,17 @@ class Reader(
             proposed[key] = Entry(row, sample)
             if (proposed.size > 6400) return Status.REBUILD
             changed = true
+        }
+        // Within this already single source/metric/grant, a local closed day is
+        // one effective aggregate. Never infer the winner from IDs or counts.
+        // Validate after processing the whole page, so an explicit tombstone
+        // plus reissued identity in the same atomic page can remain legal.
+        if (permit.rights.metric == Metric.DAILY_STEPS) {
+            val days = mutableSetOf<Pair<java.time.LocalDate,String>>()
+            for (entry in proposed.values) {
+                val fact = (entry.sample?.value as? DayTotal)?.fact ?: continue
+                if (!days.add(fact.window.date to fact.window.zone)) return Status.CONFLICT
+            }
         }
         if (permit.rights.metric == Metric.EXERCISE && proposed.values.sumOf {
             val session = it.row.body as ExerciseSession
