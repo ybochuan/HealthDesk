@@ -1,0 +1,13 @@
+id	current_native_evidence_or_proposed_case	canonical_followup_gate	status
+G01	同合成issuer/store/record，typed HC WEIGHT/SLEEP/STEPS或同OBSERVATION下不同原type	原权威key必须证明type namespace；不因粗域合并；原store proof缺失则不准映射	PENDING
+G02	原type/record相同但subject、原store/instance或issuer不同	DISTINCT；新本机owner/binding不能成为原origin	PENDING
+G03	同原record原type/origin但client anchor从A改B、null改A、反向变化	真实native identity conflict；不是新origin消解冲突；不可比也不改锚	PENDING
+G04	相同原事实经不同route传入；来源region或稳定store未知、仅时间值相同	只有已验原身份和alias proof才等价，否则分别保留待核；不猜地区/实例	PENDING
+G05	原client+nativeVersion=2/2147483648/9007199254740992/Long.MAX；null/no-client/zero/negative；同原版本异raw；换client	原版本证据精确有界，不截断/浮点/补1；旧P1上限保持；不可比不同内容待核，勿自动advance	PENDING
+G06	同UTC原offset absent、0、+28800、+28800+IANA；HC伪IANA、sub-ms、超范围；点at until与区间end=until	严格区别证据状态；有效点半开、完整区间可尾界；共同形状与按域准入分离；不得凭当前时区补原IANA	PENDING
+G07	原native值/摘要相同而原SDK metadata、source lastModifiedTime、raw bits或stages不同；原g文字精度不同	full raw proof、完整revision proof、获准受限projection proof分层；A摘要不变为完整raw；未批准原hash也不外发	PENDING
+G08	ID-only tombstone同source/其他source/无原issuer；NotCurrent因hidden/window/stale；步数空、gap、sourceIncomplete、真实未证0/1234	A的中性状态不产生删除或数值；新typed tombstone需原source scope和身份引用，跨源/未知issuer隔离；不自动复活	PENDING
+G09	完整组同origin r1→r2，首次逆序、同组另一批逆序、已提交后逆序、缺父/循环/重复/cross-origin parent	唯一确定规范化拓扑顺序或原顺序有语义且纳入完整组身份；exact冻结wire不同不得成为同一batch；整组零写拒错	PENDING
+G10	某组有历史已应用rev和新rev、旧依赖parent缺证、超100或2MiB	明确整组审核与固定原成员；不跳过旧成员/私拆组后宣称原组成功	PENDING
+G11	同组粗域相同但typed kind/权限/真实schema版本不相容；同rev ID异typed proof	来自各真实validator的允许字段/metric/域版本交集；不以OBSERVATION替代授权粒度	PENDING
+G12	相同原事实源cursor刷新、本机rename、binding/generation变动、源或接收时间变动；旧权限撤销/换人/换机	原origin/revision不由活transport/batch决定；原身份/时钟/映射不可改；当前owner/lease/alias scope先验并分别保留水位	PENDING

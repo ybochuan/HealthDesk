@@ -1,0 +1,9 @@
+ordered-fresh	STAGED|SIM_COMMITTED|1,2,1,1
+reversed-fresh	STAGED|MISSING_PARENT|0,0,0,0
+reverse-first-then-ordered	STAGED|MISSING_PARENT|RECONCILE_ORIGINAL|0,0,0,0
+ordered-known-then-reverse	STAGED|SIM_COMMITTED|HISTORICAL_PROOF|OP_REPLAY|1,2,1,1
+native-source-version	null|null|9007199254740992|2147483648
+old-D-source-version-jvm-type	int
+same-utc-distinct-original-time	UTC_ONLY|OFFSET_ONLY|OFFSET_ONLY|IANA_AND_OFFSET|4
+unrepresentable-time-empty	null|null|null
+OBSERVED 8/8 (not final acceptance)
