@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 U05 统一来源复核
+
+- [U05 设计、迁移与实跑日志](mobile/health-source/U05.md)。基于 b76c7c2，修复未读与失败误作成功、空变化检查点，增加睡眠与闭日步数、合成授权锁与事务端口。Classic/SPP、局域网、USB/OTG、NFC 仅预留。mobile/health-source/check.sh 两套 Kotlin 通过，check-history.sh 76/76，python3 -B p0/verify_mobile_contract.py 通过。后续按 API 36 原生授权、成员 SQLCipher、恢复及真实许可逐项验收，未接 App 或 R3。
+
 ## 2026-12-28 · P5 统一只读来源 U01–U04 独立 JVM 候选
 
 - 复核 f96c9b8 后修复跨账号投影、未选来源失权、历史快照翻页。各来源独立代次分别重验，分页 continuation 与增量 checkpoint 分离。重跑下列三组校验均通过，原生统一授权锁、稳定 ID 归属及跨进程恢复仍待验证。

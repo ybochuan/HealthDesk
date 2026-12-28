@@ -1,0 +1,23 @@
+package org.healthdesk.source
+
+/** No session, permission, discovery, token or transport implementation in this candidate. */
+sealed interface DevicePort {
+    fun read(): Result
+}
+
+enum class ReservedDevice : DevicePort {
+    CLASSIC_SPP, WIFI_LAN, USB_OTG, NFC;
+
+    val metrics: Set<Metric> get() = emptySet()
+    override fun read() = Fault.UNAVAILABLE
+    fun matrixRow() = "$name RESERVED/UNAVAILABLE"
+}
+
+/** Documentation-only routes. No Android bridge to HealthKit. */
+enum class PlannedProvider(val transport: Transport, val platform: String) {
+    HEALTH_KIT(Transport.SDK, "iOS"),
+    VENDOR_SDK(Transport.SDK, "vendor-specific"),
+    VENDOR_CLOUD(Transport.API, "vendor-specific");
+
+    val availability get() = Fault.UNAVAILABLE
+}
