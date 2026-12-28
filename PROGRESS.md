@@ -1,5 +1,50 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 02:57 · Android独立CI首轮修复合主线、M567正式八模式门禁与 F0 第二/三批（增量快照）
+
+**读取口径**：以下是本时点实际远端主线/Actions/独立纯候选证据。02:25及此前全部历史按原字节保留（历史排队、红灯不回填为绿）。用户已要求持续更新进度和晨报全量规划；桌面、手机、采集端独立程序/库，统一原事实、来源修订及受权同步契约不变。当前没有真实用户健康数据、设备/Windows/VM、业务网络、真实厂商授权/私密、生产schema/IPC/归档/同步/ACK、日用构建或发布；本条只更新独立PROGRESS分支、不改main/PR或触发CI。
+
+### 主线、两轮 Android CI 与实际构件（已核精确身份）
+
+- **PR #21 Android独立CI已合**：[PR21](https://github.com/ybochuan/HealthDesk/pull/21) 真实状态closed/merged（2026-12-29 02:52:51 CST），当前 main `f5d10138c05d48da6768c974a9eb23e71c717dda`；原main `3a02888` D6/M1–M4 已合事实不变。本次是独立Android GitHub Actions/锁核证工程，不是M5–M7业务或手机发布合入。桌面旧 [run #32 52343209279](https://github.com/ybochuan/HealthDesk/actions/runs/52343209279) 实查唯一 verify job 161891595859 全步骤 completed/success（旧Web/契约/浏览器、OCR/MSVC、编译隔离、默认Rust全回归与显式P4/Release check）；不挪作PR20 Android或PR18分层Release结果。旧[#30](https://github.com/ybochuan/HealthDesk/actions/runs/52310355969)真正Release红/独立1f2d874 oracle保持，仍须实际新Windows门。
+- **PR21 第一轮失败独立保全**：[run 1 52358394651](https://github.com/ybochuan/HealthDesk/actions/runs/52358394651)，head e9aa4a1f2f1ed8055da0b842e6cc5e408bd75c2f/base 3a02888/merge f974bc60806e9c9006de378fd866c0087704353d。plan实际22/22成功，ordinary 161943822456、m4 161943822535、contract 161943822537 均在严格Gradle classpath依赖校验因同三件未登记BOM metadata失败，聚合161944283865正当failure，APK步骤未完成。原完整日志SHA及失败artifact按[核证v3 2da02e6](https://github.com/ybochuan/HealthDesk/blob/2da02e62edb4a41b78b4b4b723b82433cc55f0ae/docs/quality/p5-android-ci-gates-20261229.md)保留；不是编译/真机或AAPT2平台损坏，不能放宽依赖门。
+- **精确依赖核证**：v2原Google同版 AAPT2 Linux classifier（AGP8.9.2/12782657，官方实物与sidecar SHA256 `ffb7b7d419c7341dd013f2f87bfb0148f8bff0a2a47c222f54935b3b8f233605`）不变；v3只增加实际请求的JUnit BOM 5.10.2.module `de23b114b3e4119a8fe6eb17bed5a3852816698bace67071579d6d927ebb080a`、5.9.2.module `ab137ba5a8e32c9b066bf9126a1c76dd5614b724ba5c0b02549772b5e9f4cf1f`、kotlinx-coroutines-bom1.6.4.pom `ab2614855fba66aa8a42514dbe3d5a884315ffe1ed63f5932e710a8006245ce1`，Maven Central官方原件/sidecar/坐标与原POM/约束逐项核实，无旧hash、版本或lock替换；M14原902→906 artifacts，M567原923→927，新v3静态审计23/23。仍严格依赖、可信base规则、未知不减模式，旧Windows-only/仅AAPT2-only metadata不能通过新profile；主线与M567合成树按精确策略进行。
+- **PR21 第二轮实际全绿**：[run 2 52360423068](https://github.com/ybochuan/HealthDesk/actions/runs/52360423068)，真实5/5 jobs（plan 161950653791、contract 161950776091、ordinary 161950776542、M4 161950776286、aggregate 161953882111）completed/success；真正Linux hosted API36 JDK17 strict Gradle、锁定JVM/共享契约/配置、Debug app/test APK与lint、真实aapt/apksigner/zipalign及聚合独立门。此为 **M14两模式的PASS_STATIC_BUILD_ONLY**，不是实际Android设备运行、正式Release或M567八模式已通过。三个ZIP实际下载独立sha与GitHub artifact digest匹配、CRC通过：
+
+|run2真实ZIP artifact及ID|GitHub SHA256|
+|---|---|
+|[ordinary 18077592268](https://github.com/ybochuan/HealthDesk/actions/runs/52360423068/artifacts/18077592268)，37,031,885B|`354bfd15e55ef45ed80d7754607f17c7e4843e999a8f347a873795551db5e3f4`|
+|[contract 18077287283](https://github.com/ybochuan/HealthDesk/actions/runs/52360423068/artifacts/18077287283)，4,597B|`bb09a3a9e25b99f906ed7f2e318ad3232c0f5c43f69ac7e2484867f75eb36799`|
+|[M4 18076723984](https://github.com/ybochuan/HealthDesk/actions/runs/52360423068/artifacts/18076723984)，37,202,295B|`0ce8d5493f8a8e3e5e17d86597bd3c3f24134edc63bbac837037c88e4d75cb42`|
+
+|独立回核实际APK|精确SHA256|
+|---|---|
+|ordinary app|`edb8a010b60a7ebffcfdbc9f615108e1eed7631eca55f38004dc522a4656dafd`|
+|ordinary test|`0a8c827a2e34e07af92c012decf6c981dca2e9bd96ffce50449cab5e4559711b`|
+|M4 app|`a83806863a791365fc54f5ebc2a7f59aac35d5397fe7c6c1bdf6469df6f52115`|
+|M4 test|`e440b5e094cbb10be054a9367a3e51820483377b0965471af9274e95029d52eb`|
+
+独立验收人实际复核了四APK SHA、v2 RSA签名与内容digest、同mode app/test签名证书一致（ordinary 67b0c8ea…／M4 f6c935ec…各自独立）、manifest/权限、DEX、每个app双ABI共6 native ELF及16KB静态对齐；另真实CI工具aapt/apksigner/zipalign16K全过。独立解析不是替代官方工具或模拟器/实体实跑。结果JSON SHA `f2470b3fa991f0e7aa35979bb15e7e0641d764996e8746117658d1e6f8a1006f`，日志SHA `a9161c672581373a652511b321247051bc39a4f6d2e3a45b7506e813d149d306`，负责人留原证据，未另伪造私库证据报告、未安装运行、未Android/Windows真实升级、非空归档/签名发布。历史M5/M6/M7已冻结真AVD证据与现hosted debug artifact严格分别绑定，不互相代算。
+
+### PR20 正式八模式 CI 已出现，正在实跑（非全绿、未合）
+
+- [PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 当前实际open/未merged；新精确head `2352bd011de9ce7bcd2713e4cd856ca9ee56db54`，base `f5d10138c05d48da6768c974a9eb23e71c717dda`，GitHub merge ref `ba2fc9f8d61d47d5219ab7b192baef59ff8b64f6`。候选仅承接PR21已核CI及四件缺失官方metadata、保M567业务和文档blob原样；原 b34 235/235纯证据仍属于原冻结验证，不称新hosted build已完成。
+- 原路径过滤缺检查已由正式Android工作流解决；实际 [run 3 52362588866](https://github.com/ybochuan/HealthDesk/actions/runs/52362588866) 已出现且触发M567完整8模式。查询run列表此前仍queued，而最新真实jobs已有plan 161958084208 completed/success、contract 161958186991 in_progress、ordinary 161958187254/M4 161958187211/M5 synthetic 161958187286 in_progress；M6 161958187217、M7 161958187253、M5 readiness x86_64 161958187266、M5HC 161958187314、M5 readiness arm64 161958187324 queued，聚合尚未出现。此时仅plan已绿，其他无最终结论，不提前计10/11或8/8。每模式独立APK/Test/Lint真实静态门与失败证据；aggregate必须读实际全结果，PR20尚不能合、不手工绕过或复用run2。
+- 下一步等唯一真实run3终态及精确当前base/head/merge一致，独立回核实际artifact/权限/签名/ABI/聚合后再决定是否按用户授权合并。强制真实M7/BLE硬关闭与M5/M6/普通Release围栏保留；新构件真实4K/16K页面/实体、非空T08、真实两端LAN/厂商及发布均独立门槛。
+
+### D/A 统一事实/来源 F0 第二、三批（真实双语言纯测试，不提升H9生产状态）
+
+- [D2 3cbcf9d](https://github.com/ybochuan/HealthDesk/blob/3cbcf9d85531f02920906bbeb8ad747687bfeaa4/docs/quality/od1-h9a-f0-20261229/canonical-f0/README.md)，固定27实际源码blob、10 Kotlin锁jar、SHA2实际10锁包/1可选archive。独立Python真实hashlib固定canonical字节，Kotlin/Rust先1/76→76/76、追加实际77/87 RED（10实败）→最终各87/87，完整实际UTF8字节+真实SHA-256输出cmp同 `cf966758287561d52fb62c7db6fff58933b67b00a3c17bd95656dd34b51f1497`，原始RED与原D1/R0回归保留。原native证据保留Long?及原client/原typed kind，超安全上限/无可靠版本留本机待核；稳定父链拓扑、组重排、原逻辑batch身份与独立digest、受限投影不见未许可原raw hash。只有限F0 framing/单组与合成证明，非实际wire/签名/原生事务/真实发送。
+- [A独立D2交叉8e4e2dc](https://github.com/ybochuan/HealthDesk/blob/8e4e2dc3ae6e5170a58bddcfd06536f515122aec/docs/quality/p5-h8-od1-d2-review-20261229/README.md) 保原D2真实Kotlin87/87重编同字节，另9项“当前行为观察”实际stdout SHA `bd1a33edea798975c8ef199c7fbd79b8c7b99056b1e85f424741752b9f853b6e`，非验收通过分母：原raw不变但typed观察/单位/值变可能fact相同并组重放、旧合成proof跨space、空raw及非法P1 token、异常Unicode边界。真HC原metadata/SDK sidecar的lastModifiedTime/原offset/grams double bits与typed目前须真实原证据，不由A当前可见摘要造出；真实source owner/instance/region/epoch、源可比版本与H8权限/原原件仍后置。
+- [D3 ec10badc](https://github.com/ybochuan/HealthDesk/blob/ec10badc3c3365364ad4903b13ca97304094f5a9/docs/quality/od1-h9a-f0-20261229/canonical-f0/hc-weight-f0/README.md) 已封存27实际锁blob及父D2原实际framing/SHA库；只合成HC/P1单一g体重明确完整raw/typed互证。真实未改D2 adapter RED各15/80→80/80，再加审查86/94 RED（8实败）→最终Kotlin/Rust各94/94，共同输出精确 `3c316fe05200d16114a7ee83e3018b4f815826775f3d4d59ea24a71cb8c9e85f`、stderr空，一键exit0（日志 `c1719cdd16b94de3b9f1089653612dcf891f63c1632fc762807b7498864b846d`）。明确已批准的合成owner/space/epoch、原typed tuple/原instance（不猜region）、完整rawDigest＋原g/precision/rawBits/UTC/offset/源保存时间及半开窗；空/非法/超精度、原raw与typed不同均不出候选hash；同源同rev完整新内容组冲突、不重放，投影仅获准DTO不泄原hash。D1原79/79、D2原87/87及旧R0标准全套+4/4附加拒新实际原样再跑全绿，既有分母不累加。[A D3最终独立交叉复验423a164](https://github.com/ybochuan/HealthDesk/blob/423a1648517cf81f2d03a0ad29367082d3d87a87/docs/quality/p5-h8-od1-d3-final-review-20261229/README.md) 8冻结blob/12锁JAR、实际Kotlin原94/94重编exit0同输出SHA3c316fe0…，原Rust只核原证据、不重复运行且不累计原94；另3当前行为观察3/3 exit0只确认已声明的F1实际域缺口（旧SourceMomentV1拒绝原UTC边界offset后本地年份0/10000而D3有限合成可入，以及合成61000.00与实际SDK BigDecimal.valueOf的61000.0词法），观察日志SHA `a15f3764dbb113fcc40f0e329d69b8bdec2bc2b0d9b80577a5d21d8ab14df67b`；不计3项新产品通过或开展D4。本D3是合成原raw帧、非真SDK decoder、真实Android权限/alias/源authority/原native事务/真实ACK/发送，D路停F0，不造新的普通协议或注册H8/H9生产接口。
+
+### B/C普通域及私密纯合同继续补齐（独立证据，不改变既有进度分母）
+
+- **B C2口腔** [f90315f](https://github.com/ybochuan/HealthDesk/blob/f90315f0f67c82a8ac425bc1dc3097300a9be8a0/docs/quality/m6-c2-contract/README.md)：11冻结源码blob，实际Rust源切片105/105（77字段+15日历+13历史/版本负例），原TS20/20，Kotlin143/143（固定RED 71失败），15阶段投影cmp同SHA `adcb27e4973f449413254fc613a60859f0b53c442da12a9825e649768f62f2a6`。实证负年旧Rust可接受但共同规范拒，待原值隔离及窗口判定；null时长与明确0严格分开；护理开始/停止只合成单调时间草稿，不自动写记录、通知、柜或历史。非空lot/visit/plan外链必须真实owner权威证明，暂不读写；F0模型非现有Android口腔原生、授权/实际账本、恢复或跨端。
+- **B C3餐次/C4水独立** [425d61e](https://github.com/ybochuan/HealthDesk/blob/425d61e001b9b7c838791ff9a72d041f4d0f16e5/docs/quality/m6-c3-contract/README.md)：13冻结源码/父型blob，真实Rust C3切片115/115（83字段、16历史/日历、15历史负例、1复制草稿正例）、真实LifeBook C4水纯13/13；实际TS51/51、Kotlin150/150（固定RED 72失败）；21共享投影阶段相同SHA `d4b1e007f7e1591b8131ed564fb2adc92b1d73625a921800a03e2fe098bf2005`。C3饮品项数不等于饮水mL，不按文本/同单位/同值造C4读数或第二账本；真实C4尚无全局保留water ID，需当前已授权明确模板ID及C4唯一权威先接；unknown/null不变0，餐次模板复制为独立版本草稿不修改既有餐次，owner day与原start/end保留不拆餐。实际TS与Rust日期、标签、origin校验差异按原记录待审，未证跨域外链拒，不自动归一。原普通七域F0/B1/C1/C2/C4既有分母不累加；C3/C4真手机业务、原交易/授权/UI、非空档案、真实同步未实施。B后续D1病程/实际关系契约正在独立纯候选推进，无新封存不补绿。
+- **C私密06f X1真实Rust解码补证** [e5c9b84](https://github.com/ybochuan/HealthDesk/blob/e5c9b84cc67211f8c6c1e693815c4787e9170580/docs/quality/p5-06f-x1-contract/rust-oracle/README.md)：真实Freeze源纯切片/43项依赖严格编译，原469输入Rust可比467（121接受346拒绝）、新增Kotlin65/65/Rust可比64（27接受37拒绝），共531可比=523同判+8明确旧Rust更宽松（2历史缺section、4重复key、2旧时间词法），0未解释差异/0指定投影错；3条wrapper-only不计Rust通过。新RED 9差异及负零错误保留；候选仅拒numeric -0（保明确0和文本“-0”）、旧宽边缘不自动转换。原469/469+TS统计7/7回归保持、不计新增。真实Rust Event纯decoder不代表真实私密授权/独立凭据/KeyStore/Vault/SQLCipher、普通无存在性、非空保全、真实交换或设备；06f全部生产围栏仍关闭，不挪作普通OD1或开启X2。
+- 全量V2总纲dbf92bee与路线图018bf65、E/F原独立F0档案/展示、T08/08a、SD02 Windows未验、旧P4/CI#18红灯均按此前原文/范围继续。源代码合并不等于功能发行；每日版仍暂停，真实实体授权/签名/发布另行安排。下一份晨报以实际PR20完成状态、六路新封存证据及剩余H/T原始门槛为准，不重触发CI、不提前升F1。
+
 ## 2026-12-29 02:25 · 全量总纲 V2 与六路 F0 合成候选首轮收口（增量）
 
 **口径**：保留全部历史及原有分母；下文为实际当前提交/源片段/合成合同证据，不替代 H0–H10、M0–M8、07a–d、SD 和 T01–T11 的原生/实体/正式产品门槛。桌面、手机、采集端是各自独立程序及加密数据域，统一事实、来源、修订和受权交换，不复制数据库、不并作一个程序。本轮没有真实健康/私密数据、设备、Windows/VM、厂商SDK接入或业务网络，没有日用构建、生产 schema/IPC/权限/药柜/同步、真实ACK。只补独立进度文档，不改main/PR或触发CI。
