@@ -3,53 +3,72 @@ name: HealthDesk main regression
 on:
   push:
     branches: [main]
-    paths:
-      - 'p1/**'
-      - 'p0/fixtures/**'
-      - 'docs/error-codes.json'
-      - 'docs/14-错误码与错误处理方案.md'
-      - 'docs/15-错误码公开清单.md'
-      - 'docs/settings-registry.json'
-      - 'docs/p4/*.json'
-      - 'docs/p4/check-contract.mjs'
-      - 'docs/p4/weather-service/**'
-      - 'services/weather-broker/**'
-      - 'docs/quality/q1-q8-evidence-map.*'
-      - 'docs/quality/check-q1-q8-evidence-map.mjs'
-      - 'design/v2/**'
-      - '.github/workflows/main-regression.yml'
+    tags: ['v*']
   pull_request:
     branches: [main]
-    paths:
-      - 'p1/**'
-      - 'p0/fixtures/**'
-      - 'docs/error-codes.json'
-      - 'docs/14-错误码与错误处理方案.md'
-      - 'docs/15-错误码公开清单.md'
-      - 'docs/settings-registry.json'
-      - 'docs/p4/*.json'
-      - 'docs/p4/check-contract.mjs'
-      - 'docs/p4/weather-service/**'
-      - 'services/weather-broker/**'
-      - 'docs/quality/q1-q8-evidence-map.*'
-      - 'docs/quality/check-q1-q8-evidence-map.mjs'
-      - 'design/v2/**'
-      - '.github/workflows/main-regression.yml'
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
+  schedule:
+    - cron: '43 19 * * *' # 03:43 UTC+08; validation only, never signs or publishes.
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Keep the historical check name. Explicit candidate lanes let this check
-  # require each one, including a skipped/cancelled lane, without matrix-output ambiguity.
+  impact:
+    name: Quick contracts and impact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      tier: ${{ steps.plan.outputs.tier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select tier from trusted base policy and actual Git trees
+        id: plan
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          tier=full
+          # Never run PR-head code to choose the tier. No base policy on rollout => full.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$BASE" =~ ^[0-9a-f]{40}$ ]]; then
+            policy="$RUNNER_TEMP/hd-base-ci-tier.cjs"
+            if git show "$BASE:p1/ci-tier-policy.cjs" > "$policy"; then
+              if proposed="$(node "$policy")"; then
+                case "$proposed" in docs|design|full) tier="$proposed";; esac
+              fi
+            fi
+          fi
+          if [[ "$tier" == docs || "$tier" == design ]]; then
+            git diff --check "$BASE" "$GITHUB_SHA" --
+          fi
+          echo "tier=$tier" >> "$GITHUB_OUTPUT"
+          echo "CI tier: $tier (only a complete five-lane run can report verify)."
+      - name: Validate portable contracts and topology
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test p1/ci-tier-policy.test.cjs p1/main-regression-split.test.cjs p1/gap01-release-gate.test.cjs p1/release-provenance.test.cjs
+
   verify:
+    # A green draft preview must never have the historical required check's name.
+    name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true && needs.impact.result == 'success' && (needs.impact.outputs.tier == 'docs' || needs.impact.outputs.tier == 'design') && 'draft-preview (not a merge gate)' || 'verify' }}
     if: ${{ always() }}
-    needs: [web-contract, rust-default, candidate-isolated, candidate-p4, release-verify]
+    needs: [impact, web-contract, rust-default, candidate-isolated, candidate-p4, release-verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -58,10 +77,16 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Require every lane to succeed
+      - name: Require precisely the planned lane results
         if: ${{ always() }}
         shell: bash
         env:
+          PLAN_RESULT: ${{ needs.impact.result }}
+          TIER: ${{ needs.impact.outputs.tier }}
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          ACTION: ${{ github.event.action }}
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
           WEB_RESULT: ${{ needs.web-contract.result }}
           DEFAULT_RESULT: ${{ needs.rust-default.result }}
           ISOLATED_RESULT: ${{ needs.candidate-isolated.result }}
@@ -70,13 +95,18 @@ jobs:
         run: |
           set -euo pipefail
           node <<'NODE'
-          const expected = ['WEB_RESULT','DEFAULT_RESULT','ISOLATED_RESULT','P4_RESULT','RELEASE_RESULT']
-          const rejected = expected.filter(name => process.env[name] !== 'success')
-          if (rejected.length) {
-            console.error('Regression lanes not successful: ' + rejected.map(name => name + '=' + (process.env[name] || '<missing>')).join(', '))
-            process.exit(1)
+          const assert=require('node:assert/strict'), e=process.env
+          assert.equal(e.PLAN_RESULT,'success','plan failed or missing')
+          assert(['full','docs','design'].includes(e.TIER),'invalid plan')
+          if(e.TIER!=='full'){
+            assert.equal(e.EVENT,'pull_request');assert.equal(e.DRAFT,'true');assert.equal(e.BASE_BRANCH,'main')
+            assert(['opened','reopened','synchronize','converted_to_draft'].includes(e.ACTION),'not a draft-preview action')
           }
-          console.log('All five regression lanes succeeded.')
+          for(const n of ['WEB_RESULT','DEFAULT_RESULT','ISOLATED_RESULT','P4_RESULT','RELEASE_RESULT']){
+            const required=e.TIER==='full'||(e.TIER==='design'&&n==='WEB_RESULT')
+            assert.equal(e[n],required?'success':'skipped',n+' did not match plan')
+          }
+          console.log(e.TIER==='full'?'All five regression lanes succeeded.':'Draft preview only; not a merge or release approval.')
           NODE
       - name: Reject cancelled workflow
         if: ${{ cancelled() }}
@@ -86,6 +116,8 @@ jobs:
           exit 1
 
   web-contract:
+    needs: impact
+    if: ${{ needs.impact.outputs.tier == 'full' || needs.impact.outputs.tier == 'design' }}
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
@@ -173,6 +205,8 @@ jobs:
           if ($ran -ne $suites.Count) { throw 'Browser suite run count invariant violated' }
 
   rust-default:
+    needs: impact
+    if: ${{ needs.impact.outputs.tier == 'full' }}
     runs-on: windows-2025
     timeout-minutes: 100
     steps:
@@ -250,6 +284,8 @@ jobs:
           node p1/check-ocr-release.cjs (Join-Path $targetDir 'debug/healthdesk.exe')
 
   candidate-isolated:
+    needs: impact
+    if: ${{ needs.impact.outputs.tier == 'full' }}
     runs-on: windows-2025
     timeout-minutes: 90
     steps:
@@ -330,6 +366,8 @@ jobs:
           cargo check --locked --manifest-path p1/core/Cargo.toml --bins --features sexual-health-candidate
 
   candidate-p4:
+    needs: impact
+    if: ${{ needs.impact.outputs.tier == 'full' }}
     runs-on: windows-2025
     timeout-minutes: 130
     steps:
@@ -409,6 +447,8 @@ jobs:
 
   # Independent GAP-01 zero-feature Release lane; no package or install.
   release-verify:
+    needs: impact
+    if: ${{ needs.impact.outputs.tier == 'full' }}
     runs-on: windows-2025
     timeout-minutes: 150
     steps:

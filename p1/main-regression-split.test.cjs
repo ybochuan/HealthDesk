@@ -1,7 +1,6 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const {spawnSync}=require('node:child_process')
 const text=fs.readFileSync(path.join(__dirname,'../.github/workflows/main-regression.yml'),'utf8').replace(/\r\n/g,'\n')
 const jobs=new Map()
 const jobStart=[...text.matchAll(/^  ([a-z][a-z0-9-]*):\s*$/gm)].filter(m=>m.index>text.indexOf('\njobs:\n'))
@@ -39,45 +38,60 @@ test('preserves all seven original GAP-01 regression script bodies, with indepen
   expected.push([lane,'Prepare pinned OCR models and MSVC','e387fb5eebd234c8f766a4b8cc003d7e63492aca8165cd3fd03d05aeaff943fd'])
  for(const [job,name,digest] of expected)assert.equal(sha(run(job,name)),digest,job+'/'+name)
 })
-test('all work lanes independently execute without optional, failure-masking or skip conditions',()=>{
- assert.deepEqual([...jobs.keys()].sort(),['verify',...lanes].sort())
+test('five native lanes depend only on impact, run in parallel for full, and cannot mask failures',()=>{
+ assert.deepEqual([...jobs.keys()].sort(),['impact','verify',...lanes].sort())
  for(const lane of lanes){
   const body=jobs.get(lane)
-  assert.match(body,/\n    runs-on: windows-2025\n/)
-  assert.match(body,/\n    timeout-minutes: \d+\n/)
-  assert(!/\n    needs:|\n\s+if:|continue-on-error:|strategy:/.test(body),lane)
+  const cond="    if: ${{ needs.impact.outputs.tier == 'full'"+(lane==='web-contract'?" || needs.impact.outputs.tier == 'design'":"")+" }}"
+  assert.deepEqual(body.split('\n').filter(l=>/^\s+(if:|needs:)/.test(l)),['    needs: impact',cond])
+  assert.match(body,/\n    runs-on: windows-2025\n/);assert.match(body,/\n    timeout-minutes: \d+\n/)
+  assert(!/continue-on-error:|strategy:/.test(body),lane)
   assert.match(body,/actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1/)
-  assert.match(body,/fetch-depth: 0/)
-  assert.match(body,/persist-credentials: false/)
+  assert.match(body,/fetch-depth: 0/);assert.match(body,/persist-credentials: false/)
   assert.match(body,/actions\/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce/)
   assert.match(body,/node-version: 24/)
  }
  assert.match(run('web-contract','CI topology and gate regression'),/node --test p1\/main-regression-split\.test\.cjs/)
  for(const lane of ['rust-default','candidate-isolated','candidate-p4']){
-  const front=run(lane,'Prepare pinned native frontend')
-  assert.match(front,/npm ci --no-audit --no-fund/)
-  assert.match(front,/npm run build/)
+  const front=run(lane,'Prepare pinned native frontend');assert.match(front,/npm ci --no-audit --no-fund/);assert.match(front,/npm run build/)
  }
 })
-test('historical verify status is an always-run, strictly fail-closed aggregation',()=>{
- const body=jobs.get('verify')
+test('preview is not a required verify status; every real verify requires full five-lane success',()=>{
+ const body=jobs.get('verify'), n=['WEB_RESULT','DEFAULT_RESULT','ISOLATED_RESULT','P4_RESULT','RELEASE_RESULT']
  assert.match(body,/\n    if: \$\{\{ always\(\) \}\}\n/)
- assert.match(body,/\n    needs: \[web-contract, rust-default, candidate-isolated, candidate-p4, release-verify\]\n/)
- const names=['WEB_RESULT','DEFAULT_RESULT','ISOLATED_RESULT','P4_RESULT','RELEASE_RESULT']
- for(const [i,lane] of lanes.entries())assert(body.includes(names[i]+': ${{ needs.'+lane+'.result }}'),lane)
- const script=run('verify','Require every lane to succeed').match(/node <<'NODE'\n([\s\S]*?)\nNODE$/)?.[1]
- assert(script,'native Node aggregation body absent')
- assert.match(block('verify','Require every lane to succeed'),/if: \$\{\{ always\(\) \}\}/)
+ assert.match(body,/\n    needs: \[impact, web-contract, rust-default, candidate-isolated, candidate-p4, release-verify\]\n/)
+ assert(body.includes("github.event_name == 'pull_request' && github.event.pull_request.draft == true && needs.impact.result == 'success' && (needs.impact.outputs.tier == 'docs' || needs.impact.outputs.tier == 'design') && 'draft-preview (not a merge gate)' || 'verify'"))
+ for(const [i,id] of lanes.entries())assert(body.includes(n[i]+': ${{ needs.'+id+'.result }}'))
+ assert.match(block('verify','Require precisely the planned lane results'),/if: \$\{\{ always\(\) \}\}/)
  assert.match(block('verify','Reject cancelled workflow'),/if: \$\{\{ cancelled\(\) \}\}/)
  assert.match(run('verify','Reject cancelled workflow'),/exit 1$/)
- const all=Object.fromEntries(names.map(n=>[n,'success']))
- const inherited=Object.fromEntries(Object.entries(process.env).filter(([n])=>!names.includes(n)))
- const execute=env=>spawnSync(process.execPath,['-e',script],{env:{...inherited,...env},encoding:'utf8'}).status
- assert.equal(execute(all),0)
- for(const n of names)for(const value of ['failure','cancelled','skipped','neutral','', 'SUCCESS'])
-  assert.equal(execute({...all,[n]:value}),1,n+':'+value)
- for(const n of names){const env={...all};delete env[n];assert.equal(execute(env),1,n+':missing')}
-
+ const script=run('verify','Require precisely the planned lane results').match(/node <<'NODE'\n([\s\S]*?)\nNODE$/)?.[1]
+ assert(script);const {runInNewContext}=require('node:vm')
+ // Run the exact embedded Node payload, including real node:assert/strict.
+ const ok=env=>{try{runInNewContext(script,{require,process:{env},console:{log(){}}});return true}catch{return false}}
+ const all={PLAN_RESULT:'success',TIER:'full',EVENT:'push',...Object.fromEntries(n.map(k=>[k,'success']))}
+ assert(ok(all))
+ for(const k of ['PLAN_RESULT',...n])for(const s of [undefined,'','failure','cancelled','skipped','neutral','SUCCESS'])assert(!ok({...all,[k]:s}),k+':'+s)
+ for(const s of [undefined,'','FULL','x'])assert(!ok({...all,TIER:s}))
+ const preview={PLAN_RESULT:'success',TIER:'docs',EVENT:'pull_request',ACTION:'synchronize',DRAFT:'true',BASE_BRANCH:'main',...Object.fromEntries(n.map(k=>[k,'skipped']))}
+ for(const tier of ['docs','design']){
+  const v={...preview,TIER:tier,WEB_RESULT:tier==='design'?'success':'skipped'};assert(ok(v))
+  for(const pair of [['DRAFT','false'],['BASE_BRANCH','release'],['ACTION','ready_for_review'],['EVENT','push'],['PLAN_RESULT','failure'],['RELEASE_RESULT','success'],['P4_RESULT','cancelled']]) assert(!ok({...v,[pair[0]]:pair[1]}))
+  for(const k of n){assert(!ok({...v,[k]:undefined}));assert(!ok({...v,[k]:'failure'}))}
+  assert(!ok({...v,WEB_RESULT:tier==='design'?'skipped':'success'}))
+ }
+})
+test('always emits a branch check and selects from base before executing any PR test',()=>{
+ const triggers=text.slice(0,text.indexOf('\njobs:\n'))
+ assert(!/^\s+(?:paths(?:-ignore)?|pull_request_target):/m.test(triggers))
+ for(const marker of ['branches: [main]',"tags: ['v*']",'ready_for_review','converted_to_draft','edited','merge_group:', 'checks_requested','workflow_dispatch:','schedule:'])assert(triggers.includes(marker),marker)
+ assert(triggers.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"))
+ const impact=jobs.get('impact')
+ assert(impact.includes('fetch-depth: 0')&&impact.includes('persist-credentials: false'))
+ assert(impact.indexOf('Select tier from trusted base')<impact.indexOf('Validate portable contracts'))
+ const plan=run('impact','Select tier from trusted base policy and actual Git trees')
+ for(const marker of ['tier=full','git show "$BASE:p1/ci-tier-policy.cjs"', 'proposed="$(node "$policy")"', 'case "$proposed" in docs|design|full)', 'git diff --check'])assert(plan.includes(marker),marker)
+ assert(!/continue-on-error:|restore-keys:/.test(impact));assert.match(impact,/runs-on: ubuntu-24.04/)
 })
 test('only public dependency downloads are cached, with exact platform, lock and lane keys',()=>{
  for(const lane of lanes){
