@@ -1,0 +1,639 @@
+{
+  "mode": "static_candidate_preflight_only",
+  "not_verified": [
+    "same-signature authorized version-incremented upgrade pair",
+    "real in-place database upgrade",
+    "Android AAB/production signing",
+    "arm64 physical runtime",
+    "real health data",
+    "Windows same-source artifact",
+    "release"
+  ],
+  "results": [
+    {
+      "label": "M1/M2 joint historical",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview' versionCode='3' versionName='0.3-m2'",
+      "sha256": "64dad40cb23558e5e851c83b630ff3d64de167f8444179ddf6186de5279460bc",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "ad5d4f1f3acf297880c0220452eae17bae95f2fb022b1ca4021263c66a685572",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "M4 historical 6beaa5d",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview' versionCode='3' versionName='0.3-m2'",
+      "sha256": "8d5a55d1d87c15953e69428228cbfced00825a8f8aacf916a855228265d289dd",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "16ea2d945cc4c19b84363270d7e2665f1b220549c25cd85d51016fe2a6427bd8",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "cf7d6b1 ordinary",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview' versionCode='3' versionName='0.3-m2'",
+      "sha256": "895c54f57338a3161dd13749db49b7766774458c5e006e33bdda4b3cedd7b220",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "3c3ce3400f30997fcc02668903d5ba987cb1da885208bf9a25213bbe38017290",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "b1eda4f ordinary",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview' versionCode='3' versionName='0.3-m2'",
+      "sha256": "232f97232ce841eec43df16eb5c2c2454d3da16ebb1cdc95ced9099b58a50c6c",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "8f9d8842fee1675a1e8cc3e942e4c388350c657b89932e3887e1ba3aa2abee31",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "80098c9 ordinary",
+      "status": "MISSING"
+    },
+    {
+      "label": "b1eda4f m4",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview.m4' versionCode='3' versionName='0.3-m2'",
+      "sha256": "0a0f6059af6725146b0a3b4b9d06967b66a9bef3fbf2dc7b8b4b1ec2a7af4a84",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "8f9d8842fee1675a1e8cc3e942e4c388350c657b89932e3887e1ba3aa2abee31",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "b1eda4f m5-synthetic",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview.m5' versionCode='3' versionName='0.3-m2'",
+      "sha256": "af6e3c495b73ee61f1619726d42b7774d857931febe242ece39896e6a9bc7ede",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "8f9d8842fee1675a1e8cc3e942e4c388350c657b89932e3887e1ba3aa2abee31",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "b1eda4f m6",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview.m6' versionCode='3' versionName='0.3-m2'",
+      "sha256": "274b14f23dbcb925e642a66ba6ae7ac91af08fb098f6e9fdab0a69aacf931439",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "8f9d8842fee1675a1e8cc3e942e4c388350c657b89932e3887e1ba3aa2abee31",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "b1eda4f m7",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview.m7native' versionCode='3' versionName='0.3-m2'",
+      "sha256": "0b8f6d7b76d97df3e81852c8472228fe0072d270b68c63a79561af11eb3e1ce7",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "8f9d8842fee1675a1e8cc3e942e4c388350c657b89932e3887e1ba3aa2abee31",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "80098c9 m5HC",
+      "status": "READ_ONLY_CHECKED",
+      "package": "package: name='org.healthdesk.preview.m5hc' versionCode='3' versionName='0.3-m2'",
+      "sha256": "d128501bff0147a80500376b527226eb6e982f065a957ef1c5c78e4720b467d2",
+      "expected_sha_match": true,
+      "sha_preserved": true,
+      "signer_sha256": "a2a51d18862db655ce8b1013b81631d1ac0d30267871af5368c1b95589887ba9",
+      "apksigner_exit": 0,
+      "aapt_exit": 0,
+      "manifest_exit": 0,
+      "api36": true,
+      "manifest_attributes": {
+        "allowBackup": "A: android:allowBackup(0x01010280)=(type 0x12)0x0",
+        "usesCleartextTraffic": "A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0x0",
+        "fullBackupContent": "A: android:fullBackupContent(0x010104eb)=@0x7f0d0000",
+        "dataExtractionRules": "A: android:dataExtractionRules(0x0101063e)=@0x7f0d0001",
+        "debuggable": "A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff"
+      },
+      "zipalign_exit": 0,
+      "elf": {
+        "arm64-v8a": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ],
+        "x86_64": [
+          {
+            "file": "libjnidispatch.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsodium.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          },
+          {
+            "file": "libsqlcipher.so",
+            "min_PT_LOAD": 16384,
+            "16k_elf": true,
+            "stored": true,
+            "zip16_aligned": true
+          }
+        ]
+      }
+    }
+  ]
+}
