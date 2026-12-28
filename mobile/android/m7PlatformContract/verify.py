@@ -56,7 +56,9 @@ def main():
                         "org.healthdesk.ble.GattIngressTest", "org.healthdesk.ble.SubscriptionLifecycleTest",
                         "org.healthdesk.ble.AttemptDriverTest"], check=True)
         subprocess.run([*compiler, "-classpath", str(a.android_jar.resolve())+os.pathsep+cp,
-                        "-d", sdk, gate, source, *core, *sorted((HERE/"android").rglob("*.kt"))], check=True)
+                        "-d", sdk, gate, source, *core, *sorted((HERE/"android").rglob("*.kt")), *sorted((HERE/"sdkTest").rglob("*.kt"))], check=True)
+        subprocess.run(["java", "-cp", str(sdk)+os.pathsep+str(a.android_jar.resolve())+os.pathsep+cp,
+                        "org.junit.runner.JUnitCore", "org.healthdesk.ble.Api36AdmissionTest"], check=True)
         print("API 36 typed GATT driver and callback compilation passed; no APK or radio test.")
 
 if __name__ == "__main__":

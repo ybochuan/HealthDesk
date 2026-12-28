@@ -18,7 +18,8 @@ import android.bluetooth.BluetoothStatusCodes
 
 /**
  * Detached API 36 client edge, omitted from all Gradle source sets. No registered caller.
- * Only startSelected may issue operations. No selection, grant or link provider is supplied here.
+ * Public API 36.0 does not expose attempt-bound LE encryption proof. No caller-accessible
+ * start, selection, grant or link provider is supplied here.
  */
 internal class DetachedM7GattCallback private constructor(
     private val selected: BluetoothDevice, private val profile: Profile, owner:Any, lease:Any, epoch:Long,
@@ -38,7 +39,7 @@ internal class DetachedM7GattCallback private constructor(
      * and a separately verified device, never a bond/name/address; currentLink may never turn
      * peer-level broadcasts into client-bound evidence in the presence of ambiguity.
      */
-    internal interface Evidence {
+    private interface Evidence {
         // Atomically attach before the first SDK call. All callbacks and removal run on main.
         // Return null on absent/retired/replaced claim, unsupported proof source, or no authority.
         fun attach(claim:ExperimentRevocations.Claim, lease:Any, epoch:Long, peer:BluetoothDevice,
@@ -47,9 +48,19 @@ internal class DetachedM7GattCallback private constructor(
         fun currentLink():LinkView<BluetoothDevice,BluetoothGatt>?
     }
 
+    internal enum class Availability { UNAVAILABLE_NO_ATTEMPT_BOUND_LINK_PROOF }
+
     companion object {
-        /** Main looper only; no scan, auto-connect, retry or assumed link evidence. */
-        fun startSelected(context:Context, selected:BluetoothDevice, profile:Profile, owner:ExperimentRevocations.Claim,
+        // Expose the reason, not an injectable boolean that would allow arbitrary client creation.
+        fun availability():Availability = Availability.UNAVAILABLE_NO_ATTEMPT_BOUND_LINK_PROOF
+
+        /**
+         * API 36 SDK type-check only; no callable composition entry. The encryption broadcast
+         * identifies a device and transport, not this attempt/client. Even a genuine current
+         * member claim and successful user picker cannot make that broadcast attempt-bound.
+         */
+        @Suppress("unused")
+        private fun startSelected(context:Context, selected:BluetoothDevice, profile:Profile, owner:ExperimentRevocations.Claim,
             lease:Any, epoch:Long, evidence:Evidence?):DetachedM7GattCallback? {
             if(evidence==null || Looper.myLooper()!==Looper.getMainLooper()) return null
             val app=context.applicationContext
