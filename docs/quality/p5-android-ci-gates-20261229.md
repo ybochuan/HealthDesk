@@ -116,3 +116,24 @@
 - [固定 AOSP API36 公共类型 jar](https://android.googlesource.com/platform/prebuilts/sdk/+/3b7daadc4e54d51439e5ae9b4dbd96cda8b6104e/36/public/android.jar)
 - [GitHub 跳过 workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)；[required checks 故障排查](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
 - [checkout 固定 commit](https://github.com/actions/checkout/tree/3d3c42e5aac5ba805825da76410c181273ba90b1)；[upload-artifact 固定 commit](https://github.com/actions/upload-artifact/tree/043fb46d1a93c77aae656e7c1c64a875d1fc6a0a)
+
+
+## 13. M5HC fixture 分层门禁（policy-only 预审，2026-12-29）
+
+**原始真实红灯保留。** PR21 的正式 f5d10138c05d48da6768c974a9eb23e71c717dda 已提供可信 CI；PR20 首次组合 run 52362588866（head 2352bd011de9ce7bcd2713e4cd856ca9ee56db54）中计划、合同和 ordinary/M4/M6/M7/M5 synthetic/两 ABI readiness 均实际成功。M5HC job 161958187314 的 Gradle app/test APK 与 lint 真实 BUILD SUCCESSFUL（5m23s），offline configuration 也通过；随后可信 DEX 检查在 SyntheticHcProvider 报错，aggregate 正确红灯。编译成功不是 APK 隔离通过，不能把旧结果当成新候选证据。
+
+### 13.1 冻结分层与可信基线
+
+本次 policy-only 预审以 f5d10138c05d48da6768c974a9eb23e71c717dda 为唯一父提交，只改 p0/android_ci_gate.py、p0/android_ci_build.py、p0/test_android_ci_gate.py 和本记录。不包含 Android 业务、Gradle 配置、依赖锁、XML、manifest、权限、CI workflow、Windows 或日用构建修改。
+
+- 产品侧单一 m5Fixture sourceSet 方案预期 app/build.gradle blob 从 6672f8224cf8a4e9f0b04e46099b92a039fde6ee 变为 e1d2fd5cf794fdad53813adb948369a6dc84e172（精确两条 source directory：synthetic/readiness app Debug、HC androidTest）。本策略只认可后者，不再允许旧共目录泄漏配置；M14 全部 14 项配置和 M567 其余 18 项锁定输入不变。
+- M567 必须存在 5 个普通 blob：m5Fixture 下 HcFixtureAuthority.kt / HcFixturePages.kt / HcFixtureWeight.kt / HcFixtureSleep.kt / HcFixtureSteps.kt，并且 HcLabController.kt 只位于 m5Synthetic，不允许旧 m5Lab controller 路径。已有模块完整性围栏、M14→M567、禁止回退、完整八 mode、独立聚合逻辑不变。
+- 普通 / M4 / M5 synthetic / 两 readiness / M6 / M7 原 marker 及所有 modes 的签名、权限、SDK、APK、ELF、ZIP、依赖 strict 与离线配置检查原样；HC app 改为真正 SDK 路径的 8 个实际类定义（HcPlatform/HcKind/HcOwner/HcProjection/HcLedger/HcWeight/HcSleep/HcSteps），不再要求合成 HcAuthority 出现在真实 app。HC 权限仍为既有三项 READ + 原普通权限，不增加系统授权、网络、后台或真实数据操作。
+- HC app 禁止合成 authority/provider/permission/snapshot、SyntheticHcProvider、PageFeed / 三具体 Feed、合成及旧 fixture facade、HcLabController/HcLabEntryKt/HcScenario 的精确类描述符与嵌套引用，并拒绝三种独有 synthetic factory 的精确 DEX 字符串。共享 DTO 的历史 fixture.aggregate 标识与通用 collectSource 名不被误伤。真实 app 不含 fixture，不能靠只改类名或删除测试过门禁。
+- HC test APK 的类定义来源必须真实是 class_defs（不是 dex 字符串引用）：14 种 fixture 实现、10 种现存测试（HcAuthorityTest/HcWeightTest/HcSleepTest/HcStepsTest/HcCurrentFactTest/HcCurrentNativeLedgerTest/HcFactFenceTest/HcSdkColdFixtureGateTest/HcEmulatorTest/HcPlatformLedgerTest）全部存在；共享 HC app class 允许引用、不允许 test APK 重复定义，旧入口和 controller 也不得编入 HC test。逐个 DEX 读取有界 header/string_ids/type_ids/class_defs，并拒跨 DEX 重复定义、未知/截断格式和坏索引。当前只认可标准生产 DEX 035/037/038/039/040；[AOSP DEX 规范](https://source.android.com/docs/core/runtime/dex-format) 明确 Android 16 的 041 容器仍是实验，不静默解析未审格式。HC 旧 verifier 继续执行并显式接收 --apk 与 --test-apk（产品侧已按独立方案约定 CLI），保留其权限及测试目标验证。静态类定义与签名证明不等于实现或真机执行证明。
+
+### 13.2 独立策略负控证据
+
+- 在独立云端临时目录，保留真实 f5 原 gate/build 代码、只加入新策略测试先跑 RED：32 项中预期 11 failures、3 errors，exit1。具体旧行为包括旧 M567 配置仍被接受、缺 fixture 文件和旧 controller 路径未拒、旧 HC HcAuthority 被接受且新共享类无合成 authority 被拒、只有测试类字符串引用可冒充存在。RED 日志 SHA-256 84131bacefd14b1064797bb98b6b9d7de2b67e4967dea680b4fa0d4f6d90a70e。
+- 新 gate/build 先获得 32/32，exit0（日志 SHA-256 41fe6ed52316db69a07b6b292e757fc56f64293e87763bb23260cd2a1ce45cb5）；追加 malformed class table、跨 DEX 重复定义负控，最终实际执行完整 test_android_ci_gate.py 34/34、exit0，日志 SHA-256 8c24ff69b961591a7a60bbaebb5e9921bdf91adf8a4a9e887a47ba76f5c87951。七个原模式 marker 正负回归、旧 bootstrap 四 artifact / 严格锁 / 路径 / aggregate 测试均包含在内。测试是有界合成结构和模拟 SDK 输出，不冒称真实 DEX、APK、Android 或 hosted CI。
+- 此策略候选必须先独立审查并进入可信 main，才能用其新 profile 验证产品侧独立修复。策略 PR 的现行 loader **仍读取可信旧 base f5d1013 的脚本**，正常远端 CI 只做旧策略 M14 实构建（不能宣称已执行新规则）；需要上述独立测试与交叉审查作为新策略本身的证据。待策略真实合 main 后，按精确新 main/PR20 head/合并树重新核对 19 配置 blob，再一次真实 M567 八模式 + 合同 CI，确认 HC app/test 完整 APK 证据才允许收口。旧 PR20 failed run 保留，未绕过任何门禁；不自动安装/实跑真实设备，不合并日用版本。

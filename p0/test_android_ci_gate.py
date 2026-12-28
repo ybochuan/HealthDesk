@@ -50,7 +50,7 @@ M14={**COMMON,
  "gradle/verification-metadata.xml":"39497d66f3ecc8bbb44c6bb54791ac42e1fad9de",
 }
 M567={**COMMON,
- "app/build.gradle":"6672f8224cf8a4e9f0b04e46099b92a039fde6ee",
+ "app/build.gradle":"e1d2fd5cf794fdad53813adb948369a6dc84e172",
  "settings.gradle":"a5ac20f03cf1f20c7b83d13bde516f33d5545256",
  "gradle/libs.versions.toml":"cc4ea4cf19e9832e49a592d6e776d26ba15f770b",
  "gradle/verification-metadata.xml":"437527ed19fadd5661ad0f4e363d32507d924443",
@@ -73,6 +73,32 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(gate.profile(M567),"m567")
         self.assertEqual(gate.modes("m14"),MODES14)
         self.assertEqual(gate.modes("m567"),MODES567)
+    def test_reject_reviewed_but_leaking_old_m567_build_profile(self):
+        bad={**M567,"app/build.gradle":"6672f8224cf8a4e9f0b04e46099b92a039fde6ee"}
+        with self.assertRaises(ValueError):gate.profile(bad)
+        with self.assertRaises(ValueError):gate.profile(bad,allow_first_rollout_base=True)
+    def test_exact_fixture_sources_required_in_m567_tree(self):
+        root="mobile/android/"
+        fixture="app/src/m5Fixture/kotlin/org/healthdesk/preview/"
+        required=[fixture+n+".kt" for n in ("HcFixtureAuthority","HcFixturePages","HcFixtureWeight","HcFixtureSleep","HcFixtureSteps")]
+        synthetic="app/src/m5Synthetic/kotlin/org/healthdesk/preview/HcLabController.kt"
+        obsolete="app/src/m5Lab/kotlin/org/healthdesk/preview/HcLabController.kt"
+        prefixes=["m6CareLab/src/A.kt","m7Lab/src/A.kt","m7PlatformContract/A.kt","app/src/m5Hc/A.kt","app/src/m6Lab/A.kt","app/src/m7NativeLab/A.kt"]
+        def tree(paths,symlink=None):
+            pairs=list(M567.items())+[(p,"a"*40) for p in paths]
+            return b"".join(f"{'120000' if p==symlink else '100644'} blob {oid}\t{root}{p}\0".encode() for p,oid in pairs)
+        good=prefixes+required+[synthetic]
+        # Substitute the revised config map so the negative tests exercise the path fence independently.
+        with patch.dict(gate.PROFILES,{"m567":M567}):
+            with patch.object(gate,"git",return_value=tree(good)):
+                self.assertEqual(gate.tree_profile(ROOT,"a"*40),"m567")
+            for missing in required+[synthetic]:
+                with patch.object(gate,"git",return_value=tree([p for p in good if p!=missing])):
+                    with self.subTest(missing=missing),self.assertRaises(ValueError):gate.tree_profile(ROOT,"a"*40)
+            with patch.object(gate,"git",return_value=tree(good+[obsolete])):
+                with self.assertRaises(ValueError):gate.tree_profile(ROOT,"a"*40)
+            with patch.object(gate,"git",return_value=tree(good,symlink=required[0])):
+                with self.assertRaises(ValueError):gate.tree_profile(ROOT,"a"*40)
     def test_legacy_windows_only_lock_rejected_except_exact_first_base(self):
         for p in (LEGACY_M14,LEGACY_M567,CLASSIFIER_ONLY_M14,CLASSIFIER_ONLY_M567):
             with self.assertRaises(ValueError):gate.profile(p)
@@ -190,6 +216,140 @@ class ArtifactTest(unittest.TestCase):
         header=ident+struct.pack("<HHIQQQIHHHHHH",3,machine,1,0,64,0,0,64,56,1,0,0,0)
         ph=struct.pack("<IIQQQQQQ",1,5,0,delta,0,120,120,align)
         return header+ph
+    HC_SHARED=("HcPlatform","HcKind","HcOwner","HcProjection","HcLedger","HcWeight","HcSleep","HcSteps")
+    HC_CORE=("HcAuthority","HcProvider","HcPermissionState","HcPermission","HcSnapshot","SyntheticHcProvider",
+             "PageFeed","WeightFeed","SleepFeed","StepsFeed","HcFixturePagesKt","HcFixtureWeightKt","HcFixtureSleepKt","HcFixtureStepsKt")
+    HC_TESTS=("HcAuthorityTest","HcWeightTest","HcSleepTest","HcStepsTest","HcCurrentFactTest","HcCurrentNativeLedgerTest",
+              "HcFactFenceTest","HcSdkColdFixtureGateTest","HcEmulatorTest","HcPlatformLedgerTest")
+    def marker(self,n):
+        return ("L"+(n if "/" in n else "org/healthdesk/preview/"+n)+";").encode()
+    def make_dex(self,defined,referenced=()):
+        # A synthetic bounded DEX class/string table, not an Android-loadable APK.
+        classes=sorted(set(self.marker(n) for n in defined))
+        strings=sorted(set(classes)|set(self.marker(n) for n in referenced))
+        st=112
+        ty=st+4*len(strings)
+        cd=ty+4*len(strings)
+        data_off=cd+32*len(classes)
+        data=bytearray()
+        offsets=[]
+        for value in strings:
+            self.assertLess(len(value),128)
+            offsets.append(data_off+len(data))
+            data.extend(bytes([len(value)])+value+b"\0")
+        header=bytearray(112)
+        header[:8]=b"dex\n039\0"
+        struct.pack_into("<III",header,32,data_off+len(data),112,0x12345678)
+        struct.pack_into("<IIII",header,56,len(strings),st if strings else 0,len(strings),ty if strings else 0)
+        struct.pack_into("<II",header,96,len(classes),cd if classes else 0)
+        struct.pack_into("<II",header,104,len(data),data_off if data else 0)
+        return (bytes(header)+b"".join(struct.pack("<I",x) for x in offsets)
+            +b"".join(struct.pack("<I",i) for i in range(len(strings)))
+            +b"".join(struct.pack("<8I",strings.index(c),1,0xffffffff,0,0xffffffff,0,0,0) for c in classes)
+            +data)
+    def fake_hc_apk_check(self,defined,referenced=(),second=(),test=True):
+        import android_ci_build as build
+        pkg="org.healthdesk.preview.m5hc"+(".test" if test else "")
+        with tempfile.TemporaryDirectory() as tmp:
+            apk=pathlib.Path(tmp)/"fixture.apk"
+            with zipfile.ZipFile(apk,"w") as z:
+                dex=self.make_dex(defined,referenced)
+                if not test:
+                    # For the raw marker check, bind a SDK class reference in the same valid-sized table.
+                    dex=self.make_dex(defined,(*referenced,"androidx/health/connect/client/HealthConnectClient"))
+                z.writestr("classes.dex",dex)
+                if second:z.writestr("classes2.dex",self.make_dex(second))
+                if not test:
+                    for abi,machine in (("arm64-v8a",183),("x86_64",62)):
+                        for lib in ("libsqlcipher.so","libsodium.so","libjnidispatch.so"):
+                            z.writestr(f"lib/{abi}/{lib}",self.make_elf(machine))
+            manifest= ('A: android:targetPackage(0x1234)="org.healthdesk.preview.m5hc"\nandroidx.test.runner.AndroidJUnitRunner' if test else
+                "android:allowBackup(0x01)=(type 0x12)0x0\nandroid:usesCleartextTraffic(0x02)=(type 0x12)0x0\nSTART_VIEW_PERMISSION_USAGE ViewPermissionUsageActivity HcPrivacyActivity")
+            def command(argv,**kwargs):
+                tool=pathlib.Path(argv[0]).name
+                if tool=="aapt" and argv[2]=="permissions":
+                    permissions=[] if test else sorted(build.app_permissions(pkg,"m5-hc"))
+                    return "package: "+pkg+"\n"+"\n".join("uses-permission: name='"+v+"'" for v in permissions)
+                if tool=="aapt" and argv[2]=="badging":
+                    return f"package: name='{pkg}' versionCode='3' versionName='0.3-m2'\nsdkVersion:'36'\ntargetSdkVersion:'36'\nlaunchable-activity: name='org.healthdesk.preview.MainActivity'\n"
+                if tool=="aapt" and argv[2]=="xmltree":return manifest
+                if tool=="apksigner":return "Signer #1 certificate SHA-256 digest: "+"a"*64+"\nVerified using v2 scheme (APK Signature Scheme v2): true\n"
+                if tool=="zipalign":return ""
+                self.fail("unexpected SDK invocation")
+            with patch.object(build.subprocess,"check_output",side_effect=command):
+                return build.inspect_apk(pathlib.Path(tmp),apk,"m5-hc",test)
+    def test_hc_app_accepts_shared_without_synthetic_authority(self):
+        import android_ci_build as build
+        shared=b" ".join(self.marker(n) for n in self.HC_SHARED)+b" androidx/health/connect/client fixture.aggregate\x0dcollectSource\x00"
+        build.dex_guard(shared,"m5-hc")
+    def test_hc_app_old_authority_marker_is_now_a_leak(self):
+        import android_ci_build as build
+        old=b" ".join(self.marker(n) for n in (*self.HC_SHARED,"HcAuthority"))+b" androidx/health/connect/client"
+        with self.assertRaises(ValueError):build.dex_guard(old,"m5-hc")
+    def test_hc_app_rejects_each_fixture_and_nested_reference(self):
+        import android_ci_build as build
+        shared=b" ".join(self.marker(n) for n in self.HC_SHARED)+b" androidx/health/connect/client"
+        for name in (*self.HC_CORE,"HcLabController","HcLabEntryKt","HcScenario","HcPagesKt","HcWeightKt","HcSleepKt","HcStepsKt"):
+            for bad in (self.marker(name),self.marker(name+"$Fixture")):
+                with self.subTest(name=name,bad=bad),self.assertRaises(ValueError):build.dex_guard(shared+bad,"m5-hc")
+        for name in ("syntheticWeightFeed","syntheticSleepFeed","syntheticStepsFeed"):
+            raw=name.encode()
+            with self.subTest(name=name),self.assertRaises(ValueError):build.dex_guard(shared+bytes([len(raw)])+raw+b"\0","m5-hc")
+    def test_hc_app_missing_shared_markers_rejected(self):
+        import android_ci_build as build
+        for missing in self.HC_SHARED:
+            raw=b" ".join(self.marker(n) for n in self.HC_SHARED if n!=missing)+b" androidx/health/connect/client"
+            with self.subTest(missing=missing),self.assertRaises(ValueError):build.dex_guard(raw,"m5-hc")
+    def test_hc_test_apk_requires_definitions_not_references(self):
+        all_defs=(*self.HC_CORE,*self.HC_TESTS)
+        # The old guard accepts only a raw HcSdkColdFixtureGateTest descriptor.
+        with self.assertRaises(ValueError):self.fake_hc_apk_check(("HcSdkColdFixtureGateTest",),all_defs)
+        for missing in all_defs:
+            with self.subTest(missing=missing),self.assertRaises(ValueError):
+                self.fake_hc_apk_check(tuple(n for n in all_defs if n!=missing),(missing,*self.HC_SHARED))
+        # Shared DTOs may be referenced from tests, never defined a second time.
+        self.fake_hc_apk_check(self.HC_CORE,self.HC_SHARED,second=self.HC_TESTS)
+        with self.assertRaises(ValueError):self.fake_hc_apk_check((*all_defs,"HcKind"))
+    def test_hc_dex_class_definition_table_rejects_malformed_data(self):
+        import android_ci_build as build
+        valid=self.make_dex(("HcKind",),("SyntheticHcProvider",))
+        self.assertEqual(build.dex_class_defs(valid),{self.marker("HcKind")})
+        def replaced(offset,value):
+            result=bytearray(valid)
+            struct.pack_into("<I",result,offset,value)
+            return bytes(result)
+        class_off=struct.unpack_from("<I",valid,100)[0]
+        string_off=struct.unpack_from("<I",valid,60)[0]
+        bad=(b"",valid[:-1],b"dex\n041\0"+valid[8:],replaced(32,len(valid)+1),replaced(36,120),
+             replaced(40,0x78563412),replaced(60,len(valid)),replaced(class_off,0xffffffff),
+             replaced(string_off,len(valid)))
+        for data in bad:
+            with self.subTest(data_size=len(data)),self.assertRaises(ValueError):build.dex_class_defs(data)
+    def test_hc_test_apk_rejects_duplicate_definition_across_dex(self):
+        with self.assertRaises(ValueError):
+            self.fake_hc_apk_check((*self.HC_CORE,*self.HC_TESTS),second=("HcAuthorityTest",))
+    def test_hc_app_requires_shared_class_definitions(self):
+        self.fake_hc_apk_check(self.HC_SHARED,test=False)
+        with self.assertRaises(ValueError):self.fake_hc_apk_check((),self.HC_SHARED,test=False)
+    def test_other_seven_modes_keep_existing_positive_and_negative_markers(self):
+        import android_ci_build as build
+        for mode in MODES567:
+            if mode=="m5-hc":continue
+            parts=[]
+            if mode=="m4":parts.append(b"LabChannel;")
+            if mode=="m5-synthetic" or mode.startswith("m5-readiness"):
+                parts.extend(self.marker(n) for n in ("HcAuthority","SyntheticHcProvider"))
+            if mode.startswith("m5-readiness"):
+                parts.extend([self.marker("ReadinessActivity"),b"Landroid/health/connect/HealthConnectManager;"])
+            if mode=="m6":parts.extend([self.marker("CareController"),b"Lorg/healthdesk/care/CareJournal;"])
+            if mode=="m7":parts.extend([self.marker("M7NativeController"),b"Lorg/healthdesk/ble/NativeFixtureSession;"])
+            raw=b" ".join(parts)+b" ordinary"
+            with self.subTest(mode=mode):
+                build.dex_guard(raw,mode)
+                for forbidden in (self.marker("HcPlatform"),b"androidx/health/connect/client",b"Lorg/healthdesk/ble/AttemptDriver;"):
+                    with self.assertRaises(ValueError):build.dex_guard(raw+forbidden,mode)
+                if mode=="m5-synthetic" or mode.startswith("m5-readiness"):
+                    with self.assertRaises(ValueError):build.dex_guard(raw.replace(self.marker("SyntheticHcProvider"),b""),mode)
     def test_detached_sdk_stub_rejects_arbitrary_bytes(self):
         import android_ci_build as build
         with self.assertRaises(ValueError):build.verify_stub_bytes(b"unapproved android.jar")
