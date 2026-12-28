@@ -1,0 +1,6 @@
+at-100	99	1	ELIGIBLE:99:100
+over-100	100	1	REVIEW:100:101
+already-over	101	0	REVIEW:101:101
+same-plan-at-cap	100	0	ELIGIBLE:100:100
+bad-negative	-1	1	DENIED
+arithmetic-overflow	2147483647	1	DENIED

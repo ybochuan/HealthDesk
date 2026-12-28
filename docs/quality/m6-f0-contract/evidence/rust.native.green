@@ -1,0 +1,38 @@
+ABS	shanghai	1	1
+ABS	fold-east	1	1
+ABS	fold-west	1	1
+ABS	unknown-zone	0	0
+ABS	untrusted-label	1	1
+ABS	known-zone-wrong-offset	1	1
+ABS	nonexistent-wall	1	1
+ABS	wrong-utc	0	0
+ABS	offset-over	0	0
+ABS	subminute	0	0
+ABS	zero-fraction-preserve	1	1
+ABS	invalid-day	0	0
+ABS	hour-24	0	0
+ABS	range-not-inspectable	1	1
+ABS	unknown-zone-and-no-range	0	0
+WALL	zero	1
+WALL	unknown	1
+WALL	maximum-precision	1
+WALL	integer-over	0
+WALL	fraction-over	0
+WALL	non-ascii-number	0
+WALL	duration-across-midnight	1
+WALL	duration-limit	0
+WALL	duration-cutoff	0
+WALL	duration-exact-cutoff	1
+WALL	duration-numeric-width	0
+WALL	state-text	1
+WALL	event-missing	1
+WALL	future	0
+WALL	invalid-date	0
+WALL	year-zero	0
+WALL	wall-local-unproved-scope	1
+CAS	per-record	1
+CAS	journal-wide	0
+QUOTA	100:100	1
+QUOTA	100:1	1
+QUOTA	101:100	0
+QUOTA	101:1	0

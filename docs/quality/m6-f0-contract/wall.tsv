@@ -1,0 +1,17 @@
+zero	quantity	2026-12-31	23:30	0.000000	2027-01-01T02:00	1	1	WALL_LOCAL
+unknown	quantity	2026-12-31	23:30	_	2027-01-01T02:00	1	1	WALL_LOCAL
+maximum-precision	quantity	2026-12-31	23:30	123456789012.123456	2027-01-01T02:00	1	1	WALL_LOCAL
+integer-over	quantity	2026-12-31	23:30	1234567890123	2027-01-01T02:00	1	0	DENIED
+fraction-over	quantity	2026-12-31	23:30	0.1234567	2027-01-01T02:00	1	0	DENIED
+non-ascii-number	quantity	2026-12-31	23:30	０.１	2027-01-01T02:00	1	0	DENIED
+duration-across-midnight	duration	2026-12-31	23:30	90	2027-01-01T02:00	1	1	WALL_LOCAL
+duration-limit	duration	2026-12-31	23:30	1441	2027-01-02T02:00	1	0	DENIED
+duration-cutoff	duration	2026-12-31	23:30	90	2026-12-31T23:59	1	0	DENIED
+duration-exact-cutoff	duration	2026-12-31	23:30	90	2027-01-01T01:00	1	1	WALL_LOCAL
+duration-numeric-width	duration	2026-12-31	23:30	00000	2027-01-02T02:00	1	0	DENIED
+state-text	state	2026-12-31	23:30	synthetic unknown	2027-01-01T02:00	1	1	WALL_LOCAL
+event-missing	event	2026-12-31	23:30	_	2027-01-01T02:00	1	1	WALL_LOCAL
+future	event	2027-01-02	23:30	synthetic	2027-01-01T02:00	1	0	DENIED
+invalid-date	quantity	2026-02-29	12:00	1	2027-01-01T02:00	1	0	DENIED
+year-zero	quantity	0000-01-01	12:00	1	2027-01-01T02:00	1	0	DENIED
+wall-local-unproved-scope	quantity	2026-12-31	23:30	0	2027-01-01T02:00	0	1	DENIED

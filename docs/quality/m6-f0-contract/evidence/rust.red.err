@@ -1,0 +1,44 @@
+FAIL M2D:shanghai: expected ELIGIBLE|2026-12-29|09:02|Asia/Shanghai|480|2026-12-29T01:02:00Z, got DENIED
+FAIL D2M:shanghai: expected ELIGIBLE|2026-12-29|09:02|Asia/Shanghai|480|2026-12-29T01:02:00Z, got DENIED
+FAIL M2D:fold-east: expected ELIGIBLE|2026-11-01|01:30|America/New_York|-240|2026-11-01T05:30:00Z, got DENIED
+FAIL D2M:fold-east: expected ELIGIBLE|2026-11-01|01:30|America/New_York|-240|2026-11-01T05:30:00Z, got DENIED
+FAIL M2D:fold-west: expected ELIGIBLE|2026-11-01|01:30|America/New_York|-300|2026-11-01T06:30:00Z, got DENIED
+FAIL D2M:fold-west: expected ELIGIBLE|2026-11-01|01:30|America/New_York|-300|2026-11-01T06:30:00Z, got DENIED
+FAIL M2D:unknown-zone: expected REVIEW|2026-12-29|09:02|_|480|2026-12-29T01:02:00Z, got DENIED
+FAIL D2M:untrusted-label: expected REVIEW|2026-12-29|09:02|synthetic label|480|2026-12-29T01:02:00Z, got DENIED
+FAIL D2M:known-zone-wrong-offset: expected REVIEW|2026-12-29|09:02|Asia/Shanghai|420|2026-12-29T02:02:00Z, got DENIED
+FAIL D2M:nonexistent-wall: expected REVIEW|2026-03-08|02:30|America/New_York|-300|2026-03-08T07:30:00Z, got DENIED
+FAIL M2D:zero-fraction-preserve: expected ELIGIBLE|2026-12-29|09:02|Asia/Shanghai|480|2026-12-29T01:02:00.000Z, got DENIED
+FAIL D2M:zero-fraction-preserve: expected ELIGIBLE|2026-12-29|09:02|Asia/Shanghai|480|2026-12-29T01:02:00.000Z, got DENIED
+FAIL WALL_RULE:zero: expected 1, got 0
+FAIL WALL:zero: expected WALL_LOCAL|2026-12-31|23:30|0.000000, got DENIED
+FAIL WALL_RULE:unknown: expected 1, got 0
+FAIL WALL:unknown: expected WALL_LOCAL|2026-12-31|23:30|_, got DENIED
+FAIL WALL_RULE:maximum-precision: expected 1, got 0
+FAIL WALL:maximum-precision: expected WALL_LOCAL|2026-12-31|23:30|123456789012.123456, got DENIED
+FAIL WALL_RULE:duration-across-midnight: expected 1, got 0
+FAIL WALL:duration-across-midnight: expected WALL_LOCAL|2026-12-31|23:30|90, got DENIED
+FAIL WALL_RULE:duration-exact-cutoff: expected 1, got 0
+FAIL WALL:duration-exact-cutoff: expected WALL_LOCAL|2026-12-31|23:30|90, got DENIED
+FAIL WALL_RULE:state-text: expected 1, got 0
+FAIL WALL:state-text: expected WALL_LOCAL|2026-12-31|23:30|synthetic unknown, got DENIED
+FAIL WALL_RULE:event-missing: expected 1, got 0
+FAIL WALL:event-missing: expected WALL_LOCAL|2026-12-31|23:30|_, got DENIED
+FAIL WALL_RULE:wall-local-unproved-scope: expected 1, got 0
+FAIL CAS:android-target: expected ELIGIBLE:1:2:parent-B, got DENIED
+FAIL CAS:desktop-target: expected ELIGIBLE:2:1:_, got DENIED
+FAIL CAS:origin-version-not-current: expected REVIEW, got DENIED
+FAIL CAS:target-head-changed: expected REVIEW, got DENIED
+FAIL CAS:target-parent-changed: expected REVIEW, got DENIED
+FAIL CAS:target-parent-missing: expected REVIEW, got DENIED
+FAIL QUOTA:at-100: expected ELIGIBLE:99:100, got DENIED
+FAIL QUOTA:over-100: expected REVIEW:100:101, got DENIED
+FAIL QUOTA:already-over: expected REVIEW:101:101, got DENIED
+FAIL QUOTA:same-plan-at-cap: expected ELIGIBLE:100:100, got DENIED
+RUST F0 candidate assertions=79 failed=37
+
+thread 'main' (5) panicked at src/main.rs:66:64:
+assertion `left == right` failed
+  left: 37
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

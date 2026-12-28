@@ -1,0 +1,9 @@
+android-target	ANDROID	1	1	7	7	1	2	parent-B	parent-B	ELIGIBLE:1:2:parent-B
+desktop-target	DESKTOP	2	2	8	8	1	9	_	_	ELIGIBLE:2:1:_
+origin-version-not-current	ANDROID	3	1	7	7	1	2	parent-B	parent-B	REVIEW
+target-head-changed	ANDROID	1	1	7	8	1	2	parent-B	parent-B	REVIEW
+target-parent-changed	ANDROID	1	1	7	7	1	2	parent-B	parent-C	REVIEW
+target-parent-missing	ANDROID	1	1	7	7	1	2	_	_	REVIEW
+invalid-source-version	DESKTOP	0	0	7	7	1	2	_	_	DENIED
+unsupported-target	OTHER	1	1	7	7	1	2	_	_	DENIED
+invalid-target-count	DESKTOP	1	1	7	7	-1	2	_	_	DENIED
