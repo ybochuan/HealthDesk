@@ -38,7 +38,14 @@ def main():
         if p.poll() is not None and not p.stdout.closed:print(p.stdout.read())
         raise
     finally:
-        v.adb("shell","am","force-stop",PKG)
-        if p.poll() is None:p.terminate()
+        try:
+            if proof is not None and p.poll() is not None:
+                from verify_m6_follow_diagnostics import report
+                # Only fixed allowlisted stage/count rows for this exact synthetic run.
+                # No diagnostic can make a failed instrumentation run pass.
+                report(v,PKG,proof)
+        finally:
+            v.adb("shell","am","force-stop",PKG)
+            if p.poll() is None:p.terminate()
 
 if __name__=="__main__":main()
