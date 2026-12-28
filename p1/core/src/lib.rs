@@ -24,6 +24,8 @@ pub use follow::{Follow, FollowEvent};
 mod ocr;
 pub use ocr::{OcrLine, OcrService};
 mod activity;
+#[cfg(test)]
+mod sport_tests;
 mod encounter;
 mod episode;
 mod medication;

@@ -1,5 +1,5 @@
 """Freeze source evidence from a specific Git tree. No profile access."""
-import hashlib, json, re, subprocess, sys
+import hashlib, json, re, subprocess, sys, tomllib
 from pathlib import Path
 
 BASE = '60c81e0c5292b1539a0c7206244ca6dab2437584'
@@ -43,6 +43,21 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--freeze']:
         path.write_text(json.dumps(data,indent=2)+'\n')
     assert data == json.loads(path.read_text())
-    live = commands((ROOT/'p1/core/src/main.rs').read_text())
+    core = ROOT/'p1/core'
+    main = (core/'src/main.rs').read_text()
+    live = commands(main)
+    features = tomllib.loads((core/'Cargo.toml').read_text())['features']
+    candidate = 'sport-workbench-candidate'
+    assert features[candidate] == []
+    assert all(candidate not in values for values in features.values())
+    body = main.split('fn sport_workbench_available(',1)[1].split('{',1)[1].split('}',1)[0]
+    assert ''.join(body.split()) == 'window.label()==MAIN_WINDOW&&cfg!(feature="sport-workbench-candidate")'
+    assert not git('diff', BASE, '--', 'p1/core/capabilities','p1/core/Cargo.lock',
+                   'p1/core/src/activity.rs','p1/core/src/activity','p1/web/src')
+    for filename, record in data['evidence'].items():
+        current = (ROOT/filename).read_bytes().replace(b'\r\n',b'\n')
+        if filename == 'p1/core/src/lib.rs':
+            current = current.replace(b'#[cfg(test)]\nmod sport_tests;\n',b'')
+        assert hashlib.sha256(current).hexdigest() == record['sha256'], filename
     assert live == data['handlers'] | {'sport_workbench_available':None}
     print(len(data['raw']), len(data['evidence']), len(live), sum(v is None for v in live.values()))

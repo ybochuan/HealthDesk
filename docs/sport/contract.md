@@ -32,8 +32,31 @@ echo "f5f8ef90609e64fec82eb908e497dc7d81b2eb983fe509b870292a193cde4dfb  $K/jacks
 java -cp "$K/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -cp "$K/kotlin-stdlib.jar:$K/jackson-core.jar" "$K"/*.kt "$U/src/main/kotlin" "$U/src/test/kotlin" -d "$K/source.jar"
 java -cp "$K/*" org.healthdesk.source.BoundariesKt
 (cd "$V" && java -cp "$K/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Xfriend-paths="$K/source.jar" -cp "$K/kotlin-stdlib.jar:$K/source.jar" Golden.kt -d "$D/adapter.jar" && java -cp "$D/adapter.jar:$K/*" org.healthdesk.source.GoldenKt "$D")
-rustc --edition=2021 --test --cfg 'feature="sport-workbench-candidate"' p1/core/tests/sport_contract.rs -o "$D/contract"
-"$D/contract"
+python3 docs/sport/check_native.py
+# Linux 隔离 library 需先按 p1/fetch-ocr-models.ps1 就位四个已验 SHA 的构建资源
+python3 docs/sport/check_native.py --library
+# 完整环境另跑
+cargo test --locked --manifest-path p1/core/Cargo.toml --test sport_contract --features sport-workbench-candidate
 ```
 
-2026-12-28 合成验证：清单 90/57/237/173，抽取源码谓词 6404 个值，SQLite 4/4，SHA 18/18，U07a–i 通过，Golden.kt 8 正 10 负。Rust exact_facts 独立构造期望并比较 8 份事实字节，负控标签 10 个。两端读原始输入的结果另列。npm run build 通过。完整 cargo test --locked --manifest-path p1/core/Cargo.toml --lib activity::tests 在 Linux 缺 glib-2.0.pc，不能算通过。未验完整 Windows、实机、全部 feature 组合、旧程序与恢复。+3200 继续保留提案状态。
+## 验证记录与边界
+
+2026-12-28，Python 3.12、Node 24.22.3、Rust stable 1.101.0。SD01-A 69549eb4544e13dcd085d4337714d7a3ee86127f、SD01-B 初始冻结 6f7db4d6ec8dd1222c41d378705396581fbc2332。清单 90/57/237/173，抽取源码谓词 6404 个值，SQLite 4/4，SHA 18/18，U07a–i 通过，Golden.kt 8 正 10 负。npm run build 通过。完整 cargo test --locked --manifest-path p1/core/Cargo.toml --lib activity::tests 在 Linux 缺 glib-2.0.pc。未验完整 Windows、实机、全部 feature 组合、旧程序与恢复。+3200 继续保留提案状态。
+
+- check_native.py 用临时 manifest 和核心锁文件副本编译实际 Rust 测试（sha2 0.11.3）。2/2 通过。exact_facts 独立构造并比较 8 份黄金事实，synthetic_files 核对 18 个源 SHA，逐字节解析 FIT 6 正 10 负，与 Kotlin 逐项比较时间、距离、圈、timer、观测单位、缺测与真零。base.fit 223 个截断前缀和 223 处各翻一位均拒绝。未设置 SPORT_FIXTURES 时另验 Python 临时生成路径。XML 只核对摘要与目标事实，Rust 解码仍待 SD02-B。
+- p1/core/src/sport/parsers/fit.rs 仅由候选测试引用。支持的合成子集限单场骑行、协议 1/2、profile 2100/2160、文件与可选 creator、心率/踏频/功率、圈和 session/activity。丢弃序号，拒绝位置字段、开发字段、压缩时间与未知类型。没有实际品牌文件兼容结论。未接入成员、票据、回执或 UI。
+- --library 只在临时清单中排除 Tauri 和 tauri-build，并把 rapidocr-core 改为 load-dynamic（原 ort-sys 下载报 UnknownIssuer），保留实际 lib.rs、既有测试和 SQLCipher。构建用模型按 p1/fetch-ocr-models.ps1 校验 4/4，未运行 OCR。无日用配置、锁文件或构建脚本变更。此项不覆盖桌面壳、真实旧二进制或签名安装。
+- 隔离原库实跑 activity:: 3/3（跨午夜/重叠/锁定/备份、TCX 精度边界、导入切换恢复撤销冲突），sport_tests:: 2/2。v1–11 逐版只读结构不变，读写升级对照新库，75 个带旧标记但缺表的值和 80 个候选标记值被当前打开逻辑拒绝。合成 SQLCipher 缺回执时 DDL 与 user_version 同回滚，独立构造的 3211 空结构经现有 open 只读及读写均报 restore.schemaUnsupported，磁盘字节未变，再以 encrypted_db 只读核对 raw 和结构。此项没有保存运动业务事实。
+
+- 同一隔离 lib 测试程序追加两组定向回归，合计原库 33/33。普通导出与 v1/中断恢复 23/23，家庭配额、范围、资料恢复和未知结构 5/5。仅证实旧功能。以下 TEST_BIN 取自 --library 输出的 Running unittests 路径，使用持久的临时 CARGO_TARGET_DIR 以保留测试程序。
+
+```bash
+"$TEST_BIN" --test-threads=2 ordinary_export:: tests::version_one_profile_and_backup_keep_measurements tests::recovery_after_process_exit_at_three_boundaries
+"$TEST_BIN" --test-threads=2 accounts::family_backup::family_budget_tests accounts::family_backup_tests::ia4_backup_preserves accounts::family_backup_tests::ia4_member_restore accounts::family_backup_tests::family_menu_only accounts::accounts_ingest_tests::recovered_family
+```
+
+### 继续工作前
+
+1. 从本候选 HEAD 开分段提交。完整 Windows 上先复验默认/候选的主窗探针、旧 TCX 入口、R2/R3、私密域与 W12 feature 组合，运行实际旧程序拒写。用有效域回放补齐全部组合，不能用缺表测试代替。不得预设 +3200 已批准。
+2. 审核通过后再统一 codec、写入器与恢复 preflight。先增加源身份、精确事实、原子事件与投影、冲突回执和票据的负控，再连单条 FIT 的原生闭环。UTC 日界不确定时待核。单独核验 SQLCipher 重开、备份、撤销和超配额失败。旧入口遇到增强记录需先有版本隔离。
+3. 后续按 SD02-B、SD03、SD04 顺序推进。没有业务 IPC 与真实来源 DTO 前不展示增强 UI。视觉以原包两张 1440×900 PNG 与 HTML 为准，验中英、明暗、缩放、键盘、窄窗、四曲线、圈次和来源选择。SD05/06 保持范围外。
