@@ -1,5 +1,36 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 02:25 · 全量总纲 V2 与六路 F0 合成候选首轮收口（增量）
+
+**口径**：保留全部历史及原有分母；下文为实际当前提交/源片段/合成合同证据，不替代 H0–H10、M0–M8、07a–d、SD 和 T01–T11 的原生/实体/正式产品门槛。桌面、手机、采集端是各自独立程序及加密数据域，统一事实、来源、修订和受权交换，不复制数据库、不并作一个程序。本轮没有真实健康/私密数据、设备、Windows/VM、厂商SDK接入或业务网络，没有日用构建、生产 schema/IPC/权限/药柜/同步、真实ACK。只补独立进度文档，不改main/PR或触发CI。
+
+### 主线与 CI 审查（实时）
+
+- main 实际仍 `3a028883af3fdcb542fd90e47a155d7b21e8b132`（D6/M1–M4原合并证据不变）。[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 仍 open、未合，head `b34ecaff306678acbdfecf8f33edacfe5873b059`，base 3a02888、merge ref `a961cff5169cbae1b9e84ca9ae741fda57838f35`；按此head实际查 pull_request 与 push 的 Actions 均0，不能视作通过。已查旧路径过滤206个变更路径（132个 mobile/android/）命中0，直接原因是旧桌面workflow whitelist未覆盖Android；不是已证实取消/已跑/显示异常。
+- [main run #32](https://github.com/ybochuan/HealthDesk/actions/runs/52343209279) 本次按精确main实际查为 in_progress，唯一旧 verify job `161891595859` 正执行 Explicit combined P4 candidate and Release check；截至核查未结论，不计全绿，更不是PR20结果。历史[#31](https://github.com/ybochuan/HealthDesk/actions/runs/52327168539) completed/success不变，PR18/#30真正Release红及1f2d874纯oracle保留原记载。
+- **Android独立CI**：[v1候选67b00a0](https://github.com/ybochuan/HealthDesk/blob/67b00a0cf8411a79b56d7ad0ff37b44fdcdfe1e2/docs/quality/p5-android-ci-gates-20261229.md) 六个独立新增文件、真实临时Git/策略/APK静态负控19/19，分M14二模式及M567八模式、端点权限/签名/ABI/真正aapt/聚合门禁；独立复审发现AGP所需AAPT2 Linux classifier未被原锁覆盖，官方SHA与实物已由负责人核验。七路径v2锁修候选正在准备、尚未封存/正式CI。v1静态绿不等于新Android hosted Gradle、APK/Lint/设备通过，不先merge #20、不借桌面run、空commit/dispatch或关保护冒充Android门禁。须先正式审查独立CI，再合法触发一次真实PR门禁，保持Windows/日用关闭。
+
+### 全量总纲 V2 与五份原件锁定
+
+- [唯一实施规范入口 dbf92bee](https://github.com/ybochuan/HealthDesk/blob/dbf92bee6eb8e7eea8519c3637f696a08f2797d6/docs/P5-unified-delivery-blueprint-v2-20261229.md) 已归档，五份附件精确锁定：[普通七域同步深化234b591](https://github.com/ybochuan/HealthDesk/blob/234b591b08c1f432fedb05e515007f8604f6b848/docs/P5-M6-ordinary-domain-sync-alignment-20261229.md)、[06f私密7456061](https://github.com/ybochuan/HealthDesk/blob/7456061ab2e31614e299505aa6e5d7d45688c9d0/docs/P5-M6-06f-private-health-alignment-v2-20261229.md)、[H8/H9三端2975410](https://github.com/ybochuan/HealthDesk/blob/2975410a567a1bddf72da8b1d9c6fe88f2a7ddcf/docs/quality/p5-h8-h9-three-end/README.md)、[T08双端普通非空档案与恢复d94706f](https://github.com/ybochuan/HealthDesk/blob/d94706f9d4ceee6ed2e47294d1fbcb4d671d14dc/docs/P5-dual-ordinary-archive-sync-recovery-20261229.md)、[UI V2 c1b04f4](https://github.com/ybochuan/HealthDesk/blob/c1b04f415fe50bd01dfe939a05426b82803af951/docs/quality/p5-m6-ui-sync-delivery-acceptance-v2-20261229.md)。六路是并行实施拆分而非六个新里程碑；OD1是唯一未来普通交换合同，06f不进入普通来源/协议/队列/普通归档或存在性，旧R0/R3/HDI及M4旧手录体重不变。当前仅F0，真实F1/H8/H9/T08等依赖和各实际许可不提前开。
+
+### 六路首批 F0 独立证据（全部保持原冻结、未接生产）
+
+|路/精确证据|本轮新增实测|边界与下一步|
+|---|---|---|
+| A H8 原生来源权威 → [712ebd3](https://github.com/ybochuan/HealthDesk/blob/712ebd356abed5b968693f20bc564396c4a729f1/mobile/health-source/native-f0/README.md) | Kotlin真实编译13/13，原实际HC SELECT合成SQL→decoder→mapper共23 witness（是测试数据行非额外23项）；真实冻源/fence往返守卫与原g文字/原身份/offset/可比Long/null保留。原37 JUnit、12 SQLite、f866/P1/P2/R0回归按各旧范围 | 只有当前原生合法只读摘要候选，睡眠不伪造阶段、步数不完整/缺测不出有效值、NotCurrent不猜删除，不是原Room/MemberGate/实际SDK/全raw、源注册/生产发送；真H8接线待实际authority |
+| B 普通七域 P0 → [4b06f9c](https://github.com/ybochuan/HealthDesk/blob/4b06f9c0326f430f4538bd5d772259464d58dffd/docs/quality/m6-f0-contract/README.md) | 真实Rust原纯函数切片53/53（用药/症状30、生活17、原生CAS2、计划总容量4），真实Kotlin Care21/21；TS原投影15+字段17+跨日/decimal/null 3；共同F0 Rust/Kotlin各79/79（同79业务向量，不计双倍），规范输出cmp同SHA256 `6d5cd15827ebff2451ac40c9ee4d6087a68664ec5cec929053bc8d9a34bf7cd1`。固定RED两语言各37失败保留，原B1/C1/Care20回归均原口径 | 手机null zone合法桌面拒，桌面非IANA/offset/DST gap旧合法手机拒；源原时间不猜，无法验范围拒且不保正文，兼容不足仅待核；手机journal-wide CAS vs桌面per-record，容量100/101含停用需待审不截断。C4仅壁钟字段候选，非原生Vault/Room、账本/UI/备份/原子/真实同步，OD1由D |
+| C 06f X1 → [44dc7c8](https://github.com/ybochuan/HealthDesk/blob/44dc7c8713926ce83b8b5d4ee2b8e5739348a170/docs/quality/p5-06f-x1-contract/README.md) | 新Kotlin validation469/469覆盖29键，冻结真实TS stats7/7与Kotlin同JSON，RED126失败完整保留；原TS回归另列 | 独立合成字段/统计规则，不是实际Rust原decoder、Android原生独立私密凭据/密钥/恢复、真实私密数据或跨端。C路正在继续实际Rust纯切片对照，未封存不标绿；06f继续完全独立硬门 |
+| D H9-A OD1 → [5fd4340](https://github.com/ybochuan/HealthDesk/blob/5fd43403fd7dd4ecc08fc8332cc8879a632b5b4f/docs/quality/od1-h9a-f0-20261229/README.md) | Kotlin/Rust各79/79，同向量cmp SHA256 `ae1b1776845755c9f6640869f672dbda6b3332bbe25e0a01caf65c7a4d014418`，原R0真实oracle与4额外SCHEMA拒绝；真实多轮RED保留 | 唯一共同逻辑key、组修订/原batch/异digest冲突/许可检查/UNKNOWN回原批；F0内存模型和模拟proof、当前恰一组、非完整codec/真实canonical/密码学、持久化原子receipt或真实跨端 |
+| E T08普通档案/历史对账 → [b1916dd](https://github.com/ybochuan/HealthDesk/blob/b1916dd606d380f36c49695cf682f9337e1171ae/docs/quality/route-e-f0-ordinary-archive/README.md) | 新21/21 Python真实SQLite合成契约，另1坏mutation确实失败；从实际旧DDL/SELECT切片、ordinary仅允许查询及排除域变体输出相同、original history receipt定位 | 未运行完整Rust/Vault/SQLCipher/真实old EXE/非空升级及实际普通档案，旧Full/HealthOnly/HDMB保持，历史只读proof非当前ACK/授权/发送，普通排除域需真实原生存在性否定验证。原 d94706f 20/T08模型21均不重复计入 |
+| F UI-F0 → [b1e2d2c](https://github.com/ybochuan/HealthDesk/blob/b1e2d2cfe5b984df38d294d0e3c779424d4695a6/docs/quality/ui-f0-presentation-20261229/README.md) | Node真实32/32，固定stub及许可/未知能力/freeze畸形负控红灯保留 | 仅体重合成fixture F事实/Q质量/A能力/S传输四轴纯展示与动作提示；不改Vue/Compose或真实DTO，不能认证、发批/取消或证明普通私密存在性。真实UI、原生权限、非空、双端用户流程待验 |
+
+### 第二批 P0 交叉复核与当前推进
+
+- [A/D实码交叉7f5f0df](https://github.com/ybochuan/HealthDesk/blob/7f5f0df10ba8f709a17a77a65719b83144a8a9aa/docs/quality/p5-h8-od1-f0-crosscheck-20261229/README.md) 已归档：实际7个Git blob与12JAR、D原Kotlin79/79保持；新8个合成“当前行为观察”exit0，并提出12组后续golden待验。**观察非通过门**：真实 HC typed source namespace、issuer/record/可空client与真实store证据不能由transport、locale、原生槽/对端/绑定猜；原可比Long超2^53−1、未知null、超旧ID限额不得用Int/double/剪字符串/补0/1，也不能自动升版本。A受限摘要没有完整 raw/stages/source父链或墓碑证明，不冒完整body。D首次逆父链组和重排/reconcile/replay行为需要统一 canonical 父链/无环/成员全集顺序及原冻结包，不能以同集合忽略原始wire或偷换组回执。该轮不是Rust原生或真实HC实跑。
+- D2正在基于上述复核完善共同canonical/typed identity/Long-null及分层摘要/组排序；负责人实时报告已固定独立Python hashlib/UTF8 76 golden，双语言初始1/76、75项行为缺失RED（Kotlin exit1/Rust exit101）；依赖官方SHA校验后正在GREEN实跑，**尚未封存、不得计为通过**。A真实来源权威继续只读证据，不另建协议/生产账本；C冻结真实Rust纯切片正在做补证，最终实际语义/授权/独立私密仍需真门。B/F的上述共享/展示纯候选不得被当成真实产品或触发新生产联调。
+- 下一步：A/B/C/D/E/F的既有纯证据分项保留、不合计成新增M/T/H验收；CI专线先封存v2、独立评审与合法PR真实CI；PR20仍不能先合。普通七域本机/T08真实保全、H8实际来源权威→OD1原生事务和回执、SD02 Windows门槛与桌面运动、06f独立私密安全、真实手机/厂商/BLE/双向LAN、M8升级/真实发布都按总纲顺序另验，日用继续停建。本条只增记新推进与已知阻断，不删历史红灯。
+
 ## 2026-12-29 01:13 · SD02 T01 Linux最终取证与 M6 06b1 新纯合同（增量）
 
 - **SD02 T01 Linux真实Rust core 正向19/19最终证据已归档**：[4d7eaad](https://github.com/ybochuan/HealthDesk/blob/4d7eaad4369222d6c4a2e14de9b716d54c0d5cec/docs/sport/sd02-t01-linux-core-closeout.md)，精确产品候选 `2518352212ec5e0c0941e72a15eb86c5c0161a16`；T01真Accounts/MemberAuthority/Vault事务1/1、RB01–08 8/8、既定旧定向10/10，各exit0/0忽略；独立默认无feature构件 RB/T01 两组查询均0匹配、681 filtered/exit0（关闭负控，不计正向19）。217个真实模块/附件输入blob核对、287/287保留锁项、4件模型真实SHA、Rust1.100.1 Linux bundled SQLCipher，scratch仅去Tauri壳/OCR动态装载；原源码及锁前后字节不变。首轮漏5个同源文件的编译RED与旧十项wrapper解析HMAC负控跨行的外层RED均原样保留，原10/10实际日志独立复查，不重跑冒绿。原始35件归档SHA256 `a985b8fc06c566f7e3beffd7d1a64a0a80f02b95f219c241e70215094474319e`；独立私有脱敏检查点26件89,414字节SHA256 `37df322ceb889a0f8a3d454f2b0bf34f82cf5d54d54c95acae154bc17add39ef` 已保存并回读ZIP完整，两种证据各自不同字节。本条更新01:06初验报告为完整Linux证据，**绝不等于Windows/Tauri完整manifest与实体环境通过**，真实Windows T01/RB/10/默认OFF尚未执行；原T02正式native实现仍需其Windows门槛，c21942e纯负控及SD03纯模型不提升生产写入/marker/IPC或UI状态。
