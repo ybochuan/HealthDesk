@@ -119,4 +119,39 @@ class PagesTest {
         assertEquals(Stopped,f.read(f.cursor,{live}) { Page(f.cursor,null,"c1",emptyList(),setOf(key)) })
         assertEquals(row,f.head(key))
     }
+
+    @Test fun noCallbacksAfterLossAndNoCursorCycles() {
+        val f = Fixture(first,matrix())
+        var checks = 0
+        assertEquals(Stopped,f.read(first,{ if (++checks == 3) live.copy(permission=false) else live }) { base })
+        assertNull(f.head(key))
+        assertEquals(first,f.cursor)
+        assertEquals(Applied,f.read(first,{live}) { base.copy(nextPage="p1") })
+        val second = f.cursor
+        assertEquals(Stopped,f.read(second,{live}) { base.copy(expected=second,nextPage="p0") })
+        assertEquals(second,f.cursor)
+        assertEquals(Stopped,f.read(second,{live.copy(now=end.plusSeconds(45))}) { error("expired") })
+    }
+
+    @Test fun noVersionWithoutClientAndNoImplicitMerge() {
+        val f = Fixture(first,matrix())
+        assertEquals(Stopped,f.read(first,{live}) { base.copy(rows=listOf(row.copy(client=null))) })
+        val unversioned = row.copy(revision=null,client=null)
+        assertEquals(Applied,f.read(first,{live}) { base.copy(rows=listOf(unversioned)) })
+        assertEquals(Stopped,f.read(f.cursor,{live}) {
+            Page(f.cursor,null,"c1",listOf(unversioned.copy(value=weight.copy(text="60200.00"))))
+        })
+        assertEquals(unversioned,f.head(key))
+    }
+
+    @Test fun deletionStreamMustBeApprovedBeforeCallingCombinedFeed() {
+        val f = Fixture(first,Matrix(listOf(proof(),proof(op=Op.CHANGES))))
+        assertEquals(Applied,f.read(first,{live}) { base })
+        var fetched = false
+        assertEquals(Stopped,f.read(f.cursor,{live}) {
+            fetched=true
+            Page(f.cursor,null,"c1",emptyList(),setOf(key))
+        })
+        assertFalse(fetched)
+    }
 }

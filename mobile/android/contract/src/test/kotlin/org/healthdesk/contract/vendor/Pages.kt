@@ -27,19 +27,20 @@ internal class Fixture(first: Cursor, private val matrix: Matrix) {
     // Inspection of synthetic test state only, not a read endpoint.
     fun head(key: Key) = state.heads[key]?.snapshot()
 
-    private fun permits(live: Live, deletes: Boolean): Boolean {
+    private fun permits(live: Live): Boolean {
         fun can(op: Op) = matrix.allowed(source.route,op,live.now)?.covers(grant.requested) == true
-        return plan(grant,live,matrix) == Ready(ticket) &&
-            (cursor.page != null || can(Op.CHANGES)) && (!deletes || can(Op.DELETE_NOTICE))
+        // This fixture has one combined change feed. Gate both operations before fetching.
+        return Synthetic.open(grant,live,matrix) == Ready(ticket) &&
+            (cursor.page != null || (can(Op.CHANGES) && can(Op.DELETE_NOTICE)))
     }
 
     fun read(expected: Cursor, live: () -> Live, fetch: () -> Page): Result {
         val before = state
-        if (expired || expected != cursor || !permits(live(),false)) return Stopped
+        if (expired || expected != cursor || !permits(live())) return Stopped
         val page = fetch()
         val current = live()
         if (state !== before || expired || page.expected != expected ||
-            !permits(current,page.deleted.isNotEmpty())) return Stopped
+            !permits(current)) return Stopped
         if (page.expired) {
             expired = true
             return Rebuild
@@ -63,7 +64,7 @@ internal class Fixture(first: Cursor, private val matrix: Matrix) {
             heads[row.key] = row
         }
         val candidate = State(next,heads,retired,before.visited + expected)
-        if (!permits(live(),page.deleted.isNotEmpty()) || expired || state !== before) return Stopped
+        if (!permits(live()) || expired || state !== before) return Stopped
         state = candidate
         return Applied
     }

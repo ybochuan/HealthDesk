@@ -76,3 +76,8 @@ internal interface Adapter {
 }
 internal object Huawei : Adapter { override val vendor = Vendor.HUAWEI }
 internal object OppoChina : Adapter { override val vendor = Vendor.OPPO }
+
+internal object Synthetic : Adapter {
+    override val vendor = Vendor.FIXTURE
+    override fun open(g: Grant, live: Live, matrix: Matrix): Decision = plan(g,live,matrix)
+}

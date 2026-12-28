@@ -66,4 +66,14 @@ class AccessTest {
         assertEquals(Status.UNKNOWN, publicEvidence.status(ohealth.copy(region=Region.CN),Op.CONNECT))
         assertEquals(Status.UNKNOWN, publicEvidence.status(ohealth,Op.READ))
     }
+
+    @Test fun fixtureAdapterNeverFallsBack() {
+        assertTrue(Synthetic.open(grant,live,matrix()) is Ready)
+        assertEquals(Denied,Synthetic.open(grant,live,publicEvidence))
+        for (r in listOf(route.copy(path=Path.OFFICIAL_FILE), route.copy(vendor=Vendor.HUAWEI),
+            route.copy(vendor=Vendor.OPPO), route.copy(metric=Metric.HEART_RATE))) {
+            val s = source.copy(route=r)
+            assertEquals(Denied,Synthetic.open(grant.copy(source=s),live.copy(source=s),matrix(r)))
+        }
+    }
 }
