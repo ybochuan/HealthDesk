@@ -1,7 +1,6 @@
 package org.healthdesk.synthetic.hc05e;
 
 import android.app.Instrumentation;
-import android.app.UiAutomation;
 import android.health.connect.*;
 import android.health.connect.datatypes.*;
 import android.health.connect.datatypes.Record;
@@ -52,17 +51,32 @@ public final class Seed extends Instrumentation {
         @Override public void onResult(T result) { complete(result); }
         @Override public void onError(HealthConnectException e) { completeExceptionally(e); }
     }
-    // Test-only: fixed public getprop, actual native page size, exact dedicated guest.
+    // Accept only the exact LF-terminated value from our own ordinary UID's fixed process.
+    static String decodeGuestName(byte[] raw) {
+        for (String name : List.of("HD05eSynthetic", "HD05eFinal4K", "HD05eFinal16K"))
+            if (Arrays.equals(raw, (name + "\n").getBytes(StandardCharsets.US_ASCII))) return name;
+        return null;
+    }
+    // Test-only: fixed binary, no shell, no UIAutomation, actual native page size, exact dedicated guest.
     private void requireSyntheticFixture() throws Exception {
         if (Build.VERSION.SDK_INT != 36 || !Build.HARDWARE.equals("ranchu")
                 || !Build.SUPPORTED_ABIS[0].equals("x86_64")
                 || !getTargetContext().getPackageName().equals("org.healthdesk.synthetic.hc05e"))
             throw new IllegalStateException();
-        String name;
-        try (var in = new ParcelFileDescriptor.AutoCloseInputStream(
-                getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY)
-                        .executeShellCommand("getprop ro.boot.qemu.avd_name"))) {
-            name = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+        final java.lang.Process process = new ProcessBuilder("/system/bin/getprop", "ro.boot.qemu.avd_name")
+                .redirectErrorStream(true).start();
+        final String name;
+        try {
+            process.getOutputStream().close();
+            if (!process.waitFor(2, TimeUnit.SECONDS) || process.exitValue() != 0)
+                throw new IllegalStateException("synthetic guest property unavailable");
+            try (var in = process.getInputStream()) {
+                name = decodeGuestName(in.readNBytes(65));
+            }
+            if (name == null) throw new IllegalStateException("synthetic guest property unavailable");
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+            process.getInputStream().close();
         }
         long page = Os.sysconf(OsConstants._SC_PAGESIZE);
         boolean original4k = page == 4096 && Build.MODEL.equals("sdk_gphone64_x86_64")

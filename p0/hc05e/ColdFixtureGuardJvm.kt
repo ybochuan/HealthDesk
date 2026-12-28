@@ -19,5 +19,12 @@ fun main() {
     check(!matches("HD05eFinal16K",16384,m16,hardware="qcom"))
     check(!matches("HD05eFinal16K",16384,m16,abi="arm64-v8a"))
     check(!matches("HD05eFinal16K",16384,m16,pkg="org.healthdesk"))
-    println("M5 SDK cold guard 14/14")
+    for (name in listOf("HD05eSynthetic","HD05eFinal4K","HD05eFinal16K"))
+        check(decodeColdGuestName((name+"\n").toByteArray()) == name)
+    for (bad in listOf("", "\n", "HD05eFinal4K", "HD05eFinal4K \n", " HD05eFinal4K\n",
+        "HD05eUiGrantSynthetic\n", "HD05eFinal4K\nHD05eFinal16K\n", "HD05eFinal16K\r\n",
+        "Permission denied\n", "x".repeat(65)+"\n"))
+        check(decodeColdGuestName(bad.toByteArray()) == null)
+    check(decodeColdGuestName(byteArrayOf(0xff.toByte(),10)) == null)
+    println("M5 SDK cold guard 28/28 (14 identity + 14 exact guest output)")
 }
