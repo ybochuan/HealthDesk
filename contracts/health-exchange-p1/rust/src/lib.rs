@@ -105,13 +105,16 @@ fn result(local:&str,wire:bool,candidate:bool,normalized:&str,rel:&str)->String{
 }
 // Pure, read-only eligibility; no account/role authority, wire serializer, or data write.
 pub fn evaluate(r:&Row,p:Option<&Row>,g:&Grant)->String{
-    let rel=relation(r,p);
-    let deny=||result("DENIED",false,false,"-",rel);
+    // Reject before accessing any previous record or exposing its relationship.
+    let deny=||result("DENIED",false,false,"-","REDACTED");
     if !g.read||r["source"]!="candidate.hc"||r["source"]!=g.source||r["instance"]!=g.instance||r["member"]!=g.member||r["epoch"]!=g.epoch||!g.issuers.contains(&r["issuer"].as_str())||r["generation"]!=g.generation||!g.metrics.contains(&r["kind"].as_str()){return deny()}
     let start=time(r,"start","offset","zone");let end=time(r,"end","end_offset","end_zone");
     let Some(a)=start.instant else{return deny()};
     let b=end.instant;
-    if a<g.from||a>=g.until||b.is_some_and(|b|b<=a||b>g.until){return deny()}
+    let needs_end=["sleep_session","daily_steps"].contains(&r["kind"].as_str())||opt(r,"end").is_some();
+    if a<g.from||a>=g.until||(needs_end&&b.is_none())||b.is_some_and(|b|b<=a||b>g.until)||
+        !["upsert","delete"].contains(&r["op"].as_str()){return deny()}
+    let rel=relation(r,p);
     let identity=["source","instance","issuer","id"].iter().all(|k|token(&r[*k]));
     let reliable=rev(r).is_some()&&opt(r,"client").is_some_and(token);
     let rev_shape=opt(r,"rev").is_none()||rev(r).is_some();
@@ -119,7 +122,6 @@ pub fn evaluate(r:&Row,p:Option<&Row>,g:&Grant)->String{
         let ok=rel=="ADVANCE"&&reliable&&identity&&r["quality"]=="verified";
         return result(if ok{"TOMBSTONE"}else if ["REPLAY","STALE"].contains(&rel){"SKIP"}else{"REVIEW"},false,false,"-",rel);
     }
-    if r["op"]!="upsert"{return deny()}
     if r["kind"]=="daily_steps"&&r["quality"]=="no_record"{return result(if opt(r,"raw").is_none(){"SKIP"}else{"REVIEW"},false,false,"-",rel)}
     if r["kind"]=="daily_steps"&&r["quality"]=="gap"{return result("REVIEW",false,false,"-",rel)}
     let mut wire=identity&&rev_shape&&start.wire;
@@ -171,12 +173,14 @@ mod tests {
                 rows.push(header.iter().zip(v).map(|(k,v)|(k.to_string(),v.to_string())).collect::<Row>());
             }
         }
-        let indexed:BTreeMap<_,_> = rows.iter().map(|x|(&x["case"],x)).collect();
+        let indexed:BTreeMap<_,_> = rows.iter().map(|x|(x["case"].as_str(),x)).collect();
         assert_eq!(indexed.len(),rows.len());
         let mut failures=0;
         for row in &rows {
-            let previous=if row["previous"]=="-" {None} else {Some(*indexed.get(&row["previous"]).unwrap())};
-            let actual=evaluate(row,previous,&fixture_grant(&row["grant"]));
+            let unavailable=Row::new();
+            let previous=match row["previous"].as_str() { "-" => None, "unavailable_history"=>Some(&unavailable), refname=>Some(*indexed.get(refname).unwrap()) };
+            let actual=std::panic::catch_unwind(|| evaluate(row,previous,&fixture_grant(&row["grant"])))
+                .unwrap_or_else(|_|"ERROR: prior history inspected or evaluator exception".to_owned());
             if actual!=row["expected"] { println!("FAIL {} expected={} actual={}",row["case"],row["expected"],actual); failures+=1; }
         }
         println!("Rust {}/{}",rows.len()-failures,rows.len());

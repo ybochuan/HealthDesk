@@ -22,7 +22,7 @@
 |candidate|在前两列合法，且可信合成授权允许本次交换的前提下，仅标记未来候选资格。|
 |production_send|固定 false，无生产路径。|
 |normalized|仅纯数值/时间跨度展示证据；保留原值和单位，不替换原始事实，不得用来绕过 REVIEW；无记录、gap、亚毫秒的睡眠时长不生成值。|
-|relation|NEW/DISTINCT/REPLAY/ADVANCE/STALE/CONFLICT，用来源、实例、签发者、稳定原ID、成员、指标分域。完全相同幂等，可靠同client正版本才可以推进；冲突保留待核。|
+|relation|NEW/DISTINCT/REPLAY/ADVANCE/STALE/CONFLICT，用来源、实例、签发者、稳定原ID、成员、指标分域；DENIED 的 relation 永远 REDACTED。完全相同幂等，可靠同client正版本才可以推进；冲突保留待核。|
 
 ### 当前三个数据kind
 
@@ -53,7 +53,7 @@ python3 -B p0/verify_mobile_contract.py
 |修正指标身份、睡眠亚毫秒、矛盾步数、授权代次/指标范围|57/57 exit0|57/57 exit0|
 |锁与JAR校验后 check.sh 全量|57/57 exit0|57/57 exit0|
 
-Rust 使用一个测试驱动所有向量，计57个实际逐案比较而非57个Cargo test。未对 Android Gradle 工程或桌面完整 Rust 项目计分。
+Rust 使用一个测试驱动所有向量，计实际逐案比较而非同数量的Cargo test。未对 Android Gradle 工程或桌面完整 Rust 项目计分。
 
 旧R0 oracle 自冻结main按Git blob SHA分别核对原脚本及4份fixture，前后均通过：IANA2026f、schema、10投影、26非法批、18 raw JSON +5 wire、7序列30尝试。R0文件不入本次提交，不改变原断言。
 
@@ -71,3 +71,28 @@ Rust 使用一个测试驱动所有向量，计57个实际逐案比较而非57�
 |旧R0 oracle完整|de4a3ec815fcc2cd4502c5452dd8235eb1df31084eb65bcad5a72cd5888b6f1a|
 
 下一门禁：复用而非重写现有 SleepRules/DailyStepRules/原生 SQLCipher/R3 真实授权；独立验证原始身份、时区差异、旧数据迁移、源重放、多成员授权撤销、按指标范围与本地审查 UI；然后新增合法交换 namespace 和版本协议、两端合成接受/回执测试。正式网络、真实数据、原生APK/UI、16KB及厂商/设备路径仍全部未覆盖。本P1只提交隔离合同候选，不合入生产模块。
+
+
+## 后续独立复审：未授权历史不披露
+
+对原候选提交 `79b163b7027239e86096f1699c0e68dc2b2a0949` 的两端 evaluator 复核发现原先在授权检查之前计算 relation：DENIED 也可能返回 NEW/REPLAY/DISTINCT，甚至不可读取的前史会导致异常。此行为没有实际生产接线，但若以后 UI 消费结果，会泄露前史存在性。
+
+两端均改为先核验合成 grant 的 read、source/instance/issuer、member、epoch/generation、metric；再核验与授权半开窗相符的有效 UTC 起止。睡眠及闭日步数缺少或无法解析区间末端时无法确定授权覆盖，拒绝访问前史；提供了非法末端的其他输入也拒绝。不识别的操作同样在关系计算前拒绝。任一 DENIED 决策固定 `DENIED|false|false|false|-|REDACTED`，绝不读取 previous，也不输出本地内容、规范值或交换资格。只有通过该授权边界后才计算关系；格式可表达性、待核状态等原分类规则仍保留。
+
+新增授权拒绝矩阵覆盖撤权、错误成员/源/实例/签发者/epoch/代次、指标范围不符、超读窗、未知操作、误用手录 namespace、缺失/非法区间末端；各类无/同/不同 previous 结果完全一致，并含一个不可访问前史的独立负控（harness 提供空 previous map，若访问即失败）。原有8个 DENIED 向量由旧 NEW 改为 REDACTED，另新增35个；共92向量，其中43个拒绝向量。
+
+|后续复审门禁|Kotlin|Rust|
+|---|---:|---:|
+|新增负控、维持旧 evaluator|49/92（43失败）|49/92（43失败）|
+|先授权再关系计算、固定拒绝|92/92 exit0|92/92 exit0|
+
+前期86向量第一轮中 Kotlin49/86 暴露 REPLAY/DISTINCT，Rust 新增测试驱动曾发生 BTreeMap 泛型编译错误，修正测试驱动而未改 evaluator 后 Rust 同样49/86 实败；补齐缺失与非法末端再执行以上92向量真RED/GREEN。最终 check.sh 再核验十个锁定jar，Rust严格 offline/locked，旧R0 oracle原样复跑全绿。
+
+|后续证据|SHA256|
+|---|---|
+|Kotlin RED (92向量)|9203459da637ffd7909b70fea9d9d1d275afddd605c9bd072b23cf92136c3afb|
+|Rust RED (92向量)|a4665f8e46ff50b830c5eef1e555fd973cd3071e375273c934bf8533d5fc32a3|
+|check.sh 完整最终92/92|453b0f69bfaffc0cc81d2f925a28e42a24ed16087e068ccb053eba65f7c1f40d|
+|旧R0 oracle完整|de4a3ec815fcc2cd4502c5452dd8235eb1df31084eb65bcad5a72cd5888b6f1a|
+
+本次只是纯合成候选中的信息边界，真实 owner 在读取上一版本记录之前仍必须先验证成员与授权；此处不证明未来 UI/SQLCipher 查询、真实权限撤销、原生构建或网络时序不泄露信息，不接线生产。

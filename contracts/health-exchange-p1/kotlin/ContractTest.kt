@@ -12,8 +12,13 @@ fun main(args:Array<String>) {
     require(indexed.size == rows.size && rows.isNotEmpty())
     var failed = 0
     for (row in rows) {
-        val previous = row.getValue("previous").takeIf { it != "-" }?.let(indexed::getValue)
-        val actual = evaluate(row,previous,fixtureGrant(row.getValue("grant"))).result()
+        val previous = when (val ref=row.getValue("previous")) {
+            "-" -> null
+            "unavailable_history" -> emptyMap()
+            else -> indexed.getValue(ref)
+        }
+        val actual = runCatching { evaluate(row,previous,fixtureGrant(row.getValue("grant"))).result() }
+            .getOrElse { "ERROR: prior history inspected or evaluator exception" }
         if (actual != row.getValue("expected")) {
             println("FAIL " + row.getValue("case") + " expected=" + row.getValue("expected") + " actual=" + actual)
             failed++

@@ -78,8 +78,8 @@ private fun stages(text:String, start:Instant,end:Instant):Boolean {
     return true
 }
 fun evaluate(row:Map<String,String>, previous:Map<String,String>?, grant:Grant):Decision {
-    val rel=relation(row,previous)
-    fun deny()=Decision("DENIED",false,false,"-",rel)
+    // Reject before accessing any previous record or exposing its relationship.
+    fun deny()=Decision("DENIED",false,false,"-","REDACTED")
     if(!grant.read || row.v("source")!="candidate.hc" || row.v("source")!=grant.source ||
         row.v("instance")!=grant.instance || row.v("member")!=grant.member || row.v("epoch")!=grant.epoch ||
         row.v("issuer") !in grant.issuers || row.v("generation")!=grant.generation || row.v("kind") !in grant.metrics) return deny()
@@ -87,7 +87,10 @@ fun evaluate(row:Map<String,String>, previous:Map<String,String>?, grant:Grant):
     val end=time(row,"end","end_offset","end_zone")
     val a=start.instant
     val b=end.instant
-    if(a==null || a<grant.from || a>=grant.until || (b!=null && (b<=a || b>grant.until))) return deny()
+    val needsEnd=row.v("kind") in setOf("sleep_session","daily_steps") || row.nullable("end")!=null
+    if(a==null || a<grant.from || a>=grant.until || (needsEnd && b==null) ||
+        (b!=null && (b<=a || b>grant.until)) || row.v("op") !in setOf("upsert","delete")) return deny()
+    val rel=relation(row,previous)
     val identity= listOf("source","instance","issuer","id").all { token.matches(row.v(it)) }
     val reliable=version(row)!=null && row.nullable("client")?.let(token::matches)==true
     val revShape=row.nullable("rev")==null || version(row)!=null
@@ -96,7 +99,6 @@ fun evaluate(row:Map<String,String>, previous:Map<String,String>?, grant:Grant):
         return Decision(if(ok) "TOMBSTONE" else if(rel=="REPLAY" || rel=="STALE") "SKIP" else "REVIEW",
             false,false,"-",rel)
     }
-    if(row.v("op")!="upsert") return deny()
     if(row.v("kind")=="daily_steps" && row.v("quality")=="no_record")
         return Decision(if(row.nullable("raw")==null) "SKIP" else "REVIEW",false,false,"-",rel)
     if(row.v("kind")=="daily_steps" && row.v("quality")=="gap")
