@@ -1,0 +1,7 @@
+385c56af9dee72cd1f5fb0e317bb2f6a0e13548437ddb406bbb280ffe9e47013  p1/core/src/ingest_contract.rs
+e83f103c43851105f35309b15ae434874f8c0eeb8e53f3330bfd267f09cf5fe2  p1/core/src/ingest_contract/r0_shared.rs
+ba61526223bf9833d05ad337414c916f949811ea9a7facf56c9ad4753fa33f35  p1/core/src/ingest_contract/tests.rs
+3d0f8c26a0ca8912371b1a9a6972ecb45addf21ea89a4f53073caa1f16ab4657  p1/core/src/ingest_contract/m3.json
+f0f1b3f3667f88213c9b11acc3c34b4a9384a8c168a7893ebd937f097d29f2b9  p1/core/src/error_codes.rs
+ff1ba252e4bedc039f7709084641e6f142f6682a19194de5ea7ed25cecb077a5  p1/core/src/ingest_ledger/projection.rs
+b0dc34b52c3c321dad38a5f2b94c32ea20201e2a3c97127171c9c1b02d547421  p0/fixtures/mobile-ingest-r0/golden.json
