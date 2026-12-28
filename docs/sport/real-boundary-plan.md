@@ -1,7 +1,7 @@
 # SD02-A RB：真实成员权限与运动旧边界验收候选
 
 基线：已通过隔离 Windows 的 4a264f70f78c092baa9a9509d1561e4ea4c953e5。
-本分支只新增真实 Accounts / Vault / ActivityEvent 验收测试与文档，**未编译、未执行、不属于已通过阶段**（仅 Rustfmt 语法/格式检查 exit0；原静态 inventory 90/57/237/173、声明性 SQL schema 4/4）。D6 0.1.3 编译优先，待其资源释放再以该精确 Git tree 在 Windows 执行完整原生 lib 测试。绝不打开真实用户档案、安装或启动真实日用程序、运行新迁移、注册业务 IPC 或写 +3200；独立已验证候选 fix/sport-workbench-sd02a-dot-20261228 不改。
+本分支只新增真实 Accounts / Vault / ActivityEvent 验收测试与文档。初次提交只做 Rustfmt 语法/格式检查 exit0、原静态 inventory 90/57/237/173、声明性 SQL schema 4/4。D6 两版本编译/签名与ISO完成后，精确0a1103b在实际 Windows 完整原生 lib 编译并执行，**RB8/8、默认OFF 0、既有针对性10/10，均退出0**（见末节证据）。绝不打开真实用户档案、安装或启动真实日用程序、运行新迁移、注册业务 IPC 或写 +3200；独立已验证候选 fix/sport-workbench-sd02a-dot-20261228 不改。
 
 ## 静态源码审查
 
@@ -29,15 +29,55 @@
 | RB07 | 真实成员备份、验证、还原为新成员 | 原有手录/TCX event 精确一致，原成员与另一成员保持隔离；不是未来 sport schema 备份 |
 | RB08 | 两个真实 Accounts：成员打开/锁定时尝试 archive | exclusive lease 拒绝；注销才允许归档/恢复，旧 authority 拒绝，原 event 保留 |
 
-仅写临时根内的现有 schema，测试源通过 sport_tests.rs 的 feature/test-only hook 引用。未使用 mock Vault/Account；未利用 D6 或其他版本 lib artifact 冒充精确源证明。本次所有 Rubric **待编译及实跑**。
+仅写临时根内的现有 schema，测试源通过 sport_tests.rs 的 feature/test-only hook 引用。未使用 mock Vault/Account；未利用 D6 或其他版本 lib artifact 冒充精确源证明。RB01–08 均已在精确源码以真实原生 lib 实跑通过；未接生产 sport 新类型。
 
-## Windows 实证指令（待资源释放）
+## Windows 实证指令（已实跑）
 在本独立候选的源码根（精确 SHA），设置实际 Rust/MSVC/Windows SDK，独立或明确复用兼容的 **本候选** target，单 worker；不覆盖 D6 target / 日用 profile。先保存 git clean/HEAD、Rust/Cargo/MSVC 版本、target 路径和日志，再运行：
 ```powershell
 $env:CARGO_BUILD_JOBS='1'
-cargo test --locked --manifest-path p1/core/Cargo.toml --lib --features sport-workbench-candidate sport_tests::real_boundary_tests:: -- --test-threads=1 --nocapture
+cargo test --offline --locked --manifest-path p1/core/Cargo.toml --lib --features sport-workbench-candidate sport_tests::real_boundary_tests:: -- --test-threads=1 --nocapture
 if($LASTEXITCODE -ne 0){throw 'RB failure'}
-cargo test --locked --manifest-path p1/core/Cargo.toml --lib sport_tests::real_boundary_tests:: -- --test-threads=1
+cargo test --offline --locked --manifest-path p1/core/Cargo.toml --lib sport_tests::real_boundary_tests:: -- --test-threads=1
 if($LASTEXITCODE -ne 0){throw 'default fence failure'}
 ```
-预期 8/8 与默认 feature 0 tests（实际以日志为准，不允许只看 exit0；确认每个 RB 测试名字）。现有真实 native regressions 后续运行 activity::tests、activity::tcx::tests、account_tests、family_backup_tests、sport_tests 以及完整应用 feature 矩阵。当前不应解锁 marker/真实日用 profile/业务 IPC。要证明实际 sport 事务连接，下一候选必须经批准扩展 native ActivityEvent 与 ledger 统一事务，且补真正 pre-commit/post-commit fault injection、真实 multi-process、旧EXE拒写且文件前后hash一致、全备份/恢复、UI与默认门禁。此分支仅验现有边界。
+实际 8/8 与默认 feature 0 tests（见日志；确认每个 RB 测试名字）。另从同一候选 EXE 列名并精确执行10条既有 native regression（见末节）。其余原生和完整应用 feature 矩阵仍待独立验证。当前不应解锁 marker/真实日用 profile/业务 IPC。要证明实际 sport 事务连接，下一候选必须经批准扩展 native ActivityEvent 与 ledger 统一事务，且补真正 pre-commit/post-commit fault injection、真实 multi-process、旧EXE拒写且文件前后hash一致、全备份/恢复、UI与默认门禁。此分支仅验现有边界。
+
+## 2026-12-28 真实 Windows 原生 lib 验证（已执行）
+
+精确源码 `0a1103b81600cb61aee8e039defa66318fadda47`，工作树清洁且所有生产源码、测试源、Cargo.lock 在编译前后不变。Windows/MSVC 14.51.36231、Windows SDK 10.0.26100.0、rustc 1.100.1 (20ddd0171)、Cargo 1.100.1 (3acc79c0c)。单 worker、`--offline --locked`、禁止 incremental，独立 target 和 TEMP `.p0/sport-rb-lib`，未借用 D6 target 或已装应用。预检 D:74.86GiB 可用、RAM16.75GiB；收尾 D:72.31GiB、隔离 TEMP 空。全4个固定OCR模型SHA核准后复制至候选模型目录；采用现有 release wrapper 所规定的 ORT_CACHE_DIR 固定分发，onnxruntime.lib（359948106 bytes SHA256 62264c006c6071c95d0a2a08e50082015f8da1dfa2de08a8909086c6f76d0a47）与 DirectML.dll（18527776 bytes 9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1）匹配已审查锁定媒体；Cargo --offline，已核验缓存完整，未设置会令 ort-sys 跳过本地链接的 CARGO_NET_OFFLINE env。离线 metadata exit0。
+
+| 核验 | 实际结果 |
+|---|---|
+| 真实候选全 lib 编译及 RB 精确过滤 | 编译 16m42s，28个既有编译 warning；8/8、0失败、681 filtered、13.19s，exit0；**首次即通过，无编译或测试补丁** |
+| 默认 feature 不启用 RB | 同 target 实际默认 lib 编译42.88s，0 RB测试、681 filtered、exit0。仅证明该测试模块围栏和默认 lib 的编译，非默认全套/应用回归 |
+| 既有行为追加针对性回归 | 实际列出精确测试全名后，确认十个唯一名字、与RB不重叠，复用完全相同候选 native test EXE，`--exact --test-threads=1 --nocapture`；10/10、0失败、679 filtered、16.11s，exit0；错误密码 HMAC 日志属于预期负控 |
+
+RB01–08 覆盖真正的 Accounts/Vault、已存在的真实 ActivityEvent 与 SQLCipher 成员根；追加回归为：
+```
+activity::tcx::tests::import_switch_restore_undo_and_conflicts
+activity::tcx::tests::source_precision_and_bounds
+activity::tests::activity_cross_midnight_overlap_lock_and_backup
+tests::account_and_member_boundaries
+tests::ia1_archive_is_not_deletion_and_old_sessions_cannot_resume
+tests::ia1_account_identity_and_concurrent_member_edits
+accounts::network::tests::captured_member_lease_is_frozen_and_never_refreshes_either_idle_clock
+accounts::network::tests::real_menu_renewal_member_switch_and_login_retire_every_prior_lease
+accounts::family_backup_tests::ia4_member_restore_rejects_unknown_layout_without_publishing
+accounts::family_backup_tests::family_snapshot_excludes_active_selected_member_without_partial_output
+```
+共18条独立真实原生有界回归通过（不与4a的隔离目标或其他阶段计数合并）。**仅证明现有成员权限、旧运动业务和备份边界，仍未实现真实 sport/FIT→Vault/ActivityEvent 生产连接。** 真实多进程/故障注入、真实旧EXE拒写、未来sport schema备份/恢复、+3200 marker未批准、完整应用 UI/IPC及真实设备均待后续专项。无真实用户数据、日用程序、生产 schema、marker 或业务 IPC 修改。
+
+### 实跑证据 SHA256（Windows 文件原始字节）
+
+本地日志/名单及 native test executables 保存在本候选 `.p0/sport-rb-lib`，不发布真实资料或执行产物：
+```
+ebfab0dc67111f88410ea17a6d97e5f8085695d3313f80d68ff74e639b116db5  rb-first.log
+20a8b1f103759ce441c53629c051fb0d7cc74a90566a7faaa78f3ed5ca9b10de  rb-off.log
+c325f798fb08f7c2e99e331cdc5b6119833645eda99888c6c8aa078075fde1c5  rb-regression.log
+243f304c2cd6df938a33d781fe7b45cb55e6de036efca9190e486ea6386bf354  rb-regression-exact-names.txt
+a3b4cdcef38f26ceb24a8c7696d26d14f7b15c34a55c21e241480f8e34cb7a95  healthdesk-ca6391a6e18d5b0e.exe (107969024 bytes)
+75e6b8e3423fea5a0dd8e8e26f643d35299de7b7c7f32005054aa43f86ad2e98  healthdesk-4959fba003b07191.exe (107858432 bytes)
+7d5ce5b975bcc407296adce822a6cf16f31c08e9414f6a9d1895a9b7a667e0e4  p1/core/src/sport/real_boundary_tests.rs
+95881c33b6dd3caf2504da8fbb3397f093943a9be3a0cbda75eaa0c17fd2c594  p1/core/src/sport_tests.rs
+12e6b3cb5f2032424d63da8f126408b8c68d02736c0313d44c57a47813767f8a  p1/core/Cargo.lock
+```
