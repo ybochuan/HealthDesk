@@ -1,8 +1,11 @@
 import copy
+import json
+import pathlib
+import tempfile
 import unittest
 from hc_final_ui_grant_probe import (APP, TEST, WRITER, LANES, FROZEN_WRITER,
     FROZEN_WRITER_SIGNER, FROZEN_WRITER_SOURCE, manifest_validate, guard_device,
-    expected_props, verify_same_boot, strict_result)
+    expected_props, verify_same_boot, strict_result, strict_writer_guard_result, Fixture, sha)
 
 def manifest(page):
     result={"schema":"m5hc-final-ui-cold/v1","source_commit":"1"*40,"source_tree":"2"*40,
@@ -60,5 +63,35 @@ class FinalProbeTests(unittest.TestCase):
                     ok.replace("CODE: -1","CODE: 0"),ok.replace("(1 test)","(0 tests)"),"OK (1 test)"):
             self.assertFalse(strict_result(0,bad))
         self.assertFalse(strict_result(1,ok))
+
+    def test_guard_writer_strict(self):
+        ok="INSTRUMENTATION_RESULT: fixture=guard-ok\nINSTRUMENTATION_CODE: -1\n"
+        self.assertTrue(strict_writer_guard_result(0,ok))
+        for bad in (ok+"Process crashed",ok.replace("guard-ok","initial-ok"),ok.replace("-1","0"),
+            ok+"INSTRUMENTATION_CODE: -1\n",ok+"INSTRUMENTATION_RESULT: fixture=guard-ok\n",
+            "INSTRUMENTATION_CODE: -1"):
+            self.assertFalse(strict_writer_guard_result(0,bad))
+        self.assertFalse(strict_writer_guard_result(1,ok))
+
+    def test_guard_only_receipt_required(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=pathlib.Path(tmp);identity=props(16384);manifest_sha="a"*64
+            f=Fixture(pathlib.Path("adb"),"emulator-5588",path,manifest(16384),manifest_sha)
+            with self.assertRaises(FileNotFoundError):f.require_guard_only(identity)
+            reader=path/"guard-reader.log";writer=path/"guard-writer.log"
+            reader.write_text("INSTRUMENTATION_STATUS_CODE: 1\nINSTRUMENTATION_STATUS_CODE: 0\nOK (1 test)\nINSTRUMENTATION_CODE: -1\n")
+            writer.write_text("INSTRUMENTATION_RESULT: fixture=guard-ok\nINSTRUMENTATION_CODE: -1\n")
+            proof={"passed":True,"reader":True,"writer":True,"identity":identity,"manifest_sha256":manifest_sha,
+                   "log_sha256":{"reader":sha(reader),"writer":sha(writer)}}
+            result=path/"guard-only-result.json"
+            result.write_text(json.dumps(proof));f.require_guard_only(identity)
+            for key,val in (("passed",False),("writer",False),("manifest_sha256","b"*64),("identity",dict(identity,boot_id="other"))):
+                result.write_text(json.dumps(dict(proof,**{key:val})))
+                with self.assertRaises(ValueError):f.require_guard_only(identity)
+            result.write_text(json.dumps(proof));writer.write_text("INSTRUMENTATION_RESULT: fixture=guard-ok\nINSTRUMENTATION_CODE: 0\n")
+            with self.assertRaises(ValueError):f.require_guard_only(identity)
+            fake=dict(proof,log_sha256={"reader":sha(reader),"writer":sha(writer)})
+            result.write_text(json.dumps(fake))
+            with self.assertRaises(ValueError):f.require_guard_only(identity)
 
 if __name__=="__main__":unittest.main(verbosity=2)

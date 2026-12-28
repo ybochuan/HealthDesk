@@ -89,6 +89,17 @@ public final class Seed extends Instrumentation {
         Bundle result = new Bundle();
         try {
             requireSyntheticFixture();
+            if ("guard".equals(mode)) {
+                // Actual writer UID proof before any Health Connect grant or SDK access.
+                for (String kind : List.of("WEIGHT","SLEEP","STEPS")) {
+                    if (getTargetContext().checkSelfPermission("android.permission.health.WRITE_" + kind)
+                            != android.content.pm.PackageManager.PERMISSION_DENIED)
+                        throw new IllegalStateException("guard-only requires no health permission");
+                }
+                result.putString("fixture", "guard-ok");
+                finish(-1, result);
+                return;
+            }
             HealthConnectManager hc = getTargetContext().getSystemService(HealthConnectManager.class);
             List<Record> rows = new ArrayList<>();
             if ("initial".equals(mode)) {

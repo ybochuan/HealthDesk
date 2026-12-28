@@ -92,6 +92,11 @@ def strict_result(rc,text):
             re.findall(r"^INSTRUMENTATION_CODE: (-?\d+)\s*$",text,re.M)==["-1"] and
             not re.search(r"FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)",text))
 
+def strict_writer_guard_result(rc,text):
+    return (rc==0 and re.findall(r"^INSTRUMENTATION_RESULT: fixture=(.*)\s*$",text,re.M)==["guard-ok"] and
+            re.findall(r"^INSTRUMENTATION_CODE: (-?\d+)\s*$",text,re.M)==["-1"] and
+            not re.search(r"FAILURES!!!|INSTRUMENTATION_(?:FAILED|ABORTED)|Process crashed",text))
+
 def diagnostic_result(text):
     # Only presence/provenance, never read or record steps counts here.
     if re.findall(r"^HC05E_DIAG sdk=(\d+) extension=(\d+)\s*$",text,re.M)!=[("36","17")]:
@@ -202,9 +207,57 @@ class Fixture:
             raise RuntimeError("Frozen synthetic writer failed (no retry)")
         self.shell("run-as",APP,"touch",f"cache/hc05e-{phase}-done")
 
+    def guard_only(self):
+        """Actual reader/writer app-UID property guard, before any HC grant or seed."""
+        if self.manifest["page_size"]!=16384:raise ValueError("New 16KB guard-only lane, not old 4KB writer")
+        state=self.load()
+        self.apks()
+        if (self.evidence/"run-started.json").exists() or any((self.evidence/(n+".png")).exists() for n in UI_PRE):
+            raise ValueError("Guard-only is pre-authorization and pre-seed")
+        if any(self.marker(phase,flag) for phase in ("initial","delta") for flag in ("ready","done")):
+            raise ValueError("Stale marker")
+        save_json(self.evidence/"guard-only-started.json",{"identity":state["identity"],"manifest_sha256":self.manifest_sha})
+        reader=False;writer=False;hashes={}
+        try:
+            # The reader test itself validates the ordinary app UID and all three permissions denied.
+            rc=subprocess.run(self.base+["shell","am","instrument","-w","-r","-e","class",
+                "org.healthdesk.preview.HcSdkColdFixtureGateTest#ordinaryUidGuestPropertyMatches",
+                TEST+"/androidx.test.runner.AndroidJUnitRunner"],capture_output=True,text=True,timeout=60)
+            path=self.evidence/"guard-reader.log"
+            path.write_text(rc.stdout+rc.stderr,encoding="utf-8");hashes["reader"]=sha(path)
+            reader=strict_result(rc.returncode,path.read_text(encoding="utf-8"))
+            if not reader:raise RuntimeError("Actual ordinary-UID reader guard RED, no health permission or seed")
+            verify_same_boot(state["identity"],self.identity())
+            rc=subprocess.run(self.base+["shell","am","instrument","-w","-e","mode","guard",WRITER+"/.Seed"],
+                capture_output=True,text=True,timeout=45)
+            path=self.evidence/"guard-writer.log"
+            path.write_text(rc.stdout+rc.stderr,encoding="utf-8");hashes["writer"]=sha(path)
+            writer=strict_writer_guard_result(rc.returncode,path.read_text(encoding="utf-8"))
+            if not writer:raise RuntimeError("Actual ordinary-UID writer guard RED, no health permission or seed")
+            verify_same_boot(state["identity"],self.identity())
+            self.apks()
+            if any(self.marker(phase,flag) for phase in ("initial","delta") for flag in ("ready","done")):
+                raise ValueError("Guard-only unexpectedly left a writer marker")
+            save_json(self.evidence/"guard-only-result.json",{"passed":True,"reader":reader,"writer":writer,
+                "identity":state["identity"],"manifest_sha256":self.manifest_sha,"log_sha256":hashes})
+        except Exception:
+            save_json(self.evidence/"guard-only-result.json",{"passed":False,"reader":reader,"writer":writer,
+                "identity":state["identity"],"manifest_sha256":self.manifest_sha,"log_sha256":hashes})
+            raise
+
+    def require_guard_only(self,before):
+        result=json.loads((self.evidence/"guard-only-result.json").read_text(encoding="utf-8"))
+        if (result.get("passed") is not True or result.get("reader") is not True or result.get("writer") is not True or
+            result.get("manifest_sha256")!=self.manifest_sha or result.get("identity")!=before or
+            result.get("log_sha256")!={k:sha(self.evidence/("guard-"+k+".log")) for k in ("reader","writer")}):
+            raise ValueError("No verified ordinary-UID dual guard")
+        if not strict_result(0,(self.evidence/"guard-reader.log").read_text(encoding="utf-8")) or not strict_writer_guard_result(0,(self.evidence/"guard-writer.log").read_text(encoding="utf-8")):
+            raise ValueError("Guard-only log did not pass strict checks")
+
     def run_once(self,priority):
         state=self.load()
         self.apks()
+        if self.manifest["page_size"]==16384:self.require_guard_only(state["identity"])
         witness={name:sha(self.evidence/(name+".png")) for name in UI_PRE}
         before=state["identity"]
         if any(self.marker(phase,flag) for phase in ("initial","delta") for flag in ("ready","done")):
@@ -256,6 +309,7 @@ def main():
     p.add_argument("--manifest",type=pathlib.Path,required=True)
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("preflight")
+    sub.add_parser("guard-only")
     cap=sub.add_parser("capture")
     cap.add_argument("label",choices=UI_PRE+UI_AFTER)
     go=sub.add_parser("run")
@@ -268,6 +322,7 @@ def main():
     manifest=load_manifest(a.manifest,root)
     f=Fixture(a.adb.resolve(),a.serial,a.evidence,manifest,sha(a.manifest))
     if a.command=="preflight":f.preflight()
+    elif a.command=="guard-only":f.guard_only()
     elif a.command=="capture":f.capture(a.label)
     elif a.command=="run":f.run_once(a.priority_before)
 
