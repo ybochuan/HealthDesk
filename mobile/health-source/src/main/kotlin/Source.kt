@@ -31,7 +31,7 @@ class Registry(entries: List<Pair<Source, Capability>>) {
     }
     fun lookup(source: Source, metric: Metric) = routes[source to metric]
     fun lookup(source: Source) = routes.filterKeys { it.first == source }.values.singleOrNull()
-    fun matrix() = fixtureRows() + reserved.map { it.matrixRow() }
+    fun matrix() = fixtureRows() + reserved.map { it.matrixRow() } + PlannedProvider.entries.map { it.matrixRow() }
     internal fun fixtureRows() = routes.map { (key, c) ->
         val s = key.first
         "SYNTHETIC ${s.provider} ${s.region} ${s.transport} ${c.metric} changes=${c.changes} deletes=${c.deletes} idle=${c.idleCheckpoint}"
@@ -86,6 +86,9 @@ fun interface Ble { fun measurement(): Change }
 fun interface LocalFile { fun selectedRows(): List<Change> }
 object Huawei : OfficialApi { override fun read(checkpoint: String?, continuation: String?) = Fault.UNAVAILABLE }
 object Oppo : OfficialApi { override fun read(checkpoint: String?, continuation: String?) = Fault.UNAVAILABLE }
+// Independently authorized HONOR routes. Neither opens an SDK, cloud API or device.
+object HonorHealthSdk : Sdk { override fun changes(token: String?) = Fault.UNAVAILABLE }
+object HonorHealthCloud : OfficialApi { override fun read(checkpoint: String?, continuation: String?) = Fault.UNAVAILABLE }
 
 private val idPattern = Regex("[A-Za-z0-9][A-Za-z0-9:._-]{0,95}")
 internal fun validId(id: String) = id.matches(idPattern)

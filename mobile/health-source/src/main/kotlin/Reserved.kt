@@ -17,7 +17,11 @@ enum class ReservedDevice : DevicePort {
 enum class PlannedProvider(val transport: Transport, val platform: String) {
     HEALTH_KIT(Transport.SDK, "iOS"),
     VENDOR_SDK(Transport.SDK, "vendor-specific"),
-    VENDOR_CLOUD(Transport.API, "vendor-specific");
+    VENDOR_CLOUD(Transport.API, "vendor-specific"),
+    HONOR_HEALTH_SDK(Transport.SDK, "Android/vendor-specific"),
+    HONOR_HEALTH_CLOUD(Transport.API, "vendor-specific"),
+    HONOR_WEAR_KIT(Transport.SDK, "Android/vendor-specific");
 
     val availability get() = Fault.UNAVAILABLE
+    fun matrixRow() = "$name $transport PLANNED/UNAVAILABLE"
 }

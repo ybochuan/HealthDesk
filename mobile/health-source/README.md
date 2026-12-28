@@ -1,6 +1,6 @@
 # P5 U01–U05 · 只读来源候选（2026-12-28）
 
-[U05 同步状态、数据域、事务和预留设备](U05.md) · [U05d 独立复审及修补](U05d.md)
+[U05 同步状态、数据域、事务和预留设备](U05.md) · [U05d 独立复审及修补](U05d.md) · [荣耀接入能力预留](Honor.md)
 
 ## 选择与顺序
 
@@ -53,6 +53,6 @@ python3 -B p0/verify_mobile_contract.py
 
 历史测试在临时目录组合 05e contract 主源码、ScopeTest/WeightTest（含回执）、HcSdkEvidence、M7 和 vendor 测试源集，JUnit 4.13.2 共 76 项。首次本地探索用 jar 枚举失败且运行 0 项，不计通过，现脚本改用 unzip 并在枚举失败时退出。R0 独立校验 10 投影、26 非法批次、18 原始向量、5 wire、7 序列 30 次尝试。
 
-红灯包括契约未定义、超限页仍调用来源、I/O 异常泄漏。另一次删除测试误用了旧游标，修正夹具并保留循环拒绝。check.sh 成功时输出合成矩阵。API fixture 用体重验证增量、脉搏验证历史快照。两个厂商始终不可用。未对硬件或真实许可计分。
+红灯包括契约未定义、超限页仍调用来源、I/O 异常泄漏。另一次删除测试误用了旧游标，修正夹具并保留循环拒绝。check.sh 成功时输出合成矩阵。API fixture 用体重验证增量、脉搏验证历史快照。华为、OPPO 及荣耀预留路线始终不可用。未对硬件或真实许可计分。
 
 05e 的 mobile/android 与 p0/hc05e 从 b7f4226 导出。bash gradlew --offline test 下载发行包连接失败，改用 curl 取得并核验上述 SHA，再于 mobile/android 运行 "$GRADLE_HOME/bin/gradle" --offline test，构建配置阶段缺 com.android.application 8.9.2，未执行 Android 测试。未运行 Windows、完整桌面 CI、模拟器、真机或正式供应商测试。
