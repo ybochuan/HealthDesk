@@ -1,0 +1,4 @@
+lower-year	D3=FACT|SourceMomentV1=REVIEW
+upper-year	D3=FACT|SourceMomentV1=REVIEW
+sdk-lexical-subset	D3=FACT|exact_native_g=61000.0|fixture_g=61000.00
+OBSERVED 3/3 (existing synthetic limits, not product acceptance)
