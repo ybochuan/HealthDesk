@@ -381,3 +381,7 @@ mod tests {
         result
     }
 }
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+#[path = "../tests/sport/slice.rs"]
+mod sport_slice;

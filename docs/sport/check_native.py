@@ -20,15 +20,17 @@ with tempfile.TemporaryDirectory(prefix='sd01-') as work:
         raise ValueError('unexpected synthetic fixture manifest')
     manifest = d/'Cargo.toml'
     shutil.copy(CORE/'Cargo.lock',d)
-    if sys.argv[1:] == ['--library']:
+    if sys.argv[1:] in (['--library'],['--slice']):
         # For native regression only. Keep the actual library, SQLCipher and tests.
         # Do not use this build to certify shell, OCR, packaging or release behavior.
         text = (CORE/'Cargo.toml').read_text()
         text = '\n'.join(line for line in text.splitlines() if not line.startswith('tauri'))
         text = text.replace('[lib]',f'[lib]\npath="{CORE}/src/lib.rs"')
         manifest.write_text(text.replace('download-binaries','load-dynamic')+'\n')
+        flags = ['--features','sport-workbench-candidate'] if '--slice' in sys.argv else []
         for name in ('activity::','sport_tests::'):
-            run('cargo','test','--manifest-path',manifest,'--lib',name)
+            run('cargo','test','--manifest-path',manifest,'--lib',*flags,name,
+                env={**os.environ,'SPORT_FIXTURES':work})
     elif not sys.argv[1:]:
         manifest.write_text(f'''[package]
 name="sport-contract-test"
@@ -45,4 +47,4 @@ path="{CORE}/tests/sport_contract.rs"
         run('cargo','test','--manifest-path',manifest,'--features','sport-workbench-candidate',
             env={**os.environ,'SPORT_FIXTURES':work})
     else:
-        raise SystemExit('expected no arguments or --library')
+        raise SystemExit('expected no arguments, --library or --slice')

@@ -53,11 +53,18 @@ if __name__ == '__main__':
     body = main.split('fn sport_workbench_available(',1)[1].split('{',1)[1].split('}',1)[0]
     assert ''.join(body.split()) == 'window.label()==MAIN_WINDOW&&cfg!(feature="sport-workbench-candidate")'
     assert not git('diff', BASE, '--', 'p1/core/capabilities','p1/core/Cargo.lock',
-                   'p1/core/src/activity.rs','p1/core/src/activity','p1/web/src')
+                   'p1/core/src/activity','p1/web/src')
+    # Preserve every original byte. Only the exact, doubly gated test hook may follow.
+    hook = ('\n#[cfg(all(test, feature = "sport-workbench-candidate"))]\n'
+            '#[path = "../tests/sport/slice.rs"]\nmod sport_slice;\n')
+    activity = 'p1/core/src/activity.rs'
+    assert (ROOT/activity).read_text() == git('show',BASE+':'+activity) + hook
     for filename, record in data['evidence'].items():
         current = (ROOT/filename).read_bytes().replace(b'\r\n',b'\n')
         if filename == 'p1/core/src/lib.rs':
             current = current.replace(b'#[cfg(test)]\nmod sport_tests;\n',b'')
+        if filename == activity:
+            current = current.removesuffix(hook.encode())
         assert hashlib.sha256(current).hexdigest() == record['sha256'], filename
     assert live == data['handlers'] | {'sport_workbench_available':None}
     print(len(data['raw']), len(data['evidence']), len(live), sum(v is None for v in live.values()))

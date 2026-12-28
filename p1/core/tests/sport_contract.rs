@@ -104,79 +104,15 @@ fn exact_facts() {
 #[path = "../src/sport/parsers/fit.rs"]
 mod fit;
 
-fn canonical_fit(s: fit::Session) -> String {
-    let t = s.span.start_ms;
-    let mut out = format!("v1 CYCLING {t} {} Z Z {}\n", s.span.end_ms, s.span.timer_ms);
-    if let Some(cm) = s.distance_cm {
-        let metres = format!("{}.{:02}", cm / 100, cm % 100);
-        writeln!(
-            out,
-            "DISTANCE {cm} cm {} m CUMULATIVE SOURCE",
-            metres.trim_end_matches('0').trim_end_matches('.')
-        )
-        .unwrap();
-    } else {
-        out.push_str("-\n")
-    }
-    for lap in s.laps {
-        writeln!(
-            out,
-            "lap {} {} {} -",
-            lap.start_ms - t,
-            lap.end_ms - t,
-            lap.timer_ms
-        )
-        .unwrap();
-    }
-    for p in s.samples {
-        let (metric, unit) = match p.metric {
-            fit::Metric::HeartRate => ("HEART_RATE", "bpm"),
-            fit::Metric::Power => ("POWER", "W"),
-            fit::Metric::Cadence => ("CADENCE", "rpm"),
-        };
-        let raw = p.value.map_or_else(|| "-".into(), |n| n.to_string());
-        writeln!(
-            out,
-            "point {} {metric} {raw} {unit} {raw} {unit} INSTANT SOURCE",
-            p.at_ms - t
-        )
-        .unwrap();
-    }
-    out
-}
+#[path = "sport/canonical.rs"]
+mod canonical;
+use canonical::canonical_fit;
 
+#[path = "sport/fixtures.rs"]
+mod fixtures;
 #[test]
 fn synthetic_files() {
-    // Candidate cargo test must work without a pre-populated file directory.
-    if let Some(path) = std::env::var_os("SPORT_FIXTURES") {
-        check_files(std::path::Path::new(&path));
-        return;
-    }
-    let folder = std::env::temp_dir().join(format!(
-        "healthdesk-sport-v1-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir(&folder).unwrap();
-    let result = std::process::Command::new(if cfg!(windows) { "python" } else { "python3" })
-        .args([
-            "-I",
-            "-B",
-            "-c",
-            include_str!("../../../fixtures/sport-contract/v1/encode.py"),
-        ])
-        .arg(&folder)
-        .output()
-        .expect("Python 3 synthetic fixture encoder");
-    assert!(result.status.success());
-    check_files(&folder);
-    for line in VECTORS.lines() {
-        std::fs::remove_file(folder.join(line.split_once('\t').unwrap().0)).unwrap();
-    }
-    std::fs::remove_dir(folder).unwrap();
+    fixtures::with_files(check_files)
 }
 
 fn check_files(folder: &std::path::Path) {
@@ -202,7 +138,7 @@ fn check_files(folder: &std::path::Path) {
             counts.1 += 1;
         } else {
             assert_eq!(
-                canonical_fit(result.expect(file)),
+                canonical_fit(&result.expect(file)),
                 facts(expected),
                 "{file}"
             );

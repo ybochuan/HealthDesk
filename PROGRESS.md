@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · SD02-A 单场 FIT 合成验证
+
+[复验记录和后续门禁](docs/sport/sd02-a.md) · 仅限显式候选 Rust 测试。单场 FIT 从有界预览、票据到同库原子提交、SQLCipher 只读重开和回执。纵切 10/10，默认隔离原库 33/33，Web 420/420。未启用 +3200 或新增业务 IPC。完整 Tauri 缺 GLib，Windows 和旧二进制待验。main 已前进至 f50aacf，未合入本候选。
+
 ## 2026-12-28 · SD01-B U07 复审对齐
 
 [契约与复验](docs/sport/contract.md) 对齐 0a61386。Kotlin 与 Rust 同验 15 行速度样例和 65536 编码，原始比例摘要一致，18 份夹具不变。纯合成，无设备或 API。下一步单条 FIT 隔离提交。
