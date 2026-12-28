@@ -251,6 +251,81 @@ pub(super) fn unique(events: &[ActivityEvent]) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn change_in_tx(
+    tx: &rusqlite::Transaction<'_>,
+    expected: usize,
+    request: TcxRequest,
+) -> Result<Vec<ActivityEvent>> {
+    let mut events = list(tx, None)?;
+    if events.len() != expected {
+        return Err(ec::RECORD_REVISION_CONFLICT);
+    }
+    let at = chrono::Utc::now().to_rfc3339();
+    let add = |events: &mut Vec<ActivityEvent>,
+               target: String,
+               action: &str,
+               reason: String,
+               source: Option<Source>|
+     -> Result<()> {
+        let history: Vec<_> = events.iter().filter(|e| e.edit.id == target).collect();
+        let row = match &source {
+            Some(s) => Some(s.normalized()?),
+            None if action == "tcxSelect" => Some(selectable(&history, &reason)?),
+            None => rollback(&history, &reason)?,
+        };
+        let edit = ActivityChange {
+            id: target,
+            operation: id()?,
+            expected: history.len(),
+            action: action.into(),
+            row,
+            reason,
+        };
+        events.push(ActivityEvent {
+            edit,
+            at: at.clone(),
+            tcx: source,
+        });
+        Ok(())
+    };
+    match request {
+        TcxRequest::Import { mut choices } => {
+            if !(1..=100).contains(&choices.len()) {
+                return Err(ec::INPUT_INVALID);
+            }
+            let batch = id()?;
+            choices.sort_by_key(|c| c.attach);
+            for c in choices {
+                add(
+                    &mut events,
+                    c.target,
+                    if c.attach { "tcxAttach" } else { "tcxImport" },
+                    batch.clone(),
+                    Some(c.source),
+                )?;
+            }
+        }
+        TcxRequest::Select { target, operation } => {
+            add(&mut events, target, "tcxSelect", operation, None)?
+        }
+        TcxRequest::Undo { batch } => {
+            let ids: HashSet<_> = events
+                .iter()
+                .filter(|e| e.tcx.is_some() && e.edit.reason == batch)
+                .map(|e| e.edit.id.clone())
+                .collect();
+            if ids.is_empty() {
+                return Err(ec::RECORD_STATE_CONFLICT);
+            }
+            for target in ids {
+                add(&mut events, target, "tcxUndo", batch.clone(), None)?
+            }
+        }
+    }
+    append_checked(tx, &events, expected)?;
+    Ok(events)
+}
+
 impl Vault {
     pub fn change_tcx(
         &mut self,
@@ -263,76 +338,7 @@ impl Vault {
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
             .storage()?;
-        let mut events = list(&tx, None)?;
-        if events.len() != expected {
-            return Err(ec::RECORD_REVISION_CONFLICT);
-        }
-        let at = chrono::Utc::now().to_rfc3339();
-        let add = |events: &mut Vec<ActivityEvent>,
-                   target: String,
-                   action: &str,
-                   reason: String,
-                   source: Option<Source>|
-         -> Result<()> {
-            let history: Vec<_> = events.iter().filter(|e| e.edit.id == target).collect();
-            let row = match &source {
-                Some(s) => Some(s.normalized()?),
-                None if action == "tcxSelect" => Some(selectable(&history, &reason)?),
-                None => rollback(&history, &reason)?,
-            };
-            let edit = ActivityChange {
-                id: target,
-                operation: id()?,
-                expected: history.len(),
-                action: action.into(),
-                row,
-                reason,
-            };
-            events.push(ActivityEvent {
-                edit,
-                at: at.clone(),
-                tcx: source,
-            });
-            Ok(())
-        };
-        match request {
-            TcxRequest::Import { mut choices } => {
-                if !(1..=100).contains(&choices.len()) {
-                    return Err(ec::INPUT_INVALID);
-                }
-                let batch = id()?;
-                choices.sort_by_key(|c| c.attach);
-                for c in choices {
-                    add(
-                        &mut events,
-                        c.target,
-                        if c.attach { "tcxAttach" } else { "tcxImport" },
-                        batch.clone(),
-                        Some(c.source),
-                    )?;
-                }
-            }
-            TcxRequest::Select { target, operation } => {
-                add(&mut events, target, "tcxSelect", operation, None)?
-            }
-            TcxRequest::Undo { batch } => {
-                let ids: HashSet<_> = events
-                    .iter()
-                    .filter(|e| e.tcx.is_some() && e.edit.reason == batch)
-                    .map(|e| e.edit.id.clone())
-                    .collect();
-                if ids.is_empty() {
-                    return Err(ec::RECORD_STATE_CONFLICT);
-                }
-                for target in ids {
-                    add(&mut events, target, "tcxUndo", batch.clone(), None)?
-                }
-            }
-        }
-        validate(&events)?;
-        for event in &events[expected..] {
-            insert(&tx, event)?
-        }
+        let events = change_in_tx(&tx, expected, request)?;
         guard.check()?;
         tx.commit().storage()?;
         guard.check()?;

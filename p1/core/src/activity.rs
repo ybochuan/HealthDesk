@@ -1,6 +1,8 @@
 use super::*;
 use crate::error_codes as ec;
 mod tcx;
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+mod transaction_tests;
 pub use tcx::TcxRequest;
 
 use std::collections::{HashMap, HashSet};
@@ -196,6 +198,46 @@ pub fn list(db: &Connection, copy: Option<&Connection>) -> Result<Vec<ActivityEv
     Ok(events)
 }
 
+// Internal legacy journal kernel. The caller owns the IMMEDIATE transaction,
+// its guard checks, and final commit. On any helper error, abort the enclosing
+// write; a later insert in a TCX batch can fail after an earlier insert.
+// No sport payloads or schema.
+enum ManualWrite {
+    Replay(Vec<ActivityEvent>),
+    Appended(Vec<ActivityEvent>),
+}
+
+// Both callers read and validate the prefix from this transaction before planning.
+// Validate the *whole batch* before any insert, not each TCX choice in isolation.
+fn append_checked(tx: &rusqlite::Transaction<'_>, events: &[ActivityEvent], first_new: usize) -> Result<()> {
+    validate(events)?;
+    for event in events.get(first_new..).ok_or(ec::INPUT_INVALID)? {
+        insert(tx, event)?;
+    }
+    Ok(())
+}
+
+fn manual_in_tx(tx: &rusqlite::Transaction<'_>, change: ActivityChange) -> Result<ManualWrite> {
+    if change.action.starts_with("tcx") {
+        return Err(ec::INPUT_INVALID);
+    }
+    let mut events = list(tx, None)?;
+    if let Some(prior) = events.iter().find(|e| e.edit.operation == change.operation) {
+        return if prior.edit == change {
+            Ok(ManualWrite::Replay(events))
+        } else {
+            Err(ec::OPERATION_CONFLICT)
+        };
+    }
+    let at = tx
+        .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |r| r.get(0))
+        .storage()?;
+    let first_new = events.len();
+    events.push(ActivityEvent { edit: change, at, tcx: None });
+    append_checked(tx, &events, first_new)?;
+    Ok(ManualWrite::Appended(events))
+}
+
 impl Vault {
     pub fn save_activity(
         &mut self,
@@ -210,23 +252,14 @@ impl Vault {
             .db(token)?
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
             .storage()?;
-        let mut events = list(&tx, None)?;
-        if let Some(prior) = events.iter().find(|e| e.edit.operation == change.operation) {
-            return if prior.edit == change {
+        let events = match manual_in_tx(&tx, change)? {
+            ManualWrite::Replay(events) => {
+                // Legacy exact replay returns after one guard check and no commit.
                 guard.check()?;
-                Ok(events)
-            } else {
-                Err(ec::OPERATION_CONFLICT)
-            };
-        }
-        let at = tx
-            .query_row("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')", [], |r| {
-                r.get(0)
-            })
-            .storage()?;
-        events.push(ActivityEvent { edit: change, at, tcx: None });
-        validate(&events)?;
-        insert(&tx, events.last().ok_or(ec::INPUT_INVALID)?)?;
+                return Ok(events);
+            }
+            ManualWrite::Appended(events) => events,
+        };
         guard.check()?;
         tx.commit().storage()?;
         guard.check()?;
