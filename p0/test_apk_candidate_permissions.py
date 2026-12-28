@@ -3,6 +3,7 @@ import contextlib
 import io
 import pathlib
 import subprocess
+import struct
 import sys
 import tempfile
 import unittest
@@ -70,25 +71,77 @@ class PermissionProofTests(unittest.TestCase):
             with patch.object(v,"root",root), patch("subprocess.check_output",side_effect=report(bad)), contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises((ValueError,AssertionError)): v.verify(pathlib.Path("aapt"),"")
 
-    def test_hc_checker_calls_aapt_and_checks_old_dex_assertions(self):
+    @staticmethod
+    def dex_fixture(defined, references=(), extra_strings=()):
+        # Synthetic minimal DEX table fixture, no executable bytecode. A descriptor
+        # present in strings/types does not prove it exists in class_defs.
+        names=list(dict.fromkeys([*defined,*references]));strings=[*names,*extra_strings]
+        so=112;to=so+4*len(strings);co=to+4*len(names);data_off=co+32*len(defined)
+        b=bytearray(data_off);b[:8]=b"dex\n039\x00"
+        struct.pack_into("<II",b,36,112,0x12345678)
+        struct.pack_into("<II",b,56,len(strings),so);struct.pack_into("<II",b,64,len(names),to)
+        struct.pack_into("<II",b,96,len(defined),co)
+        for i,desc in enumerate(names):struct.pack_into("<I",b,to+4*i,strings.index(desc))
+        for i,desc in enumerate(defined):struct.pack_into("<I",b,co+32*i,names.index(desc))
+        for i,name in enumerate(strings):
+            struct.pack_into("<I",b,so+4*i,len(b));assert len(name)<128;b.extend(bytes([len(name)])+name+b"\x00")
+        struct.pack_into("<I",b,32,len(b));return bytes(b)
+
+    def hc_case(self, app_classes, test_classes, app_refs=(), test_refs=(), app_extra=(),
+                test_extra=(), bad_target=False, extra_test_permission=False, valid=True):
         import verify_m567_hc_apk as v
-        package="org.healthdesk.preview.m5hc"
+        package="org.healthdesk.preview.m5hc";test_package=package+".test"
         expected={"android.permission.health.READ_WEIGHT","android.permission.health.READ_SLEEP",
                   "android.permission.health.READ_STEPS","android.permission.USE_BIOMETRIC",
                   package+".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
-        perms="package: "+package+"\n"+"\n".join("uses-permission: name='"+n+"'" for n in expected)
-        badge="package: name='"+package+"' versionCode='3'\nsdkVersion:'36'\ntargetSdkVersion:'36'\n"
+        target_permissions={"android.permission.REORDER_TASKS"}
+        if extra_test_permission:target_permissions.add("android.permission.health.READ_WEIGHT")
+        def perms(pkg,names):return "package: "+pkg+"\n"+"\n".join("uses-permission: name='"+n+"'" for n in sorted(names))
+        def badge(pkg):return "package: name='"+pkg+"' versionCode='3'\nsdkVersion:'36'\ntargetSdkVersion:'36'\n"
+        def descs(names):return tuple(v.descriptor(n) for n in names)
         with tempfile.TemporaryDirectory() as work:
-            apk=pathlib.Path(work)/"fixture.apk"
-            base=b" ".join(("Lorg/healthdesk/preview/"+n+";").encode() for n in
-                ("HcPlatform","HcAuthority","HcLedger","HcWeight","HcSleep","HcSteps")) + b" androidx/health/connect/client"
-            for extra in (b"",b"Lorg/healthdesk/preview/M7NativeController;"):
-                with zipfile.ZipFile(apk,"w") as z:z.writestr("classes.dex",base+extra)
-                with patch("subprocess.check_output",side_effect=[perms,badge]) as aapt, contextlib.redirect_stdout(io.StringIO()):
-                    if extra:
-                        with self.assertRaises(AssertionError): v.verify(pathlib.Path("aapt"),apk)
-                    else: v.verify(pathlib.Path("aapt"),apk)
-                    self.assertTrue(all(call.args[0][-1]==str(apk) for call in aapt.call_args_list))
+            app=pathlib.Path(work)/"app.apk";test=pathlib.Path(work)/"test.apk"
+            with zipfile.ZipFile(app,"w") as z:
+                z.writestr("classes.dex",self.dex_fixture(descs(app_classes),descs(app_refs),(b"androidx/health/connect/client",*app_extra)))
+            with zipfile.ZipFile(test,"w") as z:
+                z.writestr("classes.dex",self.dex_fixture(descs(test_classes),descs(test_refs),test_extra))
+            def report(argv,**kw):
+                self.assertIn(argv[3],(str(app),str(test)))
+                is_app=argv[3]==str(app);pkg=package if is_app else test_package
+                if argv[2]=="permissions":return perms(pkg,expected if is_app else target_permissions)
+                if argv[2]=="badging":return badge(pkg)
+                self.assertEqual(argv[2],"xmltree");self.assertFalse(is_app)
+                target="wrong.package" if bad_target else package
+                return 'A: android:targetPackage(0x0101021b)="'+target+'"\nA: android:name(0x01010003)="androidx.test.runner.AndroidJUnitRunner"'
+            with patch("subprocess.check_output",side_effect=report) as aapt, contextlib.redirect_stdout(io.StringIO()):
+                if valid:v.verify(pathlib.Path("aapt"),app,test)
+                else:
+                    with self.assertRaises((AssertionError,ValueError)):v.verify(pathlib.Path("aapt"),app,test)
+                self.assertTrue(aapt.call_count>=2)
+                if valid:self.assertTrue(any(call.args[0][3]==str(test) for call in aapt.call_args_list))
+
+    def test_hc_checker_calls_exact_aapt_and_checks_app_test_definitions(self):
+        import verify_m567_hc_apk as v
+        self.hc_case(v.SHARED,v.FIXTURE+v.TESTS,test_refs=v.SHARED)
+
+    def test_hc_checker_rejects_fixture_in_app_even_if_reference_only(self):
+        import verify_m567_hc_apk as v
+        for name in v.FIXTURE+v.FIXTURE_UI+v.LEGACY_FIXTURE_FACADES+v.OTHER_APP_FORBIDDEN:
+            with self.subTest(name=name):
+                self.hc_case(v.SHARED+(name,),v.FIXTURE+v.TESTS,valid=False)
+                self.hc_case(v.SHARED,v.FIXTURE+v.TESTS,app_refs=(name,),valid=False)
+        self.hc_case(v.SHARED,v.FIXTURE+v.TESTS,app_extra=(b"syntheticWeightFeed",),valid=False)
+
+    def test_hc_checker_rejects_missing_or_wrong_side_actual_class_definitions(self):
+        import verify_m567_hc_apk as v
+        for name in v.SHARED:
+            self.hc_case(tuple(n for n in v.SHARED if n!=name),v.FIXTURE+v.TESTS,app_refs=(name,),valid=False)
+        for name in v.FIXTURE+v.TESTS:
+            self.hc_case(v.SHARED,tuple(n for n in v.FIXTURE+v.TESTS if n!=name),test_refs=(name,),valid=False)
+        self.hc_case(v.SHARED,v.FIXTURE+v.TESTS+("HcPlatform",),valid=False)
+        self.hc_case(v.SHARED,v.FIXTURE+v.TESTS+("HcLabController",),valid=False)
+        self.hc_case(v.SHARED,v.FIXTURE+v.TESTS,bad_target=True,valid=False)
+        self.hc_case(v.SHARED,v.FIXTURE+v.TESTS,extra_test_permission=True,valid=False)
 
     def test_digest_stays_bound_to_original_file(self):
         import apk_candidate_permissions as p

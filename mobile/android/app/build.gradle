@@ -42,6 +42,7 @@ android {
     } else sourceSets.main.java.srcDir 'src/noM7Native/kotlin'
     if (m5Lab || m5Readiness) {
         sourceSets.debug.java.srcDir 'src/m5Synthetic/kotlin'
+        sourceSets.debug.java.srcDir 'src/m5Fixture/kotlin'
         buildTypes.debug.applicationIdSuffix = m5Readiness ? '.m5readiness' : '.m5'
         sourceSets.debug.java.srcDir 'src/m5Lab/kotlin'
         sourceSets.debug.res.srcDir 'src/m5Lab/res'
@@ -60,6 +61,7 @@ android {
         sourceSets.debug.res.srcDir 'src/m5Hc/res'
         sourceSets.debug.manifest.srcFile 'src/m5Hc/AndroidManifest.xml'
         sourceSets.androidTest.java.srcDir 'src/m5HcTest/kotlin'
+        sourceSets.androidTest.java.srcDir 'src/m5Fixture/kotlin'
         sourceSets.androidTest.java.srcDir 'src/m5Test/kotlin'
     }
     if (!m5Lab && !m5Readiness && !m5Hc) sourceSets.main.java.srcDir 'src/noM5/kotlin'

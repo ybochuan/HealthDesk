@@ -76,9 +76,18 @@ internal abstract class MemberDatabase: RoomDatabase() { abstract fun members():
 internal fun refuse(code:String): Nothing = error(code)
 internal fun sourceInstance(space:String)=space
 internal fun newId()=java.util.UUID.randomUUID().toString()
-"""+match(daily,r"^internal enum class WeightUnit [^\n]+")+"\ninternal object WeightFields {\n"+
+"""+match(daily,r"^internal enum class WeightUnit [^\n]+")+"\n"+
+        match(daily,r"^internal val measurementDecimal = [^\n]+")+"\ninternal object WeightFields {\n"+
         match(daily,r"        fun exactAmount.*?private val gramInput = [^\n]+")+"\n}\n")
-    compile(subset+[shell,contract/"DailyStepRules.kt",hc/"HcMapping.kt",hc/"HcPlatform.kt"]+
-            [lab/n for n in ("HcAuthority.kt","HcLedger.kt","HcPages.kt","HcSleep.kt","HcWeight.kt","HcSteps.kt")],
-            extra,"sdk-types")
-    print("API36 + locked Health Connect/Room/SQLite signatures: PASS (not an APK or an Android/SQLCipher run)")
+    actual_hc_sources=subset+[shell,contract/"DailyStepRules.kt",hc/"HcMapping.kt",hc/"HcPlatform.kt"]+[
+        lab/n for n in ("HcAuthority.kt","HcLedger.kt","HcPages.kt","HcSleep.kt","HcWeight.kt","HcSteps.kt")]
+    compile(actual_hc_sources,extra,"sdk-types")
+    print("API36 + locked Health Connect/Room/SQLite signatures: PASS (no fixture, not an APK or Android/SQLCipher run)")
+    fixture=kt("m5Fixture")
+    fixture_sources=[fixture/n for n in ("HcFixtureAuthority.kt","HcFixturePages.kt","HcFixtureWeight.kt","HcFixtureSleep.kt","HcFixtureSteps.kt")]
+    # The exact fixture body is compiled separately against the existing non-runtime
+    # Room/Member shell signatures; only the original pure authority JUnit class runs.
+    # The three actual native ledger test classes still require dedicated Android.
+    fixture_unit=compile(actual_hc_sources+fixture_sources+[kt("m5Test")/"HcAuthorityTest.kt"],extra,"fixture-types")
+    run("java","-cp",cp([fixture_unit,args.json]+deps),"org.junit.runner.JUnitCore",pkg+".HcAuthorityTest")
+    print("Separate synthetic fixture source signatures + original pure HcAuthorityTest: PASS (no APK or native DB)")
