@@ -3,6 +3,8 @@ package org.healthdesk.source
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 internal enum class Sport { CYCLING, WALK, HIKE, RUN, INDOOR_BIKE, TREADMILL, ELLIPTICAL, ROWER, UNKNOWN }
 internal enum class Statistic { INSTANT, AVERAGE, CUMULATIVE }
@@ -26,18 +28,28 @@ internal data class Reading(val field: Field, val raw: String?, val unit: String
         unit == "1/256-m/s" && field == Field.SPEED -> 256
         else -> null
     }
-    // Preserve original lexical input. Exact division only, never round to the input scale.
-    val amount get() = divisor?.let { scale ->
+    // Source raw/unit are immutable. This ratio is exact even for recurring decimal m/s.
+    val exactAmount: Pair<BigDecimal, Int>? get() = divisor?.let { scale ->
         val n = raw?.takeIf { number.matches(it) }?.toBigDecimal() ?: return@let null
-        try { n.divide(scale.toBigDecimal()) } catch (_: ArithmeticException) { null }
+        n to scale
     }
+    // Decimal compatibility/display projection: exact where possible; otherwise 9 dp half-even.
+    // Never use the rounded display projection as measurement authority or for range validation.
+    val amount get() = exactAmount?.let { (n, scale) ->
+        val d = scale.toBigDecimal()
+        try { n.divide(d) } catch (_: ArithmeticException) { n.divide(d, 9, RoundingMode.HALF_EVEN) }
+    }
+    val amountRounded get() = exactAmount?.let { (n, scale) ->
+        amount!!.multiply(scale.toBigDecimal()).compareTo(n) != 0
+    } ?: false
     fun valid(): Boolean {
         if (divisor == null || (divisor != 1 && raw?.contains('.') == true) || (field == Field.DISTANCE) != (statistic == Statistic.CUMULATIVE)) return false
         if (raw == null) return true
-        val value = amount ?: return false
+        val (n, scale) = exactAmount ?: return false
         val min = if (field == Field.ALTITUDE) -12000 else 0
-        return value in min.toBigDecimal()..field.max.toBigDecimal() &&
-            (field != Field.HEART_RATE || statistic != Statistic.INSTANT || value.scale() == 0)
+        return n >= min.toBigDecimal().multiply(scale.toBigDecimal()) &&
+            n <= field.max.toBigDecimal().multiply(scale.toBigDecimal()) &&
+            (field != Field.HEART_RATE || statistic != Statistic.INSTANT || n.scale() == 0)
     }
     override fun toString() = "Reading"
 }

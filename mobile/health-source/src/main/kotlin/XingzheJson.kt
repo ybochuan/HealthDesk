@@ -21,6 +21,7 @@ private val factory = JsonFactoryBuilder()
         .maxNumberLength(32).maxNameLength(32).build()).build()
 private val uuidPattern = Regex("[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 private val unsigned = Regex("(0|[1-9][0-9]{0,15})([.][0-9]{1,16})?")
+private val signed = Regex("-?(0|[1-9][0-9]{0,15})([.][0-9]{1,16})?")
 
 private fun JsonParser.string(): String {
     require(currentToken()==VALUE_STRING)
@@ -69,6 +70,24 @@ private fun JsonParser.activity(p: Permit, issuer: String, digest: String, detai
                 else -> throw IllegalArgumentException()
             }
             "title","detail" -> if (currentToken()!=VALUE_NULL) string()
+            // Public detail envelope fields: validate type/size, then discard. A body
+            // user_id is never a proof of account binding; thumbnail is never followed.
+            "user_id" -> { require(detail!=null); require(integer()>0) }
+            "device_name","upload_time","thumbnail" -> {
+                require(detail!=null)
+                if (currentToken()!=VALUE_NULL) string()
+            }
+            "elevation_gain","elevation_loss","max_cadence","avg_cadence","max_grade","min_grade",
+            "max_heart_rate","avg_heart_rate","max_power","avg_power","power_ftp","power_np",
+            "power_if","power_tss","power_vi","min_alt","max_alt" -> {
+                require(detail!=null)
+                if (currentToken()!=VALUE_NULL) {
+                    require(currentToken()==VALUE_NUMBER_INT || currentToken()==VALUE_NUMBER_FLOAT)
+                    require(signed.matches(text)) // discard; no unverified unit inference
+                }
+            }
+            // Public example shows empty weather; no reviewed nonempty weather schema.
+            "weather" -> { require(detail!=null && currentToken()==START_ARRAY && nextToken()==END_ARRAY) }
             "duration" -> { require(detail!=null); seconds=integer() }
             "avg_speed","max_speed","calories" -> {
                 require(detail!=null)
@@ -105,6 +124,7 @@ private fun JsonParser.readPage(p: Permit, issuer: String, digest: String, offse
         fields {
             when (it) {
                 "code" -> success = integer()==0L
+                "msg" -> string() // bounded, ignored; only code determines success
                 "data" -> rows.add(activity(p,issuer,digest,detail))
                 else -> throw IllegalArgumentException()
             }

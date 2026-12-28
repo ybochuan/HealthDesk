@@ -13,7 +13,28 @@ internal fun telemetryContract() {
     check(running.values.map { it.amount.toString() }==listOf("1.5","80"))
     val bike = read(SportDevice.FTMS_INDOOR_BIKE,4,0,0x10,0x0e,171,0)!!
     check(bike.values[0].amount!!.compareTo(10.toBigDecimal())==0 && bike.values[1].amount.toString()=="85.5")
-    check(read(SportDevice.FTMS_INDOOR_BIKE,0,0,1,0)==null) // cannot divide exactly by 360
+    // All plausible encoded speeds, not just values with a finite decimal m/s.
+    for (raw in 0..65535) {
+        val frame = read(SportDevice.FTMS_INDOOR_BIKE,0,0,raw and 255,raw ushr 8)
+        if (raw > 54000) {
+            check(frame == null) { "FTMS out-of-range speed accepted: $raw (0.01 km/h)" }
+            continue
+        }
+        check(frame != null) { "FTMS valid speed rejected: $raw (0.01 km/h)" }
+        val v = frame.values.single()
+        check(v.raw == raw.toString() && v.unit == "0.01-km/h" && v.amount != null)
+        check(v.exactAmount == (raw.toBigDecimal() to 360))
+        check(v.amountRounded == (raw % 9 != 0))
+        val error = (v.amount!!.multiply(360.toBigDecimal()) - raw.toBigDecimal()).abs()
+        check(error <= "0.000000180".toBigDecimal()) // nine decimal places in m/s, no source mutation
+    }
+    val withCadence = read(SportDevice.FTMS_INDOOR_BIKE,4,0,0xc4,0x09,171,0)!!
+    check(withCadence.values[0].raw == "2500" && withCadence.values[0].amountRounded &&
+        withCadence.values[1].amount.toString() == "85.5" && !withCadence.values[1].amountRounded)
+    println("PASS FTMS 54001/54001 in-bound speeds and 11535/11535 over-bound rejections; exact ratio and labelled projection")
+    check(read(SportDevice.FTMS_INDOOR_BIKE,0,0,0xf0,0xd2) != null) // 150 m/s exactly
+    check(read(SportDevice.FTMS_INDOOR_BIKE,0,0,0xf1,0xd2) == null) // limit +1
+    check(read(SportDevice.FTMS_INDOOR_BIKE,0,0,255,255) == null)
     check(read(SportDevice.FTMS_INDOOR_BIKE,1,0,0,0)==null)
     check(read(SportDevice.CYCLING_POWER,0,0,44,1)!!.values.single().raw=="300")
     check(read(SportDevice.CYCLING_POWER,0,0,255,255)==null)

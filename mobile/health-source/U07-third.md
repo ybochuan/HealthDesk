@@ -38,3 +38,5 @@ JDK 21.0.13，Gradle 8.11.1 内置 Kotlin 2.0.20，Python 3.12.14。RED 先复�
 |`mobile/health-source/check.sh`|退出 0，18/18 哈希匹配、U07a–i 和既有回归通过。U07g 16 个 FIT 含负控及重放共 102 ms，U07h 分段 XML 含负控共 46 ms。新 TCX 1346 B、GPX 465 B、骑行变体 TCX 1345 B 的 selectedFile 首次调用分别为 3090、1160、1331 µs。仅本轮 JVM 样本。|
 |`mobile/health-source/check-history.sh`|退出 0，JUnit 76/76。|
 |`python3 -B p0/verify_mobile_contract.py`|退出 0，IANA 2026f、schema、10 投影、26 非法批次、18 raw、5 wire、7 序列 30 次尝试通过。|
+
+> 后续独立复审修复了 FTMS 非整除速度和行者已知详情字段的兼容问题，证据及剩余边界见 [U07-review-fix.md](U07-review-fix.md)。本页原第三批证据保持原样。

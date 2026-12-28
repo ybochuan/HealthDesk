@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 U07 独立复审修复（候选）
+
+- 续接第三批 `bdfe371`。修复 FTMS 非整除速度丢失（保留准确分子/分母、显式小数投影），行者公开详情已知字段严格兼容；[复审与证据](mobile/health-source/U07-review-fix.md)。
+- 独立 JVM 先红后绿；全 65536 速度编码、9 项详情负控、18/18 fixture、U07a–i、历史 JUnit 76/76、R0 通过。仍只合成，不开放真实设备/API、GPS、不修改桌面/Android 原生/R0；真实格式与原生验收待做。
+
 ## 2026-12-28 · P5 U07 第三批离线互操作候选
 
 - 从 c59af3f 续接。[第三批证据](mobile/health-source/U07-third.md) 含 Python 独立编码器、18 个合成样本摘要、FIT 兼容子集、分段 TCX/GPX、行者严格列表和详情 JSON 及分页防重。真实 API 与 GPS 关闭。未改桌面 TCX、R0 或默认应用。
