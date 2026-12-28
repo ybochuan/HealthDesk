@@ -21,9 +21,9 @@ def verify(aapt, variant):
     assert dex and b"androidx/health/connect/client" not in dex
     for name in ("HcAuthority", "HcLedger", "HcWeight", "WeightFeed", "SyntheticHcProvider", "HcLabController"):
         assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m5Lab"), name
-    for name in ("ManualStore", "ManualInput", "ManualVersion", "MeasurementUiKt", "ManualSleepStore", "SleepState", "SleepUiKt", "MotionStore", "Workout", "Dimensions", "CareStore", "CareController", "CareView"):
+    for name in ("ManualStore", "ManualInput", "ManualVersion", "MeasurementUiKt", "ManualSleepStore", "SleepState", "SleepUiKt", "MotionStore", "Workout", "Dimensions", "CareStore", "CareController", "CareView", "FollowPanelState", "FollowPanelKt"):
         assert (("Lorg/healthdesk/preview/" + name + ";").encode() in dex) == (variant == "m6Lab"), name
-    for name in ("CareJournal", "CareJournalCodec", "CareBook", "ReminderBook"):
+    for name in ("CareJournal", "CareJournalCodec", "CareBook", "ReminderBook", "FollowWorkspace"):
         assert (("Lorg/healthdesk/care/" + name + ";").encode() in dex) == (variant == "m6Lab"), name
     if variant == "m6Lab":
         assert all(p not in manifest for p in ("POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"))

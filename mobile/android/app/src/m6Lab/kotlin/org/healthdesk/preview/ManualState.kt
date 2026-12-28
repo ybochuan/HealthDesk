@@ -11,8 +11,9 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
     val sleep=SleepState(gate,epoch)
     val motion=MotionState(gate,epoch)
     val care=CareController(gate,epoch) // This candidate is session-local; no data is read until a user action.
+    val follow=FollowPanelState(care)
     var selected by mutableStateOf<CardId?>(null)
-    val ready get()=!busy && !sleep.busy && !motion.busy
+    val ready get()=!busy && !sleep.busy && !motion.busy && !follow.busy
     var metric by mutableStateOf<Metric?>(null)
     var end by mutableStateOf(LocalDate.now())
     var days by mutableIntStateOf(7)
@@ -34,12 +35,13 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
         private set
     private var measureScrollKey by mutableIntStateOf(0)
     val scrollKey get()=measureScrollKey+sleep.scrollKey+motion.scrollKey
-    val open get()=draft!=null || history!=null || sleep.open || motion.open
+    val open get()=draft!=null || history!=null || sleep.open || motion.open || follow.open
     private var ticket=0
     private var original:ManualVersion?=null
     private var operation=newId()
     private var record=newId()
     fun back():Boolean {
+        if(follow.open) return follow.back()
         if(motion.open || motion.busy) return motion.back()
         if(sleep.open || sleep.busy) return sleep.back()
         if(busy) return true

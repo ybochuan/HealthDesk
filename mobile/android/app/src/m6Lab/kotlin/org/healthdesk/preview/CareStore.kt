@@ -163,6 +163,10 @@ internal class CareStore(private val room:MemberDatabase,private val space:Strin
 /** Session-scoped native entry point ready for the next isolated UI slice. The gate discards
  * results of an old lease and serializes commits; callers cannot replace it with an injected flag. */
 internal class CareController(private val gate:MemberGate,private val epoch:Long) {
+    fun followPlans(deliver:(Result<FollowWorkspace>)->Unit)=gate.experiment(epoch,{ m,lease ->
+        FollowWorkspace.from(m.measurements.care.read(lease::live).book)
+    },deliver)
+
     fun view(deliver:(Result<CareView>)->Unit)=gate.experiment(epoch,{ m,lease ->
         m.measurements.care.view(lease::live)
     },deliver)
