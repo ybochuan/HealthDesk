@@ -19,9 +19,9 @@ internal data class HomeDraft(
 internal data class HomePreferences(val layout: HomeLayout, val draft: HomeDraft?)
 
 /** A registry ID by itself grants neither permission to read a domain nor access to a card. */
-internal class HomeCards(val available: Set<CardId>) {
+internal class HomeCards(val available: Set<CardId>,private val optIn:Set<CardId> = emptySet()) {
     fun defaults() = listOf(CardId.weight, CardId.today, CardId.steps, CardId.sleep)
-        .filter { it in available }.map { CardItem(it) }
+        .filter { it in available && it !in optIn }.map { CardItem(it) }
 
     fun shown(items: List<CardItem>) = items.filter { it.visible && it.id in available }
 
@@ -69,4 +69,4 @@ internal fun validItems(items: List<CardItem>): Boolean =
     items.size <= CardId.entries.size && items.map { it.id }.distinct().size == items.size &&
         items == items.sortedByDescending { it.pinned }
 
-internal val deliveredCards = HomeCards(setOf(CardId.weight))
+internal val deliveredCards = HomeCards(setOf(CardId.weight) + measurementCards, optIn=measurementCards)

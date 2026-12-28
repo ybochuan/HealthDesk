@@ -11,6 +11,7 @@ import org.healthdesk.contract.Failure
 /** Activity-local presentation state. It is recreated for every lease and never saved as a bundle. */
 internal class DailyState(private val gate: MemberGate) {
     private val epoch = gate.dailyEpoch
+    val manual = ManualState(gate,epoch)
     var failure by mutableStateOf<Failure?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -151,6 +152,7 @@ internal class DailyState(private val gate: MemberGate) {
     }
 
     fun back(): Boolean {
+        if(manual.back()) return true
         if (busy || pendingDraftWrites != 0 || (editing && draftWriteFailed)) return true
         when {
             confirmation != null -> confirmation = null

@@ -1,9 +1,12 @@
 # HealthDesk 项目协作指南
 
+## 2026-12-28 · P5 M5/M6/M7 independent source composition
+
+Historical sections below remain source-specific evidence. This candidate supersedes none of their frozen APKs. Only ordinary all-off or one isolated application experiment at a time is permitted; no real health/BLE/phone/session authorization, distribution, daily install, or main merge. M7 API36 activation remains detached and disabled. See docs/P5-M567-composition-candidate-20261228.md.
+
 ## 2026-12-28 · P5 M5-05e 独立接续暂停
 
 - [接续和 RED 证据](docs/P5-M5-05e-接续记录.md)。真实 Health Connect SDK1.1.0 仅独立 Debug .m5hc 候选，实际验收只允许已核名 HD05eSynthetic API36 AVD＋固定合成writer，不在个人手机安装、请求权限或读取真实资料。保留Codex有效源码、旧即时聚合FAIL与最新build5 52/52原生/拒权1/1。新增SDK未知删除迟到旧读数 RED；先修SDK墓碑、跨完整日段相交缺口且不保窗外/今日count、SDK跨身份版本、防异步权限晚到及有界等待；不降低现有门禁。用户要求暂停，WIP非验收冻结；不合main、不发布、不继续M7。
-
 
 ## 2026-12-27 · P5 M5 独立真机准备（权限与数据边界）
 
@@ -16,6 +19,27 @@
 ## 2026-12-27 · P5 M5-05c · 合成系统睡眠（独立候选）
 
 只在独立 feat/p5-m5-05c、模拟器 .m5 提供本人 A 前台逐类许可后的合成睡眠读取。共用 ae63767 的 SleepRules，不另建手录/系统时间语义，不污染手录或传输；05d、M7、真实 HC 均关闭。验收以 [05c 合成验收](docs/P5-M5-05c-v1.5本地验收.md) 的实际记录为准。冻结产品 2f1592a；本地合成38 Kotlin/63分组Android原生与双语05c、05b回归均通过。真实系统Keystore仍30秒，不允许为了长套件改权限，超时拒绝保留并以每组新鲜合成凭据复验。普通/M4/M5逐包权限/DEX验收，M5无Release包装；不改生产签名、真实HC、传输、日用或主线。Android/JVM tzdb与R0固定2026f的完整等效性仍独立门槛。
+
+## 2026-12-28 · P5 M6-06a 运动与身体尺寸独立合成整合
+
+- [06a 运动与尺寸验收](docs/P5-M6-06a-运动身体尺寸验收.md)。起止同一区/明确固定偏移，真实跨午夜分钟分拆，运动距离/步数只计开始日且不叠加系统整日步数；尺寸各字段原值与模型独立修订，体重仅原记录只读。保留成员原租约、审计/冲突/作废恢复，新增卡默认关闭。产品 f072b15 在指定 API36 4KB 合成 AVD 原生44/44，运动/睡眠/06e 三个前台各1/1，真实A/B/A分屏及中文深色窄窗通过。原Keystore 认证窗口失效，使用分组真实认证复测，不降低门槛。M4/M5 只复验前一冻结产物，本轮未重构建。实体、16KB、人体图标注、备份、真实来源和正式交付仍独立；不改 main、日用或后续工作。
+
+## 2026-12-27 · M6-06a 手录睡眠
+
+- [独立验收与复跑](docs/P5-M6-06a-手录睡眠验收.md)。睡眠时间统一使用共享 SleepRules，杜绝用时段跨度当净睡眠。06a 手录与 05c 来源权限、记录、处理流程均隔离。不合 main，不启动其他领域；专用合成 AVD 通过实际原生认证。回放中文测试时，原空应用语言要省略 locale 参数并回读；确认密度、夜间模式和语言都恢复才释放模拟器。
+
+## 2026-12-27 · P5 M6-06e 合成四项手录冻结
+
+- 参照 [06e 验收](docs/P5-M6-06e-v1.5本地验收.md) 与 v1.5。基线 47ec203、产品 c1972bd；M6 独立实验包允许四项成员手录，不能视为 HC、设备来源或双端入账；原值/单位/偏移/明确场景及不可变修订严格保留，成员原 lease 在提交前重验。四包互斥、无真实 HC/网络，不合主线或改日用。
+- 实际双分屏须依据真实视窗裁剪范围判断可见和可点；不得用未裁剪父控件中心跨入锁栏，不以固定滚动次数替代真实可见性，不为脚本通过修改认证期限或复用旧租约。另保留实体/ARM64/16KB等门禁，后续按授权继续 05c＋06a。
+
+## 2026-12-28 · M7 云端合成所有者仲裁边界
+
+- 见 [M7 云端复核](docs/P5-M7-合成所有者仲裁云端复核.md)。仅显式实验 JVM 模块，真实 production composition root 需唯一装配并发布全部原生状态变化；前台四信号、连续序号、原生 epoch 和单调时钟失效均封门，旧 handle 永不复用。FixtureBlePort 仅纯内存、释放不代表真实 GATT 成功，严禁真实 IO 持有 owner 锁。真实 SDK、权限、默认 APK 及仪器验证仍待；不得以 30/30 云 JVM 宣称真机或正式发布通过。
+
+## 2026-12-28 · M7 合成 BLE 边界
+
+- 见 [BLE 合成验收](docs/P5-M7-BLE合成验收.md)。仅显式 `-Pm7Lab=true` 启用独立 JVM 模块，保持默认 APK 隔离、模拟本人 A、前台单设备单次许可与旧票据失效。原帧只能凭活票据内存读取；不得把模拟事件、配对、名称、MAC 或 UUID 当作授权，不从接收时刻推测测量时间，不把未核对来源转入手录、HC 或同步。原矩阵双桌面和真实逐型号仍独立。
 
 ## 2026-12-27 · P5 05b 分屏认证独立修复
 

@@ -1,0 +1,16 @@
+<resources>
+    <string name="m6_follow_title">复查计划</string>
+    <string name="m6_follow_scope">仅当前成员本机可见，不发送系统通知。计划或提醒不代表已完成测量。</string>
+    <string name="m6_follow_open">待处理</string>
+    <string name="m6_follow_ignored">已忽略</string>
+    <string name="m6_follow_finished">已完成</string>
+    <string name="m6_follow_add">新增复查计划</string>
+    <string name="m6_follow_postpone">延期复查</string>
+    <string name="m6_follow_dismiss">忽略复查</string>
+    <string name="m6_follow_restore">恢复复查</string>
+    <string name="m6_follow_date">计划日期（YYYY-MM-DD）</string>
+    <string name="m6_follow_reason">原始原因</string>
+    <string name="m6_follow_change_reason">变更原因</string>
+    <string name="m6_follow_reload">重新读取计划</string>
+    <string name="m6_follow_more">显示更多</string>
+</resources>

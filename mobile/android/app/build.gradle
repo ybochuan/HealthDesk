@@ -7,6 +7,11 @@ def m5Hc = providers.gradleProperty('m5Hc').orNull == 'true'
 def m4Lab = providers.gradleProperty('m4Lab').orNull == 'true'
 def m5Lab = providers.gradleProperty('m5Lab').orNull == 'true'
 def m5Readiness = providers.gradleProperty('m5Readiness').orNull == 'true'
+def m6Lab = providers.gradleProperty('m6Lab').orNull == 'true'
+def m7NativeLab = providers.gradleProperty('m7NativeLab').orNull == 'true'
+def appExperiments = [m4Lab, m5Lab, m5Readiness, m5Hc, m6Lab, m7NativeLab].count { it }
+if (appExperiments > 1) throw new GradleException('Android application experiments are mutually exclusive')
+if (m7NativeLab && providers.gradleProperty('m7Lab').orNull != 'true') throw new GradleException('M7 native fixture requires m7Lab')
 def readinessAbi = providers.gradleProperty('m5ReadinessAbi').orNull ?: 'arm64-v8a'
 if ((!m5Readiness && providers.gradleProperty('m5ReadinessAbi').isPresent()) ||
     !(readinessAbi in ['arm64-v8a', 'x86_64'])) throw new GradleException('Only an explicit readiness ABI may be selected')
@@ -18,11 +23,23 @@ if (m5Hc) {
     layout.buildDirectory.set(file('build/m5Hc'))
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
 }
-if (m4Lab || m5Lab || m5Readiness) {
-    layout.buildDirectory.set(file(m5Readiness ? "build/m5Readiness-${readinessAbi}" : (m4Lab ? 'build/m4Lab' : 'build/m5Lab')))
+if (m4Lab || m5Lab || m5Readiness || m6Lab || m7NativeLab) {
+    layout.buildDirectory.set(file(m5Readiness ? "build/m5Readiness-${readinessAbi}" : (m6Lab ? 'build/m6Lab' : m7NativeLab ? 'build/m7NativeLab' : m4Lab ? 'build/m4Lab' : 'build/m5Lab')))
     androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
 }
 android {
+    if (m6Lab) {
+        buildTypes.debug.applicationIdSuffix = '.m6'
+        sourceSets.debug.java.srcDir 'src/m6Lab/kotlin'
+        sourceSets.debug.res.srcDir 'src/m6Lab/res'
+        sourceSets.androidTest.java.srcDir 'src/m6Test/kotlin'
+    } else sourceSets.main.java.srcDir 'src/noM6/kotlin'
+    if (m7NativeLab) {
+        buildTypes.debug.applicationIdSuffix = '.m7native'
+        sourceSets.debug.java.srcDir 'src/m7NativeLab/kotlin'
+        sourceSets.debug.res.srcDir 'src/m7NativeLab/res'
+        sourceSets.androidTest.java.srcDir 'src/m7NativeTest/kotlin'
+    } else sourceSets.main.java.srcDir 'src/noM7Native/kotlin'
     if (m5Lab || m5Readiness) {
         sourceSets.debug.java.srcDir 'src/m5Synthetic/kotlin'
         buildTypes.debug.applicationIdSuffix = m5Readiness ? '.m5readiness' : '.m5'
@@ -84,6 +101,8 @@ kotlin { jvmToolchain(17) }
 dependencies {
     if (m5Hc) debugImplementation libs.healthconnect
     implementation project(':contract')
+    if (m6Lab) debugImplementation project(':m6CareLab')
+    if (m7NativeLab) debugImplementation project(':m7Lab')
     implementation libs.activity
     implementation libs.material
     implementation libs.adaptive

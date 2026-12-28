@@ -5,3 +5,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'HealthDeskAndroid'
 include ':app', ':contract'
+if (providers.gradleProperty('m6CareLab').orNull == 'true' || providers.gradleProperty('m6Lab').orNull == 'true') include ':m6CareLab'
+if (providers.gradleProperty('m7Lab').orNull == 'true') include ':m7Lab'

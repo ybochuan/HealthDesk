@@ -21,31 +21,37 @@ internal data class WeightFields(
     val zone: String, val offsetMinutes: Int?, val reason: String = ""
 ) {
     fun reading(): WeightReading {
-        if (!exactAmount(value, unit) || !dateInput.matches(day) || !timeInput.matches(time))
-            refuse("input.invalid")
-        try {
-            val date = LocalDate.parse(day)
-            val clock = LocalTime.parse(time)
-            val local = date.atTime(clock)
-            val offsets = ZoneId.of(zone).rules.getValidOffsets(local).filter { it.totalSeconds % 60 == 0 }
-            val offset = if (offsetMinutes == null) offsets.singleOrNull() else
-                offsets.firstOrNull { it.totalSeconds / 60 == offsetMinutes }
-            if (date.year !in 1..9999 || offset == null) refuse("input.invalid")
-            return WeightReading(value, unit, date, clock, zone, offset)
-        } catch (_: java.time.DateTimeException) {
-            refuse("input.invalid")
-        }
+        if (!exactAmount(value, unit)) refuse("input.invalid")
+        val (date,clock,offset)=measurementTime(day,time,zone,offsetMinutes)
+        return WeightReading(value,unit,date,clock,zone,offset)
     }
 
     companion object {
         fun exactAmount(value: String, unit: WeightUnit) =
-            (if (unit == WeightUnit.kg) kgInput else gramInput).matches(value)
+            (if (unit == WeightUnit.kg) measurementDecimal else gramInput).matches(value)
 
-        private val kgInput = Regex("[0-9]{1,6}(\\.[0-9]{1,4})?")
-        // Exactly the desktop kg envelope after moving the decimal point three places.
         private val gramInput = Regex("[0-9]{1,9}(\\.[0-9])?")
-        private val dateInput = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
-        private val timeInput = Regex("[0-9]{2}:[0-9]{2}")
+    }
+}
+
+internal val measurementDecimal = Regex("[0-9]{1,6}(\\.[0-9]{1,4})?")
+private val dateInput = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+private val timeInput = Regex("[0-9]{2}:[0-9]{2}")
+
+internal fun measurementTime(day:String,time:String,zone:String,offsetMinutes:Int?):Triple<LocalDate,LocalTime,ZoneOffset> {
+    if (!dateInput.matches(day) || !timeInput.matches(time))
+        refuse("input.invalid")
+    try {
+        val date = LocalDate.parse(day)
+        val clock = LocalTime.parse(time)
+        val local = date.atTime(clock)
+        val offsets = ZoneId.of(zone).rules.getValidOffsets(local).filter { it.totalSeconds % 60 == 0 }
+        val offset = if (offsetMinutes == null) offsets.singleOrNull() else
+            offsets.firstOrNull { it.totalSeconds / 60 == offsetMinutes }
+        if (date.year !in 1..9999 || offset == null) refuse("input.invalid")
+        return Triple(date, clock, offset)
+    } catch (_: java.time.DateTimeException) {
+        refuse("input.invalid")
     }
 }
 
