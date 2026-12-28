@@ -1,0 +1,7 @@
+096dee967d5224ba24aa19bc22d7cf07be55d1cd63a8beaee0f51461a8291395  ./mobile/android/app/src/m5Hc/kotlin/org/healthdesk/preview/HcSdkEvidence.kt
+d74c28dbd9695d2f2112f3fc06c5d71c2c2e37cf415ad046b7b5667b381b7f7c  ./mobile/android/contract/src/main/kotlin/org/healthdesk/contract/DailyStepRules.kt
+fa0ea168304e9cf6d05b6e332e0dd6b9a256f1755b39ce2e44cc54e87532c610  ./mobile/android/contract/src/main/kotlin/org/healthdesk/contract/ManualBatch.kt
+436cf8a3270422aa2bcb29fa18762f58c1362a5b4a2d5168bf660540bbb66178  ./mobile/android/contract/src/main/kotlin/org/healthdesk/contract/R3Json.kt
+9d7b719f098f5d66f7ebe767a33eb9ad68c8f930bd7760e56373592b50dbaf3e  ./mobile/android/contract/src/main/kotlin/org/healthdesk/contract/Scope.kt
+d96e2bfc2d177e92baf090ec14d05c19a59800d6366f72507b305b405b3bd659  ./mobile/android/contract/src/main/kotlin/org/healthdesk/contract/SleepRules.kt
+e83f103c43851105f35309b15ae434874f8c0eeb8e53f3330bfd267f09cf5fe2  ./p1/core/src/ingest_contract/r0_shared.rs

@@ -1,0 +1,11 @@
+[package]
+name = "health-exchange-p1-frozen-bridge"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[dev-dependencies]
+chrono = { version = "=0.4.46", default-features = false, features = ["std"] }
+jiff-tzdb = "=1.0.0"
+tz-rs = { version = "=0.7.3", default-features = false, features = ["alloc"] }
+serde = "=1.0.230"
+serde_json = {version="=1.0.157",features=["raw_value","float_roundtrip"]}
