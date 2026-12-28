@@ -1,0 +1,62 @@
+package healthdesk.b2.x2.synthetic
+
+import org.healthdesk.contract.CredentialWindow
+import org.healthdesk.contract.LeaseArbiter
+
+// TEST-ONLY: no actual identity, password, crypto, data, authorization or product registry.
+enum class Role { SELF_PROVEN_IN_FIXTURE, DELEGATE, UNKNOWN }
+enum class Module { B2, OTHER }
+enum class Purpose { READ, WRITE, SUMMARY, RESTORE, ARCHIVE, DELETE, DISABLE, CHANGE_CREDENTIAL }
+enum class ProofKind { PRIVATE_FIXTURE_VERIFIED, ORDINARY_FIXTURE_ONLY, OTHER_PRIVATE_FIXTURE, X1_VALID_PAYLOAD_ONLY }
+data class FixtureScope(val slot:String,val space:String,val container:String,val role:Role,val module:Module)
+data class DeviceSignals(val window:CredentialWindow=CredentialWindow(true,true,true,true),
+                         val interactive:Boolean=true,val secure:Boolean=true,val locked:Boolean=false) {
+    val eligible:Boolean get()=window.eligible&&interactive&&secure&&!locked
+}
+class OwnerRef internal constructor(val scope:FixtureScope,val lease:LeaseArbiter.Request<String>)
+class ReadGrant internal constructor(val owner:OwnerRef,val generation:Long,val deadline:Long)
+data class RestorePlan(val archiveFormat:String,val originSpace:String,val sourceContainer:String,
+                       val targetSpace:String,val targetContainer:String,val manifestDigest:String,
+                       val verifiedFixture:Boolean,val targetIsEmpty:Boolean,
+                       val containsActiveGrant:Boolean,val containsKeyMaterial:Boolean)
+data class Intent(val purpose:Purpose,val operation:String,val digest:String,val expectedVersion:Long,
+                  val restorePlan:RestorePlan?=null)
+class Challenge internal constructor(val owner:OwnerRef,val generation:Long,val deadline:Long,
+                                   val grant:ReadGrant?,val intent:Intent?)
+class FixtureProof internal constructor(val challenge:Challenge,val owner:OwnerRef,val kind:ProofKind)
+class PurposeTicket internal constructor(val owner:OwnerRef,val grant:ReadGrant,val intent:Intent,
+                                        val deadline:Long,val generation:Long)
+class MetadataReceipt internal constructor(val owner:OwnerRef,val grant:ReadGrant,val generation:Long,
+                                           val intent:Intent,val version:Long)
+data class RecoveryDecision(val originSpace:String,val targetSpace:String,val targetContainer:String,
+                            val restoredLiveGrant:Boolean=false,val restoredKeyMaterial:Boolean=false)
+
+// RED scaffold. Parent primitive is real; independent private contract absent.
+class GateFixture(private val clock:()->Long) {
+    private val parent=LeaseArbiter<String>(clock)
+    private var current:OwnerRef?=null
+    private var signals=DeviceSignals()
+    @Synchronized fun open(scope:FixtureScope):OwnerRef? {
+        current?.let { parent.revoke(it.lease) };current=null
+        if(!signals.eligible)return null
+        val l=parent.begin(scope.slot,false)
+        check(parent.approve(l)&&parent.deliver(l))
+        return OwnerRef(scope,l).also{current=it}
+    }
+    @Synchronized fun parentLive(owner:OwnerRef)=current===owner&&signals.eligible&&parent.active(owner.lease)
+    @Synchronized fun touchParent(owner:OwnerRef)=parentLive(owner)&&parent.touch(owner.lease)
+    @Synchronized fun setSignals(s:DeviceSignals){signals=s;if(!s.eligible) current?.let{parent.revoke(it.lease);current=null}}
+    fun routeOrPoseChanged(){}
+    fun revokePrivate(owner:OwnerRef)=false
+    fun beginRead(owner:OwnerRef):Challenge?=null
+    fun finishRead(challenge:Challenge,proof:FixtureProof):ReadGrant?=null
+    fun canRead(owner:OwnerRef,grant:ReadGrant?)=false
+    fun requestPurpose(owner:OwnerRef,grant:ReadGrant?,intent:Intent):Challenge?=null
+    fun finishPurpose(challenge:Challenge,proof:FixtureProof):PurposeTicket?=null
+    fun consumeReadPurpose(owner:OwnerRef,ticket:PurposeTicket,intent:Intent)=false
+    fun commitSyntheticChange(owner:OwnerRef,ticket:PurposeTicket,intent:Intent,failBeforeCommit:Boolean=false,
+                              checkpoint:()->Unit={}):MetadataReceipt?=null
+    fun deliver(owner:OwnerRef,grant:ReadGrant,receipt:MetadataReceipt)=false
+    fun fixtureOperations(scope:FixtureScope)=0
+    fun admitRestore(owner:OwnerRef,ticket:PurposeTicket,intent:Intent,plan:RestorePlan):RecoveryDecision?=null
+}
