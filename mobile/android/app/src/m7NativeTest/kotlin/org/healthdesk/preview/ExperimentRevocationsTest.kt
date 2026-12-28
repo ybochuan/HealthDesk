@@ -71,4 +71,35 @@ class ExperimentRevocationsTest {
         assertNull(slot.claim {})
         assertFalse(slot.legacy {})
     }
+    @Test fun rejectedForegroundRegistrationClosesLocalControllerWithoutReplacingOwner() {
+        val slot = ExperimentRevocations()
+        var closed = 0
+        var retired = 0
+        assertNull(slot.claimOrDispose(false) { closed++ })
+        val owner = requireNotNull(slot.claimOrDispose(true) { retired++ })
+        assertNull(slot.claimOrDispose(true) { closed++ })
+        assertEquals(2, closed)
+        assertEquals(0, retired)
+        assertTrue(slot.release(owner))
+        assertEquals(1, retired)
+        val fresh = requireNotNull(slot.claimOrDispose(true) { retired += 10 })
+        assertFalse(slot.release(owner))
+        assertTrue(slot.release(fresh))
+        assertEquals(11, retired)
+    }
+
+    @Test fun failedCleanupPreventsUnregisteredForegroundWorkAndClosesRejectedController() {
+        val slot = ExperimentRevocations()
+        val owner = requireNotNull(slot.claimOrDispose(true) { error("fixture cleanup") })
+        assertTrue(slot.release(owner))
+        var closed = false
+        assertNull(slot.claimOrDispose(true) { closed = true })
+        assertTrue(closed)
+    }
+
+    @Test fun exceptionWhileDisposingNeverStartedControllerKeepsSlotClosed() {
+        val slot = ExperimentRevocations()
+        assertNull(slot.claimOrDispose(false) { error("fixture cleanup") })
+        assertNull(slot.claim {})
+    }
 }

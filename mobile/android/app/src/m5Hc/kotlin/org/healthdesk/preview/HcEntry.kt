@@ -49,16 +49,29 @@ private fun HcKind.label() = when (this) {
             if (!opened) {
                 HdButton(stringResource(R.string.hc_open)) { opened = true }
             } else {
-                val valid = remember { AtomicBoolean(true) }
+                val valid = remember { AtomicBoolean(false) }
                 val zone = remember { ZoneId.systemDefault() }
                 var access by remember { mutableStateOf<HcProjection?>(null) }
                 var progress by remember { mutableStateOf<HcProgress?>(null) }
                 var busy by remember { mutableStateOf(false) }
                 var failed by remember { mutableStateOf(false) }
                 var pending by remember { mutableStateOf<HcKind?>(null) }
+                var admitted by remember(valid) { mutableStateOf<Boolean?>(null) }
                 DisposableEffect(valid) {
-                    gate.experimentRevocation { valid.set(false) }
-                    onDispose { valid.set(false); gate.experimentRevocation(null) }
+                    val claim = gate.claimForegroundExperiment(epoch) { valid.set(false) }
+                    valid.set(claim != null)
+                    admitted = claim != null
+                    onDispose {
+                        valid.set(false)
+                        claim?.let(gate::releaseForegroundExperiment)
+                    }
+                }
+                if (admitted != true) {
+                    if (admitted == false) {
+                        HdStatus(stringResource(R.string.hc_failed),failed=true)
+                        TextButton({ opened=false }) { Text(stringResource(R.string.hc_cancel)) }
+                    }
+                    return@key
                 }
                 fun work(kind: HcKind? = null, reset: Boolean = false) {
                     if (busy || !valid.get()) return

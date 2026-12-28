@@ -26,6 +26,17 @@ internal class ExperimentRevocations {
         else Claim().also { active = Entry(it, revoke) }
     }
 
+    /** A foreground entry is either owned by an exact token or disposed before
+     * it can do work. Never run cleanup under the slot lock. */
+    fun claimOrDispose(admitted: Boolean, revoke: () -> Unit): Claim? {
+        val token = if (admitted) claim(revoke) else null
+        if (token == null) {
+            try { revoke() }
+            catch (_: Exception) { synchronized(monitor) { failed = true } }
+        }
+        return token
+    }
+
     private fun retire(expected: Claim?, exact: Boolean): Boolean {
         val entry = synchronized(monitor) {
             val current = active ?: return false

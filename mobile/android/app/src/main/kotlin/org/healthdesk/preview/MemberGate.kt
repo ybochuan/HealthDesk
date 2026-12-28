@@ -82,8 +82,19 @@ internal class MemberGate(private val activity: ComponentActivity) {
         }
     }
 
-    fun experimentRevocation(registered: (() -> Unit)?) {
-        if (experiments.legacy(registered)) experimentOpen = registered != null
+    // M4/M5 foreground entry must either own a token or dispose before work.
+    // Delegated member access remains governed by each existing experiment.
+    internal fun claimForegroundExperiment(epoch: Long, revoke: () -> Unit): ExperimentRevocations.Claim? {
+        val request = ticket
+        val admitted = request != null && request.epoch == epoch && active != null &&
+            foreground && deviceReady() && authority.active(request)
+        return experiments.claimOrDispose(admitted, revoke)?.also { experimentOpen = true }
+    }
+
+    internal fun releaseForegroundExperiment(claim: ExperimentRevocations.Claim) {
+        // Composable-owned disposal must not invalidate its own remember key.
+        // External cancellation still advances experimentGeneration.
+        if (experiments.release(claim)) experimentOpen = false
     }
 
     // Main-thread only. The experimental UI cannot steal an existing slot or

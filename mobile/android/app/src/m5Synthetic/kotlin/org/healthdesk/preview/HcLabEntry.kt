@@ -40,9 +40,18 @@ private fun accessName(s:HcAccess)=when(s) {
             HdButton(stringResource(R.string.hc_lab_open),true){opened=true}
         } else {
             val controller=remember(epoch,windowKey) { HcLabController(gate,ctx,epoch) }
+            var admitted by remember(controller) { mutableStateOf<Boolean?>(null) }
             DisposableEffect(controller) {
-                gate.experimentRevocation(controller::dispose)
-                onDispose { controller.dispose();gate.experimentRevocation(null) }
+                val claim = gate.claimForegroundExperiment(epoch, controller::dispose)
+                admitted = claim != null
+                onDispose { claim?.let(gate::releaseForegroundExperiment) }
+            }
+            if (admitted != true) {
+                if (admitted == false) {
+                    HdStatus(stringResource(R.string.hc_lab_unavailable),failed=true)
+                    TextButton({ opened=false }) { Text(stringResource(R.string.hc_lab_cancel)) }
+                }
+                return@HdCard
             }
             LaunchedEffect(controller) { controller.refresh() }
             controller.failure?.let {
