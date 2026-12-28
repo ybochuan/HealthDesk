@@ -1,0 +1,84 @@
+{
+  "commit": "2518352212ec5e0c0941e72a15eb86c5c0161a16",
+  "reported_tree": "cb526d248608c03d93ad55d30eef44b28e4f78d3",
+  "scope": "real Linux native library, no Tauri build/Windows shell/OCR runtime, isolated synthetic temp root",
+  "source_input_manifest_sha256": "5ec3f2ddd9ee7529241cfda583ece6498419559206e9966e950b13a44cac556f",
+  "source_blobs_verified": 217,
+  "model_sha256_verified": 4,
+  "original_lock_package_count": 558,
+  "scratch_lock_package_count": 287,
+  "all_selected_dependency_identities_and_checksums_match_original": true,
+  "original_lock_sha256": "98b75387a74939b202807043c811761dc473ff2483d21d58a17449ab7b61ac79",
+  "scratch_lock_sha256": "a305ea87862ba9c5f020d4fd779117479043164a38550c1557b9c3a20ae1049b",
+  "linux_rustc": "1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "1.100.1",
+  "linux_x86_64": true,
+  "workers": 2,
+  "locked_offline": true,
+  "actual_positive_results": {
+    "t01_actual_member": 1,
+    "rb01_08": 8,
+    "native_regression": 10,
+    "total": 19,
+    "failed": 0,
+    "ignored": 0
+  },
+  "default_off": {
+    "rb_matches": 0,
+    "t01_matches": 0,
+    "both_exit_zero": true
+  },
+  "candidate_binary_sha256": "98a8a5c66322f106acdfe347c420306d0f8ca009a07305ee4466d8691153a177",
+  "default_binary_sha256": "f9d7976fc116fbb6b9af5a0f348f456a06723245719454840af5cead15798660",
+  "original_compile_acquisition_red": {
+    "exit": 101,
+    "log_sha256": "d75a876d0d85266159428376e6e471556e8d502980194ef3a040f8229bc0bc88",
+    "reason": "connector materialization missed inline #[path] module and its source closure; no tests executed; 5 same-commit files added, original 212 unchanged"
+  },
+  "original_wrapper_parser_red": {
+    "exit_from_cargo": 0,
+    "wrapper_marked_red": true,
+    "log_sha256": "9115252f5360efd94ca3a7cec123617da800651a171f067f9fb2da7457e0042f",
+    "reason": "2 deliberate invalid-key negative controls interleave 3 SQLCipher diagnostics and standalone ok; original strict same-line parser recognized 8/10 names",
+    "reconciled_sha256": "edc36e0edbe0c35f4ee10636206b23668d6fef0a7946300713710073d6b7f608",
+    "all_10_original_names_exact": true,
+    "positive_cases_rerun": false
+  },
+  "lane_log_sha256": {
+    "01-t01": "2faf1eab420c06e1db2dc8f3780385c5d56a93f1cd76cfcff9bce74573fc3ba5",
+    "02-rb01-08": "35c59d7530fad5f196ce872eb5f4a4dbff99dab72605962703d1763b70b118bf",
+    "03-native-regression": "9115252f5360efd94ca3a7cec123617da800651a171f067f9fb2da7457e0042f",
+    "04-default-rb-off": "74a71cd04c5ae57931735a89fad8d15821a43e10f1d8a923baa4236e7a991a7a",
+    "05-default-t01-off": "04cca421da9d35fdcb83907eead7de8435ab96ff6df73ff6a1a7f556129e6bf9"
+  },
+  "sources_equal_after_final_run": true,
+  "synthetic_temp_entries_after": 0,
+  "production_source_changed": false,
+  "production_lock_changed": false,
+  "windows_formal_t01_verified": false,
+  "t02_native_formal_admission": "c21942e explicitly requires real Windows T01 before native T02 implementation; Linux source evidence does not alter that gate",
+  "not_validated": [
+    "Windows MSVC full production crate",
+    "Tauri/IPC/WebView2 app shell",
+    "real OS picker/reparse",
+    "OCR runtime",
+    "actual physical devices",
+    "release/installer",
+    "T02 native implementation"
+  ],
+  "finished_utc": "2026-12-28T17:06:40.568066+00:00",
+  "raw_evidence_archive": {
+    "members": 35,
+    "sha256": "a985b8fc06c566f7e3beffd7d1a64a0a80f02b95f219c241e70215094474319e",
+    "location_class": "isolated cloud evidence (no raw logs in repository)"
+  },
+  "persistent_checkpoint": {
+    "file_name": "HealthDesk-SD02-T01-Linux-core-20261229-evidence.zip",
+    "member_count": 26,
+    "bytes": 89414,
+    "sha256": "37df322ceb889a0f8a3d454f2b0bf34f82cf5d54d54c95acae154bc17add39ef",
+    "user_private_library_saved": true,
+    "byte_readback_verified": true,
+    "content": "synthetic evidence and path-redacted log copies with original-vs-redacted hashes; no source/binary/cache/health data"
+  }
+}
