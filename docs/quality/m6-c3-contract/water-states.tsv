@@ -1,0 +1,6 @@
+stage	metric	enabled	voidOp	expected
+water-active	100	1	-	_:0:_|0:1:0.00|125.125:0:125.125000
+water-void	100	1	202	_:0:_|0:1:0.00|_:0:_
+water-restored	100	1	-	_:0:_|0:1:0.00|125.125:0:125.125000
+water-disabled	100	0	-	_:0:_|_:0:_|_:0:_
+water-reenabled	100	1	-	_:0:_|0:1:0.00|125.125:0:125.125000

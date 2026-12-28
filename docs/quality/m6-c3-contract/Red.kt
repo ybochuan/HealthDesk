@@ -1,0 +1,11 @@
+package c3
+import c2.Subject
+import c2.Lease
+import java.time.LocalDate
+import java.time.LocalDateTime
+fun validFields(r:Row,cutoff:LocalDateTime)=false
+fun gate(a:Lease,b:Lease,owner:Subject,row:Row,cutoff:LocalDateTime)=Gate.DENIED_SCOPE
+fun project(a:Lease,b:Lease,events:List<Event>,cutoff:LocalDateTime):List<Head>?=null
+fun statistics(h:List<Head>,end:LocalDate,days:Int)=MealStats(0,0,emptyList(),0,0)
+fun useTemplate(a:Lease,b:Lease,h:Head,start:String,cutoff:LocalDateTime):Row?=null
+fun waterView(a:Lease,b:Lease,registered:String,t:WaterTemplate,e:List<WaterEntry>,end:LocalDate,days:Int,cutoff:LocalDateTime):List<WaterDay>?=null
