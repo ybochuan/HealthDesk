@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 统一只读来源 U01–U04 独立 JVM 候选
+
+- 基于 main 60c81e0，新增 [来源契约、分支拓扑、许可与迁移证据](mobile/health-source/README.md)。仅合成，未接 App。mobile/health-source/check.sh 通过，mobile/health-source/check-history.sh 76/76，python3 -B p0/verify_mobile_contract.py 通过。05e 离线 Gradle test 缺 AGP 8.9.2，Android 测试未执行。先验 API 36 的 05e 原生授权与账本，再分来源接入。华为、OPPO 关闭，M1–M4、R0/R3 保持原状。
+
 ## 2026-12-27 · P5 M3 03a–03e 本地候选验收
 
 - feat/p5-desktop-m3 基线 16c6bdf，产品冻结 da7d3c2。手录体重按 R3 授权待审，原值与回执同事务写来源账本，旧版拒写，新身份恢复不复活信任。当前成员本地只读核对支持全未变和撤权后核对。默认无新增核对 IPC，无真实配对或监听。
