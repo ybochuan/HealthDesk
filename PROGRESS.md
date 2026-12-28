@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-28 · P5 U07 第二批离线运动文件候选
+
+- 续接 5fa15ab。[第二批范围和实跑证据](mobile/health-source/U07-files.md) 覆盖限定 FIT 二进制双 CRC、TCX v2 和 GPX 1.1 受限 XML、五类 BLE 合成测量字节。选定摘要固定到请求，旧自报 decoder 移到测试源集。未开放文件系统、GPS、设备和厂商网络。
+- mobile/health-source/check.sh 通过，check-history.sh 76/76，python3 -B p0/verify_mobile_contract.py 通过。尚待独立编码器互操作、行者实际 JSON 契约复核、原生及真机验证。R0 和日用版未改。
+
 ## 2026-12-28 · P5 U07 运动来源独立候选
 
 - 从 U06 90a001f 新建 feat/p5-u07-sport-source-20261228。[U07 实施与验证](mobile/health-source/U07.md) 复用原授权、一次性票据及核账。新增运动场次和有界采样、只读设备合成矩阵、选定 FIT 解码输入与行者合成分页。iGPSPORT、全部真实路由及 GPS 关闭。

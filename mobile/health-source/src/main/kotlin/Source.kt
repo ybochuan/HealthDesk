@@ -40,7 +40,7 @@ class Registry private constructor(entries: List<Pair<Source, Capability>>, inte
     fun lookup(source: Source, metric: Metric) = routes[source to metric]
     fun lookup(source: Source) = routes.filterKeys { it.first == source }.values.singleOrNull()
     fun matrix() = fixtureRows() + reserved.map { it.matrixRow() } + PlannedProvider.entries.map { it.matrixRow() } +
-        SportDevice.entries.map { it.matrixRow() } + SportFormat.entries.map { "$it RESERVED/UNAVAILABLE" } + ExerciseRoute.row
+        SportDevice.entries.map { it.matrixRow() } + SportFormat.entries.map { "$it SELECTED_BYTES_ONLY/UNAVAILABLE" } + ExerciseRoute.row
     internal fun fixtureRows() = routes.map { (key, c) ->
         val s = key.first
         "SYNTHETIC ${s.provider} ${s.region} ${s.transport} ${c.metric} changes=${c.changes} deletes=${c.deletes} idle=${c.idleCheckpoint}"

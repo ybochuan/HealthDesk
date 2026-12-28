@@ -8,7 +8,7 @@ internal enum class ReadOperation { BASELINE, CHANGES, DEVICE, FILE, DELETE_NOTI
 
 /** The native owner must derive this from the original authorized handle, not server-supplied labels. */
 internal data class ReadContext(val permit: Permit, val version: String, val operation: ReadOperation,
-    val checkpoint: String?, val continuation: String?) {
+    val checkpoint: String?, val continuation: String?, val selectedDigest: String? = null) {
     override fun toString() = "ReadContext"
 }
 
@@ -77,7 +77,9 @@ internal class BoundPort private constructor(
         }
         if (op !in operations || (op == ReadOperation.CHANGES && (!permit.rights.changes ||
             (permit.rights.deletes && ReadOperation.DELETE_NOTICE !in operations)))) return null
-        return ReadTicket(ReadContext(permit,version,op,checkpoint,continuation)).also { issued = it }
+        val digest = if (op == ReadOperation.FILE && permit.rights.metric == Metric.EXERCISE)
+            issuers.singleOrNull() else null
+        return ReadTicket(ReadContext(permit,version,op,checkpoint,continuation,digest)).also { issued = it }
     }
 
     internal fun cancel(candidate: Reader) {
@@ -100,6 +102,8 @@ internal class BoundPort private constructor(
                 if (permit.rights.metric == Metric.EXERCISE &&
                     permit.source.transport in setOf(Transport.FILE,Transport.API)) {
                     val proof = reply.sportProof ?: return Fault.INVALID_SOURCE
+                    if (permit.source.transport == Transport.FILE && permit.source.provider != "FIT-fixture" &&
+                        (proof !is ParsedFile || issuers != setOf(proof.digest))) return Fault.INVALID_SOURCE
                     if (proof.ticket !== ticket || proof.page !== outcome) return Fault.INVALID_SOURCE
                 }
                 if (outcome.rows.size > 100) return Fault.INVALID_SOURCE

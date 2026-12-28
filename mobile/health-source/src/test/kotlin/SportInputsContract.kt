@@ -50,7 +50,7 @@ internal fun sportInputsContract() {
     check(crank.observe(3,65536)==null && crank.observe(3,18)==null)
     val bytes = "synthetic payload".toByteArray()
     val digest = fileDigest(bytes)
-    val p = sportPermit("FIT",Transport.FILE)
+    val p = sportPermit("FIT-fixture",Transport.FILE)
     val row = testChange("activity-1",session()).copy(origin=digest)
     val decoded = DecodedFixture(digest,bytes.size,true,listOf(row))
     val r = testReader(p,owner)

@@ -19,6 +19,8 @@ internal data class Reading(val field: Field, val raw: String?, val unit: String
     val statistic: Statistic = Statistic.INSTANT, val calculation: Calculation = Calculation.SOURCE) {
     private val divisor get() = when {
         unit == field.unit -> 1
+        unit == "cm" && field == Field.DISTANCE -> 100
+        unit == "0.01-km/h" && field == Field.SPEED -> 360
         unit == "half-rpm" && field == Field.CADENCE -> 2
         unit == "half-strokes/min" && field == Field.STROKE_RATE -> 2
         unit == "1/256-m/s" && field == Field.SPEED -> 256
@@ -26,7 +28,8 @@ internal data class Reading(val field: Field, val raw: String?, val unit: String
     }
     // Preserve original lexical input. Exact division only, never round to the input scale.
     val amount get() = divisor?.let { scale ->
-        raw?.takeIf { number.matches(it) }?.toBigDecimal()?.divide(scale.toBigDecimal())
+        val n = raw?.takeIf { number.matches(it) }?.toBigDecimal() ?: return@let null
+        try { n.divide(scale.toBigDecimal()) } catch (_: ArithmeticException) { null }
     }
     fun valid(): Boolean {
         if (divisor == null || (divisor != 1 && raw?.contains('.') == true) || (field == Field.DISTANCE) != (statistic == Statistic.CUMULATIVE)) return false
@@ -53,7 +56,7 @@ internal data class ExerciseSession(val sport: Sport, val window: Interval, val 
     val startOffset: String, val endOffset: String, val distance: Reading? = null,
     val pauses: List<Interval>? = null, val laps: List<Interval> = emptyList(),
     val segments: List<Interval> = emptyList(), val samples: List<Observation> = emptyList(),
-    val unverified: UnverifiedFields? = null) : Body {
+    val unverified: UnverifiedFields? = null, val timer: Duration? = null) : Body {
     fun snapshot(): ExerciseSession? {
         if ((pauses?.size ?: 0) > 256 || laps.size > 256 || segments.size > 256 || samples.size > 4096) return null
         return copy(pauses=pauses?.frozen(), laps=laps.frozen(), segments=segments.frozen(), samples=samples.frozen())
@@ -76,6 +79,7 @@ internal fun Permit.exercise(s: ExerciseSession): ExerciseSummary? {
     fun matches(at: Instant, offset: String) = at.epochSecond in -62135596800L..253402300799L &&
         rules.getOffset(at).id == offset
     if (!matches(start,s.startOffset) || !matches(end,s.endOffset)) return null
+    if (s.timer != null && (s.timer.isNegative || s.timer > s.window.duration || s.pauses != null)) return null
     if (s.distance != null && (s.distance.field != Field.DISTANCE || !s.distance.valid())) return null
     for (parts in listOf(s.pauses.orEmpty(),s.laps,s.segments)) {
         var cursor = start
