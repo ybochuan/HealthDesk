@@ -197,7 +197,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          node --test p1/gap01-release-gate.test.cjs
+          node --test p1/gap01-release-gate.test.cjs p1/release-provenance.test.cjs
           Push-Location p1/web
           npm ci --no-audit --no-fund
           npm run build
@@ -216,18 +216,31 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           Import-Module (Join-Path $vs 'Common7/Tools/Microsoft.VisualStudio.DevShell.dll')
           Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
-          cargo test --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --lib
-          cargo test --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --bins
-          cargo build --locked --release --no-default-features --manifest-path p1/core/Cargo.toml
-          $targetDir = (cargo metadata --locked --no-deps --no-default-features --manifest-path p1/core/Cargo.toml --format-version 1 | ConvertFrom-Json).target_directory
-          $exe = Join-Path $targetDir 'release/healthdesk.exe'
-          node p1/check-ocr-release.cjs $exe
           $sha = (git rev-parse HEAD).Trim()
           $tree = (git rev-parse 'HEAD^{tree}').Trim()
-          Write-Host "Release source=$sha tree=$tree profile=release features=none"
-          Get-FileHash -Algorithm SHA256 -LiteralPath $exe,(Join-Path $targetDir 'release/DirectML.dll') | Format-List
+          git diff --quiet HEAD -- p1/core
+          if ($LASTEXITCODE -ne 0) { throw 'Release tracked core modified before build' }
+          cargo test --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --lib
+          cargo test --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --bins
+          $messages = Join-Path $env:RUNNER_TEMP 'hd-release-cargo.jsonl'
+          $metadata = Join-Path $env:RUNNER_TEMP 'hd-release-metadata.json'
+          cargo build --locked --release --no-default-features --manifest-path p1/core/Cargo.toml --message-format=json-render-diagnostics | Set-Content -LiteralPath $messages -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Release cargo build failed' }
+          cargo metadata --locked --no-deps --no-default-features --manifest-path p1/core/Cargo.toml --format-version 1 | Set-Content -LiteralPath $metadata -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw 'Release cargo metadata failed' }
+          $targetDir = (Get-Content -LiteralPath $metadata -Raw | ConvertFrom-Json).target_directory
+          $exe = Join-Path $targetDir 'release/healthdesk.exe'
+          $manifest = (Resolve-Path -LiteralPath 'p1/core/Cargo.toml').Path
+          node p1/check-ocr-release.cjs $exe
+          $before = node p1/release-provenance.cjs $metadata $messages $manifest $exe $sha $tree
+          if ($LASTEXITCODE -ne 0) { throw 'Release provenance rejected' }
+          Write-Host $before
           $env:HD_PLAYWRIGHT = Join-Path $env:RUNNER_TEMP 'hd-release-smoke-playwright/node_modules/playwright'
           $env:HEALTHDESK_SMOKE_MODE = 'release-isolated'
           Remove-Item Env:HEALTHDESK_TEST_ID -ErrorAction SilentlyContinue
           Remove-Item Env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue
           node p1/smoke.cjs $exe
+          git diff --quiet HEAD -- p1/core
+          if ($LASTEXITCODE -ne 0 -or (git rev-parse HEAD).Trim() -cne $sha -or (git rev-parse 'HEAD^{tree}').Trim() -cne $tree) { throw 'Release source changed during smoke' }
+          $after = node p1/release-provenance.cjs $metadata $messages $manifest $exe $sha $tree
+          if ($LASTEXITCODE -ne 0 -or $before -cne $after) { throw 'Release artifact changed during smoke' }
