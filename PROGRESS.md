@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
+
+- [PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 先合 M1–M4；[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 已于2026-12-29 04:04:35 CST closed/merged，最终产品源码合并点 `cae76e58754a0efd96514ecf2ce5a293b0126c17`（tree `dc84803c742e7cc7e3190a4a9eeb5de410a1087a`）。保留此前D6、PR21/22可信CI等既有证据；原历史时间点中的候选/未合/红灯不改写，此条更新当前状态。
+- [正式 run5 52369714173](https://github.com/ybochuan/HealthDesk/actions/runs/52369714173) 实际 **11/11 jobs成功**：8 mode（ordinary/M4/M5 synthetic/两ABI readiness/M5HC/M6/M7），plan34/34、contract及独立aggregate。真实strict Gradle/API36工具/Lint/Debug app/test APK、权限/签名/DEX ABI、静态门 PASS_STATIC_BUILD_ONLY；原PR20 run3 HC夹具问题和PR21首轮BOM红保原失败证据。真实九个artifact上传与metadata匹配；HC/contract两ZIP独立下载SHA/CRC与40命令日志匹配；HC app DEX fixture 0、test 14 fixture+10原测试、无共享类重复，同mode签名/内容digest/权限/ELF16KB/ZIP静态复核通过。不是实际Android安装或运行。
+- 最新完整独立夜间进度：[PROGRESS.md 精确提交 711899a](https://github.com/ybochuan/HealthDesk/blob/711899ae8cffe5d86f863682f3b59b788f1312d9/PROGRESS.md)。含9个真实artifact ID/SHA、HC新app/test/证书精确SHA、独立结果JSON/日志、旧红灯与构件冻结、A–F全量F0及各实际分母、全部剩余门与晨报路线；独立记录只读保全，不将其他纯候选合入产品。
+- **未完成/关闭边界**：源码合并仅M1–M7现有已实施切片，非全功能、非实体/正式发行；历史M5双页/M6/M7合成AVD仍各按原APK、真实新main 4K/16K及真机、HC原生权限/账本/撤权、M7真实BLE、M4双端LAN、M6其余普通/独立私密域、H8/H9/H10统一来源与实际受权交换/原子回执、M8同包同签升级与T08非空档案/恢复均独立门禁。SD02 Windows真门及桌面PR18真正Release红后续仍待，旧/新Android静态绿不替代。所有已有安全围栏保持关闭，用户已离线电脑，本条无新CI、Windows/VM/手机、日用构建/覆盖、真实数据或发布。
+
 ## 2026-12-29 · M5–M7 顺序主线整合候选（待第一批真实合并与本批门禁）
 
 - 用户 00:25 明确要求先完成 M1–M4、再将 M5–M7 现有切片源码并入主线。本次独立候选仅以 PR #19 的精确预期基线 `3a028883af3fdcb542fd90e47a155d7b21e8b132` 和远端最终测试源 `04839a3816beec38eb2b6aa1155c7b641fc55c7a` 双父整合。共同祖先 `61d85c9e00d6d6ca2195e1b7c4d89f40ac4df446`，仅 AGENTS/PROGRESS 双侧新增历史重叠，其余 D6/旧桌面/旧 CI 与冻结 Android 路径各自保留。历史段中的“不合main”、暂停、红灯与未推送状态均为对应当时记录。当前只备独立候选；实际 PR #19 门禁、主线精确匹配/树核验、本批正式门禁及合并另证，不以跳过CI代替合并验证。未构建日用、未调用Codex、不启真实BLE/健康生产权限。
