@@ -1,0 +1,21 @@
+domain_id	schema_status	preparation_state	legacy_r0_shape_label_only	body_family	atomic_group	evidence	production_send	production_receive
+measurement.weight	DRAFT_MAPPING_ONLY	PREPARE_FIRST_READONLY	weight	POINT_ORIGINAL	single native ADD fact+revision+op	M-WEIGHT-REPO,M-WEIGHT-READ,M-WEIGHT-TABLE,M-WEIGHT-OUTBOX,M-GATE,DESK-DAILY,P1-K,P1-R,D3,A-NATIVE,A-D3-REVIEW	false	false
+sleep.session	UNFROZEN	NATIVE_REVIEW	sleep_session	SPAN_ORIGINAL	whole source interval+ordered original stages or explicit absence	M6-SLEEP,M-SLEEP-RULES,HC-CURRENT,HC-LEDGER,P1-K,P1-R,DESK-SLEEP,DESK-SLEEP-SOURCE	false	false
+activity.daily_steps	UNFROZEN	NATIVE_REVIEW	daily_steps	DAY_WINDOW_ORIGINAL	one proved closed local day; no workout totals	HC-STEPS,HC-CURRENT,P1-K,P1-R,SRC-REG	false	false
+measurement.blood_pressure	UNFROZEN	CONTRACT_ONLY	NONE	POINT_GROUP	same original systolic/diastolic/MAP/pulse group	P2A-K,P2A-R,M6-MEAS,M7-SIG,DESK-DAILY	false	false
+measurement.oxygen_saturation	UNFROZEN	CONTRACT_ONLY	NONE	POINT_OR_SERIES	complete point or original ordered samples and method	P2A-K,P2A-R,P2-INDEX	false	false
+measurement.body_fat	UNFROZEN	CONTRACT_ONLY	NONE	POINT_GROUP	measured bodyfat and declared original group	P2A-K,P2A-R,SRC-REG,M7-SIG	false	false
+measurement.temperature	UNFROZEN	CONTRACT_ONLY	NONE	POINT_ORIGINAL	original unit/site/method/clock basis and native context	P2B-K,P2B-R,M6-MEAS,M7-SIG,DESK-DAILY	false	false
+measurement.heart_rate	UNFROZEN	CONTRACT_ONLY	NONE	POINT_OR_SERIES	point or original ordered samples; RR/contact/energy	P2B-K,P2B-R,M6-MEAS,M7-SIG,SRC-EXERCISE,DESK-DAILY	false	false
+measurement.glucose	UNFROZEN	CONTRACT_ONLY	NONE	POINT_OR_SERIES	point or original complete CGM series; specimen/context	P2B-K,P2B-R,M6-MEAS,DESK-DAILY	false	false
+exercise.session	UNFROZEN	NATIVE_REVIEW	NONE	SESSION_GROUP	session laps/timer/series/route original group	M6-MOTION,SRC-EXERCISE,SRC-FILE,DESK-ACTIVITY,SPORT-LINUX	false	false
+body.dimensions	UNFROZEN	NATIVE_REVIEW	NONE	POINT_GROUP	original declared grouped dimensions, not bodyfat	M6-MOTION,DESK-DAILY	false	false
+care.medication	UNFROZEN	NATIVE_REVIEW	NONE	FACT_REACTION_PLAN	typed fact/reaction/plan and original complete journal operation	M6-CARE,M6-TASKS,M6-JOURNAL,DESK-MED,DESK-ALERT,B-B1,B-ALIGN	false	false
+cycle.period	UNFROZEN	CONTRACT_ONLY	NONE	DATE_RANGE	inclusive date span+original revision/link/unlink	DESK-CYCLE,B-C1,B-ALIGN	false	false
+oral.care	UNFROZEN	CONTRACT_ONLY	NONE	WALL_LOCAL	original event tooth scope/timing/vocabulary/refs	DESK-ORAL,B-C2,B-ALIGN	false	false
+nutrition.meal	UNFROZEN	CONTRACT_ONLY	NONE	SESSION_GROUP	one meal and original 1..40 food/group entries	DESK-MEAL,DESK-LIFE,B-C3,B-ALIGN	false	false
+lifestyle.record	UNFROZEN	CONTRACT_ONLY	NONE	VALUE_TEMPLATE_GROUP	immutable template ref/readings/whole original import operation	DESK-LIFE,B-F0,B-ALIGN	false	false
+report.document	UNFROZEN	BLOCKED_REFERENCE_MEDIA	NONE	DOCUMENT_GROUP	source original bytes/declared attachments+confirmed decision refs	DESK-REPORT,B-D0,B-ALIGN	false	false
+care.episode	UNFROZEN	CONTRACT_ONLY	NONE	COURSE_EVENT_GROUP	parent course and exact event/version refs; no implicit delete	DESK-EPISODE,B-D1A,B-ALIGN	false	false
+care.encounter	UNFROZEN	BLOCKED_REFERENCE_MEDIA	NONE	ENCOUNTER_GROUP	same-member exact encounter+references	DESK-ENCOUNTER,DESK-EPISODE,B-ALIGN	false	false
+care.follow_plan	UNFROZEN	NATIVE_REVIEW	NONE	PLAN_REFERENCE_GROUP	plan and exact target revision, real completion evidence	M6-CARE,M6-TASKS,DESK-FOLLOW,B-ALIGN	false	false

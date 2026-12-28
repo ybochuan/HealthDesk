@@ -1,0 +1,85 @@
+HealthDesk OD1 registry preparation — actual isolated documentation checks
+Product parent: f50aacf25121cc007ac95fa923b6a50aa2444809 (product cae76e5)
+Command: python check.py <frozen-root>
+First and repeat exit: 0
+Python 3.12.16; jsonschema 4.26.0; tzdata 2026.6 / IANA 2026f; Git 2.56.1.
+89/89 source blobs: actual complete connector text fetched at exact source-lock commit/path; recomputed Git blob SHA-1 from UTF-8 bytes (Git object header included), all matched. Five R0 inputs additionally independently exported and hashed by actual git hash-object before import. The other 84 are independently source-locked read evidence only, not compiled/tested here.
+Actual documentation scope: 20 planning domains, 30 source profiles, 40 NOT_RUN future vectors, all send/receive false. Mutation tests evaluate only immutable documentation scope; they do not prove a runtime gate. 16/16 document-lint rejection mutations, 3 legacy oracle positive controls, 40 new registry-label negatives, 1 generic-only policy boundary negative. The three positive controls are reused original fixtures, not additional independent product cases. No D1-D3 re-count, no Rust native R3 tests or real OD1 admission, no actual product wire/DB/permission. No native, real device, old binary or archive test.
+Input SHA256 (local verified bytes):
+aa799df7037d6939fd9d28c023c27dd89d58b53776c1f2b9d01194a6ce5cc979  README.md
+973dba9689603e19fd2e69f83f1744f5d6283bf58377d7703b45f617f4d70875  registry-domains.tsv
+9ba42530b9406a1c5b160124eb7df1df818e8d5383b7d2ca5f700d0e1f73a34a  source-profiles.tsv
+9c8a5ea1164ffb2cd0e1ba5ff86c818fb1a0d3e25144e19708b3cdc6b5093241  future-vectors.tsv
+0e0d9550ab0250ac4b167fc3ba38b8bdd8e5c5d46f6e78f3ea73db7241c41bd3  source-lock.tsv
+915beaa0d381cf9ad0b52fc39e36828507ead7e4d8837498c53b8d91119cb2fe  check.py
+Repeated complete stdout SHA256: af6a19b86f813169b58b29a8710fbbff139e66747d72d0971c842e196ccab689
+Exact output:
+MANIFEST frozen domains=20, profiles=30, future-NOT_RUN=40, source-lock rows=89, all send/receive false
+manifest-negative domain_send_on: PRODUCTION_MUST_OFF
+manifest-negative domain_receive_on: PRODUCTION_MUST_OFF
+manifest-negative invent_wire_version: FROZEN_DOMAIN_SCOPE
+manifest-negative fallback_to_r0: FROZEN_DOMAIN_SCOPE
+manifest-negative split_original_bp_group: FROZEN_DOMAIN_SCOPE
+manifest-negative unknown_domain: UNAPPROVED_DOMAIN
+manifest-negative wrong_typed_profile: FROZEN_SOURCE_SCOPE
+manifest-negative promote_synthetic_hc: FROZEN_SOURCE_SCOPE
+manifest-negative profile_production_on: PRODUCTION_MUST_OFF
+manifest-negative unknown_profile: UNAPPROVED_PROFILE
+manifest-negative claim_planned_pass: UNRUN_VECTOR_SCOPE
+manifest-negative wrong_initial_domain: UNRUN_VECTOR_SCOPE
+manifest-negative premature_later_phase: UNRUN_VECTOR_PHASE
+manifest-negative bad_evidence_alias: UNRESOLVED_EVIDENCE
+manifest-negative add_second_protocol: UNAPPROVED_FIELD
+manifest-negative duplicate_domain: DUPLICATE_KEY
+MANIFEST_NEGATIVE_RESULT 16/16 rejected
+r0-blob R0-ORACLE: b3190af5ef35592c2341c137f654dc4f355b5d35
+r0-blob R0-SCHEMA: 6bce316a1600508a7b586d0a099bd542eb53ce9c
+r0-blob R0-GOLD: 732228d33493815de40c9112391ab5bccb0013a1
+r0-blob R0-SCEN: 78d7d239933ddb48e37f2c9bc4185019ec700fb5
+r0-blob R0-RAW: 93b740de871721b184d75d0b6403ac9d49a90923
+legacy-control weight: exact projection
+legacy-control sleep: exact projection
+legacy-control steps-spring: exact projection
+legacy-negative kind/measurement.weight: SCHEMA
+legacy-negative namespace/measurement.weight: SOURCE
+legacy-negative kind/sleep.session: SCHEMA
+legacy-negative namespace/sleep.session: SOURCE
+legacy-negative kind/activity.daily_steps: SCHEMA
+legacy-negative namespace/activity.daily_steps: SOURCE
+legacy-negative kind/measurement.blood_pressure: SCHEMA
+legacy-negative namespace/measurement.blood_pressure: SOURCE
+legacy-negative kind/measurement.oxygen_saturation: SCHEMA
+legacy-negative namespace/measurement.oxygen_saturation: SOURCE
+legacy-negative kind/measurement.body_fat: SCHEMA
+legacy-negative namespace/measurement.body_fat: SOURCE
+legacy-negative kind/measurement.temperature: SCHEMA
+legacy-negative namespace/measurement.temperature: SOURCE
+legacy-negative kind/measurement.heart_rate: SCHEMA
+legacy-negative namespace/measurement.heart_rate: SOURCE
+legacy-negative kind/measurement.glucose: SCHEMA
+legacy-negative namespace/measurement.glucose: SOURCE
+legacy-negative kind/exercise.session: SCHEMA
+legacy-negative namespace/exercise.session: SOURCE
+legacy-negative kind/body.dimensions: SCHEMA
+legacy-negative namespace/body.dimensions: SOURCE
+legacy-negative kind/care.medication: SCHEMA
+legacy-negative namespace/care.medication: SOURCE
+legacy-negative kind/cycle.period: SCHEMA
+legacy-negative namespace/cycle.period: SOURCE
+legacy-negative kind/oral.care: SCHEMA
+legacy-negative namespace/oral.care: SOURCE
+legacy-negative kind/nutrition.meal: SCHEMA
+legacy-negative namespace/nutrition.meal: SOURCE
+legacy-negative kind/lifestyle.record: SCHEMA
+legacy-negative namespace/lifestyle.record: SOURCE
+legacy-negative kind/report.document: SCHEMA
+legacy-negative namespace/report.document: SOURCE
+legacy-negative kind/care.episode: SCHEMA
+legacy-negative namespace/care.episode: SOURCE
+legacy-negative kind/care.encounter: SCHEMA
+legacy-negative namespace/care.encounter: SOURCE
+legacy-negative kind/care.follow_plan: SCHEMA
+legacy-negative namespace/care.follow_plan: SOURCE
+legacy-negative generic-oracle-not-r3: SOURCE
+LEGACY_RESULT 3 positive controls; 40 new registry-label negatives; 1 generic-only policy-boundary negative
+BOUNDARY: documentation/static and frozen generic R0 oracle only; OD1 future native vectors NOT_RUN

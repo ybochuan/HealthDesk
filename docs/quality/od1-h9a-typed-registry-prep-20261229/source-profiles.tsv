@@ -1,0 +1,31 @@
+profile_id	domain_id	preparation_state	authority_and_stop	evidence	production_send	production_receive
+native.self-manual.weight	measurement.weight	PREPARE_FIRST_READONLY	original self-owned record+single ADD revision+operation, native source space only evidence until verified durable origin	M-WEIGHT-REPO,M-WEIGHT-READ,M-WEIGHT-TABLE,M-GATE,M-STORE,R3-GRANT	false	false
+native.delegate-manual.weight	measurement.weight	BLOCKED_PROOF	current subject/representative authorization independent; no self fallback	M-WEIGHT-REPO,M-WEIGHT-OUTBOX,M-GATE,M-SCOPE	false	false
+native.desktop.weight	measurement.weight	NATIVE_REVIEW	old Entry initial operation/raw source fields incomplete; verify authoritative original first	DESK-DAILY,DESK-ENTRY,R0-PROJ	false	false
+fixture.hc-complete.weight	measurement.weight	F0_FIXTURE_ONLY	D3 synthetic complete g raw/typed/current proof only, no actual SDK admission	D3,A-D3-REVIEW,P1-K	false	false
+native.hc.weight	measurement.weight	BLOCKED_PROOF	current decoder summary, original raw metadata and current permission/identity proof still required	A-NATIVE,HC-CURRENT,HC-MAP,HC-LEDGER,HC-FENCE,HC-PLATFORM	false	false
+native.manual.sleep	sleep.session	NATIVE_REVIEW	manual original interval/type/time evidence, never synthesize stages	M6-SLEEP,M-SLEEP-RULES,DESK-SLEEP	false	false
+native.hc.sleep	sleep.session	BLOCKED_PROOF	summary does not carry stages/full raw SDK acquisition evidence	HC-CURRENT,HC-MAP,HC-LEDGER,A-NATIVE	false	false
+native.hc.steps	activity.daily_steps	BLOCKED_PROOF	explicitly closed day and complete source proof, no aggregate from gaps	HC-STEPS,HC-CURRENT,HC-LEDGER,A-NATIVE	false	false
+fixture.p2.bp	measurement.blood_pressure	F0_FIXTURE_ONLY	P2a original same-event compound fields	P2A-K,P2A-R,P2-INDEX	false	false
+native.manual.bp	measurement.blood_pressure	NATIVE_REVIEW	ManualStore two quantities+scene; exact original revision	M6-MEAS,DESK-DAILY	false	false
+fixture.p2.spo2	measurement.oxygen_saturation	F0_FIXTURE_ONLY	P2a point/series only; no real pulse oximeter route	P2A-K,P2A-R,P2-INDEX	false	false
+fixture.p2.bodyfat	measurement.body_fat	F0_FIXTURE_ONLY	P2a measured method, provenance and group	P2A-K,P2A-R,P2-INDEX	false	false
+fixture.p2.temp	measurement.temperature	F0_FIXTURE_ONLY	P2b site/clock/method+raw unit	P2B-K,P2B-R,P2-INDEX	false	false
+native.manual.temp	measurement.temperature	NATIVE_REVIEW	native scene cannot be silently omitted from P2 shape	M6-MEAS,DESK-DAILY,P2B-K	false	false
+fixture.p2.heart	measurement.heart_rate	F0_FIXTURE_ONLY	P2b sample/point group, HRS RR ticks and source/receipt basis	P2B-K,P2B-R,M7-SIG	false	false
+native.manual.heart	measurement.heart_rate	NATIVE_REVIEW	manual decimal possible; no integer rounding	M6-MEAS,P2B-K,DESK-DAILY	false	false
+fixture.p2.glucose	measurement.glucose	F0_FIXTURE_ONLY	P2b fingerstick/CGM point/sequence semantic difference	P2B-K,P2B-R	false	false
+native.manual.glucose	measurement.glucose	NATIVE_REVIEW	scene/raw units and local version; no guessed specimen	M6-MEAS,P2B-K,DESK-DAILY	false	false
+native.manual.exercise	exercise.session	NATIVE_REVIEW	manual activity original record/op and scope; no derived day duplication	M6-MOTION,DESK-ACTIVITY	false	false
+candidate.selected-file.exercise	exercise.session	BLOCKED_PROOF	file hash+stable locator, original raw all fields; Windows T01 and authority missing	SRC-FILE,SRC-EXERCISE,SPORT-LINUX,DESK-ACTIVITY	false	false
+native.manual.dimensions	body.dimensions	NATIVE_REVIEW	body dimension variants, original cm field and grouped operation	M6-MOTION,DESK-DAILY	false	false
+native.care.medication	care.medication	NATIVE_REVIEW	typed CareJournal versus desktop per-record CAS; independent plan and reaction	M6-CARE,M6-JOURNAL,M6-TASKS,DESK-MED,DESK-ALERT,B-B1	false	false
+candidate.ordinary.cycle	cycle.period	F0_FIXTURE_ONLY	desktop ordinary period model, Android native store not established	DESK-CYCLE,B-C1	false	false
+candidate.ordinary.oral	oral.care	F0_FIXTURE_ONLY	desktop oral authority and pure slice; real refs/timing unresolved	DESK-ORAL,B-C2	false	false
+candidate.ordinary.meal	nutrition.meal	F0_FIXTURE_ONLY	desktop meal authority, no copying beverage into water authority	DESK-MEAL,DESK-LIFE,B-C3	false	false
+candidate.ordinary.life	lifestyle.record	BLOCKED_PROOF	template/reading/whole import group, native authority and limits unresolved	DESK-LIFE,B-F0,B-ALIGN	false	false
+candidate.ordinary.report	report.document	BLOCKED_PROOF	native PDF/media receipt and confirmed source revision unresolved	DESK-REPORT,B-D0	false	false
+candidate.ordinary.episode	care.episode	F0_FIXTURE_ONLY	pure contract only; native time/parent chain/authority unresolved	DESK-EPISODE,B-D1A	false	false
+candidate.ordinary.encounter	care.encounter	BLOCKED_PROOF	real same-member linked references and native proof not complete	DESK-ENCOUNTER,B-ALIGN	false	false
+native.care.follow	care.follow_plan	NATIVE_REVIEW	current actual exact typed linked sources and completion authority still required	M6-CARE,M6-TASKS,DESK-FOLLOW	false	false
