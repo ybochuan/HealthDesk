@@ -3,6 +3,7 @@ package healthdesk.b2.x1.synthetic
 import com.fasterxml.jackson.core.JsonFactory
 import com.fasterxml.jackson.core.JsonParser
 import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.core.JsonToken
 import com.fasterxml.jackson.core.StreamReadConstraints
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
@@ -81,6 +82,15 @@ class Candidate(schema: File, private val today: LocalDate) {
         return try {
             val utf8=Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString()
+            // Rust serde rejects the lexical integer -0 for the unsigned Event
+            // fields; Jackson's tree alone normalizes it to 0. Do not lose the
+            // distinction. Check numeric tokens before tree normalization, not
+            // text strings such as a user's literal "-0" note.
+            mapper.factory.createParser(utf8).use { tokens ->
+                while(tokens.nextToken()!=null) {
+                    require(tokens.currentToken()!=JsonToken.VALUE_NUMBER_INT || tokens.text!="-0")
+                }
+            }
             val parsed=mapper.readTree(utf8)
             require(parsed is ObjectNode)
             require(parsed.fieldNames().asSequence().all { it in allowed } &&

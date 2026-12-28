@@ -1,5 +1,7 @@
 # P5-06f C路 X1 / F0：B2纯合成字段与统计合同候选（2026-12-29）
 
+**后续补充**：原44dc7c8冻结之后已补充[实际Rust纯解码器差分审计](rust-oracle/README.md)，仅收紧合成Kotlin数值负零词法；本卷原始执行日志/工具条件保持原义，未被追加证据替换。
+
 **完成范围**：独立 test-only Kotlin 合成模型、冻结真实桌面TS统计oracle、合成验证及回归。不是生产B2实现，不是 Android/native 权限、加密、数据库、私密归档、真实数据或跨端私密同步。所有源文件均为用户仓库既有代码，测试输入全部人工合成；不接触现有任何私密空间、凭据、原件或健康数据。无生产 Gradle/module/manifest/schema/IPC/ordinary registry 修改。执行完本包停止等待 X2/06f1A 的独立安全授权、主线及T08正式门。
 
 依据：[总纲 dbf92be](https://github.com/ybochuan/HealthDesk/blob/dbf92bee6eb8e7eea8519c3637f696a08f2797d6/docs/P5-unified-delivery-blueprint-v2-20261229.md) 及 [06f V2 7456061](https://github.com/ybochuan/HealthDesk/blob/7456061ab2e31614e299505aa6e5d7d45688c9d0/docs/P5-M6-06f-private-health-alignment-v2-20261229.md)。
@@ -26,7 +28,7 @@ Kotlin/Jackson 纯测试工具严格取移动候选的真实锁与verification m
 - `mobile/android/contract/gradle.lockfile` blob `836625a126406855ebfb099b434e41c1d727f3eb`
 - `mobile/android/gradle/libs.versions.toml` blob `cc4ea4cf19e9832e49a592d6e776d26ba15f770b`
 
-实际云端 Node v24.24.0，OpenJDK 21.0.13.1，Kotlin compiler embeddable 2.0.21，`-jvm-target 17`（工具运行在JDK21，不宣称真实Gradle/JDK17/Android编译），Jackson core/databind/annotations 2.18.6。使用明确命令、显式deps目录、严格SHA和独立临时产物，不联网查任何业务服务。**云端没有Rust/cargo工具链**；只静态核读真实 Rust `sexual_health.rs` 的 `Event::decode/valid_details` 与history/授权入口差异。实际执行的桌面 oracle 是冻结 **TS** `b2.ts::stats` 和已有 `tests/b2.test.mjs`，不是Rust decoder运行。
+实际云端 Node v24.24.0，OpenJDK 21.0.13.1，Kotlin compiler embeddable 2.0.21，`-jvm-target 17`（工具运行在JDK21，不宣称真实Gradle/JDK17/Android编译），Jackson core/databind/annotations 2.18.6。使用明确命令、显式deps目录、严格SHA和独立临时产物，不联网查任何业务服务。**原44dc7c8执行时该云环境没有Rust/cargo工具链**；只静态核读真实 Rust `sexual_health.rs` 的 `Event::decode/valid_details` 与history/授权入口差异。实际执行的桌面 oracle 是冻结 **TS** `b2.ts::stats` 和已有 `tests/b2.test.mjs`，不是Rust decoder运行。
 
 ## 内容与具体子范围
 

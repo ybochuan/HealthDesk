@@ -1,0 +1,14 @@
+[package]
+name = "healthdesk_b2_x1_rust_oracle"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "b2_x1_rust_oracle"
+path = "main.rs"
+
+[dependencies]
+chrono = { version = "=0.4.46", default-features = false, features = ["std", "clock"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["raw_value", "float_roundtrip"] }

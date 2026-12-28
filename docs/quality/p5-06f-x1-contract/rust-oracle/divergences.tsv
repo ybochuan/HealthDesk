@@ -1,0 +1,9 @@
+# scope	case	actual Rust	new strict Kotlin	frozen rationale
+old	duplicate-details-key-strict	1	0	Serde BTreeMap accepts duplicate detail keys; new strict candidate refuses ambiguity.
+old	missing-section-new-write	1	0	Rust Event historic default section=1; new writes require explicit section.
+edge	new-section-missing-legacy-default	1	0	Same distinction; legacy-fixture-read remains separately tested and permitted solely for synthetic history.
+edge	repeat-detail-enum-last-wins	1	0	Old BTreeMap takes last repeated string before field validation; no automatic reinterpretation.
+edge	repeat-detail-invalid-first-valid-last	1	0	Old parser last string masks invalid previous string; strict rejects duplicates.
+edge	repeat-detail-valid-last	1	0	Old final original time value accepted; new strict parser refuses ambiguity.
+edge	time-edge-0	1	0	Chrono parse of 5-byte raw text with leading space is accepted; new canonical HH:mm ASCII required, original value not normalized.
+edge	time-edge-1	1	0	Chrono permits padded minute slot; new canonical HH:mm ASCII required, no implicit time rewrite.
