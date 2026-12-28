@@ -47,6 +47,27 @@ private sealed interface Payload {
 }
 private data class Facts(val meta:Meta,val body:Payload,val quantity:Quantity,val samples:List<Sample>?,val extra:Boolean)
 private fun <T> frozen(xs:List<T>)=Collections.unmodifiableList(ArrayList(xs))
+private const val MAX_SAMPLES=4096
+private const val SAMPLE_BYTES=512
+private const val SERIES_BYTES=2*1024*1024
+/** null = no supplied series; empty = supplied but uninspectable. The latter
+ * must be denied by authorized(), never fall back to a retainable fact. */
+private fun readSamples(raw:String?):List<Sample>? {
+    if(raw==null)return null
+    if(raw.length>SERIES_BYTES)return emptyList()
+    var bytes=0
+    val xs=ArrayList<Sample>()
+    for(part in raw.splitToSequence(';')){
+        if(xs.size==MAX_SAMPLES||part.length>SAMPLE_BYTES)return emptyList()
+        val count=part.toByteArray(Charsets.UTF_8).size
+        bytes+=count+if(xs.isEmpty())0 else 1
+        if(count>SAMPLE_BYTES||bytes>SERIES_BYTES)return emptyList()
+        val f=part.split(',',limit=8);if(f.size!=7)return emptyList()
+        fun v(i:Int)=f[i].takeUnless{it=="-"}
+        xs.add(Sample(f[0],Stamp(v(1),v(2),v(3)),Quantity(v(4),v(5)),f[6]))
+    }
+    return frozen(xs)
+}
 private fun facts(r:Row):Facts {
     val kind=r.getValue("kind")
     val meta=Meta(kind,r.getValue("mode"),r.getValue("source"),r.getValue("instance"),r.getValue("issuer"),r.getValue("id"),
@@ -60,11 +81,7 @@ private fun facts(r:Row):Facts {
         "glucose"->Payload.Glucose(r.getOpt("specimen"),r.getOpt("context")) to extras("contact","energy","rr","site","device_local")
         else->Payload.Unsupported to true
     }
-    val xs=r.getOpt("samples")?.splitToSequence(';')?.take(4097)?.toList()?.let { if(it.size>4096) emptyList() else it.map { part->
-        val f=part.split(',',limit=8);fun v(i:Int)=f[i].takeUnless{it=="-"}
-        if(f.size!=7)Sample("",Stamp(null,null,null),Quantity(null,null),"invalid")
-        else Sample(f[0],Stamp(v(1),v(2),v(3)),Quantity(v(4),v(5)),f[6])
-    }}?.let(::frozen)
+    val xs=readSamples(r.getOpt("samples"))
     return Facts(meta,body,Quantity(r.getOpt("raw"),r.getOpt("unit")),xs,extra||r.getValue("group_proof") !in setOf("true","false"))
 }
 // Resolver lives in the harness, never selected by an event/transport.

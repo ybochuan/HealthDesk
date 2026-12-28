@@ -14,6 +14,24 @@ struct Facts<'a> {
     row: &'a Row, start: Stamp<'a>, end: Option<Stamp<'a>>, quantity: Quantity<'a>,
     body: Payload<'a>, samples: Option<Vec<Sample<'a>>>, extra: bool,
 }
+const MAX_SAMPLES:usize=4096;
+const SAMPLE_BYTES:usize=512;
+const SERIES_BYTES:usize=2*1024*1024;
+// None=no supplied series. Some(empty)=supplied but uninspectable, and
+// authorized() must deny it, not treat it as a retainable missing series.
+fn read_samples(raw:Option<&str>)->Option<Vec<Sample<'_>>>{
+    let raw=raw?;
+    if raw.len()>SERIES_BYTES{return Some(Vec::new())}
+    let mut xs=Vec::new();
+    for part in raw.split(';'){
+        if xs.len()==MAX_SAMPLES||part.len()>SAMPLE_BYTES{return Some(Vec::new())}
+        let f:Vec<_>=part.splitn(8,',').collect();
+        if f.len()!=7{return Some(Vec::new())}
+        xs.push(Sample{id:f[0],time:Stamp{utc:from_field(f[1]),offset:from_field(f[2]),zone:from_field(f[3])},
+            quantity:Quantity{raw:from_field(f[4]),unit:from_field(f[5])},quality:f[6]});
+    }
+    Some(xs)
+}
 fn facts(r:&Row)->Facts<'_>{
     let stamp=|a,b,c|Stamp{utc:opt(r,a),offset:opt(r,b),zone:opt(r,c)};
     let start=stamp("start","offset","zone");let end=stamp("end","end_offset","end_zone");
@@ -25,15 +43,7 @@ fn facts(r:&Row)->Facts<'_>{
         "glucose"=>(Payload::Glucose{specimen:opt(r,"specimen"),context:opt(r,"context")},extras(&["rr","energy","contact","site","device_local"])),
         _=>(Payload::Unsupported,true),
     };
-    let samples=opt(r,"samples").map(|s|{
-        if s.split(';').take(4097).count()>4096{return Vec::new()}
-        s.split(';').map(|p|{
-            let f:Vec<_>=p.split(',').take(8).collect();
-            if f.len()!=7{return Sample{id:"",time:Stamp{utc:None,offset:None,zone:None},quantity:Quantity{raw:None,unit:None},quality:"invalid"}}
-            Sample{id:f[0],time:Stamp{utc:from_field(f[1]),offset:from_field(f[2]),zone:from_field(f[3])},
-                quantity:Quantity{raw:from_field(f[4]),unit:from_field(f[5])},quality:f[6]}
-        }).collect()
-    });
+    let samples=read_samples(opt(r,"samples"));
     Facts{row:r,start,end,body,quantity:q(r,"raw","unit"),samples,extra}
 }
 fn grant(name:&str)->Grant{

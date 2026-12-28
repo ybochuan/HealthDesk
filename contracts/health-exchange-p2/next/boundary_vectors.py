@@ -30,3 +30,20 @@ for name in ("golden","negative"):
             outside="tail,"+template["end"]+",28800,-,100.00,mg/dL,valid"
             emit("cgm-4097-with-outside-tail-denied",prefix+";"+outside,"DENIED|REDACTED")
             emit("cgm-4096-with-outside-tail-denied",prefix.rsplit(";",1)[0]+";"+outside,"DENIED|REDACTED")
+            # Same byte boundaries as repaired P2a. Unknown quality is preserved,
+            # but only after the entire supplied series has proved inspectable.
+            def padded(i, size, character="x"):
+                stem=sample(i).rsplit(",",1)[0]+","
+                remaining=size-len(stem.encode("utf-8"))
+                width=len(character.encode("utf-8"))
+                return stem + character*(remaining//width) + "x"*(remaining%width)
+            emit("p2b-single-byte-limit", padded(0, 512), "REVIEW|-")
+            emit("p2b-single-byte-limit-plus-one", padded(0, 513), "DENIED|REDACTED")
+            emit("p2b-utf8-byte-limit", padded(0, 512, "测"), "REVIEW|-")
+            emit("p2b-utf8-byte-limit-plus-one", padded(0, 513, "测"), "DENIED|REDACTED")
+            # 4096 * 511 + 4095 separators is one byte below 2 MiB.
+            near=";".join(padded(i, 511) for i in range(4096))
+            emit("p2b-series-byte-limit", near+"x", "REVIEW|-")
+            # Raise two distinct 511-byte samples to 512, without crossing any point window.
+            over=";".join(padded(i,512 if i<2 else 511) for i in range(4096))
+            emit("p2b-series-byte-limit-plus-one", over, "DENIED|REDACTED")
