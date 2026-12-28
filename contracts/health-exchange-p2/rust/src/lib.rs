@@ -13,6 +13,7 @@ pub struct Sample<'a>{id:&'a str,time:Stamp<'a>,quantity:Quantity<'a>,quality:&'
 pub enum Body<'a>{
     Pressure{systolic:Quantity<'a>,diastolic:Quantity<'a>,mean:Quantity<'a>,auxiliary_pulse:Quantity<'a>},
     PercentPoint(Quantity<'a>),
+    UninspectableSeries,
     OximetrySeries{samples:Option<Vec<Sample<'a>>>,unexpected_summary:Quantity<'a>}
 }
 #[derive(Debug,PartialEq,Eq)]
@@ -34,23 +35,28 @@ fn opt<'a>(r:&'a Row,k:&str)->Option<&'a str>{(r[k]!="-").then_some(r[k].as_str(
 fn q<'a>(r:&'a Row,v:&str,u:&str)->Quantity<'a>{Quantity{raw:opt(r,v),unit:opt(r,u)}}
 impl Quantity<'_>{fn empty(self)->bool{self.raw.is_none()&&self.unit.is_none()}}
 fn from_field(s:&str)->Option<&str>{(s!="-").then_some(s)}
+const MAX_SAMPLES:usize=4096;
+const SAMPLE_BYTES:usize=512;
+const SERIES_BYTES:usize=2*1024*1024;
+fn read_series<'a>(raw:Option<&'a str>,summary:Quantity<'a>)->Body<'a>{
+    let Some(raw)=raw else{return Body::OximetrySeries{samples:None,unexpected_summary:summary}};
+    if raw.len()>SERIES_BYTES{return Body::UninspectableSeries}
+    let mut samples=Vec::new();
+    for part in raw.split(';'){
+        if samples.len()==MAX_SAMPLES||part.len()>SAMPLE_BYTES{return Body::UninspectableSeries}
+        let f:Vec<_>=part.splitn(8,',').collect();
+        if f.len()!=7{return Body::UninspectableSeries}
+        samples.push(Sample{id:f[0],time:Stamp{utc:from_field(f[1]),offset:from_field(f[2]),zone:from_field(f[3])},
+            quantity:Quantity{raw:from_field(f[4]),unit:from_field(f[5])},quality:f[6]});
+    }
+    Body::OximetrySeries{samples:Some(samples),unexpected_summary:summary}
+}
 fn parse_fixture(r:&Row)->Event<'_>{
     let (a,b,mean,aux)=(q(r,"first","first_unit"),q(r,"second","second_unit"),q(r,"mean","mean_unit"),q(r,"aux","aux_unit"));
     let raw=opt(r,"samples");
     let series=r["kind"]=="spo2"&&r["mode"]=="continuous";
     let body=if r["kind"]=="bp"{Body::Pressure{systolic:a,diastolic:b,mean,auxiliary_pulse:aux}}
-    else if series{
-        let samples=raw.and_then(|s|{
-            let parts:Vec<_>=s.split(';').collect();if parts.is_empty()||parts.len()>4096{return None}
-            Some(parts.into_iter().map(|part|{
-                let f:Vec<_>=part.split(',').collect();
-                if f.len()!=7{return Sample{id:"",time:Stamp{utc:None,offset:None,zone:None},quantity:Quantity{raw:None,unit:None},quality:"invalid"}}
-                Sample{id:f[0],time:Stamp{utc:from_field(f[1]),offset:from_field(f[2]),zone:from_field(f[3])},
-                    quantity:Quantity{raw:from_field(f[4]),unit:from_field(f[5])},quality:f[6]}
-            }).collect())
-        });
-        Body::OximetrySeries{samples,unexpected_summary:a}
-    }else{Body::PercentPoint(a)};
+    else if series{read_series(raw,a)}else{Body::PercentPoint(a)};
     let extra_fields=if r["kind"]=="bp"{raw.is_some()}else if series{!b.empty()||!mean.empty()||!aux.empty()}
         else{raw.is_some()||!b.empty()||!mean.empty()||!aux.empty()};
     let end=Stamp{utc:opt(r,"end"),offset:opt(r,"end_offset"),zone:opt(r,"end_zone")};
@@ -114,7 +120,9 @@ fn evaluate(e:&Event,g:&Grant)->Decision{
         e.issuer!=g.issuer||!g.kinds.contains(&e.kind){return denied()}
     let Some(a)=e.start.time()else{return denied()};let b=e.end.and_then(Stamp::time);
     if a<g.from||a>=g.until||((e.mode=="continuous"||e.end.is_some())&&b.is_none())||b.is_some_and(|b|b<=a||b>g.until){return denied()}
+    if matches!(&e.body,Body::UninspectableSeries){return denied()}
     if let Body::OximetrySeries{samples:Some(samples),..}=&e.body{
+        if samples.len()>MAX_SAMPLES{return denied()}
         if samples.iter().any(|s|s.time.time().is_none_or(|t|t<a||b.is_none_or(|b|t>=b))){return denied()}
     }
     let identity=[e.source,e.instance,e.issuer,e.id].iter().all(|s|token(s))&&e.client.is_some_and(token)&&
@@ -123,6 +131,7 @@ fn evaluate(e:&Event,g:&Grant)->Decision{
     let opt_group=if e.group.is_some(){group_ok}else{!e.group_proof};
     let mut good=identity&&e.start.proven()&&e.end.is_none_or(Stamp::proven)&&e.source_proof&&e.method_proof&&e.quality=="valid"&&!e.extra_fields;
     let (unit,hint,presence)=match &e.body{
+        Body::UninspectableSeries=>return denied(),
         Body::Pressure{systolic,diastolic,mean,auxiliary_pulse}=>{
             let slots=[systolic.presence(),diastolic.presence()];
             let presence=if (e.quality=="missing"&&(systolic.raw.is_some()||diastolic.raw.is_some()))||slots.contains(&"INVALID"){"INVALID"}else if slots.contains(&"MISSING"){"MISSING"}else if slots.contains(&"ZERO"){"ZERO"}else{"VALUE"};
@@ -150,7 +159,7 @@ fn evaluate(e:&Event,g:&Grant)->Decision{
                 s.windows(2).all(|w|match (w[0].time.time(),w[1].time.time()){(Some(a),Some(b))=>a<b,_=>false})&&
                 s.iter().all(|q|q.quantity.unit==Some("%")&&(q.quantity.raw.is_none()||q.quantity.pct())&&(q.quality!="missing"||q.quantity.raw.is_none())&&
                     (q.quality!="valid"||q.quantity.raw.is_some()));
-            let presence=if !shape||!unexpected_summary.empty()||e.extra_fields{"INVALID"}else{combined(&s.iter().map(|q|q.quantity.pct_presence()).collect::<Vec<_>>())};
+            let presence=if samples.is_none()&&e.quality=="missing"&&unexpected_summary.empty()&&!e.extra_fields{"MISSING"}else if !shape||!unexpected_summary.empty()||e.extra_fields{"INVALID"}else{combined(&s.iter().map(|q|q.quantity.pct_presence()).collect::<Vec<_>>())};
             good &= e.kind=="spo2"&&e.mode=="continuous"&&b.is_some()&&group_ok&&e.method=="pulse_oximetry"&&e.raw_status.is_none()&&
                 [Some("finger"),Some("ear"),Some("wrist"),Some("unknown")].contains(&e.site)&&shape&&presence!="INVALID"&&
                 s.iter().all(|q|q.quality=="valid"&&q.quantity.pct()&&q.time.proven());
@@ -167,6 +176,21 @@ mod tests{
         for s in [include_str!("../../fixtures/golden.tsv"),include_str!("../../fixtures/negative.tsv")]{
             let mut l=s.lines();let h:Vec<_>=l.next().unwrap().split('\t').collect();
             for line in l{let v:Vec<_>=line.split('\t').collect();assert_eq!(h.len(),v.len());rows.push(h.iter().zip(v).map(|(k,v)|(k.to_string(),v.to_string())).collect::<Row>())}
+        }
+        let template=rows.iter().find(|r|r["case"]=="spo2-series-valid").unwrap().clone();
+        for line in include_str!("../../fixtures/series-bounds.tsv").lines().skip(1){
+            let p:Vec<_>=line.split('\t').collect();let n:usize=p[1].parse().unwrap();
+            let sample=|i:usize|{
+                let last=i+1==n;
+                let t=if last&&p[2]=="end"{template["end"].clone()}else{
+                    (instant(&template["start"]).unwrap()+TimeDelta::milliseconds(i as i64)).to_rfc3339_opts(chrono::SecondsFormat::Millis,true)};
+                let id=match (last,p[2]){(true,"oversize")=>"x".repeat(513),(true,"unicode")=>"界".repeat(175),_=>format!("s{i}")};
+                if last&&p[2]=="malformed"{format!("{id},{t}")}else{format!("{id},{t},28800,-,98,%,valid")}
+            };
+            let mut r=template.clone();r.insert("case".into(),p[0].into());r.insert("expected".into(),p[3].into());
+            r.insert("samples".into(),if p[2]=="missing"{"-".into()}else{(0..n).map(sample).collect::<Vec<_>>().join(";")});
+            if p[2]=="missing"{r.insert("quality".into(),"missing".into());}
+            rows.push(r);
         }
         let mut failures=0;
         for r in &rows{let input=parse_fixture(r);let actual=evaluate(&input,&fixture_grant(&r["grant"])).result();assert_eq!(input,parse_fixture(r));if actual!=r["expected"]{println!("FAIL {} expected={} actual={}",r["case"],r["expected"],actual);failures+=1}}

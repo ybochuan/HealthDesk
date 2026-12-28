@@ -12,7 +12,16 @@ data class Sample(val id:String,val time:Stamp,val quantity:Quantity,val quality
 sealed interface Body {
     data class Pressure(val systolic:Quantity,val diastolic:Quantity,val mean:Quantity,val auxiliaryPulse:Quantity):Body
     data class PercentPoint(val value:Quantity):Body
-    data class OximetrySeries(val samples:List<Sample>?,val unexpectedSummary:Quantity):Body
+    data object UninspectableSeries:Body
+    @ConsistentCopyVisibility
+    data class OximetrySeries private constructor(val samples:List<Sample>?,val unexpectedSummary:Quantity):Body {
+        companion object {
+            fun of(samples:List<Sample>?,summary:Quantity):Body {
+                if(samples!=null&&samples.size>MAX_SAMPLES)return UninspectableSeries
+                return OximetrySeries(samples?.let{java.util.Collections.unmodifiableList(ArrayList(it))},summary)
+            }
+        }
+    }
 }
 data class Event(val kind:String,val mode:String,val source:String,val instance:String,val issuer:String,val id:String,
     val client:String?,val revision:String?,val member:String,val epoch:String,val generation:String,
@@ -30,6 +39,27 @@ private fun Map<String,String>.opt(k:String)=v(k).takeUnless { it=="-" }
 private fun Map<String,String>.q(v:String,u:String)=Quantity(opt(v),opt(u))
 private fun Quantity.empty()=raw==null&&unit==null
 
+private const val MAX_SAMPLES=4096
+private const val SAMPLE_BYTES=512
+private const val SERIES_BYTES=2*1024*1024
+private fun readSeries(raw:String?,summary:Quantity):Body {
+    if(raw==null)return Body.OximetrySeries.of(null,summary)
+    if(raw.length>SERIES_BYTES)return Body.UninspectableSeries
+    val samples=ArrayList<Sample>()
+    var total=0
+    for(part in raw.splitToSequence(';')) {
+        if(samples.size==MAX_SAMPLES||part.length>SAMPLE_BYTES)return Body.UninspectableSeries
+        val bytes=part.toByteArray(Charsets.UTF_8).size
+        total+=bytes+(if(samples.isEmpty())0 else 1)
+        if(bytes>SAMPLE_BYTES||total>SERIES_BYTES)return Body.UninspectableSeries
+        val f=part.split(',',limit=8)
+        if(f.size!=7)return Body.UninspectableSeries
+        fun v(i:Int)=f[i].takeUnless{it=="-"}
+        samples.add(Sample(f[0],Stamp(v(1),v(2),v(3)),Quantity(v(4),v(5)),f[6]))
+    }
+    return Body.OximetrySeries.of(samples,summary)
+}
+
 /** Test fixture adapter; it conveys already-verifiable synthetic facts, not actual source authority. */
 fun parseFixture(r:Map<String,String>):Event {
     val a=r.q("first","first_unit");val b=r.q("second","second_unit");val mean=r.q("mean","mean_unit");val aux=r.q("aux","aux_unit")
@@ -37,11 +67,7 @@ fun parseFixture(r:Map<String,String>):Event {
     val series=r.v("kind")=="spo2"&&r.v("mode")=="continuous"
     val body=when {
         r.v("kind")=="bp" -> Body.Pressure(a,b,mean,aux)
-        series -> Body.OximetrySeries(raw?.split(';')?.takeIf { it.size<=4096 && it.isNotEmpty() }?.map { s ->
-            val f=s.split(',');if(f.size!=7) return@map Sample("",Stamp(null,null,null),Quantity(null,null),"invalid")
-            fun v(i:Int)=f[i].takeUnless{it=="-"}
-            Sample(f[0],Stamp(v(1),v(2),v(3)),Quantity(v(4),v(5)),f[6])
-        }?.let { java.util.Collections.unmodifiableList(it.toList()) },a)
+        series -> readSeries(raw,a)
         else -> Body.PercentPoint(a)
     }
     // No metric receives an unrelated auxiliary field or an implicit series summary.
@@ -98,6 +124,7 @@ fun evaluate(e:Event,g:Grant):Decision {
     if(a<g.from||a>=g.until||(e.mode=="continuous"||e.end!=null)&&b==null||
         (b!=null&&(b<=a||b>g.until)))return denied
     // The interval and every sample must be inside the authorization before any projection.
+    if(e.body===Body.UninspectableSeries)return denied
     val series=e.body as? Body.OximetrySeries
     if(series!=null&&series.samples?.any{val t=it.time.time();t==null||t<a||b==null||t>=b}==true)return denied
     val identity=listOf(e.source,e.instance,e.issuer,e.id).all(token::matches)&&
@@ -108,6 +135,7 @@ fun evaluate(e:Event,g:Grant):Decision {
         e.quality=="valid"&&!e.extraFields
     var unit="-";var hint="-";var presence="UNKNOWN"
     when(val body=e.body){
+        Body.UninspectableSeries -> return denied
         is Body.Pressure -> {
             val qs=listOf(body.systolic,body.diastolic)
             val slots=qs.map{it.presence()}
@@ -144,7 +172,8 @@ fun evaluate(e:Event,g:Grant):Decision {
                 times.zipWithNext().all{(x,y)->x!=null&&y!=null&&x<y}&&samples.all{it.quantity.unit=="%"&&
                     (it.quantity.raw==null||pct(it.quantity))&&(it.quality!="missing"||it.quantity.raw==null)&&
                     (it.quality!="valid"||it.quantity.raw!=null)}
-            presence=if(!shape||!body.unexpectedSummary.empty()||e.extraFields)"INVALID"else combined(samples.map{pctPresence(it.quantity)})
+            presence=if(body.samples==null&&e.quality=="missing"&&body.unexpectedSummary.empty()&&!e.extraFields)"MISSING"
+                else if(!shape||!body.unexpectedSummary.empty()||e.extraFields)"INVALID"else combined(samples.map{pctPresence(it.quantity)})
             good=good&&e.kind=="spo2"&&e.mode=="continuous"&&b!=null&&groupOK&&e.method=="pulse_oximetry"&&
                 e.rawStatus==null&&e.site in setOf("finger","ear","wrist","unknown")&&shape&&presence!="INVALID"&&
                 samples.all{it.quality=="valid"&&pct(it.quantity)&&it.time.proven()}
