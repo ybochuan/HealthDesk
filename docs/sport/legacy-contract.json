@@ -1,0 +1,989 @@
+{
+  "base": "60c81e0c5292b1539a0c7206244ca6dab2437584",
+  "raw": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    111,
+    112,
+    113,
+    114,
+    115,
+    211,
+    212,
+    213,
+    214,
+    215,
+    311,
+    312,
+    313,
+    314,
+    315,
+    411,
+    412,
+    413,
+    414,
+    415,
+    511,
+    512,
+    513,
+    514,
+    515,
+    611,
+    612,
+    613,
+    614,
+    615,
+    711,
+    712,
+    713,
+    714,
+    715,
+    1211,
+    1212,
+    1213,
+    1214,
+    1215,
+    1311,
+    1312,
+    1313,
+    1314,
+    1315,
+    1411,
+    1412,
+    1413,
+    1414,
+    1415,
+    1511,
+    1512,
+    1513,
+    1514,
+    1515,
+    2811,
+    2812,
+    2813,
+    2814,
+    2815,
+    2911,
+    2912,
+    2913,
+    2914,
+    2915,
+    3011,
+    3012,
+    3013,
+    3014,
+    3015,
+    3111,
+    3112,
+    3113,
+    3114,
+    3115
+  ],
+  "evidence": {
+    "p1/core/src/001.sql": {
+      "sha256": "a1ade0e851dbb6fdc6e370a9c39de2813a0f64f0377617c6fc5a330d8cb2f3dd",
+      "lines": [
+        2,
+        7,
+        12
+      ],
+      "objects": [
+        "audit",
+        "measurements"
+      ]
+    },
+    "p1/core/src/account_lifecycle_tests.rs": {
+      "sha256": "fa5f40afeb2017e1f587c32d7f1dccbf6251c9443ecfb242fbff6ef0e2673931",
+      "lines": [
+        204
+      ],
+      "objects": []
+    },
+    "p1/core/src/account_tests.rs": {
+      "sha256": "6366f4d54133ec1dd25c9eaec2e5917cafe2b3da7c279e5349ff60c446cf7eea",
+      "lines": [
+        145
+      ],
+      "objects": [
+        "members"
+      ]
+    },
+    "p1/core/src/accounts.rs": {
+      "sha256": "1073764e5b0580b14ee52ecd044628def376fa0a7799b9cf4fcbc56d43a7b8e3",
+      "lines": [
+        10,
+        22,
+        23,
+        29,
+        31,
+        42
+      ],
+      "objects": [
+        "account_meta",
+        "events",
+        "members",
+        "one_self_member"
+      ]
+    },
+    "p1/core/src/accounts_device.rs": {
+      "sha256": "0e052a1e5984f69aee8db728679028f5f5a9e5a393a240b364f7c6b2b869616a",
+      "lines": [
+        15,
+        16,
+        92,
+        107,
+        883
+      ],
+      "objects": [
+        "r3_bindings",
+        "r3_receiver"
+      ]
+    },
+    "p1/core/src/accounts_device_tests.rs": {
+      "sha256": "cd88fe59078bf5e1c4ee8bb85ff4fdad3297511b8171343a694530924f2ca6f5",
+      "lines": [
+        166,
+        175,
+        253,
+        530,
+        540
+      ],
+      "objects": [
+        "R3_receiver"
+      ]
+    },
+    "p1/core/src/accounts_network.rs": {
+      "sha256": "57fefb585fd882f2cf166700087267248f0451ad824e143a32a9a25ff2111ba2",
+      "lines": [
+        298
+      ],
+      "objects": [
+        "not_published"
+      ]
+    },
+    "p1/core/src/activity.rs": {
+      "sha256": "cb1d60dcaa37b1f7c1a9b069e34c99ae975dbb2c8a82ca8563b1dcbf2cbb87fb",
+      "lines": [
+        7,
+        176
+      ],
+      "objects": [
+        "activity_events"
+      ]
+    },
+    "p1/core/src/alerts.rs": {
+      "sha256": "be83a02e6dfacbbaf4c1567aae29b9207b4dfa0a8b70645b6a56537758997fe8",
+      "lines": [
+        5,
+        159
+      ],
+      "objects": [
+        "alert_settings"
+      ]
+    },
+    "p1/core/src/body_profile.rs": {
+      "sha256": "cd353398cf7e70844d5489941c2c0a4f57a92e1429962a5983789f356921f4d4",
+      "lines": [
+        5
+      ],
+      "objects": [
+        "body_profiles"
+      ]
+    },
+    "p1/core/src/cabinet_links.rs": {
+      "sha256": "26008d7d8a06704dca132488dac368237325975fab1803c71b0f1283a3996618",
+      "lines": [
+        9,
+        129,
+        143
+      ],
+      "objects": [
+        "member_cabinet_link_events"
+      ]
+    },
+    "p1/core/src/cabinet_links/tests.rs": {
+      "sha256": "ac76803c1a700b977c44be34df45ab19644dcb041f3d90eac93a102423ef8fc9",
+      "lines": [
+        12,
+        16,
+        39,
+        317,
+        322,
+        323,
+        328,
+        330
+      ],
+      "objects": [
+        "member_cabinet_link_events",
+        "member_records"
+      ]
+    },
+    "p1/core/src/daily.rs": {
+      "sha256": "19ac589fff9d04d6396cd8d5eba228c066e0bf97b9d75ef1c47c3d963b6f85ff",
+      "lines": [
+        3,
+        221
+      ],
+      "objects": [
+        "daily_changes"
+      ]
+    },
+    "p1/core/src/encounter.rs": {
+      "sha256": "b9f1fbf24aa5abcb08638261f2de48ee345843c51f7f1729f256fbfd20c69619",
+      "lines": [
+        4,
+        141
+      ],
+      "objects": [
+        "encounter_events"
+      ]
+    },
+    "p1/core/src/episode.rs": {
+      "sha256": "561b053c66af8f9eae04838322c4ea53bbc97ee8314b27525217f4221fab1a1a",
+      "lines": [
+        4,
+        265
+      ],
+      "objects": [
+        "episode_events"
+      ]
+    },
+    "p1/core/src/family_backup.rs": {
+      "sha256": "347dd8ddab72c39c5a8f92d84d2a20a081372413b256acbf75d99c87e83d970c",
+      "lines": [
+        14,
+        15,
+        92,
+        137,
+        186
+      ],
+      "objects": [
+        "family_chunk",
+        "family_manifest"
+      ]
+    },
+    "p1/core/src/family_backup_tests.rs": {
+      "sha256": "ad56f67600d10a2d583efcf1ef7d261e04ebd575bd5e77cb13507be42eff5c7d",
+      "lines": [
+        73,
+        74,
+        184,
+        252
+      ],
+      "objects": [
+        "sqliteXfake",
+        "synthetic_future_data",
+        "synthetic_future_notes"
+      ]
+    },
+    "p1/core/src/follow.rs": {
+      "sha256": "ae6ce9767d00f18013ee59bbbab0a367bba42ef94566e324f30b0cb81d6765d8",
+      "lines": [
+        4,
+        148
+      ],
+      "objects": [
+        "follow_events"
+      ]
+    },
+    "p1/core/src/ingest_ledger.rs": {
+      "sha256": "e0f9ab0987f8dcad5805ef6bc863a522b993283bfd5f14fe1802b608d536d634",
+      "lines": [
+        20,
+        21,
+        22,
+        160,
+        163,
+        168,
+        226
+      ],
+      "objects": [
+        "r2_fact",
+        "r2_head",
+        "r2_receipt"
+      ]
+    },
+    "p1/core/src/ingest_ledger/tests.rs": {
+      "sha256": "824213c275127d6ac7edbd7b6b0651ea0b1fa8a3674f1af31f727803025ec0a3",
+      "lines": [
+        157,
+        159,
+        233,
+        251,
+        298,
+        322
+      ],
+      "objects": [
+        "R2_UNRECOGNIZED",
+        "member_cabinet_link_events"
+      ]
+    },
+    "p1/core/src/lib.rs": {
+      "sha256": "ec14bd803fb70d2cd4021db57edd08794ea4e8923b8c4625b47ca80a744ac088",
+      "lines": [
+        258,
+        339,
+        407,
+        408,
+        417
+      ],
+      "objects": []
+    },
+    "p1/core/src/medical_reference/mod.rs": {
+      "sha256": "f244b8b7cd90943fd23a1584faa2f1e87a5541e2d17f4109aaa50ec4780fb666",
+      "lines": [
+        13,
+        308,
+        527,
+        531
+      ],
+      "objects": [
+        "extra",
+        "unrelated"
+      ]
+    },
+    "p1/core/src/medical_reference_commands.rs": {
+      "sha256": "72bfb9a6754621dbcff25d9ba1afc77cdf13be3c3b2e619df26ba362433d3301",
+      "lines": [
+        307,
+        308
+      ],
+      "objects": [
+        "head",
+        "revoked"
+      ]
+    },
+    "p1/core/src/medical_reference_update.rs": {
+      "sha256": "4310a7e50739ecc2730c72fb47a350627a4bdd62e4aa41a18d38cf9583082aa2",
+      "lines": [
+        203,
+        204,
+        205,
+        206
+      ],
+      "objects": [
+        "head",
+        "installed",
+        "known",
+        "revoked"
+      ]
+    },
+    "p1/core/src/medical_reference_update/tests.rs": {
+      "sha256": "2243af6f8696a590823fb868c91ca1804c4ed3a035da21ae5203b4701d69db2c",
+      "lines": [
+        204
+      ],
+      "objects": [
+        "extra"
+      ]
+    },
+    "p1/core/src/medication.rs": {
+      "sha256": "a933239c28a5b14f0fa15fbea33ea17cf04c50e203bbf2e220b0f002b7635065",
+      "lines": [
+        4,
+        228
+      ],
+      "objects": [
+        "medication_events"
+      ]
+    },
+    "p1/core/src/member_records.rs": {
+      "sha256": "830091fd2c54ea192087c7e267cd76ecbbf34f397bfd13657d84326af9b7b1c7",
+      "lines": [
+        7,
+        10,
+        11,
+        19,
+        21,
+        22,
+        25,
+        26,
+        179,
+        296
+      ],
+      "objects": [
+        "member_records"
+      ]
+    },
+    "p1/core/src/network_policy/credentials.rs": {
+      "sha256": "1d700cb8bd7f264c048e3e7fd30eed51849199a9e5824ca5d8c17ca610002890",
+      "lines": [
+        165,
+        166,
+        1090,
+        1294
+      ],
+      "objects": [
+        "account_meta",
+        "p4_credential_gc",
+        "p4_credential_slots"
+      ]
+    },
+    "p1/core/src/p4_analysis_runtime/archive.rs": {
+      "sha256": "5df4bfba8591edf71dc5dcb12ea040401cb3f3c9cfc0cb80584af6f68d0274c4",
+      "lines": [
+        8
+      ],
+      "objects": [
+        "analysis_archive"
+      ]
+    },
+    "p1/core/src/p4_service_settings.rs": {
+      "sha256": "923792deaf7c257430f517295bcb8880c47845ee83ae6a281f94a15c6a77fbbd",
+      "lines": [
+        20,
+        734
+      ],
+      "objects": [
+        "p4_ai_profiles",
+        "unexpected_p4_profile"
+      ]
+    },
+    "p1/core/src/p4_weather/cache.rs": {
+      "sha256": "45da5d91e97328cbca7a297e84130ad7195d0be53c2ef6029fd2b750eba48178",
+      "lines": [
+        14,
+        68,
+        72
+      ],
+      "objects": [
+        "weather_v1"
+      ]
+    },
+    "p1/core/src/p4_weather/history.rs": {
+      "sha256": "822343287da91588bdb27353f5f4737ee8cb2a769b8b17255ab61d312d9b6fce",
+      "lines": [
+        1296
+      ],
+      "objects": []
+    },
+    "p1/core/src/p4_weather/legacy_store_tests.rs": {
+      "sha256": "11eedd32e01819a2f6373e4e2e99837cb492283d604029f167e575949a533406",
+      "lines": [
+        10,
+        11,
+        12
+      ],
+      "objects": [
+        "p4_credential_gc",
+        "p4_credential_slots",
+        "p4_weather_credentials"
+      ]
+    },
+    "p1/core/src/p4_weather/tests.rs": {
+      "sha256": "0cf7c76896737a6bfc132013e9b58b556727e893474b3c51af133833f37b89a0",
+      "lines": [
+        243
+      ],
+      "objects": [
+        "protected_data"
+      ]
+    },
+    "p1/core/src/p4_weather_credentials.rs": {
+      "sha256": "24a82526fa3fb7b286d62cc41223e9ec017cb64bfd19c3175dcf02c78ebfb096",
+      "lines": [
+        25
+      ],
+      "objects": [
+        "p4_weather_credentials"
+      ]
+    },
+    "p1/core/src/p4_weather_history.rs": {
+      "sha256": "e8160a2b12b3164cfb722850439cae6ed8bc0c44c3c5a4b94ae310b353849de7",
+      "lines": [
+        8,
+        17,
+        28,
+        29,
+        30,
+        40,
+        41,
+        51,
+        64,
+        116,
+        134,
+        135,
+        137,
+        138,
+        139,
+        146,
+        156,
+        225
+      ],
+      "objects": [
+        "MEMBER_ARCHIVE_SCOPE_V99",
+        "extra",
+        "member_archive_scope_v2",
+        "surprise",
+        "weather_context_link_v1",
+        "weather_context_reverse_v1",
+        "weather_history_audit_v1",
+        "weather_history_event_v1",
+        "weather_history_page_v1",
+        "weather_history_settings_v1",
+        "weather_history_source_v1",
+        "weather_history_v1"
+      ]
+    },
+    "p1/core/src/p4_weather_history/scope_v2.rs": {
+      "sha256": "14d95a2fd1eb4c6bfa88c4638b83b6e8be80da25a42a6c7450c0d47e1c46293f",
+      "lines": [
+        48,
+        339,
+        354
+      ],
+      "objects": [
+        "member_archive_scope_v2"
+      ]
+    },
+    "p1/core/src/p4_weather_history/scope_v2/restore.rs": {
+      "sha256": "35d6337231d4854bfad39c98e35a2626be1858beda1b2ce488b7a0b440b8f243",
+      "lines": [
+        224
+      ],
+      "objects": []
+    },
+    "p1/core/src/p4_weather_history/scope_v2/tests.rs": {
+      "sha256": "a8ebd2572e64a3a1395082d678ab225cbf3bf209431bd8487394eb91f7bfc4d8",
+      "lines": [
+        316,
+        317,
+        318,
+        319,
+        320,
+        417,
+        435
+      ],
+      "objects": [
+        "Member_Archive_Scope_V3",
+        "not_cipher",
+        "scope_extra",
+        "scope_trig",
+        "unknown_core_extra"
+      ]
+    },
+    "p1/core/src/p4_weather_history/transfer.rs": {
+      "sha256": "859547614a66c80f6c26a15a8ed18bd8951824b5e92d74f7851fbefd9ec0a7ae",
+      "lines": [
+        269
+      ],
+      "objects": []
+    },
+    "p1/core/src/private_space.rs": {
+      "sha256": "09631bda49921b01c2119fbc23d6e8fcc19e36d9f427b5bf86555c9c7b1d037b",
+      "lines": [
+        110,
+        114,
+        117,
+        120,
+        122,
+        159,
+        175,
+        211,
+        342,
+        354,
+        361,
+        392,
+        415
+      ],
+      "objects": [
+        "private_module_state",
+        "private_objects",
+        "private_operations",
+        "private_refs",
+        "private_space",
+        "private_spaces"
+      ]
+    },
+    "p1/core/src/private_space/access.rs": {
+      "sha256": "ccd574455ab1efc3357490db6477479f9c3f26dc66d8c12b1478791735a063ea",
+      "lines": [
+        315
+      ],
+      "objects": []
+    },
+    "p1/core/src/private_space/b2_grants.rs": {
+      "sha256": "dd0881027d72983f9f3964e9e67854474765a043a7190a8ce5ee5e61f951d73d",
+      "lines": [
+        25
+      ],
+      "objects": []
+    },
+    "p1/core/src/private_space/files.rs": {
+      "sha256": "55bb37105e69686ab9eb1c677a6264aea5b3a7686584ee14b1219a787cb3d8ea",
+      "lines": [
+        10
+      ],
+      "objects": [
+        "private_files"
+      ]
+    },
+    "p1/core/src/private_space/history.rs": {
+      "sha256": "2b5e4c3d4487a29cdedeedd5ec633f9f9bc50756baded6b462e7917cb9b43b78",
+      "lines": [
+        862
+      ],
+      "objects": []
+    },
+    "p1/core/src/private_space/safety_grants.rs": {
+      "sha256": "6797876189daf4078eaa5d11cc119a3bc781ef75536701555a19212a1d45fff1",
+      "lines": [
+        7
+      ],
+      "objects": []
+    },
+    "p1/core/src/private_tests.rs": {
+      "sha256": "3db2b254fc5c7f003c3412ed610a1dd219604b88239738a937b947fe1b2fb67e",
+      "lines": [
+        140,
+        158
+      ],
+      "objects": []
+    },
+    "p1/core/src/r3_delivery/tests.rs": {
+      "sha256": "5f44c7ec8ef4e04cd83aafb8b1adb9f2e3901d5974d5aaeb77693be0578726b3",
+      "lines": [
+        175,
+        180,
+        182
+      ],
+      "objects": []
+    },
+    "p1/core/src/recovery_tests.rs": {
+      "sha256": "f7aff46d934f0fa32cc33b3e3e7267bea8c48fc3a0feb9ddd6e2ae7db8ca1ae3",
+      "lines": [
+        267,
+        429
+      ],
+      "objects": []
+    },
+    "p1/core/src/reports.rs": {
+      "sha256": "6b02ee0e5e24fbb12c5a717cffc924502d4b0d4f4d7bd80159e98c7073ff83ca",
+      "lines": [
+        5,
+        6,
+        251
+      ],
+      "objects": [
+        "reports"
+      ]
+    },
+    "p1/core/src/routine.rs": {
+      "sha256": "4a8684cce6d2764b76f3ba2f4d663c0ef630b5d5378cb1979c148d3e588a19c3",
+      "lines": [
+        5,
+        132
+      ],
+      "objects": [
+        "routine_events"
+      ]
+    },
+    "p1/core/src/shared_cabinet.rs": {
+      "sha256": "62a6881c0e9a4db2a64f6c70b9c60b6cc4d3d1a63baa74a8f0fe099b98b8bb36",
+      "lines": [
+        12
+      ],
+      "objects": [
+        "household_cabinet_events"
+      ]
+    },
+    "p1/core/src/shared_cabinet_account_tests.rs": {
+      "sha256": "bc0c318cdd64d4195842ca6aeeddc6108d523a8115ff9cb1d2240cc4717f5ac4",
+      "lines": [
+        94,
+        99,
+        125
+      ],
+      "objects": [
+        "extra_manifest_idx",
+        "sqliteXforeign"
+      ]
+    },
+    "p1/core/src/shared_cabinet_io.rs": {
+      "sha256": "10efc2b6170ece5a6f962b0add67b314927f2c84ece5017555811ea87e6401b0",
+      "lines": [
+        8,
+        41,
+        82
+      ],
+      "objects": [
+        "cabinet_backup_manifest"
+      ]
+    },
+    "p1/core/src/sleep.rs": {
+      "sha256": "047a0ab1398c3c7dbb5e6fb510e152c4ffea4f867207138ccc69b390f88091f9",
+      "lines": [
+        7,
+        165
+      ],
+      "objects": [
+        "sleep_events"
+      ]
+    },
+    "p1/core/src/tests.rs": {
+      "sha256": "a382e6bd80f9c535dbca8bda375524eeef73bdb17d97eaecbf65fd036b393bb9",
+      "lines": [
+        26
+      ],
+      "objects": []
+    },
+    "p1/core/src/v15_tests.rs": {
+      "sha256": "9fa2c877935bd404eecfad794fc585bfc59973f83b09d5433ec1fd4f0cc37175",
+      "lines": [
+        1016
+      ],
+      "objects": []
+    }
+  },
+  "handlers": {
+    "window_chrome::set_window_surface": null,
+    "desktop_close_policy": null,
+    "app_update::app_update_info": null,
+    "app_update::app_update_check": null,
+    "app_update::app_update_download": null,
+    "app_update::app_update_install": null,
+    "app_update::app_update_transfer_status": null,
+    "app_update::app_update_cancel_download": null,
+    "medical_reference_commands::medical_reference_info": null,
+    "medical_reference_commands::medical_reference_search": null,
+    "medical_reference_commands::medical_reference_detail": null,
+    "medical_reference_commands::medical_update_status": null,
+    "medical_reference_commands::medical_update_check": null,
+    "medical_reference_commands::medical_update_install": null,
+    "medical_reference_commands::medical_update_rollback": null,
+    "private_preview::b2_candidate_enabled": null,
+    "private_preview::b2_status": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_init": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_authorize": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_view": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_summary": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_original": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_prepare_write": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_confirm_write": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_revoke": "feature = \"sexual-health-candidate\"",
+    "private_preview::b2_set_enabled": "feature = \"sexual-health-candidate\"",
+    "private_preview::safety_candidate_enabled": null,
+    "private_preview::safety_status": null,
+    "private_preview::safety_init": null,
+    "private_preview::safety_authorize": null,
+    "private_preview::safety_view": null,
+    "private_preview::safety_original": null,
+    "private_preview::safety_prepare_write": null,
+    "private_preview::safety_confirm_write": null,
+    "private_preview::safety_prepare_export": null,
+    "private_preview::safety_confirm_export": null,
+    "private_preview::safety_revoke": null,
+    "private_preview::safety_set_enabled": null,
+    "private_preview::preview_enabled": null,
+    "private_preview::preview_v15_enabled": null,
+    "private_preview::private_exists": "feature = \"private-space-candidate\"",
+    "private_preview::private_prepare": "feature = \"private-space-candidate\"",
+    "private_preview::private_confirm": "feature = \"private-space-candidate\"",
+    "private_preview::private_view": "feature = \"private-space-candidate\"",
+    "private_preview::private_original": "feature = \"private-space-candidate\"",
+    "private_preview::private_close": "feature = \"private-space-candidate\"",
+    "private_preview::private15_status": "feature = \"private-space-candidate\"",
+    "private_preview::private15_init": "feature = \"private-space-candidate\"",
+    "private_preview::private15_authorize": "feature = \"private-space-candidate\"",
+    "private_preview::private15_view": "feature = \"private-space-candidate\"",
+    "private_preview::private15_original": "feature = \"private-space-candidate\"",
+    "private_preview::private15_prepare_write": "feature = \"private-space-candidate\"",
+    "private_preview::private15_confirm_write": "feature = \"private-space-candidate\"",
+    "private_preview::private15_prepare_export": "feature = \"private-space-candidate\"",
+    "private_preview::private15_confirm_export": "feature = \"private-space-candidate\"",
+    "private_preview::private15_revoke": "feature = \"private-space-candidate\"",
+    "private_preview::private15_disable": "feature = \"private-space-candidate\"",
+    "private_preview::private15_enable": "feature = \"private-space-candidate\"",
+    "private_preview::private15_test_barrier": "all(feature = \"private-space-candidate\", debug_assertions)",
+    "private_preview::private15_test_status": "all(feature = \"private-space-candidate\", debug_assertions)",
+    "private_preview::private15_test_advance": "all(feature = \"private-space-candidate\", debug_assertions)",
+    "private_preview::private15_test_hook": "all(feature = \"private-space-candidate\", debug_assertions)",
+    "read_alerts": null,
+    "save_alerts": null,
+    "arm_alerts": null,
+    "dose_labels": null,
+    "pending_alerts": null,
+    "locked_alert_status": null,
+    "reminder_agenda": null,
+    "reminder_target": null,
+    "acknowledge_batch": null,
+    "snooze_alert": null,
+    "acknowledge_alert": null,
+    "alert_language": null,
+    "preview_alert": null,
+    "sync_alerts": null,
+    "retime_alerts": null,
+    "suspend_alerts": null,
+    "resume_locked": null,
+    "logout": null,
+    "authenticate": null,
+    "change_account_password": null,
+    "enter": null,
+    "leave": null,
+    "refresh_family": null,
+    "add_member": null,
+    "edit_member": null,
+    "change_member_state": null,
+    "import_pdf": null,
+    "original_pdf": null,
+    "review": null,
+    "revise": null,
+    "lock": null,
+    "touch": null,
+    "add": null,
+    "import_daily": null,
+    "follow_up": null,
+    "edit_daily": null,
+    "group_daily": null,
+    "save_sleep": null,
+    "change_sleep_sources": null,
+    "save_activity": null,
+    "change_tcx": null,
+    "save_routine": null,
+    "save_episode": null,
+    "save_encounter": null,
+    "oral_lots": null,
+    "meal_calendar": null,
+    "meal_records": null,
+    "oral_calendar": null,
+    "oral_records": null,
+    "lifestyle": null,
+    "save_lifestyle": null,
+    "member_book": null,
+    "save_member_record": null,
+    "read_household_cabinet": null,
+    "save_household_cabinet": null,
+    "household_cabinet_original": null,
+    "export_household_cabinet": null,
+    "list_household_cabinet_backups": null,
+    "backup_household_cabinet": null,
+    "restore_household_cabinet": null,
+    "open_household_cabinet_folder": null,
+    "list_family_backups": null,
+    "backup_family": null,
+    "preview_family_backup": null,
+    "restore_family": null,
+    "open_family_backup_folder": null,
+    "p4_forecast_smoke": "all(debug_assertions, feature = \"p4-forecast-smoke\")",
+    "p4_weather_history_available": null,
+    "p4_weather_history": "all(windows,debug_assertions,feature=\"p4-w12-history-candidate\")",
+    "p4_weather_service_capabilities": null,
+    "p4_weather_service_prepare": null,
+    "p4_weather_service_start": null,
+    "p4_weather_service_cancel": null,
+    "p4_weather_legacy_status": null,
+    "p4_weather_legacy_prepare": null,
+    "p4_weather_legacy_confirm": null,
+    "p4_weather_legacy_cancel": null,
+    "p4_weather_providers_available": null,
+    "p4_weather_providers": "all(debug_assertions, feature = \"p4-weather-providers-candidate\")",
+    "p4_weather_credentials_available": null,
+    "p4_commercial_weather_available": null,
+    "p4_commercial_weather_products": null,
+    "p4_commercial_weather_quota_status": "all(windows,debug_assertions,any(feature=\"p4-weather-commercial-live-candidate\",feature=\"p4-weatherapi-live-candidate\"))",
+    "activate_p4_commercial_weather_quota": "all(windows,debug_assertions,any(feature=\"p4-weather-commercial-live-candidate\",feature=\"p4-weatherapi-live-candidate\"))",
+    "prepare_p4_commercial_weather": "all(windows,debug_assertions,any(feature=\"p4-weather-commercial-live-candidate\",feature=\"p4-weatherapi-live-candidate\"))",
+    "start_p4_commercial_weather": "all(windows,debug_assertions,any(feature=\"p4-weather-commercial-live-candidate\",feature=\"p4-weatherapi-live-candidate\"))",
+    "cancel_p4_commercial_weather": "all(windows,debug_assertions,any(feature=\"p4-weather-commercial-live-candidate\",feature=\"p4-weatherapi-live-candidate\"))",
+    "p4_weather_credential": "all(windows,debug_assertions,feature=\"p4-weather-credentials-candidate\")",
+    "p4_save_weather_credential_host": "all(windows,debug_assertions,feature=\"p4-weather-credentials-candidate\")",
+    "p4_save_weather_credential_key": "all(windows,debug_assertions,feature=\"p4-weather-credentials-candidate\")",
+    "p4_revoke_weather_credential_key": "all(windows,debug_assertions,feature=\"p4-weather-credentials-candidate\")",
+    "p4_weather_live_available": null,
+    "prepare_p4_weather_live": "all(debug_assertions, feature = \"p4-forecast-live-candidate\")",
+    "start_p4_weather_live": "all(debug_assertions, feature = \"p4-forecast-live-candidate\")",
+    "cancel_p4_weather_live": "all(debug_assertions, feature = \"p4-forecast-live-candidate\")",
+    "p4_location_available": null,
+    "prepare_p4_location": "all(windows,debug_assertions,feature=\"p4-location-candidate\")",
+    "start_p4_location": "all(windows,debug_assertions,feature=\"p4-location-candidate\")",
+    "cancel_p4_location": "all(windows,debug_assertions,feature=\"p4-location-candidate\")",
+    "p4_air_live_available": null,
+    "prepare_p4_air_live": "all(debug_assertions, feature = \"p4-air-live-candidate\")",
+    "start_p4_air_live": "all(debug_assertions, feature = \"p4-air-live-candidate\")",
+    "cancel_p4_air_live": "all(debug_assertions, feature = \"p4-air-live-candidate\")",
+    "p4_settings_available": null,
+    "p4_ai_key_available": null,
+    "p4_device_settings": null,
+    "p4_list_ai_profiles": null,
+    "p4_save_ai_profile": null,
+    "p4_delete_ai_profile": null,
+    "p4_save_ai_key": null,
+    "p4_revoke_ai_key": null,
+    "p4_probe_available": null,
+    "p4_probe_prepare": null,
+    "p4_probe_start": null,
+    "p4_probe_cancel": null,
+    "p4_probe_status": null,
+    "p4_analysis_available": null,
+    "p4_analysis_prepare": null,
+    "p4_analysis_confirm": null,
+    "p4_analysis_cancel": null,
+    "save_p4_analysis": null,
+    "delete_p4_analysis": null,
+    "p4_analysis_history": null,
+    "p4_analysis_detail": null,
+    "p4_analysis_send_available": null,
+    "prepare_p4_analysis_send": null,
+    "start_p4_analysis_send": null,
+    "cancel_p4_analysis_send": null,
+    "device_candidate_enabled": null,
+    "device_registry": "feature=\"mobile-r3-candidate\"",
+    "device_pair_begin": "feature=\"mobile-r3-candidate\"",
+    "device_pair_approve": "feature=\"mobile-r3-candidate\"",
+    "device_pair_cancel": "feature=\"mobile-r3-candidate\"",
+    "device_binding_change": "feature=\"mobile-r3-candidate\"",
+    "r3_local_receipt": "feature=\"mobile-r3-candidate\"",
+    "r3_inbox_list": "feature=\"mobile-r3-candidate\"",
+    "r3_inbox_review": "feature=\"mobile-r3-candidate\"",
+    "r3_inbox_confirm": "feature=\"mobile-r3-candidate\"",
+    "r3_inbox_reject": "feature=\"mobile-r3-candidate\"",
+    "r3_inbox_cancel": "feature=\"mobile-r3-candidate\"",
+    "ingest_package_preview": null,
+    "ingest_group_prepare": null,
+    "ingest_group_commit": null,
+    "cancel_ingest_review": null,
+    "cancel_ingest_package": null,
+    "ingest_history": null,
+    "ingest_receipts": null,
+    "dose_sharing": null,
+    "set_dose_sharing": null,
+    "cabinet_links": null,
+    "save_cabinet_link": null,
+    "save_medication": null,
+    "refresh_session": null,
+    "body_links": null,
+    "workspace_preferences": null,
+    "body_profile": null,
+    "ocr_page": null,
+    "settings_last_backup": null,
+    "settings_storage": null,
+    "settings_backup_ids": null,
+    "settings_verify_backup": null,
+    "settings_ocr_status": null,
+    "settings_ocr_test": null,
+    "settings_diagnostics": null,
+    "settings_export_diagnostics": null,
+    "settings_open_diagnostics_folder": null,
+    "settings_project_page": null,
+    "backup": null,
+    "ordinary_export_catalog": null,
+    "prepare_export": null,
+    "commit_export": null,
+    "cancel_export": null,
+    "export_folder": null,
+    "backup_folder": null
+  }
+}

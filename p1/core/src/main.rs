@@ -918,6 +918,12 @@ async fn ingest_receipts(state:State<'_>,token:String,before:Option<i64>,limit:u
     guarded_async("ingest_receipts",async move{vault(&state)?.ingest_receipts(&token,before,limit)}).await
 }
 // P4 candidate: local preferences and account profile/WinCred management only.
+// Build discovery only. No sport business handlers or profile access in SD01.
+#[tauri::command]
+fn sport_workbench_available(window: tauri::WebviewWindow) -> bool {
+    window.label() == MAIN_WINDOW && cfg!(feature = "sport-workbench-candidate")
+}
+
 // Register capability discovery even in normal builds, but all business commands reject
 // unless this build opted into the fixture-reviewed candidate feature.
 #[tauri::command]
@@ -2216,6 +2222,7 @@ fn main() {
             group_daily,
             save_sleep,
             change_sleep_sources,
+            sport_workbench_available,
             save_activity,
             change_tcx,
             save_routine,
