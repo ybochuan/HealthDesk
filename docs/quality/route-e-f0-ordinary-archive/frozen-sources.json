@@ -1,0 +1,78 @@
+{
+  "sourceCommit": "3a028883af3fdcb542fd90e47a155d7b21e8b132",
+  "blueprintCommit": "dbf92bee6eb8e7eea8519c3637f696a08f2797d6",
+  "files": [
+    {
+      "path": "p1/core/Cargo.lock",
+      "git_blob": "91277cf601e0b3e3492157a310604b8ac5ce92fc",
+      "sha256": "98b75387a74939b202807043c811761dc473ff2483d21d58a17449ab7b61ac79",
+      "size": 140497
+    },
+    {
+      "path": "p1/core/Cargo.toml",
+      "git_blob": "bbb1985168c1ceeb64eca47a0b2e700caa0aacf3",
+      "sha256": "9a5e614f54a59cf44e5d0e3ad37a14e49cac0120dfcb49626af8bae80dc21b80",
+      "size": 4300
+    },
+    {
+      "path": "p1/core/src/accounts_device_ingest.rs",
+      "git_blob": "99f654d98872ef1b3c80f6e2183fc8702c97377b",
+      "sha256": "b69e9b394bf2b135a166c3f178413fe6d9005a2193c2215d80167afdfac7f8da",
+      "size": 9821
+    },
+    {
+      "path": "p1/core/src/error_codes.rs",
+      "git_blob": "038197f73672e71e8eb88962a2181987099b89b4",
+      "sha256": "f0f1b3f3667f88213c9b11acc3c34b4a9384a8c168a7893ebd937f097d29f2b9",
+      "size": 10200
+    },
+    {
+      "path": "p1/core/src/family_backup.rs",
+      "git_blob": "110014e3f779b67de019f4049b3aa136974477a4",
+      "sha256": "347dd8ddab72c39c5a8f92d84d2a20a081372413b256acbf75d99c87e83d970c",
+      "size": 34380
+    },
+    {
+      "path": "p1/core/src/ingest_ledger.rs",
+      "git_blob": "7337fae992124bb523986a62471812381335027a",
+      "sha256": "e0f9ab0987f8dcad5805ef6bc863a522b993283bfd5f14fe1802b608d536d634",
+      "size": 32771
+    },
+    {
+      "path": "p1/core/src/lib.rs",
+      "git_blob": "d8ac3b8dd06542d61a5595350cf2402e427cb7d6",
+      "sha256": "ec14bd803fb70d2cd4021db57edd08794ea4e8923b8c4625b47ca80a744ac088",
+      "size": 36340
+    },
+    {
+      "path": "p1/core/src/p4_weather_history/scope_v2/restore.rs",
+      "git_blob": "9b9995c208e5b24d110ce89484da0166649d83c4",
+      "sha256": "35d6337231d4854bfad39c98e35a2626be1858beda1b2ce488b7a0b440b8f243",
+      "size": 7402
+    },
+    {
+      "path": "p1/core/src/p4_weather_history/scope_v2/scope_copy.rs",
+      "git_blob": "6506431210c4e64e9f693ada13af307c2e56c68a",
+      "sha256": "54255ac2450817163e3f2dc2347c3ec36d4f838c489c46cf3d040ad35cd3a790",
+      "size": 9552
+    },
+    {
+      "path": "p1/core/src/p4_weather_history/scope_v2.rs",
+      "git_blob": "4bfc6dfb5dedb715e92aaf90ab322c442013ca25",
+      "sha256": "14d95a2fd1eb4c6bfa88c4638b83b6e8be80da25a42a6c7450c0d47e1c46293f",
+      "size": 18624
+    },
+    {
+      "path": "p1/core/src/p4_weather_history/transfer.rs",
+      "git_blob": "ae420b28f6e5c94345175774c840927f859d3393",
+      "sha256": "859547614a66c80f6c26a15a8ed18bd8951824b5e92d74f7851fbefd9ec0a7ae",
+      "size": 23311
+    },
+    {
+      "path": "p1/core/src/r3_delivery.rs",
+      "git_blob": "03d600e730a2180958ea2794adf79793c65f5ccb",
+      "sha256": "7fdbc4c7b22b9b67e5941de57a5ebc8833347329dc41482dd241957cc52b476f",
+      "size": 17544
+    }
+  ]
+}
