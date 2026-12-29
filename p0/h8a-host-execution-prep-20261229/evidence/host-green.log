@@ -1,0 +1,22 @@
+test_after_is_gated_by_test_plan (test_capture_plan.PlanTests.test_after_is_gated_by_test_plan) ... ok
+test_before_witness_changed_after_plan_cannot_finalize (test_capture_plan.PlanTests.test_before_witness_changed_after_plan_cannot_finalize) ... ok
+test_build_manifest_wrong_source_refused (test_capture_plan.PlanTests.test_build_manifest_wrong_source_refused) ... ok
+test_cli_prepare_and_block_repeated_plan (test_capture_plan.PlanTests.test_cli_prepare_and_block_repeated_plan) ... ok
+test_full_two_lane_assembly_reuses_existing_verifier (test_capture_plan.PlanTests.test_full_two_lane_assembly_reuses_existing_verifier) ... ok
+test_no_manual_approval_no_test_plan (test_capture_plan.PlanTests.test_no_manual_approval_no_test_plan) ... ok
+test_no_name_evidence_no_observations (test_capture_plan.PlanTests.test_no_name_evidence_no_observations) ... ok
+test_nonzero_exit_or_installed_mismatch_no_test (test_capture_plan.PlanTests.test_nonzero_exit_or_installed_mismatch_no_test) ... ok
+test_observations_are_read_only_and_exact_serial (test_capture_plan.PlanTests.test_observations_are_read_only_and_exact_serial) ... ok
+test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) ... ok
+test_prepare_only_name_probe_no_test_command (test_capture_plan.PlanTests.test_prepare_only_name_probe_no_test_command) ... ok
+test_pull_specific_base_apks_only (test_capture_plan.PlanTests.test_pull_specific_base_apks_only) ... ok
+test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) ... ok
+test_test_plan_is_one_exact_command_and_consumes_plan (test_capture_plan.PlanTests.test_test_plan_is_one_exact_command_and_consumes_plan) ... ok
+test_wrong_16k_compat_or_permission_no_test (test_capture_plan.PlanTests.test_wrong_16k_compat_or_permission_no_test) ... ok
+test_wrong_guest_no_observations (test_capture_plan.PlanTests.test_wrong_guest_no_observations) ... ok
+test_wrong_log_or_boot_cannot_finalize (test_capture_plan.PlanTests.test_wrong_log_or_boot_cannot_finalize) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.552s
+
+OK

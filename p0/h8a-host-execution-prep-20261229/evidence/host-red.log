@@ -1,0 +1,224 @@
+test_after_is_gated_by_test_plan (test_capture_plan.PlanTests.test_after_is_gated_by_test_plan) ... FAIL
+test_before_witness_changed_after_plan_cannot_finalize (test_capture_plan.PlanTests.test_before_witness_changed_after_plan_cannot_finalize) ... FAIL
+test_build_manifest_wrong_source_refused (test_capture_plan.PlanTests.test_build_manifest_wrong_source_refused) ... FAIL
+test_full_two_lane_assembly_reuses_existing_verifier (test_capture_plan.PlanTests.test_full_two_lane_assembly_reuses_existing_verifier) ... FAIL
+test_no_manual_approval_no_test_plan (test_capture_plan.PlanTests.test_no_manual_approval_no_test_plan) ... FAIL
+test_no_name_evidence_no_observations (test_capture_plan.PlanTests.test_no_name_evidence_no_observations) ... FAIL
+test_nonzero_exit_or_installed_mismatch_no_test (test_capture_plan.PlanTests.test_nonzero_exit_or_installed_mismatch_no_test) ... FAIL
+test_observations_are_read_only_and_exact_serial (test_capture_plan.PlanTests.test_observations_are_read_only_and_exact_serial) ... FAIL
+test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) ... 
+  test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) (payload='package:/data/user/0/private.db\n') ... FAIL
+  test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) (payload='package:/data/app/other-x/base.apk\n') ... FAIL
+  test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) (payload='package:/data/app/../org.healthdesk.preview.m5hc-p/base.apk\n') ... FAIL
+test_prepare_only_name_probe_no_test_command (test_capture_plan.PlanTests.test_prepare_only_name_probe_no_test_command) ... FAIL
+test_pull_specific_base_apks_only (test_capture_plan.PlanTests.test_pull_specific_base_apks_only) ... FAIL
+test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) ... 
+  test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=4096, serial='R8ABC123') ... FAIL
+  test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=4096, serial='emulator-5555') ... FAIL
+  test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=4096, serial='emulator-5600') ... FAIL
+  test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=8192, serial='emulator-5588') ... FAIL
+test_test_plan_is_one_exact_command_and_consumes_plan (test_capture_plan.PlanTests.test_test_plan_is_one_exact_command_and_consumes_plan) ... FAIL
+test_wrong_16k_compat_or_permission_no_test (test_capture_plan.PlanTests.test_wrong_16k_compat_or_permission_no_test) ... FAIL
+test_wrong_guest_no_observations (test_capture_plan.PlanTests.test_wrong_guest_no_observations) ... FAIL
+test_wrong_log_or_boot_cannot_finalize (test_capture_plan.PlanTests.test_wrong_log_or_boot_cannot_finalize) ... FAIL
+
+======================================================================
+FAIL: test_after_is_gated_by_test_plan (test_capture_plan.PlanTests.test_after_is_gated_by_test_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 164, in test_after_is_gated_by_test_plan
+    with self.assertRaises((ValueError,OSError)):p.name_plan(self.c,OVERLAY,self.lane(),"after")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'OSError'>) not raised
+
+======================================================================
+FAIL: test_before_witness_changed_after_plan_cannot_finalize (test_capture_plan.PlanTests.test_before_witness_changed_after_plan_cannot_finalize)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 178, in test_before_witness_changed_after_plan_cannot_finalize
+    with self.assertRaises(ValueError):p.finalize(self.c,OVERLAY,self.lane())
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_build_manifest_wrong_source_refused (test_capture_plan.PlanTests.test_build_manifest_wrong_source_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 181, in test_build_manifest_wrong_source_refused
+    with self.assertRaises(ValueError):self.prepare()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_full_two_lane_assembly_reuses_existing_verifier (test_capture_plan.PlanTests.test_full_two_lane_assembly_reuses_existing_verifier)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 186, in test_full_two_lane_assembly_reuses_existing_verifier
+    self.assertEqual(value["status"],"CAPTURE_ASSEMBLED_NOT_ATTESTED")
+AssertionError: 'UNGATED' != 'CAPTURE_ASSEMBLED_NOT_ATTESTED'
+- UNGATED
++ CAPTURE_ASSEMBLED_NOT_ATTESTED
+
+
+======================================================================
+FAIL: test_no_manual_approval_no_test_plan (test_capture_plan.PlanTests.test_no_manual_approval_no_test_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 137, in test_no_manual_approval_no_test_plan
+    with self.assertRaises(ValueError):p.test_plan(self.c,OVERLAY,self.lane(),False)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_no_name_evidence_no_observations (test_capture_plan.PlanTests.test_no_name_evidence_no_observations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 106, in test_no_name_evidence_no_observations
+    with self.assertRaises((ValueError,OSError)):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'OSError'>) not raised
+
+======================================================================
+FAIL: test_nonzero_exit_or_installed_mismatch_no_test (test_capture_plan.PlanTests.test_nonzero_exit_or_installed_mismatch_no_test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 153, in test_nonzero_exit_or_installed_mismatch_no_test
+    with self.assertRaises(ValueError):self.authorize()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_observations_are_read_only_and_exact_serial (test_capture_plan.PlanTests.test_observations_are_read_only_and_exact_serial)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 115, in test_observations_are_read_only_and_exact_serial
+    self.assertEqual(result["status"],"READ_ONLY_OBSERVATIONS_NOT_EXECUTED")
+AssertionError: 'UNGATED' != 'READ_ONLY_OBSERVATIONS_NOT_EXECUTED'
+- UNGATED
++ READ_ONLY_OBSERVATIONS_NOT_EXECUTED
+
+
+======================================================================
+FAIL: test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) (payload='package:/data/user/0/private.db\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 127, in test_path_traversal_and_wrong_package_rejected_before_pull
+    with self.subTest(payload=payload),self.assertRaises(ValueError):
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) (payload='package:/data/app/other-x/base.apk\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 127, in test_path_traversal_and_wrong_package_rejected_before_pull
+    with self.subTest(payload=payload),self.assertRaises(ValueError):
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_path_traversal_and_wrong_package_rejected_before_pull (test_capture_plan.PlanTests.test_path_traversal_and_wrong_package_rejected_before_pull) (payload='package:/data/app/../org.healthdesk.preview.m5hc-p/base.apk\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 127, in test_path_traversal_and_wrong_package_rejected_before_pull
+    with self.subTest(payload=payload),self.assertRaises(ValueError):
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_prepare_only_name_probe_no_test_command (test_capture_plan.PlanTests.test_prepare_only_name_probe_no_test_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 96, in test_prepare_only_name_probe_no_test_command
+    self.assertEqual(result["status"],"NAME_PROBE_ONLY_NOT_EXECUTED")
+AssertionError: 'UNGATED' != 'NAME_PROBE_ONLY_NOT_EXECUTED'
+- UNGATED
++ NAME_PROBE_ONLY_NOT_EXECUTED
+
+
+======================================================================
+FAIL: test_pull_specific_base_apks_only (test_capture_plan.PlanTests.test_pull_specific_base_apks_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 133, in test_pull_specific_base_apks_only
+    self.assertEqual(len(result["commands"]),2)
+AssertionError: 0 != 2
+
+======================================================================
+FAIL: test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=4096, serial='R8ABC123')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 102, in test_real_or_unknown_serial_or_page_refused
+    with self.subTest(page=page,serial=serial),self.assertRaises(ValueError):
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=4096, serial='emulator-5555')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 102, in test_real_or_unknown_serial_or_page_refused
+    with self.subTest(page=page,serial=serial),self.assertRaises(ValueError):
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=4096, serial='emulator-5600')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 102, in test_real_or_unknown_serial_or_page_refused
+    with self.subTest(page=page,serial=serial),self.assertRaises(ValueError):
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_real_or_unknown_serial_or_page_refused (test_capture_plan.PlanTests.test_real_or_unknown_serial_or_page_refused) (page=8192, serial='emulator-5588')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 102, in test_real_or_unknown_serial_or_page_refused
+    with self.subTest(page=page,serial=serial),self.assertRaises(ValueError):
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_test_plan_is_one_exact_command_and_consumes_plan (test_capture_plan.PlanTests.test_test_plan_is_one_exact_command_and_consumes_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 159, in test_test_plan_is_one_exact_command_and_consumes_plan
+    self.assertEqual(result["status"],"TEST_COMMAND_PREPARED_NOT_EXECUTED")
+AssertionError: 'UNGATED' != 'TEST_COMMAND_PREPARED_NOT_EXECUTED'
+- UNGATED
++ TEST_COMMAND_PREPARED_NOT_EXECUTED
+
+
+======================================================================
+FAIL: test_wrong_16k_compat_or_permission_no_test (test_capture_plan.PlanTests.test_wrong_16k_compat_or_permission_no_test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 143, in test_wrong_16k_compat_or_permission_no_test
+    with self.assertRaises(ValueError):self.authorize(16384)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_no_observations (test_capture_plan.PlanTests.test_wrong_guest_no_observations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 111, in test_wrong_guest_no_observations
+    with self.assertRaises(ValueError):p.observation_plan(self.c,OVERLAY,self.lane(),"before")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_log_or_boot_cannot_finalize (test_capture_plan.PlanTests.test_wrong_log_or_boot_cannot_finalize)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_capture_plan.py", line 170, in test_wrong_log_or_boot_cannot_finalize
+    with self.assertRaises(ValueError):p.finalize(self.c,OVERLAY,lane)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.113s
+
+FAILED (failures=21)
