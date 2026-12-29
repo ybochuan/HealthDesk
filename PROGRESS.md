@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · 单条体重源/目标及双页原生验收准备（独立候选）
+
+- [现场接续顺序及本轮证据](docs/quality/h8-h9-v21-source-audit-20261229/native-next-phase.md)：本机离线、云端无 SDK/ADB/KVM，原生和真实端间未运行。
+- H8 [d05c2c9](https://github.com/ybochuan/HealthDesk/blob/d05c2c90ef45f194a985c5914f808ba59d6981b0/p0/h8a-host-execution-prep-20261229/README.md) 17/17 host self-tests，原23/23回归；独立主机执行和日志取证准备、各页原生0/8。
+- H9 [0cddb47](https://github.com/ybochuan/HealthDesk/blob/0cddb470fe31062b1bbcee25e06e2ae6f98e60c4/docs/quality/od1-h9a-native-overlay-20261229/README.md) 25 frozen blobs，12/12预检，8读取+1专用合成guest保护方法各页0/9未编译；[d83e3bb](https://github.com/ybochuan/HealthDesk/blob/d83e3bbe14a10156b9b2b452b5f0804c113e0ad7/docs/quality/od1-h9a-manual-weight-projection-20261229/README.md) 22/22合成源行/展示对照，原R0及SQLite 24/24回归保留。
+- 两套合成测验顺序复用同一对独立4K/16K AVD，两个包和证据分开，避免四份镜像占盘；实际 APK 和现场验收待，正式 T08/端间原子回执仍硬门。无生产修改、main合并、CI、真实权限或日用覆盖。
+
 ## 2026-12-29 · H8/H9 分阶段统一接入承接（独立候选）
 
 - [本轮冻结来源交叉复核](docs/quality/h8-h9-v21-source-audit-20261229/README.md)：H8/H9 两份锁表123行，106个独立ref/path实际blob全部一致；静态验证器8/8，20域/30来源仍全部禁止发送接收，40个未来向量仍待验。
