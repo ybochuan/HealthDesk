@@ -384,3 +384,201 @@ fn t02_b_comparison_raw_corruption_denies_and_drops_only_bad_ticket() -> Result<
     assert_eq!(stamp(&mut a,&session.token)?,before);
     Ok(())
 }
+
+
+// T02-C: native read-only review across existing legacy activity history,
+// separate Accounts connections, real revocation and owner scope.
+fn t02_c_view(a: &mut Accounts, token: &str, raw: &[u8], expected_overlap: bool) -> Result<SportPreview> {
+    let before=stamp(a,token)?;
+    let p=a.sport_preview_utc(token,raw,DayConfirmation::ConfirmedUtc)?;
+    let v=a.sport_review(token,&p.ticket)?;
+    assert_eq!(v.legacy_projection_overlap,expected_overlap);
+    assert_eq!(v.persisted_fit,PersistedFitReview::Unknown);
+    assert_eq!(stamp(a,token)?,before);
+    Ok(p)
+}
+fn t02_c_manual(key: &str, from: &str, to: &str) -> Result<activity::ActivityChange> {
+    serde_json::from_value(serde_json::json!({
+        "id":key,"operation":id()?,"expected":0,"action":"create",
+        "row":{"kind":"run","intensity":"light","distance":"1.000","steps":"","midnights":[],
+            "start":{"date":"2026-12-01","time":from,"offset":0,"zone":"UTC"},
+            "end":{"date":"2026-12-01","time":to,"offset":0,"zone":"UTC"},"note":""},"reason":""
+    })).storage()
+}
+fn t02_c_tcx(target: &str, attach: bool, hashchar: &str, start: &str) -> Result<TcxRequest> {
+    serde_json::from_value(serde_json::json!({
+        "action":"Import","choices":[{"target":target,"attach":attach,"source":{
+            "hash":hashchar.repeat(64),"file":"fixture.tcx","index":1,
+            "device":"Synthetic","id":start,"sport":"Running",
+            "laps":[{"start":start,"seconds":"59.000","metres":"120.000","steps":""}]
+        }}]
+    })).storage()
+}
+
+#[test]
+fn t02_c_tcx_import_attach_select_undo_updates_readonly_review() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T02 synthetic",PASS,true)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let token=&s.token;
+    let p0=t02_c_view(&mut a,token,&raw,false)?;
+    let standalone=id()?;
+    let imported=a.current()?.change_tcx(token,0,t02_c_tcx(&standalone,false,"a","2026-12-01T00:00:00Z")?)?;
+    assert_eq!(a.sport_review(token,&p0.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p1=t02_c_view(&mut a,token,&raw,true)?;
+    let payload=serde_json::to_value(&imported[0]).storage()?;
+    let undo:TcxRequest=serde_json::from_value(serde_json::json!({"action":"Undo","batch":payload["edit"]["reason"]})).storage()?;
+    let undone=a.current()?.change_tcx(token,imported.len(),undo)?;
+    assert_eq!(a.sport_review(token,&p1.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p2=t02_c_view(&mut a,token,&raw,false)?;
+    assert!(activity::ordinary_export_records(&undone)?.is_empty());
+    let key=id()?;
+    let manual=a.current()?.save_activity(token,t02_c_manual(&key,"00:00","00:03")?)?;
+    assert_eq!(a.sport_review(token,&p2.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p3=t02_c_view(&mut a,token,&raw,true)?;
+    let attached=a.current()?.change_tcx(token,manual.len(),t02_c_tcx(&key,true,"b","2026-12-01T00:02:00Z")?)?;
+    assert_eq!(a.sport_review(token,&p3.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p4=t02_c_view(&mut a,token,&raw,true)?;
+    let v=activity::ordinary_export_records(&attached)?;
+    assert_eq!(v.len(),1);assert!(!v[0].source_imported);
+    let payload=serde_json::to_value(attached.last().ok_or(ec::INPUT_INVALID)?).storage()?;
+    let select:TcxRequest=serde_json::from_value(serde_json::json!({"action":"Select","target":key,"operation":payload["edit"]["operation"]})).storage()?;
+    let selected=a.current()?.change_tcx(token,attached.len(),select)?;
+    assert_eq!(a.sport_review(token,&p4.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p5=t02_c_view(&mut a,token,&raw,false)?;
+    let v=activity::ordinary_export_records(&selected)?;
+    assert_eq!(v.len(),1);assert!(v[0].source_imported);
+    let undo:TcxRequest=serde_json::from_value(serde_json::json!({"action":"Undo","batch":payload["edit"]["reason"]})).storage()?;
+    let restored=a.current()?.change_tcx(token,selected.len(),undo)?;
+    assert_eq!(a.sport_review(token,&p5.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p6=t02_c_view(&mut a,token,&raw,true)?;
+    assert_eq!(p0.source_id,p6.source_id);
+    assert_eq!(p0.fact_hash,p6.fact_hash);
+    let v=activity::ordinary_export_records(&restored)?;
+    assert_eq!(v.len(),1);assert!(!v[0].source_imported);
+    assert_eq!(v[0].distance,"1.000");
+    Ok(())
+}
+
+#[test]
+fn t02_c_second_native_connection_changes_history_after_review() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let root=scratch.0.join("accounts");
+    let mut a=Accounts::new_with_barrier(root.clone(),AccessBarrier::new())?;
+    let f=a.authenticate("T02 synthetic",PASS,true)?;
+    let mut b=Accounts::new(root)?;
+    let fb=b.authenticate("T02 synthetic",PASS,false)?;
+    let sa=a.enter(&f.token,&f.self_member_id)?;
+    let sb=b.enter(&fb.token,&fb.self_member_id)?;
+    let before=stamp(&mut a,&sa.token)?;
+    let p=t02_c_view(&mut a,&sa.token,&raw,false)?;
+    let q=t02_c_view(&mut a,&sa.token,&raw,false)?;
+    assert!(a.sport_review(&sa.token,&p.ticket)?.exact_staged_duplicate);
+    let mut committed=None;
+    let result=a.sport_review_with_hook(&sa.token,&p.ticket,|_|{
+        committed=Some(b.current()?.save_activity(&sb.token,t02_c_manual(&id()?,"00:00","00:02")?)?);
+        Ok(())
+    });
+    assert_eq!(result.err(),Some(ec::RECORD_REVISION_CONFLICT));
+    assert!(!a.current()?.checked(&sa.token)?.sport_pending.tickets.contains_key(&p.ticket));
+    assert!(!a.current()?.checked(&sa.token)?.sport_pending.tickets.contains_key(&q.ticket));
+    let committed=committed.unwrap();
+    assert_eq!(activity::list(a.current()?.db(&sa.token)?,None)?,committed);
+    assert_eq!(activity::list(b.current()?.db(&sb.token)?,None)?,committed);
+    let after=stamp(&mut a,&sa.token)?;
+    assert_eq!((after.0,after.1,after.2),(before.0,before.1,before.2));
+    assert_eq!(committed.len(),1);
+    let p2=t02_c_view(&mut a,&sa.token,&raw,true)?;
+    assert_eq!(p.source_id,p2.source_id);
+    assert_eq!(p.fact_hash,p2.fact_hash);
+    assert!(!a.sport_review(&sa.token,&p2.ticket)?.exact_staged_duplicate);
+    Ok(())
+}
+
+#[test]
+fn t02_c_review_final_actual_barrier_retires_owner() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let barrier=AccessBarrier::new();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),barrier.clone())?;
+    let f=a.authenticate("T02 synthetic",PASS,true)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let before=stamp(&mut a,&s.token)?;
+    let idle=a.signed()?.last;
+    let p=t02_c_view(&mut a,&s.token,&raw,false)?;
+    let q=t02_c_view(&mut a,&s.token,&raw,false)?;
+    assert!(a.sport_review(&s.token,&p.ticket)?.exact_staged_duplicate);
+    assert_eq!(a.signed()?.last,idle);
+    let result=a.sport_review_with_hook(&s.token,&p.ticket,move |_|{
+        std::thread::spawn(move||barrier.invalidate()).join().unwrap();Ok(())
+    });
+    assert_eq!(result.err(),Some(ec::SESSION_LOCKED));
+    assert!(a.capture_member(&s.token).is_err());
+    let resumed=a.resume_locked(PASS)?;
+    assert!(a.sport_review(&resumed.token,&p.ticket).is_err());
+    assert!(a.sport_review(&resumed.token,&q.ticket).is_err());
+    assert!(a.current()?.checked(&resumed.token)?.sport_pending.tickets.is_empty());
+    let after=stamp(&mut a,&resumed.token)?;
+    assert_eq!((after.0,after.2,after.3),(before.0,before.2,before.3));
+    Ok(())
+}
+
+#[test]
+fn t02_c_same_file_review_remains_local_to_member_and_account() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T02 owner one",PASS,true)?;
+    let owner=f.self_member_id.clone();
+    let f=a.add_member(&f.token,"Synthetic child","child","","")?;
+    let child=f.members.iter().find(|m|m.id!=owner).unwrap().id.clone();
+    let s=a.enter(&f.token,&owner)?;
+    let p=t02_c_view(&mut a,&s.token,&raw,false)?;
+    let q=t02_c_view(&mut a,&s.token,&raw,false)?;
+    assert!(a.sport_review(&s.token,&p.ticket)?.exact_staged_duplicate);
+    let f=a.leave(&s.token)?;
+    let c=a.enter(&f.token,&child)?;
+    assert!(a.sport_review(&c.token,&p.ticket).is_err());
+    let cp=t02_c_view(&mut a,&c.token,&raw,false)?;
+    assert_ne!(cp.source_id,p.source_id);
+    let check=a.sport_review(&c.token,&cp.ticket)?;
+    assert!(!check.exact_staged_duplicate && !check.possible_staged_duplicate && !check.staged_source_conflict);
+    let f=a.leave(&c.token)?;
+    let again=a.enter(&f.token,&owner)?;
+    assert!(a.sport_review(&again.token,&q.ticket).is_err());
+    let same=t02_c_view(&mut a,&again.token,&raw,false)?;
+    assert_eq!(p.source_id,same.source_id);
+    assert!(!a.sport_review(&again.token,&same.ticket)?.exact_staged_duplicate);
+    a.logout();
+    let other=a.authenticate("T02 owner two",PASS,true)?;
+    let os=a.enter(&other.token,&other.self_member_id)?;
+    assert!(a.sport_review(&os.token,&same.ticket).is_err());
+    let op=t02_c_view(&mut a,&os.token,&raw,false)?;
+    assert_ne!(op.source_id,p.source_id);
+    let check=a.sport_review(&os.token,&op.ticket)?;
+    assert!(!check.exact_staged_duplicate && !check.possible_staged_duplicate && !check.staged_source_conflict);
+    assert_eq!(check.persisted_fit,PersistedFitReview::Unknown);
+    Ok(())
+}
+
+#[test]
+fn t02_c_precise_nonoverlap_can_collide_in_legacy_minute_projection() -> Result<()> {
+    let a=ms("2026-11-30T15:59:40Z");
+    let b=ms("2026-11-30T15:59:50Z");
+    let c=ms("2026-11-30T15:59:51Z");
+    let d=ms("2026-11-30T15:59:59Z");
+    let p=project_day(a,b,None,day(480,"2026-11-30"))?;
+    let q=project_day(c,d,None,day(480,"2026-11-30"))?;
+    assert!(b<c);
+    assert!(overlaps((p.start_minute,p.end_minute),(q.start_minute,q.end_minute)));
+    assert_eq!(p.exact_end_local_date,"2026-11-30");
+    assert_eq!(p.end_local_date,"2026-12-01");
+    assert_eq!(p.midnight_utc_minutes,vec![p.end_minute]);
+    assert!(project_day(a,a+604800001,None,DayConfirmation::ConfirmedUtc).is_err());
+    assert!(project_day(a,b,None,DayConfirmation::Unknown).is_err());
+    assert!(project_day(u64::MAX-1000,u64::MAX,None,DayConfirmation::ConfirmedUtc).is_err());
+    Ok(())
+}
