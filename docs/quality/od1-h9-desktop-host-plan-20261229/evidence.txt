@@ -1,0 +1,27 @@
+test_ambiguous_build_finished_refused (__main__.Test.test_ambiguous_build_finished_refused) ... ok
+test_changed_log_hash_refused (__main__.Test.test_changed_log_hash_refused) ... ok
+test_changed_source_after_refused (__main__.Test.test_changed_source_after_refused) ... ok
+test_complete_synthetic_report_never_native (__main__.Test.test_complete_synthetic_report_never_native) ... ok
+test_duplicate_receipt_key_refused (__main__.Test.test_duplicate_receipt_key_refused) ... ok
+test_failed_summary_refused (__main__.Test.test_failed_summary_refused) ... ok
+test_invalid_plan_no_path_escape (__main__.Test.test_invalid_plan_no_path_escape) ... ok
+test_stale_artifact_refused (__main__.Test.test_stale_artifact_refused) ... ok
+test_symlink_packet_artifact_refused (__main__.Test.test_symlink_packet_artifact_refused) ... ok
+test_template_not_evidence (__main__.Test.test_template_not_evidence) ... ok
+test_test_output_before_build_refused (__main__.Test.test_test_output_before_build_refused) ... ok
+test_unapproved_gate_refused (__main__.Test.test_unapproved_gate_refused) ... ok
+test_unexpected_features_refused (__main__.Test.test_unexpected_features_refused) ... ok
+test_wrong_actual_run_path_refused (__main__.Test.test_wrong_actual_run_path_refused) ... ok
+test_wrong_arch_artifact_refused (__main__.Test.test_wrong_arch_artifact_refused) ... ok
+test_wrong_artifact_path_refused (__main__.Test.test_wrong_artifact_path_refused) ... ok
+test_wrong_branch_refused (__main__.Test.test_wrong_branch_refused) ... ok
+test_wrong_exit_refused (__main__.Test.test_wrong_exit_refused) ... ok
+test_wrong_method_even_zero_exit_refused (__main__.Test.test_wrong_method_even_zero_exit_refused) ... ok
+test_wrong_ocr_lock_refused (__main__.Test.test_wrong_ocr_lock_refused) ... ok
+test_zero_tests_even_zero_exit_refused (__main__.Test.test_zero_tests_even_zero_exit_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.070s
+
+OK
+Actual previously fetched 17-blob source snapshot observer: hash equality, Cargo lock/manifest match, no forged Git state

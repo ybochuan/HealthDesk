@@ -1,0 +1,17 @@
+p1/core/src/r3_delivery.rs	03d600e730a2180958ea2794adf79793c65f5ccb
+p1/core/src/r3_delivery/tests.rs	2b3b8925c5f3bbd24902f2c233477329017f0878
+p1/core/src/ingest_ledger.rs	7337fae992124bb523986a62471812381335027a
+p1/core/src/ingest_ledger/projection.rs	a27dea1c8fe8d5507a2b7d29816406d960383b94
+p1/core/src/ingest_ledger/tests.rs	ff0b8d30ce33ec25caaf17348c04c0899f240d75
+p1/core/src/accounts_device_ingest.rs	99f654d98872ef1b3c80f6e2183fc8702c97377b
+p1/core/src/accounts_device.rs	d7cfa3d57d2660e8e08ad4aa76b8f2db65d97be9
+p1/core/src/accounts_device_tests.rs	8dc3514ccb65af7a36b70f0087b32bf349d7a159
+p1/core/src/accounts_ingest.rs	015128e709362c28fca85530289849616c470604
+p1/core/src/accounts_ingest_tests.rs	be5437f5ac1d8cdc71d20ac0e4c9b2dcc7423b79
+p1/core/src/ingest_contract.rs	b638754cbbd6be4cf05907e08e4c9b1702d8e9ee
+p1/core/src/ingest_contract/r0_shared.rs	d4c8ac933662809137fba9eaadb25e8ac72e879c
+p1/core/src/ingest_contract/m3.json	1caa333675bee44106eca6df18c139752120af94
+p0/fixtures/mobile-ingest-r0/golden.json	732228d33493815de40c9112391ab5bccb0013a1
+p1/core/src/lib.rs	d8ac3b8dd06542d61a5595350cf2402e427cb7d6
+p1/core/Cargo.toml	bbb1985168c1ceeb64eca47a0b2e700caa0aacf3
+p1/core/Cargo.lock	91277cf601e0b3e3492157a310604b8ac5ce92fc
