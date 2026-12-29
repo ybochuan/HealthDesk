@@ -2154,3 +2154,5 @@ node p1/smoke.cjs
 - HK3自然恢复的原本地Codex已提交5bdc4c1，最终同一APK九组模拟器51次实际通过（4KB四组28、真实上下/左右分屏2、16KB三组21）；物理折叠屏/ARM64/TalkBack/正式签名及临床新增审核仍待，不合main。用户D盘另批清理只触及获批12缓存，实际增23.05GiB，用户主动清除模型约50GiB，空闲103.41GiB。
 
 - M8 四APK同签升级元数据合成预检33/33、两端锁24/24，独立0ff1a2b，实际签名/构建/安装/nonempty正向仍0；H9 Windows离线ORT方案R2纯文档940120a，宿主557/557 lock依赖、四模型及ORT实算核对，原Windows0/1、新方案未批未跑，不替代真实网络隔离。T02-C继续35e候选，5组只读合成承接，未起持久写入。
+
+- 00:19 T02-C独立候选4c495b3：真实Windows新5/5直接GREEN、联合39/39、默认681/T01/RB/T02注册0及旧域5/5、marker6404/schema4/4，原A/B13条及实现不改。T03受控设计接续；真实持久FIT仍Unknown。M8 dry-run c828fb2 新26/26、前33联合59/59、实际source24/24，输出UNAPPROVED_DRY_RUN_ONLY，native template缺失未冻结、真实签名/构建/安装/升级仍0。
