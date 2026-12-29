@@ -2128,3 +2128,5 @@ node p1/smoke.cjs
 - 22:31 CI独立Release恢复真实lib676通过/6忽略、bins57/57、零feature EXE链接/OCR/DirectML/pre-provenance通过（retry exit0），原Node15/19的symlink权限未过及VM启动/post仍待。T08 4KB旧档负控3/3，Android累计37/40，用户确认仅退役T08 4KB释放4.03GiB，D空闲34.60GiB；知识库AVD保留。H9防误写 test-only R2独立候选940eecb，9/9；H9 Windows VM不具备固定开发门，用户批准Linux真实Core独立验证，Windows仍0/1。
 
 - 22:38 T08 16KB原生3/3（5.568s、exit0），真实OS合成认证7.840s<30s，前后原guard各1/1不计数；H8/H9/T08 Android全部40/40原生合成（H9 Windows仍0/1，实际非空升级与真实同步另验）。4KB已确认退役，16KB保留。H9真实Linux Core与T02独立云端继续，CI构件待隔离启动。
+
+- 22:48 T02-A 云端独立候选 b5c7521：新增7/7、联合28/28、默认旧域5/5，default T01/RB/T02均0；正式Windows复验及全量时区/冲突语义仍待。Release只读ISO 541/541已核并挂载断网VM D: HD_PR23_TEST，原19与启动回执待；不冒称CI全绿。HK1/HK2本地4提交，HK3 APK和7组×7测试日志已保留，分屏失败待修、17文件暂存未提交，Codex额度不足。
