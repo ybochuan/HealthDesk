@@ -2124,3 +2124,5 @@ node p1/smoke.cjs
 - H9 host fixture 隔离事故整改：测试误从含.git指针的真实工作树复制，覆盖本仓本地 Git 两个署名字段；已按最近五次一致作者/提交者修复、核对主线未变及误署名提交0。今后严格只接受无.git的原始文件快照，测试前后核查身份/refs。未动凭据或全局配置。
 
 - 21:49 H9 Android4KB、16KB各9/9，H8/H9 Android原生合成计划34/34；前后独立guard4/4另计。安全测试快照防护7/7，原host 11/12（Windows符号链接环境限）。经用户明确确认清理3退役AVD实际释放12.23GiB，D空闲45.22GiB；四lane原始APK/证据重新hash一致，SDK/配置保留。H9 Windows及T08仍待验，非真实端到端同步结项。
+
+- 22:31 CI独立Release恢复真实lib676通过/6忽略、bins57/57、零feature EXE链接/OCR/DirectML/pre-provenance通过（retry exit0），原Node15/19的symlink权限未过及VM启动/post仍待。T08 4KB旧档负控3/3，Android累计37/40，用户确认仅退役T08 4KB释放4.03GiB，D空闲34.60GiB；知识库AVD保留。H9防误写 test-only R2独立候选940eecb，9/9；H9 Windows VM不具备固定开发门，用户批准Linux真实Core独立验证，Windows仍0/1。

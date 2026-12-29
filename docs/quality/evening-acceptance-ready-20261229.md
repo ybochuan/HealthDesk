@@ -104,3 +104,23 @@ CI同晚的隔离 Release：R2 精确 head/tree，真实19项 Node release contr
 **安全防护候选**：额外合成输入快照和 fixture 独立Git目录保护，实际RED 7项未满足(6失败+1错误)、GREEN 7/7，旧冻结测试11/12仍真实保留环境限制。test_preflight.py SHA256 `10b5a0a5f1a65900cbc77989fa1d9ed830cd40ce77326f778f801c2b24a2eeec`、test_snapshot_safety.py `ff028ba1121cbed2bd91b5e39289affea672166e2a90fc57a49dcb726e340af3`；RED `8e2e2c72f537e63e555110d7c191069a1fe7cac5719a4880338e84aecc90956a`，GREEN `6c3d0e5dbd8038463710ad038de52cd662a12cfdaadbdc1bedfc8fa8478a6b37`。防护为独立测试候选，未合 main/未改变原冻结证据。
 
 **D盘明确退役**：三个仅今晚使用的合成 guest 各安全 stop、无占用/reparse；AVD配置、launch记录、SDK镜像版本/元数据、APK和四lane实际证据另存。用户明确选择仅清理 avds、avds-r2、avds-r2-16k 三目录，root再次核对路径/子目录/链接/进程后删，实际空闲32.99→45.22GiB，释放12.23GiB。SDK两种API36系统镜像、四组证据保留；清理后代理独立重新计算全部四lane capture/instrumentation/APK哈希完全不变。未删业务档案/项目或日用，后续验收使用新独立合成guest，不将退役视为持久档案测试。
+
+## 十、R2 Git 夹具防护、T08 4KB 与 CI Release 实证（22:35）
+
+### 合成夹具防误写
+独立 test-only branch [940eecb](https://github.com/ybochuan/HealthDesk/commit/940eecbb5663ef45905ab43e886961b536bb14ed) 以原0cddb470为父，仅三份测试/说明文件。复用纯25文件白名单/逐blob、无.git/reparse/不属于任何真实worktree，fixture 独立临时目录验证 git-dir/common-dir，避免环境变量指向真实repo；新增驱动自身同样校验seed，R2 9/9实际通过（原12项实际11/12，唯一Windows symlink权限失败，无绕过）。主线与冻结验收原证据未改。用户保留知识库两个 HK3 AVD，不再清理；额度用尽后经用户确认已正常关闭唯一核明的 HK3Fold4，ADB 成功空列表并记录活动锁释放；文件全部保留。
+
+### T08 Android 4KB 旧档案负控
+精确候选 `9915883c0de78417088b232faf4fd779875af02b`，25原始blob、固定6 overlay 文件与 manifest规范字节相符；严格离线 Gradle 65任务 exit0（1m30s），双APK SHA256 `018e91c72985cfafec42e6ae81edeea32b01606f193d80a4a2021c3dd4b7bcbd`/`db85288da6b01dae7a21f3f1a191c2bf9b9131ffbe50c6683734322171082755`，单v2同签 `9a6929b8bc0a06eab556da5387e74eb5953017e66687a1093d3187e47e711546`。原APK权限/DEX/API36/ZIP及ELF对齐/固定资产核对成功。首次runner局部变量名错误、另轮发现其他guest的fail-closed原日志保留，均未运行方法。
+
+新专用4KB secure guest 实际 API36 r07/PAGE4096/system nonmanaged/三明确dangerous定义及HC ready、真实三拒与 airplane/WiFi隔离。真实新合成OS credential验证成功，系统真实认证30s不改，无真实用户PIN/数据。原3方法单次 instrument exit0、Time6.367s、OK (3 tests)、final -1；实际 credential至主组结束9.589s。前后独立原只读guard各1/1（2.201s/1.902s，不计主3），前后同boot、UID、安装回拉APK哈希、secure/unlocked状态真实；冻结passive checker observed3。root从原文件重算 capture SHA256 `cf48e321cbdc4d30a69556d079ba0f25193520d51c868052a82ccd25e1ea1608` 与 instrumentation SHA256 `16a24a456f41617272258f2d67bc5ec064ba7c0f036d66f0940cc4fa1d638536` 一致。H8/H9 34 + T08 3 = Android 合成原生37/40（合Windows H9 37/41）。T08只是旧HDMB拒写、不覆盖现有历史/回执和历史保全负控，16KB待跑；正常的非空档案升级恢复/真实传输/真实手机仍未验。
+
+T08 4KB guest正常stop0。用户22:34明确同意只清理该已验收的合成AVD，root实查路径、无活动、无reparse、配置清单及capture hash后执行，D空闲30.57→34.60GiB，实际释放4.03GiB；metadata、验收原始证据、SDK、HK3全部保留。用户允许D余量低于30GiB，剩余T08设置20GiB硬下限；CI运行期间原D30保护线不擅改。
+
+### CI Release 本机独立链接诊断
+- PR23 `45dccf89a99db6b24664862816da1299ca13f3a3`/actual merge tree `49cad3d0ca4bd7ea5a2920927926d80444330e99` 实际精确匹配。Windows真实Node正式前置19项15通过、4项创建文件符号链接 EPERM；原 gate exit1保留，未启用开发者模式/提权/替换断言。v24.22.3/npm10.9.4是本机诊断工具，并非 hosted CI v24.24.0/npm11.21.3逐补丁同环境。
+- 本机独立前端 npm ci offline 90/90实际，Vue/Vite通过；四个OCR、locked crates557/557哈希、原Rust toolchain fingerprint逐字匹配。首个 Release lib exit101 LNK1120（OrtGetApiBase / ort-sys link_error）。锁定 ort-sys 源明确 extra env CARGO_NET_OFFLINE=true 先于固定cache命中而跳过链接。独立诊断复用原C target，保持CLI --locked --offline，验证完整固定Pyke dist cache与SHA，仅清理该进程额外env flag，未改变正式CI/H9原plan/网络/代码、不允许联网回退。实际重新编ort-sys/ort/healthdesk，真实静态库及DirectML匹配。
+- 22:31 retry exit0，原 Release lib **676 passed/0 failed/6 ignored**（87.35s），bins **57/57**（0.23s），真实默认零feature optimized Release EXE **78,927,872B**, SHA256 `94a6b2c9b6d6ffb723563d15e6ad50cd45acb68c2a8d2bb3d30b880203153930`、DirectML **18,527,776B**, SHA `9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1`；原OCR/DirectML与 pre-smoke provenance 校验通过。root 再读两份真实测试日志及 provenance/字节核对：lib SHA `5ec4fe4a285e7be4e45da0c6f00bdec184d6f9f257efe0c1445a9f067f812479`、bins `fd3579a9e82f8fee7eb39bcef2a70bdf2b44fcd39c7ded28cfe3df21377f74f9`、pre `0782f3c01557535f744edf50b8a3500c1625262b974ef5eec95ede968896c6df`。本机独立链接诊断通过，不是原 hosted CI构件；正式Node19门、VM真实启动及post-provenance仍未完成。用户的独立已断网发行VM可用于后续只读ISO交接；不安装日用或改生产DevTools。
+
+### H9桌面原生下一步
+实地读取 Hyper-V guest唯一网卡Disconnected，C free115360768000B（约107.44GiB），D free0B，未见可直接使用的Rust/Cargo/MSVC，Python visible为WindowsApps别名。正式固定D目录、离线 cache/ORT正确链接及真实Cargo新artifact layout未满足，原Windows0/1保留。用户明确批准先在独立Dot云Linux运行真实Rust+SQLCipher原H9接收方法（失响应重开/原子回执/重复拒绝）；Linux只验证核心逻辑，不冒充Windows原生或真实双端传输。SD02 T02另行云端独立候选，保留冻结基线及独立target。知识库Codex额度用尽，保留已有HK1/HK2提交（70f337a/dea1899/e8e0d65/e31a9da）和HK3候选及AVD，未派新Codex。全程无日用构建、无main合并、无第三轮远端CI。
