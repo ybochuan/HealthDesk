@@ -1,6 +1,6 @@
 use super::*;
 
-fn bytes(name: &str) -> Vec<u8> {
+pub(super) fn bytes(name: &str) -> Vec<u8> {
     static DATA: std::sync::OnceLock<HashMap<String, Vec<u8>>> = std::sync::OnceLock::new();
     DATA.get_or_init(|| {
         let mut data = HashMap::new();

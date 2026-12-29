@@ -118,6 +118,17 @@ fn catalog(session:&Session,s:&CatalogRequest)->Result<Vec<Fact>>{
  }));
  Ok(rows)
 }
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+fn bind_sport_sources(snapshot:&crate::ExportSnapshot,mut facts:Vec<Fact>)->Vec<Fact>{
+ for f in &mut facts{
+  if let RowRef::Activity{id,..}=&f.row_ref{
+   if let Some((format,_,_))=snapshot.sport_heads.get(id.as_str()){
+    f.source=format.clone();
+   }
+  }
+ }
+ facts
+}
 fn scoped(f:&Fact,s:&OrdinaryExportSelectionV1)->bool{
  s.categories.contains(&f.category)&&f.date.as_str()>=s.from.as_str()&&f.date.as_str()<=s.to.as_str()
 }
@@ -127,6 +138,8 @@ fn project(snapshot:crate::ExportSnapshot, req:&PrepareRequest,name:Option<Membe
  if req.stamp!=snapshot.stamp{return Err(ec::EXPORT_CONFIRMATION_EXPIRED)}
  if s.include_member_name!=name.is_some(){return Err(ec::SESSION_LOCKED)}
  let facts=catalog(&snapshot.session,&CatalogRequest::for_selection(s))?;
+ #[cfg(all(test, feature = "sport-workbench-candidate"))]
+ let facts=bind_sport_sources(&snapshot,facts);
  let catalog:HashMap<_,_>=facts.iter().map(|f|(f.row_ref.key(),f)).collect();
  let mut selected:HashMap<_,_>=HashMap::new();
  for x in &s.selected{
@@ -278,6 +291,8 @@ impl Accounts{
   let authority=self.capture_member(token)?;
   let snapshot=self.current()?.export_snapshot(token)?;
   let rows=catalog(&snapshot.session,request)?.into_iter().filter(|f|f.date.as_str()>=request.from.as_str()&&f.date.as_str()<=request.to.as_str()).collect::<Vec<_>>();
+  #[cfg(all(test, feature = "sport-workbench-candidate"))]
+  let rows=bind_sport_sources(&snapshot,rows);
   if rows.len()>MAX_ROWS{return Err(ec::EXPORT_TOO_LARGE)}
   let result=OrdinaryExportCatalog{schema_version:1,stamp:snapshot.stamp,rows};
   serde_json::to_writer(CatalogLimit(0),&result).map_err(|_|ec::EXPORT_TOO_LARGE)?;

@@ -4,7 +4,9 @@ use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::time::{Duration, Instant};
 
+mod account;
 mod backup;
+use std::ops::{Deref, DerefMut};
 mod canonical;
 #[path = "../../src/sport/parsers/fit.rs"]
 mod fit;
@@ -212,17 +214,29 @@ fn event(
 }
 
 // Only fresh, randomly named synthetic roots. No constructor accepts a caller's Vault.
-struct Desk {
-    vault: Vault,
+struct OwnedVault(Vault);
+impl Deref for OwnedVault {
+    type Target = Vault;
+    fn deref(&self) -> &Vault {
+        &self.0
+    }
+}
+impl DerefMut for OwnedVault {
+    fn deref_mut(&mut self) -> &mut Vault {
+        &mut self.0
+    }
+}
+struct Desk<V = OwnedVault> {
+    vault: V,
     profile: String,
     pass: String,
     pending: HashMap<String, Held>,
     fault: Fault,
 }
-impl Drop for Desk {
+impl Drop for OwnedVault {
     fn drop(&mut self) {
-        self.vault.lock();
-        let _ = fs::remove_dir_all(&self.vault.root);
+        self.0.lock();
+        let _ = fs::remove_dir_all(&self.0.root);
     }
 }
 impl Desk {
@@ -234,7 +248,7 @@ impl Desk {
         let s = vault.unlock(None, &pass)?;
         Ok((
             Self {
-                vault,
+                vault: OwnedVault(vault),
                 profile: s.profile,
                 pass,
                 pending: HashMap::new(),
@@ -250,6 +264,8 @@ impl Desk {
             .unlock(Some(self.profile.clone()), &self.pass)?
             .token)
     }
+}
+impl<V: DerefMut<Target = Vault>> Desk<V> {
     fn auth(&mut self, token: &str) -> Result<OperationGuard> {
         self.pending
             .retain(|_, p| p.guard.check().is_ok() && Instant::now() < p.deadline);
@@ -494,6 +510,8 @@ impl Desk {
         guard.check()?;
         Ok(r)
     }
+}
+impl Desk {
     // Close the writer before opening a separate SQLCipher read-only connection.
     // Preserve the same authorized lease and never pass the sentinel through the live opener.
     fn reopen(&mut self, token: &str, op: &str) -> Result<Detail> {

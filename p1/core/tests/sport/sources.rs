@@ -267,7 +267,7 @@ pub(super) fn audit(db: &Connection, profile: &str) -> Result<()> {
     Ok(())
 }
 
-impl Desk {
+impl<V: DerefMut<Target = Vault>> Desk<V> {
     pub(super) fn summary(&mut self, token: &str) -> Result<Vec<(String, i64)>> {
         let guard = self.auth(token)?;
         let db = self.vault.db(token)?;
@@ -456,5 +456,47 @@ impl Desk {
         }
         guard.check()?;
         Ok(r)
+    }
+}
+
+// Snapshot source labels in the same native member as the event list.
+// Keep identifiers and CAS versions out of all ordinary export payloads.
+impl Vault {
+    pub(crate) fn sport_export_heads(
+        &mut self,
+        token: &str,
+        session: &crate::Session,
+    ) -> Result<BTreeMap<String, (String, String, i64)>> {
+        let tx = self.db(token)?.transaction().storage()?;
+        let marker: i64 = tx
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .storage()?;
+        let tables = tx
+            .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name GLOB 'sport_*'")
+            .storage()?
+            .exists([])
+            .storage()?;
+        if marker != ISOLATED && !tables {
+            return Ok(BTreeMap::new());
+        }
+        audit(&tx, &session.profile)?;
+        if list(&tx, None)? != session.activities {
+            return Err(CONFLICT);
+        }
+        let mut q=tx.prepare("SELECT h.activity_id,s.source_kind,s.source_id,h.head_revision
+            FROM sport_activity_head h JOIN sport_source s ON h.primary_source_id=s.source_id AND h.revision=s.revision").storage()?;
+        let mut heads = BTreeMap::new();
+        let mut rows = q.query([]).storage()?;
+        while let Some(r) = rows.next().storage()? {
+            heads.insert(
+                r.get(0).storage()?,
+                (
+                    r.get(1).storage()?,
+                    r.get(2).storage()?,
+                    r.get(3).storage()?,
+                ),
+            );
+        }
+        Ok(heads)
     }
 }

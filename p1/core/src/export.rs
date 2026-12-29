@@ -7,6 +7,9 @@ use std::io::Write;
 pub struct ExportSnapshot {
     pub session: Session,
     pub stamp: String,
+    #[cfg(all(test, feature = "sport-workbench-candidate"))]
+    #[serde(skip)]
+    pub(crate) sport_heads: std::collections::BTreeMap<String,(String,String,i64)>,
 }
 fn hash(data: &impl Serialize) -> Result<String> {
     Ok(Sha256::digest(serde_json::to_vec(data).storage()?)
@@ -30,8 +33,16 @@ impl Vault {
         let guard = self.operation_guard(token)?;
         let session = self.refresh(token)?;
         let stamp=hash(&session)?;
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        let sport_heads=self.sport_export_heads(token,&session)?;
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        let stamp=if sport_heads.is_empty(){stamp}else{hash(&(&stamp,&sport_heads))?};
         guard.check()?;
-        Ok(ExportSnapshot { stamp, session })
+        Ok(ExportSnapshot {
+            stamp, session,
+            #[cfg(all(test, feature = "sport-workbench-candidate"))]
+            sport_heads,
+        })
     }
     pub fn export_folder(&mut self, token: &str) -> Result<PathBuf> {
         let guard=self.operation_guard(token)?;
