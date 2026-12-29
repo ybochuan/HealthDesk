@@ -2112,3 +2112,5 @@ node p1/smoke.cjs
 ## 2026-12-29 · 晚间现场第一轮（候选，非通过声明）
 - 已连接 Windows，SD02 T01 原生离线构建、H8 专用4KB AVD 和离线 Gradle 构建进行中；连接短暂中断待原日志确认。CI 启动诊断6/6；H9 桌面冻结17/17、bundle6/6、主机35/37（2项宿主 symlink 权限）、junction实际拒绝。H9 Rust native 0/1，Android native 0/34、T08 0/6。
 - 健康知识库 HK0–HK1 本地 Codex 已独立启动；[晚间现场台账](docs/quality/evening-acceptance-ready-20261229.md#四现场第一轮实证2026-12-29-21002107-cst)。未合 main、未构建日用版、未重跑远端CI。
+
+- 21:16 H8 Android 16/API36 4KB 合成原生8/8通过（instrument exit0、6.49s，原 checker 复核），R2 证据采集 parser 35/35；16KB已冷启并安装但权限证据未完整，0/8。SD02增量编译中；[详细证据](docs/quality/evening-acceptance-ready-20261229.md#五h8-4kb-实测与现场继续推进)。

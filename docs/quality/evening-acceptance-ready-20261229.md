@@ -42,3 +42,12 @@
 - **H8/H9 Android**：H8 冻结 product cae76e5/tree dc84803，34 原始 blob、4 overlay 均核对；已有镜像，不下载；专用 HDH8Current4K 已创建且未启动，严格离线 Gradle `--dependency-verification strict --max-workers 1` 开始，在编译期间连接暂断。Android native 仍 0/34，T08 仍 0/6；重连只承接已有构建后再启专用 guest。
 - **健康知识库**：用户单独授权本地 Codex，HealthDesk 项目下 HK0–HK1 已启动（GPT-6.3 Astra Medium，独立候选工作区），依据 [631b329 方案](https://github.com/ybochuan/HealthDesk/tree/631b329763b433a45a829c97a284ad6aedf2333f/docs/health-knowledge)。保留现有 33 项及旧读链路，144 个只是候选方向，不宣称已审核或已发布。
 - 本轮尚未完成实机门；不得将准备与 host probes 计入 41 次 native 分母。无 main 合并、无日用版构建、无新远端 CI；D 盘资源限制下按分时策略继续。
+
+## 五、H8 4KB 实测与现场继续推进
+
+- 本地严格离线 Gradle 真实 65 个任务完成 exit0，2m29s；app APK 39,797,516 bytes SHA256 `33b5632c4fbae91c95f045a55c6f608351e42b8a8b729a0cb8b25e34bcdcbf0b`、androidTest APK 2,836,938 bytes SHA256 `d2271a22acbce2a5ac643658b3aed65bffc8914b6d19fac1c02affd0871e8a8d`。实际 v2 同签、权限/DEX、API36、6 ELF 与 ZIP 16KB 对齐，真实 APK 通过构建门。
+- 首轮真实 Android16 dump 证据因 Packages 安装 User0 与 Queries User0 被旧工具重复计数而 fail-closed。仅修测试证据 parser：严格取唯一安装区和权限拒绝、全局拒非0用户，另外实际 `pm list users` 唯一 User0；新合成测试 RED/GREEN，最终35/35（原17+新18），旧工具冻结文件/旧失败保留。修复不是生产新功能或安全放宽。
+- 4KB 新合成 guest 实际 API36/ranchu/x86_64、PAGE_SIZE 4096、airplane1、三 READ 权限拒绝、同 boot 前后身份；实际 instrumentation exit0，6.49s，OK (8 tests)，instrumentation code -1；八个方法各执行一次。前后拉回的 app/test 文件 SHA 与构建 APK 完全一致；root 实际读取 capture 和 instrumentation 原文件并重新计算 SHA256：`5c7c5ac50574e5e4f0f63f5ff7532898861e141d9ae7d613970f4fc4f8325ced`、`db6a9c024b87964a57487fcd908eb6d89fa3338ab449d2352b463c55fb395729`。原冻结 checker observed_count=8；capture 工具仍标识 CAPTURE_ASSEMBLED_NOT_ATTESTED，人工现场证据不能称为真实生产授权、实际 SDK 数据或真实手机验收。独立4K guest 安全关闭。
+- 16KB 独立 guest 已实际冷启和双APK安装，API36/x86_64/PAGE_SIZE=16384、非兼容属性false/true、airplane1、User0；但 runtime permissions 段未出现明确三拒，R2 保持 fail-closed，0/8。第二次冷启动时包集合断言未满足，未重装/未放宽门、未跑测试。保留失败，最后一次只读复核归属与包/权限真实状态再决定下一步。H8 已通过8/16，H9 Android0/18，Windows H9 0/1，T08 0/6；总计划原生8/41，不包含真实正向档案升级。
+- 21:20 SD02 OpenSSL vendored 已编完，继续编译 Tauri/ORT/image；连接曾暂停但按原 target 增量恢复，未取得 T01 native 结果。D 盘36.8GiB左右，禁止新 H9/CI 大型构建与新增 guest，当前组完成后分时协调，30GiB硬下限，不擅自清理。
+- 健康知识库独立本地 Codex 报双包构建、检索、选题与异常包测试完成、原前端医学参考6项通过；准备旧 Rust reader 兼容验证，需要确认本地审批。尚未取得实际提交及最终复核，不宣称专项结项。无 main 合并、无日用构建、无新远端 CI。
