@@ -1,11 +1,23 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · H8/H9 分阶段统一接入承接（独立候选）
+
+- [本轮冻结来源交叉复核](docs/quality/h8-h9-v21-source-audit-20261229/README.md)：H8/H9 两份锁表123行，106个独立ref/path实际blob全部一致；静态验证器8/8，20域/30来源仍全部禁止发送接收，40个未来向量仍待验。
+- [H8-A 环境和方法证据预检 4ab5b29](https://github.com/ybochuan/HealthDesk/blob/4ab5b29ab39cdc9997a560d34972eec05e6870fe/p0/h8a-native-evidence-preflight-20261229/README.md)：23/23 host自测，原SQLite12/12回归；4K/16K各8原生方法均未实际运行。
+- [H9-A 体重原行只读准备 6f4a0a2](https://github.com/ybochuan/HealthDesk/blob/6f4a0a2306521e2f672ab6f0882a88e61808dc32/docs/quality/od1-h9a-native-read-proof-20261229/README.md)：真实DDL及原DAO字面量，标准SQLite24/24合成验证，不计V01–V05 native通过。
+- 本次独立文档候选保留 main 与 V2.1 文档各自新增段及底稿所有历史内容；不启用生产接入、真实授权、双端传输、CI或日用部署，未合入main。运动工作台另分支推进，Windows真实门仍待。
+
 ## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
 
 - [PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 先合 M1–M4；[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 已于2026-12-29 04:04:35 CST closed/merged，最终产品源码合并点 `cae76e58754a0efd96514ecf2ce5a293b0126c17`（tree `dc84803c742e7cc7e3190a4a9eeb5de410a1087a`）。保留此前D6、PR21/22可信CI等既有证据；原历史时间点中的候选/未合/红灯不改写，此条更新当前状态。
 - [正式 run5 52369714173](https://github.com/ybochuan/HealthDesk/actions/runs/52369714173) 实际 **11/11 jobs成功**：8 mode（ordinary/M4/M5 synthetic/两ABI readiness/M5HC/M6/M7），plan34/34、contract及独立aggregate。真实strict Gradle/API36工具/Lint/Debug app/test APK、权限/签名/DEX ABI、静态门 PASS_STATIC_BUILD_ONLY；原PR20 run3 HC夹具问题和PR21首轮BOM红保原失败证据。真实九个artifact上传与metadata匹配；HC/contract两ZIP独立下载SHA/CRC与40命令日志匹配；HC app DEX fixture 0、test 14 fixture+10原测试、无共享类重复，同mode签名/内容digest/权限/ELF16KB/ZIP静态复核通过。不是实际Android安装或运行。
 - 最新完整独立夜间进度：[PROGRESS.md 精确提交 711899a](https://github.com/ybochuan/HealthDesk/blob/711899ae8cffe5d86f863682f3b59b788f1312d9/PROGRESS.md)。含9个真实artifact ID/SHA、HC新app/test/证书精确SHA、独立结果JSON/日志、旧红灯与构件冻结、A–F全量F0及各实际分母、全部剩余门与晨报路线；独立记录只读保全，不将其他纯候选合入产品。
 - **未完成/关闭边界**：源码合并仅M1–M7现有已实施切片，非全功能、非实体/正式发行；历史M5双页/M6/M7合成AVD仍各按原APK、真实新main 4K/16K及真机、HC原生权限/账本/撤权、M7真实BLE、M4双端LAN、M6其余普通/独立私密域、H8/H9/H10统一来源与实际受权交换/原子回执、M8同包同签升级与T08非空档案/恢复均独立门禁。SD02 Windows真门及桌面PR18真正Release红后续仍待，旧/新Android静态绿不替代。所有已有安全围栏保持关闭，用户已离线电脑，本条无新CI、Windows/VM/手机、日用构建/覆盖、真实数据或发布。
+
+## P5 实施方案 V2.1 · 双客户端与模块化采集
+
+- [实施总纲 V2.1](docs/P5-unified-delivery-blueprint-v2.1.md) 将采集优先放在桌面或手机内，独立采集端按需另审。首个交付范围为合成体重的本机保存、单向交换、核账与恢复。仅更新设计，未新增实测通过项。
+- GitHub PR #19–#22 已合并。下方待合并记录保留为当时状态，构件验收仍按实际版本单独核实。
 
 ## 2026-12-29 · M5–M7 顺序主线整合候选（待第一批真实合并与本批门禁）
 
