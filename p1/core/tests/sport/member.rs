@@ -2,7 +2,26 @@
 use super::*;
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
-thread_local! { static STOP: Cell<bool> = const { Cell::new(false) }; }
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Stop {
+    Return,
+    BeforeCommit,
+    Registered,
+    Published,
+}
+
+thread_local! { static STOP: Cell<Option<Stop>> = const { Cell::new(None) }; }
+
+fn checkpoint(phase: Stop) {
+    if STOP.get() == Some(phase) {
+        std::process::exit(match phase {
+            Stop::BeforeCommit => 84,
+            Stop::Registered => 85,
+            Stop::Published => 86,
+            Stop::Return => unreachable!(),
+        });
+    }
+}
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -60,7 +79,10 @@ fn source(
 
 impl Accounts {
     pub(crate) fn interrupt_sport_member() {
-        STOP.set(true)
+        STOP.set(Some(Stop::Return))
+    }
+    pub(crate) fn exit_sport_member(phase: Stop) {
+        STOP.set(Some(phase))
     }
     pub(super) fn sport_bound(&mut self, token: &str, backup: &str) -> Result<bool> {
         let s = self.menu(token)?;
@@ -195,13 +217,17 @@ impl Accounts {
         )
         .storage()?;
         g.check()?;
+        checkpoint(Stop::BeforeCommit);
         tx.commit().storage()?;
         stage.registered();
-        if STOP.replace(false) {
+        checkpoint(Stop::Registered);
+        if STOP.get() == Some(Stop::Return) {
+            STOP.set(None);
             return Err(ec::STORAGE_FAILED);
         }
         check_file(&stage.path, &file, &|| g.check())?;
         stage.finish(&path)?;
+        checkpoint(Stop::Published);
         g.check()?;
         drop(writer);
         self.family()

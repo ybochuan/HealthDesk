@@ -4,10 +4,11 @@ use super::*;
 use rusqlite::types::Value;
 use std::io::Read;
 
-const TABLES: [&str; 12] = [
+const TABLES: [&str; 13] = [
     "measurements",
     "audit",
     "daily_changes",
+    "sleep_events",
     "activity_events",
     "sport_import_batch",
     "sport_source",
@@ -76,6 +77,7 @@ pub(super) fn check_supported_domains(db: &Connection) -> Result<()> {
     verify(db)?;
     let entries = crate::read(db)?;
     crate::daily::list(db, &entries, None)?;
+    crate::sleep::list(db, None)?;
     // Refuse other records rather than silently losing them on rebuild.
     for (kind, name, _, _) in schema_objects(db)? {
         if kind == "table" && !TABLES.contains(&name.as_str()) {
@@ -187,15 +189,11 @@ fn compare(
         index += 1;
         let remaining = all.get_mut(name).ok_or(BAD)?;
         *remaining = remaining.checked_sub(1).ok_or(BAD)?;
-        let key = if matches!(name, "activity_events" | "measurements" | "daily_changes") {
-            "seq"
-        } else {
-            "rowid"
-        };
-        let rowid = if matches!(name, "activity_events" | "measurements" | "daily_changes") {
-            values[0].clone()
-        } else {
-            Value::Integer(index)
+        let (key, rowid) = match name {
+            "activity_events" | "measurements" | "daily_changes" | "sleep_events" => {
+                ("seq", values[0].clone())
+            }
+            _ => ("rowid", Value::Integer(index)),
         };
         let same = copy
             .query_row(

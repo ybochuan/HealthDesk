@@ -342,6 +342,7 @@ fn mixed_family_roundtrip() -> Result<()> {
     })).storage()?,None)?;
     let t = f.accounts.enter(&m.token, &child)?.token;
     pressure(&mut f, &t)?;
+    night(&mut f, &t)?;
     let ordinary = f.accounts.current()?.refresh(&t)?;
     let root = f.import(&t, "base.fit")?;
     let biking = String::from_utf8(bytes("run.tcx"))
@@ -402,6 +403,7 @@ fn mixed_family_roundtrip() -> Result<()> {
     let active = f.accounts.enter(&menu.token, &new_child)?;
     assert_eq!(active.entries, ordinary.entries);
     assert_eq!(active.changes, ordinary.changes);
+    assert_eq!(active.sleeps, ordinary.sleeps);
     assert_eq!(active.activities, original);
     assert!(f.accounts.validate_member(&t).is_err());
     let u = active.token;
@@ -544,6 +546,7 @@ fn member_measurements_and_sport() -> Result<()> {
     let _scope = backup::enable(&f.root);
     let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
     pressure(&mut f, &t)?;
+    night(&mut f, &t)?;
     let r = f.import(&t, "run.tcx")?;
     let original = f.accounts.current()?.refresh(&t)?;
     let id = f.accounts.backup_member_with_receipt(&t, BK)?;
@@ -563,6 +566,7 @@ fn member_measurements_and_sport() -> Result<()> {
     let copy = f.accounts.enter(&target.token, &other.id)?;
     assert_eq!(copy.entries, original.entries);
     assert_eq!(copy.changes, original.changes);
+    assert_eq!(copy.sleeps, original.sleeps);
     assert_eq!(copy.activities, original.activities);
     assert_eq!(
         f.run(&copy.token, |d| d.reconcile(&copy.token, &r.operation))?,
@@ -592,6 +596,7 @@ fn member_scope_matrix() -> Result<()> {
     let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
     f.import(&t, "base.fit")?;
     pressure(&mut f, &t)?;
+    night(&mut f, &t)?;
     let original = f.accounts.current()?.refresh(&t)?;
     let full = f.accounts.backup_member_with_receipt(&t, BK)?;
     let limited = f.accounts.sport_backup(&t, Scope::HealthOnly, BK)?;
@@ -627,6 +632,7 @@ fn member_scope_matrix() -> Result<()> {
         let active = f.accounts.enter(&restored.token, &new.id)?;
         assert_eq!(active.entries, original.entries);
         assert_eq!(active.changes, original.changes);
+        assert_eq!(active.sleeps, original.sleeps);
         assert_eq!(active.activities, original.activities);
         // The ordinary private reader must not interpret the isolated sentinel
         // as a supported private version. Inspect the actual rebuilt schema.
@@ -745,6 +751,7 @@ fn member_missing_measurement_audit_cannot_publish() -> Result<()> {
     let _scope = backup::enable(&f.root);
     let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
     pressure(&mut f, &t)?;
+    night(&mut f, &t)?;
     f.import(&t, "base.fit")?;
     assert_eq!(
         f.accounts
@@ -765,3 +772,7 @@ fn member_missing_measurement_audit_cannot_publish() -> Result<()> {
     assert!(f.accounts.list_family_backups(&menu.token)?.is_empty());
     Ok(())
 }
+
+#[path = "continuity.rs"]
+mod continuity;
+use continuity::night;
