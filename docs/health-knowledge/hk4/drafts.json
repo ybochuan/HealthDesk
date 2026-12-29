@@ -1,0 +1,1230 @@
+{
+  "checkedAt": "2026-12-29",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料存在例外，需核对署名、第三方权利及无背书说明。"
+    },
+    "FDA": {
+      "region": "US",
+      "policy": "https://www.fda.gov/about-fda/about-website/website-policies",
+      "rights": "仅定位网站政策入口，标签图例和改写权利待查。"
+    },
+    "NHLBI": {
+      "region": "US",
+      "policy": null,
+      "rights": "未核实本页再利用条款。"
+    },
+    "NIMH": {
+      "region": "US",
+      "policy": "https://www.nimh.nih.gov/site-info/policies",
+      "rights": "机构说明允许复用文字，需核实具体材料归属。"
+    },
+    "NIDDK": {
+      "region": "US",
+      "policy": "https://www.niddk.nih.gov/copyright",
+      "rights": "机构版权声明含例外，逐页确认第三方材料。"
+    },
+    "HHS OWH": {
+      "region": "US",
+      "policy": null,
+      "rights": "未核实具体页面再利用条款。"
+    },
+    "WHO": {
+      "region": "global",
+      "policy": "https://www.who.int/about/policies/publishing/copyright",
+      "rights": "逐件确认适用许可、翻译改写、商用及相同方式共享条件，不推定全站开放。"
+    },
+    "NHS": {
+      "region": "UK",
+      "policy": "https://www.nhs.uk/our-policies/terms-and-conditions/",
+      "rights": "按网站条款第 3 节核对允许用途及书面许可。"
+    },
+    "Cleveland Clinic": {
+      "region": "US",
+      "policy": "https://my.clevelandclinic.org/about/website/terms-of-use",
+      "rights": "保留权利，仅列为查证线索，改写与分发待授权核查。"
+    }
+  },
+  "sources": {
+    "cbc": {
+      "publisher": "NLM",
+      "title": "Complete Blood Count (CBC)",
+      "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+      "pageDate": null,
+      "type": "检验科普"
+    },
+    "labs": {
+      "publisher": "NLM",
+      "title": "How to Understand Your Lab Results",
+      "url": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
+      "pageDate": null,
+      "type": "检验科普"
+    },
+    "alk": {
+      "publisher": "NLM",
+      "title": "Alkaline Phosphatase",
+      "url": "https://medlineplus.gov/lab-tests/alkaline-phosphatase/",
+      "pageDate": null,
+      "type": "检验科普"
+    },
+    "protein": {
+      "publisher": "NLM",
+      "title": "Total Protein and Albumin/Globulin (A/G) Ratio",
+      "url": "https://medlineplus.gov/lab-tests/total-protein-and-albumin-globulin-a-g-ratio/",
+      "pageDate": null,
+      "type": "检验科普"
+    },
+    "sodium": {
+      "publisher": "NLM",
+      "title": "Sodium Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/sodium-blood-test/",
+      "pageDate": null,
+      "type": "检验科普"
+    },
+    "potassium": {
+      "publisher": "NLM",
+      "title": "Potassium Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/potassium-blood-test/",
+      "pageDate": null,
+      "type": "检验科普"
+    },
+    "exercise": {
+      "publisher": "CDC",
+      "title": "How to Measure Physical Activity Intensity",
+      "url": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+      "pageDate": "2025-12-04",
+      "type": "公众健康教育"
+    },
+    "testing": {
+      "publisher": "CDC",
+      "title": "Getting Tested for STIs",
+      "url": "https://www.cdc.gov/sti/testing/index.html",
+      "pageDate": "2026-03-17",
+      "type": "公众健康教育"
+    },
+    "hiv": {
+      "publisher": "CDC",
+      "title": "Getting Tested for HIV",
+      "url": "https://www.cdc.gov/hiv/testing/index.html",
+      "pageDate": "2026-09-15",
+      "type": "公众健康教育"
+    },
+    "food": {
+      "publisher": "FDA",
+      "title": "How to Understand and Use the Nutrition Facts Label",
+      "url": "https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label",
+      "pageDate": null,
+      "type": "标签说明"
+    },
+    "sleep": {
+      "publisher": "NHLBI",
+      "title": "How Sleep Works - Sleep Phases and Stages",
+      "url": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+      "pageDate": "2022-03-24",
+      "type": "公众健康教育"
+    },
+    "mind": {
+      "publisher": "NIMH",
+      "title": "Caring for Your Mental Health - National Institute of Mental Health (NIMH)",
+      "url": "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+      "pageDate": "2026-04",
+      "type": "公众健康教育"
+    },
+    "ed": {
+      "publisher": "NIDDK",
+      "title": "Symptoms & Causes of Erectile Dysfunction - NIDDK",
+      "url": "https://www.niddk.nih.gov/health-information/urologic-diseases/erectile-dysfunction/symptoms-causes",
+      "pageDate": "2024-10",
+      "type": "公众健康教育"
+    },
+    "function": {
+      "publisher": "NIDDK",
+      "title": "Diagnosis of Erectile Dysfunction - NIDDK",
+      "url": "https://www.niddk.nih.gov/health-information/urologic-diseases/erectile-dysfunction/diagnosis",
+      "pageDate": "2024-10",
+      "type": "公众健康教育"
+    },
+    "cycle": {
+      "publisher": "HHS OWH",
+      "title": "Your menstrual cycle",
+      "url": "https://womenshealth.gov/menstrual-cycle/your-menstrual-cycle",
+      "pageDate": null,
+      "type": "公众健康教育"
+    },
+    "menopause": {
+      "publisher": "HHS OWH",
+      "title": "Menopause and sexuality",
+      "url": "https://womenshealth.gov/menopause/menopause-and-sexuality",
+      "pageDate": "2026-10-19",
+      "type": "公众健康教育"
+    },
+    "consent": {
+      "publisher": "HHS OWH",
+      "title": "Sexual coercion",
+      "url": "https://womenshealth.gov/relationships-and-safety/other-types/sexual-coercion",
+      "pageDate": null,
+      "type": "公众健康教育"
+    },
+    "yes": {
+      "publisher": "HHS OWH",
+      "title": "Sexual assault",
+      "url": "https://womenshealth.gov/relationships-and-safety/sexual-assault-and-rape/sexual-assault",
+      "pageDate": "2026-11-17",
+      "type": "公众健康教育"
+    },
+    "definition": {
+      "publisher": "WHO",
+      "title": "Defining sexual health",
+      "url": "https://www.who.int/teams/sexual-and-reproductive-health-and-research/key-areas-of-work/sexual-health/defining-sexual-health",
+      "pageDate": null,
+      "type": "工作定义"
+    },
+    "barrier": {
+      "publisher": "WHO",
+      "title": "Condoms",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/condoms",
+      "pageDate": "2025-02-14",
+      "type": "事实清单"
+    },
+    "fertility": {
+      "publisher": "WHO",
+      "title": "Infertility",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/infertility",
+      "pageDate": "2025-11-28",
+      "type": "事实清单"
+    },
+    "family": {
+      "publisher": "WHO",
+      "title": "Family planning/contraception methods",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/family-planning-contraception",
+      "pageDate": "2025-07-03",
+      "type": "事实清单"
+    },
+    "sti": {
+      "publisher": "WHO",
+      "title": "Sexually transmitted infections (STIs)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)",
+      "pageDate": "2026-11-19",
+      "type": "事实清单"
+    },
+    "libido": {
+      "publisher": "NHS",
+      "title": "Low sex drive (loss of libido) - NHS",
+      "url": "https://www.nhs.uk/conditions/loss-of-libido/",
+      "pageDate": "2026-05-26",
+      "type": "公众健康教育"
+    },
+    "response": {
+      "publisher": "Cleveland Clinic",
+      "title": "Sexual Response Cycle: Order, Phases & What To Know",
+      "url": "https://my.clevelandclinic.org/health/articles/9119-sexual-response-cycle",
+      "pageDate": "2023-12-27",
+      "type": "公众健康教育"
+    },
+    "masturbation": {
+      "publisher": "Cleveland Clinic",
+      "title": "Masturbation: Facts & Benefits",
+      "url": "https://my.clevelandclinic.org/health/articles/24332-masturbation",
+      "pageDate": "2022-10-25",
+      "type": "公众健康教育"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-mcv",
+      "domain": "metrics",
+      "topic": "metrics-008",
+      "title": [
+        "平均红细胞体积（MCV）",
+        "Mean corpuscular volume (MCV)"
+      ],
+      "sections": [
+        {
+          "source": "cbc",
+          "locator": "CBC 项目清单 · MCV",
+          "text": [
+            "血常规中的 MCV 描述样本里红细胞的平均大小。",
+            "MCV on a complete blood count describes the average size of red blood cells in the sample."
+          ]
+        },
+        {
+          "source": "cbc",
+          "locator": "CBC 项目清单 · 红细胞计数",
+          "text": [
+            "红细胞计数回答血中有多少红细胞。读报告时先分清数量和平均体积。",
+            "The red cell count tells you how many red cells are present. Check whether the row reports a count or an average volume."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-alp",
+      "domain": "metrics",
+      "topic": "metrics-016",
+      "title": [
+        "碱性磷酸酶来自哪里",
+        "Where does alkaline phosphatase come from?"
+      ],
+      "sections": [
+        {
+          "source": "alk",
+          "locator": "定义 · 组织来源",
+          "text": [
+            "碱性磷酸酶（ALP）是一种酶，肝脏和骨骼等组织中都有。血液检查可以测到它。",
+            "Alkaline phosphatase (ALP) is an enzyme found in tissues including liver and bone. It can be measured in blood."
+          ]
+        },
+        {
+          "source": "alk",
+          "locator": "结果解释 · 其他检查",
+          "text": [
+            "单看总 ALP 难以确定来源。医生可能结合其他检查来区分涉及的组织。",
+            "Total ALP alone cannot pinpoint the tissue of origin. Clinicians may use other tests to distinguish possible sources."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-protein-total",
+      "domain": "metrics",
+      "topic": "metrics-017",
+      "title": [
+        "血清总蛋白包括什么",
+        "What does total serum protein include?"
+      ],
+      "sections": [
+        {
+          "source": "protein",
+          "locator": "定义 · 两类蛋白",
+          "text": [
+            "总蛋白反映血液中各种蛋白质的总量，其中主要有白蛋白和球蛋白。",
+            "Total protein measures proteins in blood together. The two main groups are albumin and globulins."
+          ]
+        },
+        {
+          "source": "protein",
+          "locator": "定义 · 两类蛋白的作用",
+          "text": [
+            "白蛋白帮助液体留在血管内，部分球蛋白参与抵御感染。总量一栏看不出各组分别有多少。",
+            "Albumin helps keep fluid inside blood vessels. Some globulins help fight infections. The total does not show the amount of each group."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ag-ratio",
+      "domain": "metrics",
+      "topic": "metrics-019",
+      "title": [
+        "白球比怎样读",
+        "Reading the A/G ratio"
+      ],
+      "sections": [
+        {
+          "source": "protein",
+          "locator": "定义 · 比值",
+          "text": [
+            "A 代表白蛋白，G 代表球蛋白。白球比表达白蛋白相对于球蛋白有多少。",
+            "A stands for albumin and G for globulins. The A/G ratio expresses how much albumin there is relative to globulins."
+          ]
+        },
+        {
+          "source": "protein",
+          "locator": "定义 · 总量与比例",
+          "text": [
+            "即使两份样本的白球比相同，蛋白质总量也可能不同。要了解总量，请找总蛋白一栏。",
+            "Two samples can have the same ratio and different amounts of protein overall. Look for the total protein row to see the combined amount."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-potassium",
+      "domain": "metrics",
+      "topic": "metrics-064",
+      "title": [
+        "血钾与体内的钾",
+        "Blood potassium and potassium in the body"
+      ],
+      "sections": [
+        {
+          "source": "potassium",
+          "locator": "定义 · 电解质",
+          "text": [
+            "钾是一种电解质，神经传递信号和肌肉工作都需要它，心肌也一样。",
+            "Potassium is an electrolyte that nerves and muscles, including the heart muscle, need to work."
+          ]
+        },
+        {
+          "source": "potassium",
+          "locator": "定义 · 分布",
+          "text": [
+            "体内的钾大多在细胞内。抽血测到的是血液中的钾，不能当作全身钾的总量。",
+            "Most potassium is inside cells. A blood test measures potassium in blood and cannot give a whole-body total."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sodium",
+      "domain": "metrics",
+      "topic": "metrics-065",
+      "title": [
+        "血钠与膳食中的钠",
+        "Blood sodium and dietary sodium"
+      ],
+      "sections": [
+        {
+          "source": "sodium",
+          "locator": "定义 · 液体平衡",
+          "text": [
+            "血钠检查测量血液中的钠。这种电解质参与调节身体的液体平衡。",
+            "A blood sodium test measures sodium in blood. This electrolyte helps regulate fluid balance."
+          ]
+        },
+        {
+          "source": "sodium",
+          "locator": "定义 · 摄入和排泄",
+          "text": [
+            "食物提供钠，肾脏通过尿液排出多余的钠。一次血钠结果不能告诉你一餐吃了多少盐。",
+            "Food supplies sodium and the kidneys remove excess sodium in urine. A single blood result cannot tell you how much salt was in a meal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lab-range",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "参考区间为何不同",
+        "Why reference ranges differ"
+      ],
+      "sections": [
+        {
+          "source": "labs",
+          "locator": "参考区间 · 方法差异",
+          "text": [
+            "实验室可能采用不同的检测方法。同名项目在两张报告上可能有不同的参考区间。",
+            "Laboratories may use different methods. A test with the same name can have different reference ranges on two reports."
+          ]
+        },
+        {
+          "source": "labs",
+          "locator": "参考区间 · 比较结果",
+          "text": [
+            "对照结果时先核对单位和出具报告的实验室所列区间。跨实验室的数字未必能直接比较。",
+            "Check the units and the range printed by the reporting lab. Values from different laboratories may be difficult to compare directly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lab-context",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "区间内外说明什么",
+        "What a reference range can tell you"
+      ],
+      "sections": [
+        {
+          "source": "labs",
+          "locator": "参考区间 · 区间外",
+          "text": [
+            "参考区间来自一组人的检测结果。健康人的结果有时也会落在区间外。",
+            "Reference ranges are based on results from a group of people. A healthy person can sometimes have a value outside the range."
+          ]
+        },
+        {
+          "source": "labs",
+          "locator": "参考区间 · 区间内",
+          "text": [
+            "结果落在区间内也不能排除所有健康问题。如有症状，就诊时仍应说明具体感受。",
+            "A result within the range cannot exclude every health problem. If you have symptoms, describe them at your visit."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lab-words",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "阳性、阴性和不确定",
+        "Positive, negative and inconclusive results"
+      ],
+      "sections": [
+        {
+          "source": "labs",
+          "locator": "定性报告 · 阳性和阴性",
+          "text": [
+            "先看检测在寻找什么。阳性通常指找到了目标，阴性通常指没有检出。",
+            "First identify what the test looks for. Positive generally means the target was detected. Negative generally means it was undetected."
+          ]
+        },
+        {
+          "source": "labs",
+          "locator": "定性报告 · 不确定及误差",
+          "text": [
+            "不确定表示这次检测没有给出明确答案，可能需要再测。即使有明确结果，也存在假阳性和假阴性的可能。",
+            "An inconclusive test leaves the question open and may need repeating. Even definite results can be falsely positive or falsely negative."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-talk",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "用说话感受运动强度",
+        "The talk test during exercise"
+      ],
+      "sections": [
+        {
+          "source": "exercise",
+          "locator": "谈话测试 · 中等强度",
+          "text": [
+            "活动时还能交谈，但唱歌已经吃力，这种感受常见于中等强度活动。",
+            "Being able to hold a conversation while finding it hard to sing often corresponds to moderate effort."
+          ]
+        },
+        {
+          "source": "exercise",
+          "locator": "谈话测试 · 较大强度",
+          "text": [
+            "强度更大时，可能说几个字就得换气。这种观察只是粗略描述当时的用力程度。",
+            "At vigorous intensity you may need a breath after just a few words. This is a rough description of effort at that moment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-effort",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "同样的活动为何感受不同",
+        "Why the same activity feels different"
+      ],
+      "sections": [
+        {
+          "source": "exercise",
+          "locator": "相对强度 · 体能",
+          "text": [
+            "相对强度看一项活动对某个人有多费力。两个人一起走相同的路线，体能差异可能让他们的感受不同。",
+            "Relative intensity describes effort for an individual. Two people walking the same route can experience different effort because their fitness differs."
+          ]
+        },
+        {
+          "source": "exercise",
+          "locator": "绝对强度 · MET",
+          "text": [
+            "绝对强度用活动消耗的能量来描述。代谢当量（MET）以安静坐着时的能量消耗为参照。",
+            "Absolute intensity describes energy expenditure. A metabolic equivalent (MET) uses the energy cost of sitting quietly as a reference."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-serving",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "美国食品标签上的一份",
+        "Serving sizes on US food labels"
+      ],
+      "sections": [
+        {
+          "source": "food",
+          "locator": "第 1 节 · 每份大小",
+          "text": [
+            "美国营养成分表中的一份反映人们通常一次吃多少。个人该吃多少是另一个问题。",
+            "A serving on a US Nutrition Facts label reflects how much people typically consume at once. Personal needs are a separate question."
+          ]
+        },
+        {
+          "source": "food",
+          "locator": "第 1 节 · 每包份数",
+          "text": [
+            "一包可能装有多份。若标示的是每份含量，吃两份时摄入的相应营养素就是所列数值的两倍。",
+            "A package may contain several servings. When amounts are given per serving, two servings supply twice the listed amount of each nutrient."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sugars",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "总糖和添加糖要相加吗",
+        "Should total and added sugars be added together?"
+      ],
+      "sections": [
+        {
+          "source": "food",
+          "locator": "第 3 节 · 总糖",
+          "text": [
+            "美国营养成分表的总糖包括食物原有的糖，例如牛奶里的糖，也包括添加的糖。",
+            "Total sugars on a US Nutrition Facts label include sugars naturally present in foods such as milk along with added sugars."
+          ]
+        },
+        {
+          "source": "food",
+          "locator": "第 3 节 · 添加糖示例",
+          "text": [
+            "添加糖一行单独列出总糖中的一部分。再把两行相加会重复计算。",
+            "The added sugars line identifies a portion of the total. Adding the two lines together would count that portion twice."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-stages",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "睡眠阶段怎样划分",
+        "How sleep stages are grouped"
+      ],
+      "sections": [
+        {
+          "source": "sleep",
+          "locator": "非快速眼动睡眠 · 分期",
+          "text": [
+            "非快速眼动睡眠分为三个阶段，从刚入睡过渡到较深的睡眠。",
+            "Non-REM sleep has three stages, from the transition into sleep to deeper sleep."
+          ]
+        },
+        {
+          "source": "sleep",
+          "locator": "快速眼动睡眠 · 周期",
+          "text": [
+            "快速眼动睡眠期间，闭合的眼睑下可出现快速眼动。一夜中两类睡眠会交替出现。",
+            "During REM sleep the eyes move rapidly beneath closed lids. REM and non-REM sleep alternate through the night."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-support",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "心理压力与日常支持",
+        "Stress and everyday support"
+      ],
+      "sections": [
+        {
+          "source": "mind",
+          "locator": "自我照顾 · 放松与联系",
+          "text": [
+            "可以留一点时间做让自己放松的事，也可以联系信任的人，谈谈感受或请对方帮忙处理具体困难。",
+            "Set aside time for an activity you find relaxing. A trusted person may offer a listening ear or practical help."
+          ]
+        },
+        {
+          "source": "mind",
+          "locator": "寻求专业帮助 · 日常活动",
+          "text": [
+            "如果困扰持续，连平常能做的事都难以完成，可以向医疗专业人员说明变化及其影响。",
+            "If distress persists and usual tasks become difficult, describe the changes and their impact to a health professional."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-erection",
+      "domain": "men",
+      "topic": null,
+      "title": [
+        "勃起困难有哪些表现",
+        "How erection difficulties can present"
+      ],
+      "sections": [
+        {
+          "source": "ed",
+          "locator": "症状 · 获得和维持",
+          "text": [
+            "有人偶尔能勃起，有人在需要时难以勃起，也有人难以维持。描述具体情况有助于说清困扰。",
+            "Some people can get an erection only sometimes. Others have difficulty getting or keeping one. Describing the pattern can help explain the concern."
+          ]
+        },
+        {
+          "source": "ed",
+          "locator": "原因 · 身体与情绪",
+          "text": [
+            "血管、神经方面的问题和心理压力都可能有关。仅凭一种表现无法确定原因。",
+            "Blood vessel problems, nerve conditions and stress can all play a role. A single symptom cannot establish the cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-period",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "月经周期从哪天算起",
+        "When does a menstrual cycle start?"
+      ],
+      "sections": [
+        {
+          "source": "cycle",
+          "locator": "周期定义 · 第一天",
+          "text": [
+            "月经来潮的第一天是周期的第一天。下一次月经开始时，就进入了新的周期。",
+            "The first day of menstrual bleeding marks day one. The next period starts a new cycle."
+          ]
+        },
+        {
+          "source": "cycle",
+          "locator": "周期长度 · 变化",
+          "text": [
+            "从一次月经开始到下一次开始的间隔是周期长度。实际出血持续的天数是另一项信息。",
+            "Cycle length is the interval between the starts of two periods. Days of bleeding describe a different duration."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-variation",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "周期会一直一样长吗",
+        "Do cycles always last the same length?"
+      ],
+      "sections": [
+        {
+          "source": "cycle",
+          "locator": "周期变化 · 月份",
+          "text": [
+            "同一个人的周期长度在不同月份也会有变化。只看某一个月很难了解长期规律。",
+            "Cycle length can vary from month to month for one person. One month alone tells little about the longer pattern."
+          ]
+        },
+        {
+          "source": "cycle",
+          "locator": "周期跟踪 · 就诊信息",
+          "text": [
+            "如果想向医生说明变化，可以描述月经何时开始、持续多久，以及当时有哪些不适。",
+            "To explain a change to a clinician, describe when periods began, how long they lasted and what discomfort occurred."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-wellbeing",
+      "domain": "sexual",
+      "topic": "sexual-001",
+      "title": [
+        "性健康包括哪些方面",
+        "What does sexual health include?"
+      ],
+      "sections": [
+        {
+          "source": "definition",
+          "locator": "性健康工作定义 · 身心与社会",
+          "text": [
+            "世界卫生组织的工作定义把身体状态、情绪、心理和社会关系都纳入性健康。即使没有疾病，也值得关注体验和感受。",
+            "The WHO working definition includes physical, emotional, mental and social well-being. Experiences and feelings matter even in the absence of illness."
+          ]
+        },
+        {
+          "source": "definition",
+          "locator": "性健康工作定义 · 尊重与安全",
+          "text": [
+            "在亲密关系中，能否受到尊重、免受强迫、歧视和暴力，也是理解性健康的重要部分。",
+            "Respect and freedom from coercion, discrimination and violence are important aspects of sexual health in relationships."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-response",
+      "domain": "sexual",
+      "topic": "sexual-002",
+      "title": [
+        "性反应的阶段有固定顺序吗",
+        "Do sexual responses follow a fixed order?"
+      ],
+      "sections": [
+        {
+          "source": "response",
+          "locator": "四阶段模型 · 名称",
+          "text": [
+            "一种常见模型用欲望、唤起、高潮和消退来描述性反应，帮助人们谈论身体和感受的变化。",
+            "One common model describes desire, arousal, orgasm and resolution. These terms can help people discuss changes in sensations and feelings."
+          ]
+        },
+        {
+          "source": "response",
+          "locator": "四阶段模型 · 个体差异",
+          "text": [
+            "实际体验可能跳过某个阶段，也可能顺序不同。双方感受的强弱和时间不必同步。",
+            "Some phases may be absent or occur in a different order. Partners can experience different intensities and timing."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-recovery",
+      "domain": "sexual",
+      "topic": "sexual-002",
+      "title": [
+        "什么是消退期和恢复时间",
+        "Resolution and recovery time"
+      ],
+      "sections": [
+        {
+          "source": "response",
+          "locator": "第四阶段 · 消退",
+          "text": [
+            "消退期指身体逐渐回到平常状态的过程。有人会感到满足，也有人会觉得疲倦。",
+            "Resolution is the gradual return to a resting state. People may feel satisfied or tired during this time."
+          ]
+        },
+        {
+          "source": "response",
+          "locator": "第四阶段 · 不应期",
+          "text": [
+            "男性在高潮后通常有一段暂时无法再次达到高潮的时间，称为不应期。持续时间因人而异，也会随年龄变化。",
+            "Men commonly have a refractory period after orgasm when another orgasm is temporarily impossible. Its length varies between individuals and can change with age."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-consent",
+      "domain": "sexual",
+      "topic": "sexual-003",
+      "title": [
+        "同意可以改变吗",
+        "Can consent change?"
+      ],
+      "sections": [
+        {
+          "source": "yes",
+          "locator": "同意的含义 · 具体活动",
+          "text": [
+            "同意针对当下的具体活动。过去同意过，或同意一种接触，都不能代替这一次对另一种接触的同意。",
+            "Consent applies to a specific activity now. Past agreement or agreement to one kind of contact does not extend to another."
+          ]
+        },
+        {
+          "source": "yes",
+          "locator": "同意的含义 · 撤回",
+          "text": [
+            "任何一方都可以中途改变主意。一旦有人撤回同意，就应停止相关接触。",
+            "Either person can change their mind at any time. Stop the contact if someone withdraws consent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-pressure",
+      "domain": "sexual",
+      "topic": "sexual-003",
+      "title": [
+        "怎样识别关系中的压力",
+        "Recognizing pressure in a relationship"
+      ],
+      "sections": [
+        {
+          "source": "consent",
+          "locator": "定义 · 非身体强迫",
+          "text": [
+            "强迫也可能通过言语发生。反复纠缠直到对方让步，或利用内疚感迫使对方答应，都可能是施压。",
+            "Coercion can be verbal. Repeated demands that wear someone down or appeals to guilt can pressure a person into agreeing."
+          ]
+        },
+        {
+          "source": "yes",
+          "locator": "不能视为同意的情况 · 沉默",
+          "text": [
+            "沉默不能当作同意。拿不准对方是否愿意时，先停下来询问，给对方自由选择的空间。",
+            "Silence does not establish consent. If you are unsure, pause and ask, leaving room for a free choice."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ed-visit",
+      "domain": "sexual",
+      "topic": "sexual-004",
+      "title": [
+        "勃起困难就诊时会谈什么",
+        "Discussing erection difficulties at a visit"
+      ],
+      "sections": [
+        {
+          "source": "function",
+          "locator": "病史询问 · 时间与用药",
+          "text": [
+            "医生可能询问勃起情况、近期情绪，以及正在使用哪些药物。",
+            "A clinician may ask about erections, recent emotions and which medicines you take."
+          ]
+        },
+        {
+          "source": "function",
+          "locator": "体格检查与实验室检查",
+          "text": [
+            "除了交谈，医生还可能进行体格检查或安排化验，进一步了解可能涉及的身体因素。",
+            "Alongside the conversation, a clinician may use a physical exam or laboratory tests to explore possible physical contributors."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-discomfort",
+      "domain": "sexual",
+      "topic": "sexual-005",
+      "title": [
+        "绝经前后出现干涩或疼痛",
+        "Dryness or pain around menopause"
+      ],
+      "sections": [
+        {
+          "source": "menopause",
+          "locator": "绝经相关变化 · 阴道组织",
+          "text": [
+            "绝经前后，阴道组织可能变薄、变干，性接触时可能出现不适。",
+            "Around menopause, vaginal tissue may become thinner and drier. Sexual contact may feel uncomfortable."
+          ]
+        },
+        {
+          "source": "menopause",
+          "locator": "干涩与疼痛 · 医疗支持",
+          "text": [
+            "如果出现疼痛，可以向医生说明何时疼、是否伴随干涩，讨论适合自己的缓解办法。",
+            "If there is pain, describe when it occurs and whether dryness accompanies it. A clinician can discuss relief options with you."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-condoms",
+      "domain": "sexual",
+      "topic": "sexual-006",
+      "title": [
+        "安全套能提供哪些防护",
+        "What protection can condoms provide?"
+      ],
+      "sections": [
+        {
+          "source": "barrier",
+          "locator": "概述 · 两类安全套",
+          "text": [
+            "安全套有外用和内用两类。每次正确使用可以减少意外妊娠和多种性传播感染的风险。",
+            "External and internal condoms are available. Correct, consistent use reduces the risk of unintended pregnancy and many sexually transmitted infections."
+          ]
+        },
+        {
+          "source": "sti",
+          "locator": "预防 · 覆盖范围",
+          "text": [
+            "某些感染可经安全套未覆盖的皮肤病损传播，因此防护仍有限制。",
+            "Some infections can spread through skin lesions outside the area a condom covers. This limits protection."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lubricant",
+      "domain": "sexual",
+      "topic": "sexual-006",
+      "title": [
+        "润滑剂与安全套的相容性",
+        "Lubricant compatibility with condoms"
+      ],
+      "sections": [
+        {
+          "source": "barrier",
+          "locator": "概述 · 润滑作用",
+          "text": [
+            "合适的润滑剂能降低安全套破裂或滑脱的可能性。",
+            "A suitable lubricant can reduce the chance of a condom tearing or slipping off."
+          ]
+        },
+        {
+          "source": "barrier",
+          "locator": "概述 · 润滑剂种类",
+          "text": [
+            "世界卫生组织建议搭配水性或硅基润滑剂。食用油或护手霜等替代品可能导致安全套破裂。",
+            "WHO recommends water-based or silicone-based lubricants. Substitutes such as cooking oil or hand lotion can cause condom breakage."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-fertility",
+      "domain": "sexual",
+      "topic": "sexual-007",
+      "title": [
+        "生育困难可能涉及哪些因素",
+        "What can contribute to fertility difficulties?"
+      ],
+      "sections": [
+        {
+          "source": "fertility",
+          "locator": "病因 · 男性和女性生殖系统",
+          "text": [
+            "生育困难可能涉及精子的产生或输送，也可能涉及排卵、输卵管或子宫等方面。",
+            "Fertility difficulties can involve sperm production or transport, ovulation, the fallopian tubes or the uterus."
+          ]
+        },
+        {
+          "source": "fertility",
+          "locator": "概述 · 原因未明",
+          "text": [
+            "有些情况下原因仍不明确。仅凭尚未怀孕这一点，无法把原因归到某一方。",
+            "Sometimes the cause remains unexplained. The absence of pregnancy alone cannot identify a cause in either partner."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-contraception",
+      "domain": "sexual",
+      "topic": "sexual-008",
+      "title": [
+        "选择避孕方法时可以问什么",
+        "Questions about contraceptive options"
+      ],
+      "sections": [
+        {
+          "source": "family",
+          "locator": "方法种类 · 使用方式",
+          "text": [
+            "有些方法需要定期使用，有些可以持续较长时间，还有些旨在永久避孕。可以先问多久需要采取一次行动、能否恢复生育。",
+            "Some methods require regular action, some are long acting and others are intended to be permanent. Ask about frequency of use and reversibility."
+          ]
+        },
+        {
+          "source": "family",
+          "locator": "方法选择 · 个人需求与感染预防",
+          "text": [
+            "可以和医务人员讨论健康状况、个人偏好和预防感染的需要。多数避孕方法不具备安全套的感染防护作用。",
+            "Discuss health conditions, preferences and infection prevention with a health professional. Most contraceptive methods lack the infection protection condoms offer."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-silent",
+      "domain": "sexual",
+      "topic": "sexual-009",
+      "title": [
+        "没有症状还可能有感染吗",
+        "Can an infection go unnoticed?"
+      ],
+      "sections": [
+        {
+          "source": "sti",
+          "locator": "要点 · 无症状感染",
+          "text": [
+            "许多性传播感染没有明显症状。单看一个人是否感觉良好，无法判断有没有感染。",
+            "Many sexually transmitted infections cause no obvious symptoms. Feeling well alone cannot establish whether an infection is present."
+          ]
+        },
+        {
+          "source": "testing",
+          "locator": "检测沟通 · 选择检测",
+          "text": [
+            "医务人员可以根据接触情况讨论适合的检测。就诊时可以询问这次检测具体覆盖哪些感染。",
+            "A professional can discuss testing options based on exposure. Ask which infections the proposed tests cover."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sampling",
+      "domain": "sexual",
+      "topic": "sexual-009",
+      "title": [
+        "自行采样与自测有什么区别",
+        "Self-collection and self-testing"
+      ],
+      "sections": [
+        {
+          "source": "testing",
+          "locator": "检测途径 · 自行采样",
+          "text": [
+            "有些检测允许本人采集样本，再把样本交给实验室检测。采样地点和分析地点可以不同。",
+            "Some tests let people collect their own samples for a laboratory to analyze. Collection and analysis may happen in different places."
+          ]
+        },
+        {
+          "source": "testing",
+          "locator": "检测途径 · 自测",
+          "text": [
+            "自测时，使用者还要用检测装置完成测试并查看结果。可用的方式因感染种类和当地服务而异。",
+            "In a self-test the user also runs the test and reads the result. Options depend on the infection and services available locally."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hiv",
+      "domain": "sexual",
+      "topic": "sexual-009",
+      "title": [
+        "HIV 检测在寻找什么",
+        "What do HIV tests look for?"
+      ],
+      "sections": [
+        {
+          "source": "hiv",
+          "locator": "检测种类 · 抗体和抗原",
+          "text": [
+            "抗体检测寻找人体免疫系统产生的抗体。联合检测还寻找病毒抗原。",
+            "An antibody test looks for antibodies made by the immune system. A combination test also looks for a viral antigen."
+          ]
+        },
+        {
+          "source": "hiv",
+          "locator": "核酸检测与窗口期",
+          "text": [
+            "核酸检测寻找病毒的遗传物质。不同检测在感染后能够检出的时间不同，需要结合检测种类和时间讨论结果。",
+            "A nucleic acid test looks for viral genetic material. Detection times after infection differ, so discuss the type and timing of the test when reviewing results."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-later-life",
+      "domain": "sexual",
+      "topic": "sexual-010",
+      "title": [
+        "绝经后如何谈亲密关系与防护",
+        "Intimacy and protection after menopause"
+      ],
+      "sections": [
+        {
+          "source": "menopause",
+          "locator": "兴趣与沟通 · 伴侣",
+          "text": [
+            "对亲密接触的兴趣和进入唤起状态所需的时间都可能改变。双方可以谈谈各自觉得舒适的节奏。",
+            "Interest in intimacy and time to arousal may change. Partners can discuss what pace feels comfortable for each of them."
+          ]
+        },
+        {
+          "source": "menopause",
+          "locator": "安全性行为 · 感染",
+          "text": [
+            "绝经以后仍然可能发生性传播感染。讨论防护时，仍需要单独考虑感染预防。",
+            "Sexually transmitted infections remain possible after menopause. Infection prevention still deserves a separate conversation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-desire",
+      "domain": "sexual",
+      "topic": "sexual-011",
+      "title": [
+        "性欲变化和压力、药物有关吗",
+        "Can stress or medication affect desire?"
+      ],
+      "sections": [
+        {
+          "source": "libido",
+          "locator": "常见原因 · 关系和情绪",
+          "text": [
+            "关系中的困难、压力和情绪变化都可能影响性欲。只看性欲变化很难区分这些因素。",
+            "Relationship difficulties, stress and mood changes can affect desire. A change in desire alone cannot distinguish these influences."
+          ]
+        },
+        {
+          "source": "libido",
+          "locator": "寻求帮助 · 药物",
+          "text": [
+            "某些药物也可能影响性欲。如果对此感到困扰，可以带着用药情况向医生咨询。",
+            "Some medicines may also affect desire. If the change concerns you, discuss your medications with a clinician."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-myths",
+      "domain": "sexual",
+      "topic": "sexual-012",
+      "title": [
+        "自慰会损害视力或导致不育吗",
+        "Does masturbation harm vision or cause infertility?"
+      ],
+      "sections": [
+        {
+          "source": "masturbation",
+          "locator": "常见误区 · 视力和生育",
+          "text": [
+            "现有研究不支持自慰会导致视力丧失或不育的说法。",
+            "Research does not support claims that masturbation causes vision loss or infertility."
+          ]
+        },
+        {
+          "source": "masturbation",
+          "locator": "常见误区 · 男性功能",
+          "text": [
+            "把勃起困难直接归因于自慰同样缺乏依据。如果出现困扰，可以单独讨论具体症状。",
+            "Evidence also does not support blaming masturbation for erectile dysfunction. Concerns about specific symptoms can be discussed separately."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-help",
+      "domain": "sexual",
+      "topic": "sexual-012",
+      "title": [
+        "自慰相关困扰何时值得求助",
+        "When to seek support about masturbation"
+      ],
+      "sections": [
+        {
+          "source": "masturbation",
+          "locator": "日常影响 · 责任与关系",
+          "text": [
+            "如果行为变得很难控制，可以留意它是否影响工作、日常责任或与他人的关系。",
+            "If the behavior feels difficult to control, consider whether it interferes with work, everyday responsibilities or relationships."
+          ]
+        },
+        {
+          "source": "masturbation",
+          "locator": "日常影响 · 咨询支持",
+          "text": [
+            "当这些影响带来困扰时，可以和医疗或心理专业人员讨论具体困难以及可获得的支持。",
+            "When these effects are distressing, a health or mental health professional can help explore the difficulties and available support."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "prevention": "成人报告阅读。具体检测遵循出具机构说明，不能据此排除或确认疾病。",
+    "training": "一般成人活动感受。不能据此制定训练处方或判断运动安全。",
+    "nutrition": "仅指美国 FDA Nutrition Facts 格式，不外推到其他地区标签或个人膳食目标。",
+    "sleep": "一般成人科普。未涉及设备睡眠分期准确度、心理诊断或危机处置。",
+    "men": "成人勃起相关术语。不可推断个体病因或性能力。",
+    "women": "自然月经周期基础概念。未涵盖特殊生理阶段，不用于预测排卵或避孕。",
+    "sexual": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。"
+  }
+}
