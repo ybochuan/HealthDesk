@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · 桌面 CI 拆分首轮回归与最小修复候选
+
+- [PR #23 首轮 Windows](https://github.com/ybochuan/HealthDesk/actions/runs/52460692873) 44m03s，旧串行72.99/82.53/87.52min；quick、Web、隔离候选、P4成功，默认与Release失败，聚合正确失败；[Android](https://github.com/ybochuan/HealthDesk/actions/runs/52460692895) 11/11全绿（15m10s，静态编译和APK，不等于实机）。
+- 默认门天气 broker 57/59；旧轮同一源码59/59（28.41s），本轮42.55s。只将该完整suite串行调度，不改生产、TLS断言、时限或错误门禁；具体 I/O 根因未证实。
+- Release Core676通过/6忽略、bin57通过、实际链接与OCR校验通过；DirectML来源regular-file检查失败。锁定ort-sys 2.0.0-rc.15上游先尝试符号链接；候选仅在已绑定Cargo构建证据时将相同字节正规化为普通DLL，来源、OCR及smoke前后hash门均保留。
+- 本地Node24.24 五组契约32/32，拓扑两条新断言分别RED→GREEN，合成真实文件链接/provenance/CLI回归5/5；PyYAML核对7 jobs、4触发，五路独立及聚合不变。Windows真实二轮、TLS及Release启动smoke待验；不合main、不发布、不构建日用版。[详细记录](docs/quality/main-ci-rollout-20261229.md)。
+
 ## 2026-12-29 · 桌面 CI 分层正式候选（待 GitHub Windows 验证）
 
 - 基于当前 main f50aacf（M1–M7 产品仍为 cae76e5）与冻结桌面最小搬迁候选 f863de2，旧PR18红灯及证据保留，准备新PR而非重写旧分支。

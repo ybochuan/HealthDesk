@@ -36,7 +36,17 @@ test('preserves all seven original GAP-01 regression script bodies, with indepen
  ]
  for(const lane of ['rust-default','candidate-isolated','candidate-p4'])
   expected.push([lane,'Prepare pinned OCR models and MSVC','e387fb5eebd234c8f766a4b8cc003d7e63492aca8165cd3fd03d05aeaff943fd'])
- for(const [job,name,digest] of expected)assert.equal(sha(run(job,name)),digest,job+'/'+name)
+ for(const [job,name,digest] of expected){
+  let script=run(job,name)
+  // Only the weather-broker fixture scheduling flag is permitted in the previously frozen default script.
+  if(job==='rust-default'&&name==='Default native full regression and build including OCR')
+   script=script.replace('cargo test --locked --manifest-path services/weather-broker/Cargo.toml -- --test-threads=1','cargo test --locked --manifest-path services/weather-broker/Cargo.toml')
+  if(job==='release-verify'&&name==='Prepare Release frontend, pinned OCR and smoke dependency')
+   script=script.replace(' p1/materialize-release-companion.test.cjs','')
+  if(job==='release-verify'&&name==='Zero-feature Release native tests, real link and exact OCR payload')
+   script=script.replace('node p1/materialize-release-companion.cjs $exe $messages\n','')
+  assert.equal(sha(script),digest,job+'/'+name)
+ }
 })
 test('five native lanes depend only on impact, run in parallel for full, and cannot mask failures',()=>{
  assert.deepEqual([...jobs.keys()].sort(),['impact','verify',...lanes].sort())
@@ -130,4 +140,22 @@ test('Release target is bound only at runner step runtime, outside caches and be
  assert.match(setup,/\$env:GITHUB_ENV/)
  assert(body.indexOf('Bind isolated Release target')<body.indexOf('Prepare Release frontend'))
  assert(body.indexOf('Bind isolated Release target')<body.indexOf('cargo build --locked --release'))
+})
+test('only the flaky weather-broker fixture suite runs serially without skipping or retrying tests',()=>{
+ const s=run('rust-default','Default native full regression and build including OCR')
+ const command='cargo test --locked --manifest-path services/weather-broker/Cargo.toml -- --test-threads=1'
+ assert.deepEqual(s.split('\n').filter(x=>x.includes('services/weather-broker/Cargo.toml')),[command])
+ assert.equal(s.split('--test-threads=1').length,2)
+ assert(!/RUST_TEST_THREADS|--skip|--ignored|--exclude|--no-fail-fast|retry|continue-on-error/i.test(s))
+})
+test('materializes the locked Release companion before unchanged OCR, provenance and smoke gates',()=>{
+ const s=run('release-verify','Zero-feature Release native tests, real link and exact OCR payload')
+ const cmds=['cargo build --locked --release --no-default-features','node p1/materialize-release-companion.cjs $exe $messages','node p1/check-ocr-release.cjs $exe','$before = node p1/release-provenance.cjs','node p1/smoke.cjs $exe','$after = node p1/release-provenance.cjs']
+ let previous=-1
+ for(const cmd of cmds){const at=s.indexOf(cmd);assert(at>previous,cmd);previous=at}
+ assert.equal(s.match(/node p1\/materialize-release-companion\.cjs/g)?.length,1)
+ for(const [job,name] of [['impact','Validate portable contracts and topology'],['release-verify','Prepare Release frontend, pinned OCR and smoke dependency']]){
+  const preflight=run(job,name)
+  assert(preflight.includes('p1/materialize-release-companion.test.cjs'),job)
+ }
 })
