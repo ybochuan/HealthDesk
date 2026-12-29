@@ -1,0 +1,301 @@
+package org.healthdesk.preview
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Process
+import android.os.UserManager
+import android.system.Os
+import android.system.OsConstants
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import org.junit.Test
+
+/**
+ * DRAFT TEST-ONLY; NOT REVIEWED/COMPILED/NATIVE-EXECUTED.
+ * One old-seed and one new-observe entry, selected by an independently approved
+ * host runner on a new synthetic guest. No production authorization or ACK.
+ * This projection cannot see raw saved revision operation/digest, home receipt,
+ * or unresolved body bytes through public OpenMember APIs. Separate audit required.
+ */
+class M8PositiveUpgradeFixtureTest {
+    private val day = LocalDate.parse("2026-02-12")
+    private val expectedPackage = "org.healthdesk.preview"
+
+    private data class Identity(val app: Context, val uid: Int, val firstInstall: Long,
+                                val signer: String, val run: String)
+    private data class Witness(val space: String, val digest: String)
+
+    private fun sha(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun secure(app: Context): Boolean {
+        val kg = app.getSystemService(KeyguardManager::class.java)
+        return kg != null && kg.isDeviceSecure && !kg.isDeviceLocked
+    }
+
+    private fun gate(version: Long): Identity {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext
+        val args = InstrumentationRegistry.getArguments()
+        val run = requireNotNull(args.getString("m8RunId"))
+        val signerExpected = requireNotNull(args.getString("m8SignerSha256"))
+        check(run.matches(Regex("[0-9a-f]{32}")) && run != "0".repeat(32))
+        check(signerExpected.matches(Regex("[0-9a-f]{64}")))
+        check(app.packageName == expectedPackage &&
+            instrumentation.context.packageName == "org.healthdesk.preview.test" &&
+            app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 &&
+            app.applicationInfo.uid == Process.myUid() &&
+            Build.VERSION.SDK_INT == 36 && Build.HARDWARE == "ranchu" &&
+            Build.SUPPORTED_ABIS.firstOrNull() == "x86_64")
+        val users = app.getSystemService(UserManager::class.java)
+        check(users != null && users.isSystemUser && !users.isManagedProfile)
+        fun noHealthRead() {
+            for (kind in listOf("WEIGHT","SLEEP","STEPS")) {
+                check(app.checkSelfPermission("android.permission.health.READ_" + kind) ==
+                    PackageManager.PERMISSION_DENIED)
+            }
+        }
+        noHealthRead()
+        val expectedGuest = when (Os.sysconf(OsConstants._SC_PAGESIZE)) {
+            4096L -> { check(Build.MODEL == "sdk_gphone64_x86_64"); "HDM8Upgrade4K\n" }
+            16384L -> { check(Build.MODEL == "sdk_gphone16k_x86_64"); "HDM8Upgrade16K\n" }
+            else -> error("unexpected synthetic page")
+        }
+        val process = ProcessBuilder("/system/bin/getprop", "ro.boot.qemu.avd_name")
+            .redirectErrorStream(true).start()
+        val raw = try {
+            process.outputStream.close()
+            check(process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0)
+            process.inputStream.use { it.readNBytes(65) }
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+            process.inputStream.close()
+        }
+        check(raw.contentEquals(expectedGuest.toByteArray(Charsets.US_ASCII)))
+        noHealthRead()
+        check(secure(app)) // real OS Keyguard state, not a supplied credential
+        @Suppress("DEPRECATION")
+        val info = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        val signer = sha(checkNotNull(info.signingInfo?.apkContentsSigners?.singleOrNull()).toByteArray())
+        check(info.longVersionCode == version && signer == signerExpected &&
+            info.firstInstallTime > 0L)
+        return Identity(app, Process.myUid(), info.firstInstallTime, signer, run)
+    }
+
+    private class Fixture(app: Context, val root: File) : ContextWrapper(app) {
+        override fun getApplicationContext(): Context = this
+        override fun getNoBackupFilesDir(): File = root
+        override fun getDatabasePath(name: String): File {
+            // MemberStore probes legacy database names. Never delegate to the ordinary app root.
+            if (name == "member-A.db" || name == "member-B.db") return exact(File(root,name))
+            val path = File(name)
+            check(path.isAbsolute)
+            val rel = root.toPath().relativize(path.toPath()).toString().replace(File.separatorChar, '/')
+            check(rel.matches(Regex("attempt-[AB]-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/member\\.db")))
+            return exact(path)
+        }
+        private fun exact(path: File): File {
+            val rel = root.toPath().relativize(path.toPath())
+            check(path.toPath().normalize() == path.toPath() && path.toPath().startsWith(root.toPath()))
+            check(root.canonicalFile.toPath().resolve(rel) == path.canonicalFile.toPath())
+            check(!Files.isSymbolicLink(path.toPath()))
+            return path
+        }
+    }
+
+    private fun fixture(id: Identity, create: Boolean): Fixture {
+        val base = id.app.noBackupFilesDir
+        val root = File(base, "m8-positive-" + id.run)
+        check(!Files.isSymbolicLink(root.toPath()) &&
+            root.canonicalFile == File(base.canonicalFile, root.name))
+        if (create) check(!root.exists() && root.mkdir()) else check(root.isDirectory)
+        return Fixture(id.app, root)
+    }
+
+    private fun prepare(member: OpenMember, value: String, live: () -> Boolean,
+                        record: String? = null): WeightDraft = member.writeWeight(live) {
+        val draft = beginDraft(record, WeightUnit.kg, day)
+        saveDraft(draft.copy(version=draft.version+1, operation=newId(),
+            fields=WeightFields(value,WeightUnit.kg,day.toString(),"09:02","Asia/Shanghai",480,"synthetic")))
+    }
+
+    private fun fact(member: OpenMember, value: String, live: () -> Boolean,
+                     record: String? = null): WeightVersion {
+        val draft = prepare(member,value,live,record)
+        return member.writeWeight(live) {
+            change(WeightChange(draft.operation,draft.record,draft.parent,
+                if (record==null) WeightAction.ADD else WeightAction.CORRECT,draft))
+        }
+    }
+
+    private fun grant(id: Identity, member: OpenMember): WeightGrant {
+        val suffix = id.run + ":" + member.slot.name
+        fun token(kind: String) = sha((kind+":"+suffix).toByteArray()).take(32)
+        return WeightGrant(member.spaceId,member.slot,token("slot"),token("binding"),1L,
+            Instant.parse("2026-01-01T00:00:00Z"),Instant.parse("2027-01-01T00:00:00Z"),
+            false,sourceInstance(member.spaceId),sha(("scope:"+suffix).toByteArray()))
+    }
+
+    private fun seedSlot(id: Identity, member: OpenMember, live: () -> Boolean) {
+        val a = member.slot == Slot.A
+        val first = fact(member,if(a) "61.40" else "71.40",live)
+        val corrected = fact(member,if(a) "61.45" else "71.45",live,first.record)
+        val voided = member.writeWeight(live) {
+            change(WeightChange(newId(),first.record,corrected.revision,WeightAction.VOID,reason="synthetic void"))
+        }
+        val restored = member.writeWeight(live) {
+            change(WeightChange(newId(),first.record,voided.revision,WeightAction.RESTORE,reason="synthetic restore"))
+        }
+        val second = fact(member,if(a) "62.30" else "72.30",live)
+        // Local-only synthetic receipt transitions; no network or actual remote ACK.
+        val box = member.outbox(grant(id,member),live)
+        val key = box.freeze(restored.record,restored.revision)
+        val task = box.claim(key); task.bytes.fill(0)
+        check(box.finish(task,key,200,"committed") == DeliveryState.COMMITTED)
+        val other = box.freeze(second.record,second.revision)
+        val pending = box.claim(other); pending.bytes.fill(0)
+        check(box.finish(pending,null,503,"") == DeliveryState.UNKNOWN)
+        prepare(member,if(a) "62.31" else "72.31",live,second.record)
+        member.writeHome(live) {
+            val base = begin()
+            val edited = edit(base.copy(version=base.version+1,operation=newId(),
+                items=base.items.map { if(it.id==CardId.weight) it.copy(pinned=true,density=CardDensity.COMPACT) else it }))
+            check(save(edited)==1L)
+            val next = begin()
+            edit(next.copy(version=next.version+1,operation=newId(),
+                items=next.items.map { if(it.id==CardId.weight) it.copy(pinned=false,density=CardDensity.FULL) else it }))
+        }
+    }
+
+    private fun snapshot(id: Identity, member: OpenMember, live: () -> Boolean): Witness {
+        check(live())
+        val rows = member.readWeight { rows(day,day,true) }.sortedBy { it.record }
+        check(rows.size==2 && rows.map { it.record }.distinct().size==2)
+        val histories = rows.map { head -> member.readWeight { history(head.record) } }
+        val chain = histories.single { it.size==4 }
+        val one = histories.single { it.size==1 }.single()
+        check(chain.map { it.action } == listOf(WeightAction.RESTORE,WeightAction.VOID,WeightAction.CORRECT,WeightAction.ADD)
+            && one.action==WeightAction.ADD)
+        val source = if(member.slot==Slot.A) WeightSource.SELF_MANUAL else WeightSource.CAREGIVER_MANUAL
+        check(histories.flatten().all { it.source==source })
+        check(chain.last().reading.original==if(member.slot==Slot.A) "61.40" else "71.40")
+        check(chain.first().reading.original==if(member.slot==Slot.A) "61.45" else "71.45")
+        check(one.reading.original==if(member.slot==Slot.A) "62.30" else "72.30")
+        val draft = checkNotNull(member.readWeight { draft() })
+        check(draft.record==one.record && draft.parent==one.revision && draft.version==2L)
+        check(draft.fields.value==if(member.slot==Slot.A) "62.31" else "72.31")
+        val layout = member.readHome { read() }; val homeDraft = checkNotNull(layout.draft)
+        check(layout.layout.revision==1L && homeDraft.expectedRevision==1L && homeDraft.version==2L)
+        check(layout.layout.items.single { it.id==CardId.weight }.pinned)
+        check(!homeDraft.items.single { it.id==CardId.weight }.pinned)
+        val expectedGrant=grant(id,member)
+        val transfers=member.originalTransfers(expectedGrant.scopeDigest,live).sortedBy { it.key.batch }
+        check(transfers.size==2 && transfers.map { it.state }.toSet()==setOf(DeliveryState.COMMITTED,DeliveryState.UNKNOWN))
+        check(transfers.all { it.grant==expectedGrant && !it.paused })
+        check(transfers.map { it.key }.distinct().size==2)
+
+        val bytes=ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            fun put(value:String?) {
+                if(value==null) out.writeInt(-1) else {
+                    val raw=value.toByteArray(Charsets.UTF_8);out.writeInt(raw.size);out.write(raw)
+                }
+            }
+            fun fields(values:List<String?>) { values.forEach { put(it) } }
+            fun items(cards:List<CardItem>) {
+                put(cards.size.toString())
+                cards.forEach { fields(listOf(it.id.name,it.visible.toString(),it.pinned.toString(),it.density.name)) }
+            }
+            fields(listOf("m8-logical-projection-v1",member.slot.name,member.spaceId,rows.size.toString()))
+            rows.forEach { put(it.record);put(it.revision) }
+            histories.forEach { history ->
+                put(history.size.toString())
+                history.forEach { v ->
+                    fields(listOf(v.record,v.revision,v.parent,v.action.name,v.reading.original,v.reading.unit.name,
+                        v.reading.precision.toString(),v.reading.day.toString(),v.reading.time.toString(),v.reading.zone,
+                        v.reading.offset.totalSeconds.toString(),v.reading.instantMinute.toString(),v.source.name,v.reason,v.savedAt.toString()))
+                }
+            }
+            fields(listOf(draft.id,draft.version.toString(),draft.operation,draft.record,draft.parent,
+                draft.fields.value,draft.fields.unit.name,draft.fields.day,draft.fields.time,draft.fields.zone,
+                draft.fields.offsetMinutes?.toString(),draft.fields.reason,draft.updatedAt.toString()))
+            put(layout.layout.revision.toString());items(layout.layout.items)
+            fields(listOf(homeDraft.id,homeDraft.version.toString(),homeDraft.expectedRevision.toString(),homeDraft.operation))
+            items(homeDraft.items)
+            transfers.forEach { row ->
+                val g=row.grant;val k=row.key
+                fields(listOf(g.space,g.slot.name,g.slotId,g.binding,g.generation.toString(),g.from.toString(),g.until.toString(),
+                    g.once.toString(),g.instance,g.scopeDigest,g.anchor?.encode(),k.binding,k.generation.toString(),
+                    k.batch,k.digest,row.state.name,row.paused.toString()))
+                // cooling is wall/boot-relative, not a historical receipt identity.
+            }
+        }
+        check(live())
+        return Witness(member.spaceId,sha(bytes.toByteArray()))
+    }
+
+    private fun observeSlot(id: Identity, ctx: Fixture, slot: Slot): Witness {
+        val live={secure(id.app)}
+        return MemberStore.open(ctx,slot,false,{}, { error("unexpected publish on observe") }).use {
+            check(it.slot==slot);snapshot(id,it,live)
+        }
+    }
+
+    private fun witnessFile(ctx: Fixture): File = File(ctx.root,"m8-positive-witness.txt").also {
+        check(it.canonicalFile==File(ctx.root.canonicalFile,it.name) && !Files.isSymbolicLink(it.toPath()))
+    }
+
+    @Test fun seedOld() {
+        val id=gate(3L);val ctx=fixture(id,true)
+        val live={secure(id.app)}
+        fun seed(slot:Slot):Witness {
+            val captured=MemberStore.open(ctx,slot,true,{}, { publish -> check(live());publish();check(live()) }).use {
+                check(it.slot==slot);seedSlot(id,it,live);snapshot(id,it,live)
+            }
+            check(observeSlot(id,ctx,slot)==captured) // durable close/reopen, not raw DB copy
+            return captured
+        }
+        val a=seed(Slot.A);val b=seed(Slot.B)
+        check(a.space!=b.space && a.digest!=b.digest)
+        val nonce=UUID.randomUUID().toString()
+        val raw=listOf("m8-positive-witness-v1",id.run,nonce,id.uid.toString(),id.firstInstall.toString(),
+            id.signer,a.space,b.space,a.digest,b.digest).joinToString("\n",postfix="\n").toByteArray(Charsets.US_ASCII)
+        val file=witnessFile(ctx);check(file.createNewFile())
+        FileOutputStream(file).use { it.write(raw);it.fd.sync() }
+        check(secure(id.app))
+        // Only the synthetic witness hash is reported. No PIN, DB bytes, key or health record.
+        Log.i("M8_UPGRADE_SYNTHETIC","seed_witness_sha256="+sha(raw))
+    }
+
+    @Test fun observeNew() {
+        val id=gate(4L);val ctx=fixture(id,false)
+        val expected=requireNotNull(InstrumentationRegistry.getArguments().getString("m8WitnessSha256"))
+        check(expected.matches(Regex("[0-9a-f]{64}")))
+        val file=witnessFile(ctx);check(file.isFile && file.length() in 1L..1024L)
+        val raw=file.inputStream().use { it.readNBytes(1025) }
+        check(raw.size in 1..1024 && sha(raw)==expected)
+        val lines=raw.toString(Charsets.US_ASCII).split("\n")
+        check(lines.size==11 && lines.last().isEmpty() && lines[0]=="m8-positive-witness-v1" && lines[1]==id.run)
+        check(UUID.fromString(lines[2]).toString()==lines[2])
+        check(lines[3]==id.uid.toString() && lines[4]==id.firstInstall.toString() && lines[5]==id.signer)
+        val a=observeSlot(id,ctx,Slot.A);val b=observeSlot(id,ctx,Slot.B)
+        check(a.space!=b.space && a.digest!=b.digest && a.space==lines[6] && b.space==lines[7] &&
+            a.digest==lines[8] && b.digest==lines[9])
+        check(secure(id.app))
+        Log.i("M8_UPGRADE_SYNTHETIC","observed_witness_sha256="+expected)
+    }
+}
