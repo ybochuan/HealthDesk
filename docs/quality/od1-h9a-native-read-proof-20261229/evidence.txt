@@ -1,0 +1,30 @@
+Frozen source blobs 12; SQLite 3.55.0; exact DAO SELECT statements 7
+test_cancelled_legacy_is_not_permission (__main__.Tests.test_cancelled_legacy_is_not_permission) ... ok
+test_committed_legacy (__main__.Tests.test_committed_legacy) ... ok
+test_delegated_source (__main__.Tests.test_delegated_source) ... ok
+test_draft_is_not_fact (__main__.Tests.test_draft_is_not_fact) ... ok
+test_empty_operation_id (__main__.Tests.test_empty_operation_id) ... ok
+test_full_original_fields (__main__.Tests.test_full_original_fields) ... ok
+test_invalid_original_value_is_never_marked_admitted (__main__.Tests.test_invalid_original_value_is_never_marked_admitted) ... ok
+test_member_mismatch (__main__.Tests.test_member_mismatch) ... ok
+test_missing_digest (__main__.Tests.test_missing_digest) ... ok
+test_missing_head (__main__.Tests.test_missing_head) ... ok
+test_other_instance (__main__.Tests.test_other_instance) ... ok
+test_parent_present (__main__.Tests.test_parent_present) ... ok
+test_pending_is_not_evidence (__main__.Tests.test_pending_is_not_evidence) ... ok
+test_read_transaction_required (__main__.Tests.test_read_transaction_required) ... ok
+test_reason (__main__.Tests.test_reason) ... ok
+test_repository_dto_loses_operation (__main__.Tests.test_repository_dto_loses_operation) ... ok
+test_revision_of_other_record (__main__.Tests.test_revision_of_other_record) ... ok
+test_schema_new (__main__.Tests.test_schema_new) ... ok
+test_sqlite_write_refused (__main__.Tests.test_sqlite_write_refused) ... ok
+test_two_revisions (__main__.Tests.test_two_revisions) ... ok
+test_unknown_legacy (__main__.Tests.test_unknown_legacy) ... ok
+test_unknown_record (__main__.Tests.test_unknown_record) ... ok
+test_unknown_scope (__main__.Tests.test_unknown_scope) ... ok
+test_void (__main__.Tests.test_void) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.026s
+
+OK
