@@ -1,5 +1,16 @@
 # 健康知识库本地候选进度 · 2026-12-29
 
+## HK4 第二批 · 2026-12-29
+
+基线 30ae7cb16277c7729fe85cbcbdef3dc521119f6b，内容提交 0f322886f0ca70f18424cd6c8fec7b5a9c3c9ffc。冻结 631b329 的两份方案未变。[稿件及逐段证据](hk4/second.json) · [政策链接、限制与复核操作](hk4/README.md)。
+
+- 本批 12 篇血液检验、8 篇预防与用药常识，共 40 段双语稿、14 个有日期的来源页。两批累计 56 篇、112 段，来源去重 39 页。指标选题覆盖 18/144，疾病与预防 11 篇。AI 辅助起草，独立审核通过 0。仅编辑目录，无产品接入或真实数据。
+- 首批补 8 个日期、NHLBI 与 OWH 政策入口和 FDA、CDC 具体限制。首批正文未改，因元数据更新，第一批规范摘要改为 ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854。第二批 b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041。
+- python -B -m unittest discover -s docs/health-knowledge/hk4 首轮新增 4 项因缺第二批读取而失败，完成跨批冲突、审核状态、日期及声明校验后 13/13。python -B docs/health-knowledge/hk4/audit.py --batch 2 --sheet 输出 40 个段落摘要。
+- python -B -m unittest discover -s p1/core/medical-reference 通过 17/17。python -B p1/core/medical-reference/build.py --check 保留 33 指标、34 来源。knowledge.candidate 两包重算 SHA-256 与下方首批记录一致。
+- p1/web 下 node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs 通过 8/8。设置 ANDROID_HOME 后 python -B mobile/hk3/verify_apk.py 校验既有 5b85ddce 开头的 APK 通过。未重跑设备、WebView2 或远端 CI，未合并推送。
+- 下一步继续核查 FDA 标签说明、WHO 工作定义页的日期和逐稿许可，独立复核医学与双语表述。优先补尿液检验及筛查常识。旧库 5 段和 2 条规则的未决项不变。
+
 ## HK4 第一批成人科普初稿 · 2026-12-29
 
 冻结方案 631b329763b433a45a829c97a284ad6aedf2333f，两份方案文件无差异。候选基线 5bdc4c1562e9afed5f5d090887a3d974878e830e，稿件与校验器 4f8c2c4f0f7ef5cef5bf8934a7e1c503c23bcaed。[编辑说明与待查清单](hk4/README.md) · [逐段稿件与来源](hk4/drafts.json)。
