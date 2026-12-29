@@ -1,0 +1,387 @@
+{
+  "auditVersion": 1,
+  "baseInventoryCommit": "dbefaf1393c12efc6d8e83e162ad51fcb98ccfec",
+  "catalogSha256": "0717f2fa177689fb31b109765edd88311695e40567c69e43d0ee1537c4b2e8d3",
+  "reviewKind": "evidence-only-not-clinical-authority",
+  "checkedAtUtc": "2026-12-29T12:06:31Z",
+  "sourceCount": 34,
+  "checkedSources": 9,
+  "pendingSources": 25,
+  "ruleCount": 10,
+  "sourceTableMatches": 8,
+  "remainingTableChecks": 2,
+  "confirmedSectionMappings": 0,
+  "releaseApproved": false,
+  "sources": [
+    {
+      "sourceId": "niddk-glucose",
+      "metadataSha256": "c61c4b5fbf76a33d3356100e21a4e744d9840528f84425c00a0f3f43a037d4a7",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "source_locator_found",
+      "version": "page displayed Last Reviewed 2022-07",
+      "evidence": [
+        "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+        "https://www.niddk.nih.gov/copyright"
+      ],
+      "locator": "What tests are used to diagnose diabetes? / Test results for diagnosis",
+      "observation": "可作为科普背景，来源自述2022版ADA。不是当前中国指南或临床规则确认。需后续核对新指引与段落关联。",
+      "rights": "general_policy_reuse_with_exceptions_individual_material_pending",
+      "candidateIndicatorIds": [
+        "fasting-glucose",
+        "glucose"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "niddk-a1c",
+      "metadataSha256": "e0bc55bd801ba4c3f032f057ba1805366718640cf5223859140043fe470413a0",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "source_locator_found",
+      "version": "page displayed Last Reviewed 2018-04",
+      "evidence": [
+        "https://www.niddk.nih.gov/health-information/diagnostic-tests/a1c-test",
+        "https://www.niddk.nih.gov/copyright"
+      ],
+      "locator": "How is the A1C test used to diagnose type 2 diabetes and prediabetes?",
+      "observation": "可作为检测方法与注意点的背景资料，来源较早；不能替代2024中国指南，图片、引用材料和版权例外另审。",
+      "rights": "general_policy_reuse_with_exceptions_individual_material_pending",
+      "candidateIndicatorIds": [
+        "hba1c"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "nlm-urine-sg",
+      "metadataSha256": "19876192f71d38ac2b322f688969c82c7a7dd5f9481d28b2a88737a409c79213",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "rights_category_identified",
+      "version": "page displayed review date 2025-07-13",
+      "evidence": [
+        "https://medlineplus.gov/ency/article/003587.htm",
+        "https://medlineplus.gov/about/using/usingcontent/"
+      ],
+      "locator": "page copyright notice; NLM policy section on licensed encyclopedia",
+      "observation": "A.D.A.M.百科素材不属于NLM免费医学检验文本；只保留链接/引文元数据，需核对离线文字独立来源。关联尿比重3段，不证明现有文字侵权或可复用。",
+      "rights": "restricted_source_do_not_copy_or_republish_without_authority",
+      "candidateIndicatorIds": [
+        "urine-sg"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "nlm-results",
+      "metadataSha256": "5d56c362ddad2099c7681638c15d74119318d2ecf8e8b8b660bccc02dfe20756",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "source_locator_found",
+      "version": "page displayed Last updated 2025-09-04",
+      "evidence": [
+        "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
+        "https://medlineplus.gov/about/using/usingcontent/"
+      ],
+      "locator": "What is a reference range?",
+      "observation": "一般参考区间及结果解释语义与设计原则一致；覆盖24指标的73段仅为候选关系，不逐段确认。",
+      "rights": "policy_allows_nlm_medical_test_text_subject_to_attribution_and_content_specific_review",
+      "candidateIndicatorIds": [
+        "fasting-glucose",
+        "hba1c",
+        "ldl-c",
+        "total-cholesterol",
+        "hdl-c",
+        "non-hdl-c",
+        "triglycerides",
+        "alt",
+        "ast",
+        "ggt",
+        "albumin-serum",
+        "bilirubin-total",
+        "creatinine-serum",
+        "egfr",
+        "uric-acid-serum",
+        "urine-acr",
+        "urine-protein-strip",
+        "urine-blood-strip",
+        "urine-sg",
+        "hemoglobin",
+        "wbc",
+        "platelets",
+        "rbc",
+        "hematocrit"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "nlm-temperature",
+      "metadataSha256": "b8a2d59c47a9c898c3ae99569624ac98eab3ed439e22e595db48edc6e4f50428",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "rights_category_identified",
+      "version": "page displayed review date 2026-01-14",
+      "evidence": [
+        "https://medlineplus.gov/ency/article/003400.htm",
+        "https://medlineplus.gov/about/using/usingcontent/"
+      ],
+      "locator": "page copyright notice; NLM policy section on licensed encyclopedia",
+      "observation": "A.D.A.M.百科素材不属于NLM免费医学检验文本；只保留链接/引文元数据，需核对离线文字独立来源。关联体温2段。",
+      "rights": "restricted_source_do_not_copy_or_republish_without_authority",
+      "candidateIndicatorIds": [
+        "temp"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "cn-bp-2024",
+      "metadataSha256": "d691034e893809aaff12148dba1dbc9cd7de913b8a0ef7f0f13218f1c2a95730",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "original_table_located",
+      "version": "2024-07; 32(7), DOI 10.16439/j.issn.1673-7245.2024.07.002",
+      "evidence": [
+        "https://jf2.hep.com.cn/1e34185432924b83b4cb75b6f7b61f3a.pdf#page=11"
+      ],
+      "locator": "§4.5.1, Table 7, journal p.613 (PDF page 11)",
+      "observation": "四条表值、单位、包含边界及诊室/家庭测量系列条件一致；不将单分量或单次测量视为诊断。",
+      "rights": "unresolved",
+      "candidateIndicatorIds": [
+        "bp"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "cn-diabetes-2024",
+      "metadataSha256": "6b72f1321214430ba73d2d46e55ba0436282a4c85ac30213357137f7abb0df0b",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "publication_identity_confirmed_table_unavailable",
+      "version": "2024 edition; society posted 2025-01-20; 17(1):16–139; DOI 10.3760/cma.j.cn115791-20241203-00705",
+      "evidence": [
+        "https://rs.yiigle.com/cmaid/1525739",
+        "https://diab.cma.org.cn/cn/ncontent.aspx?oid=3042",
+        "https://cs.medjournals.cn/article/en/doi/full/10.3760/cma.j.cn115791-20241203-00705"
+      ],
+      "locator": "Chapter 2 begins journal p.19; Table 3 p.20 not readable in accessible publisher view",
+      "observation": "官方发布与期刊目录可确认，但未取得表3可读正文。NIDDK科普仅作独立背景，不替代中国原文或证明地区适用。",
+      "rights": "unresolved",
+      "candidateIndicatorIds": [
+        "fasting-glucose",
+        "hba1c"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "cn-lipids-2023",
+      "metadataSha256": "1ec073794eb5fbfb1639c402bd6f986755cca7b5bd8576b11fac09a4b7c0ecf3",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "original_table_located_via_society",
+      "version": "2023; 51(3):221–255, DOI 10.3760/cma.j.cn112148-20230119-00038",
+      "evidence": [
+        "https://csc.cma.org.cn/art/2023/3/28/art_619_50122.html",
+        "https://csc.cma.org.cn/attach/0/96b4e603cee74b7fb208b278aa92bd8b.pdf#page=1"
+      ],
+      "locator": "§5 Table 3, journal p.228",
+      "observation": "四个类别数值和边界、低危一级预防、样本空腹要求一致；理想属于合适；不是针对个人的治疗目标。原声明出版社页面在本次访问仅显示试读/权限。",
+      "rights": "unresolved",
+      "candidateIndicatorIds": [
+        "ldl-c"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    },
+    {
+      "sourceId": "cn-reference-intervals-2024",
+      "metadataSha256": "46896af7dfe88a3b05edf179010787f8c0fe119077f6a3a5971144fa8ab321d7",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "reviewKind": "automated_source_evidence_only",
+      "access": "source_locator_found",
+      "version": "WS/T 402—2024; issued 2024-05-09, effective 2024-11-01; replaces 2012",
+      "evidence": [
+        "https://www.nhc.gov.cn/fzs/c100048/202407/758b8a012f4748c9b23ee48d22d0a79a/files/1733821990523_65339.pdf"
+      ],
+      "locator": "§4, §5.2.1, printed pp.2–3",
+      "observation": "适用人群与分析条件需分辨，不建立通用个人自动判读。覆盖24指标、73段为候选关联；不是逐段内容核实。",
+      "rights": "unresolved",
+      "candidateIndicatorIds": [
+        "fasting-glucose",
+        "hba1c",
+        "ldl-c",
+        "total-cholesterol",
+        "hdl-c",
+        "non-hdl-c",
+        "triglycerides",
+        "alt",
+        "ast",
+        "ggt",
+        "albumin-serum",
+        "bilirubin-total",
+        "creatinine-serum",
+        "egfr",
+        "uric-acid-serum",
+        "urine-acr",
+        "urine-protein-strip",
+        "urine-blood-strip",
+        "urine-sg",
+        "hemoglobin",
+        "wbc",
+        "platelets",
+        "rbc",
+        "hematocrit"
+      ],
+      "clinicalReview": null,
+      "distributionApproval": null,
+      "sectionAttributionConfirmed": false
+    }
+  ],
+  "rules": [
+    {
+      "ruleId": "cn-bp-office-systolic",
+      "contentSha256": "1bdab2770bbbef324c7a44dabf65f6d77fcb5bb3f2703f25763629257a4edd56",
+      "sourceId": "cn-bp-2024",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-bp-office-diastolic",
+      "contentSha256": "9f816b98b81e9837fbe8d013f096f0451ee84e76d08bee13189f5833d51df523",
+      "sourceId": "cn-bp-2024",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-bp-home-systolic",
+      "contentSha256": "2e87fe5d28382897115dfeca347389019775eba6fb176a380d9f79813d19ae12",
+      "sourceId": "cn-bp-2024",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-bp-home-diastolic",
+      "contentSha256": "264fb7ac313adb2ce858d546bfc16e6310ea2735f2af41edeeb9012e3979e58f",
+      "sourceId": "cn-bp-2024",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-fpg-venous",
+      "contentSha256": "037f69c00cbf4b5e60bf045d7443a0011ff7b6c661ac0e56e1dfa633cabbad73",
+      "sourceId": "cn-diabetes-2024",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "source_identity_only_table_pending",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-a1c-ngsp",
+      "contentSha256": "c56ff4df7d3d4b312779b58da9c944d7d326c2db6b13a81bee35b001fd0165f7",
+      "sourceId": "cn-diabetes-2024",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "source_identity_only_table_pending",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-ldl-primary-ideal",
+      "contentSha256": "0b80217468aac35dbef6ad329f49033a4d302ef4e4a53c904014ca3f3f689fa6",
+      "sourceId": "cn-lipids-2023",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-ldl-primary-reasonable",
+      "contentSha256": "9623cea2b5a2bafc6979f9f00fd23ca8ab685e4727ad31c7f404e0e1bd931a66",
+      "sourceId": "cn-lipids-2023",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-ldl-primary-borderline",
+      "contentSha256": "677e6ec93a5c0d584b43ee84c38b894b2fb634855116c1653f753349b815c527",
+      "sourceId": "cn-lipids-2023",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    },
+    {
+      "ruleId": "cn-ldl-primary-high",
+      "contentSha256": "6ece9e6f95370f226a6c18c0aca3fcf89be4a3479fa26acace90127fc8b64a26",
+      "sourceId": "cn-lipids-2023",
+      "checkedAtUtc": "2026-12-29T12:06:31Z",
+      "sourceMatch": "numeric_boundary_unit_core_context_match",
+      "ruleStatus": "informational",
+      "clinicalReview": null,
+      "comparisonActivation": false,
+      "licenseApproval": null
+    }
+  ],
+  "remediationCandidates": [
+    {
+      "sourceId": "nlm-urine-sg",
+      "indicatorId": "urine-sg",
+      "candidateLinks": [
+        "https://www.nhc.gov.cn/wjw/s9492/202407/66f4d4dfa4794d47b5a98cca7bb69785/files/1739781681090_51831.pdf#page=8",
+        "https://www.niddk.nih.gov/health-information/kidney-disease/diabetes-insipidus"
+      ],
+      "scope": "WS/T 229—2024 §9 reporting/method distinction; NIDDK urine concentration context only, not direct replacement for all existing claims. No sample reference intervals imported.",
+      "status": "candidate_not_rewritten"
+    },
+    {
+      "sourceId": "nlm-temperature",
+      "indicatorId": "temp",
+      "candidateLinks": [
+        "https://www.fda.gov/medical-devices/general-hospital-devices-and-supplies/non-contact-infrared-thermometers",
+        "https://www.nhs.uk/symptoms/fever-in-adults/"
+      ],
+      "scope": "FDA infrared measurement limits; NHS adult measurement guidance. Verify exact page rights and all remaining claims before independently rewriting or shrinking text.",
+      "status": "candidate_not_rewritten"
+    }
+  ]
+}
