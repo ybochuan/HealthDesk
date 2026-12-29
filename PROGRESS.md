@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 19:50 · 三项质量专项补充验证（独立候选）
+
+- CI #23 实际核心步骤54m53s、前置1m45s；先保留 workflow/全部验收门，定位VM启动再独立缓存A/B。未启动第三次 CI。
+- 桌面回执诊断 [6ffab1d](https://github.com/ybochuan/HealthDesk/blob/6ffab1d9dc6e418129a2678e154c1f1b4b28f6bf/docs/quality/desktop-detached-record-receipt-20261229.md)：原生返回由 mock 模拟，固定5源码文件、6次 Node诊断，正常3收到、强制卸载3漏回执；真实UI可达性尚未验证，无生产修复。
+- 医学参考 [dbefaf1](https://github.com/ybochuan/HealthDesk/blob/dbefaf1393c12efc6d8e83e162ad51fcb98ccfec/docs/quality/medical-reference-maintenance-inventory-20261229.md)：实际11/11，34来源/93段/10规则维护清单；人工核对未开展，原始内容保持。
+- 运动工作台 [b89ca71](https://github.com/ybochuan/HealthDesk/blob/b89ca718ef402336227b33be1c9867e529aa1e1b/docs/sport/sd02-b-weather-family.md) Codex记录90/90、原W12容量1/1；已核对候选证据文档，未独立重跑；Windows T01仍未完成。现场清单更新，不合main、不构建日用。
+
 ## 2026-12-29 · 晚间准备与三项独立质量候选（未进主线）
 
 - CI PR #23 二轮四路绿、Android11/11、57m36s，Release只剩实际启动：候选68faaa2（本地38/38）；未重开远端CI。

@@ -1,6 +1,6 @@
 # 12月29日晚间现场验收准备与工作台账
 
-此为冻结候选的现场工作清单，不是通过声明。主线 f50aacf25121cc007ac95fa923b6a50aa2444809，产品源 cae76e58754a0efd96514ecf2ce5a293b0126c17。M1–M7已合源码，独立Android构建CI11/11。用户电脑17:39仍离线，未启动电脑或虚拟机、未连接实际设备、未操作日用数据。严格使用合成账户和专用隔离目录。各软件独立运行，数据契约对齐，不共用数据库。
+此为冻结候选的现场工作清单，不是通过声明。主线 f50aacf25121cc007ac95fa923b6a50aa2444809，产品源 cae76e58754a0efd96514ecf2ce5a293b0126c17。M1–M7已合源码，独立Android构建CI11/11。用户电脑19:46仍离线，未启动电脑或虚拟机、未连接实际设备、未操作日用数据。严格使用合成账户和专用隔离目录。各软件独立运行，数据契约对齐，不共用数据库。
 
 ## 一、云端已完成（今晚不重复做）
 
@@ -10,9 +10,14 @@
 |桌面质量|[9b7a5f0](https://github.com/ybochuan/HealthDesk/blob/9b7a5f033d308642e5487ab2265189ca8b7846e9/docs/quality/desktop-sleep-dst-20261229.md)；睡眠时间逻辑测试2/2，实际原始回拨问题已复现；报告/用药/提醒/恢复共同审查|Vue完整构建及实页；导航期间回执风险待专门复现；周期日历策略待定|
 |医学参考库|[dbfd5b2](https://github.com/ybochuan/HealthDesk/blob/dbfd5b2f5e17a6fd80a8875bc32f9ea7a68edd42/docs/quality/medical-reference-release-preflight-20261229.md)；实际原始包与目录一致、4+2测试（6类负控均拒绝），build.py --check通过|医学内容/来源与许可人工核对、正式渠道未部署；不是当晚关键真机门|
 |H8/H9/T08 準备|[总索引4499d1c](https://github.com/ybochuan/HealthDesk/blob/4499d1c241e7323e232761d90b4ce96ddbba1041/docs/quality/onsite-weight-acceptance-20261229/README.md)；合成主机证据15/15，7单元、21个方法、41次计划执行|原生0/41；真正双端传输与非空档案正向升级另计|
-|桌面运动 SD02|[b59dcc3](https://github.com/ybochuan/HealthDesk/blob/b59dcc3542b3aec0745164bdad4aa279b9786143/docs/sport/sd02-b-continuity.md) Linux83/83、default5/5、旧core4/4、前端420/420；原T01[2518352](https://github.com/ybochuan/HealthDesk/blob/2518352212ec5e0c0941e72a15eb86c5c0161a16/docs/sport/sd02-t01-tx-helper-evidence.md) Linux19/19|Windows T01硬门；后续W12/限定家庭范围候选与实际Windows另验。Codex原任务额度恢复后再继续|
+|桌面运动 SD02|[b89ca71](https://github.com/ybochuan/HealthDesk/blob/b89ca718ef402336227b33be1c9867e529aa1e1b/docs/sport/sd02-b-weather-family.md) Codex记录 Linux90/90（含新增7/7）、default5/5、旧core6/6、前端420/420；W12原容量独立1/1，非满容量混合库；原T01[2518352](https://github.com/ybochuan/HealthDesk/blob/2518352212ec5e0c0941e72a15eb86c5c0161a16/docs/sport/sd02-t01-tx-helper-evidence.md) Linux19/19|Windows T01硬门保持，W12和限定家庭范围Windows另验；源和证据文档已核对，未独立重跑 b89ca71|
 |M8 08a/T08|已冻结升级APK对与非空归档验收计划，[全量路线](https://github.com/ybochuan/HealthDesk/blob/018bf651b05a582822e0aff07db585b01ac2311f/docs/quality/healthdesk-full-function-roadmap-20261229.md)|同appId/同签名新versionCode，真正非空SQLCipher/Keystore正向保全与回滚，不能用旧空v5样本代替|
 |D6|已完成隔离VM 0.1.2→0.1.3 真实更新及风险负控|不重复做日用覆盖、不构建日用，不对实际业务授权放开|
+
+### 19:50 云端补充证据（不上主线）
+- CI #23 第二轮实际 Release 关键 native/link/smoke 步骤54m53s（前置准备1m45s），失败后缓存 post未运行；其余四路实际 Cargo cache post 7–9秒、npm 2–5秒。当前只缓存 npm 下载内容、Cargo registry 缓存及索引。整份 workflow hash 使非依赖修改也产生冷缓存。先解决VM启动并全绿，再独立A/B处理 cache-policy 版本；维持锁文件、工具链、平台、lane隔离，不缓存编译构件、不改门禁、不预先触发远端运行。
+- 桌面审查 [6ffab1d](https://github.com/ybochuan/HealthDesk/blob/6ffab1d9dc6e418129a2678e154c1f1b4b28f6bf/docs/quality/desktop-detached-record-receipt-20261229.md)：回执合成探针实际6次，正常挂载3/3收到，强制卸载3/3未收到；不代表可由实际UI触发。需浏览器延迟正常操作验证，确认可达才改父级回执所有权，维持锁、成员和旧回执保护。
+- 医学参考 [dbefaf1](https://github.com/ybochuan/HealthDesk/blob/dbefaf1393c12efc6d8e83e162ad51fcb98ccfec/docs/quality/medical-reference-maintenance-inventory-20261229.md)：34来源、93双语段落、10条规则台账，生成器+原有测试共11/11；保留未知审阅字段空，不改医学内容或产品。此分支无需今晚实机；人工临床/许可核对另排。
 
 ## 二、最短关键路径（现场按资源允许并行，不强行占用手机）
 
