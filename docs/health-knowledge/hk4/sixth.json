@@ -1,0 +1,699 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    },
+    "MedlinePlus Genetics": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "NLM 遗传学摘要条款，保留原页署名，仅核对蛋白作用，排除外链和第三方图像。"
+    }
+  },
+  "sources": {
+    "crp": {
+      "publisher": "NLM",
+      "title": "C-Reactive Protein (CRP) Test",
+      "url": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/",
+      "pageDate": "2025-06-11",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "esr": {
+      "publisher": "NLM",
+      "title": "Erythrocyte Sedimentation Rate (ESR)",
+      "url": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/",
+      "pageDate": "2024-12-02",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "pct": {
+      "publisher": "NLM",
+      "title": "Procalcitonin Test",
+      "url": "https://medlineplus.gov/lab-tests/procalcitonin-test/",
+      "pageDate": "2025-03-13",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "ig": {
+      "publisher": "NLM",
+      "title": "Immunoglobulins Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/immunoglobulins-blood-test/",
+      "pageDate": "2025-06-12",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "pt": {
+      "publisher": "NLM",
+      "title": "Prothrombin Time Test and INR (PT/INR)",
+      "url": "https://medlineplus.gov/lab-tests/prothrombin-time-test-and-inr-ptinr/",
+      "pageDate": "2024-05-15",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "ptt": {
+      "publisher": "NLM",
+      "title": "Partial Thromboplastin Time (PTT) Test",
+      "url": "https://medlineplus.gov/lab-tests/partial-thromboplastin-time-ptt-test/",
+      "pageDate": "2026-07-14",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "factors": {
+      "publisher": "NLM",
+      "title": "Coagulation Factor Tests",
+      "url": "https://medlineplus.gov/lab-tests/coagulation-factor-tests/",
+      "pageDate": "2025-03-18",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "fga": {
+      "publisher": "MedlinePlus Genetics",
+      "title": "FGA gene",
+      "url": "https://medlineplus.gov/genetics/gene/fga/",
+      "pageDate": "2012-02-01",
+      "type": "基因功能摘要",
+      "rightsLocator": "公有领域清单 · Genetics 基因摘要，限正常功能段。"
+    },
+    "dd": {
+      "publisher": "NLM",
+      "title": "D-Dimer Test",
+      "url": "https://medlineplus.gov/lab-tests/d-dimer-test/",
+      "pageDate": "2024-04-11",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hbv": {
+      "publisher": "CDC",
+      "title": "Clinical Testing and Diagnosis for Hepatitis B",
+      "url": "https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html",
+      "pageDate": "2026-11-02",
+      "type": "临床检测说明",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 仅取标志物原理与局限，保留来源、免费获取及无背书说明。"
+    },
+    "hcv": {
+      "publisher": "CDC",
+      "title": "Clinical Screening and Diagnosis for Hepatitis C",
+      "url": "https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/index.html",
+      "pageDate": "2026-11-02",
+      "type": "临床检测说明",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 仅取标志物原理与局限，保留来源、免费获取及无背书说明。"
+    },
+    "flu": {
+      "publisher": "NLM",
+      "title": "Flu (Influenza) Test",
+      "url": "https://medlineplus.gov/lab-tests/flu-influenza-test/",
+      "pageDate": "2025-09-30",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hep6": {
+      "publisher": "NLM",
+      "title": "Hepatitis Testing",
+      "url": "https://medlineplus.gov/lab-tests/hepatitis-testing/",
+      "pageDate": "2025-09-29",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-crp",
+      "domain": "metrics",
+      "topic": "metrics-092",
+      "title": [
+        "C 反应蛋白能指出炎症位置吗",
+        "Can CRP pinpoint inflammation?"
+      ],
+      "reviewQuestion": "是否避免用 CRP 定位炎症、判断病原体或决定用药？",
+      "sections": [
+        {
+          "source": "crp",
+          "locator": "定义 · 炎症反应",
+          "text": [
+            "身体出现炎症时，肝脏会产生 C 反应蛋白（CRP）。血液检查测量这种蛋白的水平。",
+            "The liver produces C-reactive protein (CRP) in response to inflammation. A blood test measures the level of this protein."
+          ]
+        },
+        {
+          "source": "crp",
+          "locator": "结果解释 · 病因与部位",
+          "text": [
+            "CRP 能提供有关炎症程度的线索。要了解炎症发生在哪里、由什么引起，医生还要考虑症状和其他检查。",
+            "CRP can give clues about the extent of inflammation. Clinicians also consider symptoms and other tests to investigate its location and cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sensitive-crp",
+      "domain": "metrics",
+      "topic": "metrics-093",
+      "title": [
+        "超敏 CRP 的超敏指什么",
+        "What does high sensitivity mean in hs-CRP?"
+      ],
+      "reviewQuestion": "是否区分检测灵敏度与疾病严重程度，避免自动计算心血管风险？",
+      "sections": [
+        {
+          "source": "crp",
+          "locator": "补充信息 · 两种 CRP 检测",
+          "text": [
+            "常规 CRP 和超敏 C 反应蛋白（hs-CRP）测量同一种蛋白。超敏指检测能分辨较低水平的细微变化。",
+            "Standard CRP and high-sensitivity CRP (hs-CRP) measure the same protein. High sensitivity refers to detecting small changes at low concentrations."
+          ]
+        },
+        {
+          "source": "crp",
+          "locator": "补充信息 · 用途区别",
+          "text": [
+            "医生有时会在心血管风险评估中使用 hs-CRP。对照报告时，请保留超敏标记和检查目的。",
+            "Clinicians sometimes use hs-CRP as part of cardiovascular risk assessment. Keep the high-sensitivity label and the reason for testing when comparing reports."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sedimentation",
+      "domain": "metrics",
+      "topic": "metrics-094",
+      "title": [
+        "血沉观察什么变化",
+        "What does the ESR test observe?"
+      ],
+      "reviewQuestion": "是否区分红细胞沉降与红细胞数量，避免直接判断疾病？",
+      "sections": [
+        {
+          "source": "esr",
+          "locator": "检测原理 · 红细胞沉降",
+          "text": [
+            "血沉也叫红细胞沉降率（ESR）。实验室观察血样中的红细胞在细长管内向下沉降的速度。",
+            "The erythrocyte sedimentation rate (ESR) describes how quickly red blood cells settle in a narrow tube containing a blood sample."
+          ]
+        },
+        {
+          "source": "esr",
+          "locator": "用途 · 炎症相关检查",
+          "text": [
+            "炎症可能影响沉降速度。多种情况都能引起炎症，医生通常结合其他检查来理解血沉结果。",
+            "Inflammation can affect settling speed. Many conditions cause inflammation, so clinicians usually interpret ESR alongside other findings."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-procalcitonin",
+      "domain": "metrics",
+      "topic": "metrics-095",
+      "title": [
+        "降钙素原能识别哪种细菌吗",
+        "Can procalcitonin identify a bacterial species?"
+      ],
+      "reviewQuestion": "是否保留非感染因素，避免仅凭结果决定使用抗生素？",
+      "sections": [
+        {
+          "source": "pct",
+          "locator": "定义与其他信息 · 检验用途",
+          "text": [
+            "严重细菌感染时，血液中的降钙素原可能升高。检测这项指标无法指明是哪一种细菌。",
+            "Blood procalcitonin may rise in serious bacterial infections. The test cannot identify the bacterial species involved."
+          ]
+        },
+        {
+          "source": "pct",
+          "locator": "结果解释 · 其他影响因素",
+          "text": [
+            "严重烧伤、创伤造成的组织损伤或近期手术也可能影响结果。判断原因需要结合病史和其他检查。",
+            "Severe burns, tissue injury from trauma or recent surgery may also affect results. Medical history and other tests help clarify the cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-igg",
+      "domain": "metrics",
+      "topic": "metrics-096",
+      "title": [
+        "总 IgG 和针对某种病原体的抗体",
+        "Total IgG and antibodies to a specific germ"
+      ],
+      "reviewQuestion": "是否避免从总量推断针对单一感染的免疫保护？",
+      "sections": [
+        {
+          "source": "ig",
+          "locator": "定义 · IgG",
+          "text": [
+            "免疫系统可以针对不同病原体产生不同的 IgG 抗体。再次遇到相同病原体时，免疫记忆有助于身体作出反应。",
+            "The immune system produces different IgG antibodies against different germs. Immune memory helps the body respond when it encounters the same germ again."
+          ]
+        },
+        {
+          "source": "ig",
+          "locator": "定义与别名 · 定量检测",
+          "text": [
+            "总 IgG 检查测量血中这一类抗体的总体水平。若要了解针对某种病原体的抗体，需要核对报告是否明确列出了检测目标。",
+            "Total IgG measures the overall level of this class of antibodies in blood. For a specific antibody result, check whether the report names its target."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-iga",
+      "domain": "metrics",
+      "topic": "metrics-097",
+      "title": [
+        "IgA 在哪里发挥作用",
+        "Where does IgA work?"
+      ],
+      "reviewQuestion": "是否区分血液和分泌物标本，未将血中浓度当成黏膜保护评分？",
+      "sections": [
+        {
+          "source": "ig",
+          "locator": "定义 · 消化道与呼吸道",
+          "text": [
+            "免疫球蛋白 A（IgA）参与呼吸道和消化道的防御。唾液和泪液中也有这类抗体。",
+            "Immunoglobulin A (IgA) helps defend the respiratory and digestive tracts. These antibodies are also found in saliva and tears."
+          ]
+        },
+        {
+          "source": "ig",
+          "locator": "定义 · 血液标本",
+          "text": [
+            "血液中的 IgA 也可以测量。读血液报告时，这个数值描述的是血样中的水平，不能直接当作唾液中的浓度。",
+            "IgA can also be measured in blood. A blood result describes the sample tested and cannot be read as the concentration in saliva."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-igm",
+      "domain": "metrics",
+      "topic": "metrics-098",
+      "title": [
+        "IgM 能告诉我感染发生在哪一天吗",
+        "Can IgM tell me the date of infection?"
+      ],
+      "reviewQuestion": "是否区分总 IgM 和特异性抗体，避免将出现顺序解释为个人感染时间？",
+      "sections": [
+        {
+          "source": "ig",
+          "locator": "定义 · 早期抗体反应",
+          "text": [
+            "身体初次遇到某些病原体时，免疫球蛋白 M（IgM）通常较早参与抗体反应。",
+            "Immunoglobulin M (IgM) often participates early in the antibody response when the body first encounters a germ."
+          ]
+        },
+        {
+          "source": "ig",
+          "locator": "定量检测 · 抗体类别",
+          "text": [
+            "血液总 IgM 反映这一类抗体的总量。仅凭总量无法确定身体遇到了哪种病原体，也无法推算具体日期。",
+            "Total blood IgM measures the antibody class as a whole. That amount alone cannot identify a particular germ or date an encounter."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-prothrombin-time",
+      "domain": "metrics",
+      "topic": "metrics-099",
+      "title": [
+        "凝血酶原时间中的秒数",
+        "Seconds on a prothrombin time report"
+      ],
+      "reviewQuestion": "是否限定为实验室凝固时间，未外推实际伤口止血时长？",
+      "sections": [
+        {
+          "source": "pt",
+          "locator": "定义 · 计时",
+          "text": [
+            "凝血酶原时间（PT）记录血样在实验室检测条件下形成凝块所需的时间，通常以秒表示。",
+            "Prothrombin time (PT) records how long a blood sample takes to form a clot under test conditions. It is usually reported in seconds."
+          ]
+        },
+        {
+          "source": "pt",
+          "locator": "定义 · 凝血因子",
+          "text": [
+            "凝血酶原是肝脏制造的一种蛋白质。它和其他凝血因子一起参与凝块形成，PT 报告的是时间。",
+            "Prothrombin is a protein made by the liver. It works with other clotting factors to form a clot. PT reports elapsed time."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-normalized-ratio",
+      "domain": "metrics",
+      "topic": "metrics-100",
+      "title": [
+        "INR 为什么单独列一行",
+        "Why is INR reported separately?"
+      ],
+      "reviewQuestion": "是否区分秒数与标准化比值，未设抗凝目标或提示调整剂量？",
+      "sections": [
+        {
+          "source": "pt",
+          "locator": "定义 · 方法差异",
+          "text": [
+            "不同实验室或检测方法可能给出不同的 PT 秒数。国际标准化比值（INR）从 PT 结果得出，便于比较。",
+            "PT in seconds can vary with the laboratory or method. The international normalized ratio (INR) is derived from PT to aid comparison."
+          ]
+        },
+        {
+          "source": "pt",
+          "locator": "用途 · 抗凝治疗监测",
+          "text": [
+            "医生可用这项检查监测华法林治疗。就诊时可以把 PT 的秒数和 INR 分开说明，药物剂量由医生评估。",
+            "Clinicians may use this test to monitor warfarin therapy. Report PT seconds and INR separately and discuss dosing with the prescribing clinician."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-aptt",
+      "domain": "metrics",
+      "topic": "metrics-101",
+      "title": [
+        "APTT 与 PT 为什么同时出现",
+        "Why might APTT and PT appear together?"
+      ],
+      "reviewQuestion": "是否避免将两种计时结果直接相减或套用同一参考区间？",
+      "sections": [
+        {
+          "source": "ptt",
+          "locator": "定义与别名 · 计时",
+          "text": [
+            "活化部分凝血活酶时间（APTT）检查观察血样在指定条件下形成凝块需要多少秒。",
+            "Activated partial thromboplastin time (APTT) measures how many seconds a blood sample takes to clot under specified conditions."
+          ]
+        },
+        {
+          "source": "ptt",
+          "locator": "定义 · 与 PT 联合检测",
+          "text": [
+            "APTT 和 PT 关注的凝血因子不完全相同。医生有时会同时查看两项，以了解凝血过程的不同环节。",
+            "APTT and PT assess partly different sets of clotting factors. Clinicians may review both to examine different parts of clot formation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-fibrinogen",
+      "domain": "metrics",
+      "topic": "metrics-102",
+      "title": [
+        "纤维蛋白原和纤维蛋白",
+        "Fibrinogen and fibrin"
+      ],
+      "reviewQuestion": "是否只解释蛋白转化，未将凝血因子检测与遗传检测混用？",
+      "sections": [
+        {
+          "source": "factors",
+          "locator": "定义与别名 · 凝血因子",
+          "text": [
+            "纤维蛋白原是参与凝血的血液蛋白。它属于凝血因子，和其他因子共同帮助止血。",
+            "Fibrinogen is a blood protein involved in clotting. It works with other clotting factors to help stop bleeding."
+          ]
+        },
+        {
+          "source": "fga",
+          "locator": "正常功能 · 纤维蛋白形成",
+          "text": [
+            "凝血过程中，凝血酶使纤维蛋白原转变为纤维蛋白。纤维蛋白是构成凝块的重要成分。",
+            "During clotting, thrombin converts fibrinogen into fibrin. Fibrin is a key structural component of the clot."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-d-dimer",
+      "domain": "metrics",
+      "topic": "metrics-103",
+      "title": [
+        "D 二聚体能定位血栓吗",
+        "Can D-dimer locate a clot?"
+      ],
+      "reviewQuestion": "是否避免从单项结果确诊或排除血栓，未混用不同检测单位？",
+      "sections": [
+        {
+          "source": "dd",
+          "locator": "定义 · 凝块分解",
+          "text": [
+            "身体分解凝块时会产生一种蛋白质片段，叫作 D 二聚体。血液检查可以检测这种片段。",
+            "The breakdown of a clot produces a protein fragment called D-dimer. A blood test can detect this fragment."
+          ]
+        },
+        {
+          "source": "dd",
+          "locator": "结果解释 · 定位与影响因素",
+          "text": [
+            "近期手术等情况也可能使 D 二聚体升高。这个数值无法指明血栓的位置，医生可能安排进一步检查。",
+            "Recent surgery can also raise D-dimer. The value cannot locate a clot. A clinician may arrange further assessment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hb-surface-antigen",
+      "domain": "metrics",
+      "topic": "metrics-119",
+      "title": [
+        "乙肝表面抗原检测的是什么",
+        "What does the hepatitis B surface antigen test detect?"
+      ],
+      "reviewQuestion": "是否保留近期接种可能短暂影响检测的例外，未据此判断传染性？",
+      "sections": [
+        {
+          "source": "hbv",
+          "locator": "血清标志物 · HBsAg",
+          "text": [
+            "乙肝表面抗原（HBsAg）是乙型肝炎病毒表面的一种蛋白质。检测寻找的是这种蛋白质。",
+            "Hepatitis B surface antigen (HBsAg) is a protein on the surface of the hepatitis B virus. The test looks for that protein."
+          ]
+        },
+        {
+          "source": "hbv",
+          "locator": "血清标志物 · 近期接种",
+          "text": [
+            "近期接种乙肝疫苗后，表面抗原检测有时会短暂出现阳性。解读报告时，可以向医生说明接种日期。",
+            "A surface antigen result can occasionally be positive for a short time after hepatitis B vaccination. Share the vaccination date when discussing the report."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hb-surface-antibody",
+      "domain": "metrics",
+      "topic": "metrics-120",
+      "title": [
+        "乙肝表面抗体和接种史",
+        "Hepatitis B surface antibody and vaccination history"
+      ],
+      "reviewQuestion": "是否避免用一项抗体数值确定保护程度或决定补种？",
+      "sections": [
+        {
+          "source": "hbv",
+          "locator": "血清标志物 · anti-HBs",
+          "text": [
+            "乙肝表面抗体（anti-HBs）是针对病毒表面抗原的抗体。接种乙肝疫苗产生免疫应答后可以出现这种抗体。",
+            "Hepatitis B surface antibody (anti-HBs) targets the surface antigen. It can develop in response to hepatitis B vaccination."
+          ]
+        },
+        {
+          "source": "hbv",
+          "locator": "血清标志物 · 恢复与抗体变化",
+          "text": [
+            "感染恢复后也可能出现表面抗体。接种后的抗体水平还可能随时间下降，医生会结合接种史和其他标志物讨论结果。",
+            "Surface antibody can also appear after recovery from infection. Levels after vaccination may decline over time. Clinicians consider vaccination history and other markers too."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hb-core-antibody",
+      "domain": "metrics",
+      "topic": "metrics-121",
+      "title": [
+        "乙肝核心总抗体与 IgM 有何区别",
+        "How does total hepatitis B core antibody differ from IgM?"
+      ],
+      "reviewQuestion": "是否区分总抗体和 IgM，保留慢性感染活动时的例外？",
+      "sections": [
+        {
+          "source": "hbv",
+          "locator": "血清标志物 · 总 anti-HBc",
+          "text": [
+            "乙肝核心总抗体检测涵盖针对核心抗原的 IgM 和 IgG。仅接种乙肝疫苗产生的免疫应答通常不会形成核心抗体。",
+            "Total hepatitis B core antibody testing covers both IgM and IgG against the core antigen. Vaccination alone does not generally produce core antibodies."
+          ]
+        },
+        {
+          "source": "hbv",
+          "locator": "血清标志物 · IgM anti-HBc 及脚注",
+          "text": [
+            "核心 IgM 抗体检测单独关注其中一类。慢性感染出现严重活动或再激活时也可能检出，不能单凭这一项确定感染时间。",
+            "The IgM core antibody test focuses on one class. IgM can also be detected during severe flares or reactivation of chronic infection, so it cannot date infection on its own."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hc-antibody",
+      "domain": "metrics",
+      "topic": "metrics-122",
+      "title": [
+        "丙肝抗体与病毒 RNA 各说明什么",
+        "What do hepatitis C antibody and RNA tests look for?"
+      ],
+      "reviewQuestion": "是否保留既往感染、假阳性和近期暴露的局限，未将抗体反应性等同于当前感染？",
+      "sections": [
+        {
+          "source": "hcv",
+          "locator": "结果表 · 抗体有反应",
+          "text": [
+            "丙肝抗体检测有反应，可能与既往或当前感染有关，也可能是假阳性。判断当前是否存在感染还需检测病毒 RNA。",
+            "A reactive hepatitis C antibody result can reflect past or current infection or a false positive. Testing for viral RNA helps establish whether infection is current."
+          ]
+        },
+        {
+          "source": "hcv",
+          "locator": "抗体检测 · 近期暴露",
+          "text": [
+            "接触病毒后，抗体需要一段时间才能被检出。如果担心近期暴露，应向医务人员说明时间，以便讨论合适的检测。",
+            "Antibodies take time to become detectable after exposure. If recent exposure is a concern, tell a health professional when it happened to discuss appropriate testing."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-inflammation",
+      "domain": "prevention",
+      "topic": "literacy-002",
+      "title": [
+        "炎症和感染是同一个概念吗",
+        "Are inflammation and infection the same thing?"
+      ],
+      "reviewQuestion": "是否区分身体反应与可能原因，避免以炎症标志物决定治疗？",
+      "sections": [
+        {
+          "source": "crp",
+          "locator": "定义 · 组织损伤与炎症",
+          "text": [
+            "炎症是身体保护和修复组织的一种反应。感染可以引起炎症，受伤等其他情况也可以引起炎症。",
+            "Inflammation is a response that helps protect and repair tissue. Infection can trigger it, and so can other events such as injury."
+          ]
+        },
+        {
+          "source": "esr",
+          "locator": "检查用途 · 多种病因",
+          "text": [
+            "关节炎和感染等情况都可能影响血沉。看到一项与炎症相关的检查结果时，还需要了解为什么做这项检查。",
+            "Arthritis and infections can both affect ESR. When reviewing an inflammation marker, consider why the test was ordered."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-coagulation",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "凝血时间与凝血因子检测的区别",
+        "Clotting times and clotting factor tests"
+      ],
+      "reviewQuestion": "是否区分整体计时、因子数量与活性，避免自行判断出血风险？",
+      "sections": [
+        {
+          "source": "ptt",
+          "locator": "定义 · 凝块形成所需时间",
+          "text": [
+            "凝血时间检查观察血样在特定条件下多久形成凝块。多种凝血因子共同参与这个过程。",
+            "A clotting time test measures how long a sample takes to clot under particular conditions. Several clotting factors contribute to the process."
+          ]
+        },
+        {
+          "source": "factors",
+          "locator": "定义 · 数量与功能",
+          "text": [
+            "凝血因子检查可以进一步了解一种或多种因子的数量或工作情况。核对报告时要看具体检测的因子名称或编号。",
+            "Factor tests can examine the amount or function of individual clotting factors. Look for the name or number of the factor tested."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-flu-test",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "快速流感检测都查抗原吗",
+        "Do all rapid flu tests look for antigens?"
+      ],
+      "reviewQuestion": "是否区分出结果的速度和检测技术，避免单凭快慢判断准确性？",
+      "sections": [
+        {
+          "source": "flu",
+          "locator": "检测种类 · 快速抗原",
+          "text": [
+            "快速流感抗原检测在样本里寻找流感病毒的特定蛋白质。抗原一词提示了检测的目标。",
+            "Rapid flu antigen tests look for specific proteins of influenza viruses in the sample. The word antigen describes the target."
+          ]
+        },
+        {
+          "source": "flu",
+          "locator": "检测种类 · 快速分子检测",
+          "text": [
+            "分子检测寻找病毒的遗传物质，也有能较快出结果的类型。仅知道是快速检测，还不足以确定检测方法。",
+            "Molecular tests look for viral genetic material. Some also give rapid results. The word rapid alone does not identify the method."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hepatitis-markers",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "肝炎报告上怎样区分抗原和抗体",
+        "Reading antigen and antibody labels on a hepatitis report"
+      ],
+      "reviewQuestion": "是否保持病种和具体靶点，不跨病毒套用解释？",
+      "sections": [
+        {
+          "source": "hep6",
+          "locator": "结果解释 · 病毒抗原与抗体",
+          "text": [
+            "病毒抗原是能引起免疫反应的病毒成分。抗体是免疫系统制造的蛋白质。先核对报告写的是哪一种。",
+            "A viral antigen is a component of a virus that can trigger an immune response. Antibodies are proteins the immune system makes. Check which one the report names."
+          ]
+        },
+        {
+          "source": "hbv",
+          "locator": "乙肝三项 · 标志物名称",
+          "text": [
+            "以乙肝为例，表面抗原、表面抗体和核心总抗体是三个不同项目。即使缩写相似，也要保留表面或核心等完整信息。",
+            "For hepatitis B, surface antigen, surface antibody and total core antibody are three different tests. Keep the surface or core designation even when abbreviations look similar."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "prevention": "成人一般检查常识。美国资料仅用于解释检测原理，不提供个人筛查、复查或治疗计划。"
+  }
+}

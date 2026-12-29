@@ -16,6 +16,7 @@ SNAPSHOTS = {
     3: "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97",
     4: "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc",
     5: "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae",
+    6: "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9",
 }
 
 
@@ -27,7 +28,8 @@ def unique(pairs):
 
 
 def load(number=1):
-    filename = {1: "drafts.json", 2: "second.json", 3: "third.json", 4: "fourth.json", 5: "fifth.json"}[number]
+    filename = {1: "drafts.json", 2: "second.json", 3: "third.json",
+                4: "fourth.json", 5: "fifth.json", 6: "sixth.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -65,6 +67,13 @@ PAPERS = {
 }
 
 
+SPECIAL_SOURCES = {
+    "hbv": ("CDC", "https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html"),
+    "hcv": ("CDC", "https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/index.html"),
+    "fga": ("MedlinePlus Genetics", "https://medlineplus.gov/genetics/gene/fga/"),
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
@@ -91,6 +100,10 @@ def validate(batch, number=1):
             require(name == journal and src["url"] == "https://doi.org/" + doi
                     and publishers[name]["policy"] == "https://creativecommons.org/licenses/by/4.0/"
                     and "CC BY 4.0" in publishers[name]["rights"], "paper licence")
+        elif number == 6 and source_id in SPECIAL_SOURCES:
+            require((name, src["url"]) == SPECIAL_SOURCES[source_id], "source scope")
+            if source_id == "fga":
+                require(publishers[name]["policy"] == publishers["NLM"]["policy"], "genetics policy")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -166,6 +179,29 @@ def check_series(*batches):
     return batches[-1]["articles"]
 
 
+def summary(*batches):
+    """Count only the latest checked revision of each editorial ID."""
+    check_series(*batches)
+    active = {}
+    for batch in batches:
+        for row in batch["articles"] + batch.get("revisions", []):
+            active[row["id"]] = (row, batch)
+    urls = set()
+    held = 0
+    sections = 0
+    for row, batch in active.values():
+        sources = [batch["sources"][s["source"]] for s in row["sections"]]
+        urls.update(s["url"] for s in sources)
+        held += any(s["publisher"] in LINK_ONLY for s in sources)
+        sections += len(sources)
+    return {
+        "articles": len(active), "sections": sections, "sources": len(urls),
+        "metrics": sum(a["domain"] == "metrics" for a, _ in active.values()),
+        "prevention": sum(a["domain"] == "prevention" for a, _ in active.values()),
+        "linkOnly": held, "approved": 0,  # validate() allows only unsigned drafts.
+    }
+
+
 def check(batch):
     return check_series(batch)
 
@@ -224,9 +260,16 @@ def sheet(batch, number=1):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sheet", action="store_true", help="print bilingual Markdown for review")
-    parser.add_argument("--batch", type=int, choices=tuple(SNAPSHOTS), default=1)
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--sheet", action="store_true", help="print bilingual Markdown for review")
+    output.add_argument("--summary", action="store_true", help="count checked drafts through --batch (default latest)")
+    parser.add_argument("--batch", type=int, choices=tuple(SNAPSHOTS))
     args = parser.parse_args()
+    if args.summary:
+        last = args.batch or max(SNAPSHOTS)
+        print(json.dumps(summary(*(load(n) for n in range(1, last + 1)))))
+        raise SystemExit(0)
+    args.batch = args.batch or 1
     batch = load(args.batch)
     if args.sheet:
         sys.stdout.buffer.write(sheet(batch, args.batch).encode("utf-8"))
