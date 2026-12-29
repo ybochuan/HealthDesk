@@ -196,3 +196,9 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 - T02-B复连确认原初始真实编译RED exit101，预期19缺接口错误；最小实现新增4/4、初轮联合32/32。独立审查发现比较票在最终交付前失效和已证坏raw未释放边界；原A7/B4测试全文前缀保留，额外2条先编译RED，再仅hook真实2行为RED，最后最小实现GREEN。最终[独立 Windows 证据](https://github.com/ybochuan/HealthDesk/blob/35e41b6a4286dc5e9b40ae1ed76c886824125742/docs/sport/sd02-t02b-native-windows-evidence-20261230.md)：B6/6，联合34/34，默认681/T01/RB/T02注册0、旧域5/5，marker6404/schema4/4均exit0。最终提交35e41b6，父5fad6e8，实际3路径，产品默认无新增命令、持久FIT Unknown，不合主线/CI/开放功能。明确后续T02整合、跨树备份/同步、TCX和持久去重待处理。
 - HK3用户自主恢复的原本地Codex最后提交5bdc4c1562e9afed5f5d090887a3d974878e830e（工程88d3e44），实际同一对APK九组模拟器51次（4KB4×7、上下左右实际分屏2/2、16KB3×7）；JVM3/3、Python17/17、Node8/8；物理折叠屏/ARM64/TalkBack/正式签名更新、新医学审核仍待，分支仅本地，不触碰/合并main。该专项下一步HK4内容与权威来源、版权/医学审核。
 - D盘用户确认12个旧debug/build及incremental子目录，逐路径、重解析和精确字节核对后执行，实际删除12/12，获批逻辑25.54GiB，实际空闲从80.35到103.41GiB新增23.05；用户确认此前模型约50GiB为其本人删除。其他源、EXE、日志、知识库、Steam保留。该项不影响C盘独立T02-B。
+
+## 二十三、00:13 M8及H9独立准备
+
+- [M8 four-APK preflight 0ff1a2b](https://github.com/ybochuan/HealthDesk/commit/0ff1a2b22d222a7ea67593af9fddfc0cae5b888f)，父49ad3938，仅新增3个p0测试/说明文件。最终合成RED 33项32预期失败、GREEN33/33；两端原锁Git blob24/24只读复核。验证元数据并拒已知历史签名/旧APK、四角色合同、v3→v4、同包/SDK/target/未授权、来源及overlay绑定；返回METADATA_CONSISTENT_NOT_ATTESTED。无实际APK字节/签名/构建/安装/升级/非空原生正向，M8正式仍0。下一小步独立dry-run构建前置计划和合成测试，不会在未明确授权前签名/安装。
+- [H9 Windows离线方案R2 940120a](https://github.com/ybochuan/HealthDesk/commit/940120afa4e5c4079991ce8c6e03f51b6822ac9a)，父96d47d9，仅新增64行纯文档。当前Windows宿主原锁557/557、四OCR和两ORT资源SHA均一致，真实固定 MSVC工具可观察。原ORT源码锁版本的CARGO_NET_OFFLINE=true在查缓存前拒链接，原验收0/1不能假称满足。新方案仍要求实际断网专用Windows、独立普通Git、锁和缓存核验、原正式manifest/feature及真实SQLCipher；仅提出受审修订变体，未批准未运行0/1，不改变旧门限或替代真实隔离，Linux辅助不等于正式Windows。
+- T02-C从35e41b6独立推进，范围是TCX有效主源/undo、双Accounts真实history变化、真实barrier撤权、跨角色隔离、时间投影边界；保持持久FIT Unknown，先真实原生证据，再讨论T03/T04持久化与跨树备份/同步。未合main、未开放真实产品或触发CI。
