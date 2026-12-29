@@ -1,3 +1,5 @@
+import {offsetFor} from './model.ts'
+import {offsets} from './episode.ts'
 export type Moment={date:string,time:string,offset:number,zone:string}
 export type Sleep={kind:'night'|'nap',start:Moment,end:Moment,note:string}
 export type SleepChange={id:string,operation:string,expected:number,action:'create'|'correct'|'voidResult'|'reinstate',row:Sleep|null,reason:string}
@@ -67,4 +69,20 @@ export function sleepWeek(records:SleepRecord[],cutoff:string){
   day.count++
  }
  return [...days].map(([date,values])=>({date,...values}))
+}
+
+// Manual edits preserve untouched historical endpoints; folds need explicit offsets.
+export function manualMomentChoices(date:string,time:string,old?:Moment):number[]{
+ const unchanged=old!==undefined&&old.date===date&&old.time===time
+ const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'local'
+ if(unchanged&&old.zone!==zone)return []
+ try{offsetFor(date,time);return offsets(date,time)}catch{return []}
+}
+export function manualSleepMoment(date:string,time:string,old:Moment|undefined,chosen:number|null):Moment{
+ const unchanged=old!==undefined&&old.date===date&&old.time===time
+ if(unchanged&&(chosen===null||chosen===old.offset))return old
+ const choices=manualMomentChoices(date,time,old)
+ const offset=unchanged?chosen:choices.length===1?choices[0]:chosen
+ if(offset===null||!choices.includes(offset))throw Error('sleepTime')
+ return {date,time,offset,zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
 }
