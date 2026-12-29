@@ -2140,3 +2140,5 @@ node p1/smoke.cjs
 - 23:06 新CRT复验实际547/547、19/19、6/6、OCR通过，原两构件及四CRT前后SHA一致。HealthDesk真实登录窗口出现，token被消费、accounts/profile目录创建，原0xC0000135已越过。CDP /json/version 158次transport-error，80.014秒，正式smoke/post仍BLOCKED；不改超时，继续诊断，不合PR23。
 
 - 23:09 CI 原远端 run52472956444/job162328875313 同树亦在 `isolated desktop CDP ready []` 断言退出（不是ready通过）。只读评审完成：先增强测试侧脱敏诊断与独立合成原生观测，原80s、生产devtools=false、原所有验收契约不变；根因未证实，今晚暂停guest复验。下一轮先取得足够证据再最小修复。
+
+- 23:20 用户授权收尾，纯文档9路径已快进主线82bbc8e（经比较精确白名单、0删行，产品源/CI不动；不合PR23）。M1–M7/Android门禁PR20/21/22及D6已为主线祖先，真实Windows D6升级已有证据。另用户恢复知识库原本地Codex会话，实际HK3提交88d3e44(17文件)，最新4KB四组7/7，16KB/分屏续验；T02-B本地C独立纯文件冻结1126+4模型已导出、依赖校验中，0新测试。知识库和T02-B均未并入main。
