@@ -1,0 +1,2928 @@
+{
+  "inventoryVersion": 1,
+  "catalogSchemaVersion": 1,
+  "catalogVersion": 1,
+  "catalogSha256": "0717f2fa177689fb31b109765edd88311695e40567c69e43d0ee1537c4b2e8d3",
+  "counts": {
+    "sources": 34,
+    "indicators": 33,
+    "sections": 93,
+    "rules": 10,
+    "webEditionSources": 26,
+    "explicitRuleSources": 3
+  },
+  "sources": [
+    {
+      "id": "aha-home-bp",
+      "declared": {
+        "titleZh": "家庭血压监测",
+        "titleEn": "Home Blood Pressure Monitoring",
+        "publisher": "American Heart Association",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home",
+        "locator": "How to use a home blood pressure monitor"
+      },
+      "metadataSha256": "9e34fe545c96b43cb7199d4008d25592f9b793f4f6301fe3679042dba5b83456",
+      "indicatorIds": [
+        "bp"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "niddk-glucose",
+      "declared": {
+        "titleZh": "糖尿病相关检测与诊断",
+        "titleEn": "Diabetes Tests & Diagnosis",
+        "publisher": "NIDDK, NIH",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+        "locator": "Fasting plasma glucose (FPG) test; A1C test; oral glucose tolerance test"
+      },
+      "metadataSha256": "c61c4b5fbf76a33d3356100e21a4e744d9840528f84425c00a0f3f43a037d4a7",
+      "indicatorIds": [
+        "fasting-glucose",
+        "glucose"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "niddk-a1c",
+      "declared": {
+        "titleZh": "糖化血红蛋白检测与糖尿病",
+        "titleEn": "The A1C Test & Diabetes",
+        "publisher": "NIDDK, NIH",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.niddk.nih.gov/health-information/diagnostic-tests/a1c-test",
+        "locator": "What is the A1C test?; What may cause false A1C test results?"
+      },
+      "metadataSha256": "e0bc55bd801ba4c3f032f057ba1805366718640cf5223859140043fe470413a0",
+      "indicatorIds": [
+        "hba1c"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-lipid",
+      "declared": {
+        "titleZh": "胆固醇水平",
+        "titleEn": "Cholesterol Levels",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+        "locator": "What is a cholesterol test?; What do the results mean?"
+      },
+      "metadataSha256": "cb4df5ac7a505bdee820f2a5f42738cc5677a063ab088b9e22ff5606857ab29d",
+      "indicatorIds": [
+        "ldl-c",
+        "total-cholesterol",
+        "hdl-c",
+        "non-hdl-c"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-tg",
+      "declared": {
+        "titleZh": "甘油三酯检测",
+        "titleEn": "Triglycerides Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/triglycerides-test/",
+        "locator": "What is a triglycerides test?; Will I need to do anything to prepare for the test?"
+      },
+      "metadataSha256": "657793ef044957a7d38ec830e41131709f5e783ec547eb7f8b51629724770c89",
+      "indicatorIds": [
+        "triglycerides"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-plt",
+      "declared": {
+        "titleZh": "血小板检测",
+        "titleEn": "Platelet Tests",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/platelet-tests/",
+        "locator": "What are platelet tests?"
+      },
+      "metadataSha256": "229105a25a143d04e430c17c7e0266b436d57ece37db40ba2105d9030caf6685",
+      "indicatorIds": [
+        "platelets"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-liver",
+      "declared": {
+        "titleZh": "肝功能检测组合",
+        "titleEn": "Liver Function Tests",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+        "locator": "What are liver function tests?"
+      },
+      "metadataSha256": "a0dc03d7a7404dfdda60111780ee6ec73f400065b71e21fc2d6574e7384d707f",
+      "indicatorIds": [
+        "albumin-serum",
+        "bilirubin-total"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-alt",
+      "declared": {
+        "titleZh": "丙氨酸氨基转移酶检测",
+        "titleEn": "ALT Blood Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/alt-blood-test/",
+        "locator": "What is an ALT blood test?"
+      },
+      "metadataSha256": "c3f575007f0efa05b844d580367b13e1c981d7f1fe62a3f4728035306650d36d",
+      "indicatorIds": [
+        "alt"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-ast",
+      "declared": {
+        "titleZh": "天门冬氨酸氨基转移酶检测",
+        "titleEn": "AST Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/ast-test/",
+        "locator": "What is an AST test?"
+      },
+      "metadataSha256": "082832d19f2db0dfeac76787240ed766e638173d6e752b85dcb1b6e13f34979b",
+      "indicatorIds": [
+        "ast"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-ggt",
+      "declared": {
+        "titleZh": "γ-谷氨酰转移酶检测",
+        "titleEn": "Gamma-glutamyl Transferase (GGT) Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/gamma-glutamyl-transferase-ggt-test/",
+        "locator": "What is a GGT test?"
+      },
+      "metadataSha256": "31a74157a8c472a6f1ba9b37f06dd7d99b8d749160cea7dba96a04b86e28340d",
+      "indicatorIds": [
+        "ggt"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-creatinine",
+      "declared": {
+        "titleZh": "肌酐检测",
+        "titleEn": "Creatinine Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+        "locator": "What is a creatinine test?"
+      },
+      "metadataSha256": "6247f7b2abafca3e1d3d6e5ccc3a14d40e18de9bbc38c2f54b899fc4829c49b6",
+      "indicatorIds": [
+        "creatinine-serum"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "niddk-egfr",
+      "declared": {
+        "titleZh": "成人 eGFR 估算公式",
+        "titleEn": "eGFR Equations for Adults",
+        "publisher": "NIDDK, NIH",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.niddk.nih.gov/research-funding/research-programs/kidney-clinical-research-epidemiology/laboratory/glomerular-filtration-rate-equations/adults",
+        "locator": "Estimating GFR in adults"
+      },
+      "metadataSha256": "2d406779c5e425001b14f56525358f38614d614b7b9d555f8505c2f14cba5986",
+      "indicatorIds": [
+        "egfr"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "niddk-uacr",
+      "declared": {
+        "titleZh": "测量尿白蛋白",
+        "titleEn": "Assess Urine Albumin",
+        "publisher": "NIDDK, NIH",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.niddk.nih.gov/health-information/professionals/clinical-tools-patient-management/kidney-disease/identify-manage-patients/evaluate-ckd/assess-urine-albumin",
+        "locator": "Urine albumin-to-creatinine ratio (UACR)"
+      },
+      "metadataSha256": "0f2c20667656afa36f53c87cc0e12255e16ff47852a1818cb9dbb07fb3d0c13a",
+      "indicatorIds": [
+        "urine-acr"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-uric",
+      "declared": {
+        "titleZh": "尿酸检测",
+        "titleEn": "Uric Acid Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/uric-acid-test/",
+        "locator": "What is a uric acid test?"
+      },
+      "metadataSha256": "79b95b44846c8fc133ede4bd74d16dd38dbc4ad8f88f2e397e79339f3e3c0be7",
+      "indicatorIds": [
+        "uric-acid-serum"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-uprot",
+      "declared": {
+        "titleZh": "尿蛋白检测",
+        "titleEn": "Protein in Urine",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/protein-in-urine/",
+        "locator": "What is a protein in urine test?"
+      },
+      "metadataSha256": "88087ffebd04035b14fc845be8111911bfce937f0848ddf2db75eb3caf6ddb6b",
+      "indicatorIds": [
+        "urine-protein-strip"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-ublood",
+      "declared": {
+        "titleZh": "尿血检测",
+        "titleEn": "Blood in Urine",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/blood-in-urine/",
+        "locator": "What is a blood in urine test?"
+      },
+      "metadataSha256": "c2a90114302b62d87ea0bce0b2b4d174104073c1b564bd78093d0df91a0a62e4",
+      "indicatorIds": [
+        "urine-blood-strip"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-urine-sg",
+      "declared": {
+        "titleZh": "尿比重检测",
+        "titleEn": "Urine specific gravity test",
+        "publisher": "MedlinePlus Medical Encyclopedia / A.D.A.M.",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/ency/article/003587.htm",
+        "locator": "Urine specific gravity test"
+      },
+      "metadataSha256": "19876192f71d38ac2b322f688969c82c7a7dd5f9481d28b2a88737a409c79213",
+      "indicatorIds": [
+        "urine-sg"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nhlbi-diary",
+      "declared": {
+        "titleZh": "睡眠日记",
+        "titleEn": "Sleep Diary",
+        "publisher": "National Heart, Lung, and Blood Institute, NIH",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.nhlbi.nih.gov/resources/sleep-diary",
+        "locator": "Sleep Diary"
+      },
+      "metadataSha256": "6c84b4e84fc876d1c7e64f49ff769eb4e5e33bc21fd3e692de8c5a7be2f89e10",
+      "indicatorIds": [
+        "sleep-duration"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "aasm-tracker",
+      "declared": {
+        "titleZh": "美国睡眠医学学会关于消费级睡眠技术的立场声明",
+        "titleEn": "Consumer Sleep Technology: An American Academy of Sleep Medicine Position Statement",
+        "publisher": "American Academy of Sleep Medicine",
+        "version": "2018; 14(5):877–880",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29734997/",
+        "locator": "2018 position statement; abstract and DOI 10.5664/jcsm.7128"
+      },
+      "metadataSha256": "c9baa307f9ae93c28b80bb8d620926f1f8f1157f96895a7e94316f24626a1781",
+      "indicatorIds": [
+        "sleep-duration",
+        "sleep-stages"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "who-activity",
+      "declared": {
+        "titleZh": "身体活动和久坐行为指南",
+        "titleEn": "WHO guidelines on physical activity and sedentary behaviour",
+        "publisher": "World Health Organization",
+        "version": "2020",
+        "url": "https://www.who.int/publications/i/item/9789240015128/",
+        "locator": "Overview"
+      },
+      "metadataSha256": "e4fdc43ca2a8cbdff77a14d25020e30e3fd5d2b834d25ae1be4e90f298be09b7",
+      "indicatorIds": [
+        "activity-minutes",
+        "steps"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-results",
+      "declared": {
+        "titleZh": "如何阅读检验结果",
+        "titleEn": "How to Understand Your Lab Results",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
+        "locator": "What is a reference range?"
+      },
+      "metadataSha256": "5d56c362ddad2099c7681638c15d74119318d2ecf8e8b8b660bccc02dfe20756",
+      "indicatorIds": [
+        "fasting-glucose",
+        "hba1c",
+        "ldl-c",
+        "total-cholesterol",
+        "hdl-c",
+        "non-hdl-c",
+        "triglycerides",
+        "alt",
+        "ast",
+        "ggt",
+        "albumin-serum",
+        "bilirubin-total",
+        "creatinine-serum",
+        "egfr",
+        "uric-acid-serum",
+        "urine-acr",
+        "urine-protein-strip",
+        "urine-blood-strip",
+        "urine-sg",
+        "hemoglobin",
+        "wbc",
+        "platelets",
+        "rbc",
+        "hematocrit"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "aha-pulse",
+      "declared": {
+        "titleZh": "认识心率",
+        "titleEn": "All About Heart Rate",
+        "publisher": "American Heart Association",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse",
+        "locator": "Resting heart rate; checking your pulse"
+      },
+      "metadataSha256": "52f82dc21fc2814b3c7515eb716665e4f02e8907016ec9586d8add8a9a8d881a",
+      "indicatorIds": [
+        "pulse"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nhs-weight",
+      "declared": {
+        "titleZh": "如何记录体重",
+        "titleEn": "How to record your weight",
+        "publisher": "NHS England",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://www.england.nhs.uk/long-read/how-to-record-your-weight/",
+        "locator": "Measuring weight consistently"
+      },
+      "metadataSha256": "6d7917273a7e7b1fd06fc8b2e938dcd9ee6b20e34dcf69ab8666dec35d469b4a",
+      "indicatorIds": [
+        "weight"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-temperature",
+      "declared": {
+        "titleZh": "体温测量",
+        "titleEn": "Temperature measurement",
+        "publisher": "MedlinePlus Medical Encyclopedia / A.D.A.M.",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/ency/article/003400.htm",
+        "locator": "How the test is performed; considerations"
+      },
+      "metadataSha256": "b8a2d59c47a9c898c3ae99569624ac98eab3ed439e22e595db48edc6e4f50428",
+      "indicatorIds": [
+        "temp"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-hgb",
+      "declared": {
+        "titleZh": "血红蛋白检测",
+        "titleEn": "Hemoglobin Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+        "locator": "Overview and meaning of results"
+      },
+      "metadataSha256": "c1859cb5ffd65dee7ad6a73384be88cdf4498684e61779cfad587a5f4965b0d9",
+      "indicatorIds": [
+        "hemoglobin"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-rbc",
+      "declared": {
+        "titleZh": "红细胞计数",
+        "titleEn": "Red Blood Cell (RBC) Count",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/red-blood-cell-rbc-count/",
+        "locator": "Overview and meaning of results"
+      },
+      "metadataSha256": "4d374c8e07d79b9d61da7d8a25752995c461e23960dbcb978c72ce64c9c934f8",
+      "indicatorIds": [
+        "rbc"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-wbc",
+      "declared": {
+        "titleZh": "白细胞计数",
+        "titleEn": "White Blood Count (WBC)",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/white-blood-count-wbc/",
+        "locator": "Overview and meaning of results"
+      },
+      "metadataSha256": "8971791e314da6a7b0efc7399a078c5f1c71a0ee09aa209f7608c9766aa37627",
+      "indicatorIds": [
+        "wbc"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "nlm-hct",
+      "declared": {
+        "titleZh": "红细胞比容检测",
+        "titleEn": "Hematocrit Test",
+        "publisher": "MedlinePlus, US National Library of Medicine",
+        "version": "Web edition / 网页版；内容包 1",
+        "url": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+        "locator": "Overview and meaning of results"
+      },
+      "metadataSha256": "9861f7c0cd5d71a88537827dceffcf14fb50c8c6198afa64c82331af935a80e5",
+      "indicatorIds": [
+        "hematocrit"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "cn-bp-2024",
+      "declared": {
+        "titleZh": "中国高血压防治指南（2024年修订版）",
+        "titleEn": "Chinese Guidelines for the Prevention and Treatment of Hypertension (2024 Revision)",
+        "publisher": "中国高血压防治指南修订委员会等",
+        "version": "2024 revision; 32(7)",
+        "url": "https://jf2.hep.com.cn/1e34185432924b83b4cb75b6f7b61f3a.pdf#page=11",
+        "locator": "§4.5.1, 表7 / Table 7, p.613"
+      },
+      "metadataSha256": "d691034e893809aaff12148dba1dbc9cd7de913b8a0ef7f0f13218f1c2a95730",
+      "indicatorIds": [
+        "bp"
+      ],
+      "declaredRuleIds": [
+        "cn-bp-office-systolic",
+        "cn-bp-office-diastolic",
+        "cn-bp-home-systolic",
+        "cn-bp-home-diastolic"
+      ],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "cn-diabetes-2024",
+      "declared": {
+        "titleZh": "中国糖尿病防治指南（2024版）",
+        "titleEn": "Guideline for the Prevention and Treatment of Diabetes Mellitus in China (2024 edition)",
+        "publisher": "中华医学会糖尿病学分会",
+        "version": "2024 edition, published 2025; 17(1):16–139",
+        "url": "https://rs.yiigle.com/cmaid/1525739",
+        "locator": "第二章表3及相邻正文 / Chapter 2, Table 3 and accompanying text, p.20"
+      },
+      "metadataSha256": "6b72f1321214430ba73d2d46e55ba0436282a4c85ac30213357137f7abb0df0b",
+      "indicatorIds": [
+        "fasting-glucose",
+        "hba1c"
+      ],
+      "declaredRuleIds": [
+        "cn-fpg-venous",
+        "cn-a1c-ngsp"
+      ],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "cn-lipids-2023",
+      "declared": {
+        "titleZh": "中国血脂管理指南（2023年）",
+        "titleEn": "Chinese Guideline for Lipid Management (2023)",
+        "publisher": "中国血脂管理指南修订联合专家委员会",
+        "version": "2023; 51(3):221–255",
+        "url": "https://rs.yiigle.com/cmaid/1449955",
+        "locator": "表3与表7 / Tables 3 and 7, pp.228, 231"
+      },
+      "metadataSha256": "1ec073794eb5fbfb1639c402bd6f986755cca7b5bd8576b11fac09a4b7c0ecf3",
+      "indicatorIds": [
+        "ldl-c"
+      ],
+      "declaredRuleIds": [
+        "cn-ldl-primary-ideal",
+        "cn-ldl-primary-reasonable",
+        "cn-ldl-primary-borderline",
+        "cn-ldl-primary-high"
+      ],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "cn-reference-intervals-2024",
+      "declared": {
+        "titleZh": "临床实验室定量检验项目参考区间的制定",
+        "titleEn": "Defining, establishing, and verifying reference intervals of quantitative analytes in the clinical laboratory",
+        "publisher": "国家卫生健康委员会",
+        "version": "WS/T 402—2024",
+        "url": "https://www.nhc.gov.cn/fzs/c100048/202407/758b8a012f4748c9b23ee48d22d0a79a/files/1733821990523_65339.pdf",
+        "locator": "§4 概述、§5.2.1 适用人群与测量条件 / §§4, 5.2.1: population and measurement conditions"
+      },
+      "metadataSha256": "46896af7dfe88a3b05edf179010787f8c0fe119077f6a3a5971144fa8ab321d7",
+      "indicatorIds": [
+        "fasting-glucose",
+        "hba1c",
+        "ldl-c",
+        "total-cholesterol",
+        "hdl-c",
+        "non-hdl-c",
+        "triglycerides",
+        "alt",
+        "ast",
+        "ggt",
+        "albumin-serum",
+        "bilirubin-total",
+        "creatinine-serum",
+        "egfr",
+        "uric-acid-serum",
+        "urine-acr",
+        "urine-protein-strip",
+        "urine-blood-strip",
+        "urine-sg",
+        "hemoglobin",
+        "wbc",
+        "platelets",
+        "rbc",
+        "hematocrit"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "cn-physical-activity",
+      "declared": {
+        "titleZh": "中国人群身体活动指南（2021）",
+        "titleEn": "Physical Activity Guidelines for Chinese (2021)",
+        "publisher": "中国人群身体活动指南编写委员会",
+        "version": "2021; published 2022, 43(1):5–6",
+        "url": "https://html.rhhz.net/zhlxbx/20220102.htm",
+        "locator": "第（五）项：18–64 岁成人 / Item 5, adults aged 18–64"
+      },
+      "metadataSha256": "3bde2df3f1ea48e8f08af2796537099aacde1027952d8fc3c0c6c8a16c15c5a3",
+      "indicatorIds": [
+        "activity-minutes"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    },
+    {
+      "id": "cn-sleep-literacy",
+      "declared": {
+        "titleZh": "中国公民健康素养——基本知识与技能释义（2024年版）",
+        "titleEn": "Health Literacy for Chinese Citizens: Basic Knowledge and Skills (2024)",
+        "publisher": "国家卫生健康委员会",
+        "version": "2024 edition",
+        "url": "https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf#page=33",
+        "locator": "第39项：睡眠 / Item 39: sleep"
+      },
+      "metadataSha256": "7a5d417ddc4be5bfdda8756d49a2888ea3695aa9cf35e1c9928382802cddb91f",
+      "indicatorIds": [
+        "sleep-duration"
+      ],
+      "declaredRuleIds": [],
+      "review": {
+        "checkedAtUtc": null,
+        "checkedBy": null,
+        "sourceRevisionState": null,
+        "replacementSourceId": null,
+        "licenseEvidenceUrl": null,
+        "distributionScope": null,
+        "licenseStatus": null
+      }
+    }
+  ],
+  "sections": [
+    {
+      "key": "bp:1",
+      "indicatorId": "bp",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "2898c90a3c67e4aab6430cfc11120e75109f8c860b4e3b2b7fc2b5f3c42eb3c4",
+      "indicatorSourceIds": [
+        "aha-home-bp",
+        "cn-bp-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "bp:2",
+      "indicatorId": "bp",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "5afba119bad983e66e62f1b9a35309598fd3c2472792d6b49029cc219c744fb2",
+      "indicatorSourceIds": [
+        "aha-home-bp",
+        "cn-bp-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "fasting-glucose:1",
+      "indicatorId": "fasting-glucose",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "ce6b846e664153dce22c94d38eb1c945893a311065a0f9ac711ecb7d02ef3135",
+      "indicatorSourceIds": [
+        "niddk-glucose",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "fasting-glucose:2",
+      "indicatorId": "fasting-glucose",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "eaa5e82b643476e890de0ddb0d2147316b3c0e7fce9e5a5fdbb1c4d11cd3f104",
+      "indicatorSourceIds": [
+        "niddk-glucose",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "fasting-glucose:3",
+      "indicatorId": "fasting-glucose",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "niddk-glucose",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hba1c:1",
+      "indicatorId": "hba1c",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "a42b89340dcd55ed29b62339cafcd839fb6306ae072730be8d7b2cc77a61b76e",
+      "indicatorSourceIds": [
+        "niddk-a1c",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hba1c:2",
+      "indicatorId": "hba1c",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "e888c764d4ea6c2e195035ac0b3b5d0b2ede552798aaf2fae5a6f923b9bf93f0",
+      "indicatorSourceIds": [
+        "niddk-a1c",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hba1c:3",
+      "indicatorId": "hba1c",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "niddk-a1c",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-diabetes-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ldl-c:1",
+      "indicatorId": "ldl-c",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "c6172f11165343d735abfdf2a8ffcf3028e095fe434ae50735b2d2b6ac531ddc",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-lipids-2023"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ldl-c:2",
+      "indicatorId": "ldl-c",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "6df079aadf6a9dc9705ca244732e56086ded8138e7ec9d05f4fc253fdffa2274",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-lipids-2023"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ldl-c:3",
+      "indicatorId": "ldl-c",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-lipids-2023"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ldl-c:4",
+      "indicatorId": "ldl-c",
+      "position": 4,
+      "titleZh": "分层控制目标与报告区间不同",
+      "titleEn": "Risk-specific targets are not laboratory intervals",
+      "contentSha256": "0e3e251cc03d17c05eaed9d44c4b42fa81abeb868888d9a8eef2f27ce9850a3b",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024",
+        "cn-lipids-2023"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "total-cholesterol:1",
+      "indicatorId": "total-cholesterol",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "fca4cab193e042947acfa205e85a9a07169078f49200ac0d6d3206e22c4942d7",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "total-cholesterol:2",
+      "indicatorId": "total-cholesterol",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "5347a49f43b384f259911f37ddb2f3de19dcba2efcdb383644af7742bf0db949",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "total-cholesterol:3",
+      "indicatorId": "total-cholesterol",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hdl-c:1",
+      "indicatorId": "hdl-c",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "3cbd2f58f5c608d9b8407bfb5dea0c8f889403fc032279db22698bf7b68ffe40",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hdl-c:2",
+      "indicatorId": "hdl-c",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "aad2f18eea89b8c542e1abbdd9eaa36e03903385cc23ab93fa9e637e85fc6e8a",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hdl-c:3",
+      "indicatorId": "hdl-c",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "non-hdl-c:1",
+      "indicatorId": "non-hdl-c",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "c47e154c56cf1f266cd99c34d3a3b2f23a33a9ea8fc57376c24a6f1ec381abb9",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "non-hdl-c:2",
+      "indicatorId": "non-hdl-c",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "bde2500c23c1b079ccd296579b9ab5ad46c95226504ab0ede25916258ef479da",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "non-hdl-c:3",
+      "indicatorId": "non-hdl-c",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-lipid",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "triglycerides:1",
+      "indicatorId": "triglycerides",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "c9ff712c7955e3616cc0ec1f933a890871944699d9d0bc2416b23e8540e49326",
+      "indicatorSourceIds": [
+        "nlm-tg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "triglycerides:2",
+      "indicatorId": "triglycerides",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "e5647681586e32e0a4227c7eb9fa7a6230fa78b6a41c692412cc48fcf1f6e150",
+      "indicatorSourceIds": [
+        "nlm-tg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "triglycerides:3",
+      "indicatorId": "triglycerides",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-tg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "alt:1",
+      "indicatorId": "alt",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "9a8e854656896a54a2129d332009c5b9b61b2b6817ee9aaa0d5ebc203053cde9",
+      "indicatorSourceIds": [
+        "nlm-alt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "alt:2",
+      "indicatorId": "alt",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "a6bf801406e54eade5ccc47540fec69ee6b880ba235c0078b0552211b008c694",
+      "indicatorSourceIds": [
+        "nlm-alt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "alt:3",
+      "indicatorId": "alt",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-alt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ast:1",
+      "indicatorId": "ast",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "3424a4ca45676fedf001258b4216f0e73b5d9cc58b78c0ecb9df18f6a4d56f95",
+      "indicatorSourceIds": [
+        "nlm-ast",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ast:2",
+      "indicatorId": "ast",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "0789d7740237e0c293ab294b52eb84359ea2e2c64a877677297c4d98d19c2e43",
+      "indicatorSourceIds": [
+        "nlm-ast",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ast:3",
+      "indicatorId": "ast",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-ast",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ggt:1",
+      "indicatorId": "ggt",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "a061731ee686b7145fe6e3e492bc99e377d8df3ae28ed15f312535e4965f2f77",
+      "indicatorSourceIds": [
+        "nlm-ggt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ggt:2",
+      "indicatorId": "ggt",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "8bd6ec6d84f96d38a762ccb4c7d102de4f57dc09e65c991d7aba6e751399f7d2",
+      "indicatorSourceIds": [
+        "nlm-ggt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "ggt:3",
+      "indicatorId": "ggt",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-ggt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "albumin-serum:1",
+      "indicatorId": "albumin-serum",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "5befc9b0d26124ea35e2e6de5c1715873252ee6286aec4da71843f5c85a54705",
+      "indicatorSourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "albumin-serum:2",
+      "indicatorId": "albumin-serum",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "02d52a690132611b8ab5aac6cb727e84ce4003346b46bb27712e3328e6632d1f",
+      "indicatorSourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "albumin-serum:3",
+      "indicatorId": "albumin-serum",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "bilirubin-total:1",
+      "indicatorId": "bilirubin-total",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "1496a77ac83e5142c236b8f025119bd543ae24597f00b88485b66090a88886f2",
+      "indicatorSourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "bilirubin-total:2",
+      "indicatorId": "bilirubin-total",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "7d2c14ab529afd53319fe087afec3523350d6ae96519b5c977cf1ef6160cb333",
+      "indicatorSourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "bilirubin-total:3",
+      "indicatorId": "bilirubin-total",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-liver",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "creatinine-serum:1",
+      "indicatorId": "creatinine-serum",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "9a857fec60f8c212a0272dd568a7fbdc0f38b0a354f40ec87c2b3b26003ab7f6",
+      "indicatorSourceIds": [
+        "nlm-creatinine",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "creatinine-serum:2",
+      "indicatorId": "creatinine-serum",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "b7542b115ab6aa4650277b9328ca311d01f9bc915733b0ca8a42e1fe4e1d5860",
+      "indicatorSourceIds": [
+        "nlm-creatinine",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "creatinine-serum:3",
+      "indicatorId": "creatinine-serum",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-creatinine",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "egfr:1",
+      "indicatorId": "egfr",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "f9a59fe6bbaffe1791df0644231f1918ef718fae89a04519b05c590e7f6193c5",
+      "indicatorSourceIds": [
+        "niddk-egfr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "egfr:2",
+      "indicatorId": "egfr",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "7f21221d555472748ef767e75839155861f000b88d916bea524e135108d7d1a0",
+      "indicatorSourceIds": [
+        "niddk-egfr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "egfr:3",
+      "indicatorId": "egfr",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "niddk-egfr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "uric-acid-serum:1",
+      "indicatorId": "uric-acid-serum",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "bf8b53b12e4ee1ce8d3c1b075caf7ee1a96b039d8c28971cd02b082a19d9fa69",
+      "indicatorSourceIds": [
+        "nlm-uric",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "uric-acid-serum:2",
+      "indicatorId": "uric-acid-serum",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "3e88d601800074fffbe83db4bfa25ee0287d2a67c20a350d38b22d53d9741a9d",
+      "indicatorSourceIds": [
+        "nlm-uric",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "uric-acid-serum:3",
+      "indicatorId": "uric-acid-serum",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-uric",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-acr:1",
+      "indicatorId": "urine-acr",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "69435a2e62a07126dd7de937da0cd6c9436e668b0dfbd700b7b28f095c1f286a",
+      "indicatorSourceIds": [
+        "niddk-uacr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-acr:2",
+      "indicatorId": "urine-acr",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "d72ecc0ada4fb855ff93e64517f4c0543b3f423b329e909defd502d7e9d047b0",
+      "indicatorSourceIds": [
+        "niddk-uacr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-acr:3",
+      "indicatorId": "urine-acr",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "niddk-uacr",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-protein-strip:1",
+      "indicatorId": "urine-protein-strip",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "467dc99025b025379a99ada283a8b9bfc35310e1b54bcaa343e22e03ce125c3b",
+      "indicatorSourceIds": [
+        "nlm-uprot",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-protein-strip:2",
+      "indicatorId": "urine-protein-strip",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "5c98c550993ce71c59710c1e91e78ff49c6ae9c54ec3f994f3800b52320a8122",
+      "indicatorSourceIds": [
+        "nlm-uprot",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-protein-strip:3",
+      "indicatorId": "urine-protein-strip",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-uprot",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-blood-strip:1",
+      "indicatorId": "urine-blood-strip",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "021dadc5c0063a6410212547daae563e3732182348c47cc641f7a6d99f65fb10",
+      "indicatorSourceIds": [
+        "nlm-ublood",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-blood-strip:2",
+      "indicatorId": "urine-blood-strip",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "ebcd90e788148d112e68b1fc00257f5f493ea20f4b1272b571c4aa25fa62c5bf",
+      "indicatorSourceIds": [
+        "nlm-ublood",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-blood-strip:3",
+      "indicatorId": "urine-blood-strip",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-ublood",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-sg:1",
+      "indicatorId": "urine-sg",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "ffd596920fa8c5eeb5b92553c5a9373474428728a6362b5ba1b9fcf4c8d0a848",
+      "indicatorSourceIds": [
+        "nlm-urine-sg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-sg:2",
+      "indicatorId": "urine-sg",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "b9d7dd0e636d2064fa85db0627bf9e0c8a05931fec33abcb39688cd7aeeedfea",
+      "indicatorSourceIds": [
+        "nlm-urine-sg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "urine-sg:3",
+      "indicatorId": "urine-sg",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-urine-sg",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hemoglobin:1",
+      "indicatorId": "hemoglobin",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "0a7b84cfebae2d11a972a517c4d6dac42057dfa685ebff94b55e8233ac5c105d",
+      "indicatorSourceIds": [
+        "nlm-hgb",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hemoglobin:2",
+      "indicatorId": "hemoglobin",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "a82b045b1d831b884c2ba06a1fa6c07dcbf3efc2a9a3124fc17d164ac57b03f3",
+      "indicatorSourceIds": [
+        "nlm-hgb",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hemoglobin:3",
+      "indicatorId": "hemoglobin",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-hgb",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "wbc:1",
+      "indicatorId": "wbc",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "25f0aa86aabcde3b634b15dbb16530f8bc7a19789cf257123e357addb9a7ccf1",
+      "indicatorSourceIds": [
+        "nlm-wbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "wbc:2",
+      "indicatorId": "wbc",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "8844057e4cc314474a911dc31c667e814188b68b9f7836d7351bb361036896b7",
+      "indicatorSourceIds": [
+        "nlm-wbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "wbc:3",
+      "indicatorId": "wbc",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-wbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "platelets:1",
+      "indicatorId": "platelets",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "21a7651153e898f16229386e49980375f998425e9c63539db0e7b6c878a87793",
+      "indicatorSourceIds": [
+        "nlm-plt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "platelets:2",
+      "indicatorId": "platelets",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "611d7a6a517aa59e639aedf054b9fc0f7c1a071c6f54ba25700b8d1ef92d78b0",
+      "indicatorSourceIds": [
+        "nlm-plt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "platelets:3",
+      "indicatorId": "platelets",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-plt",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "rbc:1",
+      "indicatorId": "rbc",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "50d04b2327e9ebe66d9acecdad5813273a3a862df14d55b092fc2c38c53034a2",
+      "indicatorSourceIds": [
+        "nlm-rbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "rbc:2",
+      "indicatorId": "rbc",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "9825c5cae0bb1cf9e0e46c0c90a4dd7eecfe3826b877987d0871bf2666caae16",
+      "indicatorSourceIds": [
+        "nlm-rbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "rbc:3",
+      "indicatorId": "rbc",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-rbc",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hematocrit:1",
+      "indicatorId": "hematocrit",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "32e61a84d677fadd5a796130df7d27f62eb34123f65c0fbad3ec28e71fc5826f",
+      "indicatorSourceIds": [
+        "nlm-hct",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hematocrit:2",
+      "indicatorId": "hematocrit",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "6b35a5a0f1fe95784b0b6d23b5abb27a0810df5965e25fb11ff5c4b87e1331db",
+      "indicatorSourceIds": [
+        "nlm-hct",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "hematocrit:3",
+      "indicatorId": "hematocrit",
+      "position": 3,
+      "titleZh": "读报告标记",
+      "titleEn": "Reading report flags",
+      "contentSha256": "d9d0bdfffe1d56785f486045db03eb65d7e9e8c03769f4f5b42776693ad78beb",
+      "indicatorSourceIds": [
+        "nlm-hct",
+        "nlm-results",
+        "cn-reference-intervals-2024"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "sleep-duration:1",
+      "indicatorId": "sleep-duration",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "370f1c3f58557f812ef0643810831c244612382f398722d32ecdad2872658680",
+      "indicatorSourceIds": [
+        "nhlbi-diary",
+        "aasm-tracker",
+        "cn-sleep-literacy"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "sleep-duration:2",
+      "indicatorId": "sleep-duration",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "b5740702e0c3933b37c67de5c6826888f5e58576c39e03e4b823f3439f378ee8",
+      "indicatorSourceIds": [
+        "nhlbi-diary",
+        "aasm-tracker",
+        "cn-sleep-literacy"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "sleep-duration:3",
+      "indicatorId": "sleep-duration",
+      "position": 3,
+      "titleZh": "健康教育资料如何描述",
+      "titleEn": "How public health guidance describes this",
+      "contentSha256": "dc1425c9f3afed1a0684bfc397d454250cacb39279ef30d0eef9fed4f64330f9",
+      "indicatorSourceIds": [
+        "nhlbi-diary",
+        "aasm-tracker",
+        "cn-sleep-literacy"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "sleep-stages:1",
+      "indicatorId": "sleep-stages",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "a5479d7e5585ef47c3052902f8ab432ecbd308bd3693b439c1d28495588b6741",
+      "indicatorSourceIds": [
+        "aasm-tracker"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "sleep-stages:2",
+      "indicatorId": "sleep-stages",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "e5a3169b7d85dbc34619f39bcc8b853974bdb2bf7d6988ecfc297a99bb04018a",
+      "indicatorSourceIds": [
+        "aasm-tracker"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "activity-minutes:1",
+      "indicatorId": "activity-minutes",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "6bbb7db4c816fb6fc9b1c8766b1f30e616f53b958a757896a2feb3c03296ef20",
+      "indicatorSourceIds": [
+        "who-activity",
+        "cn-physical-activity"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "activity-minutes:2",
+      "indicatorId": "activity-minutes",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "c47249961f0c1604bca17e8913dcb04564602a404f4960dc0244cf8fbcc63b36",
+      "indicatorSourceIds": [
+        "who-activity",
+        "cn-physical-activity"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "activity-minutes:3",
+      "indicatorId": "activity-minutes",
+      "position": 3,
+      "titleZh": "周目标不等于单次时长",
+      "titleEn": "Weekly guidance is not a single-session cutoff",
+      "contentSha256": "c26f88a507640e4dec2592c1c89911350b98487048191c6b4ac580e7b1ed0d4f",
+      "indicatorSourceIds": [
+        "who-activity",
+        "cn-physical-activity"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "steps:1",
+      "indicatorId": "steps",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "6e31a998cec151cae48ff452eaa0cfb3945b1389d8b470ee79ae42b43b1d6c23",
+      "indicatorSourceIds": [
+        "who-activity"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "steps:2",
+      "indicatorId": "steps",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "2f585e872c633393c4dc130660ce7a385f975934f54cfbd9f0b0683ceb38814e",
+      "indicatorSourceIds": [
+        "who-activity"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "pulse:1",
+      "indicatorId": "pulse",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "70f4af4cf808d0e4f06cabc30ee252f3acd09b84282495212a6b5dfa0b28657b",
+      "indicatorSourceIds": [
+        "aha-pulse"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "pulse:2",
+      "indicatorId": "pulse",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "43602e56edb4dfac846143d9cdb32c3c6f2a2e73145eb6189a2b4e5c17c65502",
+      "indicatorSourceIds": [
+        "aha-pulse"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "weight:1",
+      "indicatorId": "weight",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "62ccd0697ef08c595531ec373e4d13256d0af1a728cbf02acb51d1c44e8cb31b",
+      "indicatorSourceIds": [
+        "nhs-weight"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "weight:2",
+      "indicatorId": "weight",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "bd2006cab71e29bcc9d97fd0ae7fe8263f61c063a0606c04e3b02d379df76009",
+      "indicatorSourceIds": [
+        "nhs-weight"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "temp:1",
+      "indicatorId": "temp",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "e057ed50fdb29392e48d42fef12f2963a3adb1d18a51ca10c5a0a5469b13bc64",
+      "indicatorSourceIds": [
+        "nlm-temperature"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "temp:2",
+      "indicatorId": "temp",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "d50215bb2a022f35011013e92b019c1f9908098f3fc220f308477788563210c1",
+      "indicatorSourceIds": [
+        "nlm-temperature"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "glucose:1",
+      "indicatorId": "glucose",
+      "position": 1,
+      "titleZh": "测量与记录",
+      "titleEn": "Measurement and recording",
+      "contentSha256": "74368e82331818d8715bf11a9e81b26ef30857f78cb90afd6e6e40e2d84d0739",
+      "indicatorSourceIds": [
+        "niddk-glucose"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "key": "glucose:2",
+      "indicatorId": "glucose",
+      "position": 2,
+      "titleZh": "何时不能直接比较",
+      "titleEn": "Limits and comparability",
+      "contentSha256": "d28da5893e92bdf13d3b8873fd9b74ca776d16c7b02b0bb7b888e45c8df2e408",
+      "indicatorSourceIds": [
+        "niddk-glucose"
+      ],
+      "review": {
+        "confirmedSourceIds": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "cn-bp-office-systolic",
+      "indicatorId": "bp",
+      "status": "informational",
+      "declaredSourceId": "cn-bp-2024",
+      "declaredLocator": "§4.5.1 表7 / Table 7, p.613",
+      "contentSha256": "1bdab2770bbbef324c7a44dabf65f6d77fcb5bb3f2703f25763629257a4edd56",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-bp-office-diastolic",
+      "indicatorId": "bp",
+      "status": "informational",
+      "declaredSourceId": "cn-bp-2024",
+      "declaredLocator": "§4.5.1 表7 / Table 7, p.613",
+      "contentSha256": "9f816b98b81e9837fbe8d013f096f0451ee84e76d08bee13189f5833d51df523",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-bp-home-systolic",
+      "indicatorId": "bp",
+      "status": "informational",
+      "declaredSourceId": "cn-bp-2024",
+      "declaredLocator": "§4.5.1 表7 / Table 7, p.613",
+      "contentSha256": "2e87fe5d28382897115dfeca347389019775eba6fb176a380d9f79813d19ae12",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-bp-home-diastolic",
+      "indicatorId": "bp",
+      "status": "informational",
+      "declaredSourceId": "cn-bp-2024",
+      "declaredLocator": "§4.5.1 表7 / Table 7, p.613",
+      "contentSha256": "264fb7ac313adb2ce858d546bfc16e6310ea2735f2af41edeeb9012e3979e58f",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-fpg-venous",
+      "indicatorId": "fasting-glucose",
+      "status": "informational",
+      "declaredSourceId": "cn-diabetes-2024",
+      "declaredLocator": "第二章表3及正文 / Chapter 2, Table 3, p.20",
+      "contentSha256": "037f69c00cbf4b5e60bf045d7443a0011ff7b6c661ac0e56e1dfa633cabbad73",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-a1c-ngsp",
+      "indicatorId": "hba1c",
+      "status": "informational",
+      "declaredSourceId": "cn-diabetes-2024",
+      "declaredLocator": "第二章表3及正文 / Chapter 2, Table 3, p.20",
+      "contentSha256": "c56ff4df7d3d4b312779b58da9c944d7d326c2db6b13a81bee35b001fd0165f7",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-ldl-primary-ideal",
+      "indicatorId": "ldl-c",
+      "status": "informational",
+      "declaredSourceId": "cn-lipids-2023",
+      "declaredLocator": "§5 表3 / Table 3, p.228",
+      "contentSha256": "0b80217468aac35dbef6ad329f49033a4d302ef4e4a53c904014ca3f3f689fa6",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-ldl-primary-reasonable",
+      "indicatorId": "ldl-c",
+      "status": "informational",
+      "declaredSourceId": "cn-lipids-2023",
+      "declaredLocator": "§5 表3 / Table 3, p.228",
+      "contentSha256": "9623cea2b5a2bafc6979f9f00fd23ca8ab685e4727ad31c7f404e0e1bd931a66",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-ldl-primary-borderline",
+      "indicatorId": "ldl-c",
+      "status": "informational",
+      "declaredSourceId": "cn-lipids-2023",
+      "declaredLocator": "§5 表3 / Table 3, p.228",
+      "contentSha256": "677e6ec93a5c0d584b43ee84c38b894b2fb634855116c1653f753349b815c527",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    },
+    {
+      "id": "cn-ldl-primary-high",
+      "indicatorId": "ldl-c",
+      "status": "informational",
+      "declaredSourceId": "cn-lipids-2023",
+      "declaredLocator": "§5 表3 / Table 3, p.228",
+      "contentSha256": "6ece9e6f95370f226a6c18c0aca3fcf89be4a3479fa26acace90127fc8b64a26",
+      "review": {
+        "confirmedSourceId": null,
+        "exactLocator": null,
+        "clinicalReviewer": null,
+        "clinicalReviewDate": null,
+        "clinicalStatus": null
+      }
+    }
+  ]
+}
