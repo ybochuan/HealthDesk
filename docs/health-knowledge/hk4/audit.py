@@ -14,6 +14,7 @@ SNAPSHOTS = {
     1: "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854",
     2: "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041",
     3: "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97",
+    4: "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc",
 }
 
 
@@ -25,7 +26,7 @@ def unique(pairs):
 
 
 def load(number=1):
-    filename = {1: "drafts.json", 2: "second.json", 3: "third.json"}[number]
+    filename = {1: "drafts.json", 2: "second.json", 3: "third.json", 4: "fourth.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -45,6 +46,16 @@ def bilingual(pair):
             and pair[0] != pair[1])
 
 
+# MedlinePlus hosts both NLM test pages and separately licensed encyclopedia articles.
+FOURTH_SOURCES = {
+    "NLM": r"https://medlineplus\.gov/lab-tests/[a-z0-9-]+/",
+    "A.D.A.M.": r"https://medlineplus\.gov/ency/article/[0-9]+\.htm",
+    "AAFP": r"https://www\.aafp\.org/pubs/afp/issues/[0-9]{4}/[0-9]{4}/[a-z0-9-]+\.html",
+    "NIDDK": r"https://www\.niddk\.nih\.gov/health-information/urologic-diseases/[a-z0-9-]+",
+}
+LINK_ONLY = {"AAFP", "A.D.A.M."}
+
+
 def validate(batch, number=1):
     require(set(batch) == {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
             and batch["audience"] == "adult" and batch["reviews"] ==
@@ -54,18 +65,24 @@ def validate(batch, number=1):
         require(set(pub) == {"region", "policy", "rights"} and plain(pub["rights"])
                 and isinstance(pub["policy"], str) and pub["policy"].startswith("https://"), "policy")
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
-    if number == 3:
+    if number >= 3:
         source_fields.add("rightsLocator")
     for src in sources.values():
         require(set(src) == source_fields
                 and src["publisher"] in publishers and plain(src["title"])
                 and src["url"].startswith("https://"), "citation")
-        if number == 3:
+        if number >= 3:
             require(plain(src["rightsLocator"]), "rights locator")
+        if number == 4:
+            name = src["publisher"]
+            require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
+                    "publisher and source scope")
+            if name in LINK_ONLY:
+                require("仅作核查线索" in publishers[name]["rights"], "restricted source")
         if number >= 2:
             stamp = src["pageDate"]
             require(isinstance(stamp, str), "page date")
-            if number == 3 and src["publisher"] == "NIDDK":
+            if number >= 3 and src["publisher"] in ("NIDDK", "AAFP"):
                 require(re.fullmatch(r"\d{4}-\d{2}", stamp), "review month")
                 stamp += "-01"  # Compare months without inventing a day in review output.
             require(re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp)
@@ -77,11 +94,11 @@ def validate(batch, number=1):
     require(set(batch["limits"]) == domains and all(map(plain, batch["limits"].values())), "limits")
     ids, used, covered, groups = set(), set(), set(), set()
     fields = {"id", "domain", "topic", "title", "sections"}
-    if number == 3:
+    if number >= 3:
         fields.add("reviewQuestion")
     for a in batch["articles"]:
         require(set(a) == fields, "article fields")
-        if number == 3:
+        if number >= 3:
             require(plain(a["reviewQuestion"]), "review question")
         key, domain, topic = a["id"], a["domain"], a["topic"]
         require(re.fullmatch("hk4-[a-z-]+", key) and key not in ids and domain in domains, "id")
@@ -145,8 +162,10 @@ def sheet(batch, number=1):
         lines.extend(["## " + " / ".join(a["title"]), "",
                       " · ".join([a["id"], a["domain"], a["topic"] or "独立选题"]), "",
                       f"适用边界 · {limit}", ""])
-        if number == 3:
+        if number >= 3:
             lines.extend([f"医学复核问题 · {a['reviewQuestion']}", ""])
+        if any(batch["sources"][p["source"]]["publisher"] in LINK_ONLY for p in a["sections"]):
+            lines.extend(["**含受限来源，仅作核查线索。须另核权利或替换依据。**", ""])
         for i, section in enumerate(a["sections"], 1):
             src = batch["sources"][section["source"]]
             name = src["publisher"]
@@ -156,7 +175,7 @@ def sheet(batch, number=1):
             policy = f"[许可线索]({pub['policy']})"
             context = [a["id"], a["title"], a["topic"], a["domain"],
                        i, section, src, pub, limit, batch["checkedAt"], batch["audience"]]
-            if number == 3:
+            if number >= 3:
                 context.append(a["reviewQuestion"])
                 policy += " · " + src["rightsLocator"].rstrip("。")
             digest = knowledge.canonical_hash(context)

@@ -1,0 +1,720 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "NIDDK": {
+      "region": "US",
+      "policy": "https://www.niddk.nih.gov/copyright",
+      "rights": "机构版权声明含例外，逐页确认第三方材料。"
+    },
+    "AAFP": {
+      "region": "US",
+      "policy": "https://www.aafp.org/about-site/using-aafp-content",
+      "rights": "仅作核查线索。网站内容受版权保护，未取得翻译或分发许可，不复制正文或图表。"
+    },
+    "A.D.A.M.": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "仅作核查线索。第三方百科受版权保护，不继承 NLM 检验科普政策，须另核许可。"
+    }
+  },
+  "sources": {
+    "bil": {
+      "publisher": "NLM",
+      "title": "Bilirubin Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+      "pageDate": "2024-10-27",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "bilfrac": {
+      "publisher": "A.D.A.M.",
+      "title": "Bilirubin blood test",
+      "url": "https://medlineplus.gov/ency/article/003479.htm",
+      "pageDate": "2025-02-13",
+      "type": "授权医学百科",
+      "rightsLocator": "Copyrighted content · A.D.A.M. Medical Encyclopedia 条目。"
+    },
+    "ua": {
+      "publisher": "AAFP",
+      "title": "Office-Based Urinalysis: A Comprehensive Review",
+      "url": "https://www.aafp.org/pubs/afp/issues/2022/0700/office-based-urinalysis.html",
+      "pageDate": "2022-07",
+      "type": "临床综述",
+      "rightsLocator": "Using AAFP content · 全站版权及另行许可段。"
+    },
+    "pre": {
+      "publisher": "NLM",
+      "title": "Prealbumin Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/prealbumin-blood-test/",
+      "pageDate": "2025-03-20",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hem": {
+      "publisher": "NIDDK",
+      "title": "Hematuria (Blood in the Urine)",
+      "url": "https://www.niddk.nih.gov/health-information/urologic-diseases/hematuria-blood-urine",
+      "pageDate": "2022-10",
+      "type": "公众健康教育",
+      "rightsLocator": "复制内容、标识及图形 · 联合资助文件及第三方图形例外，改写须核对。"
+    },
+    "cast": {
+      "publisher": "A.D.A.M.",
+      "title": "Urinary casts",
+      "url": "https://medlineplus.gov/ency/article/003586.htm",
+      "pageDate": "2025-07-13",
+      "type": "授权医学百科",
+      "rightsLocator": "Copyrighted content · A.D.A.M. Medical Encyclopedia 条目。"
+    },
+    "lp": {
+      "publisher": "NLM",
+      "title": "Lipoprotein (a) Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/lipoprotein-a-blood-test/",
+      "pageDate": "2025-03-13",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hcy": {
+      "publisher": "NLM",
+      "title": "Homocysteine Test",
+      "url": "https://medlineplus.gov/lab-tests/homocysteine-test/",
+      "pageDate": "2025-07-01",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "bnp": {
+      "publisher": "NLM",
+      "title": "Natriuretic Peptide Tests (BNP, NT-proBNP)",
+      "url": "https://medlineplus.gov/lab-tests/natriuretic-peptide-tests-bnp-nt-probnp/",
+      "pageDate": "2026-12-15",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "ck": {
+      "publisher": "NLM",
+      "title": "Creatine Kinase Test",
+      "url": "https://medlineplus.gov/lab-tests/creatine-kinase/",
+      "pageDate": "2026-11-19",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "urinecells": {
+      "publisher": "NLM",
+      "title": "Epithelial Cells in Urine",
+      "url": "https://medlineplus.gov/lab-tests/epithelial-cells-in-urine/",
+      "pageDate": "2024-11-12",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "crystals": {
+      "publisher": "NLM",
+      "title": "Crystals in Urine",
+      "url": "https://medlineplus.gov/lab-tests/crystals-in-urine/",
+      "pageDate": "2024-12-19",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "liver": {
+      "publisher": "NLM",
+      "title": "Liver Function Tests",
+      "url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "pageDate": "2026-12-28",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "lipids": {
+      "publisher": "NLM",
+      "title": "Cholesterol Levels",
+      "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "pageDate": "2024-10-15",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "trop": {
+      "publisher": "NLM",
+      "title": "Troponin Test",
+      "url": "https://medlineplus.gov/lab-tests/troponin-test/",
+      "pageDate": "2026-12-11",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-direct-bilirubin",
+      "domain": "metrics",
+      "topic": "metrics-020",
+      "title": [
+        "直接胆红素和总胆红素怎样区分",
+        "Direct and total bilirubin"
+      ],
+      "reviewQuestion": "是否保留直接反应与结合胆红素的检测方法差异，避免将直接值当成总量？",
+      "sections": [
+        {
+          "source": "bil",
+          "locator": "定义与其他名称 · 总量和分项",
+          "text": [
+            "血液中的胆红素来自红细胞分解等过程。报告可能同时列出总胆红素和直接胆红素，后者描述其中一部分。",
+            "Bilirubin in blood arises from processes including red cell breakdown. A report may show both total and direct bilirubin. The direct result describes a fraction of the total."
+          ]
+        },
+        {
+          "source": "bilfrac",
+          "locator": "检验项目名称 · 直接与结合",
+          "text": [
+            "直接胆红素常与结合胆红素这个名称一起出现。比较报告时应保留实验室的原始名称和检验方法。",
+            "Direct bilirubin often appears alongside the term conjugated bilirubin. Keep the laboratory’s original terminology and method when comparing reports."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-indirect-bilirubin",
+      "domain": "metrics",
+      "topic": "metrics-021",
+      "title": [
+        "间接胆红素与尿胆红素一样吗",
+        "Is indirect bilirubin the same as urine bilirubin?"
+      ],
+      "reviewQuestion": "是否限定为常用术语，避免将血液间接胆红素与尿试纸混用？",
+      "sections": [
+        {
+          "source": "bilfrac",
+          "locator": "其他名称 · 未结合胆红素",
+          "text": [
+            "血液报告中的间接胆红素通常指未结合胆红素。这个名称描述胆红素的形式，不能据此认定样本来自尿液。",
+            "Indirect bilirubin on a blood report generally refers to unconjugated bilirubin. The term describes a form of bilirubin and does not indicate a urine sample."
+          ]
+        },
+        {
+          "source": "ua",
+          "locator": "试纸化学检查 · 胆红素与尿胆原",
+          "text": [
+            "未结合胆红素难溶于水，结合胆红素可以经尿液排出。尿液试纸上的胆红素结果不能替代血液中的间接胆红素结果。",
+            "Unconjugated bilirubin is poorly soluble in water, whereas conjugated bilirubin can pass into urine. A urine dipstick result cannot replace a blood measurement of indirect bilirubin."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-prealbumin",
+      "domain": "metrics",
+      "topic": "metrics-022",
+      "title": [
+        "前白蛋白能单独说明营养状况吗",
+        "Can prealbumin alone show nutritional status?"
+      ],
+      "reviewQuestion": "是否避免由前白蛋白推断摄入不足或直接建议补充蛋白？",
+      "sections": [
+        {
+          "source": "pre",
+          "locator": "定义 · 蛋白来源与运输",
+          "text": [
+            "前白蛋白由肝脏制造，在血液中参与运输甲状腺激素等物质。检查测量的是这种蛋白的水平。",
+            "The liver makes prealbumin, which helps carry substances such as thyroid hormones in blood. The test measures the level of this protein."
+          ]
+        },
+        {
+          "source": "pre",
+          "locator": "检验用途 · 营养评估局限",
+          "text": [
+            "炎症、感染或损伤也可能影响前白蛋白水平。要了解营养状况，还需结合其他信息，不能仅凭这一项判断吃得够不够。",
+            "Inflammation, infection or injury may also alter prealbumin levels. Assessing nutrition requires other information. This result alone cannot tell whether food intake is adequate."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-esterase",
+      "domain": "metrics",
+      "topic": "metrics-035",
+      "title": [
+        "尿白细胞酯酶与白细胞计数",
+        "Urine leukocyte esterase and white cell counts"
+      ],
+      "reviewQuestion": "是否区分试纸酶反应和细胞计数，未将反应直接解释为细菌感染？",
+      "sections": [
+        {
+          "source": "ua",
+          "locator": "试纸检查 · 白细胞酯酶和亚硝酸盐",
+          "text": [
+            "中性粒细胞会产生白细胞酯酶。尿试纸可以检测这种酶的活性，帮助寻找炎症线索。",
+            "Neutrophils produce leukocyte esterase. A urine test strip can detect activity of this enzyme as a clue to inflammation."
+          ]
+        },
+        {
+          "source": "ua",
+          "locator": "镜检 · 白细胞",
+          "text": [
+            "显微镜检查可以直接观察尿中的白细胞。试纸显色与显微镜下看到的细胞数回答不同的问题，不能直接换算。",
+            "Microscopy allows white cells in urine to be seen directly. A strip color reaction and a microscopic cell count answer different questions and cannot be converted directly."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-red",
+      "domain": "metrics",
+      "topic": "metrics-036",
+      "title": [
+        "尿红细胞计数中的视野是什么",
+        "What is a field in a urine red cell count?"
+      ],
+      "reviewQuestion": "是否限定为镜检报告，避免按视野计数与自动化体积计数等同？",
+      "sections": [
+        {
+          "source": "ua",
+          "locator": "镜检 · 红细胞与高倍视野",
+          "text": [
+            "显微镜下一次能看到的区域叫视野。如果报告写每高倍视野，读数描述在相应放大条件下观察到的红细胞数量。",
+            "A field is the area visible through a microscope at one time. A result per high-power field describes the red cells seen under that magnification."
+          ]
+        },
+        {
+          "source": "hem",
+          "locator": "诊断 · 尿样与经血",
+          "text": [
+            "采样时混入经血可能影响结果。向医务人员说明采样背景，有助于讨论是否需要重新留样。",
+            "Menstrual blood entering a sample can affect results. Describing collection circumstances can help a clinician decide whether another sample is needed."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-white",
+      "domain": "metrics",
+      "topic": "metrics-037",
+      "title": [
+        "尿白细胞镜检能告诉我们什么",
+        "What can urine white cell microscopy show?"
+      ],
+      "reviewQuestion": "是否避免将尿白细胞等同于细菌，或仅据此建议抗生素？",
+      "sections": [
+        {
+          "source": "ua",
+          "locator": "镜检 · 白细胞形态",
+          "text": [
+            "尿沉渣镜检可以观察白细胞。中性粒细胞是其中常见的一类，显微镜下可以看到细胞核。",
+            "Microscopy of urine sediment can reveal white blood cells. Neutrophils are a common type and have visible nuclei."
+          ]
+        },
+        {
+          "source": "ua",
+          "locator": "镜检 · 白细胞与细菌",
+          "text": [
+            "尿中出现白细胞可能与感染或其他炎症有关。白细胞是人体细胞，计数本身不能告诉我们是哪种细菌。",
+            "White cells in urine can accompany infection or other inflammation. They are human cells, and their number cannot identify a bacterial species."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-casts",
+      "domain": "metrics",
+      "topic": "metrics-038",
+      "title": [
+        "尿沉渣中的管型是什么",
+        "What are urinary casts?"
+      ],
+      "reviewQuestion": "是否说明不同管型的意义各异，避免把所有管型都等同于肾病？",
+      "sections": [
+        {
+          "source": "cast",
+          "locator": "定义 · 管型外观与组成",
+          "text": [
+            "尿液镜检有时可以看到细小的管状结构，称为管型。里面可能含有蛋白质或不同种类的细胞。",
+            "Microscopy can reveal tiny tube-like structures in urine called casts. They can contain protein or different kinds of cells."
+          ]
+        },
+        {
+          "source": "ua",
+          "locator": "镜检 · 管型分类",
+          "text": [
+            "透明管型和红细胞管型的组成不同。透明管型有时也可见于健康人，因此读报告时要看清管型的具体名称。",
+            "Hyaline casts and red cell casts differ in composition. Hyaline casts can occur in healthy people, so the specific type on the report matters."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lipoprotein-a",
+      "domain": "metrics",
+      "topic": "metrics-054",
+      "title": [
+        "脂蛋白（a）和 LDL 胆固醇",
+        "Lipoprotein(a) and LDL cholesterol"
+      ],
+      "reviewQuestion": "是否区分 Lp(a) 颗粒与 LDL 胆固醇，避免从常规血脂推算或换算不同单位？",
+      "sections": [
+        {
+          "source": "lp",
+          "locator": "定义 · 脂蛋白颗粒",
+          "text": [
+            "脂蛋白由脂质和蛋白质组成，参与在血液中运输胆固醇。脂蛋白（a）常写作 Lp(a)，是一类特定的脂蛋白颗粒。",
+            "Lipoproteins contain lipids and proteins and transport cholesterol in blood. Lipoprotein(a), often written Lp(a), is a particular kind of particle."
+          ]
+        },
+        {
+          "source": "lp",
+          "locator": "定义 · 与常规胆固醇检测的区别",
+          "text": [
+            "常规血脂报告中的 LDL 胆固醇一项不能单独告诉你 Lp(a) 水平。查看是否测过 Lp(a)，要找相应的独立项目。",
+            "The LDL cholesterol row in a routine lipid panel cannot tell you the Lp(a) level on its own. Look for a separate Lp(a) result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-homocysteine",
+      "domain": "metrics",
+      "topic": "metrics-056",
+      "title": [
+        "同型半胱氨酸与维生素有什么关系",
+        "How is homocysteine related to vitamins?"
+      ],
+      "reviewQuestion": "是否避免由单项结果推断维生素缺乏、推荐补充剂或计算个人心血管风险？",
+      "sections": [
+        {
+          "source": "hcy",
+          "locator": "定义 · 氨基酸转化",
+          "text": [
+            "同型半胱氨酸是一种氨基酸。身体在转化它的过程中会用到维生素 B6、B12 和叶酸。",
+            "Homocysteine is an amino acid. The body uses vitamins B6 and B12 and folate when converting it into other substances."
+          ]
+        },
+        {
+          "source": "hcy",
+          "locator": "用途 · 维生素状态与心血管评估",
+          "text": [
+            "医生有时会借助这项检查了解某些维生素缺乏的可能性。它在心血管评估中的用途有限，不能凭这一项得出个人风险结论。",
+            "Clinicians may use this test to investigate possible vitamin deficiencies. Its role in cardiovascular assessment is limited. It cannot establish an individual’s risk on its own."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-bnp",
+      "domain": "metrics",
+      "topic": "metrics-059",
+      "title": [
+        "BNP 名称里的脑是什么意思",
+        "Why does the name BNP mention the brain?"
+      ],
+      "reviewQuestion": "是否解释历史命名与主要来源，避免用单一标志物诊断心衰？",
+      "sections": [
+        {
+          "source": "bnp",
+          "locator": "定义 · BNP 的命名",
+          "text": [
+            "BNP 也叫 B 型利钠肽。早期研究在脑组织中发现了它，所以有脑钠肽这个名称。人体的 BNP 主要由心脏产生。",
+            "BNP is also known as B-type natriuretic peptide. Its discovery in brain tissue explains the older name brain natriuretic peptide. Most BNP comes from the heart."
+          ]
+        },
+        {
+          "source": "bnp",
+          "locator": "定义 · 心脏负荷与激素作用",
+          "text": [
+            "心脏泵血更费力时可能释放更多 BNP。这种激素参与调节血管舒张和肾脏排出水盐的过程。",
+            "The heart may release more BNP when pumping becomes harder. This hormone helps widen blood vessels and promotes salt and water removal by the kidneys."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-nt-probnp",
+      "domain": "metrics",
+      "topic": "metrics-060",
+      "title": [
+        "NT-proBNP 和 BNP 为什么分开列",
+        "Why are NT-proBNP and BNP listed separately?"
+      ],
+      "reviewQuestion": "是否避免将两种检测的读数和参考范围直接互换？",
+      "sections": [
+        {
+          "source": "bnp",
+          "locator": "定义 · 两种检测对象",
+          "text": [
+            "心脏释放 BNP 时，通常也会释放另一种物质 NT-proBNP。实验室可以分别检测它们。",
+            "The heart often releases NT-proBNP alongside BNP. Laboratories can test for these substances separately."
+          ]
+        },
+        {
+          "source": "bnp",
+          "locator": "结果解释 · 个人背景和其他检查",
+          "text": [
+            "阅读结果时先确认检测的是哪一种，再结合年龄、病史和其他检查讨论。名称相近并不意味着读数可以互换。",
+            "First check which substance was measured. Age, medical history and other findings matter when discussing results. Similar names do not make the values interchangeable."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-creatine-kinase",
+      "domain": "metrics",
+      "topic": "metrics-061",
+      "title": [
+        "肌酸激酶与肌肉活动",
+        "Creatine kinase and muscle activity"
+      ],
+      "reviewQuestion": "是否区分酶与肌酐，避免把近期运动当成结果变化的唯一原因？",
+      "sections": [
+        {
+          "source": "ck",
+          "locator": "定义 · 肌肉能量与酶的类型",
+          "text": [
+            "肌酸激酶（CK）帮助肌肉恢复能量供应。体内有几种形式的 CK，其中 CK-MM 主要存在于骨骼肌。",
+            "Creatine kinase (CK) helps replenish energy in muscle. There are several forms of CK, including CK-MM, found mainly in skeletal muscle."
+          ]
+        },
+        {
+          "source": "ck",
+          "locator": "用途 · 剧烈运动与复查",
+          "text": [
+            "剧烈运动或肌肉受伤可能影响血液中的 CK。讨论结果时可以说明近期活动和受伤时间，医生有时会安排复查以观察变化。",
+            "Intense exercise or muscle injury can affect blood CK. Mention recent activity and injury timing when discussing results. A clinician may repeat testing to follow changes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sediment",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "为什么做过尿试纸还要镜检",
+        "Why use microscopy after a urine dipstick?"
+      ],
+      "reviewQuestion": "是否区分化学反应与有形成分观察，未声称所有试纸检查均须镜检？",
+      "sections": [
+        {
+          "source": "ua",
+          "locator": "尿液分析概述 · 化学检查",
+          "text": [
+            "尿试纸上的不同区域会对不同物质产生颜色反应。这些变化可以给出线索，但看不到细胞的样子。",
+            "Different areas on a urine strip change color in response to different substances. These changes can offer clues but cannot show what cells look like."
+          ]
+        },
+        {
+          "source": "ua",
+          "locator": "镜检 · 样本准备",
+          "text": [
+            "实验室可将尿样离心，取沉淀中的少量材料放在玻片上观察。这样可以进一步区分细胞和管型等结构。",
+            "A laboratory can spin a urine sample and examine a drop of sediment on a slide. This helps distinguish structures such as cells and casts."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-epithelial",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "尿液里为什么会看到上皮细胞",
+        "Why can epithelial cells appear in urine?"
+      ],
+      "reviewQuestion": "是否将样本污染表述为一种可能性，避免仅凭细胞类型否定整份报告？",
+      "sections": [
+        {
+          "source": "urinecells",
+          "locator": "定义 · 上皮来源",
+          "text": [
+            "上皮细胞覆盖身体内外的许多表面，包括尿路内壁。尿样中可以见到少量某些类型的上皮细胞。",
+            "Epithelial cells line many surfaces, including the urinary tract. Small numbers of certain types can appear in urine."
+          ]
+        },
+        {
+          "source": "urinecells",
+          "locator": "结果解释 · 鳞状上皮细胞",
+          "text": [
+            "发现鳞状上皮细胞有时提示留样时混入了其他部位的细胞。可以向检验人员核对采样方法。",
+            "Squamous epithelial cells may indicate that cells from another area entered the sample during collection. Ask the laboratory about collection technique."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-crystals",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "尿结晶和结石是一回事吗",
+        "Are urine crystals the same as stones?"
+      ],
+      "reviewQuestion": "是否避免由结晶直接判断结石或推荐饮食治疗？",
+      "sections": [
+        {
+          "source": "crystals",
+          "locator": "定义 · 镜检观察",
+          "text": [
+            "实验室可在显微镜下观察尿结晶的种类、大小和数量。少量细小结晶有时也见于正常尿样。",
+            "A laboratory can examine crystal type, size and number under a microscope. A few small crystals can occur in normal urine."
+          ]
+        },
+        {
+          "source": "crystals",
+          "locator": "定义 · 结晶聚集与结石",
+          "text": [
+            "某些结晶可以聚集形成结石。仅在报告中看到结晶一项，不能据此断定已经形成结石。",
+            "Some crystals can clump together to form stones. A report of crystals alone does not establish that a stone has formed."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-liver-panel",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "肝功能检查为什么有许多项目",
+        "Why are there several liver panel tests?"
+      ],
+      "reviewQuestion": "是否体现酶、蛋白与胆红素反映不同过程，避免将酶活性直接等同器官功能？",
+      "sections": [
+        {
+          "source": "liver",
+          "locator": "定义 · 项目清单",
+          "text": [
+            "肝功能组合检查可以包括白蛋白、胆红素和多种酶。它们分别涉及蛋白质合成、代谢产物处理和细胞内的化学反应。",
+            "A liver panel can include albumin, bilirubin and several enzymes. These relate to protein production, waste processing and chemical reactions in cells."
+          ]
+        },
+        {
+          "source": "liver",
+          "locator": "用途 · 判断原因的限制",
+          "text": [
+            "医生可能用这组检查跟踪变化。要弄清具体原因，通常还需要结合病史或其他检查。",
+            "Clinicians may use the panel to track changes. Identifying a specific cause usually requires medical history or additional tests."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-bilirubin-path",
+      "domain": "prevention",
+      "topic": "literacy-001",
+      "title": [
+        "胆红素怎样从血液进入胆汁",
+        "How bilirubin moves from blood into bile"
+      ],
+      "reviewQuestion": "是否限定于人体基础知识，未从单次结果定位梗阻？",
+      "sections": [
+        {
+          "source": "bil",
+          "locator": "定义 · 红细胞更新",
+          "text": [
+            "身体分解老化的红细胞时会产生胆红素。这种黄色物质会随血液到达肝脏。",
+            "The breakdown of aging red cells produces a yellow pigment called bilirubin. Blood carries it to the liver."
+          ]
+        },
+        {
+          "source": "bil",
+          "locator": "定义 · 胆汁排出途径",
+          "text": [
+            "肝脏处理胆红素后，胆红素可随胆汁通过胆管进入肠道。血液检测关注的是采血时血液中有多少胆红素。",
+            "After processing in the liver, bilirubin can travel through bile ducts to the intestine in bile. A blood test measures the amount circulating at collection."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lipid-panel",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "总胆固醇和分项要相加吗",
+        "Should cholesterol fractions be added to the total?"
+      ],
+      "reviewQuestion": "是否避免重复计算，未建议自行重算 LDL 或替代原报告？",
+      "sections": [
+        {
+          "source": "lipids",
+          "locator": "用途 · 总胆固醇",
+          "text": [
+            "总胆固醇已经包括 HDL 和 LDL 所携带的胆固醇。把这两项再加到总量上，会重复计算。",
+            "Total cholesterol already includes cholesterol carried by HDL and LDL. Adding those values to the total would count them twice."
+          ]
+        },
+        {
+          "source": "lipids",
+          "locator": "用途 · 甘油三酯",
+          "text": [
+            "甘油三酯也是血脂检查常见的一项。它是另一类脂质，不能把它当作胆固醇的一部分直接加上去。",
+            "Triglycerides are often reported on the same panel. They are a different type of lipid and should not be added as another cholesterol fraction."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lipid-particles",
+      "domain": "prevention",
+      "topic": "literacy-001",
+      "title": [
+        "脂蛋白和胆固醇是同一种东西吗",
+        "Are lipoproteins and cholesterol the same thing?"
+      ],
+      "reviewQuestion": "是否明确载体与所载物质，避免将颗粒数与胆固醇浓度等同？",
+      "sections": [
+        {
+          "source": "lp",
+          "locator": "定义 · 颗粒与运输",
+          "text": [
+            "脂蛋白颗粒可以携带胆固醇在血液中移动。胆固醇是它们运输的物质之一。",
+            "Lipoprotein particles travel through blood carrying cholesterol. Cholesterol is one of the substances they transport."
+          ]
+        },
+        {
+          "source": "lipids",
+          "locator": "定义与用途 · HDL 和 LDL",
+          "text": [
+            "报告中的 HDL 胆固醇与 LDL 胆固醇分别描述由不同类别的脂蛋白携带的胆固醇。看缩写时也要看后面测的是什么。",
+            "HDL cholesterol and LDL cholesterol describe cholesterol carried by different classes of lipoproteins. Look at what the report measures alongside each abbreviation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-troponin-series",
+      "domain": "prevention",
+      "topic": "literacy-008",
+      "title": [
+        "为什么急诊可能多次检测肌钙蛋白",
+        "Why might emergency clinicians repeat a troponin test?"
+      ],
+      "reviewQuestion": "是否避免将一次结果用于自行排除急症，明确不能等待复测才求助？",
+      "sections": [
+        {
+          "source": "trop",
+          "locator": "定义及用途 · 采血时间与复测",
+          "text": [
+            "心肌受损后，血液中的肌钙蛋白水平可能随时间变化。医生有时会在不同时间采血，并结合心电图等检查评估。",
+            "Blood troponin can change over time after heart muscle injury. Clinicians may collect samples at different times and assess them alongside tests such as an ECG."
+          ]
+        },
+        {
+          "source": "trop",
+          "locator": "何时需要检查 · 紧急求助",
+          "text": [
+            "若出现疑似心脏病发作的症状，应立即联系当地急救服务。不要为了等下一次化验而推迟求助。",
+            "If symptoms suggest a heart attack, contact local emergency services immediately. Do not delay seeking help to wait for another test."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "prevention": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。"
+  }
+}
