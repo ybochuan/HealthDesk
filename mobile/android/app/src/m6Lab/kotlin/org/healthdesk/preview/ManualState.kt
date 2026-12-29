@@ -17,8 +17,9 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
     val oral=OralState(OralController(gate,epoch))
     val life=LifeState(LifeController(gate,epoch))
     val meals=MealState(MealController(gate,epoch))
+    val episodes=EpisodeState(EpisodeController(gate,epoch))
     var selected by mutableStateOf<CardId?>(null)
-    val ready get()=!busy && !sleep.busy && !motion.busy && !follow.busy && !medication.busy && !cycles.busy && !oral.busy && !life.busy && !meals.busy
+    val ready get()=!busy && !sleep.busy && !motion.busy && !follow.busy && !medication.busy && !cycles.busy && !oral.busy && !life.busy && !meals.busy && !episodes.busy
     var metric by mutableStateOf<Metric?>(null)
     var end by mutableStateOf(LocalDate.now())
     var days by mutableIntStateOf(7)
@@ -40,13 +41,14 @@ internal class ManualState(private val gate:MemberGate,private val epoch:Long) {
         private set
     private var measureScrollKey by mutableIntStateOf(0)
     val scrollKey get()=measureScrollKey+sleep.scrollKey+motion.scrollKey
-    val open get()=draft!=null || history!=null || sleep.open || motion.open || follow.open || medication.open || cycles.open || oral.open || life.open || meals.open
+    val open get()=draft!=null || history!=null || sleep.open || motion.open || follow.open || medication.open || cycles.open || oral.open || life.open || meals.open || episodes.open
     private var ticket=0
     private var original:ManualVersion?=null
     private var operation=newId()
     private var record=newId()
     fun back():Boolean {
         if(meals.open) return meals.back()
+        if(episodes.open) return episodes.back()
         if(life.open) return life.back()
         if(oral.open) return oral.back()
         if(cycles.open) return cycles.back()

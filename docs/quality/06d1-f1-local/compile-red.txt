@@ -1,0 +1,49 @@
+docs/quality/06c3-f1-local/MealProjection.kt:13:1: error: conflicting overloads:
+fun opt(s: String): String?
+private fun opt(s:String)=if(s=="~") null else decode(s)
+^^^^^^^^^^^^^^^^^^^^^^^^^
+docs/quality/06c3-f1-local/MealProjection.kt:22:46: error: overload resolution ambiguity between candidates:
+fun opt(s: String): String?
+fun opt(s: String): String?
+            MealFood(decode(name),drink=="1",opt(amount),decode(unit))
+                                             ^^^
+docs/quality/06c3-f1-local/MealProjection.kt:30:51: error: overload resolution ambiguity between candidates:
+fun opt(s: String): String?
+fun opt(s: String): String?
+    val m=if(c[3]=="~") null else MealTiming(c[3],opt(c[4]),c[5],
+                                                  ^^^
+docs/quality/06c3-f1-local/MealProjection.kt:32:159: error: overload resolution ambiguity between candidates:
+fun opt(s: String): String?
+fun opt(s: String): String?
+    return MealRow(MealKind.entries.singleOrNull { it.name.lowercase()==c[1] } ?: throw CareRejection("input.invalid"),foods,tags,decode(c[11]),decode(c[12]),opt(c[2]),m)
+                                                                                                                                                              ^^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:69:17: error: argument type mismatch: actual type is 'kotlin.Unit', but 'kotlin.Boolean' was expected.
+                val child=it.row as? Symptom
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:17: error: syntax error: Unexpected token.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                ^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:18: error: unresolved reference 'it'.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                 ^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:20: error: syntax error: Expecting an element.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                   ^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:28: error: syntax error: Expecting an element.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                           ^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:36: error: syntax error: Expecting an element.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                                   ^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:44: error: syntax error: Expecting an element.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                                           ^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:53: error: syntax error: Expecting an element.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                                                    ^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:61: error: syntax error: Expecting an element.
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                                                            ^^
+mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/EpisodeRules.kt:70:64: error: syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+                !it.voided && child?.parent==request.record && !row.contains(child.date)
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^

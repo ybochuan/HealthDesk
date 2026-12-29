@@ -1,0 +1,32 @@
+JUnit version 4.13.2
+..............................................E.E.E.E
+Time: 1.447
+There were 4 failures:
+1) identityAndRevision(org.healthdesk.care.EpisodeContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EpisodeContractTest.reject(EpisodeContractTest.kt:21)
+	at org.healthdesk.care.EpisodeContractTest.identityAndRevision(EpisodeContractTest.kt:59)
+2) noCascadeLoss(org.healthdesk.care.EpisodeContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EpisodeContractTest.reject(EpisodeContractTest.kt:21)
+	at org.healthdesk.care.EpisodeContractTest.noCascadeLoss(EpisodeContractTest.kt:41)
+3) datesAndSources(org.healthdesk.care.EpisodeContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EpisodeContractTest.reject(EpisodeContractTest.kt:21)
+	at org.healthdesk.care.EpisodeContractTest.datesAndSources(EpisodeContractTest.kt:25)
+4) strictMinutesAndFold(org.healthdesk.care.EpisodeContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EpisodeContractTest.reject(EpisodeContractTest.kt:21)
+	at org.healthdesk.care.EpisodeContractTest.reject$default(EpisodeContractTest.kt:20)
+	at org.healthdesk.care.EpisodeContractTest.strictMinutesAndFold(EpisodeContractTest.kt:34)
+
+FAILURES!!!
+Tests run: 49,  Failures: 4

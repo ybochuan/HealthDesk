@@ -1,0 +1,65 @@
+--- EpisodeRules.kt
++++ EpisodeRules.kt
+@@ -26,9 +26 @@
+-        val current=heads
+-        if(!archive && current[parent]?.voided!=false) return emptyList()
+-        return current.values.filter { (archive || !it.voided) && (it.row as? Symptom)?.parent==parent }
+-            .sortedWith(compareBy({ (it.row as Symptom).date },{ Instant.parse((it.row as Symptom).utc) },{ it.edit.record }))
+-    }
+-    fun summary(until:LocalDate):List<Int> {
+-        val active=courses().filter { !it.voided && (it.row as Course).start<=until.toString() }
+-        val closed=active.count { (it.row as Course).completedDays(until)!=null }
+-        return listOf(active.size-closed,closed,active.size)
++        return heads.values.filter { (it.row as? Symptom)?.parent==parent }
+@@ -58,20 +49,0 @@
+-        if(request.row!=null) {
+-            row.validateEpisode()
+-            careRequire(last?.row!=row && (last?.row as? Symptom)?.parent.let { old ->
+-                last==null || old==(row as? Symptom)?.parent
+-            })
+-            // Page entry has a local day ceiling. Replay uses the accepted day, never today's zone.
+-            val day=when(row) { is Course -> row.end ?: row.start; is Symptom -> row.date }
+-            careRequire(day<=now.toLocalDate().toString(),"episode.rangeInvalid")
+-        }
+-        when(row) {
+-            is Course -> careRequire(heads.values.none {
+-                val child=it.row as? Symptom
+-                child!=null && !it.voided && child.parent==request.record && !row.contains(child.date)
+-            },"episode.rangeInvalid")
+-            is Symptom -> {
+-                val course=heads[row.parent]?.takeUnless { it.voided }?.row as? Course
+-                    ?: throw CareRejection("record.stateConflict")
+-                careRequire(request.action==EpisodeAction.VOID || course.contains(row.date),"episode.rangeInvalid")
+-            }
+-        }
+@@ -81 +53 @@
+-        careRequire(bytes<=4*1024*1024,"storage.failed")
++        careRequire(bytes<=16*1024*1024,"storage.failed")
+@@ -84,3 +55,0 @@
+-}
+-private fun cleanEpisode(s:String,n:Int)=s.codePointCount(0,s.length)<=n && s.none(Char::isISOControl) &&
+-    s.toByteArray().toString(Charsets.UTF_8)==s
+@@ -88,5 +56,0 @@
+-private val utcMinute=Regex("""[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:00(\.0{1,9})?Z""")
+-private fun validDate(value:String)=value.length==10 && runCatching {
+-    val parsed=LocalDate.parse(value)
+-    careDay(parsed) && parsed.toString()==value
+-}.getOrDefault(false)
+@@ -94,14 +57,0 @@
+-internal fun EpisodeRow.validateEpisode() {
+-    careRequire(name.isNotBlank() && cleanEpisode(name,80) && note.codePointCount(0,note.length)<=500 &&
+-        '\u0000' !in note && note.toByteArray().toString(Charsets.UTF_8)==note)
+-    when(this) {
+-        is Course -> careRequire(source in setOf("self","visit") && validDate(start) &&
+-            (end==null || validDate(end) && end>=start),"episode.rangeInvalid")
+-        is Symptom -> {
+-            careRequire(careId.matches(parent) && level in setOf("unknown","mild","moderate","severe","gone"))
+-            careRequire(validDate(date) && time.length==5 && utcMinute.matches(utc))
+-            try {
+-                CareMoment(LocalDate.parse(date),LocalTime.parse(time),zone,offset,Instant.parse(utc)).checked()
+-            } catch(_:DateTimeException) { throw CareRejection("input.invalid") }
+-        }
+-    }
+@@ -108,0 +59,2 @@
++private fun cleanEpisode(s:String,n:Int)=s.codePointCount(0,s.length)<=n && s.none(Char::isISOControl) &&
++    s.toByteArray().toString(Charsets.UTF_8)==s
