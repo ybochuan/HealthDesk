@@ -1,0 +1,13 @@
+JUnit version 4.13.2
+.....................E.
+Time: 0.371
+There was 1 failure:
+1) disabledCountsAndRestoreCannotOverflow(org.healthdesk.care.M6MedicationContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.M6MedicationContractTest.reject(M6MedicationContractTest.kt:22)
+	at org.healthdesk.care.M6MedicationContractTest.disabledCountsAndRestoreCannotOverflow(M6MedicationContractTest.kt:28)
+
+FAILURES!!!
+Tests run: 22,  Failures: 1

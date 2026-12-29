@@ -1,0 +1,29 @@
+<resources>
+    <string name="b1_title">Medication log</string>
+    <string name="b1_scope">Local to this member. Only unlinked records are shown. Plans never confirm a dose or send notifications.</string>
+    <string name="b1_yes">Taken</string>
+    <string name="b1_no">Not taken</string>
+    <string name="b1_unknown">Unknown</string>
+    <string name="b1_on">Plan enabled</string>
+    <string name="b1_off">Plan disabled</string>
+    <string name="b1_create">Create</string>
+    <string name="b1_edit">Correct</string>
+    <string name="b1_void">Void</string>
+    <string name="b1_restore">Restore</string>
+    <string name="b1_plans">Plans</string>
+    <string name="b1_facts">Reported use</string>
+    <string name="b1_name">Medication name</string>
+    <string name="b1_start">Start date (YYYY-MM-DD)</string>
+    <string name="b1_date">Recorded date (YYYY-MM-DD)</string>
+    <string name="b1_time">Local time (HH:mm)</string>
+    <string name="b1_end">End date (optional, YYYY-MM-DD)</string>
+    <string name="b1_zone">IANA time zone (e.g. Asia/Shanghai)</string>
+    <string name="b1_offset">UTC offset at that time (e.g. +08:00)</string>
+    <string name="b1_dose">Reported dose (optional)</string>
+    <string name="b1_reason">Reason for change</string>
+    <string name="b1_save">Confirm and save</string>
+    <string name="b1_history">Revision history</string>
+    <string name="b1_add_fact">Record use</string>
+    <string name="b1_capacity">Disabled plans also count. Review existing plans before adding or restoring one.</string>
+    <string name="b1_add_plan">Add plan</string>
+</resources>

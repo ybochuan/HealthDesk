@@ -58,6 +58,7 @@ import org.healthdesk.contract.Failure
 }
 
 @Composable internal fun ManualEditor(state:ManualState,onDate:(LocalDate)->Unit) {
+    if(state.medication.open) { MedicationPanel(state.medication);return }
     if(state.follow.open) { FollowPanel(state.follow);return }
     if(state.motion.open) { MotionEditor(state.motion,onDate);return }
     if(state.sleep.open) { SleepEditor(state.sleep,onDate);return }
@@ -198,6 +199,7 @@ import org.healthdesk.contract.Failure
 
 @Composable internal fun MeasurementPage(state:ManualState,date:LocalDate?,change:(LocalDate)->Unit,weight:@Composable ()->Unit) {
     if(date==null) HdButton(stringResource(R.string.m6_follow_title),state.ready) { state.follow.show() }
+    if(date==null) HdButton(stringResource(R.string.b1_title),state.ready) { state.medication.show() }
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         FilterOption(stringResource(R.string.weight_title),state.metric==null && state.selected==null,state.ready) { state.metric=null;state.selected=null }
         Metric.entries.forEach { kind ->

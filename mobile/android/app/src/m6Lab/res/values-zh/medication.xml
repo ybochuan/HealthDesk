@@ -1,0 +1,29 @@
+<resources>
+    <string name="b1_title">用药记录</string>
+    <string name="b1_scope">仅限本机当前成员，仅显示无关联记录。计划不会自动确认服药或发送通知。</string>
+    <string name="b1_yes">已服</string>
+    <string name="b1_no">未服</string>
+    <string name="b1_unknown">未知</string>
+    <string name="b1_on">计划启用</string>
+    <string name="b1_off">计划停用</string>
+    <string name="b1_create">新增</string>
+    <string name="b1_edit">更正</string>
+    <string name="b1_void">作废</string>
+    <string name="b1_restore">恢复</string>
+    <string name="b1_plans">用药计划</string>
+    <string name="b1_facts">实际服药记录</string>
+    <string name="b1_name">药品名称</string>
+    <string name="b1_start">开始日期（YYYY-MM-DD）</string>
+    <string name="b1_date">记录日期（YYYY-MM-DD）</string>
+    <string name="b1_time">当地时间（HH:mm）</string>
+    <string name="b1_end">结束日期（选填，YYYY-MM-DD）</string>
+    <string name="b1_zone">时区（如 Asia/Shanghai）</string>
+    <string name="b1_offset">当时的 UTC 偏移（如 +08:00）</string>
+    <string name="b1_dose">记录剂量（选填）</string>
+    <string name="b1_reason">变更原因</string>
+    <string name="b1_save">确认保存</string>
+    <string name="b1_history">历史版本</string>
+    <string name="b1_add_fact">新增服药记录</string>
+    <string name="b1_capacity">停用计划也占用名额，新增或恢复前请核对已有计划。</string>
+    <string name="b1_add_plan">新增计划</string>
+</resources>

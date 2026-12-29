@@ -58,7 +58,7 @@ internal class CareStore(private val room:MemberDatabase,private val space:Strin
         })
     }
     private fun append(before:CareJournal,event:CareEvent):CareJournal {
-        val after=rules { before.append(event) }
+        val after=rules { before.appendForLocalWrite(event) }
         if(after.events.size!=before.events.size+1) refuse("storage.failed")
         val payload=rules { CareJournalCodec.encode(event) }
         if(!exists()) schema()
@@ -163,6 +163,10 @@ internal class CareStore(private val room:MemberDatabase,private val space:Strin
 /** Session-scoped native entry point ready for the next isolated UI slice. The gate discards
  * results of an old lease and serializes commits; callers cannot replace it with an injected flag. */
 internal class CareController(private val gate:MemberGate,private val epoch:Long) {
+    fun medications(deliver:(Result<MedicationWorkspace>)->Unit)=gate.experiment(epoch,{ m,lease ->
+        MedicationWorkspace(m.measurements.care.read(lease::live).book)
+    },deliver)
+
     fun followPlans(deliver:(Result<FollowWorkspace>)->Unit)=gate.experiment(epoch,{ m,lease ->
         FollowWorkspace.from(m.measurements.care.read(lease::live).book)
     },deliver)
