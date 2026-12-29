@@ -238,3 +238,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 三十、04:18后Codex首阶段续接
 
 [06b1-F1候选ce9b52f](https://github.com/ybochuan/HealthDesk/commit/ce9b52fbdf80c547c2b78d56418fa3ff3486e035)，父82bbc8e，16路径远端核验，默认M6实验门；JVM RED22项仅第101条超限未拒→24/24，原合同、50任务、Web medication4/4、Android策略34/34、27×2双语资源/默认门通过。采用旧日志可重放、新有效计划最多100（停用计数）及旧记录回执、MemberGate门和普通无外链记录，实际Android编译/Compose/SQLCipher/真实撤权或跨端仍未跑，新合成仪器用例未执行，不能称生产验收。未合main/远端CI。实际独立复核后，同一Codex会话已接受06c1普通月经小阶段续接，保留旧候选，默认门与06f私密边界不变。后续先核真实源码/候选/测试，不冒称真机。
+
+## 三十一、04:35 Codex 06c1审查与06c2续接
+
+[06c1-F1 e67782d](https://github.com/ybochuan/HealthDesk/blob/e67782dec15fbee2b0a9a2593545c7a98a3e5440/docs/quality/06c1-f1-local/README.md)，冻结父ce9b52f，远端2提交、27路径（实现26+记录页），复核实际CycleRules/CycleRepository/CycleState/入口及原生未跑用例。JVM首轮28中4 RED→最终29/29（旧24+新5），实际桌面cycle.ts及新Kotlin14/14同输出，旧合成26/26、Web周期2/2与用药4/4、Android策略34/34；宿主替身不证明原生。保留正常成员独立M6实验日志、修订父操作、日期重叠、开放期、缺记与不确定语义，默认关闭，不向06f或公共日历传播。Android编译/Compose、真实MemberGate/SQLCipher、恢复/同步及真机均未验；远端main与06b1原分支未改且push run0。已实际提交同会话06c2-F1口腔健康下一阶段，独立候选，不发PR、CI或日用构建。
