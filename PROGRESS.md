@@ -1,5 +1,11 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · 桌面 CI 分层正式候选（待 GitHub Windows 验证）
+
+- 基于当前 main f50aacf（M1–M7 产品仍为 cae76e5）与冻结桌面最小搬迁候选 f863de2，旧PR18红灯及证据保留，准备新PR而非重写旧分支。
+- 五路 Windows 完整门禁：Web/契约、Rust默认、隔离候选、P4候选、0-feature Release/真实链接/OCR/隔离 smoke。Quick impact 与 aggregate verify 保持严格；保留现 Android 工作流、产品及锁；Release 商业天气测试按原真实 build predicate 分层，生产限制未改。
+- 本轮冻结11条测试相关源blob实核，原Node25/25；新增无自动nightly回归先5/6红、去掉待批准自动schedule后全25/25。保留PR/main/tag/merge queue/manual触发及全部门禁。首次新版实际完整Windows/Android与关键路径仍待，非性能达标或生产发布证明。
+
 ## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
 
 - [PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 先合 M1–M4；[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 已于2026-12-29 04:04:35 CST closed/merged，最终产品源码合并点 `cae76e58754a0efd96514ecf2ce5a293b0126c17`（tree `dc84803c742e7cc7e3190a4a9eeb5de410a1087a`）。保留此前D6、PR21/22可信CI等既有证据；原历史时间点中的候选/未合/红灯不改写，此条更新当前状态。

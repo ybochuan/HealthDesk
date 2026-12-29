@@ -84,7 +84,8 @@ test('preview is not a required verify status; every real verify requires full f
 test('always emits a branch check and selects from base before executing any PR test',()=>{
  const triggers=text.slice(0,text.indexOf('\njobs:\n'))
  assert(!/^\s+(?:paths(?:-ignore)?|pull_request_target):/m.test(triggers))
- for(const marker of ['branches: [main]',"tags: ['v*']",'ready_for_review','converted_to_draft','edited','merge_group:', 'checks_requested','workflow_dispatch:','schedule:'])assert(triggers.includes(marker),marker)
+ for(const marker of ['branches: [main]',"tags: ['v*']",'ready_for_review','converted_to_draft','edited','merge_group:', 'checks_requested','workflow_dispatch:'])assert(triggers.includes(marker),marker)
+ assert(!/^  schedule:/m.test(triggers),'rollout must not add an unattended nightly full workflow')
  assert(triggers.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"))
  const impact=jobs.get('impact')
  assert(impact.includes('fetch-depth: 0')&&impact.includes('persist-credentials: false'))

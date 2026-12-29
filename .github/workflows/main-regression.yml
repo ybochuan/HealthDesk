@@ -10,8 +10,6 @@ on:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
-  schedule:
-    - cron: '43 19 * * *' # 03:43 UTC+08; validation only, never signs or publishes.
 
 permissions:
   contents: read
