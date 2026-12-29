@@ -254,3 +254,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 三十四、05:00 Codex 06c3审查与06d1续接
 
 [06c3-F1/C3a 83333d7](https://github.com/ybochuan/HealthDesk/blob/83333d71a1826aa2aafb276633886b7d0fee51c0/docs/quality/06c3-f1-local/README.md)，父31d191a，远端2提交34路径，复核实际MealRules/MealCodec/MealRepository：六类餐次、1–40食物、最多20标签、原份量缺记或0、归属日、版本锁定模板快照、修订作废恢复、原始来源与历史，1024事件/48KiB每条/16MiB总限额。首轮44项3 RED→JVM45/45，历史150/150、C3a适用字段75/75（剩8个外链明确不开放）、实际桌面餐次16/16、Web五域18/18、策略34/34；五组宿主状态仅替身，五个围栏复跑通过。C3b饮水快捷需C4原生、C3c关联需同成员权威，未创建新水库或自动写水事实。Android编译、真实SQLCipher/Compose/MemberGate/备份/设备等未验。main未动、push run0。已实际同会话派06d1-F1/D1a病程症状，独立候选，D1b/报告/跨域待后步。不发PR/远端CI/日用。
+
+## 三十五、05:09 Codex 06d1审查与06d续接
+
+[06d1-F1/D1a 08b6894](https://github.com/ybochuan/HealthDesk/blob/08b6894e55a63d160da22242d891ed9b7ec8fd08/docs/quality/06d1-f1-local/README.md)，父83333d7，远端2提交31路径；实际复核EpisodeRules/Codec/Repository，普通病程、症状、父子范围、开放期、历史修订、冻结接受日及明确时间偏移，父作废仅隐藏子投影，保留子历史；独立实验表限1024事件/8KiB每条/4MiB总量。初始49项4 RED独立复现，最终51/51 JVM，历史合成132/132、共同字段56/56、实际桌面20/20、Web27/27、策略34/34；六组宿主仅替身，六围栏通过。Android编译/SQLCipher/MemberGate/Compose/备份、设备、Rust与跨平台时区规则版本仍未验，D1b和外链封闭。main不动、push run0。已实际同会话派06d-F1/D0报告本机受限候选，原件与确认事实区分；真实媒体/相册权限/OCR/跨域连接继续封闭。不发PR/远端CI/日用。
