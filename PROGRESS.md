@@ -2148,3 +2148,7 @@ node p1/smoke.cjs
 - Windows自然恢复：CI R3 独立候选01c47f13，3项预期RED→3/3 GREEN，诊断9/9，联合24/28，原19未改基线15/19同四symlink EPERM。原门禁不变，未跑新VM、未触发CI，不合PR23。T02-B独立原生单一2jobs实际编译中，尚无RED退出证据。
 
 - T02-B单一原生RED编译截至断线真实日志367条（包括RapidOCR、Chrono/tzdb）；Windows transport恢复45秒失败，无最终exit或缺接口诊断，0/4新方法执行，未实现GREEN。保留原runner/增量缓存/日志，连接恢复只查原退出文件和进程，不重复构建。
+
+## 2026-12-30 · 独立后续候选实证
+- T02-B Windows独立候选35e41b6：正确编译RED后新增6/6、联合34/34、default681/T01/RB/T02注册0及旧域5/5、marker6404/schema4/4实际exit0；比较票过期/坏raw两真实行为RED→GREEN，原断言不变。只test-only，无主线/CI/产品功能开放，持久去重仍Unknown。
+- HK3自然恢复的原本地Codex已提交5bdc4c1，最终同一APK九组模拟器51次实际通过（4KB四组28、真实上下/左右分屏2、16KB三组21）；物理折叠屏/ARM64/TalkBack/正式签名及临床新增审核仍待，不合main。用户D盘另批清理只触及获批12缓存，实际增23.05GiB，用户主动清除模型约50GiB，空闲103.41GiB。

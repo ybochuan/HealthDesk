@@ -190,3 +190,9 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 二十一、T02-B 原生构建监控断线
 
 原唯一2jobs RED runner实际进展367条依赖编译记录（RapidOCR、Chrono及tzdb等），最后C92.89/D30.35GiB。连接自然reconnecting后transport恢复45秒失败，末次未取得原runner最终退出文件或确切缺功能RED诊断，当前新增0/4实跑，不推断失败或通过。完整冻结源、独立cache与原日志保留；自然online后先检查原evidence/t02b-red.exit.json、stderr及pid，不重启、不重复构建，只有真实正确RED才继续最小实现及GREEN。main/日用/CI不变。
+
+## 二十二、12月30日 00:10 独立候选后续实证
+
+- T02-B复连确认原初始真实编译RED exit101，预期19缺接口错误；最小实现新增4/4、初轮联合32/32。独立审查发现比较票在最终交付前失效和已证坏raw未释放边界；原A7/B4测试全文前缀保留，额外2条先编译RED，再仅hook真实2行为RED，最后最小实现GREEN。最终[独立 Windows 证据](https://github.com/ybochuan/HealthDesk/blob/35e41b6a4286dc5e9b40ae1ed76c886824125742/docs/sport/sd02-t02b-native-windows-evidence-20261230.md)：B6/6，联合34/34，默认681/T01/RB/T02注册0、旧域5/5，marker6404/schema4/4均exit0。最终提交35e41b6，父5fad6e8，实际3路径，产品默认无新增命令、持久FIT Unknown，不合主线/CI/开放功能。明确后续T02整合、跨树备份/同步、TCX和持久去重待处理。
+- HK3用户自主恢复的原本地Codex最后提交5bdc4c1562e9afed5f5d090887a3d974878e830e（工程88d3e44），实际同一对APK九组模拟器51次（4KB4×7、上下左右实际分屏2/2、16KB3×7）；JVM3/3、Python17/17、Node8/8；物理折叠屏/ARM64/TalkBack/正式签名更新、新医学审核仍待，分支仅本地，不触碰/合并main。该专项下一步HK4内容与权威来源、版权/医学审核。
+- D盘用户确认12个旧debug/build及incremental子目录，逐路径、重解析和精确字节核对后执行，实际删除12/12，获批逻辑25.54GiB，实际空闲从80.35到103.41GiB新增23.05；用户确认此前模型约50GiB为其本人删除。其他源、EXE、日志、知识库、Steam保留。该项不影响C盘独立T02-B。
