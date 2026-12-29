@@ -144,3 +144,9 @@ T08 4KB guest正常stop0。用户22:34明确同意只清理该已验收的合成
 
 - H9 云端真实原生单条接收测试 1/1，exit0，0.35s；同一原生ELF执行R3全组9/9（原8项+同一H9复跑，不作为10独立用例），exit0，2.59s。独立[证据 d57d5cc](https://github.com/ybochuan/HealthDesk/blob/d57d5cc57a4ee068a742c7eabaf890de77db2fb7/docs/quality/od1-h9-desktop-receiver-prep-20261229/linux-native-auxiliary-evidence.md)。ELF SHA256 `09623620d7a0390c547429a7799f96feac96afe7e763c8ee0620ddbe16c87f7a`，原生单测日志 `e264cd87fbad05e986c667219753353a3f9b313964b839dfbf7faf9dfadf2213`，R3日志 `2df5d129ec0f58b3bccb8f0676181c1a6d56b670a0be11a6d207c1e099289775`；实际SQLCipher链接符号及源271/272不变、唯一冻结test追加获复核。Windows正式0/1及真实wire未验，不等同跨端完成。
 - 用户提供22:51虚拟机截图：管理员 Windows PowerShell 执行冻结光盘 `powershell -NoProfile -File D:\run-guest.ps1`，系统明确禁止脚本，`PSSecurityException/UnauthorizedAccess`；未运行脚本、未启动程序、未取得正式Node19及release smoke/post回执。不可将环境拒绝混同HealthDesk运行故障，不更改安全策略或绕过；保留独立构建、哈希和ISO，待后续合规验收方案。远端CI未重跑、主线与日用版未动。
+
+## 十四、22:57 隔离发行VM正式实际回执
+
+用户确认可运行后，读guest实际证据：`filesVerified=541`, `networkDisconnected=true`, Node `v24.24.0`, diagnostic6Exit=0, formal19Exit=0（19 passed/0 failed，226.988ms），ocrExit=0。前后冻结EXE 78,927,872 B SHA256 `94a6b2c9b6d6ffb723563d15e6ad50cd45acb68c2a8d2bb3d30b880203153930`、DirectML 18,527,776 B SHA256 `9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1` 均相同，source/tree/manifest与冻结证据相符。
+
+真实启动：`launchError=false, childExit=3221225781 (0xC0000135 STATUS_DLL_NOT_FOUND), childSignal=null, token=file, accounts=missing, profile=missing, stdoutBytes=0, stderrBytes=0, attempts=1, lastProbe=transport-error, elapsedMs=525`；尚未启动至应用main/隔离token消耗。回执 status=BLOCKED，smokeExit=null。不能归因为CDP或认定post通过；保留guest原始目录和回执，下一步确定缺失运行时DLL，优先只读PE依赖/实际环境证据，不盲目安装、不放宽验收、不改变主线/日用版/远端CI。

@@ -2132,3 +2132,5 @@ node p1/smoke.cjs
 - 22:48 T02-A 云端独立候选 b5c7521：新增7/7、联合28/28、默认旧域5/5，default T01/RB/T02均0；正式Windows复验及全量时区/冲突语义仍待。Release只读ISO 541/541已核并挂载断网VM D: HD_PR23_TEST，原19与启动回执待；不冒称CI全绿。HK1/HK2本地4提交，HK3 APK和7组×7测试日志已保留，分屏失败待修、17文件暂存未提交，Codex额度不足。
 
 - 22:53 H9 Linux 真正Rust+SQLCipher原生单条接收1/1，原R3含该项重跑9/9（原8+同一H9，非额外10项）；独立证据 d57d5cc，Windows正式0/1、真实双端传输未验。Release隔离VM用户实际执行入口被PowerShell策略以 `UnauthorizedAccess` 拒绝，脚本未运行，正式19门禁及启动/post仍待；保留原策略、不绕过，构建产物证据仍有效。
+
+- 22:57 隔离发行VM原冻结脚本实际完成文件541/541、Node v24.24.0、正式19/19、诊断6/6与OCR，全为guest实证；实际启动仍阻塞，退出 `0xC0000135 STATUS_DLL_NOT_FOUND`，隔离token未消费。正式smoke/post未成功，远端CI未重跑，继续只读定位DLL。
