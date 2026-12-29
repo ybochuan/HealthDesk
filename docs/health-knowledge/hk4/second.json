@@ -1,0 +1,668 @@
+{
+  "checkedAt": "2026-12-29",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    }
+  },
+  "sources": {
+    "protein": {
+      "publisher": "NLM",
+      "title": "Total Protein and Albumin/Globulin (A/G) Ratio",
+      "url": "https://medlineplus.gov/lab-tests/total-protein-and-albumin-globulin-a-g-ratio/",
+      "pageDate": "2024-10-20",
+      "type": "检验科普"
+    },
+    "diff": {
+      "publisher": "NLM",
+      "title": "Blood Differential",
+      "url": "https://medlineplus.gov/lab-tests/blood-differential/",
+      "pageDate": "2024-10-09",
+      "type": "检验科普"
+    },
+    "indices": {
+      "publisher": "NLM",
+      "title": "Red Blood Cell (RBC) Indices",
+      "url": "https://medlineplus.gov/lab-tests/red-blood-cell-rbc-indices/",
+      "pageDate": "2024-10-07",
+      "type": "检验科普"
+    },
+    "mpv": {
+      "publisher": "NLM",
+      "title": "MPV Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/mpv-blood-test/",
+      "pageDate": "2024-10-30",
+      "type": "检验科普"
+    },
+    "retic": {
+      "publisher": "NLM",
+      "title": "Reticulocyte Count",
+      "url": "https://medlineplus.gov/lab-tests/reticulocyte-count/",
+      "pageDate": "2024-04-10",
+      "type": "检验科普"
+    },
+    "bun": {
+      "publisher": "NLM",
+      "title": "BUN (Blood Urea Nitrogen)",
+      "url": "https://medlineplus.gov/lab-tests/bun-blood-urea-nitrogen/",
+      "pageDate": "2024-10-27",
+      "type": "检验科普"
+    },
+    "chloride": {
+      "publisher": "NLM",
+      "title": "Chloride Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/chloride-blood-test/",
+      "pageDate": "2024-11-05",
+      "type": "检验科普"
+    },
+    "ca": {
+      "publisher": "NLM",
+      "title": "Calcium Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/calcium-blood-test/",
+      "pageDate": "2024-12-02",
+      "type": "检验科普"
+    },
+    "mg": {
+      "publisher": "NLM",
+      "title": "Magnesium Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/magnesium-blood-test/",
+      "pageDate": "2026-11-19",
+      "type": "检验科普"
+    },
+    "wash": {
+      "publisher": "CDC",
+      "title": "About Handwashing",
+      "url": "https://www.cdc.gov/clean-hands/about/index.html",
+      "pageDate": "2024-02-16",
+      "type": "公众健康教育"
+    },
+    "cough": {
+      "publisher": "CDC",
+      "title": "Hygiene and Respiratory Viruses Prevention",
+      "url": "https://www.cdc.gov/respiratory-viruses/prevention/hygiene.html",
+      "pageDate": "2025-08-18",
+      "type": "公众健康教育"
+    },
+    "air": {
+      "publisher": "CDC",
+      "title": "Taking Steps for Cleaner Air for Respiratory Virus Prevention",
+      "url": "https://www.cdc.gov/respiratory-viruses/prevention/air-quality.html",
+      "pageDate": "2025-08-18",
+      "type": "公众健康教育"
+    },
+    "safe": {
+      "publisher": "CDC",
+      "title": "Preventing Food Poisoning",
+      "url": "https://www.cdc.gov/food-safety/prevention/index.html",
+      "pageDate": "2025-11-24",
+      "type": "公众健康教育"
+    },
+    "ab": {
+      "publisher": "CDC",
+      "title": "Healthy Habits: Antibiotic Do's and Don'ts",
+      "url": "https://www.cdc.gov/antibiotic-use/about/index.html",
+      "pageDate": "2026-12-16",
+      "type": "公众健康教育"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-neutrophil-count",
+      "domain": "metrics",
+      "topic": "metrics-001",
+      "title": [
+        "中性粒细胞绝对计数",
+        "Absolute neutrophil count"
+      ],
+      "sections": [
+        {
+          "source": "diff",
+          "locator": "白细胞分类 · 中性粒细胞",
+          "text": [
+            "中性粒细胞是白细胞的一类，参与抵御入侵的病原体。绝对计数描述一定体积血液中有多少这类细胞。",
+            "Neutrophils are white blood cells that help defend against invading germs. An absolute count describes how many are present in a given volume of blood."
+          ]
+        },
+        {
+          "source": "diff",
+          "locator": "分类计数与白细胞总数",
+          "text": [
+            "白细胞总数还包括淋巴细胞等其他类型。查找中性粒细胞计数时，要核对项目名称和单位。",
+            "The total white cell count includes other types such as lymphocytes. Check the cell name and unit when locating a neutrophil count."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-neutrophil-share",
+      "domain": "metrics",
+      "topic": "metrics-002",
+      "title": [
+        "中性粒细胞百分比的分母",
+        "What is the denominator for neutrophil percentage?"
+      ],
+      "sections": [
+        {
+          "source": "diff",
+          "locator": "白细胞分类 · 百分比",
+          "text": [
+            "中性粒细胞百分比表示在所有白细胞中，中性粒细胞占多大比例。红细胞和血小板不计入这个分母。",
+            "Neutrophil percentage describes the share of white blood cells that are neutrophils. Red cells and platelets are outside that denominator."
+          ]
+        },
+        {
+          "source": "diff",
+          "locator": "分类计数与总数 · 比例示例",
+          "text": [
+            "如果两份样本的白细胞总数不同，即使中性粒细胞百分比相同，单位体积内的中性粒细胞数也可能不同。",
+            "Two samples with different total white cell counts can have the same neutrophil percentage but different numbers of neutrophils per unit volume."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-mch",
+      "domain": "metrics",
+      "topic": "metrics-009",
+      "title": [
+        "MCH 中的平均值指什么",
+        "What is averaged in MCH?"
+      ],
+      "sections": [
+        {
+          "source": "indices",
+          "locator": "红细胞指数清单 · MCH",
+          "text": [
+            "平均红细胞血红蛋白量（MCH）描述一个红细胞平均含有多少血红蛋白。",
+            "Mean corpuscular hemoglobin (MCH) describes the average amount of hemoglobin in one red cell."
+          ]
+        },
+        {
+          "source": "indices",
+          "locator": "红细胞指数清单 · MCH 与 MCV",
+          "text": [
+            "名称相近的 MCV 描述细胞的平均体积。读这两行时，可先区分血红蛋白的量和细胞的大小。",
+            "The similarly named MCV describes average cell volume. Distinguish hemoglobin content from cell size when reading these rows."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-mchc",
+      "domain": "metrics",
+      "topic": "metrics-010",
+      "title": [
+        "MCHC 怎样描述血红蛋白",
+        "What does MCHC describe?"
+      ],
+      "sections": [
+        {
+          "source": "indices",
+          "locator": "红细胞指数清单 · MCHC",
+          "text": [
+            "平均红细胞血红蛋白浓度（MCHC）描述红细胞内血红蛋白的平均浓度。",
+            "Mean corpuscular hemoglobin concentration (MCHC) describes the average concentration of hemoglobin within red cells."
+          ]
+        },
+        {
+          "source": "indices",
+          "locator": "红细胞指数清单 · MCH 对照",
+          "text": [
+            "MCH 关注每个细胞平均含有多少血红蛋白，MCHC 还涉及体积。比较报告时要看清缩写末尾的 C。",
+            "MCH describes average hemoglobin content per cell. MCHC also accounts for volume. Check for the final C when comparing reports."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-mpv",
+      "domain": "metrics",
+      "topic": "metrics-013",
+      "title": [
+        "平均血小板体积与血小板计数",
+        "Mean platelet volume and platelet count"
+      ],
+      "sections": [
+        {
+          "source": "mpv",
+          "locator": "定义 · 血小板与平均大小",
+          "text": [
+            "血小板参与形成血凝块，帮助止血。平均血小板体积（MPV）反映样本中血小板的平均大小。",
+            "Platelets help form clots to slow bleeding. Mean platelet volume (MPV) describes the average size of platelets in a sample."
+          ]
+        },
+        {
+          "source": "mpv",
+          "locator": "用途与结果 · 配合计数",
+          "text": [
+            "血小板计数反映数量。医生会把体积、计数和其他检查放在一起考虑，单凭 MPV 无法诊断疾病。",
+            "The platelet count describes quantity. Clinicians consider size, count and other findings together. MPV alone cannot establish a diagnosis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-reticulocytes",
+      "domain": "metrics",
+      "topic": "metrics-015",
+      "title": [
+        "网织红细胞与红细胞生成",
+        "Reticulocytes and red cell production"
+      ],
+      "sections": [
+        {
+          "source": "retic",
+          "locator": "定义 · 未成熟红细胞",
+          "text": [
+            "网织红细胞是仍在发育的红细胞。检测关注血液中处于这个阶段的红细胞有多少。",
+            "Reticulocytes are developing red blood cells. The test focuses on how many cells in the blood are at this stage."
+          ]
+        },
+        {
+          "source": "retic",
+          "locator": "定义 · 骨髓生成",
+          "text": [
+            "骨髓不断生成新的红细胞。观察网织红细胞有助于了解生成情况，和统计全部红细胞回答的问题不同。",
+            "Bone marrow continually produces red cells. Counting reticulocytes offers insight into production, a different question from counting all red cells."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-globulin",
+      "domain": "metrics",
+      "topic": "metrics-018",
+      "title": [
+        "球蛋白是一种蛋白吗",
+        "Is globulin a single protein?"
+      ],
+      "sections": [
+        {
+          "source": "protein",
+          "locator": "定义 · 蛋白分组",
+          "text": [
+            "血液中的球蛋白是一组蛋白质的统称。它们与白蛋白一起构成血液蛋白质的主要部分。",
+            "Globulins are a group of proteins in blood. Together with albumin they account for most blood protein."
+          ]
+        },
+        {
+          "source": "protein",
+          "locator": "定义 · 来源和作用",
+          "text": [
+            "有些球蛋白由肝脏产生，有些由免疫系统产生。它们的作用包括运输营养物质和参与抵御感染。",
+            "Some globulins come from the liver and others from the immune system. Their roles include carrying nutrients and helping fight infections."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-bun",
+      "domain": "metrics",
+      "topic": "metrics-026",
+      "title": [
+        "血尿素氮中的氮指什么",
+        "What does the nitrogen in BUN mean?"
+      ],
+      "sections": [
+        {
+          "source": "bun",
+          "locator": "定义 · 蛋白质分解",
+          "text": [
+            "身体分解蛋白质时会产生尿素。血尿素氮（BUN）报告的是血液中尿素所含的氮。",
+            "The body produces urea during protein breakdown. Blood urea nitrogen (BUN) reports the nitrogen in urea circulating in blood."
+          ]
+        },
+        {
+          "source": "bun",
+          "locator": "定义 · 肾脏排泄与项目名称",
+          "text": [
+            "尿素随血液到达肾脏，随后可经尿液排出。核对报告时需保留尿素或尿素氮的原名和单位，不能直接混用数值。",
+            "Blood carries urea to the kidneys for excretion in urine. Keep the original test name and unit, as urea and urea nitrogen values are not directly interchangeable."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-chloride",
+      "domain": "metrics",
+      "topic": "metrics-066",
+      "title": [
+        "血氯检查测什么",
+        "What does a blood chloride test measure?"
+      ],
+      "sections": [
+        {
+          "source": "chloride",
+          "locator": "定义 · 电解质与酸碱平衡",
+          "text": [
+            "血氯检查测量血液中的氯离子。氯离子属于电解质，参与调节体液量及酸碱平衡。",
+            "The test measures chloride ions in blood. Chloride is an electrolyte involved in regulating fluid volume and acid–base balance."
+          ]
+        },
+        {
+          "source": "chloride",
+          "locator": "定义 · 摄入、排出与联合检测",
+          "text": [
+            "食盐是膳食中氯离子的常见来源，多余的氯离子可经尿液排出。血氯常与其他电解质一起检测。",
+            "Table salt is a common dietary source of chloride. Excess chloride can leave in urine. Blood chloride is often measured alongside other electrolytes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-total-calcium",
+      "domain": "metrics",
+      "topic": "metrics-067",
+      "title": [
+        "总钙中的总指什么",
+        "What does total blood calcium include?"
+      ],
+      "sections": [
+        {
+          "source": "ca",
+          "locator": "用途 · 总钙检测",
+          "text": [
+            "血液中有一部分钙与蛋白质结合，另一部分以游离形式存在。总钙检测把这些形式都算在内。",
+            "Some calcium in blood is bound to proteins and some is free. A total calcium test includes both forms."
+          ]
+        },
+        {
+          "source": "ca",
+          "locator": "定义 · 身体分布",
+          "text": [
+            "人体的钙大多储存在骨骼和牙齿中。报告上的总钙指血液样本中的钙，不能用来计算全身的钙储量。",
+            "Most calcium in the body is in bones and teeth. Total blood calcium refers to the blood sample and cannot quantify whole-body stores."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ionized-calcium",
+      "domain": "metrics",
+      "topic": "metrics-068",
+      "title": [
+        "离子钙与游离钙",
+        "Ionized and free calcium"
+      ],
+      "sections": [
+        {
+          "source": "ca",
+          "locator": "用途 · 游离钙",
+          "text": [
+            "离子钙也叫游离钙，指血液中没有与蛋白质结合的钙。它参与多种生理活动。",
+            "Ionized calcium is also called free calcium. It is the calcium in blood that is unbound to proteins and active in many body processes."
+          ]
+        },
+        {
+          "source": "ca",
+          "locator": "用途 · 两种检测",
+          "text": [
+            "如果报告单独列出离子钙和总钙，两行的测量范围不同。总钙已经包含游离部分，不应把两项相加。",
+            "If a report lists ionized and total calcium separately, their scopes differ. Total calcium already includes the free fraction, so adding the two would double count it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-magnesium",
+      "domain": "metrics",
+      "topic": "metrics-070",
+      "title": [
+        "血镁能反映所有镁储备吗",
+        "Does blood magnesium reflect all magnesium stores?"
+      ],
+      "sections": [
+        {
+          "source": "mg",
+          "locator": "定义 · 肌肉和神经",
+          "text": [
+            "镁是一种电解质，参与肌肉、神经和心脏的正常工作。抽血检查测的是样本里的镁。",
+            "Magnesium is an electrolyte involved in muscle, nerve and heart function. The blood test measures magnesium in the sample."
+          ]
+        },
+        {
+          "source": "mg",
+          "locator": "其他信息 · 体内储备",
+          "text": [
+            "骨骼等组织储存着镁。身体可以调动储备来维持血镁水平，因此单次血液检查难以全面反映储备。",
+            "Bones and other tissues store magnesium. The body can draw on these stores to maintain blood levels, so one blood test gives an incomplete picture of reserves."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hand-timing",
+      "domain": "prevention",
+      "topic": "literacy-007",
+      "title": [
+        "哪些时候容易通过手传播病原体",
+        "When can hands spread germs?"
+      ],
+      "sections": [
+        {
+          "source": "wash",
+          "locator": "传播途径 · 眼鼻口与食物",
+          "text": [
+            "手接触受污染的物品后，再揉眼睛、碰口鼻或准备食物，可能把病原体带到新的地方。",
+            "After touching contaminated objects, hands can transfer germs to the eyes, nose, mouth or food during preparation."
+          ]
+        },
+        {
+          "source": "wash",
+          "locator": "关键时机 · 日常生活",
+          "text": [
+            "如厕后、擤鼻涕后和进食前都适合洗手。准备食物前、过程中和结束后也要注意手部清洁。",
+            "Wash hands after using the toilet or blowing your nose and before eating. Clean hands before, during and after food preparation too."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hand-steps",
+      "domain": "prevention",
+      "topic": "literacy-007",
+      "title": [
+        "洗手时容易漏掉哪里",
+        "Which areas are easy to miss when washing hands?"
+      ],
+      "sections": [
+        {
+          "source": "wash",
+          "locator": "五步洗手 · 涂抹与揉搓",
+          "text": [
+            "用干净的流动水打湿双手，抹上肥皂。揉出泡沫时，把手背、指缝和指甲下方都洗到。",
+            "Wet hands with clean running water and apply soap. Work the lather over the backs of the hands, between fingers and under nails."
+          ]
+        },
+        {
+          "source": "wash",
+          "locator": "五步洗手 · 冲洗与干燥",
+          "text": [
+            "美国疾控中心建议揉搓至少二十秒，再用干净的流动水彻底冲洗，用干净毛巾或干手机干燥双手。",
+            "CDC advises scrubbing for at least twenty seconds, then rinsing thoroughly under clean running water and drying with a clean towel or air dryer."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-cough",
+      "domain": "prevention",
+      "topic": "literacy-007",
+      "title": [
+        "咳嗽或打喷嚏时怎样遮挡",
+        "Covering coughs and sneezes"
+      ],
+      "sections": [
+        {
+          "source": "cough",
+          "locator": "日常措施 · 纸巾与肘部",
+          "text": [
+            "咳嗽或打喷嚏时，用纸巾遮住口鼻，用过后丢进垃圾桶。手边没有纸巾时，可以用弯曲的肘部遮挡，避免用手掌。",
+            "Use a tissue over your nose and mouth when coughing or sneezing and bin it afterwards. Without a tissue, use the bend of your elbow to keep germs off your palms."
+          ]
+        },
+        {
+          "source": "wash",
+          "locator": "关键时机 · 咳嗽之后",
+          "text": [
+            "咳嗽、打喷嚏或擤鼻涕之后记得洗手，减少病原体从手上转移到物品或食物的机会。",
+            "Wash your hands after coughing, sneezing or blowing your nose to reduce opportunities to transfer germs to objects or food."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-cleaner-air",
+      "domain": "prevention",
+      "topic": "literacy-007",
+      "title": [
+        "室内空气与呼吸道病毒",
+        "Indoor air and respiratory viruses"
+      ],
+      "sections": [
+        {
+          "source": "air",
+          "locator": "要点 · 室内与拥挤环境",
+          "text": [
+            "呼吸道病毒可以通过空气传播。在室内、人员密集的场所，更需要留意空气流通。",
+            "Respiratory viruses can travel through the air. Airflow deserves particular attention in crowded indoor spaces."
+          ]
+        },
+        {
+          "source": "air",
+          "locator": "可行措施 · 换气与室外活动",
+          "text": [
+            "条件允许时，可以开窗引入新鲜空气，或使用排风扇。把适合的活动移到室外也是一种选择。",
+            "Where conditions allow, open windows for fresh air or use exhaust fans. Moving suitable activities outdoors is another option."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-food-separation",
+      "domain": "prevention",
+      "topic": "literacy-007",
+      "title": [
+        "怎样避免生肉汁液污染其他食物",
+        "Keeping raw meat juices away from other foods"
+      ],
+      "sections": [
+        {
+          "source": "safe",
+          "locator": "生熟分开 · 存放",
+          "text": [
+            "生肉和海鲜的汁液可能把病原体带到即食食物上。存放时用密封容器或包严，避免渗漏。",
+            "Juices from raw meat and seafood can carry germs to ready-to-eat foods. Store these items in sealed containers or secure wrapping to prevent leaks."
+          ]
+        },
+        {
+          "source": "safe",
+          "locator": "生熟分开 · 备餐",
+          "text": [
+            "切生肉的砧板与切面包、蔬果的砧板分开使用，盛放这些食物的盘子也要分开。",
+            "Use separate cutting boards for raw meat and foods such as bread or produce. Keep their plates separate as well."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-food-temperature",
+      "domain": "prevention",
+      "topic": "literacy-007",
+      "title": [
+        "肉的颜色能说明熟透了吗",
+        "Can meat color show whether cooking is safe?"
+      ],
+      "sections": [
+        {
+          "source": "safe",
+          "locator": "充分烹调 · 颜色与质地",
+          "text": [
+            "加热到足够的内部温度有助于杀灭致病微生物。只看肉的颜色或质地，难以确认内部是否达到安全温度。",
+            "Adequate internal heat helps destroy harmful germs. Color or texture alone cannot confirm that meat has reached a safe internal temperature."
+          ]
+        },
+        {
+          "source": "safe",
+          "locator": "充分烹调 · 食品温度计",
+          "text": [
+            "用食品温度计检查食物内部。不同食材和加工形态的要求可能不同，应对照相应食品的安全烹调指南。",
+            "Check inside the food with a food thermometer. Requirements can vary by food and preparation, so consult the safe cooking guidance for that item."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-antibiotics-virus",
+      "domain": "prevention",
+      "topic": "literacy-006",
+      "title": [
+        "普通感冒与抗生素",
+        "Colds and antibiotics"
+      ],
+      "sections": [
+        {
+          "source": "ab",
+          "locator": "适用范围 · 细菌与病毒",
+          "text": [
+            "抗生素用于治疗某些细菌感染。普通感冒由病毒引起，抗生素对这类病毒不起作用。",
+            "Antibiotics treat certain bacterial infections. Common colds are caused by viruses that antibiotics do not target."
+          ]
+        },
+        {
+          "source": "ab",
+          "locator": "不适用情况 · 流涕",
+          "text": [
+            "感冒时鼻涕可能变稠或变色。仅凭鼻涕颜色，无法判断是否需要抗生素。",
+            "Nasal mucus can thicken or change color during a cold. Color alone cannot establish a need for antibiotics."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-antibiotics-sharing",
+      "domain": "prevention",
+      "topic": "literacy-006",
+      "title": [
+        "为什么不能共用剩余抗生素",
+        "Why avoid sharing leftover antibiotics?"
+      ],
+      "sections": [
+        {
+          "source": "ab",
+          "locator": "按处方使用 · 不共用",
+          "text": [
+            "即使症状看起来相似，也不要使用开给别人的抗生素，或把自己的抗生素分给别人。",
+            "Even when symptoms seem similar, avoid taking antibiotics prescribed for someone else or giving yours to others."
+          ]
+        },
+        {
+          "source": "ab",
+          "locator": "按处方使用 · 不留作下次自用",
+          "text": [
+            "留着剩余抗生素在下次生病时自行使用，可能延误合适的治疗，也可能出现严重副作用。",
+            "Saving leftover antibiotics to treat a later illness yourself can delay appropriate care and may cause serious side effects."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "prevention": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。"
+  }
+}

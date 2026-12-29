@@ -16,17 +16,17 @@
     "CDC": {
       "region": "US",
       "policy": "https://www.cdc.gov/other/agencymaterials.html",
-      "rights": "机构材料存在例外，需核对署名、第三方权利及无背书说明。"
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
     },
     "FDA": {
       "region": "US",
       "policy": "https://www.fda.gov/about-fda/about-website/website-policies",
-      "rights": "仅定位网站政策入口，标签图例和改写权利待查。"
+      "rights": "版权段说明未另行标注的材料通常属公有领域。优先链接和署名，逐页排除例外，不取标签图。"
     },
     "NHLBI": {
       "region": "US",
-      "policy": null,
-      "rights": "未核实本页再利用条款。"
+      "policy": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rights": "版权问答说明多数信息属公有领域。核查第三方例外，保留原格式出版物完整性，不使用标识或暗示背书。"
     },
     "NIMH": {
       "region": "US",
@@ -40,8 +40,8 @@
     },
     "HHS OWH": {
       "region": "US",
-      "policy": null,
-      "rights": "未核实具体页面再利用条款。"
+      "policy": "https://womenshealth.gov/contact-us",
+      "rights": "转载与翻译问答允许一般健康文本翻译，须注明 OWH 来源，不带机构标识。排除照片、旧访谈及第三方例外。"
     },
     "WHO": {
       "region": "global",
@@ -64,42 +64,42 @@
       "publisher": "NLM",
       "title": "Complete Blood Count (CBC)",
       "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
-      "pageDate": null,
+      "pageDate": "2024-10-15",
       "type": "检验科普"
     },
     "labs": {
       "publisher": "NLM",
       "title": "How to Understand Your Lab Results",
       "url": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
-      "pageDate": null,
+      "pageDate": "2025-09-04",
       "type": "检验科普"
     },
     "alk": {
       "publisher": "NLM",
       "title": "Alkaline Phosphatase",
       "url": "https://medlineplus.gov/lab-tests/alkaline-phosphatase/",
-      "pageDate": null,
+      "pageDate": "2024-11-05",
       "type": "检验科普"
     },
     "protein": {
       "publisher": "NLM",
       "title": "Total Protein and Albumin/Globulin (A/G) Ratio",
       "url": "https://medlineplus.gov/lab-tests/total-protein-and-albumin-globulin-a-g-ratio/",
-      "pageDate": null,
+      "pageDate": "2024-10-20",
       "type": "检验科普"
     },
     "sodium": {
       "publisher": "NLM",
       "title": "Sodium Blood Test",
       "url": "https://medlineplus.gov/lab-tests/sodium-blood-test/",
-      "pageDate": null,
+      "pageDate": "2024-12-02",
       "type": "检验科普"
     },
     "potassium": {
       "publisher": "NLM",
       "title": "Potassium Blood Test",
       "url": "https://medlineplus.gov/lab-tests/potassium-blood-test/",
-      "pageDate": null,
+      "pageDate": "2024-11-12",
       "type": "检验科普"
     },
     "exercise": {
@@ -162,7 +162,7 @@
       "publisher": "HHS OWH",
       "title": "Your menstrual cycle",
       "url": "https://womenshealth.gov/menstrual-cycle/your-menstrual-cycle",
-      "pageDate": null,
+      "pageDate": "2026-12-04",
       "type": "公众健康教育"
     },
     "menopause": {
@@ -176,7 +176,7 @@
       "publisher": "HHS OWH",
       "title": "Sexual coercion",
       "url": "https://womenshealth.gov/relationships-and-safety/other-types/sexual-coercion",
-      "pageDate": null,
+      "pageDate": "2026-12-03",
       "type": "公众健康教育"
     },
     "yes": {

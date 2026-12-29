@@ -62,7 +62,8 @@ class DraftTest(unittest.TestCase):
         self.assertEqual(sheet.count("SHA-256"), 72)
         self.assertEqual(sheet.count("适用边界"), 36)
         self.assertIn("原页日期待核", sheet)
-        self.assertIn("许可未知", sheet)
+        self.assertNotIn("许可未知", sheet)
+        self.assertIn("无背书声明", sheet)
         with self.assertRaises(ValueError):
             audit.unique([("medical", None), ("medical", "approved")])
 
