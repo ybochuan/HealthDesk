@@ -1,0 +1,355 @@
+test_actual_file_mutation_nonzero_or_unknown_command (test_suite_evidence.EvidenceTests.test_actual_file_mutation_nonzero_or_unknown_command) ... FAIL
+test_bad_h9_source_or_lock_rejected (test_suite_evidence.EvidenceTests.test_bad_h9_source_or_lock_rejected) ... 
+  test_bad_h9_source_or_lock_rejected (test_suite_evidence.EvidenceTests.test_bad_h9_source_or_lock_rejected) (source=True) ... FAIL
+  test_bad_h9_source_or_lock_rejected (test_suite_evidence.EvidenceTests.test_bad_h9_source_or_lock_rejected) (source=False) ... FAIL
+test_changed_boot_or_installed_digest_rejected (test_suite_evidence.EvidenceTests.test_changed_boot_or_installed_digest_rejected) ... 
+  test_changed_boot_or_installed_digest_rejected (test_suite_evidence.EvidenceTests.test_changed_boot_or_installed_digest_rejected) (path=('identity', 'boot_id')) ... FAIL
+  test_changed_boot_or_installed_digest_rejected (test_suite_evidence.EvidenceTests.test_changed_boot_or_installed_digest_rejected) (path=('installed_apk_sha256', 'org.healthdesk.preview')) ... FAIL
+test_correct_synthetic_bundle_is_not_native_attestation (test_suite_evidence.EvidenceTests.test_correct_synthetic_bundle_is_not_native_attestation) ... ok
+test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) ... 
+  test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) (x='OK (9 tests)\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) (x='INSTRUMENTATION_STATUS: class=org.healthdesk.preview.H8Curre') ... FAIL
+  test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) (x='INSTRUMENTATION_STATUS: class=org.healthdesk.preview.T08OldA') ... FAIL
+test_cross_suite_boot_reuse_rejected (test_suite_evidence.EvidenceTests.test_cross_suite_boot_reuse_rejected) ... FAIL
+test_cross_suite_test_apk_reuse_rejected_even_if_rehashed (test_suite_evidence.EvidenceTests.test_cross_suite_test_apk_reuse_rejected_even_if_rehashed) ... FAIL
+test_duplicate_and_unknown_method_rejected (test_suite_evidence.EvidenceTests.test_duplicate_and_unknown_method_rejected) ... 
+  test_duplicate_and_unknown_method_rejected (test_suite_evidence.EvidenceTests.test_duplicate_and_unknown_method_rejected) (names=['authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec', 'nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses', 'authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec']) ... FAIL
+  test_duplicate_and_unknown_method_rejected (test_suite_evidence.EvidenceTests.test_duplicate_and_unknown_method_rejected) (names=['authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec', 'nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses', 'otherMethod']) ... FAIL
+test_mixed_wrong_transcript_even_if_rehashed (test_suite_evidence.EvidenceTests.test_mixed_wrong_transcript_even_if_rehashed) ... FAIL
+test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) ... 
+  test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='_STATUS_CODE: 0\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='_RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: 0\n') ... FAIL
+test_plan_exact_method_inventory_and_distinct_stages (test_suite_evidence.EvidenceTests.test_plan_exact_method_inventory_and_distinct_stages) ... ok
+test_single_suite_explicit_scope (test_suite_evidence.EvidenceTests.test_single_suite_explicit_scope) ... ok
+test_t08_staged_asset_hash_rejected (test_suite_evidence.EvidenceTests.test_t08_staged_asset_hash_rejected) ... FAIL
+test_within_suite_mixed_build_rejected (test_suite_evidence.EvidenceTests.test_within_suite_mixed_build_rejected) ... FAIL
+test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) ... 
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('identity', 'name')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('identity', 'guest_name')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'managed_profile')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'system_user')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'device_locked')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'synthetic_guest_secure')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('health_permissions', 'READ_WEIGHT')) ... FAIL
+  test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('identity', 'linker_compat')) ... FAIL
+test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) ... 
+  test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='source_commit') ... FAIL
+  test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='candidate_commit') ... FAIL
+  test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='stage_sha256') ... FAIL
+  test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='test_class') ... FAIL
+test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) ... FAIL
+
+======================================================================
+FAIL: test_actual_file_mutation_nonzero_or_unknown_command (test_suite_evidence.EvidenceTests.test_actual_file_mutation_nonzero_or_unknown_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 175, in test_actual_file_mutation_nonzero_or_unknown_command
+    with self.assertRaises(ValueError):self.verify()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_bad_h9_source_or_lock_rejected (test_suite_evidence.EvidenceTests.test_bad_h9_source_or_lock_rejected) (source=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 94, in test_bad_h9_source_or_lock_rejected
+    with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_bad_h9_source_or_lock_rejected (test_suite_evidence.EvidenceTests.test_bad_h9_source_or_lock_rejected) (source=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 94, in test_bad_h9_source_or_lock_rejected
+    with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_changed_boot_or_installed_digest_rejected (test_suite_evidence.EvidenceTests.test_changed_boot_or_installed_digest_rejected) (path=('identity', 'boot_id'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 145, in test_changed_boot_or_installed_digest_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_changed_boot_or_installed_digest_rejected (test_suite_evidence.EvidenceTests.test_changed_boot_or_installed_digest_rejected) (path=('installed_apk_sha256', 'org.healthdesk.preview'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 145, in test_changed_boot_or_installed_digest_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) (x='OK (9 tests)\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 108, in test_count_only_and_wrong_class_rejected
+    with self.subTest(x=x[:60]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) (x='INSTRUMENTATION_STATUS: class=org.healthdesk.preview.H8Curre')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 108, in test_count_only_and_wrong_class_rejected
+    with self.subTest(x=x[:60]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) (x='INSTRUMENTATION_STATUS: class=org.healthdesk.preview.T08OldA')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 108, in test_count_only_and_wrong_class_rejected
+    with self.subTest(x=x[:60]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_cross_suite_boot_reuse_rejected (test_suite_evidence.EvidenceTests.test_cross_suite_boot_reuse_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 152, in test_cross_suite_boot_reuse_rejected
+    with self.assertRaises(ValueError):self.verify()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_cross_suite_test_apk_reuse_rejected_even_if_rehashed (test_suite_evidence.EvidenceTests.test_cross_suite_test_apk_reuse_rejected_even_if_rehashed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 160, in test_cross_suite_test_apk_reuse_rejected_even_if_rehashed
+    with self.assertRaises(ValueError):self.verify()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_duplicate_and_unknown_method_rejected (test_suite_evidence.EvidenceTests.test_duplicate_and_unknown_method_rejected) (names=['authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec', 'nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses', 'authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 112, in test_duplicate_and_unknown_method_rejected
+    with self.subTest(names=names),self.assertRaises(ValueError):s.verify_transcript(self.c,transcript(spec,names),spec)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_duplicate_and_unknown_method_rejected (test_suite_evidence.EvidenceTests.test_duplicate_and_unknown_method_rejected) (names=['authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec', 'nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses', 'otherMethod'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 112, in test_duplicate_and_unknown_method_rejected
+    with self.subTest(names=names),self.assertRaises(ValueError):s.verify_transcript(self.c,transcript(spec,names),spec)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_mixed_wrong_transcript_even_if_rehashed (test_suite_evidence.EvidenceTests.test_mixed_wrong_transcript_even_if_rehashed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 172, in test_mixed_wrong_transcript_even_if_rehashed
+    with self.assertRaises(ValueError):self.verify()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 119, in test_ordered_start_end_and_no_ignored
+    with self.subTest(x=x[-55:]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 119, in test_ordered_start_end_and_no_ignored
+    with self.subTest(x=x[-55:]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 119, in test_ordered_start_end_and_no_ignored
+    with self.subTest(x=x[-55:]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 119, in test_ordered_start_end_and_no_ignored
+    with self.subTest(x=x[-55:]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='_STATUS_CODE: 0\n\nOK (9 tests)\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 119, in test_ordered_start_end_and_no_ignored
+    with self.subTest(x=x[-55:]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) (x='_RESULT: stream=\n\nOK (9 tests)\nINSTRUMENTATION_CODE: 0\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 119, in test_ordered_start_end_and_no_ignored
+    with self.subTest(x=x[-55:]),self.assertRaises(ValueError):s.verify_transcript(self.c,x,spec)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_t08_staged_asset_hash_rejected (test_suite_evidence.EvidenceTests.test_t08_staged_asset_hash_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 103, in test_t08_staged_asset_hash_rejected
+    with self.assertRaises(ValueError):s.sources(self.c,H9,H9_LOCK,path,T08_LOCK)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_within_suite_mixed_build_rejected (test_suite_evidence.EvidenceTests.test_within_suite_mixed_build_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 167, in test_within_suite_mixed_build_rejected
+    with self.assertRaises(ValueError):self.verify()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('identity', 'name'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('identity', 'guest_name'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'managed_profile'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'system_user'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'device_locked'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('profile', 'synthetic_guest_secure'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('health_permissions', 'READ_WEIGHT'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) (path=('identity', 'linker_compat'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 137, in test_wrong_guest_profile_permission_compat_rejected
+    with self.subTest(path=path),self.assertRaises(ValueError):
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='source_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 124, in test_wrong_source_stage_and_package_rejected
+    with self.subTest(key=key),self.assertRaises(ValueError):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='candidate_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 124, in test_wrong_source_stage_and_package_rejected
+    with self.subTest(key=key),self.assertRaises(ValueError):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='stage_sha256')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 124, in test_wrong_source_stage_and_package_rejected
+    with self.subTest(key=key),self.assertRaises(ValueError):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) (key='test_class')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 124, in test_wrong_source_stage_and_package_rejected
+    with self.subTest(key=key),self.assertRaises(ValueError):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_suite_evidence.py", line 130, in test_wrong_source_stage_and_package_rejected
+    with self.assertRaises(ValueError):self.verify()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.178s
+
+FAILED (failures=34)

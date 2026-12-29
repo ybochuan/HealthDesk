@@ -1,0 +1,22 @@
+test_actual_file_mutation_nonzero_or_unknown_command (test_suite_evidence.EvidenceTests.test_actual_file_mutation_nonzero_or_unknown_command) ... ok
+test_bad_h9_source_or_lock_rejected (test_suite_evidence.EvidenceTests.test_bad_h9_source_or_lock_rejected) ... ok
+test_changed_boot_or_installed_digest_rejected (test_suite_evidence.EvidenceTests.test_changed_boot_or_installed_digest_rejected) ... ok
+test_cli_plan_and_verify_no_commands_executed (test_suite_evidence.EvidenceTests.test_cli_plan_and_verify_no_commands_executed) ... ok
+test_correct_synthetic_bundle_is_not_native_attestation (test_suite_evidence.EvidenceTests.test_correct_synthetic_bundle_is_not_native_attestation) ... ok
+test_count_only_and_wrong_class_rejected (test_suite_evidence.EvidenceTests.test_count_only_and_wrong_class_rejected) ... ok
+test_cross_suite_boot_reuse_rejected (test_suite_evidence.EvidenceTests.test_cross_suite_boot_reuse_rejected) ... ok
+test_cross_suite_test_apk_reuse_rejected_even_if_rehashed (test_suite_evidence.EvidenceTests.test_cross_suite_test_apk_reuse_rejected_even_if_rehashed) ... ok
+test_duplicate_and_unknown_method_rejected (test_suite_evidence.EvidenceTests.test_duplicate_and_unknown_method_rejected) ... ok
+test_mixed_wrong_transcript_even_if_rehashed (test_suite_evidence.EvidenceTests.test_mixed_wrong_transcript_even_if_rehashed) ... ok
+test_ordered_start_end_and_no_ignored (test_suite_evidence.EvidenceTests.test_ordered_start_end_and_no_ignored) ... ok
+test_plan_exact_method_inventory_and_distinct_stages (test_suite_evidence.EvidenceTests.test_plan_exact_method_inventory_and_distinct_stages) ... ok
+test_single_suite_explicit_scope (test_suite_evidence.EvidenceTests.test_single_suite_explicit_scope) ... ok
+test_t08_staged_asset_hash_rejected (test_suite_evidence.EvidenceTests.test_t08_staged_asset_hash_rejected) ... ok
+test_within_suite_mixed_build_rejected (test_suite_evidence.EvidenceTests.test_within_suite_mixed_build_rejected) ... ok
+test_wrong_guest_profile_permission_compat_rejected (test_suite_evidence.EvidenceTests.test_wrong_guest_profile_permission_compat_rejected) ... ok
+test_wrong_source_stage_and_package_rejected (test_suite_evidence.EvidenceTests.test_wrong_source_stage_and_package_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.867s
+
+OK
