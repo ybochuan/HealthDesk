@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="HealthDesk HK3" android:allowBackup="false"
+        android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".ReaderActivity" android:exported="true" android:excludeFromRecents="true"
+            android:configChanges="screenSize|smallestScreenSize|orientation|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

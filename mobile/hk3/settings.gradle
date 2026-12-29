@@ -1,0 +1,11 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+    versionCatalogs { libs { from(files('../android/gradle/libs.versions.toml')) } }
+}
+rootProject.name = 'HealthDeskHK3'
+def trust = file('gradle/verification-metadata.xml')
+if (!trust.isFile() || !java.util.Arrays.equals(trust.bytes, file('../android/gradle/verification-metadata.xml').bytes)) {
+    throw new GradleException('Run python -B prepare.py to stage the frozen Android verification metadata.')
+}

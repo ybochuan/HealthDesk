@@ -1,0 +1,50 @@
+plugins {
+    alias(libs.plugins.android)
+    alias(libs.plugins.kotlinAndroid)
+    alias(libs.plugins.compose)
+}
+dependencyLocking { lockAllConfigurations(); lockMode = LockMode.STRICT }
+android {
+    namespace 'org.healthdesk.hk3'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'org.healthdesk.hk3'
+        minSdk 36
+        targetSdk 36
+        versionCode 1
+        versionName '1-hk3-local'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { compose true }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('hk-assets')
+}
+androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { it.enable = false }
+kotlin { jvmToolchain(17) }
+dependencies {
+    implementation libs.activity
+    implementation libs.material
+    testImplementation libs.junit
+    androidTestImplementation libs.runner
+    androidTestImplementation libs.androidjunit
+    androidTestImplementation libs.composeTest
+}
+tasks.register('compileKnowledge', Exec) {
+    commandLine 'python', '-B', 'prepare.py', '--assets'
+}
+tasks.named('preBuild').configure { dependsOn 'compileKnowledge' }
+// The smaller standalone graph must use the same reviewed versions as the frozen app.
+dependencies.constraints {
+    file('../android/app/gradle.lockfile').eachLine { line ->
+        if (line.contains('=') && line.count(':') == 2) {
+            def (module, scopes) = line.split('=', 2)
+            def configs = scopes.split(',')
+            if ('debugRuntimeClasspath' in configs) implementation module
+            else if ('debugAndroidTestRuntimeClasspath' in configs) androidTestImplementation module
+        }
+    }
+}
