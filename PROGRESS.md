@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-30 · HK4 第四批尿沉渣、肝胆及心血管初稿
+
+独立候选 87e999e 新增 20 篇，累计 96 篇，审核通过 0。7 篇含受限来源，逐篇标注。专项 25/25、旧库 17/17、桌面定向 8/8 通过。详见[专项进度](docs/health-knowledge/PROGRESS.md)。
+
 ## 2026-12-30 · HK4 第三批检验与筛查初稿
 
 候选 0bf344f 新增 20 篇，每篇附医学复核问题。三批累计 76 篇、医学审核通过 0。专项 19/19、旧库 17/17、桌面定向 8/8 通过。详见[专项进度](docs/health-knowledge/PROGRESS.md)及[复核依据](docs/health-knowledge/hk4/third-review.md)。
