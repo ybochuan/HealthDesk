@@ -2126,3 +2126,5 @@ node p1/smoke.cjs
 - 21:49 H9 Android4KB、16KB各9/9，H8/H9 Android原生合成计划34/34；前后独立guard4/4另计。安全测试快照防护7/7，原host 11/12（Windows符号链接环境限）。经用户明确确认清理3退役AVD实际释放12.23GiB，D空闲45.22GiB；四lane原始APK/证据重新hash一致，SDK/配置保留。H9 Windows及T08仍待验，非真实端到端同步结项。
 
 - 22:31 CI独立Release恢复真实lib676通过/6忽略、bins57/57、零feature EXE链接/OCR/DirectML/pre-provenance通过（retry exit0），原Node15/19的symlink权限未过及VM启动/post仍待。T08 4KB旧档负控3/3，Android累计37/40，用户确认仅退役T08 4KB释放4.03GiB，D空闲34.60GiB；知识库AVD保留。H9防误写 test-only R2独立候选940eecb，9/9；H9 Windows VM不具备固定开发门，用户批准Linux真实Core独立验证，Windows仍0/1。
+
+- 22:38 T08 16KB原生3/3（5.568s、exit0），真实OS合成认证7.840s<30s，前后原guard各1/1不计数；H8/H9/T08 Android全部40/40原生合成（H9 Windows仍0/1，实际非空升级与真实同步另验）。4KB已确认退役，16KB保留。H9真实Linux Core与T02独立云端继续，CI构件待隔离启动。

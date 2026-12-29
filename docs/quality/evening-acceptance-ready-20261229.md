@@ -124,3 +124,11 @@ T08 4KB guest正常stop0。用户22:34明确同意只清理该已验收的合成
 
 ### H9桌面原生下一步
 实地读取 Hyper-V guest唯一网卡Disconnected，C free115360768000B（约107.44GiB），D free0B，未见可直接使用的Rust/Cargo/MSVC，Python visible为WindowsApps别名。正式固定D目录、离线 cache/ORT正确链接及真实Cargo新artifact layout未满足，原Windows0/1保留。用户明确批准先在独立Dot云Linux运行真实Rust+SQLCipher原H9接收方法（失响应重开/原子回执/重复拒绝）；Linux只验证核心逻辑，不冒充Windows原生或真实双端传输。SD02 T02另行云端独立候选，保留冻结基线及独立target。知识库Codex额度用尽，保留已有HK1/HK2提交（70f337a/dea1899/e8e0d65/e31a9da）和HK3候选及AVD，未派新Codex。全程无日用构建、无main合并、无第三轮远端CI。
+
+## 十一、T08 16KB 实测完成：Android双页型共40/40（22:38）
+
+经用户确认4KB退役后，独立新 `HDT08Archive16K` 实际冷启52.211s，冻结同一app/test和同一签名，页大小16384、API36 r07、noncompat false/true、真实三个 HEALTH dangerous permission definition 与控制器ready、system User0/native UID/nonmanaged、隔离飞机模式、secure/unlocked、原拒绝边界均保持。真实新合成 OS credential 验证后至主组结束 7.840s（30s窗口未修改，无真实PIN/数据记录）。原三项 instrumentation 实跑同boot单次，5.568s、OK (3 tests)、shell exit0、final -1；前/后独立原只读方法各1/1（1.863s/1.819s，不计主3），安装回拉原始摘要/身份一致，冻结 passive verify_lane observed3；与4KB boot独立、app/test SHA及signer完全相同。
+
+16KB capture SHA256 `b0f8c3c870b1be163aa9b5b50fb5d6e7df89d758bd31ee260a0b06af4e07f3e8`，instrumentation log SHA256 `2c857436b0b676c1d0a765287ece35614ac363ee0089fe4910877562b2df4d6a`。guest正常stop0、runner exit0，16KB guest保留，未删除；D实际约30.41GiB，C独立CI链接已完成。独立原始证据与所有失败前置日志保留。
+
+**Android原生合成计划总40/40**：H8 4KB8/8+16KB8/8；H9 4KB9/9+16KB9/9；T08 4KB3/3+16KB3/3，另H9、T08各前/后 guard4/4不计分母。合Windows receiver规划40/41（Windows0/1），不包括M8真实非空正向升级、实际真实手机、厂商接入或端到端真实同步。隔离发行VM断网确证，保留作后续Release启动；其无原H9 dev D盘/工具链，用户授权独立Dot Linux先实测真实Rust+SQLCipher，不能替代Windows。CI实际EXE/OCR/DirectML/pre已通过，正式Node原门和VM实际启动/post尚待；SD02 T02独立云端TDD RED/候选进行中。知识库额度用尽保持已提交与本地候选、两个AVD文件，未继续调用Codex。不合main、不构建日用、不启第三轮远端CI。
