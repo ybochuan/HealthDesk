@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-30 · HK4 第六批炎症、免疫、凝血与感染检查
+
+独立候选 67ba255 新增 20 篇和按修订去重的离线汇总。累计 136 篇，审核通过 0。专项 34/34、旧库 17/17、桌面定向 8/8 通过。[专项进度](docs/health-knowledge/PROGRESS.md) · [复核清单](docs/health-knowledge/hk4/sixth-review.md)。
+
 ## 2026-12-30 · HK4 第五批内分泌、贫血及营养代谢稿
 
 独立候选 9266120 新增 20 篇，另修订第四批 7 篇，累计 116 篇，审核通过 0。专项 30/30、旧库 17/17、桌面定向 8/8 通过。[专项进度](docs/health-knowledge/PROGRESS.md) · [复核清单](docs/health-knowledge/hk4/fifth-review.md)。

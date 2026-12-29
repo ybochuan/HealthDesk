@@ -1,5 +1,16 @@
 # 健康知识库本地候选进度 · 2026-12-30
 
+## HK4 第六批 · 2026-12-30
+
+基线 24f5de88952678de64ee3141cc8c78209fa2ed05，内容提交 67ba255c8a93c33a41d3766684a001abd6ee9c74。冻结 631b329 两份方案未改。[稿件](hk4/sixth.json) · [医学和许可复核](hk4/sixth-review.md)。
+
+- 092–103、119–122 共 16 个指标方向，另有 4 篇常识，40 段中英对照，13 页来源。第六批规范摘要 f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9。独立审核通过 0，未打包。
+- python -B -m unittest discover -s docs/health-knowledge/hk4 新增 4 项先因无第六批入口失败，补齐来源范围和历史汇总后 34/34。python -B docs/health-knowledge/hk4/audit.py --batch 6 --sheet 输出 20 个问题、40 个段落摘要。
+- python -B docs/health-knowledge/hk4/audit.py --summary 得到现用 136 篇、272 段、94 个来源，指标覆盖 71/144，疾病与预防 38 篇。加 --batch 4 或 --batch 5 分别复现 96 篇含 7 篇受限引用、116 篇含 0 篇受限引用。后者仍需独立审核。
+- python -B -m unittest discover -s p1/core/medical-reference 通过 17/17。python -B p1/core/medical-reference/build.py --check 维持 33 指标、34 来源。knowledge.candidate 两包 SHA-256 与首批相同。
+- p1/web 下 node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs 通过 8/8。配置 ANDROID_HOME 后 python -B mobile/hk3/verify_apk.py 校验既有 5b85ddce 开头 APK 通过。未重跑 WebView2、设备或全量 CI，未使用真实资料、安装、合并或推送。
+- 下一步优先复核感染标志物语境与 2012 年 FGA 功能摘要，再扩充运动训练、营养与睡眠心理基础。首批 2 页日期、旧库 5 段和 2 条规则、ADA 与 AUA/SUFU 全文仍待核。
+
 ## HK4 第五批 · 2026-12-30
 
 基线 83c77dedf9669e02bc1d525066a75d6f22480e54，内容提交 9266120800c2968b58a74006bba4faabba902a8f。冻结 631b329 的两份方案未改。[稿件与修订](hk4/fifth.json) · [逐项复核依据](hk4/fifth-review.md)。
