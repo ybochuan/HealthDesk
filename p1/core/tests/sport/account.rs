@@ -326,3 +326,177 @@ fn same_activity_version_tracks_format_and_undo() -> Result<()> {
     assert_eq!(f.catalog(&t)?["rows"], json!([]));
     Ok(())
 }
+
+#[test]
+fn mixed_family_roundtrip() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let owner = m.self_member_id;
+    let m = f.accounts.add_member(&m.token, "Child", "child", "", "")?;
+    let child = m.members.iter().find(|v| v.id != owner).unwrap().id.clone();
+    let lot = id()?;
+    f.accounts.save_household_cabinet(&m.token,serde_json::from_value(json!({
+        "id":lot,"operation":id()?,"expected":0,"action":"create","reason":"",
+        "lot":{"category":"medicine","name":"Synthetic lot","owner":"Family","batch":"A-1","purchased":"2024-01-01","opened":"",
+            "expires":"2030-01-01","location":"Box","unit":"box","balance":"3"}
+    })).storage()?,None)?;
+    let t = f.accounts.enter(&m.token, &child)?.token;
+    let root = f.import(&t, "base.fit")?;
+    let biking = String::from_utf8(bytes("run.tcx"))
+        .unwrap()
+        .replace("Running", "Biking");
+    let second = f.run(&t, |d| {
+        let p = d.preview(&t, biking.as_bytes(), Some(480))?;
+        d.attach(&t, &p.ticket, &id()?, p.revision, &root.activity, 1)
+    })?;
+    let switched = f.run(&t, |d| d.select(&t, &id()?, &second.source, 2))?;
+    let original = f.accounts.current()?.refresh(&t)?.activities;
+    let facts = f.run(&t, |d| {
+        Ok(ledger::read(d.vault.db(&t)?, &child, &switched.operation)?.facts)
+    })?;
+    let menu = f.accounts.leave(&t)?;
+    let pack = f
+        .accounts
+        .backup_family(&menu.token, vec![owner.clone(), child.clone()], BK)?;
+    let preview = f.accounts.preview_family_backup(&menu.token, &pack, BK)?;
+    f.accounts
+        .settings_verify_backup(&menu.token, BackupKind::Family, &pack, BK)?;
+    // The Linux legacy harness owns TMPDIR and collects this synthetic tree.
+    // Leave the combined archive for a separately compiled baseline reader.
+    if std::env::var("HEALTHDESK_SD02_FAMILY_PROBE").as_deref() == Ok("frozen-reader") {
+        assert_eq!(
+            f.root.parent().unwrap().file_name().unwrap(),
+            "sd02-legacy-family"
+        );
+        f.accounts.logout();
+        std::process::exit(83);
+    }
+    let target = "Synthetic different owner!";
+    let restored =
+        f.accounts
+            .restore_family(&menu.token, &pack, BK, "Recovered", target, &preview.digest)?;
+    let new_child = restored
+        .members
+        .iter()
+        .find(|v| v.source_member_id == child)
+        .unwrap()
+        .target_member_id
+        .clone();
+    assert_ne!(new_child, child);
+    let recovered = f.accounts.authenticate("Recovered", target, false)?;
+    assert_ne!(recovered.self_member_id, owner);
+    let book =
+        serde_json::to_value(f.accounts.read_household_cabinet(&recovered.token)?).storage()?;
+    assert_ne!(book["items"][0]["id"], lot);
+    assert_eq!(book["items"][0]["lot"]["balance"], "3");
+    let a = f
+        .accounts
+        .enter(&recovered.token, &recovered.self_member_id)?;
+    assert!(a.activities.is_empty());
+    let menu = f.accounts.leave(&a.token)?;
+    let active = f.accounts.enter(&menu.token, &new_child)?;
+    assert_eq!(active.activities, original);
+    assert!(f.accounts.validate_member(&t).is_err());
+    let u = active.token;
+    assert_eq!(f.catalog(&u)?["rows"][0]["source"], "TCX");
+    f.run(&u, |d| {
+        let detail = ledger::read(d.vault.db(&u)?, &new_child, &switched.operation)?;
+        assert_eq!(detail.receipt, switched);
+        assert_eq!(detail.facts, facts);
+        assert!(ledger::read(d.vault.db(&u)?, &child, &root.operation).is_err());
+        d.select(&u, &id()?, &root.source, 3)?;
+        d.undo(&u, &id()?, &second.batch, 4)?;
+        Ok(())
+    })?;
+    assert_eq!(f.catalog(&u)?["rows"][0]["source"], "FIT");
+    Ok(())
+}
+
+#[test]
+fn interrupted_family_restore_does_not_publish() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let scope = backup::enable(&f.root);
+    let member = m.self_member_id;
+    let t = f.accounts.enter(&m.token, &member)?.token;
+    let receipt = f.import(&t, "walk.gpx")?;
+    let menu = f.accounts.leave(&t)?;
+    let pack = f
+        .accounts
+        .backup_family(&menu.token, vec![member.clone()], BK)?;
+    let file = f
+        .accounts
+        .family_backup_folder(&menu.token)?
+        .join(format!("{pack}.hdfamily"));
+    let original = fs::read(&file).storage()?;
+    let preview = f.accounts.preview_family_backup(&menu.token, &pack, BK)?;
+    let target = "Synthetic new password!";
+    let restore = |a: &mut Accounts| {
+        a.restore_family(&menu.token, &pack, BK, "Retry", target, &preview.digest)
+    };
+    drop(scope);
+    // A readable outer manifest alone cannot authorize an unknown inner version.
+    assert_eq!(
+        restore(&mut f.accounts).err(),
+        Some(ec::RESTORE_SCHEMA_UNSUPPORTED)
+    );
+    assert!(f
+        .accounts
+        .settings_verify_backup(&menu.token, BackupKind::Family, &pack, BK)
+        .is_err());
+    let _scope = backup::enable(&f.root);
+    assert_eq!(
+        f.accounts
+            .restore_family(&menu.token, &pack, BK, "Retry", target, &"0".repeat(64))
+            .err(),
+        Some(ec::RESTORE_CONFLICT)
+    );
+    Accounts::interrupt_sport_stage_for_test();
+    assert!(restore(&mut f.accounts).is_err());
+    assert_eq!(fs::read(&file).storage()?, original);
+    let restored = restore(&mut f.accounts)?;
+    assert_eq!(restored.members.len(), 1);
+    let menu = f.accounts.authenticate("Retry", target, false)?;
+    let u = f.accounts.enter(&menu.token, &menu.self_member_id)?.token;
+    assert_eq!(f.catalog(&u)?["rows"][0]["source"], "GPX");
+    assert_eq!(
+        f.run(&u, |d| d.reconcile(&u, &receipt.operation))?,
+        Some(receipt)
+    );
+    Ok(())
+}
+
+#[test]
+fn unsupported_domain_rejects_before_install() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    let v = f.accounts.current()?;
+    let mut settings = v.read_alerts(&t)?;
+    settings.enabled = true;
+    v.save_alerts(&t, settings)?;
+    assert!(f.import(&t, "base.fit").is_err());
+    let v = f.accounts.current()?;
+    assert!(!installed(v.db(&t)?)?);
+    assert!(v.refresh(&t)?.activities.is_empty());
+    let menu = f.accounts.leave(&t)?;
+    let u = f.accounts.enter(&menu.token, &m.self_member_id)?.token;
+    assert!(f.accounts.current()?.read_alerts(&u)?.enabled);
+    Ok(())
+}
+
+#[test]
+fn damaged_sport_member_cannot_publish_family() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    f.import(&t, "run.tcx")?;
+    let db = f.accounts.current()?.db(&t)?;
+    assert!(db.execute("DELETE FROM sport_stream_chunk", []).storage()? > 0);
+    let menu = f.accounts.leave(&t)?;
+    assert!(f
+        .accounts
+        .backup_family(&menu.token, vec![m.self_member_id], BK)
+        .is_err());
+    assert!(f.accounts.list_family_backups(&menu.token)?.is_empty());
+    Ok(())
+}

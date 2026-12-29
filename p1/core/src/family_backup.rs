@@ -192,6 +192,19 @@ fn backup(s:&SignedIn,scopes:Option<&std::collections::BTreeMap<String,Requested
             source_member_id:member.clone(),name:r.get(0)?,label:r.get(1)?,role:r.get(2)?,state:r.get(3)?},r.get(4)?))).storage()?;
         let secret=Zeroizing::new(secret);let path=s.vault.path(&member,false)?;
         if fs::symlink_metadata(&path).storage()?.len()>MEMBER_LIMIT {return Err(BAD);}
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if scopes.is_none() {
+            if let Some(db)=s.vault.sport_family_source(&path,&secret,&member,true)? {
+                let part=writer.stage(&crate::id()?,false)?;
+                let key=format!("{}{}",crate::id()?,crate::id()?);
+                let proof=Vault::sport_family_copy(&db,&member,&part.path,&key,&member,g)?;
+                let (size,sha256)=chunks_from_file(&part.path,&member,&tx,g,remaining)?;
+                if sha256!=hex(&proof){return Err(BAD);}
+                remaining-=size;
+                members.push(Packed{binding:None,member:d,archive_key:key,size,sha256});
+                continue;
+            }
+        }
         let from=open(&path,&secret,false,true)?;current_format(&from)?;
         let part=writer.stage(&crate::id()?,false)?;
         let key=format!("{}{}",crate::id()?,crate::id()?);
@@ -429,10 +442,26 @@ fn restore(s:&SignedIn,modes:Option<&std::collections::BTreeMap<String,RestoreMo
     shared_cabinet::init_schema(&tx)?;
     shared_cabinet::restore_family_copy(&snapshot,&tx,g)?;
     let mut mapping=vec![];let mut self_id=None;
+    #[cfg(all(test, feature = "sport-workbench-candidate"))]
+    let mut sport_proofs=std::collections::BTreeMap::new();
     let mut proofs=vec![];
     for (p,new_id) in m.members.iter().zip(&dir.1) {
         g.check()?;let d=&p.member;
         let part=staged_file(p,&snapshot,&writer,g)?;
+        #[allow(unused_labels)]
+        let (member,secret)='copy_member: {
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if p.binding.is_none() {
+            if let Some(db)=s.vault.sport_family_source(&part.path,&p.archive_key,&d.source_member_id,true)? {
+                let member=new_id.clone();let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
+                let dest=vault.path(&member,false)?;
+                let proof=Vault::sport_family_copy(&db,&d.source_member_id,&dest,&secret,&member,g)?;
+                sync_file(&dest)?;
+                sport_proofs.insert(member.clone(),proof);
+                proofs.push(None);
+                break 'copy_member (member,secret);
+            }
+        }
         let inner=if p.binding.is_some(){encrypted_db(&part.path,&p.archive_key,false,true)?}else{open(&part.path,&p.archive_key,false,true)?};
         current_format(&inner)?;
         let member=new_id.clone();let secret=Zeroizing::new(format!("{}{}",crate::id()?,crate::id()?));
@@ -448,6 +477,8 @@ fn restore(s:&SignedIn,modes:Option<&std::collections::BTreeMap<String,RestoreMo
         if alerts::load(&rebuilt,None)?.enabled{return Err(BAD);}drop(rebuilt);sync_file(&dest)?;
         proofs.push(w12_copy::proof(&dest,&secret,&member,expected_member.as_deref(),Some((&inner,name,Some((&m.source_account,&d.source_member_id)))),&||g.check())?);
         }
+        (member,secret)
+        };
         if member==d.source_member_id || acct==m.source_account{return Err(ec::STORAGE_FAILED);}
         let origin=if d.source_member_id==m.self_source{self_id=Some(member.clone());"registration"}else{"restore"};
         check_name(&tx,&d.name,&d.label,"")?;
@@ -479,8 +510,16 @@ fn restore(s:&SignedIn,modes:Option<&std::collections::BTreeMap<String,RestoreMo
     if identity(&verified,&login)?.account_id!=acct{return Err(BAD)}
     for (member,proof) in dir.1.iter().zip(&proofs){
         let key=Zeroizing::new(verified.query_row("SELECT secret FROM members WHERE id=?",[member],|r|r.get::<_,String>(0)).storage()?);
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if let Some(hash)=sport_proofs.remove(member) {
+            if proof.is_some(){return Err(BAD);}
+            Vault::sport_family_check(&vault.path(member,false)?,&key,member,hash,g)?;
+            continue;
+        }
         w12_copy::check_stage(&vault.path(member,false)?,&key,member,proof.as_ref(),&||g.check())?;
     }
+    #[cfg(all(test, feature = "sport-workbench-candidate"))]
+    if !sport_proofs.is_empty(){return Err(BAD);}
     drop(verified);
     g.check()?;publish_dir(&new_root,&target)?;
     // Commit point passed: a fully restored account is preserved even on power loss
@@ -501,6 +540,11 @@ pub(crate) fn verify_settings_backup(v:&Vault,id:&str,pass:&str,g:&OperationGuar
     let writer=staging::Writer::acquire(v)?;
     for p in &m.members{
         let part=staged_file(p,&tx,&writer,g)?;
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if p.binding.is_none() && v.sport_family_source(&part.path,&p.archive_key,&p.member.source_member_id,true)?.is_some(){
+            g.check()?;
+            continue;
+        }
         let inner=if p.binding.is_some(){encrypted_db(&part.path,&p.archive_key,false,true)?}else{open(&part.path,&p.archive_key,false,true)?};
         current_format(&inner)?;
         verify(&inner)?;
@@ -555,3 +599,15 @@ thread_local!{pub(super) static BEFORE_READY:std::cell::Cell<Option<fn(&Path,&[S
 #[cfg(test)]
 #[path = "family_budget_tests.rs"]
 mod family_budget_tests;
+
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+impl Accounts {
+    pub(crate) fn interrupt_sport_stage_for_test() {
+        BEFORE_READY.with(|hook|hook.set(Some(|stage,ids| {
+            let [id]=ids else {return Err(BAD)};
+            let file=stage.join("account/profiles").join(format!("{id}.db"));
+            fs::OpenOptions::new().write(true).open(file).storage()?.set_len(128).storage()
+        })));
+    }
+}

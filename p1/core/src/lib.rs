@@ -703,6 +703,13 @@ impl Vault {
             None => id()?,
         };
         let path = self.path(&name, false)?;
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        let open = |path:&Path, key:&str, fresh:bool, readonly:bool| {
+            if !fresh {
+                if let Some(db)=self.sport_family_source(path,key,&name,readonly)? { return Ok(db); }
+            }
+            crate::open(path,key,fresh,readonly)
+        };
         let db = open(&path, pass, create, false)?;
         let entries = read(&db)?;
         let changes = daily::list(&db, &entries, None)?;

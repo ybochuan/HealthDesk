@@ -67,6 +67,10 @@ fn fingerprint(path: &Path, remaining: &mut u64) -> Result<[u8; 32]> {
 fn checked(db: &Connection, profile: &str) -> Result<()> {
     verify(db)?;
     sources::audit(db, profile)?;
+    only_activity(db)
+}
+
+pub(super) fn only_activity(db: &Connection) -> Result<()> {
     // The isolation sentinel can only represent a v11 activity-only fixture.
     // Refuse other records rather than silently losing them on rebuild.
     for (kind, name, _, _) in schema_objects(db)? {
@@ -317,4 +321,98 @@ fn quota_boundaries() {
         assert!(charge(&mut remaining, MEMBER).is_ok())
     }
     assert!(charge(&mut remaining, 1).is_err());
+}
+
+// The opt-in belongs to one randomly created synthetic Accounts root on
+// this test thread. It never changes the ordinary profile_schema gate.
+thread_local! {
+    static FAMILY_ROOT: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+pub(super) struct FamilyScope;
+pub(super) fn enable(root: &Path) -> FamilyScope {
+    assert_eq!(root.parent(), Some(std::env::temp_dir().as_path()));
+    assert!(root
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .strip_prefix("sd02-accounts-")
+        .is_some_and(is_id));
+    FAMILY_ROOT.with(|r| assert!(r.replace(Some(root.join("accounts"))).is_none()));
+    FamilyScope
+}
+impl Drop for FamilyScope {
+    fn drop(&mut self) {
+        FAMILY_ROOT.with(|r| r.take());
+    }
+}
+
+impl Vault {
+    pub(crate) fn sport_family_source(
+        &self,
+        path: &Path,
+        key: &str,
+        member: &str,
+        readonly: bool,
+    ) -> Result<Option<Connection>> {
+        if !FAMILY_ROOT.with(|r| {
+            r.borrow()
+                .as_ref()
+                .is_some_and(|v| Some(v.as_path()) == self.root.parent())
+        }) {
+            return Ok(None);
+        }
+        let db = encrypted_db(path, key, false, readonly)?;
+        let version = db
+            .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .map_err(|_| BAD)?;
+        if version != ISOLATED {
+            return Ok(None);
+        }
+        checked(&db, member)?;
+        Ok(Some(db))
+    }
+
+    pub(crate) fn sport_family_copy(
+        source: &Connection,
+        old: &str,
+        path: &Path,
+        key: &str,
+        new: &str,
+        g: &OperationGuard,
+    ) -> Result<[u8; 32]> {
+        g.check()?;
+        let snapshot = source.unchecked_transaction().storage()?;
+        let mut out = open(path, key, true, false)?;
+        rebuild(&snapshot, old, &mut out, new, g)?;
+        drop(out);
+        let mut budget = MEMBER;
+        let proof = fingerprint(path, &mut budget)?;
+        let reopened = encrypted_db(path, key, false, true)?;
+        compare(&snapshot, &reopened, new, g)?;
+        snapshot.commit().storage()?;
+        g.check()?;
+        Ok(proof)
+    }
+
+    pub(crate) fn sport_family_check(
+        path: &Path,
+        key: &str,
+        member: &str,
+        proof: [u8; 32],
+        g: &OperationGuard,
+    ) -> Result<()> {
+        g.check()?;
+        let mut budget = MEMBER;
+        if fingerprint(path, &mut budget)? != proof {
+            return Err(BAD);
+        }
+        let db = encrypted_db(path, key, false, true)?;
+        checked(&db, member)?;
+        let mut budget = MEMBER;
+        if fingerprint(path, &mut budget)? != proof {
+            return Err(BAD);
+        }
+        g.check()
+    }
 }

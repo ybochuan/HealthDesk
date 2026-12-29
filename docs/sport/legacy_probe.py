@@ -11,7 +11,7 @@ BASE = '60c81e0c5292b1539a0c7206244ca6dab2437584'
 
 
 def executable(cmd, name):
-    output = subprocess.check_output([*cmd, '--message-format=json'])
+    output = subprocess.check_output([*cmd, '--message-format=json-render-diagnostics'])
     paths = [row['executable'] for row in map(json.loads, output.splitlines())
              if row.get('executable') and row['target']['name'] == name]
     path, = paths
@@ -60,3 +60,16 @@ def check(root, work, manifest, flags):
         if phase == 'after' and db.read_bytes() != before:
             raise RuntimeError('old reader changed committed database')
         print(BASE, phase, 'OK')
+
+    folder = work / 'sd02-legacy-family'
+    folder.mkdir()
+    child = subprocess.run([
+        writer, '--exact', 'activity::sport_slice::account::mixed_family_roundtrip'],
+        env={**os.environ, 'TMPDIR': str(folder), 'SPORT_FIXTURES': str(work),
+             'HEALTHDESK_SD02_FAMILY_PROBE': 'frozen-reader'})
+    if child.returncode != 83:
+        raise RuntimeError('writer did not leave a verified family archive')
+    archive, = folder.glob('sd02-accounts-*/accounts/*/family-backups/*.hdfamily')
+    shutil.copyfile(archive, folder / 'input.hdfamily')
+    subprocess.run([reader], cwd=folder, check=True)
+    print(BASE, 'family rejection OK')

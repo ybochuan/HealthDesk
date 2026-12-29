@@ -59,10 +59,30 @@ if __name__ == '__main__':
             '#[path = "../tests/sport/slice.rs"]\nmod sport_slice;\n')
     activity = 'p1/core/src/activity.rs'
     assert (ROOT/activity).read_text() == git('show',BASE+':'+activity) + hook
+    # Pin both the complete candidate overlay and the exact original file
+    # after removing only its reviewed insertions (zero-based, end exclusive).
+    # lib.rs ranges are after removal of the existing sport_tests include.
+    overlays = {
+        'p1/core/src/lib.rs': (
+            '8f41c63b41b3f01d61d0717df47e05accf2499abaceaef0b02a6b6e33e18dd54',
+            [(703, 710)]),
+        'p1/core/src/family_backup.rs': (
+            '5ccf9ad760b606e2ec20c3630879e63f23c96aabd5cffd2d5609f7cef4abf3c2',
+            [(194, 207), (444, 446), (450, 464), (479, 481),
+             (512, 518), (520, 522), (542, 547), (601, 613)]),
+    }
+    assert overlays.keys() <= data['evidence'].keys()
     for filename, record in data['evidence'].items():
         current = (ROOT/filename).read_bytes().replace(b'\r\n',b'\n')
         if filename == 'p1/core/src/lib.rs':
             current = current.replace(b'#[cfg(test)]\nmod sport_tests;\n',b'')
+        if filename in overlays:
+            expected, additions = overlays[filename]
+            assert hashlib.sha256(current).hexdigest() == expected, filename
+            lines = current.splitlines(keepends=True)
+            for start, end in reversed(additions):
+                del lines[start:end]
+            current = b''.join(lines)
         if filename == activity:
             current = current.removesuffix(hook.encode())
         assert hashlib.sha256(current).hexdigest() == record['sha256'], filename

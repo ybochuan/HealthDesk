@@ -5,6 +5,10 @@ use std::io::{self, Read};
 
 fn main() {
     let root = std::env::current_dir().unwrap();
+    if root.file_name().unwrap() == "sd02-legacy-family" {
+        check_family(root);
+        return;
+    }
     assert!(root
         .file_name()
         .unwrap()
@@ -24,4 +28,48 @@ fn main() {
         "after" => assert_eq!(result.err(), Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED)),
         _ => panic!("probe phase"),
     }
+}
+
+// The parent copies the one synthetic archive to a fixed input name. The
+// baseline creates a separate, clean owner using its normal account API.
+fn check_family(root: std::path::PathBuf) {
+    use healthdesk::{Accounts, BackupKind};
+    use std::fs;
+    let dest = root.join("reader");
+    fs::create_dir(&dest).unwrap();
+    let mut a = Accounts::new(dest.clone()).unwrap();
+    let menu = a
+        .authenticate("Baseline family", "Synthetic old owner!", true)
+        .unwrap();
+    let folder = a.family_backup_folder(&menu.token).unwrap();
+    let id = "10000000000000000000000000000001";
+    let archive = folder.join(format!("{id}.hdfamily"));
+    fs::copy(root.join("input.hdfamily"), &archive).unwrap();
+    let entries = || {
+        fs::read_dir(dest.join("accounts"))
+            .unwrap()
+            .map(|v| v.unwrap().file_name())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let registered = entries();
+    let before = fs::read(&archive).unwrap();
+    let bk = "Synthetic family backup!";
+    let preview = a.preview_family_backup(&menu.token, id, bk).unwrap();
+    assert_eq!(preview.members.len(), 2);
+    assert_eq!(
+        a.settings_verify_backup(&menu.token, BackupKind::Family, id, bk)
+            .err(),
+        Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED)
+    );
+    let result = a.restore_family(
+        &menu.token,
+        id,
+        bk,
+        "No partial family",
+        "Another synthetic owner!",
+        &preview.digest,
+    );
+    assert_eq!(result.err(), Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    assert_eq!(before, fs::read(&archive).unwrap());
+    assert_eq!(entries(), registered);
 }
