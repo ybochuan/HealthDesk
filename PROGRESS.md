@@ -2108,3 +2108,7 @@ node p1/smoke.cjs
 
 - 跨分支扫描发现基准 main 10 个无同名资料路径：医学参考 3 个旧编号内容已在 16–18 同步；撤权历史 checkpoint 1 份归档；许可候选的 6 个新资料路径待并入。详见 [专项复核](docs/36-主线资料归档专项复核.md)。
 - 最终 CI [51934571794](https://github.com/ybochuan/HealthDesk/actions/runs/51934571794) 前端与默认原生 671+54 通过（4 ignored）；P4 network 155/156，Windows member keyed loopback 返回 storage.failed，后续组合构建/Release 未运行。整合产品不宣称 CI 全绿，保留 main 与独立文档候选，待另行收尾。
+
+## 2026-12-29 · 晚间现场第一轮（候选，非通过声明）
+- 已连接 Windows，SD02 T01 原生离线构建、H8 专用4KB AVD 和离线 Gradle 构建进行中；连接短暂中断待原日志确认。CI 启动诊断6/6；H9 桌面冻结17/17、bundle6/6、主机35/37（2项宿主 symlink 权限）、junction实际拒绝。H9 Rust native 0/1，Android native 0/34、T08 0/6。
+- 健康知识库 HK0–HK1 本地 Codex 已独立启动；[晚间现场台账](docs/quality/evening-acceptance-ready-20261229.md#四现场第一轮实证2026-12-29-21002107-cst)。未合 main、未构建日用版、未重跑远端CI。

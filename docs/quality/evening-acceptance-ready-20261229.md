@@ -32,3 +32,13 @@
 ## 三、需要用户做的最少动作
 
 回家后确认电脑和VM启动、手机连接（只有实际手机专项才需要）。不需要手动执行长命令、重复下载、登录真实健康账户或签名材料。待确认后我按依赖先执行不占用手机的步骤1–3，只有遇到确需人机验证/真实授权时才请用户参与。三项新候选已各在独立远端分支，无远端CI、无合main、无日用构建。
+
+## 四、现场第一轮实证（2026-12-29 21:00–21:07 CST）
+
+- 确认 Windows 宿主在线，实际本机 main `f0fdf66`（另有未跟踪 .codex-attachments），未切换或修改主工作区，D 盘初始约 50.8 GiB；现有 SDK API36 双页镜像 revision 7 和 WHP 可用。无需提前占用真实手机。所有现场工作均为合成验收。
+- **CI Release**：固定 68faaa2f 的诊断两文件实际 Git blob 与远端一致，在 Windows Node 24.22.3 运行 `node --test release-startup-diagnostic.test.cjs`，6/6、exit0。PR23 第二轮 Actions 无可下载构件，现有旧版 EXE 不匹配，不替代。宿主已有独立 Rust/MSVC 等历史工具链，待精确 Release 构件与隔离环境分时验证；未运行第三轮 CI，Release 启动与 post-smoke provenance 仍未通过。
+- **H9 桌面接收**：本机冻结 f50aacf/tree 209d72cc 已存在，17/17 原 Git blob 精确；六文件接收 bundle 逐一核 Git/SHA256 全匹配。在独立 detached checkout 实际 preflight snapshot：17 blobs、3 DDL、2 SELECT；仅追加一段合成原生测试，唯一 tracked 修改 tests.rs，staged blob `59e9b94c09c32a15fdd87f7b43e02707720fef88` 及 SHA256 `6c333ffbfccf5b1c5687cd09cbb09fd351ba7cd765a68fe3bd9b797f4748f7d9` 与固定锁一致。Windows Python 主机原 test_host_plan.py 20/21，原 test_preflight.py 15/16（SQLite 3.50.4）；两项错误均为本机创建测试符号链接 WinError 1314，非业务断言失败，未启用开发者模式或提权。另在合成目录创建实际 Windows junction，严格 host checker 出具 linked path 拒绝（exit0）。原生接收 Rust 0/1（尚未编译）；完整正式 packet 仍需独立原始 source_before 和其余实际观测，不用当前准备替代。
+- **SD02 T01**：本机冻结 checkout 2518352、原 Cargo.lock、4 OCR 模型、ORT 文件均核验；实际独立单 worker `cargo test --locked --offline --lib --features sport-workbench-candidate activity::transaction_tests::t01_actual_member_owns_rollback_and_commit -- --exact --test-threads=1` 已启动，在依赖编译过程中宿主连接暂断。尚未取得 native exit/通过；重连先看原日志及 exit，不重复启动。
+- **H8/H9 Android**：H8 冻结 product cae76e5/tree dc84803，34 原始 blob、4 overlay 均核对；已有镜像，不下载；专用 HDH8Current4K 已创建且未启动，严格离线 Gradle `--dependency-verification strict --max-workers 1` 开始，在编译期间连接暂断。Android native 仍 0/34，T08 仍 0/6；重连只承接已有构建后再启专用 guest。
+- **健康知识库**：用户单独授权本地 Codex，HealthDesk 项目下 HK0–HK1 已启动（GPT-6.3 Astra Medium，独立候选工作区），依据 [631b329 方案](https://github.com/ybochuan/HealthDesk/tree/631b329763b433a45a829c97a284ad6aedf2333f/docs/health-knowledge)。保留现有 33 项及旧读链路，144 个只是候选方向，不宣称已审核或已发布。
+- 本轮尚未完成实机门；不得将准备与 host probes 计入 41 次 native 分母。无 main 合并、无日用版构建、无新远端 CI；D 盘资源限制下按分时策略继续。
