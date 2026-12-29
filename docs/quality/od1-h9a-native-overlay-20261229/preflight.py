@@ -14,6 +14,7 @@ DEST=Path('mobile/android/app/src/androidTest/kotlin/org/healthdesk/preview/H9Na
 LOCK=HERE/'source-lock.tsv'
 TEST=HERE/DEST.name
 METHODS={
+'guardRejectsWrongGuestProfilePackageAndZoneAliases',
 'fullSingleAddOriginalRowAndDistinctIdentity',
 'localValidButOutsideCommonDomainNeverBecomesWitness',
 'wrongMemberDelegateAndStaleLeaseNoWitness',
@@ -56,8 +57,24 @@ def verify_test():
     actual=re.findall(r'@Test\s+fun\s+(\w+)\(',src)
     if len(actual)!=len(METHODS) or set(actual)!=METHODS:
         raise ValueError('test method inventory drift')
-    if re.search(r'\b(Socket|URL|HttpURLConnection|HttpsURLConnection|URLConnection|BluetoothAdapter|Runtime\.getRuntime|ProcessBuilder)\b',src):
+    if re.search(r'\b(Socket|URL|HttpURLConnection|HttpsURLConnection|URLConnection|BluetoothAdapter|Runtime\.getRuntime)\b',src):
         raise ValueError('unexpected transport/device entry')
+    # Exact ordinary-UID guard: only the fixed getprop invocation is permitted.
+    allowed='ProcessBuilder("/system/bin/getprop","ro.boot.qemu.avd_name")'
+    if src.count(allowed)!=1 or len(re.findall(r'\bProcessBuilder\s*\(',src))!=1:
+        raise ValueError('fixed read-only guest property guard changed')
+    for token in ('Build.VERSION.SDK_INT==36','Build.HARDWARE=="ranchu"','Build.SUPPORTED_ABIS.firstOrNull()=="x86_64"',
+                  'app.packageName=="org.healthdesk.preview"','instr.context.packageName=="org.healthdesk.preview.test"',
+                  'users.isSystemUser && !users.isManagedProfile','process.waitFor(2,TimeUnit.SECONDS)',
+                  'it.readNBytes(65)','process.destroyForcibly()','Os.sysconf(OsConstants._SC_PAGESIZE)',
+                  '4096L -> model=="sdk_gphone64_x86_64"','16384L -> model=="sdk_gphone16k_x86_64"',
+                  'rawName.contentEquals("HDH8Current4K\\n"','rawName.contentEquals("HDH8Current16K\\n"',
+                  'private val app = requireDedicatedGuest(InstrumentationRegistry.getInstrumentation())',
+                  'private val guardedApp = requireDedicatedGuest(InstrumentationRegistry.getInstrumentation())',
+                  'File(guardedApp.noBackupFilesDir','PackageManager.PERMISSION_DENIED',
+                  'zone.isNotBlank() && zone !in setOf("localtime","right","posix")',
+                  '!zone.startsWith("right/") && !zone.startsWith("posix/")','!h9ZoneAllowed(rev.zone)'):
+        if token not in src: raise ValueError('test guest/zone guard changed: '+token)
     # Assertions are review sentinels, not a security analyzer.
     for token in ('MemberStore.attach(', 'Room.databaseBuilder(', 'PreservingHelper(cfg, pass, false)',
                   'db.runInTransaction(Callable<Witness?>','dao.record(', 'dao.revision(', 'dao.operation(',

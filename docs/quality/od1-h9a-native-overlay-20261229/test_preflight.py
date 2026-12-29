@@ -52,7 +52,28 @@ class Tests(unittest.TestCase):
             preflight.verify_sources(self.root)
 
     def test_method_inventory(self):
-        self.assertEqual(preflight.verify_test(),8)
+        self.assertEqual(preflight.verify_test(),9)
+
+    def test_missing_guest_guard_refused(self):
+        fake=self.root/'test.kt'
+        fake.write_text(preflight.TEST.read_text().replace('users.isSystemUser && !users.isManagedProfile','true'))
+        with patch.object(preflight,'TEST',fake):
+            with self.assertRaisesRegex(ValueError,'guest/zone guard'):
+                preflight.verify_test()
+
+    def test_arbitrary_process_refused(self):
+        fake=self.root/'test.kt'
+        fake.write_text(preflight.TEST.read_text().replace('ProcessBuilder("/system/bin/getprop","ro.boot.qemu.avd_name")',
+                                                           'ProcessBuilder("/system/bin/getprop","ro.product.model")'))
+        with patch.object(preflight,'TEST',fake):
+            with self.assertRaisesRegex(ValueError,'fixed read-only guest property guard'):
+                preflight.verify_test()
+
+    def test_removed_zone_alias_refusal_detected(self):
+        fake=self.root/'test.kt'
+        fake.write_text(preflight.TEST.read_text().replace('!zone.startsWith("right/") && !zone.startsWith("posix/")','true'))
+        with patch.object(preflight,'TEST',fake):
+            with self.assertRaisesRegex(ValueError,'guest/zone guard'): preflight.verify_test()
 
     def test_wrong_checkout_baseline(self):
         self.synthetic_checkout()
@@ -79,7 +100,7 @@ class Tests(unittest.TestCase):
         sha=self.synthetic_checkout()
         with patch.object(preflight,'BASE',sha):
             count,methods,digest=preflight.stage(self.root)
-            self.assertEqual((count,methods),(25,8))
+            self.assertEqual((count,methods),(25,9))
             self.assertEqual(digest,preflight.blob(preflight.TEST))
         self.assertEqual(self.git('status','--porcelain=v1','--untracked-files=all'),
                          '?? '+preflight.DEST.as_posix())

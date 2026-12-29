@@ -1,5 +1,12 @@
 package org.healthdesk.preview
 
+import android.app.Instrumentation
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.UserManager
+import android.system.Os
+import android.system.OsConstants
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SimpleSQLiteQuery
@@ -12,6 +19,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.Callable
+import java.util.concurrent.TimeUnit
 import org.healthdesk.contract.LeaseArbiter
 import org.junit.Assert.*
 import org.junit.Test
@@ -23,7 +31,59 @@ import org.junit.Test
  * actual MemberGate, system credentials, user authorization, transport or F2.
  */
 class H9NativeReadProofTest {
-    private val app = InstrumentationRegistry.getInstrumentation().targetContext
+    private val app = requireDedicatedGuest(InstrumentationRegistry.getInstrumentation())
+
+    // In-test, ordinary UID only. Exact model, runtime page size, target/test
+    // package, primary non-managed profile and designated new AVD are required.
+    // AVD provisioning, serial, signed APK and 16K compat-off remain external gates.
+    private fun requireDedicatedGuest(instr: Instrumentation): Context {
+        val app=instr.targetContext
+        check(Build.VERSION.SDK_INT==36 && Build.HARDWARE=="ranchu" &&
+            Build.SUPPORTED_ABIS.firstOrNull()=="x86_64" &&
+            app.packageName=="org.healthdesk.preview" && instr.context.packageName=="org.healthdesk.preview.test")
+        val users=app.getSystemService(UserManager::class.java)
+        check(users!=null && users.isSystemUser && !users.isManagedProfile) {"not the dedicated guest profile"}
+        fun noHealthRead() {
+            for (kind in listOf("WEIGHT","SLEEP","STEPS")) {
+                check(app.checkSelfPermission("android.permission.health.READ_"+kind)==PackageManager.PERMISSION_DENIED)
+            }
+        }
+        noHealthRead()
+        // Exact fixed read-only command, no shell, elevation, arbitrary
+        // parameters, fallback or retry; fail closed even if property absent.
+        val process=ProcessBuilder("/system/bin/getprop","ro.boot.qemu.avd_name")
+            .redirectErrorStream(true).start()
+        val raw=try {
+            process.outputStream.close()
+            check(process.waitFor(2,TimeUnit.SECONDS) && process.exitValue()==0)
+            process.inputStream.use { it.readNBytes(65) }
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+            process.inputStream.close()
+        }
+        check(h9FixtureMatches(Build.VERSION.SDK_INT,Build.HARDWARE,
+            Build.SUPPORTED_ABIS.first(),Build.MODEL,Os.sysconf(OsConstants._SC_PAGESIZE),raw,
+            app.packageName,instr.context.packageName,users.isSystemUser,!users.isManagedProfile)) {"wrong dedicated H9 guest"}
+        noHealthRead()
+        return app
+    }
+
+    private fun h9FixtureMatches(sdk:Int,hardware:String,abi:String,model:String,page:Long,
+        rawName:ByteArray,pkg:String,testPkg:String,systemUser:Boolean,unmanaged:Boolean):Boolean {
+        if(sdk!=36 || hardware!="ranchu" || abi!="x86_64" || pkg!="org.healthdesk.preview" ||
+            testPkg!="org.healthdesk.preview.test" || !systemUser || !unmanaged) return false
+        return when(page) {
+            4096L -> model=="sdk_gphone64_x86_64" &&
+                rawName.contentEquals("HDH8Current4K\n".toByteArray(Charsets.US_ASCII))
+            16384L -> model=="sdk_gphone16k_x86_64" &&
+                rawName.contentEquals("HDH8Current16K\n".toByteArray(Charsets.US_ASCII))
+            else -> false
+        }
+    }
+
+    private fun h9ZoneAllowed(zone:String):Boolean =
+        zone.isNotBlank() && zone !in setOf("localtime","right","posix") &&
+            !zone.startsWith("right/") && !zone.startsWith("posix/") && zone in ZoneId.getAvailableZoneIds()
 
     private class SyntheticScope(val slot: Slot = Slot.A) {
         private var tick = 10L
@@ -41,7 +101,9 @@ class H9NativeReadProofTest {
     }
 
     private inner class Fixture(val slot: Slot = Slot.A) : java.io.Closeable {
-        private val root = File(app.noBackupFilesDir, "h9-proof-${newId()}").apply { check(mkdir()) }
+        // Check again before making any new fixture directory.
+        private val guardedApp = requireDedicatedGuest(InstrumentationRegistry.getInstrumentation())
+        private val root = File(guardedApp.noBackupFilesDir, "h9-proof-${newId()}").apply { check(mkdir()) }
         private val file = File(root,"member.db")
         val space = newId()
         private val key = ByteArray(32).also(SecureRandom()::nextBytes)
@@ -138,7 +200,7 @@ class H9NativeReadProofTest {
             // time/amount or assume a stable origin. Restrict to prepared common
             // positive manual-weight scope, no guessed offset or truncation.
             if(!rev.value.matches(Regex("(0|[1-9][0-9]{0,8})([.][0-9]{1,9})?")) ||
-                rev.unit !in setOf("kg","g") || rev.zone !in ZoneId.getAvailableZoneIds() ||
+                rev.unit !in setOf("kg","g") || !h9ZoneAllowed(rev.zone) ||
                 rev.offsetMinutes !in -840..840 || rev.savedAt<=0) return@Callable null
             val reading=runCatching {
                 WeightFields(rev.value,WeightUnit.valueOf(rev.unit),rev.day,rev.time,rev.zone,rev.offsetMinutes).reading()
@@ -153,6 +215,24 @@ class H9NativeReadProofTest {
         })
         afterRead()
         return if(scope.live()) selected else null
+    }
+
+    @Test fun guardRejectsWrongGuestProfilePackageAndZoneAliases() {
+        fun matches(sdk:Int=36,hardware:String="ranchu",abi:String="x86_64",model:String="sdk_gphone64_x86_64",
+            page:Long=4096L,raw:String="HDH8Current4K\n",pkg:String="org.healthdesk.preview",
+            testPkg:String="org.healthdesk.preview.test",system:Boolean=true,unmanaged:Boolean=true)=
+            h9FixtureMatches(sdk,hardware,abi,model,page,raw.toByteArray(Charsets.US_ASCII),pkg,testPkg,system,unmanaged)
+        assertTrue(matches())
+        assertTrue(matches(model="sdk_gphone16k_x86_64",page=16384L,raw="HDH8Current16K\n"))
+        assertFalse(matches(sdk=35)); assertFalse(matches(hardware="qcom")); assertFalse(matches(abi="arm64-v8a"))
+        assertFalse(matches(model="sdk_gphone16k_x86_64")); assertFalse(matches(page=16384L))
+        assertFalse(matches(raw="HDH9Read4K\n")); assertFalse(matches(raw="HDH8Current4K"))
+        assertFalse(matches(raw="HDH8Current4K\r\n")); assertFalse(matches(raw="")); assertFalse(matches(raw="x".repeat(65)))
+        assertFalse(matches(pkg="org.healthdesk.preview.m5hc")); assertFalse(matches(testPkg="org.healthdesk.preview.m5hc.test"))
+        assertFalse(matches(system=false)); assertFalse(matches(unmanaged=false))
+        assertTrue(h9ZoneAllowed("Asia/Shanghai")); assertTrue(h9ZoneAllowed("America/New_York"))
+        for(zone in listOf(""," ","localtime","right","posix","right/UTC","posix/Asia/Shanghai","+14:00","unknown/zone"))
+            assertFalse(zone,h9ZoneAllowed(zone))
     }
 
     @Test fun fullSingleAddOriginalRowAndDistinctIdentity() {

@@ -1,15 +1,18 @@
-Locked Git source blobs 25; planned JUnit methods 8; native compiled/run: 0/0
+Locked Git source blobs 25; planned JUnit methods 9; native compiled/run: 0/0
 test_actual_frozen_source_hashes (__main__.Tests.test_actual_frozen_source_hashes) ... ok
+test_arbitrary_process_refused (__main__.Tests.test_arbitrary_process_refused) ... ok
 test_branch_not_detached (__main__.Tests.test_branch_not_detached) ... ok
 test_dirty_checkout_rejected (__main__.Tests.test_dirty_checkout_rejected) ... ok
 test_isolated_stage_one_test_only (__main__.Tests.test_isolated_stage_one_test_only) ... ok
 test_link_rejected_even_if_same_bytes (__main__.Tests.test_link_rejected_even_if_same_bytes) ... ok
 test_method_inventory (__main__.Tests.test_method_inventory) ... ok
+test_missing_guest_guard_refused (__main__.Tests.test_missing_guest_guard_refused) ... ok
 test_missing_source_rejected (__main__.Tests.test_missing_source_rejected) ... ok
+test_removed_zone_alias_refusal_detected (__main__.Tests.test_removed_zone_alias_refusal_detected) ... ok
 test_tampered_source_rejected (__main__.Tests.test_tampered_source_rejected) ... ok
 test_wrong_checkout_baseline (__main__.Tests.test_wrong_checkout_baseline) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 0.337s
+Ran 12 tests in 0.351s
 
 OK
