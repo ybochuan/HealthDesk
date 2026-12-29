@@ -74,7 +74,39 @@ async function assertCompileIsolated(page,token){
  assert.equal(results.length,names.length)
  for(const [i,name] of names.entries())assert(isMissingCommand(name,results[i]),name+': '+results[i])
 }
-module.exports={selectSmokeFlow,stopDesktop,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable}
+// Only categories and counts: never paths, token bytes, logs or addresses.
+function releaseStartupEvidence(root,child,stats){
+ const fs=require('node:fs'),path=require('node:path')
+ const kind=name=>{
+  try{
+   const st=fs.lstatSync(path.join(root,name))
+   return st.isSymbolicLink()?'link':st.isDirectory()?'directory':st.isFile()?'file':'other'
+  }catch(e){return e.code==='ENOENT'?'missing':'unavailable'}
+ }
+ return {childExit:child.exitCode,childSignal:child.signalCode,
+  token:kind('.healthdesk-isolated-token'),accounts:kind('accounts'),profile:kind('webview2-profile'),
+  stdoutBytes:stats.stdoutBytes,stderrBytes:stats.stderrBytes,attempts:stats.attempts,
+  lastProbe:stats.lastProbe,elapsedMs:Math.round(stats.elapsedMs)}
+}
+async function waitForReleaseStartup({child,state,now,delay,launchFailed,probe}){
+ const started=now(),deadline=started+80000
+ for(let i=0;i<160&&now()<deadline;i++){
+  if(launchFailed()||child.exitCode!==null||child.signalCode!==null)break
+  state.attempts++
+  try{
+   const left=Math.max(1,Math.ceil(deadline-now()))
+   const ok=await probe(Math.min(left,1000))
+   state.lastProbe=ok===true?'ok':'not-ok'
+   if(ok===true&&now()<deadline&&!launchFailed()&&child.exitCode===null&&child.signalCode===null){
+    state.elapsedMs=now()-started;return true
+   }
+  }catch{state.lastProbe='transport-error'}
+  if(now()<deadline)await delay(Math.min(500,deadline-now()))
+ }
+ state.elapsedMs=now()-started
+ return false
+}
+module.exports={selectSmokeFlow,stopDesktop,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -4617,14 +4649,18 @@ async function releaseIsolatedFlow(){
  const env={...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port}
  delete env.HEALTHDESK_TEST_ID;delete env.WEBVIEW2_USER_DATA_FOLDER
  processHandle=spawn(app,['--isolated-data-root',root],{windowsHide:true,env})
- processHandle.stdout?.on('data',()=>{});processHandle.stderr?.on('data',()=>{})
- let ready=false
- for(let i=0;i<160;i++){
-  if(processHandle.exitCode!==null)throw Error('Desktop exited '+processHandle.exitCode)
-  try{if((await fetch('http://127.0.0.1:'+port+'/json/version')).ok){ready=true;break}}catch{}
-  await delay(500)
- }
- assert(ready,'isolated desktop CDP ready')
+ let launchError=false
+ const stats={stdoutBytes:0,stderrBytes:0,attempts:0,lastProbe:'not-run',elapsedMs:0}
+ processHandle.once('error',()=>{launchError=true})
+ processHandle.stdout?.on('data',b=>{stats.stdoutBytes+=b.length})
+ processHandle.stderr?.on('data',b=>{stats.stderrBytes+=b.length})
+ const ready=await waitForReleaseStartup({child:processHandle,state:stats,now:()=>performance.now(),delay,launchFailed:()=>launchError,
+  probe:async ms=>{
+   const response=await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(ms)})
+   response.body?.cancel().catch(()=>{})
+   return response.ok
+  }})
+ if(!ready)throw Error('Isolated Desktop startup not ready: '+JSON.stringify({launchError,...releaseStartupEvidence(root,processHandle,stats)}))
  browser=await chromium.connectOverCDP('http://127.0.0.1:'+port)
  page=browser.contexts()[0].pages()[0]
  page.setDefaultTimeout(12000)
