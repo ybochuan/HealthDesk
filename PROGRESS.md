@@ -2114,3 +2114,5 @@ node p1/smoke.cjs
 - 健康知识库 HK0–HK1 本地 Codex 已独立启动；[晚间现场台账](docs/quality/evening-acceptance-ready-20261229.md#四现场第一轮实证2026-12-29-21002107-cst)。未合 main、未构建日用版、未重跑远端CI。
 
 - 21:16 H8 Android 16/API36 4KB 合成原生8/8通过（instrument exit0、6.49s，原 checker 复核），R2 证据采集 parser 35/35；16KB已冷启并安装但权限证据未完整，0/8。SD02增量编译中；[详细证据](docs/quality/evening-acceptance-ready-20261229.md#五h8-4kb-实测与现场继续推进)。
+
+- 21:24 SD02 T01 冻结 2518352 Windows 原生 19/19，default OFF 681 tests 中 T01/RB=0（实际 --list）；root 已复核4份日志、2份 EXE、汇总证据哈希，解锁 T02 候选开发。16KB H8 最后7轮只读包查询为空，native 0/8，guest停止；D 盘34.74GiB，后续大构建分时协调，不擅自删除或放宽门禁。

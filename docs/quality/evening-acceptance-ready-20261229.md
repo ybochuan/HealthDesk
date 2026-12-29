@@ -51,3 +51,20 @@
 - 16KB 独立 guest 已实际冷启和双APK安装，API36/x86_64/PAGE_SIZE=16384、非兼容属性false/true、airplane1、User0；但 runtime permissions 段未出现明确三拒，R2 保持 fail-closed，0/8。第二次冷启动时包集合断言未满足，未重装/未放宽门、未跑测试。保留失败，最后一次只读复核归属与包/权限真实状态再决定下一步。H8 已通过8/16，H9 Android0/18，Windows H9 0/1，T08 0/6；总计划原生8/41，不包含真实正向档案升级。
 - 21:20 SD02 OpenSSL vendored 已编完，继续编译 Tauri/ORT/image；连接曾暂停但按原 target 增量恢复，未取得 T01 native 结果。D 盘36.8GiB左右，禁止新 H9/CI 大型构建与新增 guest，当前组完成后分时协调，30GiB硬下限，不擅自清理。
 - 健康知识库独立本地 Codex 报双包构建、检索、选题与异常包测试完成、原前端医学参考6项通过；准备旧 Rust reader 兼容验证，需要确认本地审批。尚未取得实际提交及最终复核，不宣称专项结项。无 main 合并、无日用构建、无新远端 CI。
+
+## 六、SD02 T01 Windows 原生门通过与 Android 16KB 现场收尾（21:24）
+
+### SD02 Windows 原生 Core
+冻结 `2518352212ec5e0c0941e72a15eb86c5c0161a16`、tree `cb526d248608c03d93ad55d30eef44b28e4f78d3`，tracked clean。严格离线、锁定、Windows MSVC x64、隔离 synthetic Core；前一轮连接断续后的实际原 target 增量恢复，不使用旧二进制冒充。
+
+| 测试 | 真实结果 | 时间 | log SHA256 |
+|---|---|---|---|
+| T01 transaction | 1/1, exit0 | 1.01s | cde98ccd3440abed0d36c53ccddb26dfd2ff6c1ea12f4ddc5a64683b565983d0 |
+| RB01–08 | 8/8, exit0 | 14.76s | c6ca9e72f4b96f46c8ad69fce3629e84fe1a8f50476ea062d71bea6ab48f63b9 |
+| 旧域 | 10/10, exit0 | 16.60s | 74ac740678a34e9e033a9a7bbf028384f21be6c77f8e3b0826c571ef143e66d5 |
+| default OFF | 0 tests, 681 filtered, exit0 | 0.00s | e929ae4540ced05581440bb62dfbd149b10a612e6e016981b371d8f7905e51db |
+
+真实 `cargo test --locked --offline --lib --features sport-workbench-candidate` 的 T01 exact/RB filter/旧域10方法；default 关闭 feature。实际 linked candidate AMD64 EXE 108,503,552 bytes SHA256 `274587ad5ef4ea4f67778fc7017f2d721948ee859b3ab5b6e9c8dcec303b672d`；default AMD64 EXE 108,330,496 bytes SHA256 `354000d3a5fd4f3888a3bcd633e1c29f67f05ecc59f80b8907127031b0c0f510`。实际 `--list` candidate 690 总、T01=1、RB=8；default 681总、T01/RB均0。汇总 SHA256 `f3b2568a346d8968bd3ad4ba776d05aed7ba4e474b71ea6de2bc22ffb748e78b`、本机证据汇总 `0f49724d08a6e679128ff7f1c9b3102969ec9f91fe86328e7564cd2681cfcdb3`。root 独立读取4份原测试日志、汇总、两份实际 EXE 字节大小并重算哈希，全与报告一致。T01 19/19 硬门通过，可启动 T02 候选开发；不等于旧EXE迁移、Tauri窗口、真实设备/IPC或安装/生产DB已验收。
+
+### Android 16KB
+最后一次同一专用16K guest 只读复核，实际三轮 launch 参数无显式 wipe-data/read-only；仍无法归因持久化异常。真实7轮(0–90s)包集合查询 exit0 但匹配0，app/test pm path 均 exit1；原第一次 runtime 权限段没有三项明确 granted=false，不能把未知/空/不存在当作拒绝。实际 cmd package help 没有 check-permission 子命令，pm list permissions -d 只列有限权限，不能证明全局未定义。未重装、授权、仪器测试；guest 安全停止。H8 4KB 8/8、16KB 0/8，H9 0/18；H8现场证据汇总 SHA `4655c33b739e3d89f2bec89e36168103bec094970679779f93199e864587ae1b` 也已由 root 重算。下一步独立核查 API36 r07 16KB image Health Connect 权限定义/系统权限控制器就绪和包持久化，保持原三拒标准。D盘实际34.74GiB，全部旧证据保留，H9/CI新大型构建待安全资源协调；不自动清理，不构建日用，不合 main，不触发远端CI。
