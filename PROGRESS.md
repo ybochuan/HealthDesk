@@ -2156,3 +2156,5 @@ node p1/smoke.cjs
 - M8 四APK同签升级元数据合成预检33/33、两端锁24/24，独立0ff1a2b，实际签名/构建/安装/nonempty正向仍0；H9 Windows离线ORT方案R2纯文档940120a，宿主557/557 lock依赖、四模型及ORT实算核对，原Windows0/1、新方案未批未跑，不替代真实网络隔离。T02-C继续35e候选，5组只读合成承接，未起持久写入。
 
 - 00:19 T02-C独立候选4c495b3：真实Windows新5/5直接GREEN、联合39/39、默认681/T01/RB/T02注册0及旧域5/5、marker6404/schema4/4，原A/B13条及实现不改。T03受控设计接续；真实持久FIT仍Unknown。M8 dry-run c828fb2 新26/26、前33联合59/59、实际source24/24，输出UNAPPROVED_DRY_RUN_ONLY，native template缺失未冻结、真实签名/构建/安装/升级仍0。
+
+- 00:29 T03-A独立f9f3ae5：Windows真实4/4、联合43/43、默认681候选0及旧域5/5、marker6404/schema4/4全exit0，旧layout唯一合成非法INSERT被实际拒绝/rollback并原raw/schema/reopen一致；并非合法正式SportRef持久化。M8原生模板草案ed00fc5静态40/40、联合99/99、逐锁源34/34；未review/compile/native0，实际APK/签名/安装/非空升级0，缺raw revision及部分原receipt/未决正文完整见证。独立待审，不合主线、不开放生产。
