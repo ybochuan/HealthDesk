@@ -337,3 +337,50 @@ fn t02_b_legacy_active_fold_and_half_open_projected_overlap() -> Result<()> {
     assert!(a.sport_review(&session.token,&r.ticket)?.legacy_projection_overlap);
     Ok(())
 }
+
+
+// Compare-tickets must remain valid until actual review delivery, not merely
+// while the classification is computed. No sleeps or simulated member guards.
+#[test]
+fn t02_b_comparison_ticket_expiry_before_delivery_denies_and_cleans() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let family=a.authenticate("T02 synthetic",PASS,true)?;
+    let session=a.enter(&family.token,&family.self_member_id)?;
+    let before=stamp(&mut a,&session.token)?;
+    let p=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let q=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    assert!(a.sport_review(&session.token,&p.ticket)?.exact_staged_duplicate);
+    let result=a.sport_review_with_hook(&session.token,&p.ticket,|a|{
+        // Deterministic comparison-ticket boundary only; the original member
+        // authority, absolute lease and selected ticket are untouched.
+        a.current()?.checked(&session.token)?.sport_pending.tickets.get_mut(&q.ticket).unwrap().deadline=
+            Instant::now()-Duration::from_secs(1);
+        Ok(())
+    });
+    assert_eq!(result.err(),Some(ec::SESSION_LOCKED));
+    assert!(!a.current()?.checked(&session.token)?.sport_pending.tickets.contains_key(&q.ticket));
+    assert!(!a.sport_review(&session.token,&p.ticket)?.exact_staged_duplicate);
+    assert_eq!(stamp(&mut a,&session.token)?,before);
+    Ok(())
+}
+
+#[test]
+fn t02_b_comparison_raw_corruption_denies_and_drops_only_bad_ticket() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let family=a.authenticate("T02 synthetic",PASS,true)?;
+    let session=a.enter(&family.token,&family.self_member_id)?;
+    let before=stamp(&mut a,&session.token)?;
+    let p=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let q=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    a.current()?.checked(&session.token)?.sport_pending.tickets.get_mut(&q.ticket).unwrap().raw[0]^=1;
+    assert_eq!(a.sport_review(&session.token,&p.ticket).err(),Some(ec::INPUT_INVALID));
+    assert!(!a.current()?.checked(&session.token)?.sport_pending.tickets.contains_key(&q.ticket));
+    assert_eq!(a.sport_inspect(&session.token,&p.ticket)?,p);
+    assert!(!a.sport_review(&session.token,&p.ticket)?.exact_staged_duplicate);
+    assert_eq!(stamp(&mut a,&session.token)?,before);
+    Ok(())
+}

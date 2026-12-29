@@ -15,12 +15,97 @@ const MAX_POINTS: usize = 4096;
 const MAX_STAGE_POINTS: usize = 16384;
 const TTL: Duration = Duration::from_secs(300);
 
-// No inferred local timezone or renderer-provided offset. This slice accepts only
-// explicit UTC confirmation and never offers a persisted or committable operation.
+// No inferred local timezone, unknown zero-offset, DST or renderer-derived evidence.
+// Fixed offsets are a native confirmation of the actual local start date;
+// this test-only slice never offers a persisted or committable operation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum DayConfirmation {
     Unknown,
     ConfirmedUtc,
+    ConfirmedFixed { offset_minutes: i32, local_start: chrono::NaiveDate },
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+struct DayProjection {
+    rule_version: u8,
+    offset_minutes: i32,
+    start_minute: i64,
+    end_minute: i64,
+    start_local_date: String,
+    end_local_date: String,
+    exact_start_local_date: String,
+    exact_end_local_date: String,
+    midnight_utc_minutes: Vec<i64>,
+    distance_km: Option<String>,
+}
+
+fn project_day(start_ms: u64, end_ms: u64, distance_cm: Option<u32>, day: DayConfirmation) -> Result<DayProjection> {
+    let elapsed = end_ms.checked_sub(start_ms).filter(|n| (1..=604800000).contains(n)).ok_or(ec::INPUT_INVALID)?;
+    if distance_cm.is_some_and(|n| n > 1000000000) { return Err(ec::INPUT_INVALID); }
+    let (offset, confirmed) = match day {
+        DayConfirmation::ConfirmedUtc => (0, None),
+        DayConfirmation::ConfirmedFixed { offset_minutes, local_start }
+            if (-840..=840).contains(&offset_minutes) && offset_minutes != 0 =>
+            (offset_minutes, Some(local_start)),
+        _ => return Err(ec::INPUT_INVALID),
+    };
+    let local_date = |ms: u64| -> Result<chrono::NaiveDate> {
+        let utc = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(
+            i64::try_from(ms).map_err(|_| ec::INPUT_INVALID)?
+        ).ok_or(ec::INPUT_INVALID)?;
+        utc.naive_utc().checked_add_signed(chrono::TimeDelta::minutes(i64::from(offset)))
+            .map(|dt| dt.date()).ok_or(ec::INPUT_INVALID)
+    };
+    let exact_start = local_date(start_ms)?;
+    let exact_end = local_date(end_ms)?;
+    if confirmed.is_some_and(|date| date != exact_start) {
+        return Err(ec::INPUT_INVALID);
+    }
+    // Keep the existing TCX display projection, not the source's exact duration.
+    let start_minute = i64::try_from(start_ms / 60000).map_err(|_| ec::INPUT_INVALID)?;
+    let rounded_minutes = i64::try_from(((elapsed + 30000) / 60000).max(1)).map_err(|_| ec::INPUT_INVALID)?;
+    let end_minute = start_minute.checked_add(rounded_minutes).ok_or(ec::INPUT_INVALID)?;
+    let projected_date = |minute: i64| -> Result<String> {
+        let ms = minute.checked_mul(60000).and_then(|v| u64::try_from(v).ok()).ok_or(ec::INPUT_INVALID)?;
+        Ok(local_date(ms)?.format("%Y-%m-%d").to_string())
+    };
+    let first = start_minute.checked_add(i64::from(offset)).ok_or(ec::INPUT_INVALID)?.div_euclid(1440);
+    let last = end_minute.checked_add(i64::from(offset)).ok_or(ec::INPUT_INVALID)?.div_euclid(1440);
+    let midnight_utc_minutes = ((first + 1)..=last).map(|d| {
+        d.checked_mul(1440).and_then(|v| v.checked_sub(i64::from(offset))).ok_or(ec::INPUT_INVALID)
+    }).collect::<Result<Vec<_>>>()?;
+    // Keep missing distance separate from zero, and round exact cm to display metres.
+    let distance_km = distance_cm.map(|cm| {
+        let m = (u64::from(cm) + 50) / 100;
+        format!("{}.{:03}", m / 1000, m % 1000)
+    });
+    Ok(DayProjection {
+        rule_version: 1, offset_minutes: offset, start_minute, end_minute,
+        start_local_date: projected_date(start_minute)?,
+        end_local_date: projected_date(end_minute)?,
+        exact_start_local_date: exact_start.format("%Y-%m-%d").to_string(),
+        exact_end_local_date: exact_end.format("%Y-%m-%d").to_string(),
+        midnight_utc_minutes, distance_km,
+    })
+}
+
+// No persisted sport source table or restore provenance exists in this layout.
+// This deliberately cannot represent a positive persisted duplicate/commit proof.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum PersistedFitReview { Unknown }
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct SportReview {
+    exact_staged_duplicate: bool,
+    staged_source_conflict: bool,
+    possible_staged_duplicate: bool,
+    staged_projection_overlap: bool,
+    legacy_projection_overlap: bool,
+    persisted_fit: PersistedFitReview,
+}
+
+fn overlaps(a: (i64, i64), b: (i64, i64)) -> bool {
+    a.0 < b.1 && b.0 < a.1
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -32,6 +117,8 @@ struct SportPreview {
     file_hash: [u8; 32],
     fact_hash: [u8; 32],
     history_hash: [u8; 32],
+    projection: DayProjection,
+    projection_digest: [u8; 32],
     start_utc_ms: u64,
     end_utc_ms: u64,
     elapsed_ms: u64,
@@ -109,7 +196,7 @@ fn inspect_bytes(
     history_hash: [u8; 32],
     ticket: String,
 ) -> Result<SportPreview> {
-    if day != DayConfirmation::ConfirmedUtc || raw.is_empty() || raw.len() > MAX_FILE_BYTES {
+    if day == DayConfirmation::Unknown || raw.is_empty() || raw.len() > MAX_FILE_BYTES {
         return Err(ec::INPUT_INVALID);
     }
     let session = fit::parse(raw).ok_or(ec::INPUT_INVALID)?;
@@ -129,6 +216,10 @@ fn inspect_bytes(
         "session/0",
         file_hash,
     )).storage()?);
+    let projection = project_day(session.span.start_ms, session.span.end_ms, session.distance_cm, day)?;
+    let projection_digest = hash(&serde_json::to_vec(&(
+        "healthdesk-sport-day-projection-v1", source_id, file_hash, fact_hash, &projection,
+    )).storage()?);
     Ok(SportPreview {
         ticket,
         version: 1,
@@ -137,6 +228,8 @@ fn inspect_bytes(
         file_hash,
         fact_hash,
         history_hash,
+        projection,
+        projection_digest,
         start_utc_ms: session.span.start_ms,
         end_utc_ms: session.span.end_ms,
         elapsed_ms: session.span.end_ms.checked_sub(session.span.start_ms).ok_or(ec::INPUT_INVALID)?,
@@ -236,6 +329,149 @@ impl Accounts {
         }
         authority.check()?;
         Ok(preview)
+    }
+
+    fn sport_review(&mut self, token: &str, ticket: &str) -> Result<SportReview> {
+        self.sport_review_with_hook(token, ticket, |_| Ok(()))
+    }
+
+    fn sport_review_with_hook(
+        &mut self, token: &str, ticket: &str,
+        after_comparison: impl FnOnce(&mut Accounts) -> Result<()>,
+    ) -> Result<SportReview> {
+        let preview = self.sport_inspect(token, ticket)?;
+        let authority = self.capture_member(token)?;
+        self.revalidate_member(&authority)?;
+        let (review, compared, selected_deadline) = {
+            let opened = self.current()?.checked(token)?;
+            opened.sport_pending.prune();
+            let events = activity::list(&opened.db, None)?;
+            let history = hash(&serde_json::to_vec(&events).storage()?);
+            // Old history is no longer a valid review ticket. Only ephemeral,
+            // zeroizing stage entries are affected; the actual journal is untouched.
+            opened.sport_pending.tickets.retain(|_, held| held.preview.history_hash == history);
+            if history != preview.history_hash {
+                return Err(ec::RECORD_REVISION_CONFLICT);
+            }
+            let selected_deadline = {
+                let held = opened.sport_pending.tickets.get(ticket).ok_or(ec::SESSION_LOCKED)?;
+                held.check_delivery(Instant::now())?;
+                if !same_authority(&held.authority, &authority) || held.preview != preview {
+                    return Err(ec::SESSION_LOCKED);
+                }
+                held.deadline
+            };
+            let range = (preview.projection.start_minute, preview.projection.end_minute);
+            let mut review = SportReview {
+                exact_staged_duplicate: false,
+                staged_source_conflict: false,
+                possible_staged_duplicate: false,
+                staged_projection_overlap: false,
+                legacy_projection_overlap: false,
+                persisted_fit: PersistedFitReview::Unknown,
+            };
+            for row in activity::ordinary_export_records(&events)? {
+                if overlaps(range, (row.start.minute()?, row.end.minute()?)) {
+                    review.legacy_projection_overlap = true;
+                }
+            }
+            // All comparison tickets are bounded by MAX_TICKETS and the
+            // existing byte/point budget. Keep exact immutable stamps and the
+            // earliest deadline, rather than treating an old result as valid.
+            let other_ids: Vec<_> = opened.sport_pending.tickets.keys()
+                .filter(|id| id.as_str() != ticket).cloned().collect();
+            let mut compared = Vec::new();
+            for other_id in other_ids {
+                let checked = (|| {
+                    let held = opened.sport_pending.tickets.get(&other_id).ok_or(ec::SESSION_LOCKED)?;
+                    held.check_delivery(Instant::now())?;
+                    if !same_authority(&held.authority, &authority) || held.preview.ticket != other_id {
+                        return Err(ec::SESSION_LOCKED);
+                    }
+                    let other = inspect_bytes(&held.authority, &held.raw, held.preview.day, history, other_id.clone())?;
+                    if other != held.preview { return Err(ec::INPUT_INVALID); }
+                    held.check_delivery(Instant::now())?;
+                    Ok((other, held.deadline))
+                })();
+                let (other, deadline) = match checked {
+                    Ok(v) => v,
+                    Err(e) => {
+                        opened.sport_pending.tickets.remove(&other_id);
+                        return Err(e);
+                    }
+                };
+                let projected_overlap = overlaps(range, (other.projection.start_minute, other.projection.end_minute));
+                review.staged_projection_overlap |= projected_overlap;
+                if other.source_id == preview.source_id {
+                    if other.version == preview.version && other.file_hash == preview.file_hash
+                        && other.fact_hash == preview.fact_hash && other.projection_digest == preview.projection_digest {
+                        review.exact_staged_duplicate = true;
+                    } else {
+                        review.staged_source_conflict = true;
+                    }
+                } else if other.fact_hash == preview.fact_hash || projected_overlap
+                    || (preview.start_utc_ms < other.end_utc_ms && other.start_utc_ms < preview.end_utc_ms) {
+                    // Distinct bytes/source never become an exact duplicate.
+                    review.possible_staged_duplicate = true;
+                }
+                compared.push((other_id, other, deadline));
+            }
+            (review, compared, selected_deadline)
+        };
+        after_comparison(self)?;
+        self.revalidate_member(&authority)?;
+        let opened = self.current()?.checked(token)?;
+        let history = activity_history_hash(&opened.db)?;
+        opened.sport_pending.tickets.retain(|_, held| held.preview.history_hash == history);
+        if history != preview.history_hash {
+            return Err(ec::RECORD_REVISION_CONFLICT);
+        }
+        // An expired/pruned or changed ticket cannot deliver a stale duplicate
+        // or a false clean result. A newly staged ticket also requires a rereview.
+        if opened.sport_pending.tickets.len() != compared.len() + 1 {
+            return Err(ec::SESSION_LOCKED);
+        }
+        let selected = (|| {
+            let held = opened.sport_pending.tickets.get(ticket).ok_or(ec::SESSION_LOCKED)?;
+            if !same_authority(&held.authority, &authority) || held.deadline != selected_deadline { return Err(ec::SESSION_LOCKED); }
+            if held.preview != preview || hash(&held.raw) != preview.file_hash {
+                return Err(ec::INPUT_INVALID);
+            }
+            held.check_delivery(Instant::now())?;
+            Ok(held.deadline)
+        })();
+        let mut earliest = match selected {
+            Ok(deadline) => deadline,
+            Err(e) => {
+                opened.sport_pending.tickets.remove(ticket);
+                return Err(e);
+            }
+        };
+        for (other_id, stamp, deadline) in &compared {
+            let checked = (|| {
+                let held = opened.sport_pending.tickets.get(other_id).ok_or(ec::SESSION_LOCKED)?;
+                if !same_authority(&held.authority, &authority) || held.deadline != *deadline {
+                    return Err(ec::SESSION_LOCKED);
+                }
+                if held.preview != *stamp || hash(&held.raw) != stamp.file_hash {
+                    return Err(ec::INPUT_INVALID);
+                }
+                held.check_delivery(Instant::now())
+            })();
+            if let Err(e) = checked {
+                opened.sport_pending.tickets.remove(other_id);
+                return Err(e);
+            }
+            earliest = earliest.min(*deadline);
+        }
+        // Rehashing bounded raw bytes can consume time. One final check against
+        // the minimum ORIGINAL deadline covers every compared ticket.
+        authority.check()?;
+        if Instant::now() >= earliest {
+            opened.sport_pending.prune();
+            return Err(ec::SESSION_LOCKED);
+        }
+        Ok(review)
     }
 
     fn sport_cancel(&mut self, token: &str, ticket: &str) -> Result<()> {
