@@ -1,4 +1,14 @@
-# 健康知识库本地候选进度 · 2026-12-29
+# 健康知识库本地候选进度 · 2026-12-30
+
+## HK4 第三批 · 2026-12-30
+
+基线 8a9400250bfb7a0d3bc8725ecb4d835de9e321df，内容提交 0bf344fe97bbb5c9090f4c5cfc4efa83b33edecf。冻结 631b329 的两份方案无差异。[原稿与来源](hk4/third.json) · [医学复核清单及许可定位](hk4/third-review.md)。
+
+- 12 个指标方向和 8 篇检查、筛查常识，40 段中英对照，14 个来源页。累计 76 篇、152 段、去重 53 页，30/144 个指标候选方向、19 篇疾病与预防常识。每篇附独立待核问题。第三批规范摘要 15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97。独立医学、编辑、双语及权利签核均未完成，新增通过 0，未打包。
+- python -B -m unittest discover -s docs/health-knowledge/hk4 新增 4 项先因缺第三批入口失败，补齐跨批冲突、日期精度、许可及审核校验后 19/19。python -B docs/health-knowledge/hk4/audit.py --batch 3 --sheet 生成 20 个复核问题及 40 个段落摘要。
+- python -B -m unittest discover -s p1/core/medical-reference 通过 17/17。python -B p1/core/medical-reference/build.py --check 保留 33 指标、34 来源。knowledge.candidate 两包重算 SHA-256 与首批记录一致。
+- p1/web 下 node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs 通过 8/8。配置 ANDROID_HOME 后 python -B mobile/hk3/verify_apk.py 复核既有 5b85ddce 开头的 APK 通过。未重跑 WebView2、模拟器、真机或远端 CI。未接成员记录，无真实资料、合并、推送或安装。
+- 下一步先补核 ADA 原文、地区适用性及专业签核，继续尿沉渣与检验方法选题。首批 2 页日期、旧库 5 段及 2 条规则仍待核。
 
 ## HK4 第二批 · 2026-12-29
 
