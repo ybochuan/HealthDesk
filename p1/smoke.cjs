@@ -88,6 +88,40 @@ function releaseStartupEvidence(root,child,stats){
   stdoutBytes:stats.stdoutBytes,stderrBytes:stats.stderrBytes,attempts:stats.attempts,
   lastProbe:stats.lastProbe,elapsedMs:Math.round(stats.elapsedMs)}
 }
+// Classify a single fixed diagnostic statement by exact streamed bytes.
+// Retain only bounded match state and byte count; unknown text is never stored.
+function createReleaseStderrClassifier(){
+ const notice='HealthDesk isolated smoke mode: data root is isolated from the daily profile.'
+ const expected=[Buffer.from(notice+'\n'),Buffer.from(notice+'\r\n')]
+ let bytes=0,matches=[true,true]
+ return {
+  push(chunk){
+   const start=bytes;bytes+=chunk.length
+   for(let i=0;i<matches.length;i++){
+    if(!matches[i])continue
+    const pattern=expected[i]
+    if(bytes>pattern.length){matches[i]=false;continue}
+    for(let j=0;j<chunk.length;j++){
+     if(chunk[j]!==pattern[start+j]){matches[i]=false;break}
+    }
+   }
+  },
+  summary(){
+   return {bytes,kind:bytes===0?'none':matches.some((match,i)=>match&&bytes===expected[i].length)?'isolated-startup-notice':'unknown'}
+  }
+ }
+}
+// Observed failure stage only, not an inference about the underlying cause.
+function releaseFailureStage(launchError,evidence){
+ if(launchError)return 'spawn-error'
+ if(evidence.childExit!==null||evidence.childSignal!==null)return 'child-exited'
+ if(evidence.token!=='missing')return 'isolation-token-not-consumed'
+ if(evidence.accounts!=='directory')return 'isolation-accounts-not-directory'
+ if(evidence.profile!=='directory')return 'isolation-profile-not-directory'
+ if(evidence.lastProbe==='transport-error')return 'readiness-transport-error'
+ if(evidence.lastProbe==='not-ok')return 'readiness-http-not-ok'
+ return 'readiness-not-confirmed'
+}
 async function waitForReleaseStartup({child,state,now,delay,launchFailed,probe}){
  const started=now(),deadline=started+80000
  for(let i=0;i<160&&now()<deadline;i++){
@@ -106,7 +140,7 @@ async function waitForReleaseStartup({child,state,now,delay,launchFailed,probe})
  state.elapsedMs=now()-started
  return false
 }
-module.exports={selectSmokeFlow,stopDesktop,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup}
+module.exports={selectSmokeFlow,stopDesktop,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -4651,16 +4685,22 @@ async function releaseIsolatedFlow(){
  processHandle=spawn(app,['--isolated-data-root',root],{windowsHide:true,env})
  let launchError=false
  const stats={stdoutBytes:0,stderrBytes:0,attempts:0,lastProbe:'not-run',elapsedMs:0}
+ const stderrClassifier=createReleaseStderrClassifier()
  processHandle.once('error',()=>{launchError=true})
  processHandle.stdout?.on('data',b=>{stats.stdoutBytes+=b.length})
- processHandle.stderr?.on('data',b=>{stats.stderrBytes+=b.length})
+ processHandle.stderr?.on('data',b=>{stats.stderrBytes+=b.length;stderrClassifier.push(b)})
  const ready=await waitForReleaseStartup({child:processHandle,state:stats,now:()=>performance.now(),delay,launchFailed:()=>launchError,
   probe:async ms=>{
    const response=await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(ms)})
    response.body?.cancel().catch(()=>{})
    return response.ok
   }})
- if(!ready)throw Error('Isolated Desktop startup not ready: '+JSON.stringify({launchError,...releaseStartupEvidence(root,processHandle,stats)}))
+ const evidence=()=>releaseStartupEvidence(root,processHandle,stats)
+ const failure=()=>{
+  const observed=evidence()
+  return {launchError,...observed,stage:releaseFailureStage(launchError,observed),stderr:stderrClassifier.summary()}
+ }
+ if(!ready)throw Error('Isolated Desktop startup not ready: '+JSON.stringify(failure()))
  browser=await chromium.connectOverCDP('http://127.0.0.1:'+port)
  page=browser.contexts()[0].pages()[0]
  page.setDefaultTimeout(12000)
