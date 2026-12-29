@@ -1,0 +1,33 @@
+<resources>
+    <string name="c4_title">Lifestyle metrics</string>
+    <string name="c4_scope">Local manual records. Only daily summaries split durations at midnight.</string>
+    <string name="c4_quantity">Quantity</string>
+    <string name="c4_duration">Duration (minutes)</string>
+    <string name="c4_state">State</string>
+    <string name="c4_event">Event</string>
+    <string name="c4_define">Create template</string>
+    <string name="c4_configure">Configure template</string>
+    <string name="c4_add">Add reading</string>
+    <string name="c4_edit">Correct reading</string>
+    <string name="c4_void">Void reading</string>
+    <string name="c4_restore">Restore reading</string>
+    <string name="c4_enabled">Enabled</string>
+    <string name="c4_disabled">Disabled</string>
+    <string name="c4_unknown">Unknown</string>
+    <string name="c4_name">Template name</string>
+    <string name="c4_unit">Unit</string>
+    <string name="c4_date">Local date (YYYY-MM-DD)</string>
+    <string name="c4_time">Local start (HH:mm)</string>
+    <string name="c4_note">Note</string>
+    <string name="c4_reason">Reason for change</string>
+    <string name="c4_save">Confirm and save</string>
+    <string name="c4_empty">No records</string>
+    <string name="c4_counts">Daily count of known values</string>
+    <string name="c4_totals">Daily total of known values</string>
+    <string name="c4_days">days</string>
+    <string name="c4_configs">Template history</string>
+    <string name="c4_reload">Reload records</string>
+    <string name="c4_water">Water</string>
+    <string name="c4_water_template">Create water template (mL)</string>
+    <string name="c4_history">Reading history</string>
+</resources>

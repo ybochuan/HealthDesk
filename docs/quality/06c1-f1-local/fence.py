@@ -24,6 +24,11 @@ for path in paths:
             b" && !oral.busy", b" || oral.open",
             b"    if(state.oral.open) { OralPanel(state.oral);return }\n",
             b"    if(date==null) HdButton(stringResource(R.string.c2_title),state.ready) { state.oral.show() }\n",
+            b"    val life=LifeState(LifeController(gate,epoch))\n",
+            b"        if(life.open) return life.back()\n",
+            b" && !life.busy", b" || life.open",
+            b"    if(state.life.open) { LifePanel(state.life);return }\n",
+            b"    if(date==null) HdButton(stringResource(R.string.c4_title),state.ready) { state.life.show() }\n",
         ):
             current = current.replace(hook, b"", 1)
         current = b"".join(line for line in current.splitlines(keepends=True)

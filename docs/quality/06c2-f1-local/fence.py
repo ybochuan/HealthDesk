@@ -40,10 +40,27 @@ hooks = {
          "    if(date==null) HdButton(stringResource(R.string.c1_title),state.ready) { state.cycles.show() }\n"
          "    if(date==null) HdButton(stringResource(R.string.c2_title),state.ready) { state.oral.show() }\n")]
 }
+# Apply the C4 additions only after reconstructing the original seven C2 hooks.
+life_hooks = {
+    "ManualMeasurements.kt": [
+        ("    val oral by lazy { OralRepository(room,space,slot) }\n",
+         "    val oral by lazy { OralRepository(room,space,slot) }\n    val life by lazy { LifeRepository(room,space,slot) }\n")],
+    "ManualState.kt": [
+        ("    val oral=OralState(OralController(gate,epoch))\n",
+         "    val oral=OralState(OralController(gate,epoch))\n    val life=LifeState(LifeController(gate,epoch))\n"),
+        (" && !oral.busy\n"," && !oral.busy && !life.busy\n"),
+        (" || oral.open\n"," || oral.open || life.open\n"),
+        ("        if(oral.open)", "        if(life.open) return life.back()\n        if(oral.open)")],
+    "MeasurementUi.kt": [
+        ("    if(state.follow.open)", "    if(state.life.open) { LifePanel(state.life);return }\n    if(state.follow.open)"),
+        ("    if(date==null) HdButton(stringResource(R.string.c2_title),state.ready) { state.oral.show() }\n",
+         "    if(date==null) HdButton(stringResource(R.string.c2_title),state.ready) { state.oral.show() }\n"
+         "    if(date==null) HdButton(stringResource(R.string.c4_title),state.ready) { state.life.show() }\n")]
+}
 for name, replacements in hooks.items():
     path = src/name
     expected = git("show",parent+":"+str(path)).decode()
-    for before, after in replacements:
+    for before, after in replacements + life_hooks[name]:
         assert expected.count(before)==1
         expected = expected.replace(before,after)
     assert expected==path.read_text(), name
