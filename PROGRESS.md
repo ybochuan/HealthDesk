@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 20:07 · 医学参考库来源与许可首批证据核查
+
+- [e7c8adf](https://github.com/ybochuan/HealthDesk/blob/e7c8adf4a53ee800365b675135827d73686aed35/docs/quality/medical-reference-source-audit-20261229.md)：9/34来源已查，8/10规则核心表值、单位、测量上下文匹配；糖尿病2条仅核实文献身份，待有权读取原表。A.D.A.M.授权百科2来源关联5段待独立来源与许可核对，另留25来源及全部段落正式核实。仅证据文档，无产品/临床判读/发布变更；原始 catalog blob 不变。
+
 ## 2026-12-29 19:50 · 三项质量专项补充验证（独立候选）
 
 - CI #23 实际核心步骤54m53s、前置1m45s；先保留 workflow/全部验收门，定位VM启动再独立缓存A/B。未启动第三次 CI。
