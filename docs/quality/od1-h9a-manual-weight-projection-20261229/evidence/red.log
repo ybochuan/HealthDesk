@@ -1,0 +1,320 @@
+test_above_upper_limit (__main__.TestIntersect.test_above_upper_limit) ... FAIL
+test_dst_fold_earlier (__main__.TestIntersect.test_dst_fold_earlier) ... FAIL
+test_dst_fold_later (__main__.TestIntersect.test_dst_fold_later) ... FAIL
+test_dst_gap (__main__.TestIntersect.test_dst_gap) ... FAIL
+test_exact_upper_limit (__main__.TestIntersect.test_exact_upper_limit) ... FAIL
+test_gram_exact_raw (__main__.TestIntersect.test_gram_exact_raw) ... FAIL
+test_gram_precision_native_limit (__main__.TestIntersect.test_gram_precision_native_limit) ... FAIL
+test_kg_precision_native_limit (__main__.TestIntersect.test_kg_precision_native_limit) ... FAIL
+test_kg_trailing_zero_and_no_source_identifiers_in_view (__main__.TestIntersect.test_kg_trailing_zero_and_no_source_identifiers_in_view) ... FAIL
+test_legacy_outbox_never_reaches_view (__main__.TestIntersect.test_legacy_outbox_never_reaches_view) ... ok
+test_minimum_positive_fraction (__main__.TestIntersect.test_minimum_positive_fraction) ... FAIL
+test_native_leading_zero_is_not_normalized_for_shared_subset (__main__.TestIntersect.test_native_leading_zero_is_not_normalized_for_shared_subset) ... FAIL
+test_original_save_time_not_used_for_projection (__main__.TestIntersect.test_original_save_time_not_used_for_projection) ... FAIL
+test_same_display_different_raw_are_not_equated (__main__.TestIntersect.test_same_display_different_raw_are_not_equated) ... FAIL
+test_scale_disagreement (__main__.TestIntersect.test_scale_disagreement) ... FAIL
+test_shape_without_raw_denied (__main__.TestIntersect.test_shape_without_raw_denied) ... ok
+test_time_mismatch (__main__.TestIntersect.test_time_mismatch) ... FAIL
+test_transient_native_reason_never_reaches_view (__main__.TestIntersect.test_transient_native_reason_never_reaches_view) ... ok
+test_unknown_zone (__main__.TestIntersect.test_unknown_zone) ... FAIL
+test_zero_not_measured_weight_subset (__main__.TestIntersect.test_zero_not_measured_weight_subset) ... FAIL
+test_zone_offset_mismatch (__main__.TestIntersect.test_zone_offset_mismatch) ... FAIL
+
+======================================================================
+FAIL: test_above_upper_limit (__main__.TestIntersect.test_above_upper_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 70, in test_above_upper_limit
+    self.assertEqual(self.evaluate(value='1000000.1',unit='g',scale=1)[2],('REVIEW_COMMON',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_COMMON', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_COMMON'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^ ^^^^^^ ^
+
++ ('REVIEW_COMMON', None)
+?          ^ ^^ ^
+
+
+======================================================================
+FAIL: test_dst_fold_earlier (__main__.TestIntersect.test_dst_fold_earlier)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 82, in test_dst_fold_earlier
+    self.assertEqual(self.evaluate(**self.time_fields('2026-11-01','01:30','America/New_York',-240))[2],('PROJECTION_ONLY',{'date':'2026-11-01','kilograms':'61'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-11-01', 'kilograms': '61'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-11-01', 'kilograms': '61'})
+
+======================================================================
+FAIL: test_dst_fold_later (__main__.TestIntersect.test_dst_fold_later)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 84, in test_dst_fold_later
+    self.assertEqual(self.evaluate(**self.time_fields('2026-11-01','01:30','America/New_York',-300))[2],('PROJECTION_ONLY',{'date':'2026-11-01','kilograms':'61'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-11-01', 'kilograms': '61'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-11-01', 'kilograms': '61'})
+
+======================================================================
+FAIL: test_dst_gap (__main__.TestIntersect.test_dst_gap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 86, in test_dst_gap
+    self.assertEqual(self.evaluate(**self.time_fields('2026-03-08','02:30','America/New_York',-300))[2],('REVIEW_TIME',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_TIME', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_TIME'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^^^^^ ----
+
++ ('REVIEW_TIME', None)
+?          ^^^
+
+
+======================================================================
+FAIL: test_exact_upper_limit (__main__.TestIntersect.test_exact_upper_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 68, in test_exact_upper_limit
+    self.assertEqual(self.evaluate(value='1000000.0',unit='g',scale=1)[2],('PROJECTION_ONLY',{'date':'2026-12-29','kilograms':'1000'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '1000'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '1000'})
+
+======================================================================
+FAIL: test_gram_exact_raw (__main__.TestIntersect.test_gram_exact_raw)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 55, in test_gram_exact_raw
+    self.assertEqual(o,('PROJECTION_ONLY',{'date':'2026-12-29','kilograms':'61'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '61'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '61'})
+
+======================================================================
+FAIL: test_gram_precision_native_limit (__main__.TestIntersect.test_gram_precision_native_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 74, in test_gram_precision_native_limit
+    self.assertEqual(self.evaluate(value='61000.01',unit='g',scale=2)[2],('REVIEW_NATIVE_VALUE',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_NATIVE_VALUE', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_NATIVE_VALUE'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('REVIEW_NATIVE_VALUE', None)
+
+======================================================================
+FAIL: test_kg_precision_native_limit (__main__.TestIntersect.test_kg_precision_native_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 72, in test_kg_precision_native_limit
+    self.assertEqual(self.evaluate(value='61.00001',unit='kg',scale=5)[2],('REVIEW_NATIVE_VALUE',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_NATIVE_VALUE', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_NATIVE_VALUE'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('REVIEW_NATIVE_VALUE', None)
+
+======================================================================
+FAIL: test_kg_trailing_zero_and_no_source_identifiers_in_view (__main__.TestIntersect.test_kg_trailing_zero_and_no_source_identifiers_in_view)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 59, in test_kg_trailing_zero_and_no_source_identifiers_in_view
+    self.assertEqual(o,('PROJECTION_ONLY',{'date':'2026-12-29','kilograms':'61'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '61'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '61'})
+
+======================================================================
+FAIL: test_minimum_positive_fraction (__main__.TestIntersect.test_minimum_positive_fraction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 62, in test_minimum_positive_fraction
+    self.assertEqual(self.evaluate(value='0.1',unit='g',scale=1)[2],('PROJECTION_ONLY',{'date':'2026-12-29','kilograms':'0.0001'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '0.0001'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '0.0001'})
+
+======================================================================
+FAIL: test_native_leading_zero_is_not_normalized_for_shared_subset (__main__.TestIntersect.test_native_leading_zero_is_not_normalized_for_shared_subset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 64, in test_native_leading_zero_is_not_normalized_for_shared_subset
+    self.assertEqual(self.evaluate(value='061.0',unit='kg',scale=1)[2],('REVIEW_COMMON',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_COMMON', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_COMMON'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^ ^^^^^^ ^
+
++ ('REVIEW_COMMON', None)
+?          ^ ^^ ^
+
+
+======================================================================
+FAIL: test_original_save_time_not_used_for_projection (__main__.TestIntersect.test_original_save_time_not_used_for_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 90, in test_original_save_time_not_used_for_projection
+    self.assertEqual(self.evaluate(savedAt=1798509999999)[2],('PROJECTION_ONLY',{'date':'2026-12-29','kilograms':'61'}))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '61'})
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'PROJECTION_ONLY'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('PROJECTION_ONLY', {'date': '2026-12-29', 'kilograms': '61'})
+
+======================================================================
+FAIL: test_same_display_different_raw_are_not_equated (__main__.TestIntersect.test_same_display_different_raw_are_not_equated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 94, in test_same_display_different_raw_are_not_equated
+    self.assertEqual(va[0],'PROJECTION_ONLY')
+AssertionError: 'REVIEW_SOURCE_ROW' != 'PROJECTION_ONLY'
+- REVIEW_SOURCE_ROW
++ PROJECTION_ONLY
+
+
+======================================================================
+FAIL: test_scale_disagreement (__main__.TestIntersect.test_scale_disagreement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 76, in test_scale_disagreement
+    self.assertEqual(self.evaluate(scale=0)[2],('REVIEW_NATIVE_VALUE',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_NATIVE_VALUE', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_NATIVE_VALUE'
+
+- ('REVIEW_SOURCE_ROW', None)
++ ('REVIEW_NATIVE_VALUE', None)
+
+======================================================================
+FAIL: test_time_mismatch (__main__.TestIntersect.test_time_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 78, in test_time_mismatch
+    self.assertEqual(self.evaluate(instantMinute=29975054)[2],('REVIEW_TIME',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_TIME', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_TIME'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^^^^^ ----
+
++ ('REVIEW_TIME', None)
+?          ^^^
+
+
+======================================================================
+FAIL: test_unknown_zone (__main__.TestIntersect.test_unknown_zone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 88, in test_unknown_zone
+    self.assertEqual(self.evaluate(zone='UNSUPPORTED_ZONE')[2],('REVIEW_TIME',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_TIME', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_TIME'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^^^^^ ----
+
++ ('REVIEW_TIME', None)
+?          ^^^
+
+
+======================================================================
+FAIL: test_zero_not_measured_weight_subset (__main__.TestIntersect.test_zero_not_measured_weight_subset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 66, in test_zero_not_measured_weight_subset
+    self.assertEqual(self.evaluate(value='0',unit='kg',scale=0)[2],('REVIEW_COMMON',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_COMMON', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_COMMON'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^ ^^^^^^ ^
+
++ ('REVIEW_COMMON', None)
+?          ^ ^^ ^
+
+
+======================================================================
+FAIL: test_zone_offset_mismatch (__main__.TestIntersect.test_zone_offset_mismatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<isolated>/deliver/test_projection_probe.py", line 80, in test_zone_offset_mismatch
+    self.assertEqual(self.evaluate(**self.time_fields('2026-12-29','08:15','Asia/Shanghai',420))[2],('REVIEW_TIME',None))
+AssertionError: Tuples differ: ('REVIEW_SOURCE_ROW', None) != ('REVIEW_TIME', None)
+
+First differing element 0:
+'REVIEW_SOURCE_ROW'
+'REVIEW_TIME'
+
+- ('REVIEW_SOURCE_ROW', None)
+?          ^^^^^ ----
+
++ ('REVIEW_TIME', None)
+?          ^^^
+
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.027s
+
+FAILED (failures=18)
