@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · HK0–HK1 独立候选工程验证
+
+- 工程 70f337a78f34c66968c12af3ad7de841a0a5e1d6 保留 33 指标与旧读者，离线 V2 和选题队列隔离。build.py --check 一致，Python 17/17、隔离 Rust 6/6、Web 6/6。两条规则、五段权利、全部逐段审核及双端与发布门槛仍待验。详见[专项命令与证据](docs/health-knowledge/PROGRESS.md)。
+
 ## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
 
 - [PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 先合 M1–M4；[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 已于2026-12-29 04:04:35 CST closed/merged，最终产品源码合并点 `cae76e58754a0efd96514ecf2ce5a293b0126c17`（tree `dc84803c742e7cc7e3190a4a9eeb5de410a1087a`）。保留此前D6、PR21/22可信CI等既有证据；原历史时间点中的候选/未合/红灯不改写，此条更新当前状态。
