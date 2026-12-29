@@ -2160,3 +2160,5 @@ node p1/smoke.cjs
 - 00:29 T03-A独立f9f3ae5：Windows真实4/4、联合43/43、默认681候选0及旧域5/5、marker6404/schema4/4全exit0，旧layout唯一合成非法INSERT被实际拒绝/rollback并原raw/schema/reopen一致；并非合法正式SportRef持久化。M8原生模板草案ed00fc5静态40/40、联合99/99、逐锁源34/34；未review/compile/native0，实际APK/签名/安装/非空升级0，缺raw revision及部分原receipt/未决正文完整见证。独立待审，不合主线、不开放生产。
 
 - 00:36 T03-B设计3537abc（五组待验，未实现），M8模板独立review e350571（实际old/new v3、包级Keystore全局、open(false)有recover、raw/回执证据缺口）。知识库用户明确授权本轮推送：HK4原六批提交及未接入第七批18篇/RED测试WIP79ea0f1已核私库分支，同步不合main、不触CI，未审核。真实关机指令exit0、Windows下线；后续仅云端独立候选，真实设备/Windows验收待自然开机。
+
+- 关机后云端实证：HK4第七批独立c548ecf，原始RED38项4 KeyError→新41/41，原6批摘要及第7原稿不变，累计154篇308段105源，审核0；T03-B1 65d38ce合成6/6、B2 076a950合成7/7并复跑B1，均只Python不代替Rust/真实权限；M8 R2 3b28317，38/38源锁、静态77/77，本轮原dry-run26项因独立夹具/SDK缺失setup受阻未计，native/真实APK升级0。仅云端独立候选，原Codex/main不改、不触发CI。
