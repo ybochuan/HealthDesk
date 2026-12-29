@@ -582,3 +582,151 @@ fn t02_c_precise_nonoverlap_can_collide_in_legacy_minute_projection() -> Result<
     assert!(project_day(u64::MAX-1000,u64::MAX,None,DayConfirmation::ConfirmedUtc).is_err());
     Ok(())
 }
+
+
+// T03-A: staged typed reference proof in the legacy layout; no actual sport
+// event can be persisted. Only the explicitly negative synthetic probe inserts
+// an illegal old-layout payload, and it must rollback.
+fn t03_a_raw_rows(a: &mut Accounts, token: &str) -> Result<Vec<(i64,String)>> {
+    let db=a.current()?.db(token)?;
+    let mut stmt=db.prepare("SELECT seq,payload FROM activity_events ORDER BY seq").storage()?;
+    let rows=stmt.query_map([],|r|Ok((r.get(0)?,r.get(1)?))).storage()?;
+    rows.collect::<rusqlite::Result<_>>().storage()
+}
+
+#[test]
+fn t03_a_strict_staged_ref_shape_and_no_tcx_or_missing_claim() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T03 synthetic",PASS,true)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let before=stamp(&mut a,&s.token)?;
+    let p=a.sport_preview_utc(&s.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    assert_eq!(claim.schema_version,1);
+    assert_eq!(claim.source_revision,1);
+    assert_eq!(claim.locator,"session/0");
+    assert_eq!(claim.source_id,p.source_id);
+    let json=serde_json::to_value(&claim).storage()?;
+    let round:StagedSportRef=serde_json::from_value(json.clone()).storage()?;
+    assert_eq!(round,claim);
+    let mut unknown=json.clone();unknown["future"]=serde_json::json!(true);
+    assert!(serde_json::from_value::<StagedSportRef>(unknown).is_err());
+    for field in ["source_id","source_revision","file_hash","fact_hash","projection_digest","locator"] {
+        let mut missing=json.clone();missing.as_object_mut().unwrap().remove(field);
+        assert!(serde_json::from_value::<StagedSportRef>(missing).is_err());
+    }
+    assert_eq!(a.sport_ref_probe(&s.token,&p.ticket,None,false,RefProbeMode::ProofOnly).err(),Some(ec::INPUT_INVALID));
+    assert_eq!(a.sport_ref_probe(&s.token,&p.ticket,Some(&claim),true,RefProbeMode::ProofOnly).err(),Some(ec::INPUT_INVALID));
+    a.sport_ref_probe(&s.token,&p.ticket,Some(&claim),false,RefProbeMode::ProofOnly)?;
+    assert_eq!(a.sport_review(&s.token,&p.ticket)?.persisted_fit,PersistedFitReview::Unknown);
+    assert_eq!(stamp(&mut a,&s.token)?,before);
+    Ok(())
+}
+
+#[test]
+fn t03_a_staged_ref_wrong_scope_tamper_or_expired_is_denied() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T03 synthetic",PASS,true)?;
+    let owner=f.self_member_id.clone();
+    let f=a.add_member(&f.token,"Synthetic child","child","","")?;
+    let child=f.members.iter().find(|m|m.id!=owner).unwrap().id.clone();
+    let s=a.enter(&f.token,&owner)?;
+    let before=stamp(&mut a,&s.token)?;
+    let p=a.sport_preview_utc(&s.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let mut bad=Vec::new();
+    let mut c=claim.clone();c.schema_version+=1;bad.push(c);
+    let mut c=claim.clone();c.source_revision+=1;bad.push(c);
+    let mut c=claim.clone();c.parser_version+=1;bad.push(c);
+    let mut c=claim.clone();c.locator="session/1".into();bad.push(c);
+    let mut c=claim.clone();c.source_kind="TCX".into();bad.push(c);
+    let mut c=claim.clone();c.source_id[0]^=1;bad.push(c);
+    let mut c=claim.clone();c.file_hash[0]^=1;bad.push(c);
+    let mut c=claim.clone();c.fact_hash[0]^=1;bad.push(c);
+    let mut c=claim.clone();c.projection_digest[0]^=1;bad.push(c);
+    for bad_claim in bad {
+        assert_eq!(a.sport_ref_probe(&s.token,&p.ticket,Some(&bad_claim),false,RefProbeMode::ProofOnly).err(),Some(ec::INPUT_INVALID));
+    }
+    a.sport_ref_probe(&s.token,&p.ticket,Some(&claim),false,RefProbeMode::ProofOnly)?;
+    assert_eq!(stamp(&mut a,&s.token)?,before);
+    let f=a.leave(&s.token)?;
+    let c=a.enter(&f.token,&child)?;
+    let child_before=stamp(&mut a,&c.token)?;
+    assert_eq!(a.sport_ref_probe(&c.token,&p.ticket,Some(&claim),false,RefProbeMode::ProofOnly).err(),Some(ec::SESSION_LOCKED));
+    let cp=a.sport_preview_utc(&c.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let child_claim=StagedSportRef::from_preview(&cp);
+    assert_ne!(claim.source_id,child_claim.source_id);
+    assert_eq!(a.sport_ref_probe(&c.token,&cp.ticket,Some(&claim),false,RefProbeMode::ProofOnly).err(),Some(ec::INPUT_INVALID));
+    a.sport_ref_probe(&c.token,&cp.ticket,Some(&child_claim),false,RefProbeMode::ProofOnly)?;
+    a.current()?.checked(&c.token)?.sport_pending.tickets.get_mut(&cp.ticket).unwrap().deadline=
+        Instant::now()-Duration::from_secs(1);
+    assert_eq!(a.sport_ref_probe(&c.token,&cp.ticket,Some(&child_claim),false,RefProbeMode::ProofOnly).err(),Some(ec::SESSION_LOCKED));
+    assert!(!a.current()?.checked(&c.token)?.sport_pending.tickets.contains_key(&cp.ticket));
+    assert_eq!(stamp(&mut a,&c.token)?,child_before);
+    Ok(())
+}
+
+#[test]
+fn t03_a_real_legacy_transaction_rejects_sportref_and_rolls_back_reopen() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T03 synthetic",PASS,true)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let events=a.current()?.save_activity(&s.token,t02_c_manual(&id()?,"02:00","02:01")?)?;
+    let before=stamp(&mut a,&s.token)?;
+    let rows=t03_a_raw_rows(&mut a,&s.token)?;
+    let p=a.sport_preview_utc(&s.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let old=serde_json::to_value(&events[0]).storage()?;
+    assert_eq!(serde_json::from_value::<activity::ActivityEvent>(old.clone()).storage()?,events[0]);
+    let mut unsupported=old.clone();unsupported["sportRef"]=serde_json::to_value(&claim).storage()?;
+    assert!(serde_json::from_value::<activity::ActivityEvent>(unsupported.clone()).is_err());
+    unsupported["tcx"]=serde_json::json!(null);
+    assert!(serde_json::from_value::<activity::ActivityEvent>(unsupported).is_err());
+    // The probe must use actual old member IMMEDIATE, observe illegal payload
+    // rejection through activity::list, and explicitly rollback. SQLite total_changes
+    // counts the one attempted fixture INSERT, even once it rolls back.
+    a.sport_ref_probe(&s.token,&p.ticket,Some(&claim),false,RefProbeMode::RejectLegacyPayload)?;
+    let after=stamp(&mut a,&s.token)?;
+    assert_eq!((after.0,after.2,after.3),(before.0,before.2.clone(),before.3.clone()));
+    assert_eq!(after.1,before.1+1);
+    assert_eq!(t03_a_raw_rows(&mut a,&s.token)?,rows);
+    assert_eq!(activity::list(a.current()?.db(&s.token)?,None)?,events);
+    a.logout();
+    let f=a.authenticate("T03 synthetic",PASS,false)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let reopened=stamp(&mut a,&s.token)?;
+    assert_eq!((reopened.0,reopened.2,reopened.3),(before.0,before.2,before.3));
+    assert_eq!(t03_a_raw_rows(&mut a,&s.token)?,rows);
+    assert_eq!(activity::list(a.current()?.db(&s.token)?,None)?,events);
+    assert!(a.sport_inspect(&s.token,&p.ticket).is_err());
+    Ok(())
+}
+
+#[test]
+fn t03_a_real_guard_revoked_during_ref_proof_denies_and_rolls_back() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let barrier=AccessBarrier::new();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),barrier.clone())?;
+    let f=a.authenticate("T03 synthetic",PASS,true)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let before=stamp(&mut a,&s.token)?;
+    let p=a.sport_preview_utc(&s.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let result=a.sport_ref_probe_with_hook(&s.token,&p.ticket,Some(&claim),false,RefProbeMode::ProofOnly,
+        move ||std::thread::spawn(move||barrier.invalidate()).join().unwrap());
+    assert_eq!(result.err(),Some(ec::SESSION_LOCKED));
+    assert!(a.capture_member(&s.token).is_err());
+    let resumed=a.resume_locked(PASS)?;
+    let after=stamp(&mut a,&resumed.token)?;
+    assert_eq!((after.0,after.2,after.3),(before.0,before.2,before.3));
+    assert!(a.sport_ref_probe(&resumed.token,&p.ticket,Some(&claim),false,RefProbeMode::ProofOnly).is_err());
+    assert!(a.current()?.checked(&resumed.token)?.sport_pending.tickets.is_empty());
+    Ok(())
+}

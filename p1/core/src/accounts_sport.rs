@@ -127,6 +127,36 @@ struct SportPreview {
     points: usize,
 }
 
+// T03-A staged proof vocabulary, not a durable ActivityEvent/source ref.
+// Never serialized by production, accepted by the old ActivityEvent, or used
+// to authorize commit/retry. Persistent source reconciliation remains Unknown.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StagedSportRef {
+    schema_version: u8,
+    source_revision: u32,
+    parser_version: u8,
+    source_kind: String,
+    locator: String,
+    source_id: [u8; 32],
+    file_hash: [u8; 32],
+    fact_hash: [u8; 32],
+    projection_digest: [u8; 32],
+}
+impl StagedSportRef {
+    fn from_preview(p: &SportPreview) -> Self {
+        Self {
+            schema_version: 1, source_revision: 1, parser_version: p.version,
+            source_kind: "FIT".into(), locator: "session/0".into(),
+            source_id: p.source_id, file_hash: p.file_hash, fact_hash: p.fact_hash,
+            projection_digest: p.projection_digest,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RefProbeMode { ProofOnly, RejectLegacyPayload }
+
 struct Held {
     authority: MemberAuthority,
     deadline: Instant,
@@ -472,6 +502,100 @@ impl Accounts {
             return Err(ec::SESSION_LOCKED);
         }
         Ok(review)
+    }
+
+    // T03-A deliberately has no commit variant. The only attempted insert
+    // below is an illegal old-layout synthetic payload; every path rolls back.
+    fn sport_ref_probe(
+        &mut self, token: &str, ticket: &str, claim: Option<&StagedSportRef>,
+        legacy_tcx_present: bool, mode: RefProbeMode,
+    ) -> Result<()> {
+        self.sport_ref_probe_with_hook(token, ticket, claim, legacy_tcx_present, mode, || {})
+    }
+
+    fn sport_ref_probe_with_hook(
+        &mut self, token: &str, ticket: &str, claim: Option<&StagedSportRef>,
+        legacy_tcx_present: bool, mode: RefProbeMode, before_rollback: impl FnOnce(),
+    ) -> Result<()> {
+        // Validate the actual bounded owner ticket before considering a claim.
+        let preview = self.sport_inspect(token, ticket)?;
+        let authority = self.capture_member(token)?;
+        self.revalidate_member(&authority)?;
+        let claim = claim.ok_or(ec::INPUT_INVALID)?;
+        if legacy_tcx_present { return Err(ec::INPUT_INVALID); }
+
+        let (result, original_deadline) = {
+            let opened = self.current()?.checked(token)?;
+            let held = opened.sport_pending.tickets.get(ticket).ok_or(ec::SESSION_LOCKED)?;
+            held.check_delivery(Instant::now())?;
+            if !same_authority(&held.authority, &authority) || held.preview != preview {
+                return Err(ec::SESSION_LOCKED);
+            }
+            let deadline = held.deadline;
+            let tx = opened.db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).storage()?;
+            let result = (|| {
+                if tx.is_autocommit() { return Err(ec::RECORD_STATE_CONFLICT); }
+                authority.check()?;
+                held.check_delivery(Instant::now())?;
+                let events = activity::list(&tx, None)?;
+                let history = hash(&serde_json::to_vec(&events).storage()?);
+                if history != preview.history_hash { return Err(ec::RECORD_REVISION_CONFLICT); }
+                let rebuilt = inspect_bytes(&held.authority, &held.raw, held.preview.day, history, ticket.to_owned())?;
+                if rebuilt != held.preview || StagedSportRef::from_preview(&rebuilt) != *claim {
+                    return Err(ec::INPUT_INVALID);
+                }
+                held.check_delivery(Instant::now())?;
+                if mode == RefProbeMode::RejectLegacyPayload {
+                    // Controlled negative test only: duplicate an actual legacy
+                    // fixture payload with one prohibited extra field. It must be
+                    // rejected before old ActivityEvent replay, and never commit.
+                    let original = events.first().ok_or(ec::INPUT_INVALID)?;
+                    let mut bad = serde_json::to_value(original).storage()?;
+                    bad.as_object_mut().ok_or(ec::INPUT_INVALID)?
+                        .insert("sportRef".into(), serde_json::to_value(claim).storage()?);
+                    if serde_json::from_value::<activity::ActivityEvent>(bad.clone()).is_ok() {
+                        return Err(ec::RECORD_STATE_CONFLICT);
+                    }
+                    let before: i64 = tx.query_row("SELECT count(*) FROM activity_events", [], |r| r.get(0)).storage()?;
+                    tx.execute("INSERT INTO activity_events(payload) VALUES (?)",
+                        [serde_json::to_string(&bad).storage()?]).storage()?;
+                    let after: i64 = tx.query_row("SELECT count(*) FROM activity_events", [], |r| r.get(0)).storage()?;
+                    if after != before + 1 || activity::list(&tx, None).err() != Some(ec::INPUT_INVALID) {
+                        return Err(ec::RECORD_STATE_CONFLICT);
+                    }
+                }
+                before_rollback();
+                held.check_delivery(Instant::now())?;
+                authority.check()?;
+                Ok(())
+            })();
+            // Even the expected schema rejection above is only a proof inside
+            // this transaction. No success or error path commits anything.
+            tx.rollback().storage()?;
+            (result, deadline)
+        };
+        // Revalidate also after unsuccessful proof so real revocation locks
+        // the member normally. Do not turn any rejection into an OK receipt.
+        self.revalidate_member(&authority)?;
+        if let Err(e) = result {
+            if e == ec::RECORD_REVISION_CONFLICT {
+                self.current()?.checked(token)?.sport_pending.tickets.remove(ticket);
+            }
+            return Err(e);
+        }
+        let opened = self.current()?.checked(token)?;
+        if activity_history_hash(&opened.db)? != preview.history_hash {
+            opened.sport_pending.tickets.remove(ticket);
+            return Err(ec::RECORD_REVISION_CONFLICT);
+        }
+        let held = opened.sport_pending.tickets.get(ticket).ok_or(ec::SESSION_LOCKED)?;
+        if !same_authority(&held.authority, &authority) || held.deadline != original_deadline
+            || held.preview != preview {
+            return Err(ec::SESSION_LOCKED);
+        }
+        held.check_delivery(Instant::now())?;
+        authority.check()?;
+        Ok(())
     }
 
     fn sport_cancel(&mut self, token: &str, ticket: &str) -> Result<()> {
