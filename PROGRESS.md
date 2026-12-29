@@ -2090,3 +2090,10 @@ node p1/smoke.cjs
 
 - 跨分支扫描发现基准 main 10 个无同名资料路径：医学参考 3 个旧编号内容已在 16–18 同步；撤权历史 checkpoint 1 份归档；许可候选的 6 个新资料路径待并入。详见 [专项复核](docs/36-主线资料归档专项复核.md)。
 - 最终 CI [51934571794](https://github.com/ybochuan/HealthDesk/actions/runs/51934571794) 前端与默认原生 671+54 通过（4 ignored）；P4 network 155/156，Windows member keyed loopback 返回 storage.failed，后续组合构建/Release 未运行。整合产品不宣称 CI 全绿，保留 main 与独立文档候选，待另行收尾。
+
+## 2026-12-29 · 晚间验收收尾与主线证据归档
+
+- M1–M7 产品源已合，独立 Android CI PR21/22/20 正式 5/5、5/5、11/11 jobs（PR20实测tree与产品cae76e5相同），D6真实隔离Windows 0.1.2→0.1.3 更新链路已入主线，档案对账和余控制仍待。无重复合并。
+- Android API36 合成4KB/16KB：H8 16/16、H9 18/18、T08 6/6，共40/40；独立guard不计。H9 Linux SQLCipher 1/1、R3组9/9（含复跑）；Windows正式0/1、真实双端/厂商及M8非空档案正向升级未验。H9防误写R2 9/9；旧Windows host11/12，不冒称全绿。
+- CI PR23 冻结本机Release默认lib676 pass/6 ignored、bins57/57、链接/OCR/pre通过，独立VM正式19/19、诊断6/6、CRT补齐后真实登录出现；547/547、构件SHA一致。仍有CDP readiness 158次80.014秒transport-error，smoke/post未过，不合PR23/18。保持原安全和验收门禁。
+- 普通七域与06f独立专题四份历史计划归档（源冻结、尚未完成/授权），不引入产品实现；本次仅归档文档，不包含运动工作台/健康知识库、日用构建或发行。详见[晚间验收收尾](docs/quality/2026-12-29-onsite-closeout.md)。

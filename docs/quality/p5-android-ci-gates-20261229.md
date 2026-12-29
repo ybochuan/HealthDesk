@@ -137,3 +137,7 @@
 - 在独立云端临时目录，保留真实 f5 原 gate/build 代码、只加入新策略测试先跑 RED：32 项中预期 11 failures、3 errors，exit1。具体旧行为包括旧 M567 配置仍被接受、缺 fixture 文件和旧 controller 路径未拒、旧 HC HcAuthority 被接受且新共享类无合成 authority 被拒、只有测试类字符串引用可冒充存在。RED 日志 SHA-256 84131bacefd14b1064797bb98b6b9d7de2b67e4967dea680b4fa0d4f6d90a70e。
 - 新 gate/build 先获得 32/32，exit0（日志 SHA-256 41fe6ed52316db69a07b6b292e757fc56f64293e87763bb23260cd2a1ce45cb5）；追加 malformed class table、跨 DEX 重复定义负控，最终实际执行完整 test_android_ci_gate.py 34/34、exit0，日志 SHA-256 8c24ff69b961591a7a60bbaebb5e9921bdf91adf8a4a9e887a47ba76f5c87951。七个原模式 marker 正负回归、旧 bootstrap 四 artifact / 严格锁 / 路径 / aggregate 测试均包含在内。测试是有界合成结构和模拟 SDK 输出，不冒称真实 DEX、APK、Android 或 hosted CI。
 - 此策略候选必须先独立审查并进入可信 main，才能用其新 profile 验证产品侧独立修复。策略 PR 的现行 loader **仍读取可信旧 base f5d1013 的脚本**，正常远端 CI 只做旧策略 M14 实构建（不能宣称已执行新规则）；需要上述独立测试与交叉审查作为新策略本身的证据。待策略真实合 main 后，按精确新 main/PR20 head/合并树重新核对 19 配置 blob，再一次真实 M567 八模式 + 合同 CI，确认 HC app/test 完整 APK 证据才允许收口。旧 PR20 failed run 保留，未绕过任何门禁；不自动安装/实跑真实设备，不合并日用版本。
+
+## 14. 正式独立 CI 收尾补记（2026-12-29）
+
+上文保留当时预审/失败历史，不再作为此时未合并的结论。实际 PR #21（f5d10138，run 52360423068）5/5、PR #22（2d732ca3，run 52368486007）5/5，均合入主线；PR #20（cae76e5，run 52369714173）11/11 jobs，包含八Android debug app/test APK模式、可信计划/JVM契约/汇总。该run实测 merge tree dc84803c742e7cc7e3190a4a9eeb5de410a1087a 与产品cae76e58754a0efd96514ecf2ce5a293b0126c17相同；归档前main f50aacf25121cc007ac95fa923b6a50aa2444809 仅多PROGRESS.md 7行。Android 独立静态构建门禁已合并并完成本阶段验收，不代表真实设备、实际厂商SDK、跨端同步、签发/发行或桌面CI全绿。
