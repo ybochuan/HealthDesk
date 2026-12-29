@@ -1,4 +1,39 @@
-# HK0–HK1 本地候选进度 · 2026-12-29
+# 健康知识库本地候选进度 · 2026-12-29
+
+## HK2 桌面阅读候选
+
+工程提交 e8e0d65ffa9f9cf018ff97ac801824bea00ce025，基于 dea1899688fc4efdd7f073f9a29f1cb649638402。独立分支 candidate/hk01-631b329。已验独立 Vue 页面、Edge 与真实 WebView2 控件。正式 Tauri 接入、物理系统行为和内容审定继续单列。
+
+[阅读器](../../p1/web/hk2/Reader.vue) 和 [构建投影](../../p1/web/hk2/project.py) 仅由独立入口构建，产物留在候选工作树的 .p0/hk2/index.html。沿用 HK1 合成包 ae60a7555d7d57d6356e34487d8c289d655f9021dd839369e72c9bff9b25711a，编译时逐字节核对与只读投影。应用入口、Rust 命令、报告对照、V1 更新和原目录保持原样。没有运行时任意文件加载或生产发行路径。
+
+- 八域首页，33 个原 ID、9 个指标子类、34 个来源、1 个双语合成 FAQ。六个未有正文的领域禁用并标明筹备。既有 88 段仅在本地工程候选展示，待查权利的 5 段及规则值不投影。来源为指标级关联。内容审核新增通过 0。
+- 本地查询支持中英文、别名、部分拼音，按类别、类型、来源和审核状态筛选。切换字号、明暗和中英文，章节定位、来源详情、失败重选、Esc 返回列表并恢复焦点。旧资料没有完整地区和逐项修订日期，未猜测补齐。
+- 页面不接成员或私密域，不保存查询。页面隐藏清空阅读上下文。实测发现中文组词期间仅清空 Vue 状态会残留输入，已同时清空原生输入框并重建控件。合成宿主事件验证重置、一次详情失败、撤回和过期结果。真实系统锁屏、切人、原生版本通知仍须在实际接入时复核。
+- 来源复查补记，原 HK1 台账保留。可从 [NHS England 原网页索引](https://www.england.nhs.uk/long-read/how-to-record-your-weight/) 核题名和主题。[睡眠第 39 项](https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf#page=33) 对应[征求意见稿页面](https://www.nhc.gov.cn/xcs/c100123/202404/c30d31cb877749ce94ce23d2c55ad973.shtml)，已在来源详情提示。此次仅据公开索引核查，未确认正式版本或许可。两条糖尿病规则、五段权利、93 段精确出处和独立临床审阅仍未结案。
+
+### 复跑与证据
+
+在 p1/web 执行前六条。Node 24.22.3，Python 3.14.11，SQLite 3.50.4。npm 通过本机 npm-cli.js 调用，使用已有离线缓存。浏览器脚本使用环境变量 HEALTHDESK_PLAYWRIGHT 指向本机 Playwright 包目录。SDK 使用本机微软 WebView2 .NET 程序集 1.0.2535.41 和 x64 loader，未复制入库。
+
+| 命令 | 结果 |
+|---|---|
+| npm ci --offline --no-audit --no-fund | 90 包，已有 lucide-vue-next 弃用提示 |
+| npm run build | 原 Web 类型和构建通过，有大分块提示 |
+| node node_modules/vue-tsc/bin/vue-tsc.js -p hk2/tsconfig.json --noEmit | 独立候选类型检查通过 |
+| node hk2/build.mjs | 独立离线页面构建通过，app.js SHA-256 为 03f6408c1f194a15ba4dd53ce1456cf94a68d38f3d5ab8b5c6c53782407467de |
+| node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs | 8/8，HK2 两项和原契约六项 |
+| node hk2/browser.mjs | Edge 6/6，1920×1080、1440×900、1280×720、853×480、640×360、426×240。浅中、深英、放大、筛选、焦点、错误及隐私回归，页面请求仅本地文件 |
+| pwsh -NoProfile -STA -File p1/web/hk2/webview.ps1 -Sdk $Sdk | 仓库根运行，实际用 PowerShell 7 STA 直接调用脚本，WebView2 159.0.4402.78 通过 5/5 |
+| node p1/web/tests/medical-reference.browser.cjs | 仓库根运行，旧入口、报告回查等合成 IPC 6/6 |
+| node p1/web/tests/medical-reference-focus.browser.cjs | 原焦点、窄窗与更新状态通过 |
+| python -B -m unittest discover -s p1/core/medical-reference | 17/17 |
+| python -B p1/core/medical-reference/build.py --check | V1 逻辑一致 |
+
+[WebView2 实测脚本](../../p1/web/hk2/webview.ps1) 用独立临时用户数据目录、透明且不激活的 WinForms 宿主。Windows PowerShell 脚本策略阻止首次启动，切到现有 PowerShell 7 STA，无系统策略变更。SDK 缺少无参构造函数，已显式传参。窗体原被限到 1711×941，改为直接设置控件尺寸并断言实际视口。最终 100% CSS 视口为 1920×1080、1440×900、1280×720、853×480。另测宿主 1280×720 页面缩放 200%，实得 640×360、DPR 2。实测详情失败和焦点恢复、来源展开、双语主题、隐私重置、FAQ、拼音、撤回清屏。结束后本候选 WebView2 进程为 0。没有验证 Windows 物理 DPI、屏幕阅读器、真实 Win+L 或完整 Tauri 生命周期。
+
+下一阶段按 HK3 独立复用精确包与样例，避开 H8/H9 验收。HK4 内容准入、HK5 正式签名更新、HK6 业务深链均未开放。未触发远端 CI、设备验收或日用安装。
+
+## HK0–HK1 本地候选进度 · 2026-12-29
 
 冻结方案和源码 631b329763b433a45a829c97a284ad6aedf2333f，工程提交 70f337a78f34c66968c12af3ad7de841a0a5e1d6。分支 candidate/hk01-631b329。只做离线工程验证，新增审核通过内容 0。无安装、推送或远程 CI。
 

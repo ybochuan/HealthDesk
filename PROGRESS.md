@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · HK2 桌面阅读独立候选
+
+- e8e0d65 已验离线中英文阅读、筛选、来源、页面隐藏及组词中清屏。真实 WebView2 控件 5/5，Edge 6/6，Node 8/8，Python 17/17，旧报告入口 6/6 及焦点更新回归通过。原 Web 构建及 V1 一致性检查通过。[专项进度与复跑方法](docs/health-knowledge/PROGRESS.md)。
+- 仅独立工程包，新增审核通过内容 0。完整 Tauri、系统锁屏、物理 DPI、读屏与内容授权待验。后续 HK3 独立推进，未改 Android、运动、日用版或 CI。
+
 ## 2026-12-29 · HK0–HK1 独立候选工程验证
 
 - 工程 70f337a78f34c66968c12af3ad7de841a0a5e1d6 保留 33 指标与旧读者，离线 V2 和选题队列隔离。build.py --check 一致，Python 17/17、隔离 Rust 6/6、Web 6/6。两条规则、五段权利、全部逐段审核及双端与发布门槛仍待验。详见[专项命令与证据](docs/health-knowledge/PROGRESS.md)。
