@@ -17,6 +17,7 @@ SNAPSHOTS = {
     4: "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc",
     5: "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae",
     6: "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9",
+    7: "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c",
 }
 
 
@@ -29,7 +30,8 @@ def unique(pairs):
 
 def load(number=1):
     filename = {1: "drafts.json", 2: "second.json", 3: "third.json",
-                4: "fourth.json", 5: "fifth.json", 6: "sixth.json"}[number]
+                4: "fourth.json", 5: "fifth.json", 6: "sixth.json",
+                7: "seventh.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -74,6 +76,23 @@ SPECIAL_SOURCES = {
 }
 
 
+
+# Seventh-batch source IDs are bound to the exact cited page, not a publisher-wide licence.
+SEVENTH_SOURCES = {
+    "weights7": ("CDC", "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html"),
+    "activity": ("CDC", "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html"),
+    "start": ("CDC", "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html"),
+    "older": ("CDC", "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html"),
+    "nutrition7": ("WHO", "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"),
+    "salt7": ("CDC", "https://www.cdc.gov/salt/about/index.html"),
+    "water": ("CDC", "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html"),
+    "sleep7": ("CDC", "https://www.cdc.gov/sleep/about/index.html"),
+    "sleepdx": ("NHLBI", "https://www.nhlbi.nih.gov/health/insomnia/diagnosis"),
+    "habits": ("NHLBI", "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits"),
+    "stress7": ("CDC", "https://www.cdc.gov/mental-health/living-with/index.html"),
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
@@ -104,6 +123,8 @@ def validate(batch, number=1):
             require((name, src["url"]) == SPECIAL_SOURCES[source_id], "source scope")
             if source_id == "fga":
                 require(publishers[name]["policy"] == publishers["NLM"]["policy"], "genetics policy")
+        elif number == 7:
+            require(SEVENTH_SOURCES.get(source_id) == (name, src["url"]), "source scope")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -120,7 +141,9 @@ def validate(batch, number=1):
                     and date.fromisoformat(stamp) <= date.fromisoformat(batch["checkedAt"]), "page date")
     topics = {group: {t["id"] for t in rows} for group, rows in knowledge.topics().items()}
     domains = {d for d, _, _ in knowledge.DOMAINS}
-    if number >= 2:
+    if number == 7:
+        domains = {"training", "nutrition", "sleep"}
+    elif number >= 2:
         domains = {"metrics", "prevention"}
     require(set(batch["limits"]) == domains and all(map(plain, batch["limits"].values())), "limits")
     ids, used, covered, groups = set(), set(), set(), set()
@@ -194,10 +217,13 @@ def summary(*batches):
         urls.update(s["url"] for s in sources)
         held += any(s["publisher"] in LINK_ONLY for s in sources)
         sections += len(sources)
+    by_domain = dict.fromkeys((domain for domain, _, _ in knowledge.DOMAINS), 0)
+    for article, _ in active.values():
+        by_domain[article["domain"]] += 1
     return {
         "articles": len(active), "sections": sections, "sources": len(urls),
-        "metrics": sum(a["domain"] == "metrics" for a, _ in active.values()),
-        "prevention": sum(a["domain"] == "prevention" for a, _ in active.values()),
+        "metrics": by_domain["metrics"], "prevention": by_domain["prevention"],
+        "byDomain": by_domain,
         "linkOnly": held, "approved": 0,  # validate() allows only unsigned drafts.
     }
 

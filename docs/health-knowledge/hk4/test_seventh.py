@@ -43,3 +43,26 @@ class SeventhBatch(unittest.TestCase):
         self.batch["reviews"]["medical"] = "approved"
         with self.assertRaises(ValueError):
             audit.sheet(self.batch, 7)
+
+    def test_citation_id_cannot_be_reassigned(self):
+        batch = audit.load(7)
+        batch["sources"]["water"]["url"] = batch["sources"]["salt7"]["url"]
+        with self.assertRaisesRegex(ValueError, "source scope"):
+            audit.validate(batch, 7)
+
+    def test_latest_snapshot_stays_frozen(self):
+        batch = audit.load(7)
+        batch["articles"][0]["reviewQuestion"] += " changed"
+        with self.assertRaisesRegex(ValueError, "draft snapshot changed"):
+            audit.checked_articles(batch, 7)
+
+    def test_summary_does_not_promote_any_draft(self):
+        all_batches = [audit.load(i) for i in range(1, 8)]
+        counts = audit.summary(*all_batches)
+        self.assertEqual(counts["byDomain"], {
+            "metrics": 71, "prevention": 38, "training": 8, "nutrition": 8,
+            "sleep": 8, "men": 1, "women": 2, "sexual": 18,
+        })
+        self.assertEqual(counts["sources"], 105)
+        self.assertEqual(counts["approved"], 0)
+        self.assertEqual(counts["linkOnly"], 0)
