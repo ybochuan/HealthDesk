@@ -1,0 +1,27 @@
+✔ the actual old local counts can report one recorded; bridge can only label legacy local check (2.562309ms)
+✔ same batch id but changed query digest never carries old result (0.345811ms)
+✔ changed generation never carries old local receipt (0.162785ms)
+✔ changed source instance never carries old local receipt (0.185819ms)
+✔ changed binding never carries old local receipt (0.235715ms)
+✔ changed batch never carries result (0.178519ms)
+✔ invalid original query generation rejects rather than coercing (0.152299ms)
+✔ stale request, scope and epoch never deliver prior counts (0.281053ms)
+✔ unknown and pending never become committed (1.492878ms)
+✔ wrong returned batch and malformed counts remain unconfirmed (0.306351ms)
+✔ all unchanged is an old local check, not a new acknowledgement (0.279441ms)
+✔ local original zero can display but projection review never creates a preview/send action (0.11968ms)
+✔ projection-only source stays non-authoritative, even when old projector would offer PREVIEW (0.17903ms)
+✔ claimed newer H9 receipt and prior source projection never upgrade to current confirmation (0.100702ms)
+✔ legacy response extra alleged proof is ignored (0.097447ms)
+✔ locked or old local epoch never reads legacy/existence entry (0.111307ms)
+✔ unknown domain does not inspect source or return existence (0.061583ms)
+✔ invalid local record does not inspect legacy (0.055673ms)
+✔ missing or empty local scope/epoch cannot make an ordinary visible projection (0.090457ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 280.883924
