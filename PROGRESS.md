@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · HK3 Android 独立离线阅读候选
+
+- 工程 88d3e44 在 mobile/hk3 独立构建。严格离线 Debug、APK 权限和两份 HK1 指纹核对通过，JVM 3/3、Python 17/17、Node 8/8。API 36 两种页大小共 9 组 51 次测试执行通过，含分屏、输入法、撤回与同版本基础样包回退。外屏用 CLOSED 加手动尺寸覆盖。详见[实测与复跑说明](docs/health-knowledge/PROGRESS.md)。
+- 未改原 Android 工程、日用版或 CI。模拟器不能替代物理折叠、ARM64 与读屏验收。新增内容审核通过 0，下一阶段 HK4 优先补出处及许可。
+
 ## 2026-12-29 · HK2 桌面阅读独立候选
 
 - e8e0d65 已验离线中英文阅读、筛选、来源、页面隐藏及组词中清屏。真实 WebView2 控件 5/5，Edge 6/6，Node 8/8，Python 17/17，旧报告入口 6/6 及焦点更新回归通过。原 Web 构建及 V1 一致性检查通过。[专项进度与复跑方法](docs/health-knowledge/PROGRESS.md)。

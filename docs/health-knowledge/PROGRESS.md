@@ -1,5 +1,50 @@
 # 健康知识库本地候选进度 · 2026-12-29
 
+## HK3 Android 16 独立离线阅读候选 · 2026-12-29
+
+基线 e31a9da1b2a31c30504dc945681dbe86500e0b06，工程提交 88d3e44841a525212c492c5c26ed68597bc76dac。独立目录 [mobile/hk3](../../mobile/hk3/README.md)，独立包 org.healthdesk.hk3，三 SDK 均为 36。未注册到 mobile/android，未触碰 H8/H9、运动工作台、日用安装或 CI。无真实资料与个人设备参与。
+
+### 范围与校验
+
+- [原生只读层](../../mobile/hk3/src/main/kotlin/org/healthdesk/hk3/Catalog.kt) 在读取 SQLite 前限定 16 MiB 和固定 SHA-256，核对包族、application_id、schema、版本、序号、最低读者和 profile。实际 APK 中的 synthetic 与 HK2 用的 HK1 合成包完全相同，engineering 与 HK1 基础包完全相同。只在应用私有临时目录打开公共库。无外部包导入或自动下载。
+- [Compose 阅读器](../../mobile/hk3/src/main/kotlin/org/healthdesk/hk3/ReaderActivity.kt) 支持八域目录、离线中英文及别名检索、明暗主题、单栏与双栏、正文及关联来源、返回目录保留位置。33 个指标 ID、34 个来源、88 段既有待审内容及 1 段合成 FAQ。两项权利待查指标的五段正文不展示、不检索。底层原始工程包仍含待审材料，不得分发。新增医学审核通过数为 0。
+- 未接成员、私密记录、医学比较、Health Connect 或联网。应用不保存阅读历史，停止时重建阅读状态，活动重建不恢复输入。FLAG_SECURE、排除最近任务、关闭自动填充、内容捕获和备份。仅保存本机样包选择与撤回状态，测试结束还原专属夹具。未认证第三方键盘和厂商系统行为。
+- 模拟单包撤回后必须明确选择基础包，整版撤回后两包均拒绝，状态跨 Activity 重建。两者同属版本 1，本轮只验内置固定包，不覆盖生产签名、跨版本降级、权威撤回源、磁盘写失败或断电恢复。
+
+### 最终构件与复验
+
+详见[环境、命令及设备约束](../../mobile/hk3/README.md)。依赖图初次解析到未核验的旧模块，改为沿用冻结 app 的版本约束并独立锁定。复用原验证清单，未关闭校验。SDK 工具提示 XML 版本差异，实测 API 和页大小以设备回读为准。
+
+| 项目 | 实测 |
+|---|---|
+| gradle --offline --no-daemon --max-workers=2 --dependency-verification=strict testDebugUnitTest assembleDebug assembleDebugAndroidTest | 构建成功，JVM 3/3。tasks --all 无 assembleRelease、bundleRelease 或 installRelease |
+| python -B verify_apk.py | 实际 APK 两份 SQLite 指纹、SDK、包名、Debug、Launcher、无额外原生库和权限集合通过。仅 AndroidX 自身签名级接收器权限 |
+| python -B -m unittest discover -s p1/core/medical-reference | 17/17 |
+| node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs | 在 p1/web 运行，8/8 |
+
+| 构件 | SHA-256 |
+|---|---|
+| Debug APK | 5b85ddce170898c12a2c5e0abd07bffa61396f86ad800cb7fe7cc8b2a33039b5 |
+| 仪器 APK | faa665d00d7c085b3c1d77813ff6d23d5a9cbcdab723d1ab30c0985628d3ebc1 |
+| synthetic.sqlite | ae60a7555d7d57d6356e34487d8c289d655f9021dd839369e72c9bff9b25711a |
+| engineering.sqlite | c4496e67c2348126ccda8020243a6a1cdbdb0ebc67b051b8f29a89d5d81de901 |
+
+### API 36 x86_64 模拟器最终矩阵
+
+专用 HK3Fold4 和 HK3Phone16 串行运行，逐次绑定序列号和 AVD 名称，getconf PAGE_SIZE 实测 4096 / 16384，飞行模式 1、Wi-Fi 0。最终同一对 APK 在九组场景共通过 51 次测试执行。常规组为同七项重跑，分屏为同一专项两次，未将重复计数作独立用例。日志仅在本机 .p0/hk3-r3-*.log 与 .p0/hk3-16r2-*.log，未入仓。测试后均关闭本次 AVD。
+
+| 页大小 | 形态与实际尺寸 | 布局 | 通过 |
+|---|---|---|---|
+| 4KB | 展开 1768×2208 和横屏 2208×1768 | 双栏 | 各 7/7 |
+| 4KB | CLOSED 加 884×2208 外屏尺寸覆盖，字号 100% 和 200% | 单栏 | 各 7/7 |
+| 4KB | Android 系统设置作为相邻窗口，左右分屏和上下分屏 | 左右单栏、上下双栏 | 各 1/1 |
+| 16KB | 手机 1080×2400，字号 100% 和 200% | 单栏 | 各 7/7 |
+| 16KB | 手机横屏 2400×1080 | 双栏 | 7/7 |
+
+- [原生包测试](../../mobile/hk3/src/androidTest/kotlin/org/healthdesk/hk3/CatalogTest.kt) 核对两份包的相同指标、引用、五段排除、检索和损坏/错包拒绝。[界面测试](../../mobile/hk3/src/androidTest/kotlin/org/healthdesk/hk3/ReaderTest.kt) 核对尺寸、字号、明暗及语言切换、来源、隐藏和重建、撤回、明确回退、真实 IME 可见与收起、分屏和返回列表。
+- 首轮搜索提示被计入输入值、固定工具栏不可滚动，已改查 EditableText 和可见性。16KB 首轮 IME 动画期间 Compose 测试读取语义树发生并发错误，现等待可见高度稳定并通过 Android 发送按键。手机启动器未落实横屏的失败保留，最终固定到用户指定方向并核实窗口。分屏等待系统实际完成布局，按可用宽度断言。仅凭 CLOSED 姿态时窗口仍为 1768×2208，最终用 wm size 设置 AVD 声明的外屏区域并核对实际窗口。未证明硬件自动切屏。
+- 未验 ARM64 实机、OPPO Find N6 物理铰链、TalkBack、真实系统锁屏或完整成员切换。下一阶段 HK4 优先做逐段出处、授权、双语和独立临床审阅，沿用两条规则、五段权利和 93 段待审台账。生产更新、正式发行及个人记录深链仍独立关闭。
+
 ## HK2 桌面阅读候选
 
 工程提交 e8e0d65ffa9f9cf018ff97ac801824bea00ce025，基于 dea1899688fc4efdd7f073f9a29f1cb649638402。独立分支 candidate/hk01-631b329。已验独立 Vue 页面、Edge 与真实 WebView2 控件。正式 Tauri 接入、物理系统行为和内容审定继续单列。
