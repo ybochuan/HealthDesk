@@ -246,3 +246,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 三十二、04:43 Codex 06c2审查与06c4续接
 
 [06c2-F1 4013510](https://github.com/ybochuan/HealthDesk/blob/4013510d5e5f945086f7665661f8bc5551af9a7f/docs/quality/06c2-f1-local/README.md)，父e67782d，远端2提交29路径（实现28+进度页），复核OralRules/OralEvent/OralRepository及旧围栏的6处明确接线适配和新围栏7处准确接线。首轮33项4 RED→34/34 JVM、实际桌面口腔统计15/15，适用字段56/77及本机事件重放14，旧143/143、周期14/14、Web三专题9/9、Android策略34/34，宿主替身仅状态冒烟。普通口腔护理/用品、同成员原墙钟记录、FDI牙位、未知/明确0秒、历史更正作废恢复；不触药柜/临床/通知/真实同步。新增原生用例未执行，不能证明真实SQLCipher/MemberGate/Compose/设备/备份。main不动、push run0。已实际向同会话发06c4-F1生活指标小阶段，从精确候选承接；先生活指标，再饮食及同一water:mL事实，禁止双写。默认关闭，不合main、不触远端CI/日用。
+
+## 三十三、04:50 Codex 06c4审查与06c3续接
+
+[06c4-F1 31d191a](https://github.com/ybochuan/HealthDesk/blob/31d191ad25a73d9bce4638df7c85a211ecdeb365/docs/quality/06c4-f1-local/README.md)，父4013510，远端2提交27路径，实际复核LifeRules/Codec/Repository/State：单成员生活指标实验表，四类模板、不可变kind/unit、停用留史、全域expected与条目历史区分、精确十进制及缺记/未知/0、跨午夜仅展示分日。单water:mL本机预设标志并非桌面映射，不由餐食派生；批量import/undo未开放。首轮39项5 RED→40/40 JVM，17条输入对应实际lifestyle.ts 18分日片段与16趋势行逐字节一致，周期14/14、口腔15/15、Web四专题14/14、策略34/34、四专题宿主替身和静态围栏通过。原生测试源1项未执行，真实Android/SQLCipher/MemberGate/Compose/备份/设备/Rust均未验。main未改、push run0。已实际同会话发送06c3-F1/C3a本机餐次与模板，C3b真实饮水快捷依C4原生稳定，现阶段不双写、不实际启用；C3c关联等待权威事实。默认围栏保留、不合main/远端CI/日用构建。
