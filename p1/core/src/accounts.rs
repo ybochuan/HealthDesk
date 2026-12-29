@@ -319,6 +319,8 @@ impl Accounts {
         else if let Some(opened)=self.signed.as_mut().and_then(|s| s.vault.active.as_mut()) {
             // The watchdog cleans private keys/tickets even while otherwise idle.
             opened.prune_private();
+            #[cfg(all(test, feature = "sport-workbench-candidate"))]
+            opened.sport_pending.prune();
         }
         if let Some(s)=self.signed.as_mut(){if s.device.purge(){s.r3_inbox.stop();}else{s.r3_inbox.sweep();}if s.ingest.as_ref().is_some_and(|p|p.expired(now)){s.ingest=None;}}
         expire
@@ -931,3 +933,7 @@ impl Accounts {
         )
     }
 }
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+#[path = "accounts_sport.rs"]
+pub(crate) mod accounts_sport;

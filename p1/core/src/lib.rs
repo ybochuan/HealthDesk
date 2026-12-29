@@ -191,6 +191,8 @@ struct Opened {
     private: Option<private_space::Grant>,
     pending_private: Option<private_space::Pending>,
     private_access: private_space::access::Access,
+    #[cfg(all(test, feature = "sport-workbench-candidate"))]
+    sport_pending: accounts::accounts_sport::SportPending,
 }
 impl Opened {
     fn prune_private(&mut self) {
@@ -726,6 +728,8 @@ impl Vault {
             private: None,
             pending_private: None,
             private_access: Default::default(),
+            #[cfg(all(test, feature = "sport-workbench-candidate"))]
+            sport_pending: Default::default(),
         });
         Ok(Session {
             member: None,
@@ -754,6 +758,8 @@ impl Vault {
         }
         let active=self.active.as_mut().filter(|a| a.token==token).ok_or(error_codes::SESSION_LOCKED)?;
         active.prune_private();
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        active.sport_pending.prune();
         Ok(active)
     }
     /// Non-renewing checks for business reads/writes, timers and result delivery.
