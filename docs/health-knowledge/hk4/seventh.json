@@ -1,0 +1,628 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    },
+    "WHO": {
+      "region": "global",
+      "policy": "https://www.who.int/about/policies/publishing/copyright",
+      "rights": "逐件确认适用许可、翻译改写、商用及相同方式共享条件，不推定全站开放。"
+    },
+    "NHLBI": {
+      "region": "US",
+      "policy": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rights": "版权问答说明多数信息属公有领域。核查第三方例外，保留原格式出版物完整性，不使用标识或暗示背书。"
+    }
+  },
+  "sources": {
+    "weights7": {
+      "publisher": "CDC",
+      "title": "What Counts as Physical Activity for Adults",
+      "url": "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html",
+      "pageDate": "2023-12-06",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "activity": {
+      "publisher": "CDC",
+      "title": "Adult Activity: An Overview",
+      "url": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+      "pageDate": "2023-12-20",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "start": {
+      "publisher": "CDC",
+      "title": "Adding Physical Activity as an Adult",
+      "url": "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+      "pageDate": "2025-12-04",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "older": {
+      "publisher": "CDC",
+      "title": "Older Adult Activity: An Overview",
+      "url": "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html",
+      "pageDate": "2025-12-04",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "nutrition7": {
+      "publisher": "WHO",
+      "title": "Healthy diet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "pageDate": "2026-01-26",
+      "type": "事实清单",
+      "rightsLocator": "出版版权政策 · 该网页的具体翻译、改写与分发许可待核。"
+    },
+    "salt7": {
+      "publisher": "CDC",
+      "title": "About Sodium and Health",
+      "url": "https://www.cdc.gov/salt/about/index.html",
+      "pageDate": "2026-06-29",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "water": {
+      "publisher": "CDC",
+      "title": "About Water and Healthier Drinks",
+      "url": "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html",
+      "pageDate": "2026-12-10",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "sleep7": {
+      "publisher": "CDC",
+      "title": "About Sleep",
+      "url": "https://www.cdc.gov/sleep/about/index.html",
+      "pageDate": "2024-05-15",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    },
+    "sleepdx": {
+      "publisher": "NHLBI",
+      "title": "Insomnia - Diagnosis",
+      "url": "https://www.nhlbi.nih.gov/health/insomnia/diagnosis",
+      "pageDate": "2022-03-24",
+      "type": "公众健康教育",
+      "rightsLocator": "版权问答 · 只查网页文字，排除标识、图表、下载表单等材料。"
+    },
+    "habits": {
+      "publisher": "NHLBI",
+      "title": "Sleep Deprivation and Deficiency - Healthy Sleep Habits",
+      "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+      "pageDate": "2022-03-24",
+      "type": "公众健康教育",
+      "rightsLocator": "版权问答 · 只查网页文字，排除标识、图表、下载表单等材料。"
+    },
+    "stress7": {
+      "publisher": "CDC",
+      "title": "Managing Stress",
+      "url": "https://www.cdc.gov/mental-health/living-with/index.html",
+      "pageDate": "2026-05-12",
+      "type": "公众健康教育",
+      "rightsLocator": "机构材料使用条款 1–4 项 · 保留来源、免费获取及无背书声明。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-aerobic",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "哪些活动算有氧运动",
+        "What counts as aerobic activity?"
+      ],
+      "reviewQuestion": "是否避免按项目名称给每个人固定强度等级？",
+      "sections": [
+        {
+          "source": "weights7",
+          "locator": "有氧活动 · 呼吸与心跳",
+          "text": [
+            "有氧活动时，呼吸会比平时更用力，心跳也会加快。快走、骑车和游泳都可以是有氧活动。",
+            "Aerobic activity makes you breathe harder and your heart beat faster. Brisk walking, cycling and swimming can all be aerobic activities."
+          ]
+        },
+        {
+          "source": "weights7",
+          "locator": "强度示例 · 骑行",
+          "text": [
+            "同样是骑车，在平路上骑和快速爬坡的用力程度可能差很多。描述一次骑行时，路线和速度能补充项目名称没有说明的信息。",
+            "Cycling on level ground can feel very different from riding fast uphill. Route and speed add context that the activity name alone leaves out."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-resistance",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "力量训练一定要用哑铃吗",
+        "Does strength training require dumbbells?"
+      ],
+      "reviewQuestion": "是否只解释阻力来源，不给出个体负重或动作处方？",
+      "sections": [
+        {
+          "source": "weights7",
+          "locator": "力量活动 · 阻力来源",
+          "text": [
+            "举起重物是让肌肉克服阻力的一种方式。弹力带和身体自身的重量也可以提供阻力。",
+            "Lifting a weight is one way to work against resistance. Elastic bands and body weight can provide resistance too."
+          ]
+        },
+        {
+          "source": "weights7",
+          "locator": "力量活动 · 动作示例",
+          "text": [
+            "俯卧撑利用自身重量提供阻力。某些园艺活动也需要肌肉用力，例如挖土。认识阻力来源有助于理解不同活动的共同点。",
+            "Push-ups use body weight for resistance. Some gardening tasks, such as digging, also demand muscular effort. Identifying the resistance helps explain what the activities have in common."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sets",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "力量训练中的次和组",
+        "Repetitions and sets in strength training"
+      ],
+      "reviewQuestion": "是否区分次数与组数，未指定统一训练量？",
+      "sections": [
+        {
+          "source": "weights7",
+          "locator": "力量活动 · 一次动作",
+          "text": [
+            "完整做完一个动作称为一次。例如，做完一个完整的仰卧起坐，就完成了一次。",
+            "A repetition is one complete movement. Finishing one full sit-up, for example, counts as one repetition."
+          ]
+        },
+        {
+          "source": "weights7",
+          "locator": "力量活动 · 组的含义",
+          "text": [
+            "连续做的若干次动作可以组成一组。描述训练量时，说清每组有几次、总共做了几组，比只报一个数字更容易理解。",
+            "A sequence of repetitions forms a set. Stating both repetitions per set and the number of sets makes the session easier to understand than a single number."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-spread",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "有氧活动可以分段安排吗",
+        "Can aerobic activity be split into shorter sessions?"
+      ],
+      "reviewQuestion": "是否避免要求一次完成或给出固定时长？",
+      "sections": [
+        {
+          "source": "activity",
+          "locator": "成人建议 · 分散活动",
+          "text": [
+            "一周的有氧活动可以分散到不同日子，一天的活动也可以分成几段。短时间的快走可以成为其中一段。",
+            "Aerobic activity can be spread across the week and broken into shorter sessions within a day. A brief brisk walk can be one such session."
+          ]
+        },
+        {
+          "source": "start",
+          "locator": "活动计划 · 选择与坚持",
+          "text": [
+            "安排活动时可以先选自己喜欢、能力也能适应的项目，再看看一周里哪些时段方便坚持。",
+            "Start with activities you enjoy and can manage. Look for times in your week when it would be practical to keep doing them."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-muscle-groups",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "怎样看力量训练覆盖了哪些部位",
+        "Which muscle groups does a strength routine cover?"
+      ],
+      "reviewQuestion": "是否保留全身肌群概念，未将举例当成普适动作方案？",
+      "sections": [
+        {
+          "source": "weights7",
+          "locator": "力量活动 · 主要肌群",
+          "text": [
+            "描述力量训练时，可以分别看看腿部和髋部、背部和胸腹部，以及肩部和手臂的肌肉有没有参与。",
+            "To describe a strength routine, consider the muscles of the legs and hips, the back, chest and abdomen, and the shoulders and arms."
+          ]
+        },
+        {
+          "source": "weights7",
+          "locator": "力量活动 · 器械与自重",
+          "text": [
+            "同一种器械可以用于不同动作。只说用了弹力带，还不清楚练了哪些部位。补上动作和主要用力部位会更清楚。",
+            "The same equipment can be used for different movements. Knowing that a band was used tells you little about the muscles involved. Include the movement and where the effort was felt."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-balance",
+      "domain": "training",
+      "topic": null,
+      "title": [
+        "为什么老年人活动中还会单列平衡练习",
+        "Why is balance listed separately for older adults?"
+      ],
+      "reviewQuestion": "是否保留老年人语境，避免提供未经安全评估的练习指令？",
+      "sections": [
+        {
+          "source": "older",
+          "locator": "老年人活动建议 · 三类活动",
+          "text": [
+            "美国疾控中心在老年人活动建议中分别列出有氧活动、增强肌力的活动和平衡活动。每一类关注的能力有所不同。",
+            "CDC guidance for older adults lists aerobic, muscle-strengthening and balance activities separately. Each category emphasizes a different ability."
+          ]
+        },
+        {
+          "source": "older",
+          "locator": "每周活动示例 · 平衡",
+          "text": [
+            "从坐姿起身需要在身体位置改变时保持稳定。这个日常动作能帮助理解平衡能力在生活中的作用。",
+            "Rising from a chair involves staying steady as the body changes position. This everyday movement illustrates how balance comes into play."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-carbs",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "一餐中的碳水化合物来自哪里",
+        "Where do carbohydrates in a meal come from?"
+      ],
+      "reviewQuestion": "是否避免把所有碳水化合物等同于糖或主食？",
+      "sections": [
+        {
+          "source": "nutrition7",
+          "locator": "碳水化合物 · 食物来源",
+          "text": [
+            "谷物以外，豆类、蔬菜和水果也能提供碳水化合物。只看一餐吃了多少米饭，容易漏掉其他来源。",
+            "Pulses, vegetables and fruit provide carbohydrates alongside grains. Looking only at the rice in a meal can miss other sources."
+          ]
+        },
+        {
+          "source": "nutrition7",
+          "locator": "碳水化合物 · 全谷物",
+          "text": [
+            "小米、燕麦等全谷物也是碳水化合物的来源。讨论一餐的组成时，可以把具体食物名称和种类一起说清楚。",
+            "Whole grains such as millet and oats also supply carbohydrates. When describing a meal, include the particular foods as well as the groups they belong to."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-protein-sources",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "蛋白质和肌肉有什么关系",
+        "How is protein related to muscle?"
+      ],
+      "reviewQuestion": "是否兼顾动植物来源，未按运动量计算补充剂用量？",
+      "sections": [
+        {
+          "source": "nutrition7",
+          "locator": "蛋白质 · 身体作用",
+          "text": [
+            "身体利用膳食蛋白质提供的原料构建肌肉等组织。制造许多酶和某些激素也需要这些原料。",
+            "Dietary protein supplies building blocks for tissues such as muscle. These materials also help form many enzymes and some hormones."
+          ]
+        },
+        {
+          "source": "nutrition7",
+          "locator": "蛋白质 · 食物选择",
+          "text": [
+            "植物性和动物性食物都可以提供蛋白质。描述日常饮食时，把两类来源都考虑进去，能更完整地说明蛋白质从哪里来。",
+            "Both plant and animal foods can provide protein. Considering both groups gives a fuller picture of where protein in the diet comes from."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-fat-types",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "脂肪的种类和来源",
+        "Types and sources of dietary fat"
+      ],
+      "reviewQuestion": "是否避免把一种食物描述成只有一种脂肪，未开具饮食处方？",
+      "sections": [
+        {
+          "source": "nutrition7",
+          "locator": "脂肪 · 作用与类型",
+          "text": [
+            "身体细胞正常工作需要脂肪。谈到膳食脂肪，除了总量，还可以看看其中有哪些类型。",
+            "Cells need fats to function. Along with the total amount of dietary fat, it helps to consider the kinds of fat present."
+          ]
+        },
+        {
+          "source": "nutrition7",
+          "locator": "脂肪 · 食物举例",
+          "text": [
+            "鱼、坚果和大豆油可以提供不饱和脂肪。黄油和肥肉是饱和脂肪的常见来源。食物本身可能含有多种脂肪。",
+            "Fish, nuts and soybean oil supply unsaturated fats. Butter and fatty cuts of meat are common sources of saturated fat. A food can contain a mixture of fats."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-juice",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "没有加糖的果汁也有游离糖吗",
+        "Can juice without added sugar contain free sugars?"
+      ],
+      "reviewQuestion": "是否区分游离糖和添加糖，避免套用不同地区标签规则？",
+      "sections": [
+        {
+          "source": "nutrition7",
+          "locator": "糖 · 游离糖的定义",
+          "text": [
+            "世界卫生组织所说的游离糖包括添加到食物里的糖，也包括果汁和蜂蜜里天然存在的糖。",
+            "The WHO definition of free sugars includes sugars added to foods as well as those naturally present in fruit juice and honey."
+          ]
+        },
+        {
+          "source": "nutrition7",
+          "locator": "碳水化合物 · 果汁",
+          "text": [
+            "一杯果汁即使没有额外加糖，仍可能含有游离糖。询问是否加糖和询问含有哪些糖，得到的信息不同。",
+            "A glass of juice may contain free sugars even when no sugar was added. Asking what was added and asking which sugars are present are different questions."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sodium-sources",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "没放盐的菜为什么也可能含钠",
+        "Where can sodium come from besides table salt?"
+      ],
+      "reviewQuestion": "是否保留调味品和加工食品来源，不从血钠推算摄入量？",
+      "sections": [
+        {
+          "source": "salt7",
+          "locator": "要点 · 钠的来源",
+          "text": [
+            "食盐是膳食钠的常见来源。加工食品和餐馆制作的食物也可能在端上餐桌前就已经含有钠。",
+            "Table salt is a common source of dietary sodium. Processed foods and restaurant dishes may already contain sodium before they reach the table."
+          ]
+        },
+        {
+          "source": "nutrition7",
+          "locator": "钠与钾 · 调味品",
+          "text": [
+            "例如，一道菜只用酱油调味，酱油本身也能带来钠。回顾一餐时，别漏掉烹调和蘸食用的调味品。",
+            "For example, a dish seasoned only with soy sauce still gets sodium from the sauce. Include cooking sauces and dips when thinking about a meal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-fluids",
+      "domain": "nutrition",
+      "topic": null,
+      "title": [
+        "喝水量和总水分摄入量",
+        "Drinking water and total water intake"
+      ],
+      "reviewQuestion": "是否区分饮水与食物水分，不给出统一补液目标？",
+      "sections": [
+        {
+          "source": "water",
+          "locator": "日常摄入 · 饮料和食物",
+          "text": [
+            "白水是日常水分来源之一。其他饮品和含水较多的蔬菜、水果也会提供水分。",
+            "Plain water is one source of fluid. Other drinks and water-rich foods such as fruit and vegetables also contribute."
+          ]
+        },
+        {
+          "source": "water",
+          "locator": "水分需求 · 气候和活动",
+          "text": [
+            "天气炎热或身体活动增加时，身体可能需要更多水分。只数喝了几杯白水，无法完整反映摄入量和当时的需要。",
+            "Fluid needs can increase in hot weather or with more physical activity. Counting glasses of plain water alone captures neither total intake nor changing needs."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-bedtime",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "上床时间与入睡时间有什么区别",
+        "Bedtime and sleep onset"
+      ],
+      "reviewQuestion": "是否区分卧床、入睡与夜醒，未用时间差自动推断睡眠时长？",
+      "sections": [
+        {
+          "source": "sleep7",
+          "locator": "睡眠日记 · 上床和夜醒",
+          "text": [
+            "上床准备睡觉后，可能还要过一段时间才睡着。夜间也可能醒来，所以从上床到早晨起身的整段时间未必都在睡眠中度过。",
+            "Falling asleep can take time after going to bed. Nighttime awakenings are also possible, so the entire interval in bed may include time awake."
+          ]
+        },
+        {
+          "source": "sleepdx",
+          "locator": "就诊准备 · 睡眠日记",
+          "text": [
+            "向医生描述一晚的睡眠时，可以分别说明大约何时睡着、何时醒来，白天是否还睡过午觉。",
+            "When discussing sleep with a clinician, describe roughly when you fell asleep and woke up. Mention daytime naps separately."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-continuity",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "睡了很久，为什么还要谈睡眠质量",
+        "Why look beyond hours of sleep?"
+      ],
+      "reviewQuestion": "是否避免以疲倦或夜醒次数自行诊断睡眠障碍？",
+      "sections": [
+        {
+          "source": "sleep7",
+          "locator": "睡眠质量 · 连续性",
+          "text": [
+            "睡眠时长描述睡了多久。睡眠质量还涉及睡得是否连贯，以及醒来时是否感到恢复了精力。",
+            "Duration describes how long you slept. Sleep quality also concerns continuity and whether you feel refreshed upon waking."
+          ]
+        },
+        {
+          "source": "sleep7",
+          "locator": "睡眠质量 · 常见体验",
+          "text": [
+            "入睡困难、夜间反复醒来、睡过之后仍然困倦，都是值得描述的体验。这些细节能补充总时长没有说明的情况。",
+            "Trouble falling asleep, repeated awakenings and sleepiness after sleep are useful details to describe. They add context that a total number of hours cannot provide."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-rhythm",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "周末作息与生物钟",
+        "Weekend schedules and the body clock"
+      ],
+      "reviewQuestion": "是否避免把作息建议当作适合所有班次的固定时间表？",
+      "sections": [
+        {
+          "source": "habits",
+          "locator": "睡眠习惯 · 工作日与周末",
+          "text": [
+            "如果平日和周末的入睡、起床时间相差很大，身体原有的睡眠和清醒节律可能受到影响。",
+            "Large shifts in bedtime and waking time between weekdays and weekends can disrupt the body’s sleep and wake rhythm."
+          ]
+        },
+        {
+          "source": "habits",
+          "locator": "睡眠习惯 · 规律性",
+          "text": [
+            "在日程允许时，可以尽量让每天上床和起床的时间接近。观察作息规律时，这两个时间点都值得留意。",
+            "Where schedules allow, try to keep bedtimes and wake times fairly consistent. Both times matter when considering regularity."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-evening",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "睡前环境与咖啡因",
+        "Evening surroundings and caffeine"
+      ],
+      "reviewQuestion": "是否避免固定咖啡因截止时间及因果断言？",
+      "sections": [
+        {
+          "source": "habits",
+          "locator": "睡眠习惯 · 光线与卧室",
+          "text": [
+            "准备入睡前可以留出一段安静时间，减少明亮屏幕的光线。卧室尽量保持安静、凉爽和昏暗。",
+            "Allow a quiet period before bed and reduce exposure to bright screens. Aim for a quiet, cool and dark bedroom."
+          ]
+        },
+        {
+          "source": "habits",
+          "locator": "睡眠习惯 · 刺激物",
+          "text": [
+            "咖啡、茶和一些汽水含有咖啡因，作用可能持续数小时。回想晚上难以入睡的情况时，也可以留意下午喝过什么。",
+            "Coffee, tea and some soft drinks contain caffeine whose effects may last for hours. When considering difficulty falling asleep, think about afternoon drinks too."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-stress-signs",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "压力可能怎样影响日常生活",
+        "How stress can affect daily life"
+      ],
+      "reviewQuestion": "是否避免由单一症状推断压力来源、量表得分或精神疾病？",
+      "sections": [
+        {
+          "source": "stress7",
+          "locator": "日常影响 · 感受和注意力",
+          "text": [
+            "有压力时，有人容易烦躁或担心，有人觉得难以集中注意力、做决定。不同人的体验可能不同。",
+            "Under stress, some people feel frustrated or worried. Others find it harder to concentrate or make decisions. Experiences vary."
+          ]
+        },
+        {
+          "source": "stress7",
+          "locator": "日常影响 · 作息和身体感受",
+          "text": [
+            "压力也可能伴随食欲、精力或睡眠的变化。描述困扰时，可以谈谈哪些日常事情受到了影响。",
+            "Stress may also accompany changes in appetite, energy or sleep. When describing a concern, mention the everyday activities it affects."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-news-break",
+      "domain": "sleep",
+      "topic": null,
+      "title": [
+        "持续刷负面消息让人紧张时",
+        "When a stream of troubling news feels stressful"
+      ],
+      "reviewQuestion": "是否只提供一般应对选择，避免替代个人治疗或紧急援助？",
+      "sections": [
+        {
+          "source": "stress7",
+          "locator": "照顾心理状态 · 信息接触",
+          "text": [
+            "持续接触令人不安的消息可能加重不适。可以暂时离开新闻或社交媒体，给自己一段不被消息打断的时间。",
+            "Repeated exposure to upsetting news can add to distress. Taking a break from news or social media can give you time away from the stream of updates."
+          ]
+        },
+        {
+          "source": "stress7",
+          "locator": "照顾心理状态 · 放松活动",
+          "text": [
+            "休息时可以做几次缓慢的深呼吸、伸展身体，或到户外放松。选择自己觉得自在的方式即可。",
+            "During a break, try a few slow deep breaths, stretch or relax outdoors. Choose an activity that feels comfortable."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "training": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "nutrition": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sleep": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。"
+  }
+}
