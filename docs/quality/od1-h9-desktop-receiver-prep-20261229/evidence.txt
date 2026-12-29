@@ -1,0 +1,23 @@
+17 actual frozen blobs; 3 exact DDL; 2 original SELECT; 1 planned Rust native test (compiled/run 0/0)
+Host sqlite 3.55.0; SQL row presence != valid receipt, no Rust/native result
+test_dirty_refused (__main__.Freeze.test_dirty_refused) ... ok
+test_exact_one_test_only_in_synthetic_checkout (__main__.Freeze.test_exact_one_test_only_in_synthetic_checkout) ... ok
+test_missing_source_refused (__main__.Freeze.test_missing_source_refused) ... ok
+test_named_branch_refused (__main__.Freeze.test_named_branch_refused) ... ok
+test_sources_and_native_method (__main__.Freeze.test_sources_and_native_method) ... ok
+test_symlink_source_refused (__main__.Freeze.test_symlink_source_refused) ... ok
+test_tampered_source_refused (__main__.Freeze.test_tampered_source_refused) ... ok
+test_wrong_base_refused (__main__.Freeze.test_wrong_base_refused) ... ok
+test_consumption_not_persisted_when_transaction_rolls_back (__main__.OriginalReadSQL.test_consumption_not_persisted_when_transaction_rolls_back) ... ok
+test_file_channel_row_not_partition_consumption (__main__.OriginalReadSQL.test_file_channel_row_not_partition_consumption) ... ok
+test_fresh_fixture_not_consumed (__main__.OriginalReadSQL.test_fresh_fixture_not_consumed) ... ok
+test_one_shot_scope_is_generation_independent_while_exact_locator_is_not (__main__.OriginalReadSQL.test_one_shot_scope_is_generation_independent_while_exact_locator_is_not) ... ok
+test_read_queries_do_not_modify_shape_sentinels (__main__.OriginalReadSQL.test_read_queries_do_not_modify_shape_sentinels) ... ok
+test_same_partition_different_namespace_does_not_create_receipt (__main__.OriginalReadSQL.test_same_partition_different_namespace_does_not_create_receipt) ... ok
+test_wrong_instance_and_batch_do_not_create_lookup (__main__.OriginalReadSQL.test_wrong_instance_and_batch_do_not_create_lookup) ... ok
+test_wrong_partition_with_shared_prefix_stays_separate (__main__.OriginalReadSQL.test_wrong_partition_with_shared_prefix_stays_separate) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.365s
+
+OK
