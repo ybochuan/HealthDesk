@@ -202,3 +202,138 @@ fn t02_final_delivery_fence_checks_exact_deadline_and_real_guard() -> Result<()>
     assert_eq!(held.check_delivery(Instant::now()),Err(ec::SESSION_LOCKED));
     Ok(())
 }
+
+
+// T02-B PROSPECTIVE RED TESTS — NOT EXECUTED. No implementation in this branch.
+fn day(offset_minutes: i32, date: &str) -> DayConfirmation {
+    DayConfirmation::ConfirmedFixed {
+        offset_minutes,
+        local_start: chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").unwrap(),
+    }
+}
+fn ms(s: &str) -> u64 {
+    chrono::DateTime::parse_from_rfc3339(s).unwrap().timestamp_millis().try_into().unwrap()
+}
+
+#[test]
+fn t02_b_explicit_offset_is_bound_to_actual_local_date_and_raw_fact() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let family=a.authenticate("T02 synthetic",PASS,true)?;
+    let session=a.enter(&family.token,&family.self_member_id)?;
+    let before=stamp(&mut a,&session.token)?;
+    let utc=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let east=a.sport_preview_utc(&session.token,&raw,day(480,"2026-12-01"))?;
+    let west=a.sport_preview_utc(&session.token,&raw,day(-300,"2026-11-30"))?;
+    assert_eq!(east.projection.offset_minutes,480);
+    assert_eq!(west.projection.start_local_date,"2026-11-30");
+    assert_eq!(utc.source_id,east.source_id);
+    assert_eq!(utc.fact_hash,west.fact_hash);
+    assert_ne!(utc.projection_digest,east.projection_digest);
+    for invalid in [DayConfirmation::Unknown, day(480,"2026-11-30"),
+                    day(841,"2026-12-01"),day(-841,"2026-11-30"),day(0,"2026-12-01")] {
+        assert_eq!(a.sport_preview_utc(&session.token,&raw,invalid).err(),Some(ec::INPUT_INVALID));
+    }
+    for valid in [day(840,"2026-12-01"),day(-840,"2026-11-30")] {
+        assert!(a.sport_preview_utc(&session.token,&raw,valid).is_ok());
+    }
+    assert_eq!(a.sport_inspect(&session.token,&west.ticket)?,west);
+    a.current()?.checked(&session.token)?.sport_pending.tickets.get_mut(&east.ticket).unwrap()
+        .preview.day=DayConfirmation::ConfirmedUtc;
+    assert_eq!(a.sport_inspect(&session.token,&east.ticket).err(),Some(ec::INPUT_INVALID));
+    assert_eq!(stamp(&mut a,&session.token)?,before);
+    Ok(())
+}
+
+#[test]
+fn t02_b_projection_cross_midnight_uses_existing_minute_rounding() -> Result<()> {
+    let a=ms("2026-11-30T15:59:00Z");
+    let b=ms("2026-11-30T16:00:00Z");
+    let p=project_day(a,b,Some(123456),day(480,"2026-11-30"))?;
+    assert_eq!(p.start_local_date,"2026-11-30");
+    assert_eq!(p.end_local_date,"2026-12-01");
+    assert_eq!(p.midnight_utc_minutes,vec![(b/60000) as i64]);
+    assert_eq!(p.end_minute-p.start_minute,1);
+    assert_eq!(p.distance_km.as_deref(),Some("1.235"));
+    let p=project_day(a+1000,a+30000,None,day(480,"2026-11-30"))?;
+    assert_eq!(p.end_minute-p.start_minute,1);
+    assert!(p.distance_km.is_none());
+    let p=project_day(a,a+90000,Some(0),day(480,"2026-11-30"))?;
+    assert_eq!(p.end_minute-p.start_minute,2);
+    assert_eq!(p.distance_km.as_deref(),Some("0.000"));
+    assert!(project_day(b,a,None,DayConfirmation::ConfirmedUtc).is_err());
+    Ok(())
+}
+
+#[test]
+fn t02_b_staging_duplicate_conflict_and_different_bytes_are_not_commit_proof() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let dir=std::env::var_os("SPORT_FIXTURES").map(PathBuf::from).unwrap_or_else(||scratch.0.join("fixtures"));
+    let different=std::fs::read(dir.join("legacy.fit")).unwrap();
+    assert_eq!(hash(&different).iter().map(|v|format!("{v:02x}")).collect::<String>(),
+        "b4396c08c8182379fa0e6a27c348a8c76351be0943c3399f4661f68058ee9f83");
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let family=a.authenticate("T02 synthetic",PASS,true)?;
+    let session=a.enter(&family.token,&family.self_member_id)?;
+    let before=stamp(&mut a,&session.token)?;
+    let p=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let initial=a.sport_review(&session.token,&p.ticket)?;
+    assert!(!initial.exact_staged_duplicate && !initial.staged_source_conflict && !initial.possible_staged_duplicate);
+    assert_eq!(initial.persisted_fit, PersistedFitReview::Unknown);
+    let q=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    assert!(a.sport_review(&session.token,&q.ticket)?.exact_staged_duplicate);
+    let r=a.sport_preview_utc(&session.token,&raw,day(480,"2026-12-01"))?;
+    assert!(a.sport_review(&session.token,&r.ticket)?.staged_source_conflict);
+    let s=a.sport_preview_utc(&session.token,&different,DayConfirmation::ConfirmedUtc)?;
+    assert_eq!(p.fact_hash,s.fact_hash);
+    assert_ne!(p.source_id,s.source_id);
+    let review=a.sport_review(&session.token,&s.ticket)?;
+    assert!(review.possible_staged_duplicate);
+    assert!(!review.exact_staged_duplicate);
+    a.sport_cancel(&session.token,&q.ticket)?;
+    a.sport_cancel(&session.token,&r.ticket)?;
+    a.sport_cancel(&session.token,&s.ticket)?;
+    let clean=a.sport_review(&session.token,&p.ticket)?;
+    assert!(!clean.exact_staged_duplicate && !clean.staged_source_conflict && !clean.possible_staged_duplicate);
+    assert_eq!(a.sport_inspect(&session.token,&p.ticket)?,p);
+    assert_eq!(stamp(&mut a,&session.token)?,before);
+    Ok(())
+}
+
+#[test]
+fn t02_b_legacy_active_fold_and_half_open_projected_overlap() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let family=a.authenticate("T02 synthetic",PASS,true)?;
+    let session=a.enter(&family.token,&family.self_member_id)?;
+    let key=id()?;
+    let create=|k:&str,from:&str,to:&str|->Result<activity::ActivityChange>{
+        serde_json::from_value(serde_json::json!({
+            "id":k,"operation":id()?,"expected":0,"action":"create",
+            "row":{"kind":"run","intensity":"light","distance":"1.000","steps":"","midnights":[],
+                "start":{"date":"2026-12-01","time":from,"offset":0,"zone":"UTC"},
+                "end":{"date":"2026-12-01","time":to,"offset":0,"zone":"UTC"},"note":""},"reason":""
+        })).storage()
+    };
+    a.current()?.save_activity(&session.token,create(&key,"00:00","00:01")?)?;
+    a.current()?.save_activity(&session.token,create(&id()?,"00:01","00:02")?)?;
+    let before=stamp(&mut a,&session.token)?;
+    let p=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    assert!(a.sport_review(&session.token,&p.ticket)?.legacy_projection_overlap);
+    assert_eq!(stamp(&mut a,&session.token)?,before);
+    let action=|expected,action:&str|->Result<activity::ActivityChange>{
+        serde_json::from_value(serde_json::json!({"id":key,"operation":id()?,
+            "expected":expected,"action":action,"row":null,"reason":"synthetic review"})).storage()
+    };
+    a.current()?.save_activity(&session.token,action(1,"voidResult")?)?;
+    assert_eq!(a.sport_review(&session.token,&p.ticket).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let q=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    assert!(!a.sport_review(&session.token,&q.ticket)?.legacy_projection_overlap);
+    a.current()?.save_activity(&session.token,action(2,"reinstate")?)?;
+    let r=a.sport_preview_utc(&session.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    assert!(a.sport_review(&session.token,&r.ticket)?.legacy_projection_overlap);
+    Ok(())
+}
