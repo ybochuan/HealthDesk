@@ -1,0 +1,8 @@
+host native libsodium 1.0.18 through explicit ctypes adapter; not Android/PyNaCl
+test_invalid (hdmb_frozen_reader.HdmbTests.test_invalid) ... ok
+test_round_trip (hdmb_frozen_reader.HdmbTests.test_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.411s
+
+OK

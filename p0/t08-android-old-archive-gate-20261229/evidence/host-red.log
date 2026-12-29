@@ -1,0 +1,66 @@
+test_authenticated_extra_object_and_terminal_tag_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_extra_object_and_terminal_tag_is_rejected) ... FAIL
+test_authenticated_future_schema_empty_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_future_schema_empty_is_rejected) ... FAIL
+test_authenticated_new_scope_empty_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_new_scope_empty_is_rejected) ... FAIL
+test_authenticated_nonempty_same_manifest_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_nonempty_same_manifest_is_rejected) ... FAIL
+test_authenticated_nonempty_with_consistent_manifest_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_nonempty_with_consistent_manifest_is_rejected) ... FAIL
+test_positive_exact_original_fixture (test_archive_gate.ArchiveGateTests.test_positive_exact_original_fixture) ... ok
+
+======================================================================
+FAIL: test_authenticated_extra_object_and_terminal_tag_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_extra_object_and_terminal_tag_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_archive_gate.py", line 25, in test_authenticated_extra_object_and_terminal_tag_is_rejected
+    self.assert_rejected_exact("extra-authenticated-object")
+  File "test_archive_gate.py", line 31, in assert_rejected_exact
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_authenticated_future_schema_empty_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_future_schema_empty_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_archive_gate.py", line 23, in test_authenticated_future_schema_empty_is_rejected
+    self.assert_rejected_exact("unknown-manifest-version")
+  File "test_archive_gate.py", line 31, in assert_rejected_exact
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_authenticated_new_scope_empty_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_new_scope_empty_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_archive_gate.py", line 21, in test_authenticated_new_scope_empty_is_rejected
+    self.assert_rejected_exact("unknown-scope-empty")
+  File "test_archive_gate.py", line 31, in assert_rejected_exact
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_authenticated_nonempty_same_manifest_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_nonempty_same_manifest_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_archive_gate.py", line 17, in test_authenticated_nonempty_same_manifest_is_rejected
+    self.assert_rejected_exact("nonempty-same-manifest")
+  File "test_archive_gate.py", line 31, in assert_rejected_exact
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_authenticated_nonempty_with_consistent_manifest_is_rejected (test_archive_gate.ArchiveGateTests.test_authenticated_nonempty_with_consistent_manifest_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_archive_gate.py", line 19, in test_authenticated_nonempty_with_consistent_manifest_is_rejected
+    self.assert_rejected_exact("nonempty-consistent-manifest")
+  File "test_archive_gate.py", line 31, in assert_rejected_exact
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.451s
+
+FAILED (failures=5)

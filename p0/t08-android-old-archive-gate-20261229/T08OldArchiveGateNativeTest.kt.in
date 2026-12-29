@@ -1,0 +1,230 @@
+package org.healthdesk.preview
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.UserManager
+import android.system.Os
+import android.system.OsConstants
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.security.SecureRandom
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Base64
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Independent synthetic-only overlay. Never permits a real phone or user's data.
+ * Uses original HDMB/1, Room, SQLCipher, repository and outbox; no production migration.
+ */
+class T08OldArchiveGateNativeTest {
+    private val pass="synthetic-only-合成".toByteArray()
+    private val day=LocalDate.parse("2026-02-12")
+    private fun guest():Context {
+        val instr=InstrumentationRegistry.getInstrumentation()
+        val app=instr.targetContext
+        check(app.packageName=="org.healthdesk.preview" && instr.context.packageName=="org.healthdesk.preview.test" &&
+            app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 &&
+            Build.VERSION.SDK_INT==36 && Build.HARDWARE=="ranchu" &&
+            Build.SUPPORTED_ABIS.firstOrNull()=="x86_64")
+        val users=app.getSystemService(UserManager::class.java)
+        check(users!=null && users.isSystemUser && !users.isManagedProfile) {"not dedicated guest profile"}
+        fun noHealthRead() {
+            for (kind in listOf("WEIGHT","SLEEP","STEPS"))
+                check(app.checkSelfPermission("android.permission.health.READ_"+kind)==PackageManager.PERMISSION_DENIED)
+        }
+        noHealthRead()
+        val page=Os.sysconf(OsConstants._SC_PAGESIZE)
+        val expected=when(page) {
+            4096L -> { check(Build.MODEL=="sdk_gphone64_x86_64"); "HDT08Archive4K\n" }
+            16384L -> { check(Build.MODEL=="sdk_gphone16k_x86_64"); "HDT08Archive16K\n" }
+            else -> error("wrong dedicated guest page")
+        }
+        // Exact public property via normal UID; no shell/UiAutomation or launch.
+        val process=ProcessBuilder("/system/bin/getprop","ro.boot.qemu.avd_name")
+            .redirectErrorStream(true).start()
+        val raw=try {
+            process.outputStream.close()
+            check(process.waitFor(2,TimeUnit.SECONDS) && process.exitValue()==0)
+            process.inputStream.use { it.readNBytes(65) }
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+            process.inputStream.close()
+        }
+        check(raw.contentEquals(expected.toByteArray(Charsets.US_ASCII)))
+        noHealthRead()
+        return app
+    }
+
+    private fun isolated(app:Context):Context = object:ContextWrapper(app) {
+        private val root=File(app.noBackupFilesDir,"t08-old-archive-"+UUID.randomUUID())
+            .also { check(it.mkdir()) }
+        override fun getNoBackupFilesDir()=root
+    }
+    private fun exactUnsupported(work:()->Unit) {
+        val failure=runCatching(work).exceptionOrNull() as? LocalFailure
+        assertEquals("restore.schemaUnsupported",failure?.failure?.definition?.code)
+    }
+    private fun expectStateFailure(work:()->Unit) {
+        assertTrue(runCatching(work).exceptionOrNull() is IllegalStateException)
+    }
+    private fun OpenMember.prepareDraft(value:String, record:String?=null):WeightDraft=writeWeight({true}) {
+        val base=beginDraft(record,WeightUnit.kg,day)
+        saveDraft(base.copy(version=base.version+1,operation=newId(),
+            fields=WeightFields(value,WeightUnit.kg,day.toString(),"09:02","Asia/Shanghai",480,"synthetic edit")))
+    }
+    private fun OpenMember.fact(value:String,record:String?=null):WeightVersion {
+        val draft=prepareDraft(value,record)
+        return writeWeight({true}) {
+            change(WeightChange(draft.operation,draft.record,draft.parent,
+                if (record==null) WeightAction.ADD else WeightAction.CORRECT,draft))
+        }
+    }
+    private fun grant(space:String)=WeightGrant(space,Slot.A,"a".repeat(32),"b".repeat(32),1L,
+        Instant.parse("2026-01-01T00:00:00Z"),Instant.parse("2027-01-01T00:00:00Z"),
+        false,sourceInstance(space),"c".repeat(64))
+
+    @Test fun authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec() {
+        guest()
+        val assets=InstrumentationRegistry.getInstrumentation().context.assets
+        fun read(name:String)=assets.open(name).bufferedReader().use {
+            Base64.getDecoder().decode(it.readText().trim())
+        }
+        // Frozen old positive; negatives have valid authenticated ciphertext and exact frozen
+        // passphrase proven separately by host libsodium; no real health records.
+        assertEquals("m0-synthetic",Hdmb.verify(read("m0.b64"),pass))
+        for (name in listOf("nonempty-same-manifest","nonempty-consistent-manifest",
+            "unknown-scope-empty","unknown-manifest-version","extra-authenticated-object")) {
+            expectStateFailure { Hdmb.verify(read("t08-old-archive/$name.b64"),pass) }
+        }
+        assertEquals("m0-synthetic",Hdmb.verify(read("m0.b64"),pass))
+    }
+
+    @Test fun nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses() {
+        val ctx=isolated(guest())
+        System.loadLibrary("sqlcipher")
+        val source=File(ctx.noBackupFilesDir,"member-source.db")
+        val key=ByteArray(32).also(SecureRandom()::nextBytes)
+        val space=newId()
+        val auth=grant(space)
+        val backup=Snapshot(ctx)
+        fun reopen(create:Boolean)=MemberStore.attach(ctx,source.path,Slot.A,space,key.copyOf(),create)
+        try {
+            var old:UUID?=null
+            var oldWire:ByteArray?=null
+            var expectedHistory:List<WeightVersion>?=null
+            var expectedSecond:WeightVersion?=null
+            var expectedDraft:WeightDraft?=null
+            var expectedTransfers:Map<org.healthdesk.contract.ReceiptKey,PreviousTransfer>?=null
+            reopen(true).use { member ->
+                // The old archive is valid *only* for the earlier empty state.
+                old=backup.create(member,pass,{}) { it() }
+                oldWire=backup.verifiedWire(checkNotNull(old),pass)
+                val first=member.fact("61.40")
+                val corrected=member.fact("61.45",first.record)
+                val voided=member.writeWeight({true}) {
+                    change(WeightChange(newId(),first.record,corrected.revision,WeightAction.VOID,reason="synthetic void"))
+                }
+                val restored=member.writeWeight({true}) {
+                    change(WeightChange(newId(),first.record,voided.revision,WeightAction.RESTORE,reason="synthetic restore"))
+                }
+                assertEquals(listOf(restored,voided,corrected,first),member.readWeight { history(first.record) })
+                val box=member.outbox(auth,{Pair(1,120_000L)}) { true }
+                val committed=box.freeze(restored.record,restored.revision)
+                val firstTask=box.claim(committed)
+                firstTask.bytes.fill(0)
+                // Synthetic local receipt transition only, never a network confirmation.
+                assertEquals(DeliveryState.COMMITTED,box.finish(firstTask,committed,200,"committed"))
+                val second=member.fact("62.30")
+                val unknown=box.freeze(second.record,second.revision)
+                val secondTask=box.claim(unknown)
+                secondTask.bytes.fill(0)
+                assertEquals(DeliveryState.UNKNOWN,box.finish(secondTask,null,503,""))
+                val draft=member.prepareDraft("62.31",second.record)
+                val transfers=member.originalTransfers(auth.scopeDigest){true}.associateBy { it.key }
+                assertEquals(setOf(committed,unknown),transfers.keys)
+                assertEquals(DeliveryState.COMMITTED,transfers.getValue(committed).state)
+                assertEquals(DeliveryState.UNKNOWN,transfers.getValue(unknown).state)
+                val before=ctx.noBackupFilesDir.list()!!.toSet()
+                exactUnsupported {
+                    backup.create(member,pass,{fail("nonempty reached checkpoint")}) { fail("nonempty reached publication") }
+                }
+                assertEquals(before,ctx.noBackupFilesDir.list()!!.toSet())
+                assertArrayEquals(checkNotNull(oldWire),backup.verifiedWire(checkNotNull(old),pass))
+                expectedHistory=member.readWeight { history(first.record) }
+                expectedSecond=second
+                expectedDraft=draft
+                expectedTransfers=transfers
+                assertEquals(transfers,member.originalTransfers(auth.scopeDigest){true}.associateBy{it.key})
+                assertEquals(draft,member.readWeight{draft()})
+            }
+            reopen(false).use { member ->
+                assertEquals(space,member.spaceId)
+                val chain=checkNotNull(expectedHistory)
+                assertEquals(chain,member.readWeight{history(chain.first().record)})
+                assertEquals(listOf(checkNotNull(expectedSecond)),member.readWeight{history(checkNotNull(expectedSecond).record)})
+                assertEquals(expectedDraft,member.readWeight{draft()})
+                val transfers=checkNotNull(expectedTransfers)
+                assertEquals(transfers,member.originalTransfers(auth.scopeDigest){true}.associateBy{it.key})
+                val box=member.outbox(auth,{Pair(1,120_000L)}) { true }
+                for ((receipt,original) in transfers) {
+                    assertEquals(original.state,box.state(receipt))
+                    expectStateFailure { box.claim(receipt) }
+                }
+                exactUnsupported { member.verifyEmptyScope() }
+                assertArrayEquals(checkNotNull(oldWire),backup.verifiedWire(checkNotNull(old),pass))
+            }
+        } finally { key.fill(0) }
+    }
+
+    @Test fun emptyLegacyRestoreCannotOverwriteExistingSyntheticMemberWithReceipt() {
+        val app=guest()
+        val secure=app.getSystemService(KeyguardManager::class.java)
+        check(secure.isDeviceSecure && !secure.isDeviceLocked)
+        // This isolated AVD test requires recent genuine *synthetic guest* device credential;
+        // MemberStore.open below uses its actual random wrapping alias/key. No PIN/real key here.
+        val ctx=isolated(app)
+        val backup=Snapshot(ctx)
+        var id:UUID?=null
+        var wire:ByteArray?=null
+        var space:String?=null
+        var expected:WeightVersion?=null
+        var original:PreviousTransfer?=null
+        MemberStore.open(ctx,Slot.A,true,{}) { it() }.use { member ->
+            space=member.spaceId
+            val auth=grant(member.spaceId)
+            id=backup.create(member,pass,{}) { it() }
+            wire=backup.verifiedWire(checkNotNull(id),pass)
+            val fact=member.fact("63.20")
+            val box=member.outbox(auth,{Pair(1,120_000L)}) { true }
+            val receipt=box.freeze(fact.record,fact.revision)
+            val task=box.claim(receipt);task.bytes.fill(0)
+            assertEquals(DeliveryState.UNKNOWN,box.finish(task,null,503,""))
+            expected=fact
+            original=member.originalTransfers(auth.scopeDigest){true}.single()
+            val before=ctx.noBackupFilesDir.list()!!.toSet()
+            expectStateFailure {
+                backup.restore(checkNotNull(id),pass,Slot.A,{fail("existing member restore reached checkpoint")}) {
+                    fail("existing member restore reached publication")
+                }.close()
+            }
+            assertEquals(before,ctx.noBackupFilesDir.list()!!.toSet())
+            assertArrayEquals(checkNotNull(wire),backup.verifiedWire(checkNotNull(id),pass))
+            assertEquals(setOf(Slot.A),MemberStore.inventory(ctx).first)
+        }
+        MemberStore.open(ctx,Slot.A,false,{}) { fail("reopen attempted publication") }.use { member ->
+            assertEquals(space,member.spaceId)
+            val fact=checkNotNull(expected)
+            val auth=grant(member.spaceId)
+            assertEquals(listOf(fact),member.readWeight{history(fact.record)})
+            assertEquals(original,member.originalTransfers(auth.scopeDigest){true}.single())
+            assertArrayEquals(checkNotNull(wire),backup.verifiedWire(checkNotNull(id),pass))
+        }
+    }
+}
