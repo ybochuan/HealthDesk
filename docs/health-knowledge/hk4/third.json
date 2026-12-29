@@ -1,0 +1,707 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "NIDDK": {
+      "region": "US",
+      "policy": "https://www.niddk.nih.gov/copyright",
+      "rights": "机构版权声明含例外，逐页确认第三方材料。"
+    },
+    "NCI": {
+      "region": "US",
+      "policy": "https://www.cancer.gov/policies/copyright-reuse",
+      "rights": "注明美国国家癌症研究所和原页，核查特殊标注、摘要条款及商标限制，禁用机构标识。"
+    }
+  },
+  "sources": {
+    "gfr": {
+      "publisher": "NLM",
+      "title": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+      "url": "https://medlineplus.gov/lab-tests/glomerular-filtration-rate-gfr-test/",
+      "pageDate": "2026-09-30",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "cr": {
+      "publisher": "NLM",
+      "title": "Creatinine Test",
+      "url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "pageDate": "2026-12-28",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "acr": {
+      "publisher": "NLM",
+      "title": "Microalbumin Creatinine Ratio",
+      "url": "https://medlineplus.gov/lab-tests/microalbumin-creatinine-ratio/",
+      "pageDate": "2025-05-27",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "kidney": {
+      "publisher": "NIDDK",
+      "title": "Chronic Kidney Disease Tests & Diagnosis",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+      "pageDate": "2016-10",
+      "type": "公众健康教育",
+      "rightsLocator": "复制内容、标识及图形 · 联合资助文件及第三方图形例外，改写须核对。"
+    },
+    "gly": {
+      "publisher": "NLM",
+      "title": "Glucose in Urine Test",
+      "url": "https://medlineplus.gov/lab-tests/glucose-in-urine-test/",
+      "pageDate": "2024-12-12",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "ket": {
+      "publisher": "NLM",
+      "title": "Ketones in Urine",
+      "url": "https://medlineplus.gov/lab-tests/ketones-in-urine/",
+      "pageDate": "2024-11-12",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "nit": {
+      "publisher": "NLM",
+      "title": "Nitrites in Urine",
+      "url": "https://medlineplus.gov/lab-tests/nitrites-in-urine/",
+      "pageDate": "2024-11-05",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "bili": {
+      "publisher": "NLM",
+      "title": "Bilirubin in Urine",
+      "url": "https://medlineplus.gov/lab-tests/bilirubin-in-urine/",
+      "pageDate": "2024-12-02",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "uro": {
+      "publisher": "NLM",
+      "title": "Urobilinogen in Urine",
+      "url": "https://medlineplus.gov/lab-tests/urobilinogen-in-urine/",
+      "pageDate": "2024-11-25",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "dm": {
+      "publisher": "NIDDK",
+      "title": "Diabetes Tests & Diagnosis",
+      "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+      "pageDate": "2022-07",
+      "type": "公众健康教育",
+      "rightsLocator": "复制内容、标识及图形 · 联合资助文件及第三方图形例外，改写须核对。"
+    },
+    "ins": {
+      "publisher": "NLM",
+      "title": "Insulin in Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/insulin-in-blood/",
+      "pageDate": "2026-09-30",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "cp": {
+      "publisher": "NLM",
+      "title": "C-Peptide Test",
+      "url": "https://medlineplus.gov/lab-tests/c-peptide-test/",
+      "pageDate": "2025-06-25",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "screen": {
+      "publisher": "NCI",
+      "title": "Cancer Screening Overview (PDQ®)–Patient Version",
+      "url": "https://www.cancer.gov/about-cancer/screening/patient-screening-overview-pdq",
+      "pageDate": "2023-10-20",
+      "type": "患者版证据摘要",
+      "rightsLocator": "本页 Permission to Use This Summary · 仅参考文字，不将改写稿标作完整官方摘要，不使用图像。"
+    },
+    "screening": {
+      "publisher": "NCI",
+      "title": "Screening Tests",
+      "url": "https://www.cancer.gov/about-cancer/screening/screening-tests",
+      "pageDate": "2024-09-27",
+      "type": "公众健康教育",
+      "rightsLocator": "NCI 文字复用条款 · 署名并以原题链接，排除单独标注的权利。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-cystatin",
+      "domain": "metrics",
+      "topic": "metrics-027",
+      "title": [
+        "胱抑素 C 与肾小球滤过率",
+        "Cystatin C and glomerular filtration rate"
+      ],
+      "reviewQuestion": "是否区分了血中蛋白浓度与估算的滤过率，避免宣称某一种标志物总是更准确？",
+      "sections": [
+        {
+          "source": "gfr",
+          "locator": "定义 · 胱抑素 C 段",
+          "text": [
+            "身体许多细胞都会产生胱抑素 C。血液中的胱抑素 C 水平可以用来估算肾小球滤过率。",
+            "Many cells produce a protein called cystatin C. Its level in blood can help estimate the glomerular filtration rate."
+          ]
+        },
+        {
+          "source": "gfr",
+          "locator": "定义 · 肌酐和胱抑素 C 的估算用途",
+          "text": [
+            "如果报告同时列出胱抑素 C 和估算肾小球滤过率（eGFR），前一项是检测到的蛋白水平，后一项是计算结果。",
+            "When cystatin C and estimated glomerular filtration rate (eGFR) appear together, one is a measured protein level and the other is a calculated estimate."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-creatinine",
+      "domain": "metrics",
+      "topic": "metrics-028",
+      "title": [
+        "尿肌酐和血肌酐怎样区分",
+        "Urine and blood creatinine"
+      ],
+      "reviewQuestion": "是否明确样本类型及比值中的分母，避免与已有血肌酐项目混同？",
+      "sections": [
+        {
+          "source": "cr",
+          "locator": "定义 · 血液与尿液标本",
+          "text": [
+            "肌肉会产生肌酐。肌酐进入血液后，肾脏将它滤出并经尿液排泄。报告上的肌酐可能测自血液，也可能测自尿液。",
+            "Muscles produce creatinine, which enters the blood. The kidneys filter it into urine. A creatinine result can refer to a blood or urine sample."
+          ]
+        },
+        {
+          "source": "acr",
+          "locator": "定义 · 尿白蛋白与尿肌酐的比较",
+          "text": [
+            "在尿白蛋白肌酐比中，作为分母的是同一尿样中的肌酐。核对这个比值时，不能用血肌酐替代。",
+            "The denominator in the urine albumin-to-creatinine ratio is creatinine in the same urine sample. Blood creatinine cannot substitute for it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-albumin",
+      "domain": "metrics",
+      "topic": "metrics-029",
+      "title": [
+        "尿微量白蛋白中的微量指什么",
+        "What does microalbumin mean in a urine report?"
+      ],
+      "reviewQuestion": "是否将微量解释为量的描述，并正确区分白蛋白浓度、比值和定时排泄量？",
+      "sections": [
+        {
+          "source": "acr",
+          "locator": "定义 · 微量白蛋白",
+          "text": [
+            "白蛋白是血液中的一种蛋白质。尿微量白蛋白检查关注尿中少量的白蛋白，微量描述的是数量。",
+            "Albumin is a protein in blood. A urine microalbumin test looks for small amounts of albumin in urine. The prefix refers to the amount."
+          ]
+        },
+        {
+          "source": "kidney",
+          "locator": "尿白蛋白检查 · UACR",
+          "text": [
+            "有些报告列出尿白蛋白肌酐比（UACR），把尿白蛋白与尿肌酐作比较。读数前先看报告写的是浓度还是比值。",
+            "Some reports give a urine albumin-to-creatinine ratio (UACR), comparing albumin with creatinine in urine. Check whether the result is a concentration or a ratio."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-glucose",
+      "domain": "metrics",
+      "topic": "metrics-032",
+      "title": [
+        "尿糖能代替血糖吗",
+        "Can urine glucose stand in for blood glucose?"
+      ],
+      "reviewQuestion": "是否避免依据尿糖推算血糖或排除糖尿病，并提示药物可能影响结果？",
+      "sections": [
+        {
+          "source": "gly",
+          "locator": "定义 · 肾脏对葡萄糖的处理",
+          "text": [
+            "肾脏通常会把滤出的葡萄糖大部分送回血液。尿糖检查测的是留在尿液中的葡萄糖。",
+            "The kidneys normally return most filtered glucose to the blood. A urine glucose test measures glucose that remains in urine."
+          ]
+        },
+        {
+          "source": "gly",
+          "locator": "用途及其他信息 · 与血糖比较和药物影响",
+          "text": [
+            "尿糖检查不能准确反映当时的血糖数值，某些药物也会影响尿糖结果。查看报告时请区分两种标本。",
+            "Urine glucose cannot reliably tell you the blood glucose value at that moment. Some medicines also affect urine results. Check which sample was tested."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-ketones",
+      "domain": "metrics",
+      "topic": "metrics-033",
+      "title": [
+        "尿酮体从哪里来",
+        "Where do urine ketones come from?"
+      ],
+      "reviewQuestion": "是否区分尿酮体和酮症酸中毒，避免仅凭饮食背景淡化严重情况？",
+      "sections": [
+        {
+          "source": "ket",
+          "locator": "定义 · 脂肪供能",
+          "text": [
+            "细胞无法获得足够葡萄糖时，身体会分解脂肪供能，产生酮体。酮体可以进入血液，也可在尿液中检出。",
+            "When cells cannot get enough glucose, the body breaks down fat for energy and produces ketones. Ketones can enter blood and appear in urine."
+          ]
+        },
+        {
+          "source": "ket",
+          "locator": "定义与用途 · 酮症酸中毒及相关因素",
+          "text": [
+            "持续呕吐或生酮饮食都可能影响尿酮体。酮体也可能与严重的酮症酸中毒有关，不能单凭一项尿检确定原因。",
+            "Prolonged vomiting or a ketogenic diet may affect urine ketones. Ketones can also be associated with serious ketoacidosis. A urine result alone cannot identify the cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-nitrites",
+      "domain": "metrics",
+      "topic": "metrics-034",
+      "title": [
+        "尿亚硝酸盐阴性能排除感染吗",
+        "Can a negative urine nitrite test rule out infection?"
+      ],
+      "reviewQuestion": "是否避免用阴性排除尿路感染或用阳性直接决定用药？",
+      "sections": [
+        {
+          "source": "nit",
+          "locator": "定义 · 硝酸盐转化",
+          "text": [
+            "有些引起尿路感染的细菌可以把尿中的硝酸盐转化为亚硝酸盐。尿检可寻找这种转化的产物。",
+            "Some bacteria that cause urinary tract infections convert nitrate in urine into nitrite. A urine test can look for this product."
+          ]
+        },
+        {
+          "source": "nit",
+          "locator": "结果解释 · 未检出与其他尿检项目",
+          "text": [
+            "有些细菌不会进行这种转化，因此未检出亚硝酸盐也不能排除感染。医生还会参考尿液中白细胞等其他检查结果。",
+            "Some bacteria do not make this conversion, so a negative nitrite result cannot exclude infection. Clinicians also consider other findings such as white cells in urine."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-bilirubin",
+      "domain": "metrics",
+      "topic": "metrics-039",
+      "title": [
+        "尿胆红素检测的是什么",
+        "What does a urine bilirubin test measure?"
+      ],
+      "reviewQuestion": "是否明确尿液标本，避免从尿检直接判断血胆红素数值或病变部位？",
+      "sections": [
+        {
+          "source": "bili",
+          "locator": "定义 · 红细胞分解和胆汁",
+          "text": [
+            "红细胞分解时会产生黄色的胆红素。肝脏处理胆红素，胆红素随后可随胆汁进入肠道。",
+            "Red cell breakdown produces a yellow pigment called bilirubin. The liver processes bilirubin, which can travel to the intestine in bile."
+          ]
+        },
+        {
+          "source": "bili",
+          "locator": "定义 · 尿液中的胆红素",
+          "text": [
+            "这项检查寻找尿液中的胆红素。肝脏或胆管出现问题时，胆红素可能进入尿液，具体原因还需要进一步评估。",
+            "This test looks for bilirubin in urine. Problems involving the liver or bile ducts can allow bilirubin to appear in urine. The cause needs further assessment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urobilinogen",
+      "domain": "metrics",
+      "topic": "metrics-040",
+      "title": [
+        "尿胆原和胆红素有什么关系",
+        "How are urobilinogen and bilirubin related?"
+      ],
+      "reviewQuestion": "是否区分两种物质及检测项目，避免把尿胆原检出等同于疾病？",
+      "sections": [
+        {
+          "source": "uro",
+          "locator": "定义 · 肠道内的转化",
+          "text": [
+            "胆汁中的胆红素到达肠道后，肠道细菌会把它转化成尿胆原。两者是不同的物质。",
+            "Once bilirubin in bile reaches the intestine, gut bacteria convert it into urobilinogen. These are distinct substances."
+          ]
+        },
+        {
+          "source": "uro",
+          "locator": "定义 · 排泄与再循环",
+          "text": [
+            "部分尿胆原随粪便排出，部分进入血液后回到肝脏。尿液中也可以有少量尿胆原。",
+            "Some urobilinogen leaves in stool and some returns to the liver through the bloodstream. Small amounts can also be present in urine."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-random-plasma",
+      "domain": "metrics",
+      "topic": "metrics-041",
+      "title": [
+        "随机血浆葡萄糖的随机指什么",
+        "What does random mean in a plasma glucose test?"
+      ],
+      "reviewQuestion": "是否限定为血浆检验，避免把指尖读数、任意餐后值或随机结果作为确诊依据？",
+      "sections": [
+        {
+          "source": "dm",
+          "locator": "随机血浆葡萄糖检查 · 采血条件",
+          "text": [
+            "随机血浆葡萄糖检查可以在一天中不同时间采血，不要求先等到空腹。随机描述的是采血与进食的时间关系。",
+            "A random plasma glucose sample can be taken at different times of day without waiting for a fast. Random refers to timing in relation to meals."
+          ]
+        },
+        {
+          "source": "dm",
+          "locator": "空腹及随机血浆葡萄糖检查 · 检测情境",
+          "text": [
+            "空腹血浆葡萄糖检查有特定的禁食要求。比较两份报告时，应保留各自的采血条件，不能把随机结果当成空腹结果。",
+            "A fasting plasma glucose test has specific fasting requirements. Keep each sample’s collection conditions when comparing reports. A random value cannot be treated as a fasting value."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ogtt-time",
+      "domain": "metrics",
+      "topic": "metrics-042",
+      "title": [
+        "为什么糖耐量报告要标采血时间",
+        "Why collection times matter in an OGTT"
+      ],
+      "reviewQuestion": "是否区分负荷前后和不同方案，未将非孕成人流程套用到妊娠检查？",
+      "sections": [
+        {
+          "source": "dm",
+          "locator": "口服葡萄糖耐量试验 · 空腹与饮用后采血",
+          "text": [
+            "口服葡萄糖耐量试验（OGTT）可以先采空腹血，再喝下规定的葡萄糖溶液，之后按方案再次采血。",
+            "An oral glucose tolerance test (OGTT) can start with a fasting blood sample. After a specified glucose drink, further blood samples are taken according to the protocol."
+          ]
+        },
+        {
+          "source": "dm",
+          "locator": "口服葡萄糖耐量试验 · 采样时点差异",
+          "text": [
+            "饮用前与饮用后的结果对应不同阶段。阅读时要把每项结果和指定的采血时间一起看，具体时点以检查方案为准。",
+            "Results before and after the drink describe different stages. Read each result with its scheduled collection time, which depends on the test protocol."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-fasting-insulin",
+      "domain": "metrics",
+      "topic": "metrics-043",
+      "title": [
+        "空腹胰岛素和空腹血糖测的是同一种物质吗",
+        "Do fasting insulin and fasting glucose measure the same thing?"
+      ],
+      "reviewQuestion": "是否保留采血准备条件，不从单次胰岛素结果推算胰岛素抵抗或建议调整药物？",
+      "sections": [
+        {
+          "source": "ins",
+          "locator": "定义及相关检查 · 胰岛素与葡萄糖",
+          "text": [
+            "胰岛素是胰腺产生的一种激素。两项检查即使都在空腹时进行，测的也分别是血液中的激素和葡萄糖。",
+            "Insulin is a hormone made by the pancreas. Even when both tests are done fasting, one measures the hormone in blood and the other measures glucose."
+          ]
+        },
+        {
+          "source": "ins",
+          "locator": "检查准备 · 空腹与药物",
+          "text": [
+            "空腹要求要以检查机构的说明为准。胰岛素药物可能影响部分检测结果，检查前可以向医务人员说明用药情况。",
+            "Follow the testing service’s fasting instructions. Insulin medicines can affect some results, so discuss medication use with the care team before testing."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-c-peptide",
+      "domain": "metrics",
+      "topic": "metrics-044",
+      "title": [
+        "C 肽与自身胰岛素分泌",
+        "C-peptide and the body's own insulin production"
+      ],
+      "reviewQuestion": "是否区分内源分泌与外源胰岛素，避免直接换算剂量或判定糖尿病类型？",
+      "sections": [
+        {
+          "source": "cp",
+          "locator": "定义 · 胰岛素生成",
+          "text": [
+            "胰腺在制造胰岛素的过程中也会产生 C 肽。两者一起进入血液，但 C 肽在血液中停留的时间较长。",
+            "The pancreas produces C-peptide while making insulin. They enter the bloodstream together, but C-peptide stays in circulation longer."
+          ]
+        },
+        {
+          "source": "cp",
+          "locator": "定义 · 外源胰岛素与样本",
+          "text": [
+            "药物补充的胰岛素不会同时带来身体制造胰岛素时产生的 C 肽。检测血液或尿液中的 C 肽有助于了解自身胰岛素的生成情况。",
+            "Insulin taken as medication does not supply the C-peptide released during insulin production. Testing C-peptide in blood or urine helps assess how much insulin the body makes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-kidney-pair",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "肾脏检查为什么既抽血又留尿",
+        "Why kidney checks may involve both blood and urine"
+      ],
+      "reviewQuestion": "是否区分滤过与白蛋白漏出两类信息，未用其中一项替代完整的肾脏评估？",
+      "sections": [
+        {
+          "source": "kidney",
+          "locator": "检查方法 · 血液与尿液检查清单",
+          "text": [
+            "血液检查可以帮助估计肾脏过滤血液的能力。尿白蛋白检查关注的是血液中的白蛋白有多少进入尿液。",
+            "Blood tests can help estimate how well the kidneys filter blood. A urine albumin test looks at how much albumin passes from blood into urine."
+          ]
+        },
+        {
+          "source": "kidney",
+          "locator": "检查方法 · 随访用途",
+          "text": [
+            "两项检查回答不同问题。随访时，医生可能同时查看滤过功能和尿白蛋白的变化，了解不同方面的情况。",
+            "The tests address different questions. At follow-up, clinicians may look at changes in both filtration and urine albumin to assess different aspects of kidney health."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-kidney-repeat",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "为什么复查时要核对留尿方式",
+        "Why check the collection method on a repeat urine test?"
+      ],
+      "reviewQuestion": "是否区分单次、晨尿和定时收集，避免以一次结果认定持续异常或指定复查次数？",
+      "sections": [
+        {
+          "source": "acr",
+          "locator": "采样过程 · 单次、晨尿与全天收集",
+          "text": [
+            "尿白蛋白检查可能使用一次留取的尿样、晨尿，或要求收集一整天的尿液。报告上的采样方式有助于理解样本代表的时间。",
+            "Urine albumin testing may use a spot sample, a morning sample or urine collected over a full day. The collection method tells you what period the sample represents."
+          ]
+        },
+        {
+          "source": "kidney",
+          "locator": "尿白蛋白检查 · 复核结果",
+          "text": [
+            "医生有时会安排再次留尿，确认先前的发现。对照报告时，可以一并核对每次的留尿方式和项目名称。",
+            "A clinician may repeat the urine test to check an earlier finding. Compare the test names and collection methods when looking at the reports together."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-filtration",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "eGFR 开头的 e 是什么意思",
+        "What does the e in eGFR mean?"
+      ],
+      "reviewQuestion": "是否将估算、实测与原始肌酐值分开，未提供个人计算或分期？",
+      "sections": [
+        {
+          "source": "gfr",
+          "locator": "定义 · 估算与实测",
+          "text": [
+            "e 表示估算。常见的 eGFR 利用血液检验结果等信息估计肾小球滤过率，直接测量滤过率需要另外的检查程序。",
+            "The e stands for estimated. A common eGFR calculation uses blood test results and other information. Measuring filtration directly involves a separate procedure."
+          ]
+        },
+        {
+          "source": "gfr",
+          "locator": "定义 · 肌酐生成差异",
+          "text": [
+            "不同人的肌酐生成量会受到体型、饮食和活动等因素影响。单看肌酐数值并不能读出滤过率。",
+            "Creatinine production varies with factors such as body size, diet and activity. A creatinine value alone does not give the filtration rate."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-glucose-time",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "血糖和糖化血红蛋白为什么不总是一致",
+        "Why glucose and A1C results may differ"
+      ],
+      "reviewQuestion": "是否保留不同时间尺度及检测干扰，避免用单项结果自行确认或排除糖尿病？",
+      "sections": [
+        {
+          "source": "dm",
+          "locator": "空腹血浆葡萄糖与 A1C · 时间范围",
+          "text": [
+            "空腹血浆葡萄糖反映采血时的情况。糖化血红蛋白（A1C）反映过去大约三个月的平均血糖水平。",
+            "Fasting plasma glucose describes the time of the blood draw. A1C reflects average blood glucose over roughly the preceding three months."
+          ]
+        },
+        {
+          "source": "dm",
+          "locator": "A1C · 贫血和血红蛋白变异",
+          "text": [
+            "某些贫血或血红蛋白变异可能影响 A1C 的准确性。如果两种结果看起来不一致，可以请医生结合检测方法和个人情况解释。",
+            "Some types of anemia or hemoglobin variants can affect A1C accuracy. If results appear inconsistent, ask a clinician how the method and your circumstances may affect interpretation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-screening-purpose",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "建议做癌症筛查意味着已经发现癌症吗",
+        "Does an offer of cancer screening mean cancer has been found?"
+      ],
+      "reviewQuestion": "是否限定为无症状筛查，避免把筛查当作症状就诊路径？",
+      "sections": [
+        {
+          "source": "screen",
+          "locator": "筛查定义 · 无症状人群",
+          "text": [
+            "癌症筛查的目标是在相关症状出现之前寻找疾病线索。收到筛查建议本身并不表示医生已经发现癌症。",
+            "Cancer screening looks for signs of disease before symptoms develop. An offer of screening does not mean a clinician has found cancer."
+          ]
+        },
+        {
+          "source": "screen",
+          "locator": "筛查风险 · 假阴性与就医延误",
+          "text": [
+            "如果已经有症状，应向医务人员说明具体情况。即使此前筛查结果没有异常，也不要因此推迟就诊。",
+            "Tell a health professional about symptoms you have. An earlier screening result without abnormalities should not delay seeking care."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-screening-errors",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "筛查结果为什么还要进一步确认",
+        "Why screening results may need follow-up?"
+      ],
+      "reviewQuestion": "是否区分假阳性和假阴性，避免把筛查阳性表述为确诊？",
+      "sections": [
+        {
+          "source": "screen",
+          "locator": "筛查风险 · 假阳性",
+          "text": [
+            "筛查提示异常，进一步检查却没有发现癌症，这种情况称为假阳性。后续检查可能增加焦虑，也有各自的风险。",
+            "A false positive occurs when screening suggests a problem although cancer is absent. Follow-up tests can cause anxiety and have risks of their own."
+          ]
+        },
+        {
+          "source": "screen",
+          "locator": "筛查风险 · 假阴性",
+          "text": [
+            "有时癌症已经存在，筛查却没有发现，称为假阴性。这是理解筛查局限时需要考虑的另一种情况。",
+            "A false negative occurs when screening misses an existing cancer. This is another limitation to consider when interpreting a screening result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-overdiagnosis",
+      "domain": "prevention",
+      "topic": "literacy-009",
+      "title": [
+        "过度诊断和假阳性有什么区别",
+        "How does overdiagnosis differ from a false positive?"
+      ],
+      "reviewQuestion": "是否区分确有病变与误报，避免读者自行认定某一病变无害或停止治疗？",
+      "sections": [
+        {
+          "source": "screen",
+          "locator": "筛查风险 · 不引起症状的癌症",
+          "text": [
+            "有些筛查发现的癌症可能终其一生都不会引起症状或危及生命。发现这类癌症称为过度诊断。",
+            "Screening may detect a cancer that would never have caused symptoms or threatened life. Detecting such a cancer is called overdiagnosis."
+          ]
+        },
+        {
+          "source": "screen",
+          "locator": "筛查风险 · 假阳性与后续治疗",
+          "text": [
+            "假阳性时实际没有癌症，过度诊断时病变确实存在。难点在于无法仅凭发现得早就断定治疗能否延长寿命。",
+            "With a false positive there is no cancer. In overdiagnosis the cancer is real. Early detection alone cannot establish whether treatment will extend life."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-screening-benefit",
+      "domain": "prevention",
+      "topic": "literacy-009",
+      "title": [
+        "怎样判断一项癌症筛查是否有益",
+        "How is the benefit of cancer screening assessed?"
+      ],
+      "reviewQuestion": "是否区分发现率与死亡风险，未将美国筛查建议直接外推为本地年龄或频率要求？",
+      "sections": [
+        {
+          "source": "screening",
+          "locator": "开篇 · 有效筛查的条件",
+          "text": [
+            "评估筛查时，除了看能否更早发现癌症，还要看研究是否显示接受筛查的人死于这种癌症的可能性降低。",
+            "Evaluating screening involves more than asking whether it finds cancer earlier. Researchers also examine whether screening reduces deaths from that cancer."
+          ]
+        },
+        {
+          "source": "screening",
+          "locator": "开篇 · 获益和伤害",
+          "text": [
+            "筛查及后续检查可能带来误报、漏检或身体损伤。讨论是否参加时，可以询问预期获益与这些潜在伤害如何比较。",
+            "Screening and follow-up can involve false alarms, missed cases or physical harm. When discussing participation, ask how expected benefits compare with these possible harms."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "prevention": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。"
+  }
+}

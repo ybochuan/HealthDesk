@@ -13,6 +13,7 @@ import knowledge
 SNAPSHOTS = {
     1: "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854",
     2: "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041",
+    3: "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97",
 }
 
 
@@ -24,7 +25,7 @@ def unique(pairs):
 
 
 def load(number=1):
-    filename = {1: "drafts.json", 2: "second.json"}[number]
+    filename = {1: "drafts.json", 2: "second.json", 3: "third.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -52,22 +53,36 @@ def validate(batch, number=1):
     for pub in publishers.values():
         require(set(pub) == {"region", "policy", "rights"} and plain(pub["rights"])
                 and isinstance(pub["policy"], str) and pub["policy"].startswith("https://"), "policy")
+    source_fields = {"type", "publisher", "title", "url", "pageDate"}
+    if number == 3:
+        source_fields.add("rightsLocator")
     for src in sources.values():
-        require(set(src) == {"type", "publisher", "title", "url", "pageDate"}
+        require(set(src) == source_fields
                 and src["publisher"] in publishers and plain(src["title"])
                 and src["url"].startswith("https://"), "citation")
-        if number == 2:
+        if number == 3:
+            require(plain(src["rightsLocator"]), "rights locator")
+        if number >= 2:
             stamp = src["pageDate"]
-            require(isinstance(stamp, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp)
+            require(isinstance(stamp, str), "page date")
+            if number == 3 and src["publisher"] == "NIDDK":
+                require(re.fullmatch(r"\d{4}-\d{2}", stamp), "review month")
+                stamp += "-01"  # Compare months without inventing a day in review output.
+            require(re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp)
                     and date.fromisoformat(stamp) <= date.fromisoformat(batch["checkedAt"]), "page date")
     topics = {group: {t["id"] for t in rows} for group, rows in knowledge.topics().items()}
     domains = {d for d, _, _ in knowledge.DOMAINS}
-    if number == 2:
+    if number >= 2:
         domains = {"metrics", "prevention"}
     require(set(batch["limits"]) == domains and all(map(plain, batch["limits"].values())), "limits")
     ids, used, covered, groups = set(), set(), set(), set()
+    fields = {"id", "domain", "topic", "title", "sections"}
+    if number == 3:
+        fields.add("reviewQuestion")
     for a in batch["articles"]:
-        require(set(a) == {"id", "domain", "topic", "title", "sections"}, "article fields")
+        require(set(a) == fields, "article fields")
+        if number == 3:
+            require(plain(a["reviewQuestion"]), "review question")
         key, domain, topic = a["id"], a["domain"], a["topic"]
         require(re.fullmatch("hk4-[a-z-]+", key) and key not in ids and domain in domains, "id")
         ids.add(key)
@@ -85,47 +100,66 @@ def validate(batch, number=1):
     require(used == set(sources) and covered == domains and groups == (topics["sexual"] if number == 1 else set()), "coverage")
 
 
+def check_series(*batches):
+    require(1 <= len(batches) <= len(SNAPSHOTS), "batch count")
+    ids, metrics = set(), set()
+    evidence = {"sources": {}, "publishers": {}}
+    for number, batch in enumerate(batches, 1):
+        validate(batch, number)
+        for a in batch["articles"]:
+            require(a["id"] not in ids, "duplicate id")
+            ids.add(a["id"])
+            if a["domain"] == "metrics":
+                require(a["topic"] not in metrics, "duplicate topic")
+                metrics.add(a["topic"])
+        for group, seen in evidence.items():
+            for key, value in batch[group].items():
+                require(seen.setdefault(key, value) == value, "conflicting " + group)
+        require(knowledge.canonical_hash(batch) == SNAPSHOTS[number], "draft snapshot changed")
+    return batches[-1]["articles"]
+
+
 def check(batch):
-    validate(batch)
-    require(knowledge.canonical_hash(batch) == SNAPSHOTS[1], "draft snapshot changed")
-    return batch["articles"]
+    return check_series(batch)
 
 
 def check_second(first, second):
-    previous = check(first)
-    validate(second, 2)
-    for field in ("id", "topic"):
-        values = [a[field] for a in previous + second["articles"]
-                  if field == "id" or a["domain"] == "metrics"]
-        require(len(values) == len(set(values)), "duplicate " + field)
-    for group in ("sources", "publishers"):
-        for key in first[group].keys() & second[group].keys():
-            require(first[group][key] == second[group][key], "conflicting " + group)
-    require(knowledge.canonical_hash(second) == SNAPSHOTS[2], "second snapshot changed")
-    return second["articles"]
+    return check_series(first, second)
+
+
+def checked_articles(batch, number):
+    return check_series(*(load(n) for n in range(1, number)), batch)
 
 
 def sheet(batch, number=1):
-    articles = check(batch) if number == 1 else check_second(load(), batch)
-    lines = [f"# HK4 成人科普初稿 · 第 {number} 批 · 禁止分发", "",
+    articles = checked_articles(batch, number)
+    lines = [f"# HK4 成人科普初稿 · 第 {number} 批 · 禁止分发", ""]
+    if "CDC" in batch["publishers"]:
+        lines.extend([
              "**来源含美国 CDC，原资料可在其官网免费获取。引用和链接不表示 CDC、ATSDR、HHS 或美国政府认可本产品。**", "",
              "Source: CDC. Materials are freely available on CDC’s website. Use and links imply no "
-             "endorsement by CDC, ATSDR, HHS or the US Government.", "",
-             f"机器核对 {batch['checkedAt']}。每篇的编辑、医学、双语与权利审核均待办。", ""]
+             "endorsement by CDC, ATSDR, HHS or the US Government.", ""])
+    lines.extend([f"机器核对 {batch['checkedAt']}。每篇的编辑、医学、双语与权利审核均待办。", ""])
     for a in articles:
         limit = batch["limits"][a["domain"]]
         lines.extend(["## " + " / ".join(a["title"]), "",
                       " · ".join([a["id"], a["domain"], a["topic"] or "独立选题"]), "",
                       f"适用边界 · {limit}", ""])
+        if number == 3:
+            lines.extend([f"医学复核问题 · {a['reviewQuestion']}", ""])
         for i, section in enumerate(a["sections"], 1):
             src = batch["sources"][section["source"]]
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
-            policy = f"[许可线索]({pub['policy']})" if pub["policy"] else "许可未知"
-            digest = knowledge.canonical_hash([a["id"], a["title"], a["topic"], a["domain"],
-                                               i, section, src, pub, limit, batch["checkedAt"], batch["audience"]])
+            policy = f"[许可线索]({pub['policy']})"
+            context = [a["id"], a["title"], a["topic"], a["domain"],
+                       i, section, src, pub, limit, batch["checkedAt"], batch["audience"]]
+            if number == 3:
+                context.append(a["reviewQuestion"])
+                policy += " · " + src["rightsLocator"].rstrip("。")
+            digest = knowledge.canonical_hash(context)
             zh, en = section["text"]
             lines.extend([zh, "", en, "", f"{link} · {src['type']} · {pub['region']} · {version} · {section['locator']}",
                           "", f"{policy} · {pub['rights']}", "",
@@ -136,12 +170,12 @@ def sheet(batch, number=1):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sheet", action="store_true", help="print bilingual Markdown for review")
-    parser.add_argument("--batch", type=int, choices=(1, 2), default=1)
+    parser.add_argument("--batch", type=int, choices=tuple(SNAPSHOTS), default=1)
     args = parser.parse_args()
     batch = load(args.batch)
-    articles = check(batch) if args.batch == 1 else check_second(load(), batch)
     if args.sheet:
         sys.stdout.buffer.write(sheet(batch, args.batch).encode("utf-8"))
     else:
+        articles = checked_articles(batch, args.batch)
         print(f"{len(articles)} drafts, {sum(len(a['sections']) for a in articles)} sections, "
               f"{len(batch['sources'])} sources, 0 approved")
