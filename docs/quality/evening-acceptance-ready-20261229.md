@@ -76,3 +76,15 @@
 - **真实8/8 instrumentation**：exit0、4.434s、OK (8 tests)、INSTRUMENTATION_CODE:-1。前后证据完整且安装 APK bytes 与构建 app/test 相等，原冻结 checker verify_lane 分别 4KB 8/8、16KB 8/8 独立复核；boot 不同、APK/signer 相同。capture SHA256 `3eb133739ccb9687ca64a1142f18d00d0170ed9ed887af922e91da8c5f04590a`；instrumentation log SHA256 `5ae02bf08eb6c53f9675447cd903ac5beabac9b05c551417a76d0a3dc1b3a025`；test-plan SHA256 `7f158e780a893b2e453e7421fa7ae8d913c70689b7ad20fecbb2e1c1db2075a4`；readiness summary SHA256 `066c0450a769013d3312b59f096e29a119c21dfdad1ab1e31a7b30a3699c4ee3`，script SHA256 `90e44cd908e4e2f2eec6c2029e54fbd7f56bbf2b7aafc72b75b05c070a55f1df`。工具保持 NOT_ATTESTED，真实现场日志是独立人工验收证据，不等于厂商/真实SDK授权、真实手机数据、冷启持久性或正式同步。
 - H8 **16/16**（两个页型），Android总体16/34，含Windows接收和T08的计划总体16/41；H9 Android0/18、Windows0/1、T08 0/6。guest 已安全停止。下一步 H9普通 preview/app-test 独立冻结构件与同专用guest的串行验收；其普通包不请求健康读取权限，不把未定义/未知或缺失等同于授权结果，不共用 APK/分母。
 - CI：本机 Rust/Cargo fingerprint 与实际 PR23 Release job key逐字一致；Cargo锁定 registry 557/557哈希，Windows x64 npm tarball 90/90完整性，4模型与 DirectML 哈希匹配。开始 C用户目录隔离 target 的精确候选编译，D仅冻结checkout；原 Playwright 1.57.0 缓存缺失，按正式依赖审批处理，不用旧版本、不启生产、未触发 CI。D约34.08GiB，至少保30GiB；C保50GiB。其余 SD02 T02 [承接](sd02-t02-handoff-20261229.md)，两树独立；不合 main、不构建日用版。
+
+## 八、合成 Git 测试隔离整改（21:38–21:41）
+
+**事故与影响**：H9 host test 误将真实 detached worktree 当 `--snapshot` 输入；copytree 连带复制 .git worktree 指针，临时 fixture 的本地 Git name/email 设置误作用于真实仓库共享配置。测试被阻止，未进行 stage/build/native，立即停写。实际 root 检查最近五个 main commit 的 author/committer 均同一用户 GitHub noreply 署名；仅两项 repo-local Git 身份字段按最近提交一致身份恢复（原配置旧字节无备份，不冒称逐字恢复），实际 main HEAD `f0fdf662cdf2a6f7d884f5fd4af4bf9efdcb3b88` 与 tracked 状态不变，原有 .codex-attachments 未跟踪；21:38 后可见 all refs 合成署名错误提交数0，KB候选 21:26 的 `dea1899` 署名正常。未读取/修改凭据、全局配置、历史或业务数据。用户已获知。
+
+**防复发硬要求**（仅测试隔离规程）：
+1. 原始源快照只通过显式文件白名单与固定 Git blob 导出，目录内不得含 .git 文件、目录、worktree 指针、reparse/link 或其他仓库元数据；不直接复制活动 checkout。先核定每文件 hash、根路径是新建明确隔离目录，并断言 `git -C snapshot rev-parse --is-inside-work-tree` 非0。
+2. 每个写操作（含 git init/config/commit）前确认 fixture 真正的 Git git-dir/worktree/path 都在独立临时根；不能复用真实 repo 的配置、对象目录、worktree 指针、环境 Git 路径。单测脚本未来应把这些检查做为 fail-closed 前置，覆盖 Windows worktree pointer 负控，不放宽 symlink/reparse拒绝测试。不要切换/清理活动项目。
+3. 对真实仓库只读记录开始与结束 HEAD/tree、branch/status、必要 repo-local 作者/提交者字段，不读取秘密配置；fixture 实际出口异常保留，立即停写并核对。禁止重写历史或凭猜测恢复原字段。
+4. 下一次 H9 host run 用无.git的独立25-file纯快照；实际 overlay staging 由冻结工具在明确单一干净 detached checkout独立执行。主机测试结果与 Android native 分母分离，Windows 创建 symlink权限不满足保持错误/未证，不提权或启用开发者模式。修复测试 fixture 设计不等于放宽正式安全门禁。
+
+CI同晚的隔离 Release：R2 精确 head/tree，真实19项 Node release contracts 15过、4项文件 symlink fixture 创建 EPERM，本机严格原门失败即停，未声称正式门通过；为定位启动故障另立独立本机 Release 链接诊断，不改 workflow 门禁、不修改Windows权限、不用 junction 冒充文件symlink，保留原失败证据，真实启动仍须独立VM及正式门复验。
