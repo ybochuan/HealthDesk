@@ -2118,3 +2118,5 @@ node p1/smoke.cjs
 - 21:24 SD02 T01 冻结 2518352 Windows 原生 19/19，default OFF 681 tests 中 T01/RB=0（实际 --list）；root 已复核4份日志、2份 EXE、汇总证据哈希，解锁 T02 候选开发。16KB H8 最后7轮只读包查询为空，native 0/8，guest停止；D 盘34.74GiB，后续大构建分时协调，不擅自删除或放宽门禁。
 
 - SD02 T02 承接只读审查完成：[交接清单](docs/quality/sd02-t02-handoff-20261229.md)。T02 从已实证2518352独立开发；b89另树，后续整合须重新跑全部相应门禁。未实现 T02。
+
+- 21:35 H8 Android API36 16KB 同boot真实8/8（4.434s，exit0），系统三项权限定义/服务就绪、权限三拒、APK与boot身份前后完整；4KB+16KB=16/16，旧失败证据保留。H9原生与独立 CI Release分时并行推进，日用版不构建。
