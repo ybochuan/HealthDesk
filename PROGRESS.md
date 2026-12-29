@@ -2136,3 +2136,5 @@ node p1/smoke.cjs
 - 22:57 隔离发行VM原冻结脚本实际完成文件541/541、Node v24.24.0、正式19/19、诊断6/6与OCR，全为guest实证；实际启动仍阻塞，退出 `0xC0000135 STATUS_DLL_NOT_FOUND`，隔离token未消费。正式smoke/post未成功，远端CI未重跑，继续只读定位DLL。
 
 - 23:04 进程0xC0000135诊断：冻结EXE实查MSVCP140/140_1，guest实际System32只有CLR后缀，四CRT均缺；原NSIS/D6规定app-local四CRT。新只读ISO 547/547实际核验并挂载HD_PR23_CRT，原构件与19/诊断6/OCR不变，待用户复验。T02-B云端scratch重置且恢复再次离线，独立4项未执行RED草案5fad6e8保全，0/4，不算通过，未改业务实现。
+
+- 23:06 新CRT复验实际547/547、19/19、6/6、OCR通过，原两构件及四CRT前后SHA一致。HealthDesk真实登录窗口出现，token被消费、accounts/profile目录创建，原0xC0000135已越过。CDP /json/version 158次transport-error，80.014秒，正式smoke/post仍BLOCKED；不改超时，继续诊断，不合PR23。
