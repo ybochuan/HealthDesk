@@ -12,6 +12,8 @@ EXTRAS={
 "mobile/android/app/src/main/kotlin/org/healthdesk/preview/WeightAnchor.kt":("a8c85da8e27e3dfd850a2ef862ac49ea549fc720",)*2,
 "mobile/android/contract/src/main/kotlin/org/healthdesk/contract/Weight.kt":("3f971719746dde1ac565666ffec98e896cea3e65",)*2,
 "mobile/android/app/src/main/java/org/healthdesk/preview/OutboxTables.java":("f745d44e19f538e6985377bc90eb3495ee89243d",)*2,
+"mobile/android/app/src/main/java/org/healthdesk/preview/WeightTables.java":("9be84035674a28efc5df8301eb678bfe752f006d",)*2,
+"mobile/android/app/src/main/java/org/healthdesk/preview/HomeTables.java":("37cf6ae9fe69571078d296fa7b72c1ea49577861",)*2,
 }
 class TemplateTests(unittest.TestCase):
     def rejected_edit(self,needle,replacement):
@@ -112,9 +114,9 @@ class SourceLockTests(unittest.TestCase):
             for name,data in files.items():
                 p=dst/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
             self.paths.append(dst)
-    def test_exact_34_source_blobs(self):
+    def test_exact_38_source_blobs(self):
         out=verify_sources(*self.paths)
-        self.assertEqual(out["source_blob_count"],34)
+        self.assertEqual(out["source_blob_count"],38)
         self.assertFalse(out["compiled"])
     def test_old_dto_drift(self):
         p=self.paths[0]/"mobile/android/app/src/main/kotlin/org/healthdesk/preview/DailyWeight.kt"
@@ -124,6 +126,20 @@ class SourceLockTests(unittest.TestCase):
         p=self.paths[1]/"mobile/android/app/src/main/java/org/healthdesk/preview/OutboxTables.java"
         p.write_bytes(b"changed")
         with self.assertRaises(Rejected):verify_sources(*self.paths)
+    def test_old_weight_dao_drift(self):
+        p=self.paths[0]/"mobile/android/app/src/main/java/org/healthdesk/preview/WeightTables.java"
+        p.write_bytes(b"changed")
+        with self.assertRaisesRegex(Rejected,"^LOCKED_INPUT_SHA_MISMATCH$"):verify_sources(*self.paths)
+    def test_new_home_dao_drift(self):
+        p=self.paths[1]/"mobile/android/app/src/main/java/org/healthdesk/preview/HomeTables.java"
+        p.write_bytes(b"changed")
+        with self.assertRaisesRegex(Rejected,"^LOCKED_INPUT_SHA_MISMATCH$"):verify_sources(*self.paths)
+    def test_new_weight_dao_missing(self):
+        (self.paths[1]/"mobile/android/app/src/main/java/org/healthdesk/preview/WeightTables.java").unlink()
+        with self.assertRaisesRegex(Rejected,"^SNAPSHOT_WHITELIST_MISMATCH$"):verify_sources(*self.paths)
+    def test_old_home_dao_missing(self):
+        (self.paths[0]/"mobile/android/app/src/main/java/org/healthdesk/preview/HomeTables.java").unlink()
+        with self.assertRaisesRegex(Rejected,"^SNAPSHOT_WHITELIST_MISMATCH$"):verify_sources(*self.paths)
     def test_nested_git_pointer_rejected(self):
         (self.paths[0]/"mobile/.git").write_text("gitdir: "+str(self.root/"never-exists"))
         with self.assertRaises(Rejected):verify_sources(*self.paths)
@@ -133,3 +149,4 @@ class SourceLockTests(unittest.TestCase):
     def test_same_source_root_refused(self):
         with self.assertRaises(Rejected):verify_sources(self.paths[0],self.paths[0])
 if __name__=="__main__":unittest.main(verbosity=2)
+

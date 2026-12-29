@@ -19,6 +19,10 @@ EXTRAS={
         ("3f971719746dde1ac565666ffec98e896cea3e65",)*2,
     "mobile/android/app/src/main/java/org/healthdesk/preview/OutboxTables.java":
         ("f745d44e19f538e6985377bc90eb3495ee89243d",)*2,
+    "mobile/android/app/src/main/java/org/healthdesk/preview/WeightTables.java":
+        ("9be84035674a28efc5df8301eb678bfe752f006d",)*2,
+    "mobile/android/app/src/main/java/org/healthdesk/preview/HomeTables.java":
+        ("37cf6ae9fe69571078d296fa7b72c1ea49577861",)*2,
 }
 def need(ok,code):
     if not ok:raise Rejected(code)
@@ -42,10 +46,10 @@ def verify_sources(old,new):
         track=TRACKS[role]
         expected={path:track[key] for key,path in SOURCE_PATHS.items()}
         expected.update({path:pair[i] for path,pair in EXTRAS.items()})
-        need(len(expected)==17,"EXACT_SOURCE_COUNT")
+        need(len(expected)==19,"EXACT_SOURCE_COUNT")
         exact_snapshot(root,expected,git_blobs=True)
         summary[role]={"base_commit":track["base_commit"],"locked_blob_count":len(expected)}
-    return {"status":"SOURCE_SUBSET_HASH_MATCH","source_blob_count":34,"compiled":False,
+    return {"status":"SOURCE_SUBSET_HASH_MATCH","source_blob_count":38,"compiled":False,
             "whole_git_tree_verified":False,"tracks":summary}
 
 def assess_draft(text):
@@ -144,3 +148,4 @@ def assess_draft(text):
                             "actual nonempty persistence","raw saved revision operation/digest",
                             "original committed home receipt","unresolved body bytes",
                             "user authorization/real MemberGate","portable restore","M8 release"]}
+
