@@ -1,0 +1,16 @@
+step	id	action	expected	row	heads	stats
+01	1	create	0	brushUnknown	1:brushUnknown:1:a	1,0,0,0,1,_,_
+02	2	create	0	brushZero	1:brushUnknown:1:a;2:brushZero:1:a	2,0,1,0,1,1,_
+03	3	create	0	floss	1:brushUnknown:1:a;2:brushZero:1:a;3:floss:1:a	2,1,1,0,1,1,_
+04	1	edit	1	brush90	1:brush90:2:a;2:brushZero:1:a;3:floss:1:a	2,1,2,90,1,1,_
+05	2	void	1	-	1:brush90:2:a;2:brushZero:2:v;3:floss:1:a	1,1,1,90,1,_,_
+06	2	restore	2	-	1:brush90:2:a;2:brushZero:3:a;3:floss:1:a	2,1,2,90,1,1,_
+07	1	void	2	-	1:brush90:3:v;2:brushZero:3:a;3:floss:1:a	1,1,1,0,_,1,_
+08	1	restore	3	-	1:brush90:4:a;2:brushZero:3:a;3:floss:1:a	2,1,2,90,1,1,_
+09	4	create	0	brushOld	1:brush90:4:a;2:brushZero:3:a;3:floss:1:a;4:brushOld:1:a	2,1,2,90,1,1,_
+10	5	create	0	rinse	1:brush90:4:a;2:brushZero:3:a;3:floss:1:a;4:brushOld:1:a;5:rinse:1:a	2,1,2,90,1,1,_
+11	6	create	0	review	1:brush90:4:a;2:brushZero:3:a;3:floss:1:a;4:brushOld:1:a;5:rinse:1:a;6:review:1:a	2,1,2,90,1,1,_
+12	7	create	0	brushLate	1:brush90:4:a;2:brushZero:3:a;3:floss:1:a;4:brushOld:1:a;5:rinse:1:a;6:review:1:a;7:brushLate:1:a	3,1,3,210,1,1,1
+13	3	void	1	-	1:brush90:4:a;2:brushZero:3:a;3:floss:2:v;4:brushOld:1:a;5:rinse:1:a;6:review:1:a;7:brushLate:1:a	3,0,3,210,1,1,1
+14	7	edit	1	brushUnknown	1:brush90:4:a;2:brushZero:3:a;3:floss:2:v;4:brushOld:1:a;5:rinse:1:a;6:review:1:a;7:brushUnknown:2:a	3,0,2,90,2,1,_
+15	7	void	2	-	1:brush90:4:a;2:brushZero:3:a;3:floss:2:v;4:brushOld:1:a;5:rinse:1:a;6:review:1:a;7:brushUnknown:3:v	2,0,2,90,1,1,_

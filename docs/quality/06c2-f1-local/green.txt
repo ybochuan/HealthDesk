@@ -1,0 +1,9 @@
+JUnit version 4.13.2
+..................................
+Time: 0.736
+
+OK (34 tests)
+
+ACTUAL cycle.ts oracle 14/14
+Actual TS projection/stat stage checks=15; FDI arch checks=2; kind group checks=3. Not native validation.
+Applicable fields 56/77; 14 local events replayed, clinical review omitted; 15 TS stats snapshots match

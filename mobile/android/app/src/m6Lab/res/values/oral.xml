@@ -1,0 +1,32 @@
+<resources>
+    <string name="c2_title">Oral care</string>
+    <string name="c2_scope">Manual entries for this member only. Supply records do not change inventory.</string>
+    <string name="c2_brush">Brushing</string>
+    <string name="c2_floss">Flossing</string>
+    <string name="c2_rinse">Rinsing</string>
+    <string name="c2_other">Other care</string>
+    <string name="c2_open">Open supply</string>
+    <string name="c2_replace">Replace supply</string>
+    <string name="c2_create">Add oral record</string>
+    <string name="c2_edit">Correct record</string>
+    <string name="c2_void">Void record</string>
+    <string name="c2_restore">Restore record</string>
+    <string name="c2_unknown">Duration unknown</string>
+    <string name="c2_unit">seconds</string>
+    <string name="c2_date">Local date (YYYY-MM-DD)</string>
+    <string name="c2_time">Local time (HH:mm)</string>
+    <string name="c2_seconds">Seconds (0–86400, blank if unknown)</string>
+    <string name="c2_teeth">FDI codes in ascending order (e.g. 11,48,85)</string>
+    <string name="c2_product">Product</string>
+    <string name="c2_required">Product (required)</string>
+    <string name="c2_detail">Details</string>
+    <string name="c2_note">Note</string>
+    <string name="c2_reason">Reason for change</string>
+    <string name="c2_save">Confirm and save</string>
+    <string name="c2_days">days</string>
+    <string name="c2_total">Recorded brushing time (seconds)</string>
+    <string name="c2_missing">Daily brushing entries. A dash means no record.</string>
+    <string name="c2_reload">Reload records</string>
+    <string name="c2_history">Revision history</string>
+    <string name="c2_empty">No records</string>
+</resources>

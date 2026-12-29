@@ -17,6 +17,15 @@ assert len(paths) == 16
 for path in paths:
     current = Path(path).read_bytes()
     if Path(path).name in {"ManualState.kt", "MeasurementUi.kt"}:
+        # C2 adds six exact hooks. Keep the original B1 comparison below.
+        for hook in (
+            b"    val oral=OralState(OralController(gate,epoch))\n",
+            b"        if(oral.open) return oral.back()\n",
+            b" && !oral.busy", b" || oral.open",
+            b"    if(state.oral.open) { OralPanel(state.oral);return }\n",
+            b"    if(date==null) HdButton(stringResource(R.string.c2_title),state.ready) { state.oral.show() }\n",
+        ):
+            current = current.replace(hook, b"", 1)
         current = b"".join(line for line in current.splitlines(keepends=True)
                            if b"val cycles=" not in line and b"if(cycles.open)" not in line
                            and b"state.cycles." not in line)

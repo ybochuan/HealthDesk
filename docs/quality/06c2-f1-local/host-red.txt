@@ -1,0 +1,3 @@
+mobile/android/app/src/m6Lab/kotlin/org/healthdesk/preview/OralPanel.kt:60:72: error: no value passed for parameter 'enabled'.
+        FilterOption(n.toString()+" "+stringResource(R.string.c2_days),days==n) { days=n }
+                                                                       ^^^^^^^^

@@ -1,0 +1,32 @@
+JUnit version 4.13.2
+..............................E.E.E.E
+Time: 0.741
+There were 4 failures:
+1) boundedAppendDoesNotEvictOrBlockRetries(org.healthdesk.care.OralContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.OralContractTest.reject(OralContractTest.kt:17)
+	at org.healthdesk.care.OralContractTest.boundedAppendDoesNotEvictOrBlockRetries(OralContractTest.kt:73)
+2) revisionsAndReplayAreMemberLocal(org.healthdesk.care.OralContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.OralContractTest.reject(OralContractTest.kt:17)
+	at org.healthdesk.care.OralContractTest.revisionsAndReplayAreMemberLocal(OralContractTest.kt:54)
+3) missingDaysUnknownAndExplicitZeroAreDistinct(org.healthdesk.care.OralContractTest)
+java.lang.AssertionError: expected:<[null, 1]> but was:<[0, 0]>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at org.healthdesk.care.OralContractTest.missingDaysUnknownAndExplicitZeroAreDistinct(OralContractTest.kt:24)
+4) localMinuteFdiAndCareOnlySeconds(org.healthdesk.care.OralContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.OralContractTest.reject(OralContractTest.kt:17)
+	at org.healthdesk.care.OralContractTest.localMinuteFdiAndCareOnlySeconds(OralContractTest.kt:43)
+
+FAILURES!!!
+Tests run: 33,  Failures: 4

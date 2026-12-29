@@ -1,0 +1,32 @@
+<resources>
+    <string name="c2_title">口腔护理</string>
+    <string name="c2_scope">仅限本机当前成员手工记录。用品记录不改变库存。</string>
+    <string name="c2_brush">刷牙</string>
+    <string name="c2_floss">牙线</string>
+    <string name="c2_rinse">漱口</string>
+    <string name="c2_other">其他护理</string>
+    <string name="c2_open">启用用品</string>
+    <string name="c2_replace">更换用品</string>
+    <string name="c2_create">新增口腔记录</string>
+    <string name="c2_edit">更正记录</string>
+    <string name="c2_void">作废记录</string>
+    <string name="c2_restore">恢复记录</string>
+    <string name="c2_unknown">时长未知</string>
+    <string name="c2_unit">秒</string>
+    <string name="c2_date">当地日期（YYYY-MM-DD）</string>
+    <string name="c2_time">当地时间（HH:mm）</string>
+    <string name="c2_seconds">秒数（0–86400，未知留空）</string>
+    <string name="c2_teeth">牙位 FDI 编号升序（如 11,48,85）</string>
+    <string name="c2_product">用品</string>
+    <string name="c2_required">用品（必填）</string>
+    <string name="c2_detail">详情</string>
+    <string name="c2_note">备注</string>
+    <string name="c2_reason">变更原因</string>
+    <string name="c2_save">确认保存</string>
+    <string name="c2_days">天</string>
+    <string name="c2_total">已记录刷牙时长合计（秒）</string>
+    <string name="c2_missing">每日刷牙记录次数。横线表示缺记，不代表没有刷牙。</string>
+    <string name="c2_reload">重新读取记录</string>
+    <string name="c2_history">历史版本</string>
+    <string name="c2_empty">暂无记录</string>
+</resources>
