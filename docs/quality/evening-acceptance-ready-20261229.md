@@ -162,3 +162,9 @@ T08 4KB guest正常stop0。用户22:34明确同意只清理该已验收的合成
 新介质在断网独立VM实测回执 `filesVerified=547`, `networkDisconnected=true`, Node v24.24.0、diagnostic6Exit=0、formal19Exit=0（19通过）、ocrExit=0；原冻结EXE/DirectML及四个微软CRT的前后SHA逐一匹配 manifest。用户实际可见 HealthDesk 登录窗口（欢迎使用、登录/注册、空用户名密码、中英切换）。原DLL loader `0xC0000135` 已越过，实际 `token=missing`, `accounts=directory`, `profile=directory`, `childExit=null`, `childSignal=null`, `stderrBytes=78`, `stdoutBytes=0`。
 
 正式 CDP `/json/version` 启动探测158次，均transport-error，80014ms，PowerShell回执status=BLOCKED、smokeExit=null，negativeExit未单独记录；实际已进入正向启动，不宣称单独负向回执通过。未执行post-provenance。原环境与远端CI失败阶段更接近，但不能据此确认同一根因。后续只读核验 WebView2 环境/实际stderr及官方启动参数、原CI证据，不延长超时、不改生产DevTools、不绕过门禁。主线/远端CI/日用版不动。
+
+## 十七、23:09 PR23 CDP 针对性诊断评审（待实施，不是修复完成）
+
+- 远端真实 run52472956444/job162328875313 同冻结tree的 `isolated desktop CDP ready []` 为原assert失败文案，不是成功。诊断6项证据只覆盖超时范围、失败闭合及路径计数，不代表真实CDP通过。源码中隔离声明静态字符串长度可能与78字节 stderr 对应，原文未采集、不能确认。正式tauri.conf `devtools:false`，Wry实际调用对应运行时安全配置；不能仅因该配置就认定根因。
+- 优先测试 harness 分阶段脱敏诊断，区分启动、loader、隔离root/profile、WebView启动、transport、HTTP、会话、IPC，已知固定文本用枚举分类，其余仅计数与unknown，不输出动态端口、URL、路径、token、用户profile或原始stderr。仅下一轮断网合成验收观测本次测试实际WebView2版本/架构、启动退出与布尔/枚举式本次进程状态，不查其他进程完整命令行，不开放额外调试入口、不改变安全配置。
+- 先对诊断本身RED/GREEN；原80s超时、1s探测上限、生产devtools=false保持，原负向无token、正向启动、隔离root、5候选false、更新禁用、64缺失命令、真实IPC与pre/post一致全部保留。窗口可见、目录成立、单项native均不替代正式门禁；只有确证故障类别后才评审最小测试侧修复。若本质为发布安全边界，保留正式阻塞，另作不开放生产调试入口的独立验收设计，经批准且真实验证后才讨论替代。今晚停止guest复验，未更改产品、主线、远端CI、日用版。
