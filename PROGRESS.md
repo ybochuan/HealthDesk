@@ -2146,3 +2146,5 @@ node p1/smoke.cjs
 - 23:23 独立T02-B C盘源精确tree4463a6bf、1129 tracked、557/557 crates及4模型/ORT核验，未启动编译；CI R3基于68faaa2独立诊断新增3项实际预期RED，Node exit1、缺两项待实现函数，无GREEN/未提交。Windows连接自然离线，等待恢复，不重启、不重复构建、不改正式门。
 
 - Windows自然恢复：CI R3 独立候选01c47f13，3项预期RED→3/3 GREEN，诊断9/9，联合24/28，原19未改基线15/19同四symlink EPERM。原门禁不变，未跑新VM、未触发CI，不合PR23。T02-B独立原生单一2jobs实际编译中，尚无RED退出证据。
+
+- T02-B单一原生RED编译截至断线真实日志367条（包括RapidOCR、Chrono/tzdb）；Windows transport恢复45秒失败，无最终exit或缺接口诊断，0/4新方法执行，未实现GREEN。保留原runner/增量缓存/日志，连接恢复只查原退出文件和进程，不重复构建。

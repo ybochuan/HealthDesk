@@ -186,3 +186,7 @@ Windows连接自然离线，停止两项本轮继续编译/实现，安全保留
 CI R3 [候选01c47f13](https://github.com/ybochuan/HealthDesk/commit/01c47f13a2288062b22e2fcb3168c0b4af9a4aa0)，父68faaa2f，3路径（smoke测试脚本、独立新测试、证据文档），实际远端ref/tree/blob核对。Node24.24.0，新3预期RED→3/3 GREEN，旧6+新3共9/9，原19+诊断9共24/28；同宿主同Node未改基线15/19，四例为相同symlink EPERM，保留失败，不代表正式联合全绿。固定枚举及脱敏计数，无原始stderr，原CDP判断、超时、负向、IPC及post不改；无新R3 Windows VM验收，CDP根因未证，远端push run0，不合PR23/main。
 
 T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重生通过，原隐藏2jobs runner启动初期短暂未见进程/输出，严格防重复复核确认原PID仍在，未启第二个runner；实际日志已出现依赖编译。只监控原构建直到真实退出；新RED/GREEN均尚未验收，保留草案与既有T02-A证据。
+
+## 二十一、T02-B 原生构建监控断线
+
+原唯一2jobs RED runner实际进展367条依赖编译记录（RapidOCR、Chrono及tzdb等），最后C92.89/D30.35GiB。连接自然reconnecting后transport恢复45秒失败，末次未取得原runner最终退出文件或确切缺功能RED诊断，当前新增0/4实跑，不推断失败或通过。完整冻结源、独立cache与原日志保留；自然online后先检查原evidence/t02b-red.exit.json、stderr及pid，不重启、不重复构建，只有真实正确RED才继续最小实现及GREEN。main/日用/CI不变。
