@@ -1,0 +1,29 @@
+# 12月29日晚间现场验收准备与工作台账
+
+此为冻结候选的现场工作清单，不是通过声明。主线 f50aacf25121cc007ac95fa923b6a50aa2444809，产品源 cae76e58754a0efd96514ecf2ce5a293b0126c17。M1–M7已合源码，独立Android构建CI11/11。用户电脑17:39仍离线，未启动电脑或虚拟机、未连接实际设备、未操作日用数据。严格使用合成账户和专用隔离目录。各软件独立运行，数据契约对齐，不共用数据库。
+
+## 一、云端已完成（今晚不重复做）
+
+|专项|冻结候选/证据|当前未验|
+|--|--|--|
+|CI Release 诊断|[68faaa2](https://github.com/ybochuan/HealthDesk/blob/68faaa2fe8b95d734e21bcd4c3e2b3bea9a9d44c/docs/quality/ci-release-startup-diagnostics-20261229.md)；本地Node38/38，Windows run 52472956444四路绿、Release原生676通过/6忽略、bin57通过、DirectML/OCR/pre-provenance过，CDP等待失败；Android11/11|真实隔离Release启动，最后post-smoke来源校验；第三轮CI未启动|
+|桌面质量|[9b7a5f0](https://github.com/ybochuan/HealthDesk/blob/9b7a5f033d308642e5487ab2265189ca8b7846e9/docs/quality/desktop-sleep-dst-20261229.md)；睡眠时间逻辑测试2/2，实际原始回拨问题已复现；报告/用药/提醒/恢复共同审查|Vue完整构建及实页；导航期间回执风险待专门复现；周期日历策略待定|
+|医学参考库|[dbfd5b2](https://github.com/ybochuan/HealthDesk/blob/dbfd5b2f5e17a6fd80a8875bc32f9ea7a68edd42/docs/quality/medical-reference-release-preflight-20261229.md)；实际原始包与目录一致、4+2测试（6类负控均拒绝），build.py --check通过|医学内容/来源与许可人工核对、正式渠道未部署；不是当晚关键真机门|
+|H8/H9/T08 準备|[总索引4499d1c](https://github.com/ybochuan/HealthDesk/blob/4499d1c241e7323e232761d90b4ce96ddbba1041/docs/quality/onsite-weight-acceptance-20261229/README.md)；合成主机证据15/15，7单元、21个方法、41次计划执行|原生0/41；真正双端传输与非空档案正向升级另计|
+|桌面运动 SD02|[b59dcc3](https://github.com/ybochuan/HealthDesk/blob/b59dcc3542b3aec0745164bdad4aa279b9786143/docs/sport/sd02-b-continuity.md) Linux83/83、default5/5、旧core4/4、前端420/420；原T01[2518352](https://github.com/ybochuan/HealthDesk/blob/2518352212ec5e0c0941e72a15eb86c5c0161a16/docs/sport/sd02-t01-tx-helper-evidence.md) Linux19/19|Windows T01硬门；后续W12/限定家庭范围候选与实际Windows另验。Codex原任务额度恢复后再继续|
+|M8 08a/T08|已冻结升级APK对与非空归档验收计划，[全量路线](https://github.com/ybochuan/HealthDesk/blob/018bf651b05a582822e0aff07db585b01ac2311f/docs/quality/healthdesk-full-function-roadmap-20261229.md)|同appId/同签名新versionCode，真正非空SQLCipher/Keystore正向保全与回滚，不能用旧空v5样本代替|
+|D6|已完成隔离VM 0.1.2→0.1.3 真实更新及风险负控|不重复做日用覆盖、不构建日用，不对实际业务授权放开|
+
+## 二、最短关键路径（现场按资源允许并行，不强行占用手机）
+
+0. **启动前检查一次**：等用户确认开始；Windows/VM在线、剩余磁盘、MSVC及Node24/Rust锁定依赖、WebView2可用、ADB/SDK API36 Google APIs x86_64镜像及KVM/虚拟化。记录现有VM/AVD和日用状态；只新建经许可的独立合成根，不删除旧VM/AVD，不动健康数据，不关闭加密/防火墙/安全开关。不在宿主新装不必要SDK，不擅自接管真实手机。若依赖不齐保持明确阻塞，不强行重复下载。
+1. **Windows Release blocker（优先）**：冻结 PR #23 head 45dccf8/实际 tree 49cad3d，Windows独立checkout。按原Release验证步骤编译一次，保留Cargo JSONL/metadata、真实EXE及4 OCR模型/DirectML哈希、pre/post provenance；[诊断候选](https://github.com/ybochuan/HealthDesk/blob/68faaa2fe8b95d734e21bcd4c3e2b3bea9a9d44c/docs/quality/ci-release-startup-diagnostics-20261229.md)只调整同一EXE的测试脚本。实际运行隔离负控及正向冒烟，必要时以独立VM的真实窗口/进程、脱敏阶段（token file consumed、accounts/profile类别、child exit、counts、readiness）定位，不开生产DevTools、不扩大权限。只修实证根因；未绿不合main、不触发第三轮远端。
+2. **Windows SD02 T01 与 H9 receiver**：在另一个明确冻结源目录分别跑T01 helper和H9 Core/SQLCipher接收，不能把同一构件的结果记到不同源码或候选。T01为SD02后续Windows门；[H9原生精确接收现场计划](https://github.com/ybochuan/HealthDesk/blob/96d47d973d1945a748c939166bd66dabeb28811b/docs/quality/od1-h9-desktop-host-plan-20261229/README.md) 单方法，用专用合成root，提交后失去响应/重开/原回执与拒重复原生证据；不启动真实网络。工具组的准备不当实际执行。
+3. **Android API36（可与Windows分线，但避免同时占满内存和D盘）**：先独立 H8 synthetic AVD HDH8Current4K 与 HDH8Current16K 各8方法，再串行复用这两guest的相同页型执行独立构件 H9各9方法。每组审核SDK/page/ABI、app/test signer、原生方法日志、合成身份及权限拒绝边界，不能用普通设备或现有日用包替代。共34次Android计划执行，另1 Windows H9方法；原包、证据和suite不串。避免因失败继续发送陈旧/取消/未知outbox。
+4. **M8**：再使用独立 secure 合成guest HDT08Archive4K/16K 各3个负控方法，必须与H8/H9隔离Keystore和合成系统凭据。原计划41次含这6次，以及步骤2的1次。真实正向T08非空升级、同签名/版本有效对、档案恢复逐项对账独立，不因负控绿宣布M8完成。若资源不够，先完成H8/H9现有两页，再排M8；不删其他数据或用空档案替代。
+5. **可选快速桌面UI**：如果已具备锁定前端构建环境，在独立睡眠候选跑全量web tests+build及焦点UI：新手录跨午夜/回拨偏移分别选择，改日期后复位，春季不存在时间拒绝，历史只改备注不改变 frozen offset/zone。云端Node逻辑绿并非Vue/Windows已过。若锁定npm完整性失败，停止不绕过。不是今晚的P0，不因此延误步骤1–4。
+6. **只在符合条件时推进**：真实M7 BLE、健康平台/厂商权限、M4实际双设备收发需要明确设备/授权，不重置/解绑实际设备；用户手机继续可用，必要时才联系。所有本轮缺失/拒绝/超时均记录，不标通过。最终进度表录入实际运行标识、精确源码、artifact及日志摘要和证据分母；由现场验证者独立复核。若只做到其中一部分，保留完整剩余列表，不强行把全部工作压在今晚。
+
+## 三、需要用户做的最少动作
+
+回家后确认电脑和VM启动、手机连接（只有实际手机专项才需要）。不需要手动执行长命令、重复下载、登录真实健康账户或签名材料。待确认后我按依赖先执行不占用手机的步骤1–3，只有遇到确需人机验证/真实授权时才请用户参与。三项新候选已各在独立远端分支，无远端CI、无合main、无日用构建。

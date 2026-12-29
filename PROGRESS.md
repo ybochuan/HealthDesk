@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · 晚间准备与三项独立质量候选（未进主线）
+
+- CI PR #23 二轮四路绿、Android11/11、57m36s，Release只剩实际启动：候选68faaa2（本地38/38）；未重开远端CI。
+- 桌面睡眠DST候选9b7a5f0（Node原生时间逻辑2/2，Vue/Windows待验）；其他桌面模块审查与风险边界已记录。
+- 医学参考库发布预检dbfd5b2（原build4/4+release2/2，6类坏包拒绝，原内容及SQLite不变），医学/许可复核仍待人工。
+- [晚间统一验收清单](docs/quality/evening-acceptance-ready-20261229.md)：独立Windows Release/SD02 T01、H8/H9双页准备、T08隔离归档；41次计划仍0实际。保留合成/真机/发布边界，电脑未启动，不合主线、不构建日用。
+
 ## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
 
 - [PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 先合 M1–M4；[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 已于2026-12-29 04:04:35 CST closed/merged，最终产品源码合并点 `cae76e58754a0efd96514ecf2ce5a293b0126c17`（tree `dc84803c742e7cc7e3190a4a9eeb5de410a1087a`）。保留此前D6、PR21/22可信CI等既有证据；原历史时间点中的候选/未合/红灯不改写，此条更新当前状态。
