@@ -1,0 +1,29 @@
+<resources>
+    <string name="c1_title">月经健康</string>
+    <string name="c1_scope">仅限本机当前成员，起止日均计入。不预测，不进入公共日历。</string>
+    <string name="c1_complete">记录完整</string>
+    <string name="c1_missing">有缺记</string>
+    <string name="c1_uncertain">不确定</string>
+    <string name="c1_create">新增经期</string>
+    <string name="c1_edit">更正经期</string>
+    <string name="c1_void">作废经期</string>
+    <string name="c1_restore">恢复经期</string>
+    <string name="c1_open">持续中</string>
+    <string name="c1_confirmed">开始日已确认</string>
+    <string name="c1_unconfirmed">开始日未确认</string>
+    <string name="c1_days">天</string>
+    <string name="c1_unknown">暂无有效数据</string>
+    <string name="c1_start">开始日期（YYYY-MM-DD）</string>
+    <string name="c1_end">结束日期（YYYY-MM-DD，持续中留空）</string>
+    <string name="c1_gap">与上次开始日之间的记录</string>
+    <string name="c1_notes">备注</string>
+    <string name="c1_summary">摘要</string>
+    <string name="c1_reason">变更原因</string>
+    <string name="c1_save">确认保存</string>
+    <string name="c1_reload">重新读取记录</string>
+    <string name="c1_history">历史版本</string>
+    <string name="c1_empty">暂无记录</string>
+    <string name="c1_samples">有效间隔样本数</string>
+    <string name="c1_average">平均间隔（天）</string>
+    <string name="c1_intervals">相邻开始日间隔与排除原因</string>
+</resources>

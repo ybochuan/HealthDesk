@@ -1,0 +1,31 @@
+JUnit version 4.13.2
+.........................E.E.E.E
+Time: 0.391
+There were 4 failures:
+1) memberOperationAndPerRecordCas(org.healthdesk.care.CycleContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.CycleContractTest.reject(CycleContractTest.kt:16)
+	at org.healthdesk.care.CycleContractTest.memberOperationAndPerRecordCas(CycleContractTest.kt:52)
+2) editAndRestoreRecheckOtherActiveHeads(org.healthdesk.care.CycleContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.CycleContractTest.reject(CycleContractTest.kt:16)
+	at org.healthdesk.care.CycleContractTest.editAndRestoreRecheckOtherActiveHeads(CycleContractTest.kt:34)
+3) invalidDatesAndUnchangedOrMalformedChanges(org.healthdesk.care.CycleContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.CycleContractTest.reject(CycleContractTest.kt:16)
+	at org.healthdesk.care.CycleContractTest.invalidDatesAndUnchangedOrMalformedChanges(CycleContractTest.kt:67)
+4) inclusiveAndOpen(org.healthdesk.care.CycleContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.CycleContractTest.reject(CycleContractTest.kt:16)
+	at org.healthdesk.care.CycleContractTest.inclusiveAndOpen(CycleContractTest.kt:29)
+
+FAILURES!!!
+Tests run: 28,  Failures: 4

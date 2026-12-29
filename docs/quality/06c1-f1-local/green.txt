@@ -1,0 +1,9 @@
+JUnit version 4.13.2
+.............................
+Time: 0.382
+
+OK (29 tests)
+
+ACTUAL cycle.ts oracle 14/14
+2b65add69aa7ee1ee45613c304c927f8209f5582e3ca03f791a603cf69a67f48  /tmp/tmp.M0mM5xYu0g/ts
+2b65add69aa7ee1ee45613c304c927f8209f5582e3ca03f791a603cf69a67f48  /tmp/tmp.M0mM5xYu0g/jvm

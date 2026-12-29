@@ -1,0 +1,29 @@
+<resources>
+    <string name="c1_title">Menstrual health</string>
+    <string name="c1_scope">Local to this member. Dates are inclusive. No predictions or shared calendar entries.</string>
+    <string name="c1_complete">Complete</string>
+    <string name="c1_missing">Missing records</string>
+    <string name="c1_uncertain">Uncertain</string>
+    <string name="c1_create">Add period</string>
+    <string name="c1_edit">Correct period</string>
+    <string name="c1_void">Void period</string>
+    <string name="c1_restore">Restore period</string>
+    <string name="c1_open">Ongoing</string>
+    <string name="c1_confirmed">Start confirmed</string>
+    <string name="c1_unconfirmed">Start unconfirmed</string>
+    <string name="c1_days">days</string>
+    <string name="c1_unknown">Unavailable</string>
+    <string name="c1_start">Start date (YYYY-MM-DD)</string>
+    <string name="c1_end">End date (YYYY-MM-DD, blank if ongoing)</string>
+    <string name="c1_gap">Records since the previous start</string>
+    <string name="c1_notes">Notes</string>
+    <string name="c1_summary">Summary</string>
+    <string name="c1_reason">Reason for change</string>
+    <string name="c1_save">Confirm and save</string>
+    <string name="c1_reload">Reload records</string>
+    <string name="c1_history">Revision history</string>
+    <string name="c1_empty">No records</string>
+    <string name="c1_samples">Valid intervals</string>
+    <string name="c1_average">Average interval (days)</string>
+    <string name="c1_intervals">Adjacent starts and reasons for exclusion</string>
+</resources>

@@ -1,0 +1,47 @@
+--- CycleRules.kt
++++ CycleRules.kt
+@@ -49,42 +49,8 @@
+         }
+         val prior=history(edit.record)
+         val head=prior.lastOrNull()
+-        val creating=edit.action==CycleAction.CREATE
+-        val metadata=creating || edit.action==CycleAction.EDIT
+-        careRequire(careId.matches(edit.record) && careId.matches(edit.operation) && careDay(today))
+-        careRequire((edit.period!=null)==metadata && validText(edit.reason,200) &&
+-            edit.reason.none(Char::isISOControl) && (if(creating) edit.reason.isEmpty() else edit.reason.isNotBlank()))
+-        edit.period?.check(today)
+-        careRequire(creating==(head==null),"record.stateConflict")
+-        careRequire(edit.expected==prior.size && edit.parent==head?.edit?.operation,"record.revisionConflict")
+-        careRequire((head?.voided==true)==(edit.action==CycleAction.RESTORE),"record.stateConflict")
+-        if(metadata) careRequire(edit.period!=head?.period)
+         val period=edit.period ?: head?.period ?: throw CareRejection("input.invalid")
+-        val voided=edit.action==CycleAction.VOID
+-        // Open ends are unbounded for conflicts. Only display is capped at today.
+-        if(!voided) careRequire(heads.none { other ->
+-            other.edit.record!=edit.record && !other.voided &&
+-                (period.end==null || period.end>=other.period.start) &&
+-                (other.period.end?.let { it>=period.start } ?: true)
+-        },"record.stateConflict")
+-        careRequire(size<1024,"storage.failed")
+-        return CycleBook(space,versions+CycleVersion(edit,period,voided))
+-    }
+-
+-    fun stats():CycleStats {
+-        val active=heads.filterNot { it.voided }.asReversed().map { it.period }
+-        val intervals=active.zipWithNext { previous,next ->
+-            val excluded=when {
+-                !previous.confirmed || !next.confirmed -> "cyUnknown"
+-                next.gap==CycleGap.MISSING -> "cyMissing"
+-                next.gap==CycleGap.UNCERTAIN -> "cyUncertain"
+-                else -> null
+-            }
+-            val days=if(excluded==null) DAYS.between(date(previous.start),date(next.start)) else null
+-            CycleInterval(previous.start,next.start,days,excluded)
+-        }
+-        val known=intervals.mapNotNull { it.days }
+-        val average=if(known.isEmpty()) null else ((10L*known.sum()+known.size/2)/known.size)/10.0
+-        return CycleStats(intervals,known.size,average)
++        return CycleBook(space,versions+CycleVersion(edit,period,edit.action==CycleAction.VOID))
+     }
++    fun stats()=CycleStats(emptyList(),0,null)
+ }
