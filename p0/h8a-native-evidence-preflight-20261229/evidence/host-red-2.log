@@ -1,0 +1,48 @@
+test_after_boot_or_installed_apk_changed (test_verify_native_evidence.BundleCases.test_after_boot_or_installed_apk_changed) ... ok
+test_duplicate_capture_keys (test_verify_native_evidence.BundleCases.test_duplicate_capture_keys) ... ok
+test_matched_synthetic_evidence_never_claims_native_pass (test_verify_native_evidence.BundleCases.test_matched_synthetic_evidence_never_claims_native_pass) ... ok
+test_mismatching_actual_log_or_apk_bytes (test_verify_native_evidence.BundleCases.test_mismatching_actual_log_or_apk_bytes) ... ok
+test_missing_lane_or_invalid_command (test_verify_native_evidence.BundleCases.test_missing_lane_or_invalid_command) ... ok
+test_mixed_build_across_pages (test_verify_native_evidence.BundleCases.test_mixed_build_across_pages) ... ok
+test_same_boot_reuse (test_verify_native_evidence.BundleCases.test_same_boot_reuse) ... ok
+test_symlink_log_refused (test_verify_native_evidence.BundleCases.test_symlink_log_refused) ... ok
+test_tampered_overlay_actual_source_file (test_verify_native_evidence.BundleCases.test_tampered_overlay_actual_source_file) ... ok
+test_unsafe_wrong_guest_page_compat_or_permission (test_verify_native_evidence.BundleCases.test_unsafe_wrong_guest_page_compat_or_permission) ... ok
+test_wrong_overlay_digest (test_verify_native_evidence.BundleCases.test_wrong_overlay_digest) ... ok
+test_wrong_signer_even_if_rehashed (test_verify_native_evidence.BundleCases.test_wrong_signer_even_if_rehashed) ... ok
+test_conflicting_status_field (test_verify_native_evidence.TranscriptCases.test_conflicting_status_field) ... ok
+test_correct_set_and_alternative_order (test_verify_native_evidence.TranscriptCases.test_correct_set_and_alternative_order) ... ok
+test_count_only_not_a_pass (test_verify_native_evidence.TranscriptCases.test_count_only_not_a_pass) ... ok
+test_duplicate_method_with_same_count (test_verify_native_evidence.TranscriptCases.test_duplicate_method_with_same_count) ... ok
+test_final_code_and_failure_marker (test_verify_native_evidence.TranscriptCases.test_final_code_and_failure_marker) ... ok
+test_finish_without_start_reject (test_verify_native_evidence.TranscriptCases.test_finish_without_start_reject) ... ok
+test_ignored_or_assumption_failed_reject (test_verify_native_evidence.TranscriptCases.test_ignored_or_assumption_failed_reject) ... ok
+test_missing_result_stream_or_summary_outside_final_result (test_verify_native_evidence.TranscriptCases.test_missing_result_stream_or_summary_outside_final_result) ... 
+  test_missing_result_stream_or_summary_outside_final_result (test_verify_native_evidence.TranscriptCases.test_missing_result_stream_or_summary_outside_final_result) (bad='Time: 1.0\n\nOK (8 tests)\n\nINSTRUMENTATION_CODE: -1\n') ... FAIL
+  test_missing_result_stream_or_summary_outside_final_result (test_verify_native_evidence.TranscriptCases.test_missing_result_stream_or_summary_outside_final_result) (bad='Time: 1.0\n\n\nINSTRUMENTATION_CODE: -1\nOK (8 tests)\n') ... FAIL
+test_wrong_class_with_same_count (test_verify_native_evidence.TranscriptCases.test_wrong_class_with_same_count) ... ok
+test_wrong_index_and_total (test_verify_native_evidence.TranscriptCases.test_wrong_index_and_total) ... ok
+test_wrong_method_with_same_count (test_verify_native_evidence.TranscriptCases.test_wrong_method_with_same_count) ... ok
+
+======================================================================
+FAIL: test_missing_result_stream_or_summary_outside_final_result (test_verify_native_evidence.TranscriptCases.test_missing_result_stream_or_summary_outside_final_result) (bad='Time: 1.0\n\nOK (8 tests)\n\nINSTRUMENTATION_CODE: -1\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_verify_native_evidence.py", line 92, in test_missing_result_stream_or_summary_outside_final_result
+    with self.subTest(bad=bad[-50:]), self.assertRaises(ValueError):
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_missing_result_stream_or_summary_outside_final_result (test_verify_native_evidence.TranscriptCases.test_missing_result_stream_or_summary_outside_final_result) (bad='Time: 1.0\n\n\nINSTRUMENTATION_CODE: -1\nOK (8 tests)\n')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_verify_native_evidence.py", line 92, in test_missing_result_stream_or_summary_outside_final_result
+    with self.subTest(bad=bad[-50:]), self.assertRaises(ValueError):
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.093s
+
+FAILED (failures=2)
