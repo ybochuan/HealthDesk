@@ -1,0 +1,13 @@
+{
+  "id": "demo-privacy",
+  "domain": "sexual",
+  "kind": "faq",
+  "titleZh": "阅读样例",
+  "titleEn": "Reading fixture",
+  "bodyZh": "仅验证离线排版与关联跳转。",
+  "bodyEn": "Offline layout and navigation fixture only.",
+  "source": "nlm-results",
+  "related": ["bp"],
+  "review": "synthetic",
+  "license": "blocked"
+}

@@ -1,7 +1,7 @@
 import copy, json, unittest, pathlib, hashlib
 from maintenance_inventory import inventory
 CAT=pathlib.Path(__file__).with_name('catalog.json')
-RAW=CAT.read_bytes()
+RAW=CAT.read_bytes().replace(b"\r\n", b"\n")  # Frozen Git blob uses LF
 BASE=json.loads(RAW)
 class InventoryTests(unittest.TestCase):
     def test_exact_frozen_counts(self):

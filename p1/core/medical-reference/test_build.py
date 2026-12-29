@@ -22,7 +22,7 @@ class BuildTests(unittest.TestCase):
             a,b = (Path(d)/n for n in ("a.sqlite","b.sqlite"))
             build(fixture(), a); build(fixture(), b)
             self.assertEqual(a.read_bytes(), b.read_bytes())
-            with contextlib.closing(sqlite3.connect(f"file:{a}?mode=ro", uri=True)) as con:
+            with contextlib.closing(sqlite3.connect(a.resolve().as_uri()+"?mode=ro", uri=True)) as con:
                 self.assertEqual(con.execute("PRAGMA integrity_check").fetchone(), ("ok",))
                 self.assertEqual(con.execute("SELECT id,category FROM indicators").fetchall(), [("x","lab")])
                 self.assertEqual(con.execute("SELECT COUNT(*) FROM indicators WHERE instr(lookup,?)>0", ("ex",)).fetchone(), (1,))
