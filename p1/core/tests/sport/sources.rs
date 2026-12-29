@@ -101,6 +101,10 @@ pub(super) fn audit(db: &Connection, profile: &str) -> Result<()> {
     if !installed(db)? {
         return Err(BAD);
     }
+    audit_rows(db, profile)
+}
+
+pub(super) fn audit_rows(db: &Connection, profile: &str) -> Result<()> {
     let part = ledger::partition(profile)?;
     let events = list(db, None)?;
     let mut groups = BTreeMap::<String, BTreeMap<usize, Receipt>>::new();

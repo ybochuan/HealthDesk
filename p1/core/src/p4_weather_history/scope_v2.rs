@@ -564,3 +564,7 @@ mod tests;
 pub(crate) mod scope_copy;
 mod restore;
 pub(crate) use restore::{verify_scope,pack,Binding,RestoreMode,TargetProof,restore_member};
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+#[path = "../../tests/sport/weather_copy.rs"]
+pub(crate) mod sport;

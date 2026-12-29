@@ -665,3 +665,9 @@ fn w12_s3b3_withdrawn_full_permission_still_allows_explicit_health_only() {
     assert_eq!(std::fs::read(&old_path).unwrap(),old_bytes);
     drop(withdrawal);
 }
+
+#[cfg(feature = "sport-workbench-candidate")]
+pub(crate) fn without_transfer<T>(restore: bool, check: impl FnOnce() -> T) -> T {
+    let _withdraw = Withdraw::only(if restore { FAMILY_RESTORE } else { BACKUP_RIGHT });
+    check()
+}

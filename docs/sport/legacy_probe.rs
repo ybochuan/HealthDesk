@@ -42,7 +42,11 @@ fn check_family(root: std::path::PathBuf) {
         .authenticate("Baseline family", "Synthetic old owner!", true)
         .unwrap();
     let folder = a.family_backup_folder(&menu.token).unwrap();
-    let id = "10000000000000000000000000000001";
+    let scoped =
+        std::env::var("HEALTHDESK_SD02_READER_CASE").unwrap() == "weather::w12_scoped_mixed_family";
+    let name = fs::read_to_string(root.join("family-id")).unwrap();
+    assert!(name.len() == 32 && name.bytes().all(|b| b.is_ascii_hexdigit()));
+    let id = name.as_str();
     let archive = folder.join(format!("{id}.hdfamily"));
     fs::copy(root.join("input.hdfamily"), &archive).unwrap();
     let entries = || {
@@ -74,7 +78,7 @@ fn check_family(root: std::path::PathBuf) {
     );
     assert_eq!(bytes, fs::read(&single).unwrap());
     let preview = a.preview_family_backup(&menu.token, id, bk).unwrap();
-    assert_eq!(preview.members.len(), 2);
+    assert_eq!(preview.members.len(), if scoped { 4 } else { 2 });
     assert_eq!(
         a.settings_verify_backup(&menu.token, BackupKind::Family, id, bk)
             .err(),
@@ -88,7 +92,14 @@ fn check_family(root: std::path::PathBuf) {
         "Another synthetic owner!",
         &preview.digest,
     );
-    assert_eq!(result.err(), Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED));
+    assert_eq!(
+        result.err(),
+        Some(if scoped {
+            error_codes::INPUT_INVALID
+        } else {
+            error_codes::RESTORE_SCHEMA_UNSUPPORTED
+        })
+    );
     assert_eq!(before, fs::read(&archive).unwrap());
     assert_eq!(entries(), registered);
     a.logout();

@@ -776,3 +776,6 @@ fn member_missing_measurement_audit_cannot_publish() -> Result<()> {
 #[path = "continuity.rs"]
 mod continuity;
 use continuity::night;
+
+#[path = "weather.rs"]
+mod weather;

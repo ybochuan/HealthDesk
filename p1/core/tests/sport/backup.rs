@@ -1,8 +1,54 @@
 //! Test-only encrypted member rebuilds. Never accept caller-supplied paths or copy unknown DDL.
 //! This has no .hdfamily reader/writer or cabinet access.
 use super::*;
+use crate::p4_weather_history::{
+    scope_v2::{self, sport, Binding, RestoreMode},
+    transfer::RequestedScope,
+};
 use rusqlite::types::Value;
 use std::io::Read;
+
+pub(super) fn weather_present(db: &Connection) -> Result<bool> {
+    db.prepare("SELECT 1 FROM sqlite_schema WHERE name='weather_history_settings_v1'")
+        .storage()?
+        .exists([])
+        .storage()
+}
+
+pub(super) fn known_layout(db: &Connection, version: i64, archive: bool) -> Result<()> {
+    if !FAMILY_ROOT.with(|root| {
+        root.borrow()
+            .as_ref()
+            .is_some_and(|r| db.path().is_some_and(|p| Path::new(p).starts_with(r)))
+    }) {
+        return Err(BAD);
+    }
+    let known = profile_schema(Connection::open_in_memory().storage()?, true, false)?;
+    if version == ISOLATED {
+        known.execute_batch(DDL).storage()?;
+        known
+            .pragma_update(None, "user_version", ISOLATED)
+            .storage()?;
+    }
+    sport::reference(&known, weather_present(db)?, archive)?;
+    same_layout(db, &known)
+}
+
+fn checked_archive(db: &Connection, member: &str, b: &Binding, g: &OperationGuard) -> Result<()> {
+    known_layout(db, ISOLATED, true)?;
+    scope_v2::verify_scope(db, b, &|| g.check())?;
+    // Binding::matches(None) checks the account and backup, but the stored
+    // member must also match the independent account event for a single file.
+    let source: String = db.query_row(
+        "SELECT json_extract(payload,'$.sourceMember') FROM member_archive_scope_v2 WHERE slot=1",
+        [], |r|r.get(0)
+    ).storage()?;
+    if source != member {
+        return Err(BAD);
+    }
+    sources::audit_rows(db, member)?;
+    domains(db, true)
+}
 
 const TABLES: [&str; 13] = [
     "measurements",
@@ -74,13 +120,26 @@ fn checked(db: &Connection, profile: &str) -> Result<()> {
 }
 
 pub(super) fn check_supported_domains(db: &Connection) -> Result<()> {
+    domains(db, false)
+}
+fn domains(db: &Connection, archive: bool) -> Result<()> {
     verify(db)?;
+    if weather_present(db)? {
+        crate::p4_weather::journal::verify_all(db)?;
+        if !archive {
+            crate::p4_weather::journal::enabled(db)?;
+        }
+    }
     let entries = crate::read(db)?;
     crate::daily::list(db, &entries, None)?;
     crate::sleep::list(db, None)?;
     // Refuse other records rather than silently losing them on rebuild.
     for (kind, name, _, _) in schema_objects(db)? {
-        if kind == "table" && !TABLES.contains(&name.as_str()) {
+        if kind == "table"
+            && !TABLES.contains(&name.as_str())
+            && !sport::weather_table(&name)
+            && !(archive && name == "member_archive_scope_v2")
+        {
             if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
                 return Err(BAD);
             }
@@ -137,8 +196,30 @@ fn rebuild(
     new: &str,
     guard: &OperationGuard,
 ) -> Result<()> {
+    rebuild_core(source, old, dest, new, guard, None, None, true)
+}
+fn rebuild_core(
+    source: &Connection,
+    old: &str,
+    dest: &mut Connection,
+    new: &str,
+    guard: &OperationGuard,
+    binding: Option<&Binding>,
+    actor: Option<&str>,
+    full: bool,
+) -> Result<()> {
     guard.check()?;
-    checked(source, old)?;
+    if let Some(b) = binding {
+        checked_archive(source, old, b, guard)?;
+        if full && b.scope() != RequestedScope::Full {
+            return Err(BAD);
+        }
+    } else {
+        checked(source, old)?;
+    }
+    if actor.is_some() != (old != new) && weather_present(source)? {
+        return Err(BAD);
+    }
     if installed(dest)? || !list(dest, None)?.is_empty() {
         return Err(BAD);
     }
@@ -157,6 +238,7 @@ fn rebuild(
         .storage()?;
         Ok(())
     })?;
+    sport::copy(source, &tx, actor, full, guard)?;
     checked(&tx, new)?;
     guard.check()?;
     tx.commit().storage()?;
@@ -171,6 +253,14 @@ fn compare(
 ) -> Result<()> {
     checked(copy, profile)?;
     same_layout(source, copy)?;
+    compare_rows(source, copy, profile, guard)
+}
+fn compare_rows(
+    source: &Connection,
+    copy: &Connection,
+    profile: &str,
+    guard: &OperationGuard,
+) -> Result<()> {
     let mut all = HashMap::<&str, usize>::new();
     for table in TABLES {
         let n = copy
@@ -350,6 +440,31 @@ impl Drop for FamilyScope {
 }
 
 impl Vault {
+    pub(crate) fn sport_ordinary_layout(&self, db: &Connection, archive: bool) -> Result<()> {
+        if self.sport_fixture_enabled() {
+            known_layout(db, 11, archive)?;
+        }
+        Ok(())
+    }
+    pub(crate) fn sport_weather_layout(db: &Connection) -> Result<bool> {
+        let marker: i64 = db
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .storage()?;
+        if marker != ISOLATED {
+            return Ok(false);
+        }
+        let archive = sport::archive_header(db)?;
+        known_layout(db, ISOLATED, archive)?;
+        Ok(db
+            .query_row(
+                "SELECT count(*) FROM weather_history_settings_v1",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+            .storage()?
+            == 1)
+    }
+
     pub(crate) fn sport_fixture_enabled(&self) -> bool {
         FAMILY_ROOT.with(|r| {
             r.borrow()
@@ -388,23 +503,101 @@ impl Vault {
         Ok(Some(db))
     }
 
-    pub(crate) fn sport_family_copy(
+    pub(crate) fn sport_archive_source(
+        &self,
+        path: &Path,
+        key: &str,
+        member: &str,
+        binding: Option<&Binding>,
+        g: &OperationGuard,
+    ) -> Result<Option<Connection>> {
+        let Some(b) = binding else {
+            return self.sport_family_source(path, key, member, true);
+        };
+        if !self.sport_fixture_enabled() {
+            return Ok(None);
+        }
+        let db = encrypted_db(path, key, false, true)?;
+        if db
+            .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .storage()?
+            != ISOLATED
+        {
+            return Ok(None);
+        }
+        checked_archive(&db, member, b, g)?;
+        Ok(Some(db))
+    }
+
+    pub(crate) fn sport_pack(
+        source: &Connection,
+        member: &str,
+        path: &Path,
+        key: &str,
+        account: &str,
+        backup: &str,
+        family: bool,
+        scope: Option<RequestedScope>,
+        g: &OperationGuard,
+    ) -> Result<([u8; 32], Option<Binding>)> {
+        let snapshot = source.unchecked_transaction().storage()?;
+        let mut out = open(path, key, true, false)?;
+        let full = scope != Some(RequestedScope::HealthOnly);
+        rebuild_core(&snapshot, member, &mut out, member, g, None, None, full)?;
+        let binding = if let Some(scope) = scope {
+            let tx = out.transaction().storage()?;
+            let b = sport::seal(&snapshot, &tx, account, member, backup, family, scope, g)?;
+            g.check()?;
+            tx.commit().storage()?;
+            Some(b)
+        } else {
+            None
+        };
+        drop(out);
+        let mut budget = MEMBER;
+        let proof = fingerprint(path, &mut budget)?;
+        let reopened = encrypted_db(path, key, false, true)?;
+        if let Some(b) = &binding {
+            checked_archive(&reopened, member, b, g)?;
+            compare_rows(&snapshot, &reopened, member, g)?;
+        } else {
+            compare(&snapshot, &reopened, member, g)?;
+            if weather_present(&snapshot)? {
+                sport::compare_weather(&snapshot, &reopened, g)?;
+            }
+        }
+        snapshot.commit().storage()?;
+        g.check()?;
+        Ok((proof, binding))
+    }
+
+    pub(crate) fn sport_restore(
         source: &Connection,
         old: &str,
         path: &Path,
         key: &str,
         new: &str,
+        actor: &str,
+        binding: Option<&Binding>,
+        mode: RestoreMode,
         g: &OperationGuard,
     ) -> Result<[u8; 32]> {
-        g.check()?;
         let snapshot = source.unchecked_transaction().storage()?;
         let mut out = open(path, key, true, false)?;
-        rebuild(&snapshot, old, &mut out, new, g)?;
+        let full = mode == RestoreMode::Full;
+        rebuild_core(&snapshot, old, &mut out, new, g, binding, Some(actor), full)?;
+        let history = sport::weather_digest(&out, g)?;
         drop(out);
         let mut budget = MEMBER;
         let proof = fingerprint(path, &mut budget)?;
         let reopened = encrypted_db(path, key, false, true)?;
-        compare(&snapshot, &reopened, new, g)?;
+        checked(&reopened, new)?;
+        if weather_present(&reopened)? != (full && weather_present(&snapshot)?)
+            || history != sport::weather_digest(&reopened, g)?
+        {
+            return Err(BAD);
+        }
+        compare_rows(&snapshot, &reopened, new, g)?;
         snapshot.commit().storage()?;
         g.check()?;
         Ok(proof)

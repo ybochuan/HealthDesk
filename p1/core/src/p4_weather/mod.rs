@@ -45,3 +45,8 @@ pub(crate) mod service_legacy;
 mod service_legacy_accounts;
 #[cfg(test)]
 mod legacy_store_tests;
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+pub(crate) use history::sport_observation;
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+pub(crate) use history::without_transfer;

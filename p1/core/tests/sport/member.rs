@@ -1,4 +1,4 @@
-//! Isolated, health-only v11 domains. No W12 or portable scope-v2 claims.
+//! Candidate-only member backups bound to the source account event.
 use super::*;
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
@@ -31,6 +31,8 @@ struct Receipt {
     backup: String,
     scope: RequestedScope,
     file: String,
+    #[serde(default)]
+    binding: Option<scope_v2::Binding>,
 }
 
 fn hex(bytes: [u8; 32]) -> String {
@@ -65,13 +67,16 @@ fn source(
         || r.backup != backup
         || r.member != member
         || !is_id(&member)
+        || r.binding
+            .as_ref()
+            .is_some_and(|b| !b.matches(&r.account, None, backup) || b.scope() != r.scope)
     {
         return Err(ec::RESTORE_CONFLICT);
     }
     check_file(&path, &r.file, &|| g.check())?;
     let db = s
         .vault
-        .sport_family_source(&path, pass, &member, true)?
+        .sport_archive_source(&path, pass, &member, r.binding.as_ref(), g)?
         .ok_or(ec::RESTORE_SCHEMA_UNSUPPORTED)?;
     check_file(&path, &r.file, &|| g.check())?;
     Ok((db, r))
@@ -118,12 +123,15 @@ impl Accounts {
         s.vault.backups()?;
         let writer = staging::Writer::acquire(&s.vault)?;
         let stage = writer.stage(&backup, false)?;
-        let proof = Vault::sport_family_copy(
+        let (proof, binding) = Vault::sport_pack(
             s.vault.db(token)?,
             &a.member,
             &stage.path,
             pass,
-            &a.member,
+            &a.account,
+            &backup,
+            false,
+            Some(scope),
             &a.guard,
         )?;
         stage.sync()?;
@@ -133,6 +141,7 @@ impl Accounts {
             backup: backup.clone(),
             scope,
             file: hex(proof),
+            binding,
         };
         check_file(&stage.path, &r.file, &|| a.check())?;
         let tx = immediate(&s.db)?;
@@ -194,7 +203,17 @@ impl Accounts {
         if path.try_exists().storage()? {
             return Err(ec::PROFILE_EXISTS);
         }
-        let proof = Vault::sport_family_copy(&src, &r.member, &stage.path, &key, &member, &g)?;
+        let proof = Vault::sport_restore(
+            &src,
+            &r.member,
+            &stage.path,
+            &key,
+            &member,
+            &s.identity.owner_principal_id,
+            r.binding.as_ref(),
+            mode,
+            &g,
+        )?;
         stage.sync()?;
         check_file(&s.vault.path(backup, true)?, &r.file, &|| g.check())?;
         let file = hex(proof);

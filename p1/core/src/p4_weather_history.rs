@@ -62,6 +62,10 @@ pub(crate) fn layout(db: &Connection) -> Result<bool> {
         return Ok(false);
     }
     if !(11..=15).contains(&crate::member_records::base_version(db)?) {
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if crate::Vault::sport_weather_layout(db)? {
+            return Ok(true);
+        }
         return Err(BAD);
     }
     let reference = Connection::open_in_memory().storage()?;

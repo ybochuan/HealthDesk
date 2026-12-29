@@ -78,9 +78,18 @@ if __name__ == '__main__':
             '8f41c63b41b3f01d61d0717df47e05accf2499abaceaef0b02a6b6e33e18dd54',
             [(703, 710)]),
         'p1/core/src/family_backup.rs': (
-            '5ccf9ad760b606e2ec20c3630879e63f23c96aabd5cffd2d5609f7cef4abf3c2',
-            [(194, 207), (444, 446), (450, 464), (479, 481),
-             (512, 518), (520, 522), (542, 547), (601, 613)]),
+            '72179f357f21b769b1658b16563b18c93d85c8849e9f627d2664dcb6be9913a7',
+            [(194, 208), (209, 211), (447, 449), (453, 468), (469, 471), (485, 487),
+             (518, 524), (526, 528), (537, 540), (551, 557), (558, 560), (613, 625)]),
+        'p1/core/src/p4_weather/history.rs': (
+            '6046ed5dcac5cb0c7fc4ba51658a611e834258045679a15d8bc6ddd7bb091816',
+            [(1528, 1550)]),
+        'p1/core/src/p4_weather_history.rs': (
+            '69564b3432cf5d9fdf8cdaa04144e4cd801cb837b1a48657261aece8dd160c3c',
+            [(64, 68)]),
+        'p1/core/src/p4_weather_history/scope_v2.rs': (
+            '06f7356b16f1bf5b205411359129cd4af2a95b72ea3070fc2427987d58780135',
+            [(566, 570)]),
     }
     assert overlays.keys() <= data['evidence'].keys()
     for filename, record in data['evidence'].items():

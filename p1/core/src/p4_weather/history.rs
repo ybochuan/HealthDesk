@@ -1526,3 +1526,25 @@ mod h40_tests;
 
 #[cfg(test)]
 mod closeout_tests;
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+pub(crate) fn sport_observation(db: &mut rusqlite::Connection, measurement: &str) -> crate::Result<()> {
+    let actor = crate::id()?;
+    let now = tests::T + 10;
+    let mut fact = tests::fixture_at(now).unwrap();
+    fact.revision = format!("sport-fixture-{}", crate::id()?);
+    let tx = db.transaction().unwrap();
+    store::enable(&tx, &actor, now * 1000)?;
+    let target = journal::Target {
+        kind: journal::Kind::Measurement,
+        id: measurement.to_owned(),
+        revision: 1,
+        day: fact.city_day.clone(),
+    };
+    store::save_with_links(&tx, &fact, &actor, now * 1000, &[target], || true)?;
+    tx.commit().unwrap();
+    Ok(())
+}
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+pub(crate) use closeout_tests::without_transfer;

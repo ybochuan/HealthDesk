@@ -61,10 +61,17 @@ def check(root, work, manifest, flags):
             raise RuntimeError('old reader changed committed database')
         print(BASE, phase, 'OK')
 
-    folder = work / 'sd02-legacy-family'
+    for case in ('mixed_family_roundtrip', 'weather::w12_scoped_mixed_family'):
+        parent = work / case.split('::')[-1]
+        parent.mkdir()
+        family_probe(parent, work, writer, reader, case)
+
+
+def family_probe(parent, work, writer, reader, case):
+    folder = parent / 'sd02-legacy-family'
     folder.mkdir()
     child = subprocess.run([
-        writer, '--exact', 'activity::sport_slice::account::mixed_family_roundtrip'],
+        writer, '--exact', 'activity::sport_slice::account::' + case],
         env={**os.environ, 'TMPDIR': str(folder), 'SPORT_FIXTURES': str(work),
              'HEALTHDESK_SD02_FAMILY_PROBE': 'frozen-reader'})
     if child.returncode != 83:
@@ -73,6 +80,8 @@ def check(root, work, manifest, flags):
     shutil.copyfile(archive, folder / 'input.hdfamily')
     single, = folder.glob('sd02-accounts-*/accounts/*/backups/*.hdb')
     shutil.copyfile(single, folder / 'input.hdb')
-    subprocess.run([reader], cwd=folder, check=True)
-    print(BASE, 'single member rejection OK')
-    print(BASE, 'family rejection OK')
+    (folder / 'family-id').write_text(archive.stem)
+    subprocess.run([reader], cwd=folder, check=True, env={
+        **os.environ, 'HEALTHDESK_SD02_READER_CASE': case})
+    print(BASE, case, 'single member rejection OK')
+    print(BASE, case, 'family rejection OK')

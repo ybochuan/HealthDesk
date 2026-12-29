@@ -1,4 +1,5 @@
 """Linux-only verification harness. No changes to production dependencies or source."""
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -40,6 +41,10 @@ with tempfile.TemporaryDirectory(prefix='sd01-') as work:
                                 '--lib', *flags, '--no-run'], 'healthdesk')
             runner = d / 'continuity'
             shutil.copy2(built, runner)
+            digest = hashlib.sha256(runner.read_bytes()).hexdigest()
+            print('continuity SHA256', digest, flush=True)
+            run(runner, '--test-threads=2', 'activity::sport_slice::account::weather::',
+                env={**os.environ, 'SPORT_FIXTURES': work})
             run(runner, '--test-threads=2', 'activity::', 'sport_tests::', 'sleep::',
                 'accounts::family_backup::family_budget_tests', 'accounts::family_backup_tests::',
                 's3c_family_mixed_scope_no_silent_fallback_and_isolated_members',
@@ -48,6 +53,11 @@ with tempfile.TemporaryDirectory(prefix='sd01-') as work:
                 's3c_member_explicit_health_only_restore_keeps_original_and_rejects_full',
                 's3c_durable_receipt_full_archive_can_explicitly_restore_health_after_relogin',
                 env={**os.environ, 'SPORT_FIXTURES': work})
+            run(runner, '--test-threads=2', 'w12_',
+                env={**os.environ, 'SPORT_FIXTURES': work})
+            if hashlib.sha256(runner.read_bytes()).hexdigest() != digest:
+                raise ValueError('continuity executable changed')
+            print('continuity unchanged', digest, flush=True)
             sys.exit(0)
         for name in ('activity::','sport_tests::'):
             run('cargo','test','--manifest-path',manifest,'--lib',*flags,name,

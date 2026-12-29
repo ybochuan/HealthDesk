@@ -157,6 +157,14 @@ fn installed(db: &Connection) -> Result<bool> {
     let version = db
         .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
         .storage()?;
+    if matches!(version, 11 | ISOLATED) && backup::weather_present(db)? {
+        backup::known_layout(db, version, false)?;
+        if version == 11 && crate::p4_weather::journal::verify_all(db)? == 0 {
+            // Empty W12 layouts stay on their original path.
+            return Err(ec::RESTORE_SCHEMA_UNSUPPORTED);
+        }
+        return Ok(version == ISOLATED);
+    }
     match version {
         11 => {
             let known = profile_schema(Connection::open_in_memory().storage()?, true, false)?;
