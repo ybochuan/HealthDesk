@@ -242,3 +242,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 三十一、04:35 Codex 06c1审查与06c2续接
 
 [06c1-F1 e67782d](https://github.com/ybochuan/HealthDesk/blob/e67782dec15fbee2b0a9a2593545c7a98a3e5440/docs/quality/06c1-f1-local/README.md)，冻结父ce9b52f，远端2提交、27路径（实现26+记录页），复核实际CycleRules/CycleRepository/CycleState/入口及原生未跑用例。JVM首轮28中4 RED→最终29/29（旧24+新5），实际桌面cycle.ts及新Kotlin14/14同输出，旧合成26/26、Web周期2/2与用药4/4、Android策略34/34；宿主替身不证明原生。保留正常成员独立M6实验日志、修订父操作、日期重叠、开放期、缺记与不确定语义，默认关闭，不向06f或公共日历传播。Android编译/Compose、真实MemberGate/SQLCipher、恢复/同步及真机均未验；远端main与06b1原分支未改且push run0。已实际提交同会话06c2-F1口腔健康下一阶段，独立候选，不发PR、CI或日用构建。
+
+## 三十二、04:43 Codex 06c2审查与06c4续接
+
+[06c2-F1 4013510](https://github.com/ybochuan/HealthDesk/blob/4013510d5e5f945086f7665661f8bc5551af9a7f/docs/quality/06c2-f1-local/README.md)，父e67782d，远端2提交29路径（实现28+进度页），复核OralRules/OralEvent/OralRepository及旧围栏的6处明确接线适配和新围栏7处准确接线。首轮33项4 RED→34/34 JVM、实际桌面口腔统计15/15，适用字段56/77及本机事件重放14，旧143/143、周期14/14、Web三专题9/9、Android策略34/34，宿主替身仅状态冒烟。普通口腔护理/用品、同成员原墙钟记录、FDI牙位、未知/明确0秒、历史更正作废恢复；不触药柜/临床/通知/真实同步。新增原生用例未执行，不能证明真实SQLCipher/MemberGate/Compose/设备/备份。main不动、push run0。已实际向同会话发06c4-F1生活指标小阶段，从精确候选承接；先生活指标，再饮食及同一water:mL事实，禁止双写。默认关闭，不合main、不触远端CI/日用。
