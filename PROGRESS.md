@@ -1,5 +1,13 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · H9 接收回执与 T08 旧档案拒绝承接（独立候选）
+
+- [后续接收与恢复验收清单](docs/quality/h8-h9-v21-source-audit-20261229/receipt-archive-next-phase.md)：H8/H9 及桌面恢复以 V2.1 共用事实和确认语义，真实环境未连接。
+- [29c7bf6](https://github.com/ybochuan/HealthDesk/blob/29c7bf6666397bd6f2b430a33d1c438602671ae0/docs/quality/od1-h9-desktop-receiver-prep-20261229/README.md) 桌面单条体重接收：17冻结源，16/16 主机预检与真实原 SQL 形状，Core Rust 0/1未编译或运行。
+- [9915883](https://github.com/ybochuan/HealthDesk/blob/9915883c0de78417088b232faf4fd779875af02b/p0/t08-android-old-archive-gate-20261229/README.md) T08 旧HDMB档：25源码锁，实际libsodium及原Python reader 10/10新+2/2旧，5类已认证不兼容语义档均被拒；native每页0/3。T08独立secure AVD，不能复用H8/H9真实凭据。
+- [4c9cc9d](https://github.com/ybochuan/HealthDesk/blob/4c9cc9dfdf3f609743f0a68a6577f0fe3c7203be/docs/quality/h9-ui-receipt-boundary-20261229/README.md) 当前桌面回执展示边界19/19，旧2/2及F0 32/32回归不叠加。旧本机核账不可作新H9 ACK。
+- 全部仅独立合成候选与源锁，真实Windows/Android/T08非空正向、真实权限、原生网络/原子回执尚待。无生产修改、main合并、日用、CI。
+
 ## 2026-12-29 · 单条体重源/目标及双页原生验收准备（独立候选）
 
 - [现场接续顺序及本轮证据](docs/quality/h8-h9-v21-source-audit-20261229/native-next-phase.md)：本机离线、云端无 SDK/ADB/KVM，原生和真实端间未运行。
