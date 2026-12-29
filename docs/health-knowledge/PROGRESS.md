@@ -1,5 +1,15 @@
 # 健康知识库本地候选进度 · 2026-12-30
 
+## HK4 第五批 · 2026-12-30
+
+基线 83c77dedf9669e02bc1d525066a75d6f22480e54，内容提交 9266120800c2968b58a74006bba4faabba902a8f。冻结 631b329 的两份方案未改。[稿件与修订](hk4/fifth.json) · [逐项复核依据](hk4/fifth-review.md)。
+
+- 内分泌、甲状腺、贫血及营养代谢新增 13 个指标方向和 7 篇检查常识。第四批 7 篇受限稿沿用原 ID 单独修订，12 段改用三篇标注 CC BY 4.0 的文献，原稿保留。五批去重 116 篇、232 段、81 个现用来源，含历史共 84 个。指标 55/144 个候选方向，疾病与预防 34 篇。独立审核通过 0，未打包。
+- python -B -m unittest discover -s docs/health-knowledge/hk4 先新增 4 项因无第五批入口失败，完成修订集合、出处许可及累计去重验证后 30/30。python -B docs/health-knowledge/hk4/audit.py --batch 5 --sheet 输出 27 项医学问题及 54 个段落摘要。第五批规范摘要 d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae，前四批不变。
+- python -B -m unittest discover -s p1/core/medical-reference 通过 17/17。python -B p1/core/medical-reference/build.py --check 保留 33 指标、34 来源。knowledge.candidate 两包 SHA-256 与首批相同。
+- p1/web 下 node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs 通过 8/8。配置 ANDROID_HOME 后 python -B mobile/hk3/verify_apk.py 复核既有 5b85ddce 开头的 APK 通过。未重跑 WebView2、设备或全量 CI。未使用真实资料，未安装、合并或推送。
+- 后续逐稿核对医学、署名与许可，先处理 7 篇替代稿。首批两页日期、旧库 5 段和 2 条规则、ADA 及 AUA/SUFU 全文仍待核。下一批可扩展炎症、免疫和凝血检验基础。
+
 ## HK4 第四批 · 2026-12-30
 
 基线 44e6bb3cba78a8e613b057daeab593f4a57b9368，内容提交 87e999e8ca340ea56ea697888063eaf65ff68f2e。冻结 631b329 的两份方案未变。[第四批原稿](hk4/fourth.json) · [医学及许可复核](hk4/fourth-review.md)。
