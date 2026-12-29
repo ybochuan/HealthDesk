@@ -1,0 +1,947 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "NIDDK": {
+      "region": "US",
+      "policy": "https://www.niddk.nih.gov/copyright",
+      "rights": "机构版权声明含例外，逐页确认第三方材料。"
+    },
+    "Advances in Laboratory Medicine": {
+      "region": "国际期刊",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "CC BY 4.0 · 据原作重新组织并撰写中英说明，保留作者、出处及许可链接，不含原图表。"
+    },
+    "Antimicrobial Stewardship & Healthcare Epidemiology": {
+      "region": "国际期刊",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "CC BY 4.0 · 据原作重新组织并撰写中英说明，保留作者、出处及许可链接，不含原图表。"
+    },
+    "Biochemia Medica": {
+      "region": "国际期刊",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "CC BY 4.0 · 据原作重新组织并撰写中英说明，保留作者、出处及许可链接，不含原图表。"
+    }
+  },
+  "sources": {
+    "bil": {
+      "publisher": "NLM",
+      "title": "Bilirubin Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+      "pageDate": "2024-10-27",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hem": {
+      "publisher": "NIDDK",
+      "title": "Hematuria (Blood in the Urine)",
+      "url": "https://www.niddk.nih.gov/health-information/urologic-diseases/hematuria-blood-urine",
+      "pageDate": "2022-10",
+      "type": "公众健康教育",
+      "rightsLocator": "复制内容、标识及图形 · 联合资助文件及第三方图形例外，改写须核对。"
+    },
+    "iron": {
+      "publisher": "NLM",
+      "title": "Iron Tests",
+      "url": "https://medlineplus.gov/lab-tests/iron-tests/",
+      "pageDate": "2024-04-10",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "pth": {
+      "publisher": "NLM",
+      "title": "Parathyroid Hormone (PTH) Test",
+      "url": "https://medlineplus.gov/lab-tests/parathyroid-hormone-pth-test/",
+      "pageDate": "2026-12-15",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "tsh": {
+      "publisher": "NLM",
+      "title": "TSH (Thyroid-stimulating hormone) Test",
+      "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+      "pageDate": "2024-10-30",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "tthree": {
+      "publisher": "NLM",
+      "title": "Triiodothyronine (T3) Tests",
+      "url": "https://medlineplus.gov/lab-tests/triiodothyronine-t3-tests/",
+      "pageDate": "2024-01-10",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "tfour": {
+      "publisher": "NLM",
+      "title": "Thyroxine (T4) Test",
+      "url": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/",
+      "pageDate": "2024-12-12",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "cort": {
+      "publisher": "NLM",
+      "title": "Cortisol Test",
+      "url": "https://medlineplus.gov/lab-tests/cortisol-test/",
+      "pageDate": "2024-12-23",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "acth": {
+      "publisher": "NLM",
+      "title": "Adrenocorticotropic Hormone (ACTH)",
+      "url": "https://medlineplus.gov/lab-tests/adrenocorticotropic-hormone-acth/",
+      "pageDate": "2023-12-05",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "ferritin": {
+      "publisher": "NLM",
+      "title": "Ferritin Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+      "pageDate": "2025-03-18",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "vitd": {
+      "publisher": "NLM",
+      "title": "Vitamin D Test",
+      "url": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+      "pageDate": "2024-12-04",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hgb": {
+      "publisher": "NLM",
+      "title": "Hemoglobin Test",
+      "url": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+      "pageDate": "2024-10-27",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "hct": {
+      "publisher": "NLM",
+      "title": "Hematocrit Test",
+      "url": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+      "pageDate": "2024-11-25",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "mma": {
+      "publisher": "NLM",
+      "title": "Methylmalonic Acid (MMA) Test",
+      "url": "https://medlineplus.gov/lab-tests/methylmalonic-acid-mma-test/",
+      "pageDate": "2024-06-10",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "abthy": {
+      "publisher": "NLM",
+      "title": "Thyroid Antibody Tests",
+      "url": "https://medlineplus.gov/lab-tests/thyroid-antibodies/",
+      "pageDate": "2026-09-28",
+      "type": "检验科普",
+      "rightsLocator": "公有领域清单 · Medical test information，仅限本站检验正文。"
+    },
+    "pigment": {
+      "publisher": "Advances in Laboratory Medicine",
+      "title": "Measurement and clinical usefulness of bilirubin in liver disease",
+      "url": "https://doi.org/10.1515/almed-2021-0047",
+      "pageDate": "2021-07-09",
+      "type": "综述",
+      "rightsLocator": "© 2021 Guerra Ruiz AR 等 · 原文首页版权声明。"
+    },
+    "steward": {
+      "publisher": "Antimicrobial Stewardship & Healthcare Epidemiology",
+      "title": "Deconstructing the urinalysis: A novel approach to diagnostic and antimicrobial stewardship",
+      "url": "https://doi.org/10.1017/ash.2021.167",
+      "pageDate": "2021-06-28",
+      "type": "综述",
+      "rightsLocator": "© 2021 Advani SD, Polage CR, Fakih MG · 原文首页版权声明。"
+    },
+    "sedprep": {
+      "publisher": "Biochemia Medica",
+      "title": "Preanalytics of urine sediment examination: effect of relative centrifugal force, tube type, volume of sample and supernatant removal",
+      "url": "https://doi.org/10.11613/BM.2018.010707",
+      "pageDate": "2018-01-10",
+      "type": "方法比较研究",
+      "rightsLocator": "Bunjevac A 等，© Croatian Society of Medical Biochemistry and Laboratory Medicine · 原文首页版权声明。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-serum-iron",
+      "domain": "metrics",
+      "topic": "metrics-072",
+      "title": [
+        "血清铁测的是什么",
+        "What does serum iron measure?"
+      ],
+      "reviewQuestion": "是否区分采血时的血清铁与全身储备？",
+      "sections": [
+        {
+          "source": "iron",
+          "locator": "定义 · 血清铁",
+          "text": [
+            "血清铁检查测量血液中铁的水平。铁是制造血红蛋白所需的矿物质。",
+            "Serum iron testing measures iron in blood. Iron is a mineral needed to make hemoglobin."
+          ]
+        },
+        {
+          "source": "iron",
+          "locator": "检查种类 · 铁蛋白",
+          "text": [
+            "报告上的铁蛋白另有用途，它帮助医生了解身体储存的铁。读报告时要分清铁和铁蛋白两行。",
+            "Ferritin gives clinicians information about stored iron. Look for separate rows for iron and ferritin on a report."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-parathyroid",
+      "domain": "metrics",
+      "topic": "metrics-073",
+      "title": [
+        "甲状旁腺激素与血钙",
+        "Parathyroid hormone and blood calcium"
+      ],
+      "reviewQuestion": "是否区分甲状旁腺与甲状腺，避免推断个人钙补充需求？",
+      "sections": [
+        {
+          "source": "pth",
+          "locator": "定义 · 激素来源",
+          "text": [
+            "甲状旁腺位于颈部，分泌甲状旁腺激素（PTH）。抽血检查可以测量这种激素的水平。",
+            "The parathyroid glands in the neck produce parathyroid hormone (PTH). A blood test can measure its level."
+          ]
+        },
+        {
+          "source": "pth",
+          "locator": "定义 · 调节血钙",
+          "text": [
+            "当血钙下降时，甲状旁腺可以释放更多 PTH 来帮助调节血钙。PTH 和钙是这个调节过程中的两个不同检测项目。",
+            "As blood calcium falls, the glands can release more PTH to help restore calcium balance. PTH and calcium are separate measurements in this process."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-thyrotropin",
+      "domain": "metrics",
+      "topic": "metrics-074",
+      "title": [
+        "促甲状腺激素由哪里产生",
+        "Where is TSH made?"
+      ],
+      "reviewQuestion": "是否区分垂体信号和甲状腺激素？",
+      "sections": [
+        {
+          "source": "tsh",
+          "locator": "定义 · 垂体",
+          "text": [
+            "促甲状腺激素（TSH）来自垂体。它向甲状腺传递调节激素生成的信号。",
+            "The pituitary gland produces thyroid-stimulating hormone (TSH). It signals the thyroid to adjust hormone production."
+          ]
+        },
+        {
+          "source": "tsh",
+          "locator": "定义 · 反馈",
+          "text": [
+            "血液中甲状腺激素的变化也会影响垂体释放的 TSH。理解这种反馈有助于区分同一张报告上的不同项目。",
+            "Changes in circulating thyroid hormones also affect TSH release from the pituitary. This feedback helps explain why the tests describe different parts of the same system."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-free-triiodothyronine",
+      "domain": "metrics",
+      "topic": "metrics-075",
+      "title": [
+        "FT3 中的 F 代表什么",
+        "What does the F in FT3 mean?"
+      ],
+      "reviewQuestion": "是否避免将游离部分当作总量？",
+      "sections": [
+        {
+          "source": "tthree",
+          "locator": "定义 · 血中两种形式",
+          "text": [
+            "T3 是三碘甲状腺原氨酸的简称。血液中的一部分 T3 与蛋白质结合，另一部分处于游离状态。",
+            "T3 stands for triiodothyronine. Some circulating T3 is attached to proteins and some is free."
+          ]
+        },
+        {
+          "source": "tthree",
+          "locator": "检测种类 · 游离部分",
+          "text": [
+            "FT3 中的 F 指游离。该项只测游离部分，这部分可以进入身体组织。",
+            "F stands for free. FT3 measures only the unbound portion, which can enter tissues."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-free-thyroxine",
+      "domain": "metrics",
+      "topic": "metrics-076",
+      "title": [
+        "游离甲状腺素测什么",
+        "What does free thyroxine measure?"
+      ],
+      "reviewQuestion": "是否区分 FT4 和 TSH 的来源与测量对象？",
+      "sections": [
+        {
+          "source": "tfour",
+          "locator": "定义 · 甲状腺素",
+          "text": [
+            "甲状腺制造的主要激素是甲状腺素（T4）。FT4 描述血液里没有与蛋白质结合的那部分 T4。",
+            "Thyroxine (T4) is the main hormone produced by the thyroid. FT4 describes the portion circulating without being bound to protein."
+          ]
+        },
+        {
+          "source": "tsh",
+          "locator": "定义 · 调节信号",
+          "text": [
+            "TSH 则是垂体向甲状腺发送的信号。即使两项来自同一次抽血，测量的激素也不同。",
+            "TSH is a signal from the pituitary to the thyroid. Even when measured from one blood draw, these tests concern different hormones."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-total-triiodothyronine",
+      "domain": "metrics",
+      "topic": "metrics-077",
+      "title": [
+        "总 T3 是否包括游离 T3",
+        "Does total T3 include free T3?"
+      ],
+      "reviewQuestion": "是否避免重复计算及以单项判断甲状腺功能？",
+      "sections": [
+        {
+          "source": "tthree",
+          "locator": "检测种类 · 总 T3",
+          "text": [
+            "总 T3 包含结合型和游离型。已知总量时再把 FT3 加进去，会重复计入游离部分。",
+            "Total T3 includes both bound and free forms. Adding FT3 to the total would count the free portion twice."
+          ]
+        },
+        {
+          "source": "tthree",
+          "locator": "结果解释 · 合并阅读",
+          "text": [
+            "医生通常还会查看 TSH 和 T4 等结果。比较不同报告之前，先确认各自列出的是总量还是游离部分。",
+            "Clinicians commonly consider TSH and T4 results as well. When comparing reports, check whether each hormone result refers to a total or free fraction."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-total-thyroxine",
+      "domain": "metrics",
+      "topic": "metrics-078",
+      "title": [
+        "总 T4 中的结合部分",
+        "The bound fraction in total T4"
+      ],
+      "reviewQuestion": "是否避免将蛋白结合状态当作激素生成量？",
+      "sections": [
+        {
+          "source": "tfour",
+          "locator": "定义 · 结合形式",
+          "text": [
+            "血液中的部分甲状腺素附着在蛋白质上运输，这部分称为结合型 T4。",
+            "Some thyroxine travels through the blood attached to proteins. This portion is called bound T4."
+          ]
+        },
+        {
+          "source": "tfour",
+          "locator": "检测种类 · 总量",
+          "text": [
+            "总 T4 同时计入结合型和游离型。仅有总量这一项，不能直接读出其中游离部分的数值。",
+            "Total T4 includes both bound and free forms. The total alone does not specify the amount of free T4."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-cortisol",
+      "domain": "metrics",
+      "topic": "metrics-083",
+      "title": [
+        "皮质醇报告为什么要看采样时间",
+        "Why does sampling time matter for cortisol?"
+      ],
+      "reviewQuestion": "是否避免将单次皮质醇读数解释为心理压力评分？",
+      "sections": [
+        {
+          "source": "cort",
+          "locator": "定义 · 来源与标本",
+          "text": [
+            "皮质醇由肾上腺产生。血液、尿液和唾液都可用作检测标本，读结果时应先看样本类型。",
+            "The adrenal glands make cortisol. Blood, urine and saliva can all be tested, so check the specimen type first."
+          ]
+        },
+        {
+          "source": "cort",
+          "locator": "检查过程 · 血样时间",
+          "text": [
+            "皮质醇水平在一天中会变化。早晨和下午采集的血样对应不同时间，保留采血时刻有助于解释结果。",
+            "Cortisol levels vary over the day. Morning and afternoon samples reflect different times. Keep the collection time with the result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-corticotropin",
+      "domain": "metrics",
+      "topic": "metrics-084",
+      "title": [
+        "ACTH 和皮质醇的关系",
+        "How ACTH relates to cortisol"
+      ],
+      "reviewQuestion": "是否区分调节激素和应答激素，避免据此定位病变？",
+      "sections": [
+        {
+          "source": "acth",
+          "locator": "调节过程 · 垂体与肾上腺",
+          "text": [
+            "促肾上腺皮质激素（ACTH）由垂体产生。肾上腺收到这个信号后会制造并释放皮质醇。",
+            "The pituitary makes adrenocorticotropic hormone (ACTH). In response, the adrenal glands produce and release cortisol."
+          ]
+        },
+        {
+          "source": "acth",
+          "locator": "调节过程 · 反馈",
+          "text": [
+            "血液中的皮质醇又会反馈到调节系统，影响 ACTH 的释放。两项检测提供这个过程不同环节的信息。",
+            "Circulating cortisol feeds back into the system and affects ACTH release. The tests give information about different steps in this process."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ferritin",
+      "domain": "metrics",
+      "topic": "metrics-085",
+      "title": [
+        "铁蛋白与铁储备",
+        "Ferritin and stored iron"
+      ],
+      "reviewQuestion": "是否保留炎症干扰，避免仅据此诊断铁过载？",
+      "sections": [
+        {
+          "source": "ferritin",
+          "locator": "定义 · 储存",
+          "text": [
+            "铁蛋白能够结合并储存铁。血清铁蛋白检查可以帮助了解体内的铁储备。",
+            "Ferritin binds and stores iron. Measuring serum ferritin helps assess the body’s iron reserves."
+          ]
+        },
+        {
+          "source": "ferritin",
+          "locator": "结果解释 · 炎症",
+          "text": [
+            "感染或手术引起的炎症也可能使铁蛋白升高。医生会结合近期身体状况来解释变化。",
+            "Inflammation after an infection or surgery can also raise ferritin. Clinicians consider recent health events when interpreting changes."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-transferrin",
+      "domain": "metrics",
+      "topic": "metrics-086",
+      "title": [
+        "转铁蛋白负责什么",
+        "What does transferrin do?"
+      ],
+      "reviewQuestion": "是否明确转铁蛋白与铁蛋白的功能区别？",
+      "sections": [
+        {
+          "source": "iron",
+          "locator": "检查种类 · 转铁蛋白",
+          "text": [
+            "转铁蛋白帮助铁在体内运输。检测转铁蛋白时，测量的是负责运输的蛋白质。",
+            "Transferrin helps transport iron through the body. The transferrin test measures this transport protein."
+          ]
+        },
+        {
+          "source": "ferritin",
+          "locator": "定义 · 铁蛋白",
+          "text": [
+            "铁蛋白则参与储存铁。两个中文名称只差一个字，核对项目时可以留意英文名称 transferrin 和 ferritin。",
+            "Ferritin helps store iron. Check the names transferrin and ferritin to distinguish the transport and storage proteins."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-binding-capacity",
+      "domain": "metrics",
+      "topic": "metrics-088",
+      "title": [
+        "总铁结合力与血清铁的区别",
+        "Total iron-binding capacity and serum iron"
+      ],
+      "reviewQuestion": "是否避免把容量直接等同于血清铁或转铁蛋白饱和度？",
+      "sections": [
+        {
+          "source": "iron",
+          "locator": "检查种类 · TIBC",
+          "text": [
+            "总铁结合力（TIBC）描述血液中的转铁蛋白等蛋白质能够结合铁的能力。",
+            "Total iron-binding capacity (TIBC) describes the capacity of transferrin and other blood proteins to bind iron."
+          ]
+        },
+        {
+          "source": "iron",
+          "locator": "检查种类 · 血清铁",
+          "text": [
+            "血清铁项目关注样本中有多少铁。结合能力和样本里的铁含量需要分别阅读。",
+            "Serum iron concerns the amount of iron in the sample. Read the binding capacity and the amount of iron as separate findings."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hydroxyvitamin",
+      "domain": "metrics",
+      "topic": "metrics-091",
+      "title": [
+        "25 羟维生素 D 与活性维生素 D",
+        "25-hydroxyvitamin D and active vitamin D"
+      ],
+      "reviewQuestion": "是否区分两种代谢形式，未给出补充剂量或目标值？",
+      "sections": [
+        {
+          "source": "vitd",
+          "locator": "定义 · 肝脏转化",
+          "text": [
+            "肝脏把维生素 D 转化为 25 羟维生素 D，常写作 25(OH)D。评估维生素 D 状况时通常测量这一形式。",
+            "The liver converts vitamin D to 25-hydroxyvitamin D, written as 25(OH)D. This is the form commonly measured to assess vitamin D status."
+          ]
+        },
+        {
+          "source": "vitd",
+          "locator": "定义 · 活性形式",
+          "text": [
+            "另一项检测测量活性形式，即 1,25 二羟维生素 D。两项检查用途不同，核对报告时要保留名称中的数字。",
+            "Another test measures the active form, 1,25-dihydroxyvitamin D. The tests serve different purposes, so keep the numbers in the test names."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-anemia-labs",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "查贫血为什么还要看铁相关检查",
+        "Why might anemia evaluation include iron tests?"
+      ],
+      "reviewQuestion": "是否避免将所有贫血归为缺铁？",
+      "sections": [
+        {
+          "source": "hgb",
+          "locator": "检验用途 · 贫血",
+          "text": [
+            "血红蛋白是红细胞内运输氧气的蛋白质。医生常通过测量血红蛋白来检查是否存在贫血。",
+            "Hemoglobin carries oxygen inside red cells. Clinicians commonly measure it when checking for anemia."
+          ]
+        },
+        {
+          "source": "iron",
+          "locator": "定义与用途 · 铁状态",
+          "text": [
+            "制造血红蛋白需要铁。铁相关检查可以帮助了解铁供应情况，进一步判断缺铁是否可能参与其中。",
+            "Making hemoglobin requires iron. Iron studies help assess iron availability and investigate whether iron deficiency may be involved."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hematocrit-reading",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "血细胞比容和血红蛋白读哪一行",
+        "Hematocrit and hemoglobin on a blood count"
+      ],
+      "reviewQuestion": "是否保留比例和蛋白水平各自的含义？",
+      "sections": [
+        {
+          "source": "hct",
+          "locator": "定义 · 红细胞体积比例",
+          "text": [
+            "血细胞比容描述红细胞占血液总体积的比例，报告中常用百分数表示。",
+            "Hematocrit describes the fraction of blood volume occupied by red cells. It is often shown as a percentage."
+          ]
+        },
+        {
+          "source": "hgb",
+          "locator": "定义 · 血红蛋白",
+          "text": [
+            "血红蛋白一行测量血液中的携氧蛋白水平。即使两行都和红细胞有关，也不能把一行的数值填到另一行。",
+            "The hemoglobin row measures the level of an oxygen-carrying protein in blood. Although both rows concern red cells, their values are not interchangeable."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-vitamin-absorption",
+      "domain": "prevention",
+      "topic": "literacy-001",
+      "title": [
+        "维生素 B12 的摄入与吸收",
+        "Vitamin B12 intake and absorption"
+      ],
+      "reviewQuestion": "是否区分摄入和吸收，避免自行开出补充方案？",
+      "sections": [
+        {
+          "source": "mma",
+          "locator": "定义 · 来源和吸收",
+          "text": [
+            "人体无法自行制造维生素 B12。食物中提供的量和身体吸收利用的情况都会影响能获得多少 B12。",
+            "The body cannot make vitamin B12. Both the amount supplied by food and how well the body absorbs it influence availability."
+          ]
+        },
+        {
+          "source": "mma",
+          "locator": "定义 · 红细胞生成",
+          "text": [
+            "B12 参与红细胞生成。缺乏 B12 可能与贫血有关，因此了解饮食之外的吸收情况也有意义。",
+            "B12 contributes to red cell production. A deficiency can contribute to anemia, so absorption can matter alongside diet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-mma-reading",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "为什么查 B12 时可能看到 MMA",
+        "Why MMA may appear in a B12 workup"
+      ],
+      "reviewQuestion": "是否避免把代谢物数值当作 B12 浓度？",
+      "sections": [
+        {
+          "source": "mma",
+          "locator": "定义 · 标本和代谢物",
+          "text": [
+            "MMA 是甲基丙二酸的缩写。医生可以通过血液或尿液检查测量这种代谢物。",
+            "MMA stands for methylmalonic acid. It can be measured in blood or urine."
+          ]
+        },
+        {
+          "source": "mma",
+          "locator": "定义 · B12 的作用",
+          "text": [
+            "身体在处理 MMA 时需要维生素 B12。B12 不足时 MMA 可能积累，因此测量它可以提供间接线索。",
+            "The body needs vitamin B12 to process MMA. MMA can build up when B12 is insufficient, making it an indirect clue."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-thyroid-antibody",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "甲状腺抗体和激素检查有何区别",
+        "Thyroid antibody tests and hormone tests"
+      ],
+      "reviewQuestion": "是否避免根据抗体直接判定甲状腺功能或疾病？",
+      "sections": [
+        {
+          "source": "abthy",
+          "locator": "定义与用途 · 抗体靶点",
+          "text": [
+            "甲状腺抗体检查寻找针对甲状腺相关蛋白的抗体。不同抗体所针对的蛋白可能不同。",
+            "Thyroid antibody tests look for antibodies directed at thyroid-related proteins. Different antibodies can target different proteins."
+          ]
+        },
+        {
+          "source": "tfour",
+          "locator": "定义 · 甲状腺素",
+          "text": [
+            "T4 检查测量甲状腺产生的激素。阅读报告时，先区分检测的是免疫系统产生的抗体还是甲状腺激素。",
+            "A T4 test measures a hormone produced by the thyroid. Check whether a report describes antibodies made by the immune system or thyroid hormone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hormone-sampling",
+      "domain": "prevention",
+      "topic": "literacy-004",
+      "title": [
+        "同样是激素检查，为什么标本不同",
+        "Why hormone tests use different specimens"
+      ],
+      "reviewQuestion": "是否说明标本按检查目的选择，未暗示结果可以直接比较？",
+      "sections": [
+        {
+          "source": "cort",
+          "locator": "检查过程 · 标本",
+          "text": [
+            "皮质醇检测可以使用血液、尿液或唾液。即使项目名称相同，报告也可能描述不同的采集过程。",
+            "Cortisol testing can use blood, urine or saliva. Reports with the same test name may describe different collection procedures."
+          ]
+        },
+        {
+          "source": "acth",
+          "locator": "定义 · 血样",
+          "text": [
+            "ACTH 检查测量血液中的促肾上腺皮质激素。整理两项检查时，保留激素名称和样本类型可以减少混淆。",
+            "An ACTH test measures adrenocorticotropic hormone in blood. Keeping the hormone name and specimen type together helps distinguish these tests."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-bone-nutrients",
+      "domain": "prevention",
+      "topic": "literacy-001",
+      "title": [
+        "维生素 D、钙和 PTH 各起什么作用",
+        "Vitamin D, calcium and PTH"
+      ],
+      "reviewQuestion": "是否避免由单一指标评价骨密度或建议治疗？",
+      "sections": [
+        {
+          "source": "vitd",
+          "locator": "定义 · 钙吸收",
+          "text": [
+            "维生素 D 帮助身体吸收钙。钙是构建骨骼和牙齿所需的矿物质。",
+            "Vitamin D helps the body absorb calcium, a mineral needed to build bones and teeth."
+          ]
+        },
+        {
+          "source": "pth",
+          "locator": "定义 · 血钙调节",
+          "text": [
+            "甲状旁腺激素参与调节血液中的钙。维生素 D、血钙和 PTH 的检查分别观察这套系统的不同部分。",
+            "Parathyroid hormone helps regulate calcium in blood. Vitamin D, calcium and PTH tests examine different parts of this system."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "prevention": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。"
+  },
+  "revisions": [
+    {
+      "id": "hk4-direct-bilirubin",
+      "domain": "metrics",
+      "topic": "metrics-020",
+      "title": [
+        "直接胆红素和总胆红素怎样区分",
+        "Direct and total bilirubin"
+      ],
+      "reviewQuestion": "是否保留直接反应与结合胆红素的检测方法差异，避免将直接值当成总量？",
+      "sections": [
+        {
+          "source": "bil",
+          "locator": "定义与其他名称 · 总量和分项",
+          "text": [
+            "血液中的胆红素来自红细胞分解等过程。报告可能同时列出总胆红素和直接胆红素，后者描述其中一部分。",
+            "Bilirubin in blood arises from processes including red cell breakdown. A report may show both total and direct bilirubin. The direct result describes a fraction of the total."
+          ]
+        },
+        {
+          "source": "pigment",
+          "locator": "重氮法 · 直接反应",
+          "text": [
+            "在常用的重氮法中，直接胆红素这一名称与特定反应条件有关，主要反映结合胆红素。不同方法的分项名称需要核对。",
+            "In a common diazo assay, direct bilirubin refers to a reaction under specific conditions and mainly reflects conjugated bilirubin. Check fraction names when methods differ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-indirect-bilirubin",
+      "domain": "metrics",
+      "topic": "metrics-021",
+      "title": [
+        "间接胆红素与尿胆红素一样吗",
+        "Is indirect bilirubin the same as urine bilirubin?"
+      ],
+      "reviewQuestion": "是否限定为常用术语，避免将血液间接胆红素与尿试纸混用？",
+      "sections": [
+        {
+          "source": "pigment",
+          "locator": "重氮法 · 间接分项",
+          "text": [
+            "血液报告上的间接胆红素通常反映未结合胆红素。采用重氮法时，这一分项可由其他测量结果推得。",
+            "Indirect bilirubin on a blood report generally reflects unconjugated bilirubin. In a diazo assay this fraction may be derived from other measurements."
+          ]
+        },
+        {
+          "source": "pigment",
+          "locator": "尿液测定 · 水溶性",
+          "text": [
+            "结合胆红素能溶于水，可经肾脏滤出。尿试纸寻找的胆红素与血液中的间接胆红素属于不同检测项目。",
+            "Conjugated bilirubin is water soluble and can be filtered by the kidneys. Urine strip testing and indirect bilirubin in blood are different measurements."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-esterase",
+      "domain": "metrics",
+      "topic": "metrics-035",
+      "title": [
+        "尿白细胞酯酶与白细胞计数",
+        "Urine leukocyte esterase and white cell counts"
+      ],
+      "reviewQuestion": "是否区分试纸酶反应和细胞计数，未将反应直接解释为细菌感染？",
+      "sections": [
+        {
+          "source": "steward",
+          "locator": "化学检查 · 白细胞酯酶",
+          "text": [
+            "尿试纸上的白细胞酯酶反应可以提供炎症线索。感染和其他刺激都可能伴随这种反应。",
+            "The leukocyte esterase reaction on a urine strip can point to inflammation. Infection and other sources of irritation can both contribute."
+          ]
+        },
+        {
+          "source": "steward",
+          "locator": "化学检查与镜检 · 两种观察",
+          "text": [
+            "试纸提供的是化学反应信息。镜检则可以看到白细胞，不能把试纸的反应等级直接当成细胞数。",
+            "A strip reports a chemical reaction. Microscopy reveals white cells. A strip reaction grade cannot be read as a cell count."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-red",
+      "domain": "metrics",
+      "topic": "metrics-036",
+      "title": [
+        "尿红细胞计数为何要看样本处理方式",
+        "Why sample preparation matters for urine red cell counts"
+      ],
+      "reviewQuestion": "是否限定为单项研究观察，避免将处理差异外推为统一换算关系？",
+      "sections": [
+        {
+          "source": "sedprep",
+          "locator": "方法与结果 · 离心条件比较",
+          "text": [
+            "实验室可以在显微镜下观察尿沉渣中的红细胞。一项比较研究发现，改变离心条件会影响观察到的红细胞数。",
+            "Laboratories can examine red cells in urine sediment under a microscope. In one comparative study, changing centrifugation conditions affected observed red cell counts."
+          ]
+        },
+        {
+          "source": "hem",
+          "locator": "诊断 · 尿样与经血",
+          "text": [
+            "采样时混入经血可能影响结果。向医务人员说明采样背景，有助于讨论是否需要重新留样。",
+            "Menstrual blood entering a sample can affect results. Describing collection circumstances can help a clinician decide whether another sample is needed."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-white",
+      "domain": "metrics",
+      "topic": "metrics-037",
+      "title": [
+        "尿白细胞镜检能告诉我们什么",
+        "What can urine white cell microscopy show?"
+      ],
+      "reviewQuestion": "是否避免将尿白细胞等同于细菌，或仅据此建议抗生素？",
+      "sections": [
+        {
+          "source": "steward",
+          "locator": "显微镜检查 · 白细胞",
+          "text": [
+            "镜检可以观察尿样中的白细胞。读数有时按每个高倍视野记录，表示在相应放大条件下看到的细胞数。",
+            "Microscopy can reveal white cells in urine. A count per high-power field describes cells seen in the viewing area at that magnification."
+          ]
+        },
+        {
+          "source": "steward",
+          "locator": "显微镜检查 · 感染预测限制",
+          "text": [
+            "白细胞提示泌尿生殖系统可能存在炎症。仅凭白细胞数不能可靠判断尿中是否有细菌或是否存在感染。",
+            "White cells can suggest inflammation in the urinary or genital tract. Their number alone cannot reliably establish the presence of bacteria in urine or infection."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-casts",
+      "domain": "metrics",
+      "topic": "metrics-038",
+      "title": [
+        "尿管型为什么要看镜检分类",
+        "Why microscopy distinguishes cast types"
+      ],
+      "reviewQuestion": "是否说明不同管型的意义各异，避免把所有管型都等同于肾病？",
+      "sections": [
+        {
+          "source": "steward",
+          "locator": "显微镜检查 · 试纸未覆盖的结构",
+          "text": [
+            "管型是尿液显微镜下可以辨认的一类结构。常规尿试纸无法直接显示这种结构。",
+            "Casts are structures that may be identified by urine microscopy. A routine dipstick cannot show these structures directly."
+          ]
+        },
+        {
+          "source": "sedprep",
+          "locator": "统计方法与结果 · 管型分类",
+          "text": [
+            "研究人员会区分透明管型和颗粒管型等类型。对照报告时，先核对管型名称，再看每一类的记录。",
+            "Researchers distinguish types such as hyaline and granular casts. When comparing reports, match the cast type before reading the findings for each category."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sediment",
+      "domain": "prevention",
+      "topic": "literacy-003",
+      "title": [
+        "为什么做过尿试纸还要镜检",
+        "Why use microscopy after a urine dipstick?"
+      ],
+      "reviewQuestion": "是否区分化学反应与有形成分观察，未声称所有试纸检查均须镜检？",
+      "sections": [
+        {
+          "source": "steward",
+          "locator": "化学检查与镜检 · 检测范围",
+          "text": [
+            "试纸可以快速检查尿中的多种化学成分。上皮细胞、管型和结晶等结构需要通过其他方式观察。",
+            "A strip can quickly test several chemical components of urine. Structures such as epithelial cells, casts and crystals require other ways of examining the sample."
+          ]
+        },
+        {
+          "source": "sedprep",
+          "locator": "研究方法 · 样本制备",
+          "text": [
+            "一种做法是将尿样离心，再把沉淀混入少量液体，取一滴放到显微镜下观察。不同实验室的制备过程可能有差异。",
+            "One approach is to spin the sample, mix the sediment back into a small amount of liquid and examine a drop under a microscope. Preparation can differ between laboratories."
+          ]
+        }
+      ]
+    }
+  ]
+}

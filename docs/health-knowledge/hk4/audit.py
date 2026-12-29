@@ -15,6 +15,7 @@ SNAPSHOTS = {
     2: "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041",
     3: "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97",
     4: "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc",
+    5: "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae",
 }
 
 
@@ -26,7 +27,7 @@ def unique(pairs):
 
 
 def load(number=1):
-    filename = {1: "drafts.json", 2: "second.json", 3: "third.json", 4: "fourth.json"}[number]
+    filename = {1: "drafts.json", 2: "second.json", 3: "third.json", 4: "fourth.json", 5: "fifth.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -56,8 +57,19 @@ FOURTH_SOURCES = {
 LINK_ONLY = {"AAFP", "A.D.A.M."}
 
 
+# The licence is article-specific, not a blanket licence for a journal or DOI host.
+PAPERS = {
+    "pigment": ("Advances in Laboratory Medicine", "10.1515/almed-2021-0047"),
+    "steward": ("Antimicrobial Stewardship & Healthcare Epidemiology", "10.1017/ash.2021.167"),
+    "sedprep": ("Biochemia Medica", "10.11613/BM.2018.010707"),
+}
+
+
 def validate(batch, number=1):
-    require(set(batch) == {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
+    keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
+    if number == 5:
+        keys.add("revisions")
+    require(set(batch) == keys
             and batch["audience"] == "adult" and batch["reviews"] ==
             dict.fromkeys(("editorial", "medical", "bilingual", "rights")), "draft only")
     sources, publishers = batch["sources"], batch["publishers"]
@@ -67,14 +79,20 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    for src in sources.values():
+    for source_id, src in sources.items():
         require(set(src) == source_fields
                 and src["publisher"] in publishers and plain(src["title"])
                 and src["url"].startswith("https://"), "citation")
         if number >= 3:
             require(plain(src["rightsLocator"]), "rights locator")
-        if number == 4:
-            name = src["publisher"]
+        name = src["publisher"]
+        if number == 5 and source_id in PAPERS:
+            journal, doi = PAPERS[source_id]
+            require(name == journal and src["url"] == "https://doi.org/" + doi
+                    and publishers[name]["policy"] == "https://creativecommons.org/licenses/by/4.0/"
+                    and "CC BY 4.0" in publishers[name]["rights"], "paper licence")
+        elif number >= 4:
+            require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
                     "publisher and source scope")
             if name in LINK_ONLY:
@@ -96,7 +114,7 @@ def validate(batch, number=1):
     fields = {"id", "domain", "topic", "title", "sections"}
     if number >= 3:
         fields.add("reviewQuestion")
-    for a in batch["articles"]:
+    for a in batch["articles"] + batch.get("revisions", []):
         require(set(a) == fields, "article fields")
         if number >= 3:
             require(plain(a["reviewQuestion"]), "review question")
@@ -117,12 +135,24 @@ def validate(batch, number=1):
     require(used == set(sources) and covered == domains and groups == (topics["sexual"] if number == 1 else set()), "coverage")
 
 
+def check_revisions(previous, current):
+    expected = {a["id"]: (a["domain"], a["topic"]) for a in previous["articles"]
+                if any(previous["sources"][s["source"]]["publisher"] in LINK_ONLY
+                       for s in a["sections"])}
+    actual = {a["id"]: (a["domain"], a["topic"]) for a in current["revisions"]}
+    require(actual == expected, "revision scope")
+    for article in current["revisions"]:
+        require(any(s["source"] in PAPERS for s in article["sections"]), "revision evidence")
+
+
 def check_series(*batches):
     require(1 <= len(batches) <= len(SNAPSHOTS), "batch count")
     ids, metrics = set(), set()
     evidence = {"sources": {}, "publishers": {}}
     for number, batch in enumerate(batches, 1):
         validate(batch, number)
+        if number == 5:
+            check_revisions(batches[3], batch)
         for a in batch["articles"]:
             require(a["id"] not in ids, "duplicate id")
             ids.add(a["id"])
@@ -157,7 +187,11 @@ def sheet(batch, number=1):
              "Source: CDC. Materials are freely available on CDC’s website. Use and links imply no "
              "endorsement by CDC, ATSDR, HHS or the US Government.", ""])
     lines.extend([f"机器核对 {batch['checkedAt']}。每篇的编辑、医学、双语与权利审核均待办。", ""])
-    for a in articles:
+    revisions = batch.get("revisions", [])
+    for index, a in enumerate(articles + revisions):
+        revised = index >= len(articles)
+        if revised:
+            lines.extend(["**第四批修订 · 沿用原 ID，待重新审核**", ""])
         limit = batch["limits"][a["domain"]]
         lines.extend(["## " + " / ".join(a["title"]), "",
                       " · ".join([a["id"], a["domain"], a["topic"] or "独立选题"]), "",
@@ -178,6 +212,8 @@ def sheet(batch, number=1):
             if number >= 3:
                 context.append(a["reviewQuestion"])
                 policy += " · " + src["rightsLocator"].rstrip("。")
+            if revised:
+                context.append(SNAPSHOTS[4])
             digest = knowledge.canonical_hash(context)
             zh, en = section["text"]
             lines.extend([zh, "", en, "", f"{link} · {src['type']} · {pub['region']} · {version} · {section['locator']}",
@@ -196,5 +232,7 @@ if __name__ == "__main__":
         sys.stdout.buffer.write(sheet(batch, args.batch).encode("utf-8"))
     else:
         articles = checked_articles(batch, args.batch)
-        print(f"{len(articles)} drafts, {sum(len(a['sections']) for a in articles)} sections, "
+        revisions = batch.get("revisions", [])
+        print(f"{len(articles)} new drafts, {len(revisions)} revisions, "
+              f"{sum(len(a['sections']) for a in articles + revisions)} sections, "
               f"{len(batch['sources'])} sources, 0 approved")
