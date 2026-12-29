@@ -1,5 +1,7 @@
 """Run at the repo root. Static source comparisons, not APK or runtime evidence."""
 from pathlib import Path
+import runpy
+before_meals=runpy.run_path("docs/quality/06c3-f1-local/hooks.py")["before_meals"]
 import re
 import subprocess
 import xml.etree.ElementTree as ET
@@ -63,7 +65,7 @@ for name, replacements in hooks.items():
     for before, after in replacements + life_hooks[name]:
         assert expected.count(before)==1
         expected = expected.replace(before,after)
-    assert expected==path.read_text(), name
+    assert expected.encode()==before_meals(path), name
 
 assert not git("diff","--name-only",parent,"--","mobile/android/app/src/main","mobile/android/app/src/noM6",
                "mobile/android/app/build.gradle","mobile/android/settings.gradle","mobile/android/contract",

@@ -1,0 +1,5 @@
+state host checks OK
+cycle state and fake rows OK
+Oral state and fake rows only OK
+Life state and fake rows only OK
+Meal template, duplicate confirmation, stale origin, owner day, history and fake rows OK

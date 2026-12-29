@@ -1,0 +1,27 @@
+JUnit version 4.13.2
+..........................................E.E.E
+Time: 0.883
+There were 3 failures:
+1) strictFieldsAndClock(org.healthdesk.care.MealContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.MealContractTest.reject(MealContractTest.kt:22)
+	at org.healthdesk.care.MealContractTest.strictFieldsAndClock(MealContractTest.kt:76)
+2) templateRevisionIsPinnedAndRecheckedOnCreateOnly(org.healthdesk.care.MealContractTest)
+java.lang.AssertionError: expected:<MealOrigin(id=e57d5366-e6ff-4b4d-a34a-bc6e8452322e, revision=1)> but was:<null>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at org.healthdesk.care.MealContractTest.templateRevisionIsPinnedAndRecheckedOnCreateOnly(MealContractTest.kt:29)
+3) ownerDayAndDrinkCountAreIndependent(org.healthdesk.care.MealContractTest)
+java.lang.AssertionError: expected:<1> but was:<0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at org.healthdesk.care.MealContractTest.ownerDayAndDrinkCountAreIndependent(MealContractTest.kt:52)
+
+FAILURES!!!
+Tests run: 44,  Failures: 3

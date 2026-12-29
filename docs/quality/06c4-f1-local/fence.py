@@ -1,5 +1,7 @@
 """Static frozen-source checks only. Run from repository root."""
 from pathlib import Path
+import runpy
+before_meals=runpy.run_path("docs/quality/06c3-f1-local/hooks.py")["before_meals"]
 from xml.etree import ElementTree as ET
 import re
 import subprocess
@@ -17,7 +19,8 @@ for name,blob in {
     "ManualState":"65f730525cef3a7ffa7b48223ca534b30df2a32a",
     "MeasurementUi":"7b0e9c113593475803fcd817ef8a477d0a36bb57"
 }.items():
-    assert git("hash-object",src/(name+".kt"))==blob,name
+    data=before_meals(src/(name+".kt"))
+    assert subprocess.check_output(["git","hash-object","--stdin"],input=data).decode().strip()==blob,name
 
 assert not git("diff","--name-only",base,"--","p1","mobile/android/app/build.gradle",
                "mobile/android/settings.gradle","mobile/android/app/src/main","mobile/android/app/src/noM6",

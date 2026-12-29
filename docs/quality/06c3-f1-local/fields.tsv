@@ -1,0 +1,84 @@
+case	kind	name	start	end	day	origin	revision	links	foods	tags	source	note	native	common
+mealBase	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+template1	drink	Night set	~	~	~	~	~	-	Water|1|00125.125000|mL	night;raw	Home	template v1	1	1
+template2	drink	Night set edited	~	~	~	~	~	-	Water|1|250.00|mL	later	Home	template v2	1	1
+from1	drink	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	1	1	-	Water|1|00125.125000|mL	night;raw	Home	template v1	1	1
+from1Moved	drink	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-28	1	1	-	Water|1|00125.125000|mL	night;raw	Home	template v1	1	1
+from2	drink	~	2026-12-28T12:00	~	2026-12-28	1	2	-	Water|1|250.00|mL	later	Home	template v2	1	1
+from4	drink	~	2026-12-28T13:10	~	2026-12-28	1	4	-	Water|1|250.00|mL	later	Home	template v2	1	1
+from2Unknown	drink	~	2026-12-28T12:00	~	2026-12-28	1	2	-	Water|1|~|-	later	Home	template v2	1	1
+directUnknown	drink	~	2026-12-28T12:00	~	2026-12-28	~	~	-	Water|1|~|-	later	Home	template v2	1	1
+kind-breakfast	breakfast	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+kind-lunch	lunch	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+kind-dinner	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+kind-snack	snack	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+kind-drink	drink	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+kind-other	other	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+unknownKind	brunch	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+zero	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|0|mL	night;raw	Home	-	1	1
+trailingZeros	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|000.000000|mL	night;raw	Home	-	1	1
+maxDigits	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Synthetic|0|999999999999.999999|g	night;raw	Home	-	1	1
+tooManyWhole	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Synthetic|0|1000000000000|g	night;raw	Home	-	0	0
+tooManyFrac	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Synthetic|0|1.0000000|g	night;raw	Home	-	0	0
+amount-negative	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0|-1|g	night;raw	Home	-	0	0
+amount-scientific	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0|1e2|g	night;raw	Home	-	0	0
+amount-trailingDot	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0|1.|g	night;raw	Home	-	0	0
+amount-leadingDot	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0|.1|g	night;raw	Home	-	0	0
+amount-asciiSpace	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0| 1|g	night;raw	Home	-	0	0
+amount-fullWidth	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0|１|g	night;raw	Home	-	0	0
+amount-blank	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Food|0|-|g	night;raw	Home	-	0	0
+unknownNoUnit	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|~|-	night;raw	Home	-	1	1
+unknownWithUnit	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|~|mL	night;raw	Home	-	0	0
+knownMissingUnit	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|1|-	night;raw	Home	-	0	0
+knownBlankUnit	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|1|@nbsp	night;raw	Home	-	0	0
+rawUnit	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|1| mL 	night;raw	Home	-	1	1
+unknownWhitespaceUnit	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|~|@nbsp	night;raw	Home	-	0	0
+emptyFoods	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	-	night;raw	Home	-	0	0
+foods40	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	@repeat40	night;raw	Home	-	1	1
+foods41	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	@repeat41	night;raw	Home	-	0	0
+emptyFoodName	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	-|0|~|-	night;raw	Home	-	0	0
+whitespaceFood	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	@nbsp|0|~|-	night;raw	Home	-	0	0
+foodName100	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	@emoji100|0|~|-	night;raw	Home	-	1	1
+foodName101	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	@emoji101|0|~|-	night;raw	Home	-	0	0
+unit20	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|1|@emoji20	night;raw	Home	-	1	1
+unit21	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Water|1|1|@emoji21	night;raw	Home	-	0	0
+tags20	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	@tags20	Home	-	1	1
+tags21	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	@tags21	Home	-	0	0
+duplicateTags	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	a; a 	Home	-	0	0
+caseTags	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	a;A	Home	-	1	1
+blankTag	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	a;@nbsp	Home	-	0	0
+tag32	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	@emoji32	Home	-	1	1
+tag33	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	@emoji33	Home	-	0	0
+source100	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	@emoji100	-	1	1
+source101	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	@emoji101	-	0	0
+note1000	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	@emoji1000	1	1
+note1001	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	@emoji1001	0	0
+noteControl	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	@nel	0	0
+templateEmptyName	dinner	@nbsp	~	~	~	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+templateName60	dinner	@emoji60	~	~	~	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+templateName61	dinner	@emoji61	~	~	~	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+neitherTemplateNorMeal	dinner	~	~	~	~	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+bothNameAndMeal	dinner	Template	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+ownerIndependent	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-25	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+endMissing	dinner	~	2026-12-27T23:45	~	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+badEndOrder	dinner	~	2026-12-27T23:45	2026-12-27T22:00	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+futureEnd	dinner	~	2026-12-27T23:45	2026-12-28T21:01	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+futureDay	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-29	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+zeroYear	dinner	~	0000-01-01T00:00	~	0000-01-01	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+negativeYear	dinner	~	-0001-01-01T00:00	~	-0001-01-01	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+invalidDate	dinner	~	2026-02-29T10:00	~	2026-02-29	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+unpad	dinner	~	2026-2-01T00:00	~	2026-02-01	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+timeSeconds	dinner	~	2026-12-27T23:45:00	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+time24	dinner	~	2026-12-27T24:00	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+spaceT	dinner	~	2026-12-27 23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+fullwidth	dinner	~	２０２６-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+symptomLink	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	symptom:1	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+doseLink	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	dose:2	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+oralLink	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	oral:3	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+badLink	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	other:1	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+badLinkId	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	symptom:bad	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+duplicateLink	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	symptom:1;symptom:1	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+links30	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	@links30	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	1
+links31	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	~	~	@links31	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	0	0
+badOriginId	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	bad	1	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	0
+zeroOriginRevision	dinner	~	2026-12-27T23:45	2026-12-28T00:30	2026-12-27	1	0	-	Rice|0|~|-;Water|1|0.00|mL	night;raw	Home	-	1	0

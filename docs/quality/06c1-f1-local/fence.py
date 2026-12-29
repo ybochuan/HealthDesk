@@ -2,6 +2,8 @@
 import re
 import subprocess
 from pathlib import Path
+import runpy
+before_meals=runpy.run_path("docs/quality/06c3-f1-local/hooks.py")["before_meals"]
 from xml.etree import ElementTree as ET
 
 parent = "ce9b52fbdf80c547c2b78d56418fa3ff3486e035"
@@ -17,6 +19,7 @@ assert len(paths) == 16
 for path in paths:
     current = Path(path).read_bytes()
     if Path(path).name in {"ManualState.kt", "MeasurementUi.kt"}:
+        current = before_meals(Path(path))
         # C2 adds six exact hooks. Keep the original B1 comparison below.
         for hook in (
             b"    val oral=OralState(OralController(gate,epoch))\n",
