@@ -4,7 +4,10 @@ use super::*;
 use rusqlite::types::Value;
 use std::io::Read;
 
-const TABLES: [&str; 9] = [
+const TABLES: [&str; 12] = [
+    "measurements",
+    "audit",
+    "daily_changes",
     "activity_events",
     "sport_import_batch",
     "sport_source",
@@ -65,13 +68,14 @@ fn fingerprint(path: &Path, remaining: &mut u64) -> Result<[u8; 32]> {
 }
 
 fn checked(db: &Connection, profile: &str) -> Result<()> {
-    verify(db)?;
     sources::audit(db, profile)?;
-    only_activity(db)
+    check_supported_domains(db)
 }
 
-pub(super) fn only_activity(db: &Connection) -> Result<()> {
-    // The isolation sentinel can only represent a v11 activity-only fixture.
+pub(super) fn check_supported_domains(db: &Connection) -> Result<()> {
+    verify(db)?;
+    let entries = crate::read(db)?;
+    crate::daily::list(db, &entries, None)?;
     // Refuse other records rather than silently losing them on rebuild.
     for (kind, name, _, _) in schema_objects(db)? {
         if kind == "table" && !TABLES.contains(&name.as_str()) {
@@ -183,12 +187,12 @@ fn compare(
         index += 1;
         let remaining = all.get_mut(name).ok_or(BAD)?;
         *remaining = remaining.checked_sub(1).ok_or(BAD)?;
-        let key = if name == "activity_events" {
+        let key = if matches!(name, "activity_events" | "measurements" | "daily_changes") {
             "seq"
         } else {
             "rowid"
         };
-        let rowid = if name == "activity_events" {
+        let rowid = if matches!(name, "activity_events" | "measurements" | "daily_changes") {
             values[0].clone()
         } else {
             Value::Integer(index)
@@ -348,6 +352,23 @@ impl Drop for FamilyScope {
 }
 
 impl Vault {
+    pub(crate) fn sport_fixture_enabled(&self) -> bool {
+        FAMILY_ROOT.with(|r| {
+            r.borrow()
+                .as_ref()
+                .is_some_and(|v| Some(v.as_path()) == self.root.parent())
+        })
+    }
+    pub(crate) fn sport_member_candidate(&mut self, token: &str) -> Result<bool> {
+        if !self.sport_fixture_enabled() {
+            return Ok(false);
+        }
+        Ok(self
+            .db(token)?
+            .pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .storage()?
+            == ISOLATED)
+    }
     pub(crate) fn sport_family_source(
         &self,
         path: &Path,
@@ -355,11 +376,7 @@ impl Vault {
         member: &str,
         readonly: bool,
     ) -> Result<Option<Connection>> {
-        if !FAMILY_ROOT.with(|r| {
-            r.borrow()
-                .as_ref()
-                .is_some_and(|v| Some(v.as_path()) == self.root.parent())
-        }) {
+        if !self.sport_fixture_enabled() {
             return Ok(None);
         }
         let db = encrypted_db(path, key, false, readonly)?;

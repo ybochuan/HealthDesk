@@ -453,6 +453,8 @@ impl Accounts {
     /// is independent and only records a published backup.
     pub fn backup_member_with_receipt(&mut self,token:&str,pass:&str)->Result<String>{
         let auth=self.capture_member(token)?;
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if self.current()?.sport_member_candidate(token)? {return self.sport_backup(token,RequestedScope::Full,pass);}
         let has_weather=p4_weather_history::layout(self.current()?.db(token)?)?;
         let name={
             let s=self.signed()?;
@@ -501,6 +503,8 @@ impl Accounts {
         let s=self.menu(token)?;let g=s.account_guard();settings_support::backup_ids(&s.vault.root,kind,&g)
     }
     pub fn settings_verify_backup(&mut self,token:&str,kind:BackupKind,id:&str,pass:&str)->Result<()>{
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if matches!(kind,BackupKind::Member) && self.sport_bound(token,id)? {return self.verify_sport(token,id,pass);}
         let s=self.menu(token)?;let g=s.account_guard();
         let path=settings_support::backup_path(&s.vault.root,kind,id,&g)?;
         match kind{
@@ -712,6 +716,8 @@ impl Accounts {
             r if relation(r) && source.is_empty() => (None,r,"manual"),
             _=>return Err(ec::MEMBER_ROLE_INVALID),
         };
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if original.is_some() && self.sport_bound(token,source)? {return self.restore_sport(token,name,label,source,pass,RestoreMode::Full);}
         let src=original.map(|p|open(&p,pass,false,true)).transpose()?;
         if let Some(db)=src.as_ref(){family_backup::current_format(db)?;}
         let s=self.menu(token)?;
@@ -891,6 +897,8 @@ impl Accounts {
         Ok(proof.backup_id)
     }
     pub(crate) fn restore_member_receipt(&mut self,token:&str,name:&str,id:&str,pass:&str,mode:RestoreMode)->Result<Family>{
+        #[cfg(all(test, feature = "sport-workbench-candidate"))]
+        if self.sport_bound(token,id)? {return self.restore_sport(token,name,"",id,pass,mode);}
         let s=self.menu(token)?;
         let guard=s.account_guard();
         names(name,"")?;
@@ -931,3 +939,7 @@ impl Accounts {
         )
     }
 }
+
+#[cfg(all(test, feature = "sport-workbench-candidate"))]
+#[path = "../tests/sport/member.rs"]
+pub(crate) mod sport_member;

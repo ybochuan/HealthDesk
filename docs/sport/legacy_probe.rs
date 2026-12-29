@@ -54,6 +54,25 @@ fn check_family(root: std::path::PathBuf) {
     let registered = entries();
     let before = fs::read(&archive).unwrap();
     let bk = "Synthetic family backup!";
+    let single = a
+        .current()
+        .unwrap()
+        .backups()
+        .unwrap()
+        .join(format!("{id}.hdb"));
+    fs::copy(root.join("input.hdb"), &single).unwrap();
+    let bytes = fs::read(&single).unwrap();
+    assert_eq!(
+        a.settings_verify_backup(&menu.token, BackupKind::Member, id, bk)
+            .err(),
+        Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED)
+    );
+    assert_eq!(
+        a.add_member(&menu.token, "No partial member", "restore", id, bk)
+            .err(),
+        Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED)
+    );
+    assert_eq!(bytes, fs::read(&single).unwrap());
     let preview = a.preview_family_backup(&menu.token, id, bk).unwrap();
     assert_eq!(preview.members.len(), 2);
     assert_eq!(
@@ -72,4 +91,9 @@ fn check_family(root: std::path::PathBuf) {
     assert_eq!(result.err(), Some(error_codes::RESTORE_SCHEMA_UNSUPPORTED));
     assert_eq!(before, fs::read(&archive).unwrap());
     assert_eq!(entries(), registered);
+    a.logout();
+    let again = a
+        .authenticate("Baseline family", "Synthetic old owner!", false)
+        .unwrap();
+    assert_eq!(again.members.len(), 1);
 }

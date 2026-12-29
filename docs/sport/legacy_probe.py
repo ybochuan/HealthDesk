@@ -71,5 +71,8 @@ def check(root, work, manifest, flags):
         raise RuntimeError('writer did not leave a verified family archive')
     archive, = folder.glob('sd02-accounts-*/accounts/*/family-backups/*.hdfamily')
     shutil.copyfile(archive, folder / 'input.hdfamily')
+    single, = folder.glob('sd02-accounts-*/accounts/*/backups/*.hdb')
+    shutil.copyfile(single, folder / 'input.hdb')
     subprocess.run([reader], cwd=folder, check=True)
+    print(BASE, 'single member rejection OK')
     print(BASE, 'family rejection OK')

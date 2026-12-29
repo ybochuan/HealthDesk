@@ -59,10 +59,21 @@ if __name__ == '__main__':
             '#[path = "../tests/sport/slice.rs"]\nmod sport_slice;\n')
     activity = 'p1/core/src/activity.rs'
     assert (ROOT/activity).read_text() == git('show',BASE+':'+activity) + hook
+    # Staging has no marker or DDL so was outside the original inventory.
+    staging = 'p1/core/src/staging.rs'
+    original = git('show', BASE+':'+staging).splitlines(keepends=True)
+    original[72:72] = [
+        '                    #[cfg(all(test, feature = "sport-workbench-candidate"))]\n',
+        '                    if vault.sport_fixture_enabled() && accounts::sport_member::recover(vault,db,&path,&dest,&key,name,&gate)? {continue;}\n',
+    ]
+    assert (ROOT/staging).read_text() == ''.join(original)
     # Pin both the complete candidate overlay and the exact original file
     # after removing only its reviewed insertions (zero-based, end exclusive).
     # lib.rs ranges are after removal of the existing sport_tests include.
     overlays = {
+        'p1/core/src/accounts.rs': (
+            '16812cf47a02cb4406527fb9dc9a0148a47fc87b910b43edecf6348089b395c3',
+            [(455, 457), (505, 507), (718, 720), (899, 901), (941, 945)]),
         'p1/core/src/lib.rs': (
             '8f41c63b41b3f01d61d0717df47e05accf2499abaceaef0b02a6b6e33e18dd54',
             [(703, 710)]),

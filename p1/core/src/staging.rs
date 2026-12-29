@@ -70,6 +70,8 @@ impl Writer {
                     }
                     // Keep an unreadable registered copy for retry. Do not expose it
                     // or block access to other profiles when a move cannot finish.
+                    #[cfg(all(test, feature = "sport-workbench-candidate"))]
+                    if vault.sport_fixture_enabled() && accounts::sport_member::recover(vault,db,&path,&dest,&key,name,&gate)? {continue;}
                     if w12_copy::registered(db,&path,&key,name,&gate).is_err(){continue;}
                     if let Ok(check) = open(&path, &key, false, true) {
                         if verify(&check).is_ok()

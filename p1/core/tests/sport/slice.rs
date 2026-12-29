@@ -427,7 +427,7 @@ impl<V: DerefMut<Target = Vault>> Desk<V> {
             return Err(ec::OPERATION_CONFLICT);
         }
         if !installed(&tx)? {
-            backup::only_activity(&tx)?;
+            backup::check_supported_domains(&tx)?;
             tx.execute_batch(DDL).storage()?;
             tx.pragma_update(None, "user_version", ISOLATED).storage()?;
         }

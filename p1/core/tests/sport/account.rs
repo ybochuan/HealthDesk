@@ -341,6 +341,8 @@ fn mixed_family_roundtrip() -> Result<()> {
             "expires":"2030-01-01","location":"Box","unit":"box","balance":"3"}
     })).storage()?,None)?;
     let t = f.accounts.enter(&m.token, &child)?.token;
+    pressure(&mut f, &t)?;
+    let ordinary = f.accounts.current()?.refresh(&t)?;
     let root = f.import(&t, "base.fit")?;
     let biking = String::from_utf8(bytes("run.tcx"))
         .unwrap()
@@ -354,7 +356,10 @@ fn mixed_family_roundtrip() -> Result<()> {
     let facts = f.run(&t, |d| {
         Ok(ledger::read(d.vault.db(&t)?, &child, &switched.operation)?.facts)
     })?;
+    let single = f.accounts.backup_member_with_receipt(&t, BK)?;
     let menu = f.accounts.leave(&t)?;
+    f.accounts
+        .settings_verify_backup(&menu.token, BackupKind::Member, &single, BK)?;
     let pack = f
         .accounts
         .backup_family(&menu.token, vec![owner.clone(), child.clone()], BK)?;
@@ -395,6 +400,8 @@ fn mixed_family_roundtrip() -> Result<()> {
     assert!(a.activities.is_empty());
     let menu = f.accounts.leave(&a.token)?;
     let active = f.accounts.enter(&menu.token, &new_child)?;
+    assert_eq!(active.entries, ordinary.entries);
+    assert_eq!(active.changes, ordinary.changes);
     assert_eq!(active.activities, original);
     assert!(f.accounts.validate_member(&t).is_err());
     let u = active.token;
@@ -492,6 +499,264 @@ fn damaged_sport_member_cannot_publish_family() -> Result<()> {
     f.import(&t, "run.tcx")?;
     let db = f.accounts.current()?.db(&t)?;
     assert!(db.execute("DELETE FROM sport_stream_chunk", []).storage()? > 0);
+    let menu = f.accounts.leave(&t)?;
+    assert!(f
+        .accounts
+        .backup_family(&menu.token, vec![m.self_member_id], BK)
+        .is_err());
+    assert!(f.accounts.list_family_backups(&menu.token)?.is_empty());
+    Ok(())
+}
+
+fn pressure(f: &mut Fixture, t: &str) -> Result<()> {
+    let mut row = Entry {
+        id: id()?,
+        kind: "bp".into(),
+        date: "2026-12-18".into(),
+        time: "07:23".into(),
+        zone: "Asia/Shanghai".into(),
+        offset: 480,
+        values: vec!["120".into(), "78".into()],
+        note: "SYNTHETIC-ONLY".into(),
+        source: None,
+        batch: None,
+        context: "left".into(),
+    };
+    let v = f.accounts.current()?;
+    v.add(t, row.clone())?;
+    row.values[0] = "123".into();
+    v.edit_daily(
+        t,
+        Edit {
+            operation: id()?,
+            expected: 1,
+            action: "correct".into(),
+            reason: "Synthetic correction".into(),
+            row,
+        },
+    )?;
+    Ok(())
+}
+
+#[test]
+fn member_measurements_and_sport() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    pressure(&mut f, &t)?;
+    let r = f.import(&t, "run.tcx")?;
+    let original = f.accounts.current()?.refresh(&t)?;
+    let id = f.accounts.backup_member_with_receipt(&t, BK)?;
+    let m = f.accounts.leave(&t)?;
+    assert!(f
+        .accounts
+        .add_member(&m.token, "Copy", "restore", &id, PW)
+        .is_err());
+    let target = f
+        .accounts
+        .add_member(&m.token, "Copy", "restore", &id, BK)?;
+    let other = target
+        .members
+        .iter()
+        .find(|v| v.id != target.self_member_id)
+        .unwrap();
+    let copy = f.accounts.enter(&target.token, &other.id)?;
+    assert_eq!(copy.entries, original.entries);
+    assert_eq!(copy.changes, original.changes);
+    assert_eq!(copy.activities, original.activities);
+    assert_eq!(
+        f.run(&copy.token, |d| d.reconcile(&copy.token, &r.operation))?,
+        Some(r)
+    );
+    Ok(())
+}
+#[test]
+fn member_only_sport() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    f.import(&t, "base.fit")?;
+    let id = f.accounts.backup_member_with_receipt(&t, BK)?;
+    let m = f.accounts.leave(&t)?;
+    f.accounts
+        .add_member(&m.token, "Copy", "restore", &id, BK)?;
+    Ok(())
+}
+
+use crate::p4_weather_history::{scope_v2::RestoreMode as Mode, transfer::RequestedScope as Scope};
+
+#[test]
+fn member_scope_matrix() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    f.import(&t, "base.fit")?;
+    pressure(&mut f, &t)?;
+    let original = f.accounts.current()?.refresh(&t)?;
+    let full = f.accounts.backup_member_with_receipt(&t, BK)?;
+    let limited = f.accounts.sport_backup(&t, Scope::HealthOnly, BK)?;
+    f.accounts.logout();
+    let mut m = f.accounts.authenticate("Sport test", PW, false)?;
+    assert!(f.accounts.sport_backup(&t, Scope::HealthOnly, BK).is_err());
+    f.accounts
+        .settings_verify_backup(&m.token, BackupKind::Member, &limited, BK)?;
+    assert!(f
+        .accounts
+        .add_member(&m.token, "Forbidden", "restore", &limited, BK)
+        .is_err());
+    assert_eq!(
+        f.accounts
+            .restore_member_receipt(&m.token, "Forbidden", &limited, BK, Mode::Full)
+            .err(),
+        Some(crate::error_codes::RESTORE_CONFLICT)
+    );
+    for (n, backup, mode) in [
+        ("Full", &full, Mode::Full),
+        ("Subset", &full, Mode::HealthOnlyRestore),
+        ("Limited", &limited, Mode::HealthOnlyRestore),
+    ] {
+        let restored = f
+            .accounts
+            .restore_member_receipt(&m.token, n, backup, BK, mode)?;
+        assert_eq!(restored.members.len(), m.members.len() + 1);
+        let new = restored
+            .members
+            .iter()
+            .find(|v| !m.members.iter().any(|old| old.id == v.id))
+            .unwrap();
+        let active = f.accounts.enter(&restored.token, &new.id)?;
+        assert_eq!(active.entries, original.entries);
+        assert_eq!(active.changes, original.changes);
+        assert_eq!(active.activities, original.activities);
+        // The ordinary private reader must not interpret the isolated sentinel
+        // as a supported private version. Inspect the actual rebuilt schema.
+        let db = f.accounts.current()?.db(&active.token)?;
+        assert!(installed(db)?);
+        assert!(!db
+            .prepare("SELECT 1 FROM sqlite_schema WHERE lower(name) GLOB 'private_*'")
+            .storage()?
+            .exists([])
+            .storage()?);
+        m = f.accounts.leave(&active.token)?;
+    }
+    Ok(())
+}
+#[test]
+fn member_substitution_and_foreign_account() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    f.import(&t, "base.fit")?;
+    let a = f.accounts.backup_member_with_receipt(&t, BK)?;
+    let b = f.accounts.sport_backup(&t, Scope::HealthOnly, BK)?;
+    let m = f.accounts.leave(&t)?;
+    let v = f.accounts.current()?;
+    let file = v.path(&a, true)?;
+    fs::copy(v.path(&b, true)?, &file).storage()?;
+    assert!(f
+        .accounts
+        .settings_verify_backup(&m.token, BackupKind::Member, &a, BK)
+        .is_err());
+    assert!(f
+        .accounts
+        .add_member(&m.token, "Swapped", "restore", &a, BK)
+        .is_err());
+    f.accounts.logout();
+    let other = f.accounts.authenticate("Other owner", PW, true)?;
+    fs::copy(file, f.accounts.current()?.path(&b, true)?).storage()?;
+    assert!(f
+        .accounts
+        .restore_member_receipt(&other.token, "Foreign", &b, BK, Mode::HealthOnlyRestore)
+        .is_err());
+    assert!(f
+        .accounts
+        .add_member(&other.token, "Foreign", "restore", &b, BK)
+        .is_err());
+    f.accounts.logout();
+    assert_eq!(
+        f.accounts
+            .authenticate("Sport test", PW, false)?
+            .members
+            .len(),
+        1
+    );
+    Ok(())
+}
+#[test]
+fn member_registered_recovery() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    let r = f.import(&t, "base.fit")?;
+    let backup = f.accounts.backup_member_with_receipt(&t, BK)?;
+    let m = f.accounts.leave(&t)?;
+    Accounts::interrupt_sport_member();
+    assert_eq!(
+        f.accounts
+            .add_member(&m.token, "Interrupted", "restore", &backup, BK)
+            .err(),
+        Some(crate::error_codes::STORAGE_FAILED)
+    );
+    let dir = f.accounts.current()?.root.join(".staging");
+    let path = fs::read_dir(dir)
+        .storage()?
+        .flatten()
+        .map(|v| v.path())
+        .find(|p| p.extension().is_some_and(|v| v == "member"))
+        .unwrap();
+    let member = path.file_stem().unwrap().to_str().unwrap();
+    let dest = f.accounts.current()?.path(member, false)?;
+    let good = fs::read(&path).storage()?;
+    f.accounts.logout();
+    fs::write(&path, b"damaged").storage()?;
+    let family = f.accounts.authenticate("Sport test", PW, false)?;
+    assert!(!dest.exists() && path.exists());
+    assert!(f.accounts.enter(&family.token, member).is_err());
+    f.accounts.logout();
+    fs::write(&path, good).storage()?;
+    let family = f.accounts.authenticate("Sport test", PW, false)?;
+    assert!(dest.exists() && !path.exists());
+    let u = f.accounts.enter(&family.token, member)?.token;
+    assert_eq!(f.run(&u, |d| d.reconcile(&u, &r.operation))?, Some(r));
+    Ok(())
+}
+#[test]
+fn member_private_rejects_before_install() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    f.accounts.current()?.create_private(
+        &t,
+        PrivateModule::SafetyCard,
+        "Synthetic private only!",
+        "Synthetic secret",
+    )?;
+    assert!(f.import(&t, "base.fit").is_err());
+    assert!(f.accounts.sport_backup(&t, Scope::HealthOnly, BK).is_err());
+    let v = f.accounts.current()?;
+    assert!(v.has_private(&t)?);
+    assert!(v.backup_ids()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn member_missing_measurement_audit_cannot_publish() -> Result<()> {
+    let (mut f, m) = Fixture::new()?;
+    let _scope = backup::enable(&f.root);
+    let t = f.accounts.enter(&m.token, &m.self_member_id)?.token;
+    pressure(&mut f, &t)?;
+    f.import(&t, "base.fit")?;
+    assert_eq!(
+        f.accounts
+            .current()?
+            .db(&t)?
+            .execute("DELETE FROM audit", [])
+            .storage()?,
+        1
+    );
+    assert!(f.accounts.backup_member_with_receipt(&t, BK).is_err());
+    assert!(f.accounts.sport_backup(&t, Scope::HealthOnly, BK).is_err());
+    assert!(f.accounts.current()?.backup_ids()?.is_empty());
     let menu = f.accounts.leave(&t)?;
     assert!(f
         .accounts
