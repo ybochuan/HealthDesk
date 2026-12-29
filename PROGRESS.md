@@ -1,5 +1,12 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · H8/H9/T08 与桌面接收统一现场验收准备（独立候选）
+
+- [统一现场总索引](docs/quality/onsite-weight-acceptance-20261229/README.md)：实际4个原生 test 源锁；7个独立验收单元、21个不同方法、41次计划执行。汇总器实跑15/15 host 自测；实际原生0/41、不计真实端间。两页各自用原核验器，跨suite证据/版本/guest不能混。
+- [c074187 H9/T08 Android 被动验收适配](https://github.com/ybochuan/HealthDesk/blob/c07418715893b7b5570563314224c1c819710e7a/p0/onsite-h9-t08-evidence-20261229/README.md)：17/17 host tests，无ADB；H9每页9、T08每页3原生仍未跑；H8原工具不改。
+- [96d47d9 桌面接收现场工具](https://github.com/ybochuan/HealthDesk/blob/96d47d973d1945a748c939166bd66dabeb28811b/docs/quality/od1-h9-desktop-host-plan-20261229/README.md)：21/21 合成host，原单条 native 0/1；固定独立D目录、真实工具/PE/日志检查计划，未跑Windows。
+- 当前用户电脑仍离线，云端独立测试准备完成，实际各页、旧档正向、同签升级和真实双端闭环未证；不启默认、日用、main合并或额外CI。运动云端当前 b59dcc3，续会话因额度停止，已登记后续恢复，不影响本候选。
+
 ## 2026-12-29 · H9 接收回执与 T08 旧档案拒绝承接（独立候选）
 
 - [后续接收与恢复验收清单](docs/quality/h8-h9-v21-source-audit-20261229/receipt-archive-next-phase.md)：H8/H9 及桌面恢复以 V2.1 共用事实和确认语义，真实环境未连接。

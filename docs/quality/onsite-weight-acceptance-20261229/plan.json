@@ -1,0 +1,175 @@
+{
+  "plan": {
+    "product": "cae76e58754a0efd96514ecf2ce5a293b0126c17",
+    "main": "f50aacf25121cc007ac95fa923b6a50aa2444809",
+    "unique_methods": 21,
+    "planned_executions": 41,
+    "lanes": [
+      {
+        "suite": "h8",
+        "source_ref": "75b3715fab14253756cfa9ba0b0b59de33115fb0",
+        "source_blob": "1309401e1c1da38395331db8229e4badc505b9e9",
+        "source_path": "p0/h8a-native-preparation-20261229/H8CurrentEvidenceNativeTest.kt.in",
+        "class": "org.healthdesk.preview.H8CurrentEvidenceNativeTest",
+        "methods": [
+          "actualCurrentWeightPreservesOriginalIdentityGramAndClock",
+          "actualRevisionCursorAndSdkTombstoneRemainAuthoritative",
+          "actualSelectedRowNeverEscapesChangedCurrentCursor",
+          "admittedNativeOffsetOutsideEvidenceRangeStaysReview",
+          "actualCurrentRowNeverEscapesSecondSyntheticGrantCheck",
+          "actualCurrentRowNeverEscapesRevokedSyntheticLease",
+          "nativeSleepRetainsEndpointEvidenceNotInventedStagesOrZone",
+          "actualStepIndexDistinguishesAggregateGapAndNoRecordWithoutCount"
+        ],
+        "id": "h8-4k",
+        "platform": "android",
+        "page": 4096,
+        "guest": "HDH8Current4K",
+        "package": "org.healthdesk.preview.m5hc",
+        "test_package": "org.healthdesk.preview.m5hc.test",
+        "state": "NOT_RUN"
+      },
+      {
+        "suite": "h8",
+        "source_ref": "75b3715fab14253756cfa9ba0b0b59de33115fb0",
+        "source_blob": "1309401e1c1da38395331db8229e4badc505b9e9",
+        "source_path": "p0/h8a-native-preparation-20261229/H8CurrentEvidenceNativeTest.kt.in",
+        "class": "org.healthdesk.preview.H8CurrentEvidenceNativeTest",
+        "methods": [
+          "actualCurrentWeightPreservesOriginalIdentityGramAndClock",
+          "actualRevisionCursorAndSdkTombstoneRemainAuthoritative",
+          "actualSelectedRowNeverEscapesChangedCurrentCursor",
+          "admittedNativeOffsetOutsideEvidenceRangeStaysReview",
+          "actualCurrentRowNeverEscapesSecondSyntheticGrantCheck",
+          "actualCurrentRowNeverEscapesRevokedSyntheticLease",
+          "nativeSleepRetainsEndpointEvidenceNotInventedStagesOrZone",
+          "actualStepIndexDistinguishesAggregateGapAndNoRecordWithoutCount"
+        ],
+        "id": "h8-16k",
+        "platform": "android",
+        "page": 16384,
+        "guest": "HDH8Current16K",
+        "package": "org.healthdesk.preview.m5hc",
+        "test_package": "org.healthdesk.preview.m5hc.test",
+        "state": "NOT_RUN"
+      },
+      {
+        "suite": "h9",
+        "source_ref": "0cddb470fe31062b1bbcee25e06e2ae6f98e60c4",
+        "source_blob": "6d7da6fd82b2f9f5aa6ec03385c877f207dd5cbe",
+        "source_path": "docs/quality/od1-h9a-native-overlay-20261229/H9NativeReadProofTest.kt",
+        "class": "org.healthdesk.preview.H9NativeReadProofTest",
+        "methods": [
+          "guardRejectsWrongGuestProfilePackageAndZoneAliases",
+          "fullSingleAddOriginalRowAndDistinctIdentity",
+          "localValidButOutsideCommonDomainNeverBecomesWitness",
+          "wrongMemberDelegateAndStaleLeaseNoWitness",
+          "minutePrecisionAndExplicitDstFoldRemainDistinct",
+          "unprovedZoneAndOverflowingUtcYearStayLocal",
+          "correctionAndPendingDraftNeverFlatten",
+          "cancelledLegacyRowIsNotNewSyncPermission",
+          "unknownAndPendingLegacyRowsRequireOriginalReview"
+        ],
+        "id": "h9-4k",
+        "platform": "android",
+        "page": 4096,
+        "guest": "HDH8Current4K",
+        "package": "org.healthdesk.preview",
+        "test_package": "org.healthdesk.preview.test",
+        "state": "NOT_RUN"
+      },
+      {
+        "suite": "h9",
+        "source_ref": "0cddb470fe31062b1bbcee25e06e2ae6f98e60c4",
+        "source_blob": "6d7da6fd82b2f9f5aa6ec03385c877f207dd5cbe",
+        "source_path": "docs/quality/od1-h9a-native-overlay-20261229/H9NativeReadProofTest.kt",
+        "class": "org.healthdesk.preview.H9NativeReadProofTest",
+        "methods": [
+          "guardRejectsWrongGuestProfilePackageAndZoneAliases",
+          "fullSingleAddOriginalRowAndDistinctIdentity",
+          "localValidButOutsideCommonDomainNeverBecomesWitness",
+          "wrongMemberDelegateAndStaleLeaseNoWitness",
+          "minutePrecisionAndExplicitDstFoldRemainDistinct",
+          "unprovedZoneAndOverflowingUtcYearStayLocal",
+          "correctionAndPendingDraftNeverFlatten",
+          "cancelledLegacyRowIsNotNewSyncPermission",
+          "unknownAndPendingLegacyRowsRequireOriginalReview"
+        ],
+        "id": "h9-16k",
+        "platform": "android",
+        "page": 16384,
+        "guest": "HDH8Current16K",
+        "package": "org.healthdesk.preview",
+        "test_package": "org.healthdesk.preview.test",
+        "state": "NOT_RUN"
+      },
+      {
+        "suite": "t08",
+        "source_ref": "9915883c0de78417088b232faf4fd779875af02b",
+        "source_blob": "6423aafccf8c49f3f2bb0cb60d142e6643fb4e36",
+        "source_path": "p0/t08-android-old-archive-gate-20261229/T08OldArchiveGateNativeTest.kt.in",
+        "class": "org.healthdesk.preview.T08OldArchiveGateNativeTest",
+        "methods": [
+          "authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec",
+          "nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses",
+          "emptyLegacyRestoreCannotOverwriteExistingSyntheticMemberWithReceipt"
+        ],
+        "id": "t08-4k",
+        "platform": "android",
+        "page": 4096,
+        "guest": "HDT08Archive4K",
+        "package": "org.healthdesk.preview",
+        "test_package": "org.healthdesk.preview.test",
+        "state": "NOT_RUN"
+      },
+      {
+        "suite": "t08",
+        "source_ref": "9915883c0de78417088b232faf4fd779875af02b",
+        "source_blob": "6423aafccf8c49f3f2bb0cb60d142e6643fb4e36",
+        "source_path": "p0/t08-android-old-archive-gate-20261229/T08OldArchiveGateNativeTest.kt.in",
+        "class": "org.healthdesk.preview.T08OldArchiveGateNativeTest",
+        "methods": [
+          "authenticatedNonemptyAndUnregisteredObjectsNeverEnterLegacyCodec",
+          "nonemptyHistoryCommittedAndUnknownRemainIntactWhenOldSnapshotRefuses",
+          "emptyLegacyRestoreCannotOverwriteExistingSyntheticMemberWithReceipt"
+        ],
+        "id": "t08-16k",
+        "platform": "android",
+        "page": 16384,
+        "guest": "HDT08Archive16K",
+        "package": "org.healthdesk.preview",
+        "test_package": "org.healthdesk.preview.test",
+        "state": "NOT_RUN"
+      },
+      {
+        "suite": "desktop",
+        "source_ref": "29c7bf6666397bd6f2b430a33d1c438602671ae0",
+        "source_blob": "adea6a79efefe6f1717effc066149e08cdeee700",
+        "source_path": "docs/quality/od1-h9-desktop-receiver-prep-20261229/h9_single_receipt_test.rs",
+        "class": "r3_delivery::tests",
+        "methods": [
+          "h9_single_manual_once_lost_final_reply_reopen_and_exact_receipt"
+        ],
+        "id": "desktop-single",
+        "platform": "windows",
+        "state": "NOT_RUN"
+      }
+    ]
+  },
+  "review": {
+    "native_verified": 0,
+    "indexed": 0,
+    "missing": 7,
+    "review_only_lanes": [],
+    "unindexed_lanes": [
+      "desktop-single",
+      "h8-16k",
+      "h8-4k",
+      "h9-16k",
+      "h9-4k",
+      "t08-16k",
+      "t08-4k"
+    ],
+    "state": "REVIEW_ONLY"
+  }
+}

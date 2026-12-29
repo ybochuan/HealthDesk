@@ -1,0 +1,20 @@
+test_all_evidence_present_is_still_not_attested (test_onsite_matrix.MatrixTests.test_all_evidence_present_is_still_not_attested) ... ok
+test_desktop_evidence_cannot_be_linux (test_onsite_matrix.MatrixTests.test_desktop_evidence_cannot_be_linux) ... ok
+test_exact_lane_inventory (test_onsite_matrix.MatrixTests.test_exact_lane_inventory) ... ok
+test_h9_may_not_use_t08_test_methods (test_onsite_matrix.MatrixTests.test_h9_may_not_use_t08_test_methods) ... ok
+test_missing_artifact_or_role_review_refused (test_onsite_matrix.MatrixTests.test_missing_artifact_or_role_review_refused) ... ok
+test_never_native_pass_from_built_plan (test_onsite_matrix.MatrixTests.test_never_native_pass_from_built_plan) ... ok
+test_ordinary_mode_test_artifacts_must_remain_distinct (test_onsite_matrix.MatrixTests.test_ordinary_mode_test_artifacts_must_remain_distinct) ... ok
+test_same_capture_digest_cannot_be_reused_across_lanes (test_onsite_matrix.MatrixTests.test_same_capture_digest_cannot_be_reused_across_lanes) ... ok
+test_same_count_wrong_method_refused (test_onsite_matrix.MatrixTests.test_same_count_wrong_method_refused) ... ok
+test_same_shared_pair_can_be_sequential_between_modes (test_onsite_matrix.MatrixTests.test_same_shared_pair_can_be_sequential_between_modes) ... ok
+test_same_suite_pages_cannot_be_same_emulator_serial (test_onsite_matrix.MatrixTests.test_same_suite_pages_cannot_be_same_emulator_serial) ... ok
+test_same_suite_pages_must_share_authenticated_build_record (test_onsite_matrix.MatrixTests.test_same_suite_pages_must_share_authenticated_build_record) ... ok
+test_t08_secure_guest_specific_review_required (test_onsite_matrix.MatrixTests.test_t08_secure_guest_specific_review_required) ... ok
+test_unknown_duplicate_or_forged_status_refused (test_onsite_matrix.MatrixTests.test_unknown_duplicate_or_forged_status_refused) ... ok
+test_wrong_page_or_guest_mixing_refused (test_onsite_matrix.MatrixTests.test_wrong_page_or_guest_mixing_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.003s
+
+OK
