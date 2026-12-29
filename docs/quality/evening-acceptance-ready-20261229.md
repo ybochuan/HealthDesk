@@ -262,3 +262,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 三十六、05:12 06d报告候选因额度暂停
 
 云端Codex原会话06d-F1/D0实际失败原因usage limit，最后可见历史合成198/198，首轮JVM55项（旧51通过、新4 RED）；原计划为合成文本原件会话内审核，不新增持久表，实际报告候选未完成/未推送，远端candidate/06d-f1-local返回404。账户5小时剩0%、周22%、credits0，工具返回预计北京时间09:20恢复；续查已调整到09:21，保留原会话并在额度恢复后按冻结父08b6894及现有RED继续同一报告任务，不重复派单、不换模型。已有六项源码候选已独立核对并推送。真实媒体/OCR/权限/原生/跨域仍封闭，main不改，无日用构建。晨间统一汇报，不夜间重复通知。
+
+## 三十七、07:50 CI Release 诊断候选正式复验
+
+用户07:46要求修复CI门禁。读取原run52472956444的实际job162328875313尾部：Release构建成功、四OCR资源与DirectML校验通过、前置provenance通过，随后 isolated desktop CDP ready 断言失败，aggregate严格拒绝。Linux云端从R3 01c47f13a2288062b22e2fcb3168c0b4af9a4aa0取回并以远端Git blob校验10/10，包括smoke.cjs、两诊断测试、原三个门禁测试、release-provenance/materialize代码、main.rs、workflow。Node24.24.0执行 `node --test p1/release-startup-diagnostic-r3.test.cjs p1/release-startup-diagnostic.test.cjs p1/gap01-release-gate.test.cjs p1/release-provenance.test.cjs p1/materialize-release-companion.test.cjs` 得28/28 exit0，原4项symlink限制在此次Linux已实际通过，不替代Windows。PR #23候选通过CAS非强推45dccf8→01c47f1，差异仅两诊断提交，原生产配置、DevTools、全部冒烟断言、CI拓扑不改变。真实新 [main regression run](https://github.com/ybochuan/HealthDesk/actions/runs/52640166045) 已in_progress、[Android run](https://github.com/ybochuan/HealthDesk/actions/runs/52640166034) queued；等待原Windows startup及aggregate实证，如失败依据新脱敏证据确定根因，不降门禁、不合main、不构建日用。
