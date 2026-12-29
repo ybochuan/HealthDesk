@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Actual host tests for preflight/isolated staging only, not Android tests."""
 import argparse
+import os, re, stat
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,26 +10,125 @@ import unittest
 from unittest.mock import patch
 import preflight
 
+def clean_git_env():
+    # Never inherit a Git repository pointer, config injection or object/index path.
+    # Discard names only; do not inspect or disclose their former values.
+    env={key:val for key,val in os.environ.items() if not key.upper().startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL=os.devnull,LC_ALL="C",LANG="C")
+    return env
+
+def plain(path):
+    meta=path.lstat()
+    if path.is_symlink() or getattr(meta,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0):
+        raise ValueError("symlink/reparse path rejected")
+    return meta
+
+def plain_ancestors(path):
+    for item in (path,*path.parents):
+        if not stat.S_ISDIR(plain(item).st_mode):
+            raise ValueError("not an ordinary directory")
+
+def no_git_repo(path):
+    plain_ancestors(path)
+    if any((item/".git").exists() or (item/".git").is_symlink() for item in (path,*path.parents)):
+        raise ValueError("snapshot/fixture belongs to Git repository")
+    result=subprocess.run(["git","-C",str(path),"rev-parse","--show-toplevel"],env=clean_git_env(),
+                          capture_output=True,text=True)
+    if result.returncode!=128 or "not a git repository" not in result.stderr.lower():
+        raise ValueError("cannot prove path is outside Git repository")
+
+def validate_snapshot(snapshot):
+    snapshot=Path(snapshot).absolute()
+    no_git_repo(snapshot)
+    expected=set()
+    for line in preflight.LOCK.read_text().splitlines():
+        rel,digest=line.split("\t")
+        path=Path(rel)
+        if path.is_absolute() or not rel.startswith("mobile/android/") or any(part.lower() in (".git",".","..") for part in path.parts) or not re.fullmatch("[0-9a-f]{40}",digest):
+            raise ValueError("invalid snapshot whitelist")
+        expected.add(path.as_posix())
+    if len(expected)!=25:raise ValueError("snapshot whitelist count")
+    dirs={p.as_posix() for name in expected for p in Path(name).parents if p!=Path(".")}
+    found=set(); found_dirs=set()
+    for here,children,files in os.walk(snapshot,followlinks=False):
+        for name in children+files:
+            path=Path(here)/name
+            rel=path.relative_to(snapshot).as_posix()
+            if name.casefold()==".git":raise ValueError("Git metadata rejected")
+            mode=plain(path).st_mode
+            if stat.S_ISDIR(mode):
+                if rel not in dirs:raise ValueError("unlocked directory")
+                found_dirs.add(rel)
+            elif stat.S_ISREG(mode):
+                if rel not in expected:raise ValueError("unlocked file")
+                found.add(rel)
+            else:raise ValueError("nonordinary snapshot entry")
+    if found!=expected or found_dirs!=dirs:raise ValueError("incomplete snapshot")
+    preflight.verify_sources(snapshot)
+    return snapshot,sorted(expected)
+
 class Tests(unittest.TestCase):
     def setUp(self):
+        snapshot,paths=validate_snapshot(SNAPSHOT)
+        # Both the synthetic Git invocations and preflight.stage subprocesses
+        # inherit this clean process-only environment; cleanup restores it.
+        env_guard=patch.dict(os.environ,clean_git_env(),clear=True)
+        env_guard.start()
+        self.addCleanup(env_guard.stop)
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)/'fixture'
-        shutil.copytree(SNAPSHOT,self.root)
+        tmp=Path(self.tmp.name).absolute()
+        no_git_repo(tmp)
+        self.root=tmp/"fixture"
+        self.root.mkdir()
+        for rel in paths:
+            source=snapshot/rel
+            plain_ancestors(source.parent)
+            if not stat.S_ISREG(plain(source).st_mode):raise ValueError("not ordinary source")
+            target=self.root/rel
+            target.parent.mkdir(parents=True,exist_ok=True)
+            plain_ancestors(target.parent)
+            with target.open("xb") as out:out.write(source.read_bytes())
+        preflight.verify_sources(self.root)
+        no_git_repo(self.root)
+
+    def raw_git(self,*args):
+        return subprocess.check_output(["git","-C",str(self.root),*args],env=clean_git_env(),
+                                       text=True,stderr=subprocess.DEVNULL).strip()
+
+    def assert_fixture_repo(self):
+        expected=Path(self.tmp.name).absolute()/"fixture"
+        if self.root.absolute()!=expected:raise ValueError("fixture path drift")
+        plain_ancestors(expected)
+        gd=expected/".git"
+        if not gd.exists() or not stat.S_ISDIR(plain(gd).st_mode):raise ValueError("fixture Git directory not ordinary")
+        # Check actual top-level, private Git-dir AND common-dir (no worktree link).
+        for arg,path in (("--show-toplevel",expected),("--absolute-git-dir",gd),("--git-common-dir",gd)):
+            raw=Path(self.raw_git("rev-parse",arg))
+            actual=raw if raw.is_absolute() else expected/raw
+            if actual.resolve()!=path.resolve():raise ValueError("fixture Git path escaped")
+        if (gd/"objects/info/alternates").exists():raise ValueError("fixture alternate objects rejected")
 
     def git(self,*args):
-        return subprocess.check_output(['git','-C',str(self.root),*args],text=True,stderr=subprocess.DEVNULL).strip()
+        if args[0]=="init":
+            if self.root.absolute()!=Path(self.tmp.name).absolute()/"fixture":raise ValueError("fixture path drift")
+            no_git_repo(self.root)
+            value=self.raw_git(*args)
+            self.assert_fixture_repo()
+            return value
+        self.assert_fixture_repo()
+        return self.raw_git(*args)
 
     def synthetic_checkout(self, detach=True):
-        self.git('init','--quiet')
-        self.git('config','user.name','Synthetic Test')
-        self.git('config','user.email','synthetic@example.invalid')
-        self.git('add','.')
-        self.git('commit','-m','synthetic fixture')
-        sha=self.git('rev-parse','HEAD')
-        if detach: self.git('checkout','--detach',sha)
+        self.git("init","--quiet")
+        self.git("config","--local","core.autocrlf","false")
+        self.git("config","--local","user.name","Synthetic Test")
+        self.git("config","--local","user.email","synthetic@example.invalid")
+        self.git("add",".")
+        self.git("commit","-m","synthetic fixture")
+        sha=self.git("rev-parse","HEAD")
+        if detach:self.git("checkout","--detach",sha)
         return sha
-
     def test_actual_frozen_source_hashes(self):
         self.assertEqual(preflight.verify_sources(self.root),25)
 
