@@ -1,5 +1,20 @@
 # 健康知识库本地候选进度 · 2026-12-29
 
+## HK4 第一批成人科普初稿 · 2026-12-29
+
+冻结方案 631b329763b433a45a829c97a284ad6aedf2333f，两份方案文件无差异。候选基线 5bdc4c1562e9afed5f5d090887a3d974878e830e，稿件与校验器 4f8c2c4f0f7ef5cef5bf8934a7e1c503c23bcaed。[编辑说明与待查清单](hk4/README.md) · [逐段稿件与来源](hk4/drafts.json)。
+
+八域 36 篇双语初稿共 72 段、26 个来源页。指标 6 个方向，成人性健康 18 篇覆盖 12 组。独立编辑、医学、双语、权利审核均待办，新增通过 0。未接应用、检索、成员记录或更新包。无真实资料、安装、合并、推送或远端 CI。
+
+### 本轮本地验证
+
+- python -B -m unittest discover -s docs/health-knowledge/hk4 先因缺 audit 模块失败，追加审阅单边界测试时 0/36 失败，实施后 7/7。覆盖缺译文、来源或定位、跨域错配、重复、审核冒认及版本漂移。
+- python -B docs/health-knowledge/hk4/audit.py --sheet 输出 72 个段落摘要，原稿批次规范 SHA-256 为 3c56a4026f54dd61529cbb630bf4faab057466d3f2735115563362be702903ac。
+- python -B -m unittest discover -s p1/core/medical-reference 通过 17/17。python -B p1/core/medical-reference/build.py --check 保持 33 指标、34 来源。对 knowledge.candidate(sample=False/True) 分别计算 SHA-256，基础包 c4496e67c2348126ccda8020243a6a1cdbdb0ebc67b051b8f29a89d5d81de901，合成包 ae60a7555d7d57d6356e34487d8c289d655f9021dd839369e72c9bff9b25711a，与 HK1 一致。
+- p1/web 下 node --test hk2/catalog.test.mjs tests/medical-reference-view.test.mjs 通过 8/8。配置 ANDROID_HOME 后 python -B mobile/hk3/verify_apk.py 复核已有 debug APK 5b85ddce170898c12a2c5e0abd07bffa61396f86ad800cb7fe7cc8b2a33039b5 通过。未重建或重跑 WebView2、模拟器、真机与全量 CI。
+
+下一批先补齐 10 页日期和逐页许可证据，按摘要送独立审核，优先检验通识和指标。继续核对旧库 5 段权利及 2 条规则原表，保持隔离。八域数量目标和发布门禁均未达成。
+
 ## HK3 Android 16 独立离线阅读候选 · 2026-12-29
 
 基线 e31a9da1b2a31c30504dc945681dbe86500e0b06，工程提交 88d3e44841a525212c492c5c26ed68597bc76dac。独立目录 [mobile/hk3](../../mobile/hk3/README.md)，独立包 org.healthdesk.hk3，三 SDK 均为 36。未注册到 mobile/android，未触碰 H8/H9、运动工作台、日用安装或 CI。无真实资料与个人设备参与。

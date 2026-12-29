@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-29 · HK4 首批双语科普编辑候选
+
+独立分支 candidate/hk01-631b329 的 4f8c2c4 提交八域 36 篇初稿，医学与权利等审核通过 0，未打包。HK4 7/7、旧库 17/17、桌面定向 8/8、知识包摘要与已有 HK3 APK 校验通过。后续补来源日期、许可及独立复核。详见[专项进度与命令](docs/health-knowledge/PROGRESS.md)。
+
 ## 2026-12-29 · HK3 Android 独立离线阅读候选
 
 - 工程 88d3e44 在 mobile/hk3 独立构建。严格离线 Debug、APK 权限和两份 HK1 指纹核对通过，JVM 3/3、Python 17/17、Node 8/8。API 36 两种页大小共 9 组 51 次测试执行通过，含分屏、输入法、撤回与同版本基础样包回退。外屏用 CLOSED 加手动尺寸覆盖。详见[实测与复跑说明](docs/health-knowledge/PROGRESS.md)。
