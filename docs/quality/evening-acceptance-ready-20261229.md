@@ -234,3 +234,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 用户01:01明确授权恢复额度后由云端Codex独立推进手机剩余业务，并由主协调者逐阶段审核后续发任务。04:18轮次核实已恢复、主线仍82bbc8e，实际创建并启动 GPT-6.3 Astra Medium 云端独立会话，当前进行中，首阶段06b1普通成员用药计划/服药记录（桌面revision与Android journal/parent、100有效计划、成员隔离、原子回执及未验证门）。随后普通06c1及其余七域按既有主线冻结设计衔接，06f独立私密门保持。不使用用户Windows、不以模型冒充真实Android，不合main、不主动远端CI/日用，不重复派单。当前仅确认任务启动，无新实现/测试通过声明。
 
 知识库用户偏好统一简洁来源归属显示，无单独版权分类操作。独立[静态设计339312e](https://github.com/ybochuan/HealthDesk/commit/339312ea772235aadbe7a52f9cf8012171e83294)，仅1份文档：保留内部实际来源、stage/distribution/rights-hold及发布门禁，区分原文日期未知/实际核查日期、版本，现有只读URL/离线标识；HK4内容没有接读者，UI未改变、未经真实复验。
+
+## 三十、04:18后Codex首阶段续接
+
+[06b1-F1候选ce9b52f](https://github.com/ybochuan/HealthDesk/commit/ce9b52fbdf80c547c2b78d56418fa3ff3486e035)，父82bbc8e，16路径远端核验，默认M6实验门；JVM RED22项仅第101条超限未拒→24/24，原合同、50任务、Web medication4/4、Android策略34/34、27×2双语资源/默认门通过。采用旧日志可重放、新有效计划最多100（停用计数）及旧记录回执、MemberGate门和普通无外链记录，实际Android编译/Compose/SQLCipher/真实撤权或跨端仍未跑，新合成仪器用例未执行，不能称生产验收。未合main/远端CI。实际独立复核后，同一Codex会话已接受06c1普通月经小阶段续接，保留旧候选，默认门与06f私密边界不变。后续先核真实源码/候选/测试，不冒称真机。
