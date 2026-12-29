@@ -88,3 +88,19 @@
 4. 下一次 H9 host run 用无.git的独立25-file纯快照；实际 overlay staging 由冻结工具在明确单一干净 detached checkout独立执行。主机测试结果与 Android native 分母分离，Windows 创建 symlink权限不满足保持错误/未证，不提权或启用开发者模式。修复测试 fixture 设计不等于放宽正式安全门禁。
 
 CI同晚的隔离 Release：R2 精确 head/tree，真实19项 Node release contracts 15过、4项文件 symlink fixture 创建 EPERM，本机严格原门失败即停，未声称正式门通过；为定位启动故障另立独立本机 Release 链接诊断，不改 workflow 门禁、不修改Windows权限、不用 junction 冒充文件symlink，保留原失败证据，真实启动仍须独立VM及正式门复验。
+
+## 九、H9 Android 4KB/16KB 实测通过与旧AVD退役（21:49–21:52）
+
+- 原 H9 overlay `0cddb470fe31062b1bbcee25e06e2ae6f98e60c4`，base f50aacf/tree209d72...，25源文件/9方法实际 preflight/stage；真实普通 app/test 独立冻结 APK 与 H8 不同。独立严格离线 Gradle 65/65、2m03s exit0，API36、manifest原普通权限、DEX类只在test、单v2同签、16KB ZIP/ELF alignment通过。原host在无.git的纯25-blob快照重跑11/12，仅Windows测试文件 symlink WinError1314环境限制；真实仓库身份/HEAD/status复核无变化。
+- 原专用两个页型分别同boot真实 HEALTH危险权限定义与系统服务ready，system User0/nonmanaged、实际普通 app UID三拒，普通包无HC请求，不把不存在当作拒绝；前后固定实际APK/test签名、安装回拉SHA、boot、飞机模式，无真正健康记录/授权/外联。每页原9方法实际一次，且前后各独立实际guard测试1/1不计入9。每页原冻结被动checker verified 9，保留 NOT_ATTESTED 语义。
+
+| H9页型 | 实际主测试/exit | 前/后guard | capture SHA256 | 原 instrumentation log SHA256 |
+|---|---|---|---|---|
+| 4KB | 9/9 / 0，9.372s | 0.153s / 0.122s | 8aed117430f5813843010b4d4b5d0cbb7f8f46aa47d0fbce72662ceb76ab0a89 | fe0550068d7a9f84ec2f548c72a8af3dd061099ca0225262147400654d565514 |
+| 16KB | 9/9 / 0，9.483s | 1.068s / 0.172s | 3844602dd2c623be04e088908ddd741d20af044c0f86ed5b2977e12fefac3d27 | 7507695056baa2763392dfd9c898caa3f0f16d75d1b8a47a13814ede6f8d295c |
+
+两页不同boot、同app SHA256 `9b635ae64c512b82b63792c65b991c203fca9dd916498e1fa059bfdd90666c35`、test `bed58f87c9f7bc74797d9f49255c9f9d659b0535e10f64f6da7bef6718e5ef82`、signer `b62b4b6e300a1b3ba5f76fce76614543ecb1a32710c07b80e500cd3a7246ef00`。16K严格 noncompat false/true，原验收未放宽。**Android H8 16/16 + H9 18/18 = 34/34** 原生方法现场真实通过，guard4/4另计；Windows H9接收0/1，T08 0/6，当前原生计划整体34/41。真实SDK收数/厂商/真实手机/真实两端传输、正式档案非空升级仍未验证。
+
+**安全防护候选**：额外合成输入快照和 fixture 独立Git目录保护，实际RED 7项未满足(6失败+1错误)、GREEN 7/7，旧冻结测试11/12仍真实保留环境限制。test_preflight.py SHA256 `10b5a0a5f1a65900cbc77989fa1d9ed830cd40ce77326f778f801c2b24a2eeec`、test_snapshot_safety.py `ff028ba1121cbed2bd91b5e39289affea672166e2a90fc57a49dcb726e340af3`；RED `8e2e2c72f537e63e555110d7c191069a1fe7cac5719a4880338e84aecc90956a`，GREEN `6c3d0e5dbd8038463710ad038de52cd662a12cfdaadbdc1bedfc8fa8478a6b37`。防护为独立测试候选，未合 main/未改变原冻结证据。
+
+**D盘明确退役**：三个仅今晚使用的合成 guest 各安全 stop、无占用/reparse；AVD配置、launch记录、SDK镜像版本/元数据、APK和四lane实际证据另存。用户明确选择仅清理 avds、avds-r2、avds-r2-16k 三目录，root再次核对路径/子目录/链接/进程后删，实际空闲32.99→45.22GiB，释放12.23GiB。SDK两种API36系统镜像、四组证据保留；清理后代理独立重新计算全部四lane capture/instrumentation/APK哈希完全不变。未删业务档案/项目或日用，后续验收使用新独立合成guest，不将退役视为持久档案测试。
