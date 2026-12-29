@@ -2134,3 +2134,5 @@ node p1/smoke.cjs
 - 22:53 H9 Linux 真正Rust+SQLCipher原生单条接收1/1，原R3含该项重跑9/9（原8+同一H9，非额外10项）；独立证据 d57d5cc，Windows正式0/1、真实双端传输未验。Release隔离VM用户实际执行入口被PowerShell策略以 `UnauthorizedAccess` 拒绝，脚本未运行，正式19门禁及启动/post仍待；保留原策略、不绕过，构建产物证据仍有效。
 
 - 22:57 隔离发行VM原冻结脚本实际完成文件541/541、Node v24.24.0、正式19/19、诊断6/6与OCR，全为guest实证；实际启动仍阻塞，退出 `0xC0000135 STATUS_DLL_NOT_FOUND`，隔离token未消费。正式smoke/post未成功，远端CI未重跑，继续只读定位DLL。
+
+- 23:04 进程0xC0000135诊断：冻结EXE实查MSVCP140/140_1，guest实际System32只有CLR后缀，四CRT均缺；原NSIS/D6规定app-local四CRT。新只读ISO 547/547实际核验并挂载HD_PR23_CRT，原构件与19/诊断6/OCR不变，待用户复验。T02-B云端scratch重置且恢复再次离线，独立4项未执行RED草案5fad6e8保全，0/4，不算通过，未改业务实现。
