@@ -3,6 +3,8 @@ import {errorMessageKey,isLockedError,presentError} from './errors.ts'
 import {shallowRef,computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileUp} from 'lucide-vue-next'
+import ActivityCurve from './ActivityCurve.vue'
+import {utcLabel} from './dailyTime'
 import Dialog from './P2Dialog.vue'
 import type {Track} from './activity-files'
 import {parseFit,parseGpx,batchDuplicateKeys,compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
@@ -80,7 +82,7 @@ async function read(event:Event){
 const matches=computed(()=>entries.value.map(({row})=>{
  if(!row)return []
  const results=matchingRecords(row,props.records).map(({row:r})=>{
-  const time=(m:typeof r.start)=>m.date+' '+m.time+' ('+m.zone+')'
+  const time=(m:typeof r.start)=>m.date+' '+m.time+' '+utcLabel(m.offset)+' ('+m.zone+')'
   return t('tcxExisting')+' · '+t('sport_'+r.kind)+' · '+time(r.start)+' → '+time(r.end)+(r.distance?' · '+r.distance+' km':'')
  })
  for(const saved of imported.value){
@@ -93,7 +95,7 @@ const matches=computed(()=>entries.value.map(({row})=>{
  for(const item of entries.value){
   if(!item.row||item.row===row)continue
   const reason=compare(row,item.row)
-  if(reason)results.push(t(reason)+' · '+item.file+' #'+item.index+' · '+item.row.sport+' · '+item.row.laps[0].start+' → '+item.row.finish+' · '+(item.row.metres??'—')+' m')
+  if(reason)results.push(t(reason)+' · '+item.file+' #'+item.index+' · '+item.row.sport+' · '+item.row.laps[0].start+' → '+item.row.finish+' · '+(item.row.metres===null?'—':item.row.metres+' m'))
  }
  return results
 }))
@@ -114,7 +116,7 @@ const reviewed=computed(()=>entries.value.map(item=>{
  const duplicate=imported.value.some(({tcx:s})=>s&&(s.hash===item.hash&&s.index===item.index||
   s.device===row.device&&s.id===row.id&&s.sport===row.sport&&JSON.stringify(s.laps)===JSON.stringify(row.laps)))
  const links=props.records.filter(r=>!r.voided&&minute(r.row.start)<span.end&&minute(r.row.end)>span.start)
-  .map(r=>({id:r.id,label:t('sport_'+r.row.kind)+' · '+r.row.start.date+' '+r.row.start.time+' '+r.row.start.zone}))
+  .map(r=>({id:r.id,label:t('sport_'+r.row.kind)+' · '+r.row.start.date+' '+r.row.start.time+' '+utcLabel(r.row.start.offset)+' '+r.row.start.zone}))
  for(const other of entries.value){
   if(!other.row||other===item||other.decision!=='keep')continue
   const candidate=statisticalSpan(other.row)
@@ -140,7 +142,7 @@ async function change(request:object){
   emit('update',events)
   entries.value=[]
   files.clear()
- tracks.value=[]
+  tracks.value=[]
   undo.value=''
   success.value=true
   notice.value=t('tcxSaved')
@@ -167,7 +169,7 @@ function confirmImport(){
  })
  void change({action:'Import',choices})
 }
-const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.device:t('manual'),e.edit.row?.start.date,e.edit.row?.start.time,e.edit.row?.start.zone,e.edit.row?.distance&&e.edit.row.distance+' km'].filter(Boolean).join(' · ')
+const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.device:t('manual'),e.edit.row?.start.date,e.edit.row?.start.time,e.edit.row&&utcLabel(e.edit.row.start.offset),e.edit.row?.start.zone,e.edit.row?.distance&&e.edit.row.distance+' km'].filter(Boolean).join(' · ')
 </script>
 <template>
  <button ref="trigger" class="outline" data-test="tcx-open" @click="open=true"><FileUp/>{{t('tcxTitle')}}</button>
@@ -185,6 +187,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
     <strong>{{track.format}} · {{track.file}} · {{t('previewOnly')}}</strong>
     <span>{{track.source||'—'}} · {{t('trackCount',{n:track.points.length})}}</span>
     <span v-if="track.points.length">{{track.points[0].time||'—'}} → {{track.points.at(-1)?.time||'—'}}</span>
+    <ActivityCurve :points="track.points"/>
     <details open>
      <summary>{{t(track.format==='FIT'?'tcxLaps':'trackSegments',{n:track.laps.length})}}</summary>
      <p v-for="(lap,j) in track.laps" :key="j">#{{j+1}} · {{lap.start||'—'}} · {{lap.seconds?lap.seconds+' s':'—'}} · {{lap.metres?lap.metres+' m':'—'}}</p>
@@ -196,17 +199,19 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
     <template v-else>
      <div>{{item.row.sport}} · {{item.row.device||'—'}} · ID {{item.row.id||'—'}}</div>
      <div>{{item.row.laps[0].start}} → {{item.row.finish}}</div>
-     <b>{{item.row.seconds}} s · {{item.row.metres??'—'}} m · {{t('sportSteps')}} {{item.row.steps??'—'}}</b>
+     <b>{{item.row.seconds}} s · {{item.row.metres===null?'—':item.row.metres+' m'}} · {{t('sportSteps')}} {{item.row.steps??'—'}}</b>
      <small v-if="item.row.parts.length>1">{{t('tcxSpan')}} · {{item.row.parts.map(p=>p.date+' / '+p.seconds+' s').join(' · ')}}</small>
      <details><summary>{{t('tcxLaps',{n:item.row.laps.length})}}</summary>
-      <p v-for="(lap,j) in item.row.laps" :key="j">{{lap.start}} · {{lap.seconds}} s · {{lap.metres||'—'}} m · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
+      <p v-for="(lap,j) in item.row.laps" :key="j">{{lap.start}} · {{lap.seconds}} s · {{lap.metres?lap.metres+' m':'—'}} · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
      </details>
+     <ActivityCurve v-if="item.points?.length" :points="item.points"/>
+     <small v-else>{{t('curveUnavailable')}}</small>
      <div v-if="matches[i].length" class="comparison" data-test="tcx-match">
       <b>{{t('tcxCheck')}}</b>
       <p v-for="(text,k) in matches[i]" :key="k">{{text}}</p>
      </div>
      <small v-else>{{t('tcxNew')}}</small>
-     <small>{{t('tcxRounded')}} · {{reviewed[i].span?.from}} → {{reviewed[i].span?.to}} · {{reviewed[i].span?.minutes}} {{t('sleepMinutes')}} · {{item.row.metres===null?'—':item.row.roundedMetres}} m</small>
+     <small>{{t('tcxRounded')}} · {{reviewed[i].span?.from}} → {{reviewed[i].span?.to}} · {{reviewed[i].span?.minutes}} {{t('sleepMinutes')}} · {{item.row.metres===null?'—':item.row.roundedMetres+' m'}}</small>
      <strong v-if="reviewed[i].duplicate" data-test="tcx-duplicate">{{t(errorMessageKey('import.tcxDuplicate'))}}</strong>
      <label v-else class="row wrap">{{t('tcxReview')}}
       <select :disabled="saving" v-model="item.decision" data-test="tcx-decision">
@@ -238,7 +243,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
      <details v-for="source in items" :key="source.edit.operation">
       <summary>{{label(source)}} · {{t(source.edit.action)}}</summary>
       <p>{{source.tcx?.sport}} · ID {{source.tcx?.id||'—'}}</p>
-      <p v-for="lap in source.tcx?.laps" :key="lap.start">{{lap.start}} · {{lap.seconds}} s · {{lap.metres||'—'}} m · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
+      <p v-for="lap in source.tcx?.laps" :key="lap.start">{{lap.start}} · {{lap.seconds}} s · {{lap.metres?lap.metres+' m':'—'}} · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
      </details>
      <template v-if="undo===batch">
       <div v-if="conflicts.length" role="alert">{{t(errorMessageKey('import.tcxUndoConflict'))}}

@@ -2109,3 +2109,7 @@ aba1ce3 后改 src/ActivityOverview.vue、ActivityPage.vue、activity-time.ts、
 ## 2026-12-30 · SD02 03 离线 FIT 和 GPX 预览
 
 9a09bec 后改 src/{TcxPreview.vue,tcx.ts,messages.ts,activity-files.ts}、tests/{activity-files.test.mjs,activity-preview.py,preview-harness.js}。复用 TCX 选档、摘要查重、清空和 XML 字段检查，分离只读数组。FIT 常规活动记录和圈、GPX 1.1 trkseg 与 Garmin HR/cad/speed 子集。拒绝压缩时间戳，不推算 GPS 距离。RED 两项 FIT 与 GPX 预览 0 行。node --test tests/activity*.test.mjs tests/tcx.test.mjs 30/30，vue-tsc --noEmit 成功。本地 Vite 127.0.0.1:5173 + python tests/activity-preview.py，Edge 英深 853×480、中浅 1440×900 合成 GPX 通过（首次脚手架超时已改用 Vite 模块）。无新提交契约、真实样本或 WebView2 证据。待曲线及联合回归。
+
+## 2026-12-30 · SD02 04 运动曲线与来源详情
+
+cd1a315 后改 src/{ActivityPage.vue,TcxPreview.vue,ActivityCurve.vue,activity-files.ts,tcx.ts,messages.ts} 和 tests/{activity-curve.test.mjs,activity-preview.py}。按时间绘制五指标，配速只换算正速度，缺测/换段断线，滑块读原顺序。TCX 可选 Trackpoint 和 TPX v2 独立于圈段提交，历史主来源仅展示已存圈段。RED 曲线单测 2、浏览器缺曲线。node --test tests/activity*.test.mjs tests/tcx.test.mjs 32/32，vue-tsc --noEmit、Edge 两组通过。未做真实设备，待全量。

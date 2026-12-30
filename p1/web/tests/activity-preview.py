@@ -1,4 +1,5 @@
 """Run from p1/web with a local Vite dev server at 127.0.0.1:5173."""
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 gpx = """<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Synthetic">
@@ -37,6 +38,18 @@ with sync_playwright() as pw:
             expect(row).to_have_count(1)
         expect(page.locator('[data-test=tcx-confirm]')).to_have_count(0)
         assert row.evaluate('(e)=>e.scrollWidth <= e.clientWidth+1')
+        chart = row.locator('[data-test=curve]')
+        expect(chart).to_contain_text('128 bpm')
+        chart.locator('select').select_option('pace')
+        expect(chart).to_contain_text('6:40 min/km')
+        chart.locator('input').press('ArrowRight')
+        expect(chart.locator('output')).to_contain_text('—')
+        chart.locator('select').select_option('power')
+        expect(chart.locator('svg')).to_have_count(0)
+        tcx = Path('tests/fixtures/week.tcx').read_text(encoding='utf8')
+        pick(tcx.replace('</Trackpoint>','<HeartRateBpm><Value>111</Value></HeartRateBpm></Trackpoint>'),'run.tcx')
+        expect(page.locator('[data-test=tcx-row] [data-test=curve]').first).to_contain_text('111 bpm')
+        expect(page.locator('[data-test=tcx-confirm]')).to_be_disabled()
         print(lang,theme,width,'OK')
         page.close()
     browser.close()

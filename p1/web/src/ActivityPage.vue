@@ -142,7 +142,15 @@ async function save(){
  <Dialog :visible="!!mode" :header="t(mode==='create'?'activityNew':'activity')" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">
  <div v-if="mode==='detail'&&current" class="stack part-activity">
  <h3>{{t('sport_'+current.row.kind)}} · {{amount(duration(current.row))}}</h3>
- <p>{{details(current.row)}}</p>
+ <p>{{t('level_'+current.row.intensity)}}</p>
+ <p>{{t('sportDistance')}} · {{current.row.distance||'—'}} · {{t('sportSteps')}} · {{current.row.steps||'—'}}</p>
+ <details v-if="current.primary?.tcx" data-test="activity-source">
+  <summary>TCX · {{current.primary.tcx.file}} #{{current.primary.tcx.index}} · {{t('tcxLaps',{n:current.primary.tcx.laps.length})}}</summary>
+  <p>{{current.primary.tcx.device||'—'}} · {{current.primary.tcx.sport}} · ID {{current.primary.tcx.id||'—'}}</p>
+  <p v-for="(lap,j) in current.primary.tcx.laps" :key="j">#{{j+1}} · {{lap.start}} · {{lap.seconds}} s · {{lap.metres?lap.metres+' m':'—'}} · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
+ </details>
+ <small v-else>{{t('manual')}}</small>
+ <small>{{t('curveNotSaved')}}</small>
  <p>{{t('activityStart')}} · {{current.row.start.date}} {{current.row.start.time}} · {{current.row.start.zone}} · {{utcLabel(current.row.start.offset)}}</p>
  <p>{{t('activityEnd')}} · {{current.row.end.date}} {{current.row.end.time}} · {{current.row.end.zone}} · {{utcLabel(current.row.end.offset)}}</p>
  <P4WeatherContextLinks v-if="!current.voided" :disabled="busy" :record="{kind:'Activity',id:current.id,day:current.row.start.date,revision:current.history.length}"/>

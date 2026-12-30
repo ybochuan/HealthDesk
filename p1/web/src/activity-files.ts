@@ -101,3 +101,36 @@ export function parseFit(buffer:ArrayBuffer):Track{
  check(cursor===end&&activity&&(points.length||laps.length))
  return {format:'FIT',source:'',points,laps}
 }
+
+export type Metric='hr'|'speed'|'pace'|'cadence'|'power'
+export function readMetric(point:Sample,metric:Metric){
+ if(metric==='pace')return point.speed&&point.speed>0?1000/(60*point.speed):undefined
+ return point[metric]
+}
+
+export function plotMetric(points:Sample[],metric:Metric){
+ const times=points.map(p=>Date.parse(p.time))
+ let first=Infinity,last=-Infinity,min=Infinity,max=-Infinity
+ for(const time of times)if(Number.isFinite(time)){
+  first=Math.min(first,time)
+  last=Math.max(last,time)
+ }
+ type Dot={x:number,value:number,index:number}
+ const runs:Dot[][]=[]
+ let run:Dot[]=[]
+ points.forEach((point,index)=>{
+  const value=readMetric(point,metric),time=times[index]
+  if(!Number.isFinite(time)||value===undefined){
+   run=[]
+   return
+  }
+  if(!run.length||point.segment!==points[index-1].segment||time<=times[index-1]){
+   run=[]
+   runs.push(run)
+  }
+  min=Math.min(min,value)
+  max=Math.max(max,value)
+  run.push({x:last===first?0.5:(time-first)/(last-first),value,index})
+ })
+ return {runs,min,max,first,last}
+}
