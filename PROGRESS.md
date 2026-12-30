@@ -2290,3 +2290,9 @@ A2 新 Codex 会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` 指定 turn `01a2c68a
 ### 2026-12-30 18:57 CST · SD02 运动显示与统计口径只读复核
 
 完成独立文档候选 `audit/sd02-display-data-quality-20261230@c50af8659219dac94ffee8c91243370829c1fc23`，精确父54b833d、仅新增 `docs/sport/sd02-display-data-quality-review-20261230.md`。实际核查显示、统计、导出及已有测试等11个 Git blob 与main 82bbc8e一致。纯 V8/Intl 时区算例 2026-11-01纽约重复01:30两种偏移、120/180分钟；实际源码 ActivityPage:87–89 仅用宿主 Date 单偏移且详情无offset，尚未实机复现。现有周统计按开始日归次数/距离/步数、时长按日拆；TCX原秒与含间歇统计分钟已区分，保留空与零。后续FIT显式来源（现导出仅TCX/manual）、独立活动/经过/间歇时间、原单位精度与真实零（合成FIT 56.5s/59s、1234.56m、HR缺失、0 W）及“运动步数”明确标识独立验收。无生产代码、构建、设备、CI变更，A2风险检查暂停原状，不绕过。
+
+
+### 2026-12-30 19:03 CST · SD02 普通显示/民用时间修正两条独立候选
+
+- 墙钟时间 `candidate/sd02-activity-wall-time-dot-20261230@4b33c5f628c59242d75e2948d07ee18408858632`，精确父 c50af86、一提交4路径（ActivityPage.vue、activity-time.ts、activity-time.test.mjs、证据文档）。复用 dailyTime clock/utcLabel，重复时刻需明确选择 UTC 偏移，原历史端点不重算，非法/春季缺失时刻拒绝，详情显示记录偏移。旧午夜表与统计分支不改。真实 Node24.24 只读云内存 loader 冻结18个blob：旧逻辑适配 RED 3/6失败退出1，GREEN6/6退出0，旧activity3、overview6、sleep1合计10/10退出0；非Vue/Windows或全量验收。根复查精确父/单提交差异后挂牌。
+- 显示 `candidate/sd02-activity-display-dot-20261230@7c9a682f1beb63cb14f230e2508da46867768768`，同精确父 c50af86、ahead4/behind0、仅4路径(ActivityOverview、activity-overview、messages、test)。实际 Node24.24 基线10/10，RED 2失败退出1，GREEN12/12退出0，4 blob读回复跑12/12；一项静态模板契约，非SFC或实际界面。运动步数与全天区分，统计口径说明，缺失—无单位/真实零保留0及单位，中英标题，公式和圆环不改。Vue/Vite、Windows实机及全量组均未验证。两候选独立未合，main 82bbc8e 不变，不修改 T04-A2、不调用Codex、无CI或日用构建；晚间M8优先。
