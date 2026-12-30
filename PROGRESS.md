@@ -2199,3 +2199,8 @@ node p1/smoke.cjs
 
 ### 2026-12-30 09:22 CST — 手机06d继续执行
 - 实际额度5h恢复100%、周22%、credits0；原同一Codex会话06d中断turn failed，远端候选404。已送续接指令，admissionOutcome started、turn 01a2c48a-c912-7503-8c28-51f98cce9ca2。精确父08b6894e55a63d160da22242d891ed9b7ec8fd08；先检查旧RED和工作区，不声称完成、不合main/日用、不启真数据或权限。待结果复核后续下一阶段。
+
+
+### 2026-12-30 09:27 CST — 普通手机第七项06d-F1/D0交付
+- 独立核远端 `candidate/06d-f1-local@ac6b944e65df830f19f5caae585762dec074983c`，父08b6894、2提交29路径。源码58d74db；报告README、green.txt、host-green.txt、ReportSession/State核对。Codex实际日志称JVM56/56（旧51+新增5）、历史198/198、候选/确认122/122、实际reports.ts15步、宿主7组、围栏7、Node46/46、静态gate34/34。独立只读核分支和保存证据，未复跑；仅当前成员会话合成文本，无原件、真实OCR、持久Native、跨端或全面验收。
+- 同一会话继续 D1b-A 无外链普通就诊事实/复查计划独立本机候选，turn 01a2c48f-0c9e-739e-8e9e-1b233ff2aaba started。D1b-B 真实权威链接及报告完成、C2b/C3c外链等仍关闭。main 82bbc8e 不变。
