@@ -1,0 +1,44 @@
+"""UNEXECUTED R2 handoff template; run only in isolated verified parent fixture."""
+from pathlib import Path
+import sys,json,hashlib
+if len(sys.argv)!=2:
+    raise SystemExit("usage: prepare_r2.py <isolated-repo-root>")
+root=Path(sys.argv[1]).resolve()
+sys.path.insert(0,str(root/'docs/health-knowledge/hk4'))
+import audit,review_ledger,source_evidence
+ledger_path=root/'docs/health-knowledge/hk4/review-ledger'
+preflight=json.loads((ledger_path/'source-evidence-r2-preflight/observations.json').read_text('utf-8'),
+                     object_pairs_hook=audit.unique)
+assert preflight["state"]=="draft/unregistered" and preflight["distribution"]=="blocked"
+rows=preflight["records"]
+batches=[audit.load(n) for n in range(1,15)]
+ledger=review_ledger.build_ledger(batches)
+sources={x['sourceId']:x for x in ledger['sources']}
+previous=json.loads((source_evidence.PATH/'source-evidence-r1.json').read_text('utf-8'),object_pairs_hook=audit.unique)
+source_evidence.validate(previous)
+prior_ids={x["sourceId"] for x in previous["records"]}
+assert {x["sourceId"] for x in rows}.isdisjoint(prior_ids)
+for row in rows:
+    ident=row['sourceId']; s=sources[ident]
+    assert row['originalUrl']==s['url'] and row["originalPageDate"]==s["originalPageDate"]
+    uses=[x for x in ledger["sections"] if x["sourceId"]==ident]
+    assert row["sectionDigests"]==sorted(x["sectionDigest"] for x in uses)
+    bs=sorted({x['activeBatch'] for x in uses})
+    raw=[batches[n-1]['sources'][ident] for n in bs]
+    assert all(x==raw[0] for x in raw)
+    row.update(sourceDigest=audit.knowledge.canonical_hash(raw[0]),
+               ledgerRowDigest=audit.knowledge.canonical_hash(s),
+               batchBindings=[{'batch':n,'snapshotSha256':audit.SNAPSHOTS[n]} for n in bs])
+path=ledger_path/'sources.json'
+overlay={'schema':2,'round':'r2','baseLedgerCommit':source_evidence.BASE_LEDGER_COMMIT,
+'parentEvidenceCommit':'56c024f0d927fc8649c25579d2d7263fa669cd72',
+'previousEvidenceSha256':source_evidence.EVIDENCE_SNAPSHOT,
+'frozenInputCommit':review_ledger.FROZEN_INPUT,'ledgerSourcesSha256':hashlib.sha256(path.read_bytes()).hexdigest(),
+'state':'draft/unreviewed','distribution':'blocked','reviews':dict.fromkeys(review_ledger.REVIEWS),
+'published':False,'records':rows}
+dest=ledger_path/'source-evidence-r2.json'
+with dest.open("x",encoding="utf-8",newline="\n") as out:
+    out.write(json.dumps(overlay,ensure_ascii=False,sort_keys=True,indent=2)+'\n')
+print('snapshot',audit.knowledge.canonical_hash(overlay),'rows',len(rows),
+      'sections',sum(len(x['sectionDigests']) for x in rows),
+      'hold_sections',sum(len(x['sectionDigests']) for x in rows if x['status']=='metadata-rights-hold'))
