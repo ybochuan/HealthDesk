@@ -23,6 +23,7 @@ SNAPSHOTS = {
     10: "993f5c76c0a0057af8d15438b497f8fccf8735c80cc020b9ed1efa0d3be3b9c2",
     11: "801dcd6802ed3b6d0fd5046e0524be7b507560b502912b84a8dea7e610eac572",
     12: "a96db2142a273535d7fb3ff31b7ef160d769f2d078d1b444e5fc1df782b6eebf",
+    13: "f9cd2ca4e0cd5ce78dd3334bbfcef18dc5125eb4c6819e50a3f0350be6578b67",
 }
 
 
@@ -40,7 +41,8 @@ def load(number=1):
                 9: "ninth-editorial-candidate.json",
                 10: "tenth-editorial-candidate.json",
                 11: "eleventh-editorial-candidate.json",
-                12: "twelfth-editorial-candidate.json"}[number]
+                12: "twelfth-editorial-candidate.json",
+                13: "thirteenth-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -182,11 +184,33 @@ TWELFTH_POLICIES = {
 }
 
 
+# Thirteenth batch binds original URL, page date kind and source-specific rights clues.
+THIRTEENTH_SOURCES = {
+    "pdw-thirteenth": ("Cells", "https://www.mdpi.com/2073-4409/10/10/2737", "2021-10-13", "publication"),
+    "bile-thirteenth": ("PLOS ONE", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0236372", "2020-07-24", "publication"),
+    "upcr-thirteenth": ("PLOS ONE", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0137460", "2015-09-09", "publication"),
+    "water-thirteenth": ("Sensors", "https://www.mdpi.com/1424-8220/26/13/4017", "2026-06-24", "publication"),
+    "troponin-thirteenth": ("PLOS ONE", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0276645", "2022-11-01", "publication"),
+    "ckmb-thirteenth": ("NLM", "https://medlineplus.gov/lab-tests/creatine-kinase-test/", "2026-11-19", "updated"),
+    "hcg-thirteenth": ("Clinical Chemistry and Laboratory Medicine", "https://www.degruyterbrill.com/document/doi/10.1515/cclm-2020-1523/html", "2021-01-28", "online publication"),
+    "semen-twelfth": ("NLM", "https://medlineplus.gov/lab-tests/semen-analysis/", "2025-06-10", "updated"),
+    "semen-who-thirteenth": ("WHO", "https://www.who.int/publications/i/item/9789240030787/", "2021-07-27", "publication listing date"),
+}
+THIRTEENTH_POLICIES = {
+    "NLM": "https://medlineplus.gov/about/using/usingcontent/",
+    "PLOS ONE": "https://creativecommons.org/licenses/by/4.0/",
+    "Sensors": "https://creativecommons.org/licenses/by/4.0/",
+    "WHO": "https://www.who.int/about/policies/publishing/copyright",
+    "Cells": "https://creativecommons.org/licenses/by/4.0/",
+    "Clinical Chemistry and Laboratory Medicine": "https://creativecommons.org/licenses/by/4.0/",
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
-    if number in (8, 9, 10, 11, 12):
+    if number in (8, 9, 10, 11, 12, 13):
         keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
         require(batch.get("state") == "draft/unreviewed"
                 and batch.get("distribution") == "blocked"
@@ -194,7 +218,8 @@ def validate(batch, number=1):
                                              9: "cc23bad46c98a9fca91e2b08873ba0a6f436717e",
                                              10: "520a44795c151752090c41dd638916a159dad333",
                                              11: "b7026138d1cd0f5b61e1e1fad3490eaf9e8fdb63",
-                                             12: "822a4e3a8c232ae698cdc12cd72755144a16f282"}[number])
+                                             12: "822a4e3a8c232ae698cdc12cd72755144a16f282",
+                                             13: "f05755027e61dbb307f2759e08f17178c650333d"}[number])
                 and batch.get("registration") == "editorial audit only; no package or reader connection"
                 and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
@@ -207,7 +232,7 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    if number in (8, 9, 10, 11, 12):
+    if number in (8, 9, 10, 11, 12, 13):
         source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
@@ -251,6 +276,10 @@ def validate(batch, number=1):
             require(TWELFTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
                     and plain(src["verification"]), "source scope")
             require(publishers[name]["policy"] == TWELFTH_POLICIES[name], "source policy")
+        elif number == 13:
+            require(THIRTEENTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            require(publishers[name]["policy"] == THIRTEENTH_POLICIES[name], "source policy")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -270,6 +299,8 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
+    elif number == 13:
+        domains = {"metrics"}
     elif number in (8, 9, 10, 11, 12):
         domains = {"metrics", "men", "women"}
     elif number >= 2:
@@ -396,7 +427,7 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
-            if number in (8, 9, 10, 11, 12):
+            if number in (8, 9, 10, 11, 12, 13):
                 version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"

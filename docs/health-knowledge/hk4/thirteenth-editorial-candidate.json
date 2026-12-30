@@ -1,0 +1,480 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "PLOS ONE": {
+      "region": "International",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "论文原页明确 CC BY，许可及署名仅限该论文；不复用原图表，双语和分发仍需审阅。"
+    },
+    "Sensors": {
+      "region": "CH",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "仅该论文作者 CC BY 4.0；独立事实表述，保留署名与修改说明；第三方材料另核。"
+    },
+    "WHO": {
+      "region": "global",
+      "policy": "https://www.who.int/about/policies/publishing/copyright",
+      "rights": "逐件确认适用许可、翻译改写、商用及相同方式共享条件，不推定全站开放。"
+    },
+    "Cells": {
+      "region": "CH",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "仅该论文作者许可 CC BY 4.0；独立事实表述，保留署名与修改说明；第三方材料另核。"
+    },
+    "Clinical Chemistry and Laboratory Medicine": {
+      "region": "DE",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "仅该论文作者许可 CC BY 4.0；不复用正文表图、原指南建议或阈值，署名及修改说明待审。"
+    }
+  },
+  "sources": {
+    "pdw-thirteenth": {
+      "type": "research paper",
+      "publisher": "Cells",
+      "title": "Platelet Distribution Width Is Associated with P-Selectin Dependent Platelet Function: Results from the Moli-Family Cohort Study",
+      "url": "https://www.mdpi.com/2073-4409/10/10/2737",
+      "pageDate": "2021-10-13",
+      "dateKind": "publication",
+      "verification": "原页 Publication History；Introduction 及 Discussion 的技术差异和样本限制。",
+      "rightsLocator": "原页版权段 Izzi 等，CC BY 4.0；仅独立事实表述，不复用表图、阈值或研究预测模型。"
+    },
+    "bile-thirteenth": {
+      "type": "research paper",
+      "publisher": "PLOS ONE",
+      "title": "Enzymatic methods may underestimate the total serum bile acid concentration",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0236372",
+      "pageDate": "2020-07-24",
+      "dateKind": "publication",
+      "verification": "原页 Published；Introduction、Discussion 与异常胆汁酸谱的测定局限。",
+      "rightsLocator": "原页版权段 Žížalová 等，CC BY 4.0；仅独立事实表述，不复用表图、阈值或研究预测模型。"
+    },
+    "upcr-thirteenth": {
+      "type": "research paper",
+      "publisher": "PLOS ONE",
+      "title": "Diagnostic Accuracy of Urine Protein/Creatinine Ratio Is Influenced by Urine Concentration",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0137460",
+      "pageDate": "2015-09-09",
+      "dateKind": "publication",
+      "verification": "原页 Published；Materials and Methods 与 Discussion 的尿浓缩、稀释条件。",
+      "rightsLocator": "原页版权段 Yang 等，CC BY 4.0；仅独立事实表述，不复用表图、阈值或研究预测模型。"
+    },
+    "water-thirteenth": {
+      "type": "review paper",
+      "publisher": "Sensors",
+      "title": "Metrology in Bioelectrical Impedance Analysis (BIA): From Measurement Science to Clinical and Research Applications",
+      "url": "https://www.mdpi.com/1424-8220/26/13/4017",
+      "pageDate": "2026-06-24",
+      "dateKind": "publication",
+      "verification": "原页 Publication History；Introduction 与 physiological variation 章节，电阻测量和模型估计限制。",
+      "rightsLocator": "原页版权段 Brantlov 等，CC BY 4.0；仅独立事实表述，不复用表图、阈值或研究预测模型。"
+    },
+    "troponin-thirteenth": {
+      "type": "research paper",
+      "publisher": "PLOS ONE",
+      "title": "Diagnostic and prognostic performance of the ratio between high-sensitivity cardiac troponin I and troponin T in patients with chest pain",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0276645",
+      "pageDate": "2022-11-01",
+      "dateKind": "publication",
+      "verification": "原页 Published；Introduction、Materials and Methods、Discussion 与 Study limitations，区分 I、T 与试剂平台；不取比值诊断研究结论。",
+      "rightsLocator": "原页版权段 Eggers 等，CC BY 4.0；仅独立事实表述，不复用表图、阈值或研究预测模型。"
+    },
+    "ckmb-thirteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Creatine Kinase Test",
+      "url": "https://medlineplus.gov/lab-tests/creatine-kinase-test/",
+      "pageDate": "2026-11-19",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a creatine kinase test、What do the results mean，CK 同工酶与非特异性。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests；排除授权百科、第三方图像与外部链接。"
+    },
+    "hcg-thirteenth": {
+      "type": "expert recommendations",
+      "publisher": "Clinical Chemistry and Laboratory Medicine",
+      "title": "Recommendations for validation testing of home pregnancy tests (HPTs) in Europe",
+      "url": "https://www.degruyterbrill.com/document/doi/10.1515/cclm-2020-1523/html",
+      "pageDate": "2021-01-28",
+      "dateKind": "online publication",
+      "verification": "原页 Published Online；Introduction、Recognition of hCG isoforms 与 Units of measurement，仅作分子形态和检验区别说明。",
+      "rightsLocator": "原页版权段 Sturgeon 等，CC BY 4.0；仅独立事实表述，不复用表图、阈值或研究预测模型。"
+    },
+    "semen-twelfth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Semen Analysis",
+      "url": "https://medlineplus.gov/lab-tests/semen-analysis/",
+      "pageDate": "2025-06-10",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is it used for、What happens during a semen analysis、What do the results mean，仅成人样本概念及检测局限。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests；排除授权百科、第三方图像与外部链接。"
+    },
+    "semen-who-thirteenth": {
+      "type": "laboratory methods manual",
+      "publisher": "WHO",
+      "title": "WHO laboratory manual for the examination and processing of human semen, 6th ed",
+      "url": "https://www.who.int/publications/i/item/9789240030787/",
+      "pageDate": "2021-07-27",
+      "dateKind": "publication listing date",
+      "verification": "原发布页 27 July 2021，打开官方 PDF 第六版；第2章 2.4.6、2.4.6.1、2.4.6.2 与 2.4.9，仅术语及观察局限。",
+      "rightsLocator": "原 PDF 版权页 CC BY-NC-SA 3.0 IGO；译改、相同方式共享、不背书、第三方权利均待审；不复用原方法步骤、表图或数值。"
+    }
+  },
+  "limits": {
+    "metrics": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。"
+  },
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "parent": "f05755027e61dbb307f2759e08f17178c650333d",
+  "registration": "editorial audit only; no package or reader connection",
+  "attributionNotice": "Source: MedlinePlus, National Library of Medicine; WHO sixth edition semen laboratory manual; Izzi et al., Žížalová et al., Yang et al., Brantlov et al., Eggers et al. and Sturgeon et al. 独立事实表述，保留原作者和机构链接，不表示背书；四审待办，禁止分发。",
+  "articles": [
+    {
+      "id": "hk4-platelet-distribution-width",
+      "domain": "metrics",
+      "topic": "metrics-014",
+      "title": [
+        "血小板分布宽度（PDW）",
+        "Platelet distribution width (PDW)"
+      ],
+      "reviewQuestion": "是否区分血小板体积分散程度与平均体积、计数，不推断血栓风险？",
+      "sections": [
+        {
+          "source": "pdw-thirteenth",
+          "locator": "Introduction · PDW definition",
+          "text": [
+            "PDW 描述血小板体积的分布宽窄，与平均血小板体积（MPV）或血小板计数不是同一项目。",
+            "PDW describes how widely platelet volumes vary. It is distinct from mean platelet volume (MPV) and platelet count."
+          ]
+        },
+        {
+          "source": "pdw-thirteenth",
+          "locator": "Discussion · limitations of technology and cohort",
+          "text": [
+            "不同血液分析技术可能影响这项读数；保留原项目、单位和区间，不用单项 PDW 判断凝血功能。",
+            "Analyzers can influence the reading. Keep the original label, unit and interval rather than using PDW alone to determine clotting function."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-total-bile-acids",
+      "domain": "metrics",
+      "topic": "metrics-023",
+      "title": [
+        "总胆汁酸（TBA）",
+        "Total bile acids (TBA)"
+      ],
+      "reviewQuestion": "是否仅解释血清总量和测定局限，不外推不同标本或疾病结论？",
+      "sections": [
+        {
+          "source": "bile-thirteenth",
+          "locator": "Introduction · total serum bile acids",
+          "text": [
+            "血清总胆汁酸反映血清中多种胆汁酸的总体浓度，不是某一种胆汁酸的单独浓度。",
+            "Serum total bile acids represent the aggregate concentration of bile acids in serum, not the concentration of one particular bile acid."
+          ]
+        },
+        {
+          "source": "bile-thirteenth",
+          "locator": "Discussion · different analytical responses",
+          "text": [
+            "不同测定方法对胆汁酸组成的响应可能不同；对比结果需核对标本、方法、单位与本次报告区间。",
+            "Analytical responses can vary with the bile acid composition. Check specimen, method, units and the reported interval before comparing results."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-protein-creatinine-ratio",
+      "domain": "metrics",
+      "topic": "metrics-030",
+      "title": [
+        "尿蛋白肌酐比（UPCR）",
+        "Urine protein-to-creatinine ratio (UPCR)"
+      ],
+      "reviewQuestion": "是否区分尿总蛋白比值与单独尿蛋白浓度、白蛋白专测？",
+      "sections": [
+        {
+          "source": "upcr-thirteenth",
+          "locator": "Materials and Methods · Study protocol and subjects",
+          "text": [
+            "UPCR 用同份尿样的总蛋白与肌酐浓度形成比值，有助于记录尿中蛋白的排泄情况。它不同于单独的尿蛋白浓度。",
+            "UPCR compares total protein with creatinine in the same urine sample. It gives information about protein excretion and is not the protein concentration alone."
+          ]
+        },
+        {
+          "source": "upcr-thirteenth",
+          "locator": "Discussion · urine concentration and limitations",
+          "text": [
+            "尿液过浓或过稀仍可能影响比值与实际每日排泄量的对应关系；不由单次比值自动推算每日尿蛋白量。",
+            "Very dilute or concentrated urine can affect how the ratio relates to daily protein excretion. Do not automatically derive daily protein loss from a single ratio."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-estimated-total-body-water",
+      "domain": "metrics",
+      "topic": "metrics-050",
+      "title": [
+        "身体水分（估计）",
+        "Estimated total body water"
+      ],
+      "reviewQuestion": "是否明确 BIA 是模型估计，不据体脂秤读数判断脱水、水肿或给补水方案？",
+      "sections": [
+        {
+          "source": "water-thirteenth",
+          "locator": "Introduction · measured impedance and derived values",
+          "text": [
+            "使用生物电阻抗法（BIA）的体成分设备测量的是身体的电学响应，显示的总身体水分一般由模型估计。",
+            "A body composition device using BIA measures electrical properties; its total body water output is generally a model-based estimate."
+          ]
+        },
+        {
+          "source": "water-thirteenth",
+          "locator": "Introduction · variability in measurement conditions",
+          "text": [
+            "设备算法、接触条件、近期饮食运动与体液变化都可能影响结果。只保留设备原始标注与测量背景，不把它等同临床体液检查。",
+            "Device algorithms, contact conditions, recent meals or activity, and fluid changes can affect results. Retain the device label and measurement context rather than equating estimates with clinical fluid assessment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-cardiac-troponin-i",
+      "domain": "metrics",
+      "topic": "metrics-057",
+      "title": [
+        "心肌肌钙蛋白 I（cTnI）",
+        "Cardiac troponin I (cTnI)"
+      ],
+      "reviewQuestion": "是否保持 I 类型、试剂及高敏方法独立，不以单项数值判断或排除急症？",
+      "sections": [
+        {
+          "source": "troponin-thirteenth",
+          "locator": "Discussion · distinct cardiac troponin components",
+          "text": [
+            "cTnI 是心肌肌钙蛋白复合体中的一种蛋白。血液检测可测量相关蛋白信号，为临床评估提供信息。",
+            "cTnI is one component of the cardiac troponin complex. A blood assay can measure its signal as part of a clinical assessment."
+          ]
+        },
+        {
+          "source": "troponin-thirteenth",
+          "locator": "Study limitations · assay calibration and standardization",
+          "text": [
+            "cTnI 不等于 cTnT，同一种 I 项目不同试剂也未必能直接比较；不能用单个数值在应用中判断或排除心脏急症。",
+            "cTnI is not cTnT, and assays for I may not be directly comparable. One result must not be used in the app to identify or exclude a cardiac emergency."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-cardiac-troponin-t",
+      "domain": "metrics",
+      "topic": "metrics-058",
+      "title": [
+        "心肌肌钙蛋白 T（cTnT）",
+        "Cardiac troponin T (cTnT)"
+      ],
+      "reviewQuestion": "是否不将 cTnT 和 cTnI 或高敏与常规测定互换，不做急症判定？",
+      "sections": [
+        {
+          "source": "troponin-thirteenth",
+          "locator": "Introduction and Discussion · distinct cTnI and cTnT signals",
+          "text": [
+            "cTnT 是另一种心肌肌钙蛋白成分。与 cTnI 相比，血液中的测得浓度可以呈现不同变化。",
+            "cTnT is a different component of cardiac troponin. Its measured blood concentration may change differently from cTnI."
+          ]
+        },
+        {
+          "source": "troponin-thirteenth",
+          "locator": "Materials and Methods and Study limitations · assay-specific context",
+          "text": [
+            "阅读报告应保留 T 类型、原试剂名称和单位，并结合医护人员的整体评估；不与 I 拼接成趋势，不自动计算 I/T 比。",
+            "Retain the T analyte, assay name and unit and leave assessment to clinicians. Do not merge its trend with I or calculate an I-to-T ratio automatically."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-creatine-kinase-mb",
+      "domain": "metrics",
+      "topic": "metrics-062",
+      "title": [
+        "肌酸激酶同工酶 MB（CK-MB）",
+        "Creatine kinase MB isoenzyme (CK-MB)"
+      ],
+      "reviewQuestion": "是否区分总 CK、同工酶活性及质量浓度，避免作心梗结论？",
+      "sections": [
+        {
+          "source": "ckmb-thirteenth",
+          "locator": "What is a creatine kinase (CK) test? · different isoenzymes",
+          "text": [
+            "CK-MB 是肌酸激酶的一种同工酶，主要与心肌相关，但并不等同于总 CK。",
+            "CK-MB is a creatine kinase isoenzyme found largely in heart muscle. It is distinct from total CK."
+          ]
+        },
+        {
+          "source": "ckmb-thirteenth",
+          "locator": "What do the results mean? · CK-MB causes and other findings",
+          "text": [
+            "多种情况都可影响 CK-MB，需结合症状、其他检查和具体测定语境；保留原单位，不用它单独诊断心肌梗死。",
+            "Several conditions can affect CK-MB. Clinical context, other tests and assay details matter; retain the reported unit and do not use it alone to diagnose myocardial infarction."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-beta-hcg",
+      "domain": "metrics",
+      "topic": "metrics-113",
+      "title": [
+        "β-人绒毛膜促性腺激素（β-hCG）",
+        "Beta human chorionic gonadotropin (beta-hCG)"
+      ],
+      "reviewQuestion": "是否清楚区分总 β-hCG、游离 β 亚单位和定性妊娠试验，不据数值推断妊娠状态？",
+      "sections": [
+        {
+          "source": "hcg-thirteenth",
+          "locator": "Introduction · molecular structure and isoforms",
+          "text": [
+            "hCG 包含不同亚单位；β-hCG 相关检测名称可能指向不同的分子形式。总 β-hCG 与游离 β 亚单位不应混作同一字段。",
+            "hCG has distinct subunits, and beta-hCG test labels may refer to different molecular forms. Total beta-hCG and the free beta subunit should remain separate."
+          ]
+        },
+        {
+          "source": "hcg-thirteenth",
+          "locator": "Recognition of hCG isoforms and Units of measurement",
+          "text": [
+            "尿液定性试验与血液定量检测回答的问题不同；不同试剂的识别范围也可能不同。仅保留原标本、名称和单位，不由此单独判定妊娠。",
+            "Qualitative urine tests and quantitative blood tests address different questions, and assay recognition can differ. Retain specimen, label and unit rather than determining pregnancy from this information alone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sperm-concentration",
+      "domain": "metrics",
+      "topic": "metrics-115",
+      "title": [
+        "精子浓度",
+        "Sperm concentration"
+      ],
+      "reviewQuestion": "是否与整份标本中的精子总数分别表示，避免单项生育判断？",
+      "sections": [
+        {
+          "source": "semen-twelfth",
+          "locator": "What is it used for? · concentration",
+          "text": [
+            "精子浓度指单位体积精液内的精子数量，描述密度而非整份标本数量。",
+            "Sperm concentration describes the number of sperm within a unit volume of semen, rather than the count in the entire specimen."
+          ]
+        },
+        {
+          "source": "semen-twelfth",
+          "locator": "What happens during a semen analysis? · day-to-day variation",
+          "text": [
+            "同一个人的精液检验结果也可能随采集而变化；应保存原标本与浓度单位，不据单次读数给出生育能力结论。",
+            "Semen findings can vary between collections in the same person. Keep the original specimen context and concentration unit, not a fertility conclusion from one result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sperm-total-number",
+      "domain": "metrics",
+      "topic": "metrics-116",
+      "title": [
+        "精子总数",
+        "Total sperm number"
+      ],
+      "reviewQuestion": "是否区分每次射出精液的总数与每毫升浓度，不自行重算或合并不同标本？",
+      "sections": [
+        {
+          "source": "semen-twelfth",
+          "locator": "What is it used for? · count and volume",
+          "text": [
+            "精子总数描述整份精液标本中的精子数量，精子浓度则针对单位体积。",
+            "Total sperm number describes the sperm count in the full semen specimen; concentration refers to a unit volume."
+          ]
+        },
+        {
+          "source": "semen-twelfth",
+          "locator": "What happens during a semen analysis? · sample completeness",
+          "text": [
+            "采集是否完整会影响总数的意义。保留检验报告原值及标本说明，不用其他标本的浓度或体积重算。",
+            "Completeness of collection affects how total number can be interpreted. Keep the reported value and specimen note rather than recalculating it from a different specimen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sperm-motility",
+      "domain": "metrics",
+      "topic": "metrics-117",
+      "title": [
+        "精子运动性",
+        "Sperm motility"
+      ],
+      "reviewQuestion": "是否区分总运动比例、前向运动比例及活性，不引用诊断界限？",
+      "sections": [
+        {
+          "source": "semen-who-thirteenth",
+          "locator": "Section 2.4.6.1 and 2.4.6.2 · movement categories",
+          "text": [
+            "精子运动性描述细胞的运动情况。全部可运动细胞与能向前推进的细胞是两个不同统计范围，报告需分别看。",
+            "Motility describes how sperm move. All moving sperm and those making forward progress are different reporting groups."
+          ]
+        },
+        {
+          "source": "semen-who-thirteenth",
+          "locator": "Section 2.4.6 and 2.4.7 · temperature and vitality distinction",
+          "text": [
+            "检测条件会改变观察到的运动表现；不运动也不必然表示细胞死亡。因此不合并运动性与存活率，也不据此单独判断生育能力。",
+            "Test conditions affect observed movement, and lack of movement does not necessarily mean a cell is dead. Keep motility and vitality separate and avoid judging fertility from motility alone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sperm-morphology",
+      "domain": "metrics",
+      "topic": "metrics-118",
+      "title": [
+        "精子形态",
+        "Sperm morphology"
+      ],
+      "reviewQuestion": "是否仅描述显微镜形态分类，不把形态比例等同正常生育能力？",
+      "sections": [
+        {
+          "source": "semen-who-thirteenth",
+          "locator": "Section 2.4.9 · morphology and typical forms",
+          "text": [
+            "精子形态检查观察精子的外形特征，并依照指定实验室判定标准报告符合该标准的细胞比例。",
+            "Sperm morphology describes cell shape under specified laboratory criteria and can be reported as the proportion meeting those criteria."
+          ]
+        },
+        {
+          "source": "semen-twelfth",
+          "locator": "What do the results mean? · abnormal results and fertility",
+          "text": [
+            "形态只是精液分析的一部分；不能仅根据某次形态结果判断永久不育，也不能以形态替代浓度或运动性。",
+            "Morphology is one part of semen analysis. A single morphology result does not establish permanent infertility and cannot replace concentration or motility."
+          ]
+        }
+      ]
+    }
+  ]
+}
