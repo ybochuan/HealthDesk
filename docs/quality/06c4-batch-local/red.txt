@@ -1,0 +1,56 @@
+patching file /tmp/tmp.jxyXmVRpzp/LifeRules.kt (read from mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/LifeRules.kt)
+JUnit version 4.13.2
+.E.E.E.E.E.E.E
+Time: 0.185
+There were 7 failures:
+1) twoBatchesAndCapacity(org.healthdesk.care.BatchTest)
+org.healthdesk.care.CareRejection: input.invalid
+	at org.healthdesk.care.CareTasksKt.careRequire(CareTasks.kt:8)
+	at org.healthdesk.care.CareTasksKt.careRequire$default(CareTasks.kt:8)
+	at org.healthdesk.care.LifeBook.apply(LifeRules.kt:34)
+	at org.healthdesk.care.BatchTestKt.runChange(BatchTest.kt:13)
+	at org.healthdesk.care.BatchTest.twoBatchesAndCapacity(BatchTest.kt:113)
+2) badRowAndMalformedEnvelope(org.healthdesk.care.BatchTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.BatchTest.reject(BatchTest.kt:28)
+	at org.healthdesk.care.BatchTest.reject$default(BatchTest.kt:26)
+	at org.healthdesk.care.BatchTest.badRowAndMalformedEnvelope(BatchTest.kt:48)
+3) immutableReplayAndCollision(org.healthdesk.care.BatchTest)
+org.healthdesk.care.CareRejection: input.invalid
+	at org.healthdesk.care.CareTasksKt.careRequire(CareTasks.kt:8)
+	at org.healthdesk.care.CareTasksKt.careRequire$default(CareTasks.kt:8)
+	at org.healthdesk.care.LifeBook.apply(LifeRules.kt:34)
+	at org.healthdesk.care.BatchTestKt.runChange(BatchTest.kt:13)
+	at org.healthdesk.care.BatchTest.immutableReplayAndCollision(BatchTest.kt:54)
+4) memberTemplateAndDomainCas(org.healthdesk.care.BatchTest)
+org.junit.ComparisonFailure: expected:<[record.stateConflict]> but was:<[input.invalid]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at org.healthdesk.care.BatchTest.reject(BatchTest.kt:28)
+	at org.healthdesk.care.BatchTest.memberTemplateAndDomainCas(BatchTest.kt:74)
+5) limitsAndSingleEvent(org.healthdesk.care.BatchTest)
+org.healthdesk.care.CareRejection: input.invalid
+	at org.healthdesk.care.CareTasksKt.careRequire(CareTasks.kt:8)
+	at org.healthdesk.care.CareTasksKt.careRequire$default(CareTasks.kt:8)
+	at org.healthdesk.care.LifeBook.apply(LifeRules.kt:34)
+	at org.healthdesk.care.BatchTestKt.runChange(BatchTest.kt:13)
+	at org.healthdesk.care.BatchTest.limitsAndSingleEvent(BatchTest.kt:34)
+6) anyRevisionBlocksWholeUndo(org.healthdesk.care.BatchTest)
+org.healthdesk.care.CareRejection: input.invalid
+	at org.healthdesk.care.CareTasksKt.careRequire(CareTasks.kt:8)
+	at org.healthdesk.care.CareTasksKt.careRequire$default(CareTasks.kt:8)
+	at org.healthdesk.care.LifeBook.apply(LifeRules.kt:34)
+	at org.healthdesk.care.BatchTestKt.runChange(BatchTest.kt:13)
+	at org.healthdesk.care.BatchTest.anyRevisionBlocksWholeUndo(BatchTest.kt:88)
+7) disabledAndHistory(org.healthdesk.care.BatchTest)
+org.healthdesk.care.CareRejection: input.invalid
+	at org.healthdesk.care.CareTasksKt.careRequire(CareTasks.kt:8)
+	at org.healthdesk.care.CareTasksKt.careRequire$default(CareTasks.kt:8)
+	at org.healthdesk.care.LifeBook.apply(LifeRules.kt:34)
+	at org.healthdesk.care.BatchTestKt.runChange(BatchTest.kt:13)
+	at org.healthdesk.care.BatchTest.disabledAndHistory(BatchTest.kt:100)
+
+FAILURES!!!
+Tests run: 7,  Failures: 7

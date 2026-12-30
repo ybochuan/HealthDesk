@@ -1,0 +1,13 @@
+--- LifeRules.kt
++++ LifeRules.kt
+@@ -8 +8 @@
+-enum class LifeAction { DEFINE, CONFIGURE, ADD, EDIT, VOID, RESTORE }
++enum class LifeAction { DEFINE, CONFIGURE, ADD, EDIT, VOID, RESTORE, IMPORT, UNDO }
+@@ -12 +12 @@
+-    val template:LifeTemplate?,val reading:LifeReading?,val reason:String)
++    val template:LifeTemplate?,val reading:LifeReading?,val reason:String,val rows:List<LifeReading> = emptyList(),val kind:LifeKind?=null,val unit:String?=null)
+@@ -14 +14 @@
+-data class LifeEntry(val metric:String,val reading:LifeReading,val voided:Boolean,val revisions:List<Int>)
++data class LifeEntry(val metric:String,val reading:LifeReading,val voided:Boolean,val revisions:List<Int>,val batch:String?=null)
+@@ -40,0 +41 @@
++            LifeAction.IMPORT,LifeAction.UNDO -> throw CareRejection("input.invalid")

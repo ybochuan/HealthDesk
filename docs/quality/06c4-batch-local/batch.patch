@@ -1,0 +1,63 @@
+--- LifeRules.kt
++++ LifeRules.kt
+@@ -8 +8 @@
+-enum class LifeAction { DEFINE, CONFIGURE, ADD, EDIT, VOID, RESTORE }
++enum class LifeAction { DEFINE, CONFIGURE, ADD, EDIT, VOID, RESTORE, IMPORT, UNDO }
+@@ -12 +12 @@
+-    val template:LifeTemplate?,val reading:LifeReading?,val reason:String)
++    val template:LifeTemplate?,val reading:LifeReading?,val reason:String,val rows:List<LifeReading> = emptyList(),val kind:LifeKind?=null,val unit:String?=null)
+@@ -14 +14 @@
+-data class LifeEntry(val metric:String,val reading:LifeReading,val voided:Boolean,val revisions:List<Int>)
++data class LifeEntry(val metric:String,val reading:LifeReading,val voided:Boolean,val revisions:List<Int>,val batch:String?=null)
+@@ -23,4 +23,4 @@
+-    fun apply(c:LifeChange,now:LocalDateTime,saved:Instant):LifeBook {
+-        careRequire(c.space==space,"session.locked")
+-        events.firstOrNull { it.change.operation==c.operation }?.let {
+-            careRequire(it.change==c,"operation.conflict")
++    fun apply(input:LifeChange,now:LocalDateTime,saved:Instant):LifeBook {
++        careRequire(input.space==space,"session.locked")
++        events.firstOrNull { it.change.operation==input.operation }?.let {
++            careRequire(it.change==input,"operation.conflict")
+@@ -30 +30,3 @@
+-        careRequire(c.expected==events.size,"record.revisionConflict")
++        careRequire(input.expected==events.size,"record.revisionConflict")
++        careRequire(input.rows.size<=500)
++        val c=input.copy(rows=Collections.unmodifiableList(ArrayList(input.rows)))
+@@ -34 +36,5 @@
+-        careRequire(lifeText(c.reason,200) && c.reason.isBlank()==(defining || adding))
++        val importing=c.action==LifeAction.IMPORT
++        val grouped=importing || c.action==LifeAction.UNDO
++        careRequire(if(importing) c.rows.size in 1..500 else c.rows.isEmpty())
++        careRequire((c.kind!=null)==grouped && (c.unit!=null)==grouped)
++        careRequire(lifeText(c.reason,200) && c.reason.isBlank()==(defining || adding || importing))
+@@ -40,0 +47,30 @@
++            LifeAction.IMPORT -> {
++                val t=enabled(c.target)
++                careRequire(c.kind==t.kind && c.unit==t.unit,"record.stateConflict")
++                c.rows.forEach { it.validate(t.kind,now) }
++                val next=LinkedHashMap(entries)
++                c.rows.forEachIndexed { i,r ->
++                    next["${c.operation}-$i"]=LifeEntry(c.target,r,false,listOf(c.expected),c.operation)
++                }
++                rows=Collections.unmodifiableMap(next)
++            }
++            LifeAction.UNDO -> {
++                val index=events.indexOfFirst { it.change.operation==c.target }
++                val origin=events.getOrNull(index)?.change
++                    ?.takeIf { it.action==LifeAction.IMPORT }
++                    ?: throw CareRejection("record.stateConflict")
++                val t=templates.getValue(origin.target)
++                careRequire(c.kind==t.kind && c.unit==t.unit,"record.stateConflict")
++                // Disabled templates still allow undo. Check every member before any replacement.
++                val group=origin.rows.indices.map { i ->
++                    val key="${c.target}-$i"
++                    val item=entries[key] ?: throw CareRejection("record.stateConflict")
++                    careRequire(item.batch==c.target && item.metric==origin.target &&
++                        !item.voided && item.revisions==listOf(index),"record.stateConflict")
++                    key to item
++                }
++                val next=LinkedHashMap(entries)
++                for((key,item) in group) next[key]=item.copy(voided=true,
++                    revisions=Collections.unmodifiableList(item.revisions+c.expected))
++                rows=Collections.unmodifiableMap(next)
++            }
