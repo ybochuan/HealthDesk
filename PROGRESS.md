@@ -2190,3 +2190,8 @@ node p1/smoke.cjs
 - 08:22运动T03-B3真实Linux候选473bfcc（父076a950）：251/251冻结blob及4 OCR资源哈希，Rust1.101辅助锁287项均原558子集；真实SQLCipher合成成员TCX attach/select/undo历史readproof RED0/2→2/2，owner24/24、activity4/4、sport10/10共38/38（已含B3），默认681注册/B3候选0/旧域5/5。仅test、legacy当前与retired来源统计、成员/修订/票据与原raw不变，persisted FIT仍Unknown；不代表T04持久ref、Windows/真实设备或同步。远端4路径全增、main不动、push run0。
 
 - 08:41运动T03-B4真实Linux候选2b97404（父473bfcc），251/251源锁、4 OCR精确资源、Rust1.101辅助287锁原558子集；原生RED0/4→4/4，独立候选14+24+4+W12 2=44/44含B4，默认681注册/B3或B4候选0/旧域5/5。实证90现有marker身份组合；旧标记11+draft sport表的加密合成库冻结旧Rust只读opener可打开，严格same_layout拒绝，本次fixture-only gate拒绝，源字节不变；新版本标记与合法sport事实必须原子提交，+3200仅无冲突检查不分配；正式旧EXE/Windows、原生SportRef持久化仍未验。远端3路径全增，无main/CI/产品DDL变更。
+
+
+### 2026-12-30 08:50 CST — SD02 T03-B5 原生既有合同回归
+- `candidate/sport-t03b-b5-native-20261230@b848169e0a75cce0512d743918432a18df0735c2`，Linux Rust/SQLCipher 新增3/3；R3 11/11（含新增3），已有家庭恢复23/23、运动14/14、owner24/24；默认681注册无B3/B4/B5。仅测试候选，当前普通体重/睡眠/步数收件及历史回执恢复保持，未知运动/版本拒绝；Android CANCELLED 与旧回执不得作为运动发送授权，尚未原生验证。T04未放行，完整持久resolver/adoption、原子marker、正式恢复及旧EXE仍待批准与验证。主线未变。
+- CI观察：52640166045 的 Release smoke 仍失败（子进程未退出，token missing、accounts/profile directory、stderr isolated-startup-notice、158次 transport-error），其他五项成功、aggregate失败；Android 52640166034 stale base 失败。未合并、未重跑。

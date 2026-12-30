@@ -282,3 +282,8 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ## 四十一、08:41 桌面运动 T03-B4 实际原生 marker/layout 读证明
 
 [独立候选2b97404](https://github.com/ybochuan/HealthDesk/blob/2b97404edc7a638e88009beea2a724c464bbbcc3/docs/sport/sd02-t03b-b4-native-layout-proof-20261230.md) 父473bfcc，仅test门内子模块与证据，远端3路径全增。251/251冻结源Git blob，后250不变与原测试字节复原；四OCR资源原SHA，Linux Rust1.101+实际bundled SQLCipher/openssl辅助锁旧558→287无新identity。真实4项RED0/4→4/4，sport14/14、owner24/24、activity4/4、W12原两门各1/1共44/44（已含B4），默认681注册无B3/B4候选、旧域5/5。原门90个声明marker组合、80现代组合实测base与ingest/cabinet predicate一致；并非每个标记的真实原始库/回执全通过。关键旧布局风险：旧marker11+声明sport表/合成哨兵，冻结当前旧Rust只读open可打开；严格same_layout与本次fixture-only gate拒绝，实际源字节/原schema不变。验证未知marker、缺表、大小写sport名称、temp影子、原W12 live与归档标记拒绝。必须正式新marker与合法sport fact/event原子提交、旧Windows发行EXE实测；+3200只是非碰撞候选，不分配，不假称生产门修复。正式T04、B1/B2真实事实/采纳、B5恢复/wire、Windows尚待。main未动、push run0，无DDL/产品功能/日用变更。
+
+
+### 2026-12-30 08:50 CST — SD02 T03-B5 原生既有合同回归
+- `candidate/sport-t03b-b5-native-20261230@b848169e0a75cce0512d743918432a18df0735c2`，Linux Rust/SQLCipher 新增3/3；R3 11/11（含新增3），已有家庭恢复23/23、运动14/14、owner24/24；默认681注册无B3/B4/B5。仅测试候选，当前普通体重/睡眠/步数收件及历史回执恢复保持，未知运动/版本拒绝；Android CANCELLED 与旧回执不得作为运动发送授权，尚未原生验证。T04未放行，完整持久resolver/adoption、原子marker、正式恢复及旧EXE仍待批准与验证。主线未变。
+- CI观察：52640166045 的 Release smoke 仍失败（子进程未退出，token missing、accounts/profile directory、stderr isolated-startup-notice、158次 transport-error），其他五项成功、aggregate失败；Android 52640166034 stale base 失败。未合并、未重跑。
