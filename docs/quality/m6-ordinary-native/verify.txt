@@ -1,0 +1,44 @@
+B1 16 paths, 10 Android
+C1 27 paths, 12 Android
+C2a 29 paths, 12 Android
+C4 27 paths, 12 Android
+C3a 34 paths, 12 Android
+D1a 31 paths, 12 Android
+D0 29 paths, 11 Android
+D1bA 31 paths, 12 Android
+C2bA 28 paths, 8 Android
+C4test 10 paths, 0 Android
+changes.tsv 262
+pins.tsv 141
+methods.tsv 30
+Frozen Android tree 75f2bd7c366ecf2e91d64a82c09ffc418b43467a
+Source inventory only. No Gradle or instrumentation execution.
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+OK
+Static M6 gates, unchanged main/noM6/contract/build, 27 strings x 2, controller/store wiring OK
+docs/quality/06b1-f1-local exit=0
+B1 parent paths 16/16 after removing cycle hooks; C1 strings 27 x 2; default sources unchanged
+docs/quality/06c1-f1-local exit=0
+C2 static source checks OK, 7 exact hooks, 10 desktop locks, parent metadata, 39 strings x 2
+docs/quality/06c2-f1-local exit=0
+Static C4 gates OK. 3 shared files, prior Android sources, 1 life table, 31 strings x 2
+docs/quality/06c4-f1-local exit=0
+C3a source checks OK. 7 hooks, 11 desktop locks, C2 types, parent metadata, 43 strings x 2
+docs/quality/06c3-f1-local exit=0
+D1a source checks OK. 7 hooks, 9 desktop locks, 6 mobile locks, C2 types, 36 strings x 2
+docs/quality/06d1-f1-local exit=0
+D0 source checks OK. 7 hooks, 10 desktop locks, Android metadata, C2 types, 35 strings x 2
+docs/quality/06d-f1-local exit=0
+D1b-A source checks OK. 7 hooks, 6 desktop sources, 24 strings x 2, no other Android changes
+docs/quality/06d1b-a-local exit=0
+C2b-A: 8 Android files locked, codec behavior and repository unchanged, 30+9 strings x 2
+docs/quality/06c2b-a-local exit=0
+..................................
+----------------------------------------------------------------------
+Ran 34 tests in 0.392s
+
+OK
+Local static checks exit=0. No Android execution.
