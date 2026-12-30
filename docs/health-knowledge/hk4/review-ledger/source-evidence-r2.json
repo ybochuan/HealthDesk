@@ -1,0 +1,736 @@
+{
+  "baseLedgerCommit": "59a8b3d90fa633739f044d40f66a495879d1eb1c",
+  "distribution": "blocked",
+  "frozenInputCommit": "f9467e6d835ed20f9853ac2420ddd3d6245a9512",
+  "ledgerSourcesSha256": "acae20c4b2fdc0b54af6a5a880d8706b1cb80204f8a14ecc7585d5ddb561d037",
+  "parentEvidenceCommit": "56c024f0d927fc8649c25579d2d7263fa669cd72",
+  "previousEvidenceSha256": "0eefaeade9da8cd6dfe43f8ea19721f0b4d2d5b3888ce2a3a21b91e7b2e77dc2",
+  "published": false,
+  "records": [
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "标题下事实表日期；未标注性质",
+      "dateNote": "原页显示 2025-02-14；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "1e0d107b71e160b5f77a8064d8077650f5fc446e57a30a2e3ac071bdbbca73eb",
+      "observedPageDate": "2025-02-14",
+      "observedTitle": "Condoms",
+      "observedUrl": "https://www.who.int/news-room/fact-sheets/detail/condoms",
+      "originalPageDate": "2025-02-14",
+      "originalUrl": "https://www.who.int/news-room/fact-sheets/detail/condoms",
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "WHO Copyright, Licensing and Permissions / Permissions and licensing、Translations and adaptations；官方出版物原则上 CC BY-NC-SA 3.0 IGO，但此网页未明确逐页许可，不推定全站；需确认特定网页、翻译、改写、第三方及不同地区权利，保留署名及无背书、禁止徽标，批准待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "2aeedb2198ff90cc664b058df4ea768b5c97103a724894684ee6de0726a854d1",
+        "2f6c896ab16729bbfb6cea2ab190ebb297df87d4ede6e118b97776eb26284a43",
+        "d0f61544a07584fd74f6eab53056b16735d6986649a02888c1a6a0d2948c0ca8"
+      ],
+      "sourceDigest": "8927147f7ab683c0cdd78de58790ad37780ffc9f67de89c57227f6808e08fc1c",
+      "sourceId": "barrier",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Overview; Effectiveness",
+        "scope": "安全套类型、润滑概念与防护范围，仅成人健康教育，未给个人使用方法或有效率。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Page last updated",
+      "dateNote": "原页 Page last updated 2026-12-03，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "977b1b7833f0e9835b72d3cab76433f6da23821439978d7f6e983151375754fd",
+      "observedPageDate": "2026-12-03",
+      "observedTitle": "Sexual coercion",
+      "observedUrl": "https://womenshealth.gov/relationships-and-safety/other-types/sexual-coercion",
+      "originalPageDate": "2026-12-03",
+      "originalUrl": "https://womenshealth.gov/relationships-and-safety/other-types/sexual-coercion",
+      "policyUrl": "https://womenshealth.gov/contact-us",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Contact Us / Publications and Materials：原机构说明大部分联邦健康文字可复制、可翻译，需署名并注明原链接和访问日；照片、第三方授权素材及机构标识排除，不代表其认可翻译或产品。具体权利及双语待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "dacce93f84c88380c52fb11832f9d3ee860588017ff3c371e5264ff1adef8fd6"
+      ],
+      "sourceDigest": "07f3c3e14c9e5e78748c55616e018eb105ea3ec5636e216e2b568caccfd04457",
+      "sourceId": "consent",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is sexual coercion?",
+        "scope": "非身体强迫及同意概念；不复制原话、情景或地区法律。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Page last updated",
+      "dateNote": "原页 Page last updated 2026-12-04，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "eef165a65411b1e78f59786617a88c7af64d8d9994ed70127907d2d3d092debe",
+      "observedPageDate": "2026-12-04",
+      "observedTitle": "Your menstrual cycle",
+      "observedUrl": "https://womenshealth.gov/menstrual-cycle/your-menstrual-cycle",
+      "originalPageDate": "2026-12-04",
+      "originalUrl": "https://womenshealth.gov/menstrual-cycle/your-menstrual-cycle",
+      "policyUrl": "https://womenshealth.gov/contact-us",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Contact Us / Publications and Materials：原机构说明大部分联邦健康文字可复制、可翻译，需署名并注明原链接和访问日；照片、第三方授权素材及机构标识排除，不代表其认可翻译或产品。具体权利及双语待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "018c642e5f9b7be0d894b17997de419da1eecadd7e666b7225c9f71f121daa7b",
+        "367a0615f5f17f159badeb76eed243560c8165b1941f5ce7e33203c82fc8e220",
+        "b9f0b304123d591a820d53ea45753f052c61c2dad40076e3ddcb5a40743ae586",
+        "fc277c8ca1ea83470e963862b96ba35c3640aacaefd5b4ffa78b1462e2eb95a6"
+      ],
+      "sourceDigest": "487a8b6a1416111e9e406d7640802792a98d8c5ddca594fa271e2d90375cdfca",
+      "sourceId": "cycle",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is the menstrual cycle?; How long is a typical menstrual cycle?; Why should I keep track of my menstrual cycle?; How can I keep track of my menstrual cycle?",
+        "scope": "周期开始、每月差异和周期记录的概念；不作预测、个体生育指导或正常值判定。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": null,
+      "dateLocator": "原页 H1、正文与页尾",
+      "dateNote": "原网页未标注日期",
+      "failureReason": null,
+      "ledgerRowDigest": "a09a2005c42eda36156a3d3d10aae28b33fb29ef7d506718e9fac8242680b2b5",
+      "observedPageDate": null,
+      "observedTitle": "Defining sexual health",
+      "observedUrl": "https://www.who.int/teams/sexual-and-reproductive-health-and-research/key-areas-of-work/sexual-health/defining-sexual-health",
+      "originalPageDate": null,
+      "originalUrl": "https://www.who.int/teams/sexual-and-reproductive-health-and-research/key-areas-of-work/sexual-health/defining-sexual-health",
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "WHO Copyright, Licensing and Permissions / Permissions and licensing、Translations and adaptations；官方出版物原则上 CC BY-NC-SA 3.0 IGO，但此网页未明确逐页许可，不推定全站；需确认特定网页、翻译、改写、第三方及不同地区权利，保留署名及无背书、禁止徽标，批准待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "c83a66932b072c8d6bab5976e30dc0f394b0c5e44ae5dba1fafa8bdb69ea7cb6",
+        "ce4bca5eb91c4d8a1fc77d883c734ddd977246c855c0e566d7c1a447b64b57a2"
+      ],
+      "sourceDigest": "f7a173aec2d765fe1e8d3e1418a1c46be940f0734fdbe9626efae16fdb12e53b",
+      "sourceId": "definition",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Working definitions / Sexual health",
+        "scope": "前次19:23独立原页观察已记录；本次复开，工作定义涉及身心、社会、尊重与安全，链接报告日期不作网页日期，工作性权利定义不外推法律或临床规则。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-10-09，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "25b2c51ef619ccc81d562bc6daea0487b72ccfafa085cbcff8a56484f5de649c",
+      "observedPageDate": "2024-10-09",
+      "observedTitle": "Blood Differential",
+      "observedUrl": "https://medlineplus.gov/lab-tests/blood-differential/",
+      "originalPageDate": "2024-10-09",
+      "originalUrl": "https://medlineplus.gov/lab-tests/blood-differential/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsLocator": "MedlinePlus 使用政策 Content that is not copyrighted / Medical test information；医学检验科普类别、来源署名及链接；排除授权百科、第三方内容和外链或图像，双语和区域权利待审核。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "06c7e6c45dff80125af553a65029c39b151bc644cfee677047acc6c6af7c5399",
+        "57ee01cc5d2072991bd6e27e1d752c3362ead17e5b0eca9dea5ecbb8df929eb7",
+        "595e082fd220f23631c4a2cd9c4eac089985e086f68b1403865814657433d340",
+        "b7b6072b805a7ef76b671673c44b02ed2ecb01459fa8eef6f59ae76616458f72"
+      ],
+      "sourceDigest": "84d5ae09b169c0bb983fac5263f6668aa6027b621b56adcc3a95cb7d61a4331b",
+      "sourceId": "diff",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a blood differential test?",
+        "scope": "前次19:23记录已明确 diff 和 diff-tenth 同一原页；本次复开，分类白细胞及其与总数区别，两个历史ID不合并且不计作独立证据。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed month",
+      "dateLocator": "Last Reviewed",
+      "dateNote": "原页 Last Reviewed 精确到月 2024-10；不得补造日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "442e56acd285952663db9725ae0759dfe59781c10313e41c198569e4882810a7",
+      "observedPageDate": "2024-10",
+      "observedTitle": "Symptoms & Causes of Erectile Dysfunction - NIDDK",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/erectile-dysfunction/symptoms-causes",
+      "originalPageDate": "2024-10",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/erectile-dysfunction/symptoms-causes",
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Copyright 页：多数机构内容无版权限制，原样复用注明 NIDDK；第三方许可图形和改写先单独审核，不使用机构徽标或暗示认可。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "9d4357bb51b63e0d42dd16543c99bae5325d9a218804e2a0919b257edcf48975",
+        "d899cd176a751c23bfd286218f0fa5d5803771712f8a719fa2e3846665efcfe8"
+      ],
+      "sourceDigest": "0c25394e1c5fa0232e1cb521bbab99a9816be3da6daa223fd114d9b6be342b82",
+      "sourceId": "ed",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are the symptoms of erectile dysfunction?; What causes ED?",
+        "scope": "勃起功能表现和身体、情绪等相关背景；不作症状自诊、个人治疗或处方。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "标题下事实表日期；未标注性质",
+      "dateNote": "原页显示 2025-07-03；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "5a4f8e1783f7f6bc764c8eea225273eeaa8081ca7642d5ca32da998580231f7d",
+      "observedPageDate": "2025-07-03",
+      "observedTitle": "Family planning/contraception methods",
+      "observedUrl": "https://www.who.int/news-room/fact-sheets/detail/family-planning-contraception",
+      "originalPageDate": "2025-07-03",
+      "originalUrl": "https://www.who.int/news-room/fact-sheets/detail/family-planning-contraception",
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "WHO Copyright, Licensing and Permissions / Permissions and licensing、Translations and adaptations；官方出版物原则上 CC BY-NC-SA 3.0 IGO，但此网页未明确逐页许可，不推定全站；需确认特定网页、翻译、改写、第三方及不同地区权利，保留署名及无背书、禁止徽标，批准待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "55003d0908bd87c92be2bd9b7f00a35052d5b54b84f9bb37abceee769097624c",
+        "e967612673aa8a0180439a2bb00e1a7d22ea57c86277f73783b6c8d8ac78c1b1"
+      ],
+      "sourceDigest": "1ddfaef5f8cbd4cf1280c9f259fac44dcc81c8b9e822132053d73c6699fcb7dc",
+      "sourceId": "family",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Contraceptive methods",
+        "scope": "方法种类、适用需求和感染预防概念；不提供个人避孕方案或推广。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "标题下事实表日期；未标注性质",
+      "dateNote": "原页显示 2025-11-28；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "89da2915e1b218fffc61393e7cc3676b7c213ed2539159889db636b2f2932632",
+      "observedPageDate": "2025-11-28",
+      "observedTitle": "Infertility",
+      "observedUrl": "https://www.who.int/news-room/fact-sheets/detail/infertility",
+      "originalPageDate": "2025-11-28",
+      "originalUrl": "https://www.who.int/news-room/fact-sheets/detail/infertility",
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "WHO Copyright, Licensing and Permissions / Permissions and licensing、Translations and adaptations；官方出版物原则上 CC BY-NC-SA 3.0 IGO，但此网页未明确逐页许可，不推定全站；需确认特定网页、翻译、改写、第三方及不同地区权利，保留署名及无背书、禁止徽标，批准待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "66a433fc30e3e78d0eae066627a72fd5463deda30029d04ba6b64d3fe31fb64a",
+        "70049aceafa25a605a8ff56fff8b1d0b31365e2b7246ced6b7c22a756dba2bfa"
+      ],
+      "sourceDigest": "f42ac9695d0e4923bd7054ece74b1cf4a76427a3c50b0bb1ef17f90304007c84",
+      "sourceId": "fertility",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Overview; What causes infertility?",
+        "scope": "男女生殖系统的因素及原因可能不明；不设受孕时限、检查路径或治疗方案。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": null,
+      "dateLocator": "原页 H1、正文与页尾",
+      "dateNote": "原网页未标注日期",
+      "failureReason": null,
+      "ledgerRowDigest": "fd9fffc4cb70da9e5744f727490c6d9eb4a9eb051087f687e2bd4bb315b753f6",
+      "observedPageDate": null,
+      "observedTitle": "How to Understand and Use the Nutrition Facts Label",
+      "observedUrl": "https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label",
+      "originalPageDate": null,
+      "originalUrl": "https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label",
+      "policyUrl": "https://www.fda.gov/about-fda/about-website/website-policies",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Website Policies / Linking to or Copying Information on the FDA Website；一般未另标注的 FDA 信息可复用，优先来源链接和访问日，排除第三方图片、标签样图及另行授权内容；只记录独立概念，待权利审阅。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "09894a8bd78f7552e2d2075d88682a81350669fc66406f5dc34bc4d29a012093",
+        "5481e71c183d63c3c10b7ee9286e435dadf990286c388d6faa9a972edb7d8054",
+        "592bf6f186fd3db6d7590ee76677ab368036afb187a0b5df7d0af34f30283bd5",
+        "8551e2e3684109ce9d5bbb2ac9966d8f130eb030489dce828ec6da1b6ddae83f"
+      ],
+      "sourceDigest": "193fccc1c061632bca45c39eb1ffa309f1f7518139539bf96f243a1c700ea58e",
+      "sourceId": "food",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "1. Serving Information; 3. Nutrients / Total Sugars and Added Sugars",
+        "scope": "前次19:23另有四段概念核对；本次复开确认美国标签份量、份数与总糖/添加糖概念；无日期，不外推国内标识。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed month",
+      "dateLocator": "Last Reviewed",
+      "dateNote": "原页 Last Reviewed 精确到月 2024-10；不得补造日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "d67e27197bbca65843cceacea1db633719b0761611b3ab62b3d1bd6e70cda52f",
+      "observedPageDate": "2024-10",
+      "observedTitle": "Diagnosis of Erectile Dysfunction - NIDDK",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/erectile-dysfunction/diagnosis",
+      "originalPageDate": "2024-10",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/erectile-dysfunction/diagnosis",
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Copyright 页：多数机构内容无版权限制，原样复用注明 NIDDK；第三方许可图形和改写先单独审核，不使用机构徽标或暗示认可。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "518db6da37e8703e6df263564e4b21a498bd07af3d15fc0ea8cc2d92472ace7b",
+        "5eb4bc2624dac2c3dd12eb9fff2ac07f27f2101fd57e5017375367ce2d3915a7"
+      ],
+      "sourceDigest": "544a8e7f204d16d2683a89466e5f3cf1a225797a3dff5c36543ade5961a5966f",
+      "sourceId": "function",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Medical, sexual, and mental health history; Physical exam; Lab and imaging tests",
+        "scope": "病史、药物与临床检查背景；不复制测试或临床操作、不提供个体诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed",
+      "dateLocator": "Page last reviewed",
+      "dateNote": "原页 Page last reviewed 2026-05-26，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "43a57b1a664fb9e83e87d05fe80960bb4be1ebbcaf861829ba2ecb7359a6e88e",
+      "observedPageDate": "2026-05-26",
+      "observedTitle": "Low sex drive (loss of libido) - NHS",
+      "observedUrl": "https://www.nhs.uk/symptoms/loss-of-libido/",
+      "originalPageDate": "2026-05-26",
+      "originalUrl": "https://www.nhs.uk/conditions/loss-of-libido/",
+      "policyUrl": "https://www.nhs.uk/our-policies/terms-and-conditions/",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Terms and conditions 3.3–3.7、3.11：OGL v3.0 有例外，翻译和改写属 adaptation；不得以 NHS 原文形式署名改编或未及时更新内容，须依 OGL 归属、链接和刷新条件；不复制图像、第三方或软件，独立权利审核。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "cb2fb2fa207b5b6cea20ca09cd21e4fe3564b02e4b55ee9bd18d7c8c264a2eef",
+        "cb7d016a97d335506a643715f299d0da1359044ee3b7ae53be077f1bc4164567"
+      ],
+      "sourceDigest": "c72d3f4bac99dc7838f462f5f388b83431f15f83dfd6ef1b209371530954bd7d",
+      "sourceId": "libido",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Causes of a low sex drive; Non-urgent advice: See a GP if; Treatments for a low sex drive",
+        "scope": "官方旧URL重定向至 /symptoms/loss-of-libido/；低欲望相关背景和专业帮助概念，不提供用药或个人诊断，冻结URL不改。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Medically Reviewed. Last updated on",
+      "dateNote": "原页 Medically Reviewed. Last updated on 2022-10-25，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "83b0c2967f72b0c748cc4acb0acb950310f497648c5a825cc63acdc9c218b070",
+      "observedPageDate": "2022-10-25",
+      "observedTitle": "Masturbation: Facts & Benefits",
+      "observedUrl": "https://my.clevelandclinic.org/health/articles/24332-masturbation",
+      "originalPageDate": "2022-10-25",
+      "originalUrl": "https://my.clevelandclinic.org/health/articles/24332-masturbation",
+      "policyUrl": "https://my.clevelandclinic.org/about/website/terms-of-use",
+      "rightsDisposition": "hold-replace-or-authorize",
+      "rightsLocator": "Terms of Use / Ownership / Prohibited Conduct 2–3：保留知识产权并限制自动化获取、AI grounding、AI输出纳入/汇总及派生数据集；无协商授权时不作为AI素材、不得进入内容发布链。当前仅原题、页日期、原链接和政策定位，必须替换来源或获得授权后重审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "1c2ead733d11cee5afbbd08c01e097500d09f39ba2b11bd054dce244c66ab226",
+        "424da554bccaf09bbfbb8f2f794d916613538b0e0561fd58c8298ff09303ecdb",
+        "4e6093422f09bfad005ab42e533c67bbd87a242bcf7b3ffd3500dc07001c014f",
+        "501be106ad018203bf7bb5f614a2098ba471279eb5051de4cf1ca196eb59c15a"
+      ],
+      "sourceDigest": "f15eca7a7383e7b2b96129d5fc1220f72dac5682114acc555776765a73f89d96",
+      "sourceId": "masturbation",
+      "sourceReviewStatus": "pending",
+      "status": "metadata-rights-hold",
+      "verification": {
+        "locator": "仅页面题名/日期；Terms of Use / Ownership, Prohibited Conduct 2–3",
+        "scope": "因条款限制停止源正文核查；只保留题名、URL、日期和版权定位。现有引用不得作为今后的 AI 素材，待替换来源或获得明确授权。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Page last updated on",
+      "dateNote": "原页 Page last updated on 2026-10-19，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "3f8968d8929b81081493a79c4748bbe93e1047697f5451d9658e381308f032e2",
+      "observedPageDate": "2026-10-19",
+      "observedTitle": "Menopause and sexuality",
+      "observedUrl": "https://womenshealth.gov/menopause/menopause-and-sexuality",
+      "originalPageDate": "2026-10-19",
+      "originalUrl": "https://womenshealth.gov/menopause/menopause-and-sexuality",
+      "policyUrl": "https://womenshealth.gov/contact-us",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Contact Us / Publications and Materials：原机构说明大部分联邦健康文字可复制、可翻译，需署名并注明原链接和访问日；照片、第三方授权素材及机构标识排除，不代表其认可翻译或产品。具体权利及双语待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "074f4ddc3a00c57d587c3f52518dc65a7e86f40d32274f3e066f2c2e790eeb2d",
+        "11791dcb944a22d9d4398967b1aa28b82c9f2e100208058ea69634164e475baa",
+        "7ca155017d26f31cdfb3c76ca20899e17f3de10bda7efcfa7fab37ed9dd73c49",
+        "d367a19a20efd8f5784a23718533d9d345f1b4b426d6ba7c52247fcaaeb4ae6e"
+      ],
+      "sourceDigest": "dc1becee7d7e0ab6b6af2308e5ef35d5d3cbbd7df506c1ece623499000e0b42c",
+      "sourceId": "menopause",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "How can menopause affect your sex life?; What helps vaginal dryness and painful sex?; What helps low sexual desire?; How can you talk with your partner?; Do you still need to practice safe sex?",
+        "scope": "绝经相关变化、沟通与感染预防等概念；不提供治疗、药物或临床建议。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed month",
+      "dateLocator": "Last Reviewed",
+      "dateNote": "原页 Last Reviewed 精确到月 2026-04；不得补造日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "48fe05749267572363bdee20ecd432bcf47c0513f59add4883b6bc0b6722ba09",
+      "observedPageDate": "2026-04",
+      "observedTitle": "Caring for Your Mental Health - National Institute of Mental Health (NIMH)",
+      "observedUrl": "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+      "originalPageDate": "2026-04",
+      "originalUrl": "https://www.nimh.nih.gov/health/topics/caring-for-your-mental-health",
+      "policyUrl": "https://www.nimh.nih.gov/site-info/policies",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Website Policies / Copyright Policy：文字除另行注明外可用，须注明机构来源；网站及出版物图片不得复制，外链另核；适用地域和双语仍待审核。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "56ae6dc3201667acadfbf250499be2ed4dd5c85d1e6e7e0480fc9175561db7df",
+        "70805c9a2b31808486a6e688f8dbb647bcc5c9df13bf63c5642d23d1aee4a0a3"
+      ],
+      "sourceDigest": "b17648a61025892dbe9c7c2a7d1d9186a4d009dacdb132ec97c8be4c716fb080",
+      "sourceId": "mind",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "How can I take care of my mental health?; When should I seek professional help?",
+        "scope": "自我照顾与专业帮助概念；不转录个体阈值、危机处置或诊断建议。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Medically Reviewed. Last updated on",
+      "dateNote": "原页 Medically Reviewed. Last updated on 2023-12-27，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "db1667bfa8788ed0d4806a8b639520136e6e490d06ab88fa2ecdd3e0aa398872",
+      "observedPageDate": "2023-12-27",
+      "observedTitle": "Sexual Response Cycle: Order, Phases & What To Know",
+      "observedUrl": "https://my.clevelandclinic.org/health/articles/9119-sexual-response-cycle",
+      "originalPageDate": "2023-12-27",
+      "originalUrl": "https://my.clevelandclinic.org/health/articles/9119-sexual-response-cycle",
+      "policyUrl": "https://my.clevelandclinic.org/about/website/terms-of-use",
+      "rightsDisposition": "hold-replace-or-authorize",
+      "rightsLocator": "Terms of Use / Ownership / Prohibited Conduct 2–3：保留知识产权并限制自动化获取、AI grounding、AI输出纳入/汇总及派生数据集；无协商授权时不作为AI素材、不得进入内容发布链。当前仅原题、页日期、原链接和政策定位，必须替换来源或获得授权后重审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "857b950c9c2294521b4f4fd736fe1cb4a8e06503c581d03d69572367adbfeedc",
+        "90286c7f6fe00765b3953a6bfcbe8d626fa0ed8e75cfb0450b3328477db00cd5",
+        "c5d7c60f8332d8234f51967ca6fad8c4848d508eba66060245c1fec3f189c17e",
+        "d9d7f207b2d85cdabab34b7579e96f419142caf0a1779e5f6a59fa85cf61f4b1"
+      ],
+      "sourceDigest": "b6894d6d72e761f44f18d1bb32e4e00a23c8a1a910026c3c52c01e76d9f3c7ac",
+      "sourceId": "response",
+      "sourceReviewStatus": "pending",
+      "status": "metadata-rights-hold",
+      "verification": {
+        "locator": "仅页面题名/日期；Terms of Use / Ownership, Prohibited Conduct 2–3",
+        "scope": "因条款限制停止源正文核查；只保留题名、URL、日期和版权定位。现有引用不得作为今后的 AI 素材，待替换来源或获得明确授权。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾；未标注性质",
+      "dateNote": "原页显示 2025-11-24；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "165f80c1fe35975f0b76b1064683176d4990f54eae4a2c439ff8d5d18787e981",
+      "observedPageDate": "2025-11-24",
+      "observedTitle": "Preventing Food Poisoning",
+      "observedUrl": "https://www.cdc.gov/food-safety/prevention/index.html",
+      "originalPageDate": "2025-11-24",
+      "originalUrl": "https://www.cdc.gov/food-safety/prevention/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Use of Agency Materials 第1–4项及图片/标志/第三方例外：署名、显著无背书、保留原意、官网免费可查；不复用图像和第三方，改写及地域适用性待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "8f3e8e1a81a94b995024250ac4f0f5613c2ba9cd925696ef28ee45801570cf3a",
+        "e18a2d474b2b0c7776d8ea0f99270758fdf937a6161aba65e7f569f4e58f8c25",
+        "e5727b4ef169eca8cb8c3da9c863c3b85ebbfd302029f3a07d790581b226fae3",
+        "fe3f0040dbc55a6119ee0ea18c1f8601b081170ca0f45f5445d35d6aadb87db0"
+      ],
+      "sourceDigest": "97ae54ce41a75a7b52a8c732ab8768927335dd28625b7d258453f8ac6b6d805a",
+      "sourceId": "safe",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Prevention steps and strategies / Separate foods to avoid cross-contamination; Cook to the right temperature",
+        "scope": "存放和备餐分离、食品测温等概念；注意原文存在适用例外，须另行审核旧稿表述，不复制温度值。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated on",
+      "dateNote": "原页 Last updated on 2022-03-24，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "9f4f5219a232a06fe755625cbeb3a48c5a436f0c34f70ba54f4a7d26fd57b4d7",
+      "observedPageDate": "2022-03-24",
+      "observedTitle": "How Sleep Works - Sleep Phases and Stages",
+      "observedUrl": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+      "originalPageDate": "2022-03-24",
+      "originalUrl": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep",
+      "policyUrl": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Trademark, Branding, and Logo / Is the content on the NHLBI website copyrighted or free to use?：多数内容属公有领域，出版物/视频/图像等格式化材料不可改变，禁止直接或间接背书，第三方图片与徽标例外；待权利审核。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "6db421b3561ff48c9bbf04882b49c8db0f021f435aa6e01c7ee5fb7ee0dee396",
+        "f853f58c1d7450d5aff1ec80ea61159b22d636dd9859913cd67a97c797ee0668"
+      ],
+      "sourceDigest": "d9acc5bca13b563e404c2b37a0ee27ca18a4cfbb791b23a3c459dcd7b89b6012",
+      "sourceId": "sleep",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Non-REM sleep; Rapid eye movement (REM) sleep",
+        "scope": "生理分期及睡眠周期概念；不把消费设备估计等同临床检查。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "标题下事实表日期；未标注性质",
+      "dateNote": "原页显示 2026-11-19；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "84e47c6bb6083a775ff8f067d66a5fdaa8891a5b910143e1f42a17c24389621b",
+      "observedPageDate": "2026-11-19",
+      "observedTitle": "Sexually transmitted infections (STIs)",
+      "observedUrl": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)",
+      "originalPageDate": "2026-11-19",
+      "originalUrl": "https://www.who.int/news-room/fact-sheets/detail/sexually-transmitted-infections-(stis)",
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsDisposition": "pending",
+      "rightsLocator": "WHO Copyright, Licensing and Permissions / Permissions and licensing、Translations and adaptations；官方出版物原则上 CC BY-NC-SA 3.0 IGO，但此网页未明确逐页许可，不推定全站；需确认特定网页、翻译、改写、第三方及不同地区权利，保留署名及无背书、禁止徽标，批准待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "c1d2f6de794f938bb55aa80f0674b280fc243811f49448c525e294a4019cd443",
+        "ec32e4e1828b290ca1c6c3f1f4a893d74e78b8dd532d0486062c3b14e50e6492"
+      ],
+      "sourceDigest": "90c7d7bf2223d973a31f2b1bb04c319c2c5a9ed0004f4e4fc704f99a09b9d968",
+      "sourceId": "sti",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Prevention of STIs; Diagnosis of STIs",
+        "scope": "防护范围与无症状感染概念；不提供检测窗口、自诊或医疗方案。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首及原页日期字段；未标注性质",
+      "dateNote": "原页显示 2026-03-17；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "ce5c999a66cd0286b03b529a92e4df5193d3b6eded9071808b690648d0519f6c",
+      "observedPageDate": "2026-03-17",
+      "observedTitle": "Getting Tested for STIs",
+      "observedUrl": "https://www.cdc.gov/sti/testing/index.html",
+      "originalPageDate": "2026-03-17",
+      "originalUrl": "https://www.cdc.gov/sti/testing/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Use of Agency Materials 第1–4项及图片/标志/第三方例外：署名、显著无背书、保留原意、官网免费可查；不复用图像和第三方，改写及地域适用性待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "04bb30885cd398b90b2370d971143a1e6375b9f75dee8ba7e352ef1d8925e2f3",
+        "0c52a2c884c5d556af7319f8f1acf083fee71612621af3b1dd244a4e36bf63b5",
+        "16a14d405b172f1d0d707f28c3983e410153d98de676a2d0779c3d6d5c75b658"
+      ],
+      "sourceDigest": "d180c16d659d448d7ce3a24ff85c3aec2a1f614e2e8c3cf81c657d5684f7bdb5",
+      "sourceId": "testing",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Who should be tested; How to get tested; Talk to your healthcare provider",
+        "scope": "检测方式及专业沟通概念；仅美国页面语境，不复制筛查频率、批准产品或检测窗口。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Page last updated",
+      "dateNote": "原页 Page last updated 2026-11-17，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "8cc8a367d32dfe73c3ccd50fb9cbdf8ec68c43037f16a6c60b245825ea60f879",
+      "observedPageDate": "2026-11-17",
+      "observedTitle": "Sexual assault",
+      "observedUrl": "https://womenshealth.gov/relationships-and-safety/sexual-assault-and-rape/sexual-assault",
+      "originalPageDate": "2026-11-17",
+      "originalUrl": "https://womenshealth.gov/relationships-and-safety/sexual-assault-and-rape/sexual-assault",
+      "policyUrl": "https://womenshealth.gov/contact-us",
+      "rightsDisposition": "pending",
+      "rightsLocator": "Contact Us / Publications and Materials：原机构说明大部分联邦健康文字可复制、可翻译，需署名并注明原链接和访问日；照片、第三方授权素材及机构标识排除，不代表其认可翻译或产品。具体权利及双语待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "09c76d37c3a72e938ff83afd3bd233e58f45c69db45ea47ce069f53b31f08e6b",
+        "48b4382dbab9a3a968a1c83915f2e659dff5851c32b7e8c197e9ed1b0d3765f6",
+        "7d3bcf882af7b6b29a0bafa7a71542433dce37c5cb5e71eddb23e921ffa4595e"
+      ],
+      "sourceDigest": "7ee3ae8c07a659653e2c533ba3693917947985d2622d5999ea4ace1a19730405",
+      "sourceId": "yes",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What does consent mean?; What is NOT considered consent in sexual activity?",
+        "scope": "同意应自愿、具体、可撤回，沉默不等于同意的概念；不转录场景或美国法律规则。"
+      }
+    }
+  ],
+  "reviews": {
+    "bilingual": null,
+    "editorial": null,
+    "medical": null,
+    "rights": null
+  },
+  "round": "r2",
+  "schema": 2,
+  "state": "draft/unreviewed"
+}
