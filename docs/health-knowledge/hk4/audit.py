@@ -24,6 +24,7 @@ SNAPSHOTS = {
     11: "801dcd6802ed3b6d0fd5046e0524be7b507560b502912b84a8dea7e610eac572",
     12: "a96db2142a273535d7fb3ff31b7ef160d769f2d078d1b444e5fc1df782b6eebf",
     13: "f9cd2ca4e0cd5ce78dd3334bbfcef18dc5125eb4c6819e50a3f0350be6578b67",
+    14: "e90e9645f8aa35bc70965af258a03e51eed4324a75771509e229b69ed85c95b3",
 }
 
 
@@ -42,7 +43,8 @@ def load(number=1):
                 10: "tenth-editorial-candidate.json",
                 11: "eleventh-editorial-candidate.json",
                 12: "twelfth-editorial-candidate.json",
-                13: "thirteenth-editorial-candidate.json"}[number]
+                13: "thirteenth-editorial-candidate.json",
+                14: "fourteenth-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -206,11 +208,36 @@ THIRTEENTH_POLICIES = {
 }
 
 
+# Fourteenth batch binds exact source URL, original date and source-specific policy clues.
+FOURTEENTH_SOURCES = {
+    "hiv-combination-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/hiv-screening-test/", "2025-05-06", "updated"),
+    "syphilis-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/syphilis-tests/", "2025-07-08", "updated"),
+    "syphilis-cdc-fourteenth": ("CDC", "https://www.cdc.gov/mmwr/volumes/73/rr/rr7301a1.htm", "2024-02-08", "publication"),
+    "hpv-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/human-papillomavirus-hpv-test/", "2025-05-14", "updated"),
+    "fit-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/fecal-occult-blood-test-fobt/", "2024-11-25", "updated"),
+    "psa-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/prostate-specific-antigen-psa-test/", "2025-05-19", "updated"),
+    "free-psa-fourteenth": ("FDA", "https://www.accessdata.fda.gov/cdrh_docs/pdf25/P250026B.pdf", "2026-05-11", "FDA approval notice date"),
+    "afp-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/alpha-fetoprotein-afp-tumor-marker-test/", "2026-06-30", "updated"),
+    "cea-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/cea-test/", "2026-07-27", "updated"),
+    "ca-nineteen-nine-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/ca-19-9-blood-test-pancreatic-cancer/", "2026-01-20", "updated"),
+    "ca-one-two-five-fourteenth": ("NLM", "https://medlineplus.gov/lab-tests/ca-125-blood-test-ovarian-cancer/", "2025-07-02", "updated"),
+    "energy-definition-fourteenth": ("Frontiers in Nutrition", "https://www.frontiersin.org/journals/nutrition/articles/10.3389/fnut.2014.00005/full", "2014-06-16", "publication"),
+    "energy-wearable-fourteenth": ("Sports Medicine", "https://link.springer.com/article/10.1007/s40279-024-02077-2", "2024-07-30", "publication"),
+}
+FOURTEENTH_POLICIES = {
+    "NLM": "https://medlineplus.gov/about/using/usingcontent/",
+    "CDC": "https://www.cdc.gov/other/agencymaterials.html",
+    "FDA": "https://www.fda.gov/about-fda/about-website/website-policies",
+    "Frontiers in Nutrition": "https://www.frontiersin.org/journals/nutrition/articles/10.3389/fnut.2014.00005/full",
+    "Sports Medicine": "https://creativecommons.org/licenses/by/4.0/",
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
-    if number in (8, 9, 10, 11, 12, 13):
+    if number in (8, 9, 10, 11, 12, 13, 14):
         keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
         require(batch.get("state") == "draft/unreviewed"
                 and batch.get("distribution") == "blocked"
@@ -219,7 +246,8 @@ def validate(batch, number=1):
                                              10: "520a44795c151752090c41dd638916a159dad333",
                                              11: "b7026138d1cd0f5b61e1e1fad3490eaf9e8fdb63",
                                              12: "822a4e3a8c232ae698cdc12cd72755144a16f282",
-                                             13: "f05755027e61dbb307f2759e08f17178c650333d"}[number])
+                                             13: "f05755027e61dbb307f2759e08f17178c650333d",
+                                             14: "bc28bbeff919a24a236deb72c92322abce7d32d1"}[number])
                 and batch.get("registration") == "editorial audit only; no package or reader connection"
                 and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
@@ -232,7 +260,7 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    if number in (8, 9, 10, 11, 12, 13):
+    if number in (8, 9, 10, 11, 12, 13, 14):
         source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
@@ -280,6 +308,10 @@ def validate(batch, number=1):
             require(THIRTEENTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
                     and plain(src["verification"]), "source scope")
             require(publishers[name]["policy"] == THIRTEENTH_POLICIES[name], "source policy")
+        elif number == 14:
+            require(FOURTEENTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            require(publishers[name]["policy"] == FOURTEENTH_POLICIES[name], "source policy")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -299,7 +331,7 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
-    elif number == 13:
+    elif number in (13, 14):
         domains = {"metrics"}
     elif number in (8, 9, 10, 11, 12):
         domains = {"metrics", "men", "women"}
@@ -427,7 +459,7 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
-            if number in (8, 9, 10, 11, 12, 13):
+            if number in (8, 9, 10, 11, 12, 13, 14):
                 version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"

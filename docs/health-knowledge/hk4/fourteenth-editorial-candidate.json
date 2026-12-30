@@ -1,0 +1,487 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    },
+    "FDA": {
+      "region": "US",
+      "policy": "https://www.fda.gov/about-fda/about-website/website-policies",
+      "rights": "版权段说明未另行标注的材料通常属公有领域。优先链接和署名，逐页排除例外，不取标签图。"
+    },
+    "Frontiers in Nutrition": {
+      "region": "CH",
+      "policy": "https://www.frontiersin.org/journals/nutrition/articles/10.3389/fnut.2014.00005/full",
+      "rights": "该文版权段声明 CC BY，具体版本原页未明；原作者与原刊署名，独立事实表述，排除第三方内容，仍须独立权利审核。"
+    },
+    "Sports Medicine": {
+      "region": "CH",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "仅该论文 CC BY 4.0，原作者、来源、许可链接及修改说明；排除另行标注第三方内容，仍须独立权利审核。"
+    }
+  },
+  "sources": {
+    "hiv-combination-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "HIV Screening Test",
+      "url": "https://medlineplus.gov/lab-tests/hiv-screening-test/",
+      "pageDate": "2025-05-06",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is an HIV test、What happens during an HIV test、What do the results mean，限定抗原抗体联合血标本与检测局限。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "syphilis-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Syphilis Tests",
+      "url": "https://medlineplus.gov/lab-tests/syphilis-tests/",
+      "pageDate": "2025-07-08",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What are syphilis tests，区分不同抗体类型；检测流程及术语另以 CDC 2024 实验室建议交叉核对。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "syphilis-cdc-fourteenth": {
+      "type": "laboratory recommendations",
+      "publisher": "CDC",
+      "title": "CDC Laboratory Recommendations for Syphilis Testing, United States, 2024",
+      "url": "https://www.cdc.gov/mmwr/volumes/73/rr/rr7301a1.htm",
+      "pageDate": "2024-02-08",
+      "dateKind": "publication",
+      "verification": "原页 Recommendations and Reports 73(1)；Summary、Treponemal Tests、Traditional and Reverse Algorithms for Syphilis Screening，仅术语及临床语境，不将美国具体算法作为本地规则。",
+      "rightsLocator": "CDC Use of Agency Materials 第1至4项；保留原意、署名、官网免费获取及无背书声明；不复用图表和检测规则，第三方内容及改写仍待审核。"
+    },
+    "hpv-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Human Papillomavirus (HPV) Test",
+      "url": "https://medlineplus.gov/lab-tests/human-papillomavirus-hpv-test/",
+      "pageDate": "2025-05-14",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is an HPV test、What happens during an HPV test、What do the results mean，限定宫颈筛查语境中的高危 HPV DNA 检测及非确诊用途。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "fit-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Fecal Occult Blood Test (FOBT)",
+      "url": "https://medlineplus.gov/lab-tests/fecal-occult-blood-test-fobt/",
+      "pageDate": "2024-11-25",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What happens during a fecal occult blood test、What do the results mean，区分 FIT 与 gFOBT 以及其他病因。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "psa-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Prostate-Specific Antigen (PSA) Test",
+      "url": "https://medlineplus.gov/lab-tests/prostate-specific-antigen-psa-test/",
+      "pageDate": "2025-05-19",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a PSA test、What happens during a PSA test、What do the results mean，仅成人血液检验与单值局限。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "free-psa-fourteenth": {
+      "type": "regulatory safety and effectiveness summary",
+      "publisher": "FDA",
+      "title": "Summary of Safety and Effectiveness Data (SSED), P250026",
+      "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/P250026B.pdf",
+      "pageDate": "2026-05-11",
+      "dateKind": "FDA approval notice date",
+      "verification": "FDA SSED 第1页 I/II 明载 Notice of Approval 为2026-05-11；第3页 V.3 Results Interpretation，第4至5页 VIII 说明比例、局限与方法差异。仅此特定检验事实，不外推获批适用人群、阈值或品牌。",
+      "rightsLocator": "FDA Website Policies 的 Linking to or Copying Information 段；公开监管资料不等于厂商标签及第三方材料授权，仅引用独立事实，不复用表格、数据、图像和厂家说明；具体权利待审。"
+    },
+    "afp-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Alpha Fetoprotein (AFP) Tumor Marker Test",
+      "url": "https://medlineplus.gov/lab-tests/alpha-fetoprotein-afp-tumor-marker-test/",
+      "pageDate": "2026-06-30",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is an AFP (alpha-fetoprotein) tumor marker test、What is it used for、What do the results mean、Is there anything else I need to know about an AFP tumor marker test，区分妊娠用途与非妊娠成人评估。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "cea-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "CEA Test",
+      "url": "https://medlineplus.gov/lab-tests/cea-test/",
+      "pageDate": "2026-07-27",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a CEA test、What is it used for、What happens during a CEA test；通常血标本、不用于独立筛查或诊断。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "ca-nineteen-nine-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "CA 19-9 Blood Test (Pancreatic Cancer)",
+      "url": "https://medlineplus.gov/lab-tests/ca-19-9-blood-test-pancreatic-cancer/",
+      "pageDate": "2026-01-20",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a CA 19-9 blood test、What is it used for、Is there anything else I need to know about a CA 19-9 test，非恶性原因、无表达者及方法差异。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "ca-one-two-five-fourteenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "CA-125 Blood Test (Ovarian Cancer)",
+      "url": "https://medlineplus.gov/lab-tests/ca-125-blood-test-ovarian-cancer/",
+      "pageDate": "2025-07-02",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a CA-125 blood test、What is it used for、What do the results mean，监测、非恶性与生理波动以及不宜一般筛查。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段；独立事实表述，排除授权百科、第三方图像和链接。"
+    },
+    "energy-definition-fourteenth": {
+      "type": "review paper",
+      "publisher": "Frontiers in Nutrition",
+      "title": "Assessment of Physical Activity and Energy Expenditure: An Overview of Objective Measures",
+      "url": "https://www.frontiersin.org/journals/nutrition/articles/10.3389/fnut.2014.00005/full",
+      "pageDate": "2014-06-16",
+      "dateKind": "publication",
+      "verification": "原页 Published；Components of Total Energy Expenditure、Resting energy expenditure，基础/静息/活动/总量术语，古老综述只用于定义，无公式。",
+      "rightsLocator": "原页 Copyright © 2014 Hills, Mokhtar and Byrne；CC BY 未标版本，仅独立概念表达、不复用图表及数值；仍待具体权利审核。"
+    },
+    "energy-wearable-fourteenth": {
+      "type": "systematic review",
+      "publisher": "Sports Medicine",
+      "title": "Keeping Pace with Wearables: A Living Umbrella Review of Systematic Reviews Evaluating the Accuracy of Consumer Wearable Technologies in Health Measurement",
+      "url": "https://link.springer.com/article/10.1007/s40279-024-02077-2",
+      "pageDate": "2024-07-30",
+      "dateKind": "publication",
+      "verification": "原页 Published / Version of record；3.7.4 Energy Expenditure 与 Discussion，限定方法差异和设备估计误差，不复用统计数值或为设备背书。",
+      "rightsLocator": "Rights and permissions：Doherty、Baldwin、Keogh、Caulfield、Argent，CC BY 4.0；不复用图表和额外材料，署名及改写范围待审。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-hiv-antigen-antibody",
+      "domain": "metrics",
+      "topic": "metrics-123",
+      "title": [
+        "HIV 抗原/抗体组合检测",
+        "Combined HIV antigen/antibody test"
+      ],
+      "reviewQuestion": "是否区分组合抗原抗体法、单独抗体和核酸检测，以及不同血标本，不以阴阳性或检测时距给用户确诊或排除结论？",
+      "sections": [
+        {
+          "source": "hiv-combination-fourteenth",
+          "locator": "What is an HIV test?; What happens during an HIV test?",
+          "text": [
+            "组合检测同时寻找血液中的 HIV 相关抗原与机体产生的抗体，与单独抗体检测及核酸检测不同。阅读原报告时保留检测方法、静脉或指尖血来源及原结果。",
+            "Combined testing looks for both HIV-associated antigen and the body's antibody response in blood. Keep the method, venous or finger-prick specimen and original result distinct from antibody-only and nucleic acid testing."
+          ]
+        },
+        {
+          "source": "hiv-combination-fourteenth",
+          "locator": "What do the results mean?",
+          "text": [
+            "不同检测方法在感染后的可检出时间不同，单次未检出不能无条件排除感染。筛查有反应也不等于确诊，应由专业检测机构按相应流程复核；本条不提供检测窗口或曝露后处置方案。",
+            "Tests differ in when they can detect an infection. One nonreactive result cannot rule it out in every situation, nor is a reactive screening result by itself a diagnosis. Qualified testing services determine appropriate follow-up."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-syphilis-test-types",
+      "domain": "metrics",
+      "topic": "metrics-124",
+      "title": [
+        "梅毒螺旋体与非螺旋体检测",
+        "Treponemal and nontreponemal syphilis tests"
+      ],
+      "reviewQuestion": "是否严格区分检测靶点及结果类型，不把一种抗体、滴度或筛查流程当成感染阶段或疗效的自动判断？",
+      "sections": [
+        {
+          "source": "syphilis-fourteenth",
+          "locator": "What are syphilis tests?",
+          "text": [
+            "常见血清学检测包括非螺旋体试验（如 RPR、VDRL）和针对梅毒螺旋体抗体的试验（如 TPPA）。它们反映的抗体反应不同，报告应分别保留检测名称、定性结果和实际滴度或指数（若提供）。",
+            "Common serologic investigations include nontreponemal tests such as RPR or VDRL and tests directed at treponemal antibodies such as TPPA. Their targets differ; preserve each test name, reported finding and any supplied titer or index separately."
+          ]
+        },
+        {
+          "source": "syphilis-cdc-fourteenth",
+          "locator": "Summary; Treponemal Tests; Traditional and Reverse Algorithms for Syphilis Screening",
+          "text": [
+            "螺旋体抗体在既往感染经治疗后仍可能持续存在。不同实验室可能采用不同初始检测顺序，专业人员需综合两类结果与病史，不能从单项推断当前感染、病程或治愈。",
+            "Treponemal antibodies may remain detectable after past treated infection. Testing sequences can differ; clinicians interpret both kinds of findings with clinical history, rather than inferring current infection, disease stage or cure from one isolated result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hpv-nucleic-acid",
+      "domain": "metrics",
+      "topic": "metrics-125",
+      "title": [
+        "HPV 核酸检测",
+        "HPV nucleic acid testing"
+      ],
+      "reviewQuestion": "是否限定宫颈筛查语境、保留核酸类型与标本部位，不将高危 HPV 阳性等同癌症或推断传播时间？",
+      "sections": [
+        {
+          "source": "hpv-fourteenth",
+          "locator": "What is an HPV test?; What happens during an HPV test?",
+          "text": [
+            "宫颈筛查中的 HPV DNA 检测寻找相关高危型病毒的遗传物质，通常使用宫颈或特定阴道采样材料。它不同于观察宫颈细胞形态变化的细胞学检查；不同检测部位和方法应分别记录。",
+            "In cervical screening, an HPV DNA test looks for genetic material from relevant high-risk viral types, using cervical or specified vaginal specimens. It differs from cytology, which examines cell changes. Record each specimen site and test method separately."
+          ]
+        },
+        {
+          "source": "hpv-fourteenth",
+          "locator": "What do the results mean?",
+          "text": [
+            "高危 HPV 检出提示标本中发现目标病毒遗传物质，并不说明已经发生宫颈癌。历史检查、细胞学和其他临床资料会影响后续评估；不能据结果判断感染时间或传播来源。",
+            "Detection of high-risk HPV identifies the target genetic material in the specimen, not cervical cancer itself. Previous results, cytology and clinical context may inform follow-up; the result does not establish when or from whom an infection was acquired."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-fecal-immunochemical",
+      "domain": "metrics",
+      "topic": "metrics-126",
+      "title": [
+        "粪便免疫化学试验（FIT）",
+        "Fecal immunochemical test (FIT)"
+      ],
+      "reviewQuestion": "是否区别 FIT、gFOBT、粪便 DNA 和组合检测，不给出筛查频率、定量阈值或癌症判定？",
+      "sections": [
+        {
+          "source": "fit-fourteenth",
+          "locator": "What happens during a fecal occult blood test?",
+          "text": [
+            "FIT 利用抗体识别粪便中的血红蛋白，属于隐血检测之一，与使用化学试剂的愈创木脂法（gFOBT）不同。保留检验名称、粪便标本及检测报告的定性或定量原值。",
+            "FIT uses antibodies to recognize hemoglobin in stool. It is one occult-blood method and differs from the guaiac chemical test (gFOBT). Keep the test name, specimen and original qualitative or quantitative report."
+          ]
+        },
+        {
+          "source": "fit-fourteenth",
+          "locator": "What do the results mean?",
+          "text": [
+            "检出血红蛋白提示可能存在消化道出血，但息肉、痔及其他疾病也可导致出血，并非癌症确诊。专业人员结合检查目的评估是否还需进一步检查；本文不作个人筛查决策。",
+            "A detected stool hemoglobin signal may point to gastrointestinal bleeding, which can also occur with polyps, hemorrhoids or other conditions. It does not establish cancer. Further evaluation depends on the clinical purpose and professional assessment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-psa-metric",
+      "domain": "metrics",
+      "topic": "metrics-127",
+      "title": [
+        "前列腺特异性抗原（PSA）",
+        "Prostate-specific antigen (PSA)"
+      ],
+      "reviewQuestion": "是否区分血 PSA 与游离 PSA/总 PSA 比，明确筛查用途存在适用条件，且不以单值确诊、排除或提供筛查策略？",
+      "sections": [
+        {
+          "source": "psa-fourteenth",
+          "locator": "What is a PSA test?; What happens during a PSA test?",
+          "text": [
+            "PSA 是与前列腺相关的蛋白，可在血液中测量。医生可能在特定筛查、症状评估或已确诊疾病的随访中使用这一指标。报告若注明总 PSA 或游离 PSA，应保留准确项目名。",
+            "PSA is a prostate-associated protein that can be measured in blood. Clinicians may use it for selected screening, symptom evaluation or monitoring after diagnosis. Preserve the exact total or free PSA analyte label when supplied."
+          ]
+        },
+        {
+          "source": "psa-fourteenth",
+          "locator": "Will I need to do anything to prepare for the test?; What do the results mean?",
+          "text": [
+            "前列腺良性疾病及某些生理因素、药物也可能影响结果；偏高不能直接确诊癌症，偏低也不能保证排除。核读应以原方法、单位和临床目的为背景，不据此计算癌症风险。",
+            "Benign prostate conditions, physiological circumstances and medicines may affect results. A higher reading does not diagnose cancer, and a lower reading cannot guarantee its absence. Interpret the original method, units and clinical purpose without generating a cancer-risk score."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-free-total-psa-ratio",
+      "domain": "metrics",
+      "topic": "metrics-128",
+      "title": [
+        "游离 PSA/总 PSA 比",
+        "Free-to-total PSA ratio"
+      ],
+      "reviewQuestion": "是否只解释原检验报告中比例概念，避免跨标本/方法自行计算、具体阈值、风险概率或扩大特定器械适用范围？",
+      "sections": [
+        {
+          "source": "free-psa-fourteenth",
+          "locator": "SSED p.1 II Indications for Use; p.3 V.3 Results Interpretation",
+          "text": [
+            "这项比例描述同一血清或血浆标本中游离 PSA 相对总 PSA 的份额，通常以百分比报告。它不同于游离 PSA 或总 PSA 单项浓度，且应以实验室配套方法的原结果为准。",
+            "The ratio expresses the free fraction of total PSA in the same serum or plasma specimen, commonly reported as a percentage. It is distinct from either concentration alone; retain the result from the laboratory's matched assay system."
+          ]
+        },
+        {
+          "source": "free-psa-fourteenth",
+          "locator": "SSED p.3 V.3 Results Interpretation; pp.4–5 VIII Potential Adverse Effects",
+          "text": [
+            "不同试剂及校准可造成读数差异，某些获批方法也有特定适用条件。比例只能辅助临床评估，不能单独确诊或排除癌症；本条不提供计算器、切点或风险换算。",
+            "Assay and calibration differences can affect readings, and authorized methods have defined indications. The percentage can support clinical assessment but cannot by itself establish or exclude malignancy. No calculator, cutoff or risk conversion is supplied."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-afp-metric",
+      "domain": "metrics",
+      "topic": "metrics-129",
+      "title": [
+        "甲胎蛋白（AFP）",
+        "Alpha-fetoprotein (AFP)"
+      ],
+      "reviewQuestion": "是否限定非妊娠成人肿瘤标志物用途并与孕期 AFP 检查分开，避免一般筛查或单值确诊？",
+      "sections": [
+        {
+          "source": "afp-fourteenth",
+          "locator": "What is an AFP (alpha-fetoprotein) tumor marker test?; Is there anything else I need to know about an AFP tumor marker test?",
+          "text": [
+            "AFP 可通过血液检测。非妊娠成年人的 AFP 肿瘤标志物检测可辅助某些肝脏、生殖细胞相关疾病评估；孕期 AFP 检查目的不同，不应合并解释。",
+            "AFP is measurable in blood. In nonpregnant adults, tumor-marker testing may contribute to evaluation of selected liver or germ-cell conditions. AFP testing in pregnancy serves a different purpose and should be considered separately."
+          ]
+        },
+        {
+          "source": "afp-fourteenth",
+          "locator": "What is it used for?; What do the results mean?",
+          "text": [
+            "慢性肝病或肝损伤也可能影响 AFP，而部分肿瘤不会使 AFP 明显升高。临床可结合其他检查及变化趋势；不能以单项 AFP 排除或确诊癌症，也不把它作为大众单独筛查项目。",
+            "Liver injury or chronic disease may influence AFP, while some tumors do not elevate it. Trends may complement other investigations, but AFP alone neither establishes nor excludes cancer and is not offered here as a standalone population screening test."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-cea-metric",
+      "domain": "metrics",
+      "topic": "metrics-130",
+      "title": [
+        "癌胚抗原（CEA）",
+        "Carcinoembryonic antigen (CEA)"
+      ],
+      "reviewQuestion": "是否限定通常为血液标本的辅助监测，不把其他体液或同名结果等同，也不宣传个人癌症筛查？",
+      "sections": [
+        {
+          "source": "cea-fourteenth",
+          "locator": "What is a CEA test?; What is it used for?",
+          "text": [
+            "CEA 是可测量的蛋白，通常使用血样检测。对于部分已确诊肿瘤，临床会结合其他资料，用其变化辅助观察病情或随访；特殊体液的同名检测不应与血样结果混作趋势。",
+            "CEA is a measurable protein, usually tested in blood. For selected established cancers, serial findings can complement clinical monitoring. Tests using other body fluids should not be merged into a blood-result trend."
+          ]
+        },
+        {
+          "source": "cea-fourteenth",
+          "locator": "What is it used for?; Will I need to do anything to prepare for the test?",
+          "text": [
+            "吸烟、炎症或其他非恶性情况也可影响 CEA，部分癌症患者的 CEA 仍可能不升高。因此这一项目不能作为一般癌症筛查或单独诊断的工具。",
+            "Smoking, inflammation and other nonmalignant conditions may affect CEA, while some cancers do not produce an elevated result. It is therefore not suitable as a general cancer screen or independent diagnostic test."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ca-nineteen-nine",
+      "domain": "metrics",
+      "topic": "metrics-131",
+      "title": [
+        "糖类抗原 19-9（CA 19-9）",
+        "Carbohydrate antigen 19-9 (CA 19-9)"
+      ],
+      "reviewQuestion": "是否解释检测方法差异、非恶性原因及不产生该标志物的情况，不把该项等同胰腺癌筛查或诊断？",
+      "sections": [
+        {
+          "source": "ca-nineteen-nine-fourteenth",
+          "locator": "What is a CA 19-9 blood test?; What is it used for?",
+          "text": [
+            "CA 19-9 是一种可在血液检测的肿瘤相关标志物。它可用于部分胰胆等疾病的辅助评估及已确诊疾病随访；胆道阻塞、炎症等非恶性情况也可影响结果。",
+            "CA 19-9 is a tumor-associated marker measurable in blood. It may complement selected pancreatic or biliary assessments and follow-up after diagnosis; benign obstruction or inflammation may also affect levels."
+          ]
+        },
+        {
+          "source": "ca-nineteen-nine-fourteenth",
+          "locator": "What is it used for?; Is there anything else I need to know about a CA 19-9 test?",
+          "text": [
+            "有些人在患相关肿瘤时仍不产生明显 CA 19-9；不同测量方法也可能产生不同结果。应保留原检验方法和单位，不能用单值筛查、确诊或排除癌症，也不擅自拼接不同方法的趋势。",
+            "Some people do not produce appreciable CA 19-9 even with relevant malignancies, and assay methods can differ. Preserve the original method and units; one value cannot screen for, diagnose or exclude cancer, nor justify combining incompatible trends."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-ca-one-two-five",
+      "domain": "metrics",
+      "topic": "metrics-132",
+      "title": [
+        "糖类抗原 125（CA-125）",
+        "Cancer antigen 125 (CA-125)"
+      ],
+      "reviewQuestion": "是否明确普通风险人群不能用其作独立卵巢癌筛查、区分生理波动与疾病、不提供诊断界线？",
+      "sections": [
+        {
+          "source": "ca-one-two-five-fourteenth",
+          "locator": "What is a CA-125 blood test?; What is it used for?",
+          "text": [
+            "CA-125 可在血液中测量，医生常将其用于某些已明确的卵巢癌随访，或与其他资料一起评估盆腔异常。它也可能因月经、妊娠和非恶性情况而波动。",
+            "CA-125 is measurable in blood and is commonly used for follow-up of selected established ovarian cancers or alongside other evidence when assessing pelvic findings. Menstruation, pregnancy and nonmalignant conditions may also influence levels."
+          ]
+        },
+        {
+          "source": "ca-one-two-five-fourteenth",
+          "locator": "What is it used for?; What do the results mean?",
+          "text": [
+            "普通风险人群不应靠 CA-125 单项进行卵巢癌筛查，升高不等于患癌，正常读数也不能排除。是否需要进一步评估应由专业人员结合个人临床背景决定。",
+            "CA-125 alone is not a screening strategy for people at ordinary risk of ovarian cancer. Elevated results do not establish cancer, and normal readings cannot exclude it. Further evaluation depends on individual clinical context and professional judgment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-energy-expenditure-types",
+      "domain": "metrics",
+      "topic": "metrics-144",
+      "title": [
+        "基础、活动与总能量消耗",
+        "Basal, activity and total energy expenditure"
+      ],
+      "reviewQuestion": "是否明确基础代谢率与静息消耗测量条件不同，活动与总量不重复相加，设备估算不替代临床方法？",
+      "sections": [
+        {
+          "source": "energy-definition-fourteenth",
+          "locator": "Components of Total Energy Expenditure; Resting energy expenditure",
+          "text": [
+            "基础代谢率（BMR）是在严格基础状态下描述能量消耗的速率，静息能量消耗（REE）测量条件较宽。活动能量消耗（AEE）来自身体活动，而全天总消耗（TEE）还包含静息消耗及进食相关能量开销。三者须分别记录时间范围、单位及名称。",
+            "Basal metabolic rate (BMR) is a rate under strict basal conditions; resting energy expenditure (REE) uses less restrictive conditions. Activity expenditure (AEE) concerns movement, whereas daily total expenditure (TEE) also encompasses resting and food-associated costs. Preserve each label, time interval and unit separately."
+          ]
+        },
+        {
+          "source": "energy-wearable-fourteenth",
+          "locator": "3.7.4 Energy Expenditure; Discussion",
+          "text": [
+            "消费级穿戴设备的卡路里数值通常来自估算，不等同间接测热或双标水等研究方法。准确性随设备及使用场景变化；保留厂商字段含义，勿重复累计活动与总量，不据此自动计算饮食、运动目标或临床结论。",
+            "Consumer wearable calorie values are generally estimates rather than measurements equivalent to indirect calorimetry or doubly labeled water. Accuracy varies by device and context. Preserve source definitions, avoid double-counting activity and totals, and do not automatically derive diet, training or clinical targets."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。"
+  },
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "parent": "bc28bbeff919a24a236deb72c92322abce7d32d1",
+  "registration": "editorial audit only; no package or reader connection",
+  "attributionNotice": "Source: MedlinePlus, National Library of Medicine; CDC; FDA. Energy expenditure: Hills, Mokhtar and Byrne (Frontiers in Nutrition, 2014); wearable review: Doherty, Baldwin, Keogh, Caulfield and Argent (Sports Medicine, 2024). CDC 原资料官网免费可查，引用和链接不表示 CDC、ATSDR、HHS 或美国政府认可本产品。独立双语事实表述，未审稿禁止分发。"
+}
