@@ -1,0 +1,427 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    }
+  },
+  "sources": {
+    "diff-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Blood Differential",
+      "url": "https://medlineplus.gov/lab-tests/blood-differential/",
+      "pageDate": "2024-10-09",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a blood differential test、What do the results mean，两节介绍各类白细胞和读数局限。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "vitamin-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Vitamin B Test",
+      "url": "https://medlineplus.gov/lab-tests/vitamin-b-test/",
+      "pageDate": "2026-08-20",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a vitamin B test、What is it used for、What happens during a vitamin B test。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "ldh-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Lactate Dehydrogenase (LDH) Test",
+      "url": "https://medlineplus.gov/lab-tests/lactate-dehydrogenase-ldh-test/",
+      "pageDate": "2026-12-02",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a lactate dehydrogenase test、What is it used for，标本及非特异性。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "thyroid-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Thyroid Antibody Tests",
+      "url": "https://medlineplus.gov/lab-tests/thyroid-antibody-tests/",
+      "pageDate": "2026-09-28",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a thyroid antibody test、What is it used for，区分抗体靶点。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "testosterone-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Testosterone Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/testosterone-levels-test/",
+      "pageDate": "2025-06-05",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a testosterone levels test、What happens during a testosterone levels test、What do the results mean。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "fsh-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Follicle-Stimulating Hormone (FSH) Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/follicle-stimulating-hormone-fsh-levels-test/",
+      "pageDate": "2026-12-16",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a follicle-stimulating hormone levels test、What is it used for，成人卵泡发育和周期语境。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-lymphocyte-absolute",
+      "domain": "metrics",
+      "topic": "metrics-003",
+      "title": [
+        "淋巴细胞绝对计数",
+        "Absolute lymphocyte count"
+      ],
+      "reviewQuestion": "是否与白细胞比例字段明确分开？",
+      "sections": [
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · lymphocyte amount",
+          "text": [
+            "淋巴细胞属于白细胞。绝对计数反映血液中这类细胞的数量，而非占比。",
+            "Lymphocytes are white cells. An absolute count reflects their number in blood, not their share."
+          ]
+        },
+        {
+          "source": "diff-tenth",
+          "locator": "What do the results mean? · context",
+          "text": [
+            "核对报告的计数单位，不用百分比替代；读数需结合其他结果。",
+            "Check the count unit, not the percentage. Interpret readings with other findings."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lymphocyte-percentage",
+      "domain": "metrics",
+      "topic": "metrics-004",
+      "title": [
+        "淋巴细胞比例",
+        "Lymphocyte percentage"
+      ],
+      "reviewQuestion": "是否避免用比例推断绝对数量或病因？",
+      "sections": [
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · percentage",
+          "text": [
+            "分类比例说明淋巴细胞在各类白细胞中所占的份额。",
+            "This differential percentage represents the lymphocyte share of white cells."
+          ]
+        },
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · WBC count",
+          "text": [
+            "比例和白细胞总数描述的对象不同，应分开阅读和保留。",
+            "The percentage and total white cell count describe different things; keep them separate."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-monocyte-differential",
+      "domain": "metrics",
+      "topic": "metrics-005",
+      "title": [
+        "单核细胞计数与比例",
+        "Monocyte count and percentage"
+      ],
+      "reviewQuestion": "是否不把两种测量口径视作同一个字段？",
+      "sections": [
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · monocytes",
+          "text": [
+            "单核细胞参与清理细胞残余和免疫应答。",
+            "Monocytes participate in cellular cleanup and immune responses."
+          ]
+        },
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · amount or percentage",
+          "text": [
+            "分类报告中的单核细胞可能按计数或占比列出，应看实际单位与项目。",
+            "A differential may list monocytes as a count or share. Check the actual field and unit."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-eosinophil-differential",
+      "domain": "metrics",
+      "topic": "metrics-006",
+      "title": [
+        "嗜酸性粒细胞计数与比例",
+        "Eosinophil count and percentage"
+      ],
+      "reviewQuestion": "是否避免将单一读数解释为过敏或寄生虫感染？",
+      "sections": [
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · eosinophils",
+          "text": [
+            "嗜酸性粒细胞参与某些免疫反应，例如寄生虫防御及过敏相关过程。",
+            "Eosinophils participate in immune processes involving parasites and allergies."
+          ]
+        },
+        {
+          "source": "diff-tenth",
+          "locator": "What do the results mean? · interpretation",
+          "text": [
+            "单一分类读数不能确定病因，计数与比例也不混用。",
+            "One differential reading cannot establish a cause; counts and percentages remain distinct."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-basophil-differential",
+      "domain": "metrics",
+      "topic": "metrics-007",
+      "title": [
+        "嗜碱性粒细胞计数与比例",
+        "Basophil count and percentage"
+      ],
+      "reviewQuestion": "是否区分嗜碱与嗜酸，并避免据分类值直接判断过敏？",
+      "sections": [
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · basophils",
+          "text": [
+            "嗜碱性粒细胞是参与某些过敏反应的白细胞，与嗜酸性粒细胞是不同分类。",
+            "Basophils are distinct from eosinophils and participate in certain allergic responses."
+          ]
+        },
+        {
+          "source": "diff-tenth",
+          "locator": "What is a blood differential test? · amount or percentage",
+          "text": [
+            "查看其计数或比例时，应保留原报告的项目名称及口径。",
+            "Retain the report's original field and measurement form."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-vitamin-b-twelve",
+      "domain": "metrics",
+      "topic": "metrics-089",
+      "title": [
+        "维生素B12检测",
+        "Vitamin B12 testing"
+      ],
+      "reviewQuestion": "是否避免从化验或症状推导补充剂剂量？",
+      "sections": [
+        {
+          "source": "vitamin-tenth",
+          "locator": "What is a vitamin B test? · B12",
+          "text": [
+            "维生素B12参与维持神经和血细胞功能，检测结果反映所测样本而非每日摄入量。",
+            "Vitamin B12 supports nerve and blood cell function. A laboratory value describes the sample, not daily intake."
+          ]
+        },
+        {
+          "source": "vitamin-tenth",
+          "locator": "What is it used for? · anemia",
+          "text": [
+            "医生有时将B12与叶酸一起检测，以辅助了解某些贫血；单一读数不说明贫血病因。",
+            "Clinicians sometimes examine B12 and folate together during anemia evaluation. One value cannot identify the cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-folate-level",
+      "domain": "metrics",
+      "topic": "metrics-090",
+      "title": [
+        "叶酸检测",
+        "Folate testing"
+      ],
+      "reviewQuestion": "是否区分实验室读数与营养摄入量，不规定补充方案？",
+      "sections": [
+        {
+          "source": "vitamin-tenth",
+          "locator": "What is a vitamin B test? · B9",
+          "text": [
+            "叶酸属于B族维生素，参与新细胞形成。它与B12不是同一种营养素。",
+            "Folate is a B vitamin involved in forming new cells. It is distinct from vitamin B12."
+          ]
+        },
+        {
+          "source": "vitamin-tenth",
+          "locator": "What happens during a vitamin B test? · sample",
+          "text": [
+            "阅读维生素相关检验需核对测量对象及样本，不能直接替换成膳食摄入记录。",
+            "Read the named vitamin and specimen on a laboratory report; do not substitute a dietary intake record."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lactate-dehydrogenase",
+      "domain": "metrics",
+      "topic": "metrics-063",
+      "title": [
+        "乳酸脱氢酶（LDH）",
+        "Lactate dehydrogenase (LDH)"
+      ],
+      "reviewQuestion": "是否说明非特异性，不将不同标本或运动乳酸混同？",
+      "sections": [
+        {
+          "source": "ldh-tenth",
+          "locator": "What is a lactate dehydrogenase test? · tissue and sample",
+          "text": [
+            "LDH参与细胞能量代谢，存在于多种组织。常见血液检验与其他体液检测应区别记录。",
+            "LDH is an enzyme involved in cellular energy metabolism across many tissues. Distinguish blood assays from tests of other fluids."
+          ]
+        },
+        {
+          "source": "ldh-tenth",
+          "locator": "What is it used for? · tissue damage",
+          "text": [
+            "LDH变化可能与不同组织损伤有关，并不能单凭这个数值定位器官或判定疾病。",
+            "LDH may change with injury in various tissues. The value alone cannot localize injury or diagnose disease."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-thyroid-peroxidase-antibody",
+      "domain": "metrics",
+      "topic": "metrics-080",
+      "title": [
+        "甲状腺过氧化物酶抗体（TPOAb）",
+        "Thyroid peroxidase antibody (TPOAb)"
+      ],
+      "reviewQuestion": "是否与甲状腺功能检查明确区分，不自动推断自身免疫病？",
+      "sections": [
+        {
+          "source": "thyroid-tenth",
+          "locator": "What is it used for? · antibody targets",
+          "text": [
+            "TPOAb指向甲状腺过氧化物酶这一靶点。它属于甲状腺自身抗体检查，而非甲状腺激素浓度。",
+            "TPOAb targets thyroid peroxidase. It is an autoantibody measurement, not a thyroid hormone concentration."
+          ]
+        },
+        {
+          "source": "thyroid-tenth",
+          "locator": "What is it used for? · other thyroid tests",
+          "text": [
+            "临床可结合甲状腺功能等检查寻找原因；不能只凭这个抗体结果判断功能状态。",
+            "Clinicians may use it alongside thyroid function tests. The antibody result alone does not establish functional status."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-thyroglobulin-antibody",
+      "domain": "metrics",
+      "topic": "metrics-081",
+      "title": [
+        "甲状腺球蛋白抗体（TgAb）",
+        "Thyroglobulin antibody (TgAb)"
+      ],
+      "reviewQuestion": "是否区分抗体与甲状腺球蛋白本身，并避免自动判读？",
+      "sections": [
+        {
+          "source": "thyroid-tenth",
+          "locator": "What is it used for? · antibody targets",
+          "text": [
+            "TgAb是针对甲状腺球蛋白的抗体；名称相近的甲状腺球蛋白检查并非同一测量对象。",
+            "TgAb refers to antibodies directed against thyroglobulin, rather than the thyroglobulin protein itself."
+          ]
+        },
+        {
+          "source": "thyroid-tenth",
+          "locator": "What is it used for? · test selection",
+          "text": [
+            "甲状腺自身抗体并非彼此可以替换的项目。核对抗体名称，并由医生结合其他检查解读。",
+            "Thyroid autoantibody tests are not interchangeable. Check the antibody name and seek interpretation with other findings."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-men-hormone-literacy",
+      "domain": "men",
+      "topic": null,
+      "title": [
+        "男性健康中的睾酮",
+        "Testosterone in men's health"
+      ],
+      "reviewQuestion": "是否仅作一般生理教育，无补充激素建议、性能评价或性别推断？",
+      "sections": [
+        {
+          "source": "testosterone-tenth",
+          "locator": "What is a testosterone levels test? · roles",
+          "text": [
+            "睾酮参与男性生殖系统功能，也与骨骼和肌肉相关。不同性别的人体都可有这种激素。",
+            "Testosterone contributes to male reproductive function and also supports bone and muscle. It occurs across sexes."
+          ]
+        },
+        {
+          "source": "testosterone-tenth",
+          "locator": "What do the results mean? · clinical context",
+          "text": [
+            "睾酮化验需要结合年龄、症状及检验种类等背景；某次读数不代表个人的体能或性能力。",
+            "Testosterone results require context such as age, symptoms, and assay type. One result does not measure fitness or sexual ability."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-women-follicle-literacy",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "女性周期中的卵泡发育",
+        "Follicle development in the menstrual cycle"
+      ],
+      "reviewQuestion": "是否仅作成人生理教育，不从一次激素检测预测生育力或排卵？",
+      "sections": [
+        {
+          "source": "fsh-tenth",
+          "locator": "What is a follicle-stimulating hormone levels test? · adult female physiology",
+          "text": [
+            "卵巢里的卵泡参与卵子的发育。促卵泡激素是调节这个过程的信号之一。",
+            "Ovarian follicles support egg development. Follicle-stimulating hormone is one of the signals regulating this process."
+          ]
+        },
+        {
+          "source": "fsh-tenth",
+          "locator": "What is it used for? · women and cycle context",
+          "text": [
+            "检查激素时需考虑成年人的周期和生活阶段；一次读数不能预测某天排卵或个人生育能力。",
+            "Hormone testing needs cycle and life-stage context in adults. One reading cannot predict an ovulation date or personal fertility."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "men": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "women": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。"
+  },
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "parent": "520a44795c151752090c41dd638916a159dad333",
+  "registration": "editorial audit only; no package or reader connection",
+  "attributionNotice": "Source: MedlinePlus, National Library of Medicine. 四审未签核，禁止分发。"
+}

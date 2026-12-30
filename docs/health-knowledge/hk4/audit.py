@@ -20,6 +20,7 @@ SNAPSHOTS = {
     7: "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c",
     8: "192592381d78d9fb3fd82751203600805e24102f84d19c2a03d4d8bf5e58d023",
     9: "88972dea0b1b5a0a16be73686f19b048f3aad53e12561c44b09577e18bb87aca",
+    10: "993f5c76c0a0057af8d15438b497f8fccf8735c80cc020b9ed1efa0d3be3b9c2",
 }
 
 
@@ -34,7 +35,8 @@ def load(number=1):
     filename = {1: "drafts.json", 2: "second.json", 3: "third.json",
                 4: "fourth.json", 5: "fifth.json", 6: "sixth.json",
                 7: "seventh.json", 8: "eighth-editorial-candidate.json",
-                9: "ninth-editorial-candidate.json"}[number]
+                9: "ninth-editorial-candidate.json",
+                10: "tenth-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -127,16 +129,28 @@ NINTH_PAPER_POLICIES = {
 }
 
 
+# Tenth batch binds NLM medical test pages, source date and institution policy.
+TENTH_SOURCES = {
+    "diff-tenth": ("NLM", "https://medlineplus.gov/lab-tests/blood-differential/", "2024-10-09", "updated"),
+    "vitamin-tenth": ("NLM", "https://medlineplus.gov/lab-tests/vitamin-b-test/", "2026-08-20", "updated"),
+    "ldh-tenth": ("NLM", "https://medlineplus.gov/lab-tests/lactate-dehydrogenase-ldh-test/", "2026-12-02", "updated"),
+    "thyroid-tenth": ("NLM", "https://medlineplus.gov/lab-tests/thyroid-antibody-tests/", "2026-09-28", "updated"),
+    "testosterone-tenth": ("NLM", "https://medlineplus.gov/lab-tests/testosterone-levels-test/", "2025-06-05", "updated"),
+    "fsh-tenth": ("NLM", "https://medlineplus.gov/lab-tests/follicle-stimulating-hormone-fsh-levels-test/", "2026-12-16", "updated"),
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
-    if number in (8, 9):
+    if number in (8, 9, 10):
         keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
         require(batch.get("state") == "draft/unreviewed"
                 and batch.get("distribution") == "blocked"
                 and batch.get("parent") == ({8: "339312ea772235aadbe7a52f9cf8012171e83294",
-                                             9: "cc23bad46c98a9fca91e2b08873ba0a6f436717e"}[number])
+                                             9: "cc23bad46c98a9fca91e2b08873ba0a6f436717e",
+                                             10: "520a44795c151752090c41dd638916a159dad333"}[number])
                 and batch.get("registration") == "editorial audit only; no package or reader connection"
                 and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
@@ -149,7 +163,7 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    if number in (8, 9):
+    if number in (8, 9, 10):
         source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
@@ -180,6 +194,11 @@ def validate(batch, number=1):
                     and plain(src["verification"]), "source scope")
             if name in NINTH_PAPER_POLICIES:
                 require(publishers[name]["policy"] == NINTH_PAPER_POLICIES[name], "paper licence")
+        elif number == 10:
+            require(TENTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            require(publishers[name]["policy"] == "https://medlineplus.gov/about/using/usingcontent/",
+                    "source policy")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -198,7 +217,7 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
-    elif number in (8, 9):
+    elif number in (8, 9, 10):
         domains = {"metrics", "men", "women"}
     elif number >= 2:
         domains = {"metrics", "prevention"}
@@ -324,7 +343,7 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
-            if number in (8, 9):
+            if number in (8, 9, 10):
                 version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"
