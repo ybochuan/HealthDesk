@@ -2120,3 +2120,12 @@ bd20cbb 后修改 p1/web/src/{ActivityCurve.vue,TcxPreview.vue,activity-files.ts
 - Windows Node 24.22.3，在 p1/web 运行 node --test tests/activity*.test.mjs tests/tcx.test.mjs 34/34，npm test 436/436（0 失败、0 跳过，原基线 428），独立 vue-tsc --noEmit 和 npm run build 均 exit 0。npm 用本机 npm-cli.js，Vite 13.98s，Reports 与 index >500 kB 警告保留。本地 .p0/sd02-tests.log、sd02-build.log、dist/index.html SHA256 依次为 5489D4B9C62AEC6A3B9EE32620896A79B8BDFA8A5133B0B894FF890523DA0F97、B5D42C42D53DAF4BD39FD631843EE4AA9BEABA1B1C40B1E4342451AF8B12E9E5、5D9C5D612D9D5406E50955321BA41AA283596009A14F3E7AB80080696C5FAAC3。
 - node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort 与 python tests/activity-preview.py（Playwright Edge），中英文各深色 853×480 / 浅色 1440×900 四组成功。合成 Vue 运动页和概览，验证睡眠空值、重复时刻、历史圈段、错误与重复文件、三格式混合、配速/零功率/累计距离、键盘和关闭。独立 node design/v2/check.cjs 原型两宽均 OK。没有 Tauri/WebView2 或物理缩放实测。
 - 边界：仅本地前端，FIT 未覆盖压缩时间戳、开发者自定义字段含义及全量 profile；GPX 仅 1.1 轨迹及有限扩展，不推算 GPS 距离；TCX 可选曲线不写入来源。后续真实格式样本、原生提交和采样保存需另评估，未做数据库、SportRef、接收授权、远端 CI、日用安装或合并。
+
+## 2026-12-30 · SD02 06 独立审查及联合回归
+
+独立静态审查 e421be1..bb15541 并复核修补，产品 469784cec39c61b488b620423334bc7703100646，分支 candidate/sd02-offline。仅 p1/web/src/{ActivityCurve.vue,TcxPreview.vue,activity-files.ts,tcx.ts,messages.ts}、tests/{activity-review.py,activity-review.test.mjs,fixtures/activity-fit.mjs} 及 p1/smoke.cjs 的 tcxReview。
+- P1 原 TCX 仅按单项限点，混合文件可累积超过 5 万。现在按窗口共用，TCX 采样超限或无效时明确省略，合法圈段仍可决定。FIT/GPX 仅预览时收起历史 TCX 写操作。
+- P2 FIT 保留位与跨圈、跨会话、计时事件误连，兼顾尾置汇总和夹在记录间的摘要。GPX 禁止同轨跨段逆序、经度 +180，亚毫秒时间按整数纳秒比较并计算，读数最多显示九位小数。TCX 冒烟脚本精确定位决策控件和缺值汇总，保留冲突、挂接和撤销用例。
+- RED 新增 Node 首轮 5 项及复审流中边界 2 项失败；Edge 首轮复现 9 项（含冒烟选择器与旧单位断言）及单独暴露的历史撤销入口。初始计时夹具位置和测试代理复制错误修正后分别重跑。最终在 p1/web 执行 node --test tests/activity*.test.mjs tests/tcx.test.mjs 41/41，npm test 443/443、零跳过，vue-tsc --noEmit、npm run build、node --check ../smoke.cjs 均 exit 0。Vite 14.87s，Reports/index >500 kB 警告保留。
+- Vite 127.0.0.1:5173 + python tests/activity-review.py PASS（双向预算、时间、混合批次冲突和挂接、改名查重、关闭后迟到读、异常采样保圈段、捕获模拟 IPC 仅 TCX 请求），python tests/activity-preview.py 中英文各深 853×480/浅 1440×900 全过，node design/v2/check.cjs 原型两宽 OK。本地 .p0/sd02-review-tests.log SHA256 E858E12F4A262647CA6E02E6C56280984A626A8F1DBF69B4905C3DDD2830DEB2，sd02-review-build.log C80E91AC5585D3810F8F5BF2CBD24386537AC0977D5CB74D23F062EE905487B2。
+- 以上不证明真实 Tauri/WebView2、原生提交/撤销、设备样本、完整 FIT profile 或远端 CI。仍不支持压缩时间戳，未扩展任何持久化或授权，未构建安装日用版，未合主线。
