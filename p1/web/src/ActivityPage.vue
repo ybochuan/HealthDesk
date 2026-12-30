@@ -13,7 +13,9 @@ import {BarChart} from 'echarts/charts'
 import {GridComponent} from 'echarts/components'
 import {SVGRenderer} from 'echarts/renderers'
 import {offsetFor} from './model'
-import {duration,type Moment} from './sleep'
+import {duration} from './sleep'
+import {utcLabel} from './dailyTime'
+import {activityMomentChoices,chooseActivityMoment} from './activity-time'
 import {activities,activityWeek,sports,levels,boundaries,type Activity,type ActivityChange,type ActivityEvent,type ActivityRecord} from './activity'
 use([BarChart,GridComponent,SVGRenderer])
 const props=defineProps<{events:ActivityEvent[],date:string,token:string,member:string,target?:string,fromCalendar:boolean,refresh:()=>Promise<boolean>}>()
@@ -57,6 +59,13 @@ const chosen=ref('')
 const current=computed(()=>records.value.find(item=>item.id===chosen.value))
 const form=ref({kind:'walk' as Activity['kind'],intensity:'unknown' as Activity['intensity'],distance:'',steps:'',startDate:'',startTime:'',endDate:'',endTime:'',note:'',reason:''})
 const error=ref(''),busy=ref(false)
+const startOffset=ref<number>(),endOffset=ref<number>()
+const startChoices=computed(()=>activityMomentChoices(form.value.startDate,form.value.startTime,current.value?.row.start))
+const endChoices=computed(()=>activityMomentChoices(form.value.endDate,form.value.endTime,current.value?.row.end))
+const startSelection=computed({get:()=>startOffset.value??startChoices.value.find(m=>m===current.value?.row.start)?.offset,set:value=>{startOffset.value=value}})
+const endSelection=computed({get:()=>endOffset.value??endChoices.value.find(m=>m===current.value?.row.end)?.offset,set:value=>{endOffset.value=value}})
+watch([()=>form.value.startDate,()=>form.value.startTime],()=>{startOffset.value=undefined},{flush:'sync'})
+watch([()=>form.value.endDate,()=>form.value.endTime],()=>{endOffset.value=undefined},{flush:'sync'})
 const dateFormat=computed(()=>locale.value==='zh'?'YYYY年M月D日':'MM/DD/YYYY')
 const newButton=ref<HTMLButtonElement>()
 let origin:HTMLElement|null=null,live=true
@@ -64,7 +73,7 @@ onBeforeUnmount(()=>{live=false;resize?.disconnect();theme?.disconnect();chart?.
 function show(action:typeof mode.value,item?:ActivityRecord){
  if(busy.value)return
  if(!mode.value)origin=document.activeElement as HTMLElement
- mode.value=action;chosen.value=item?.id??'';error.value=''
+ mode.value=action;chosen.value=item?.id??'';error.value='';startOffset.value=undefined;endOffset.value=undefined
  const row=item?.row
  form.value={kind:row?.kind??'walk',intensity:row?.intensity??'unknown',distance:row?.distance??'',steps:row?.steps??'',startDate:row?.start.date??props.date,startTime:row?.start.time??'',endDate:row?.end.date??props.date,endTime:row?.end.time??'',note:row?.note??'',reason:''}
 }
@@ -84,18 +93,14 @@ async function save(){
  if(!action||action==='detail'||busy.value)return
  const f=form.value
  error.value=''
- const moment=(date:string,time:string,old?:Moment):Moment=>{
-  if(old?.date===date&&old.time===time)return old
-  return {date,time,offset:offsetFor(date,time),zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'local'}
- }
  let row:Activity|null=null
  if(action==='create'||action==='correct'){
   try{
    const prior=current.value?.row
    const midnights=prior&&prior.start.date===f.startDate&&prior.end.date===f.endDate?prior.midnights:boundaries(f.startDate,f.endDate,offsetFor)
-   row={kind:f.kind,intensity:f.intensity,steps:f.steps,distance:f.distance,midnights,start:moment(f.startDate,f.startTime,current.value?.row.start),end:moment(f.endDate,f.endTime,current.value?.row.end),note:f.note}
+   row={kind:f.kind,intensity:f.intensity,steps:f.steps,distance:f.distance,midnights,start:chooseActivityMoment(startChoices.value,startOffset.value,prior?.start),end:chooseActivityMoment(endChoices.value,endOffset.value,prior?.end),note:f.note}
    if(!Number.isFinite(duration(row))||duration(row)<=0)throw Error('activityTime')
-  }catch{error.value='activityTime';return}
+  }catch(e){error.value=e instanceof Error&&e.message==='d3Offset'?'d3Offset':'activityTime';return}
  }
  const edit={id:current.value?.id??uuid(),operation:uuid(),expected:current.value?.history.length??0,action,row,reason:f.reason.trim()}
  busy.value=true
@@ -138,8 +143,8 @@ async function save(){
  <div v-if="mode==='detail'&&current" class="stack part-activity">
  <h3>{{t('sport_'+current.row.kind)}} · {{amount(duration(current.row))}}</h3>
  <p>{{details(current.row)}}</p>
- <p>{{t('activityStart')}} · {{current.row.start.date}} {{current.row.start.time}} · {{current.row.start.zone}}</p>
- <p>{{t('activityEnd')}} · {{current.row.end.date}} {{current.row.end.time}} · {{current.row.end.zone}}</p>
+ <p>{{t('activityStart')}} · {{current.row.start.date}} {{current.row.start.time}} · {{current.row.start.zone}} · {{utcLabel(current.row.start.offset)}}</p>
+ <p>{{t('activityEnd')}} · {{current.row.end.date}} {{current.row.end.time}} · {{current.row.end.zone}} · {{utcLabel(current.row.end.offset)}}</p>
  <P4WeatherContextLinks v-if="!current.voided" :disabled="busy" :record="{kind:'Activity',id:current.id,day:current.row.start.date,revision:current.history.length}"/>
  <p v-if="current.row.note">{{current.row.note}}</p>
  <div v-if="error" role="alert">{{t(error)}}</div>
@@ -156,7 +161,11 @@ async function save(){
  <div class="pair"><label class="field">{{t('sportDistance')}}<input data-test="distance" inputmode="decimal" pattern="[0-9]{1,6}([.][0-9]{1,3})?" placeholder="—" v-model="form.distance"></label>
  <label class="field">{{t('sportSteps')}}<input data-test="steps" inputmode="numeric" pattern="[0-9]{1,8}" placeholder="—" v-model="form.steps"></label></div>
  <div class="pair"><label class="field">{{t('activityStart')}}<DatePicker v-model="form.startDate" :format="dateFormat" :key="locale" value-type="YYYY-MM-DD" :allow-input="false" :clearable="false"/></label><label class="field">{{t('time')}}<input type="time" data-test="activity-start" required v-model="form.startTime"></label></div>
+ <label v-if="startChoices.length>1" class="field">{{t('activityStart')}} · {{t('d3Offset')}}<select v-model="startSelection" data-test="activity-start-offset" required><option disabled :value="undefined">—</option><option v-for="m in startChoices" :key="m.offset" :value="m.offset">{{utcLabel(m.offset)}}</option></select></label>
+ <small v-else-if="form.startTime&&!startChoices.length">{{t('badDate')}}</small>
  <div class="pair"><label class="field">{{t('activityEnd')}}<DatePicker v-model="form.endDate" :format="dateFormat" :key="locale" value-type="YYYY-MM-DD" :allow-input="false" :clearable="false"/></label><label class="field">{{t('time')}}<input type="time" data-test="activity-end" required v-model="form.endTime"></label></div>
+ <label v-if="endChoices.length>1" class="field">{{t('activityEnd')}} · {{t('d3Offset')}}<select v-model="endSelection" data-test="activity-end-offset" required><option disabled :value="undefined">—</option><option v-for="m in endChoices" :key="m.offset" :value="m.offset">{{utcLabel(m.offset)}}</option></select></label>
+ <small v-else-if="form.endTime&&!endChoices.length">{{t('badDate')}}</small>
  <label class="field">{{t('note')}}<textarea v-model="form.note" maxlength="500" rows="2"/></label>
  </template>
  <label v-if="mode!=='create'" class="field">{{t('reason')}}<input data-test="activity-reason" v-model="form.reason" required maxlength="200"></label>

@@ -69,3 +69,9 @@ export function activityOverviewWeek(records:ActivityRecord[],sleepRecords:Sleep
  const slept=nights.filter(d=>d.count)
  return {period,activity,nights,night,sleepTotal:slept.length?slept.reduce((sum,n)=>sum+n.night+n.nap,0):null}
 }
+
+/** Display only: unrecorded numbers have no unit; a recorded zero retains its unit. */
+export function formatActivityOverviewValue(n:number|null|undefined,locale:string,unit=''){
+ if(n==null)return '—'
+ return n.toLocaleString(locale,{maximumFractionDigits:3})+(unit?(unit==='步'?'':' ')+unit:'')
+}
