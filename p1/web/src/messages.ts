@@ -307,7 +307,7 @@ const pairs:Record<string,[string,string]>={
  tcxTitle:['运动文件 · TCX / FIT / GPX','Activity files · TCX / FIT / GPX'],
  curveMetric:['采样曲线','Sample chart'],
  curve_hr:['心率','Heart rate'],curve_speed:['速度','Speed'],curve_pace:['配速','Pace'],
- curve_cadence:['踏频','Cadence'],curve_power:['功率','Power'],
+ curve_cadence:['步频 / 踏频（原值）','Cadence (as recorded)'],curveCadenceUnit:['次/分','counts/min'],curve_power:['功率','Power'],
  curveDistance:['累计距离','Cumulative distance'],
  curveSample:['逐点查看','Inspect sample'],
  curveEmpty:['— 无可绘制的定时读数','— No timed readings'],

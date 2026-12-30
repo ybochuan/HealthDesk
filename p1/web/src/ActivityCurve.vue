@@ -4,7 +4,7 @@ import {useI18n} from 'vue-i18n'
 import {plotMetric,readMetric,type Metric,type Sample} from './activity-files'
 const props=defineProps<{points:Sample[]}>()
 const {t,locale}=useI18n()
-const units={hr:'bpm',speed:'m/s',pace:'min/km',cadence:'rpm',power:'W'}
+const units={hr:'bpm',speed:'m/s',pace:'min/km',cadence:'curveCadenceUnit',power:'W'}
 const keys=Object.keys(units) as Metric[]
 const metric=ref<Metric>(keys.find(k=>props.points.some(p=>readMetric(p,k)!==undefined))??'hr')
 const index=ref(0)
@@ -16,7 +16,7 @@ function label(value?:number){
   const seconds=Math.round(value*60)
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' min/km'
  }
- return value.toLocaleString(locale.value,{maximumFractionDigits:9})+' '+units[metric.value]
+ return value.toLocaleString(locale.value,{maximumFractionDigits:9})+' '+(metric.value==='cadence'?t(units.cadence):units[metric.value])
 }
 function position(x:number,value:number){
  const {max,min}=plot.value

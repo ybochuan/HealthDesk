@@ -37,6 +37,13 @@ with sync_playwright() as pw:
     check('/— m/' not in smoke or '— m' in rows.nth(1).inner_text(),'outdated smoke distance assertion')
     check('900 s · — ·' in rows.nth(1).inner_text(),'missing distance')
     reset()
+    multi=gpx(point('1')+'</trkseg></trk><trk><trkseg>'+point('2'))
+    select('accepted.gpx',multi.replace('Fixture','A'*200))
+    expect(offline).to_have_count(2)
+    expect(offline.last).to_contain_text('A'*200)
+    select('too-long.gpx',multi.replace('Fixture','B'*201))
+    check(offline.count()==2 and page.locator('.tcx > [role=alert]').count()==1,'reject oversized multi-track creator without changing preview')
+    reset()
     select('fine.gpx',gpx(point('0001')+point('0009')))
     check('0.0008 s' in offline.inner_text(),'GPX elapsed precision')
     for i,xml in enumerate([gpx(point('0009')+point('0001')),gpx(point('9')+'</trkseg><trkseg>'+point('1')),gpx(point('1')).replace('lon="1"','lon="180"')]):

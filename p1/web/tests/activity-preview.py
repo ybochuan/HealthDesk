@@ -53,6 +53,8 @@ with sync_playwright() as pw:
         assert row.evaluate('(e)=>e.scrollWidth <= e.clientWidth+1')
         chart = row.locator('[data-test=curve]')
         expect(chart).to_contain_text('128 bpm')
+        chart.locator('select').select_option('cadence')
+        expect(chart.locator('output')).to_contain_text('0 counts/min' if lang=='en' else '0 次/分')
         chart.locator('select').select_option('pace')
         expect(chart).to_contain_text('6:40 min/km')
         chart.locator('input').press('ArrowRight')

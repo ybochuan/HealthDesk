@@ -217,6 +217,8 @@ export function parseGpx(bytes:ArrayBuffer):Track[]{
  const doc=new DOMParser().parseFromString(xml,'application/xml')
  const root=doc.documentElement
  check(!doc.querySelector('parsererror')&&root.localName==='gpx'&&root.namespaceURI==='http://www.topografix.com/GPX/1/1'&&root.getAttribute('version')==='1.1')
+ const creator=root.getAttribute('creator')?.trim()??''
+ check(creator.length<=200)
  const tracks=children(root,'trk')
  check(tracks.length&&tracks.length<=100)
  let count=0
@@ -243,6 +245,6 @@ export function parseGpx(bytes:ArrayBuffer):Track[]{
    const seconds=nodes.length>1&&start&&end?elapsedSeconds(start,end):''
    return {start,seconds,metres:'',steps:''}
   })
-  return {format:'GPX',source:[root.getAttribute('creator'),field(track,'name')].filter(Boolean).join(' · '),points,laps}
+  return {format:'GPX',source:[creator,field(track,'name')].filter(Boolean).join(' · '),points,laps}
  })
 }
