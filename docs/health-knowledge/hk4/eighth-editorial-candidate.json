@@ -1,0 +1,492 @@
+{
+  "audience": "adult",
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "checkedAt": "2026-12-30",
+  "parent": "339312ea772235aadbe7a52f9cf8012171e83294",
+  "registration": "standalone editorial candidate only; no audit registration, package or reader connection; Python host unavailable",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "limits": {
+    "metrics": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "men": "成人基础解剖教育；不用于疾病或生殖功能判断。",
+    "women": "成人生命阶段常识；不用于绝经、生育状态或其他疾病的自动判断。"
+  },
+  "publishers": {
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    },
+    "WHO": {
+      "region": "global",
+      "policy": "https://www.who.int/about/policies/publishing/copyright",
+      "rights": "逐件确认适用许可、翻译改写、商用及相同方式共享条件，不推定全站开放。"
+    },
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "HHS OWH": {
+      "region": "US",
+      "policy": "https://womenshealth.gov/contact-us",
+      "rights": "转载与翻译问答允许一般健康文本翻译，须注明 OWH 来源，不带机构标识。排除照片、旧访谈及第三方例外。"
+    },
+    "NIDDK": {
+      "region": "US",
+      "policy": "https://www.niddk.nih.gov/copyright",
+      "rights": "机构版权声明含例外，逐页确认第三方材料。"
+    },
+    "JMIR mHealth and uHealth": {
+      "region": "France study; international journal",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "论文页明确 CC BY 4.0，仍须完整作者、题名、期刊、DOI、原文链接、许可及改写说明；不推定其他文章许可。"
+    }
+  },
+  "sources": {
+    "bmi-eighth": {
+      "publisher": "CDC",
+      "title": "About Body Mass Index (BMI)",
+      "url": "https://www.cdc.gov/bmi/about/index.html",
+      "pageDate": "2025-12-16",
+      "dateKind": "updated",
+      "type": "公众健康教育",
+      "rightsLocator": "CDC 官网免费获取；不表示 CDC、ATSDR、HHS 或美国政府认可；第三方权利待核。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "waist-eighth": {
+      "publisher": "WHO",
+      "title": "Waist circumference and waist-hip ratio: report of a WHO expert consultation",
+      "url": "https://www.who.int/publications/i/item/9789241501491",
+      "pageDate": "2011-05-16",
+      "dateKind": "publication listing date",
+      "type": "专家咨询报告的官方书目与概述",
+      "rightsLocator": "报告版权 WHO 2011；只用公开事实与概念，不引用原稿或附表；改写与分发权利待核。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "smartscale-eighth": {
+      "publisher": "JMIR mHealth and uHealth",
+      "title": "Accuracy of Smart Scales on Weight and Body Composition: Observational Study",
+      "url": "https://mhealth.jmir.org/2021/4/e22487/",
+      "pageDate": "2021-04-30",
+      "dateKind": "publication",
+      "type": "横断面原始研究",
+      "rightsLocator": "论文版权及许可段明确 CC BY 4.0；原文作者 Justine Frija-Masson, Jimmy Mullaert, Emmanuelle Vidal-Petiot, Nathalie Pons-Kerjean, Martin Flamant, Marie-Pia d'Ortho；9(4):e22487; DOI 10.2196/22487；本稿独立双语概述，仅供待审。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "phos-eighth": {
+      "publisher": "NLM",
+      "title": "Phosphate in Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/phosphate-in-blood-test/",
+      "pageDate": "2026-12-03",
+      "dateKind": "updated",
+      "type": "检验科普",
+      "rightsLocator": "NLM Medical Tests 内容政策；不复制正文或图表，第三方权利逐项核查。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "carbon-eighth": {
+      "publisher": "NLM",
+      "title": "Carbon Dioxide (CO2) in Blood",
+      "url": "https://medlineplus.gov/lab-tests/carbon-dioxide-co2-in-blood/",
+      "pageDate": "2024-11-12",
+      "dateKind": "updated",
+      "type": "检验科普",
+      "rightsLocator": "NLM Medical Tests 内容政策；不复制正文或图表，第三方权利逐项核查。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "amylase-eighth": {
+      "publisher": "NLM",
+      "title": "Amylase Test",
+      "url": "https://medlineplus.gov/lab-tests/amylase-test/",
+      "pageDate": "2024-12-09",
+      "dateKind": "updated",
+      "type": "检验科普",
+      "rightsLocator": "NLM Medical Tests 内容政策；不复制正文或图表，第三方权利逐项核查。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "lipase-eighth": {
+      "publisher": "NLM",
+      "title": "Lipase Tests",
+      "url": "https://medlineplus.gov/lab-tests/lipase-tests/",
+      "pageDate": "2025-05-07",
+      "dateKind": "updated",
+      "type": "检验科普",
+      "rightsLocator": "NLM Medical Tests 内容政策；不复制正文或图表，第三方权利逐项核查。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "ox-eighth": {
+      "publisher": "NLM",
+      "title": "Pulse Oximetry",
+      "url": "https://medlineplus.gov/lab-tests/pulse-oximetry/",
+      "pageDate": "2024-09-12",
+      "dateKind": "updated",
+      "type": "检验科普",
+      "rightsLocator": "NLM Medical Tests 内容政策；不复制正文或图表，第三方权利逐项核查。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "prostate-eighth": {
+      "publisher": "NIDDK",
+      "title": "Prostate Problems",
+      "url": "https://www.niddk.nih.gov/health-information/urologic-diseases/prostate-problems",
+      "pageDate": "2016-03",
+      "dateKind": "reviewed month",
+      "type": "成人基础解剖科普",
+      "rightsLocator": "只据 What is the prostate 小节；图像不复用，原页年代较久，其他内容和第三方权利待核。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    },
+    "menopause-eighth": {
+      "publisher": "HHS OWH",
+      "title": "Menopause basics",
+      "url": "https://womenshealth.gov/menopause/menopause-basics",
+      "pageDate": "2026-10-19",
+      "dateKind": "updated",
+      "type": "成人健康科普",
+      "rightsLocator": "引用 OWH 并标示改写；不带机构标识、图片及第三方内容，逐页待审。",
+      "verification": "original page opened; title, page date and cited context checked; medical and rights review pending"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-bmi-context",
+      "domain": "metrics",
+      "topic": "metrics-045",
+      "title": [
+        "BMI 是什么",
+        "What BMI describes"
+      ],
+      "reviewQuestion": "是否明确它只是体重与身高的关系，不能代替体成分或风险评估？",
+      "sections": [
+        {
+          "source": "bmi-eighth",
+          "locator": "BMI as a measure",
+          "text": [
+            "BMI 把体重放在身高的背景下表达，它描述的是体型的一部分，而不是人体各组织的含量。",
+            "BMI expresses body weight in relation to height. It describes one aspect of body size, not the amounts of individual tissues."
+          ]
+        },
+        {
+          "source": "bmi-eighth",
+          "locator": "BMI for screening",
+          "text": [
+            "两个 BMI 相近的人也可能有不同的肌肉量及脂肪分布。仅凭这个数值不能区分这些差异，也不能作个人健康结论。",
+            "People with similar BMI values can differ in muscle mass and fat distribution. The value alone cannot establish those differences or determine someone's health."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-waist-circumference",
+      "domain": "metrics",
+      "topic": "metrics-046",
+      "title": [
+        "腰围记录什么",
+        "What waist circumference records"
+      ],
+      "reviewQuestion": "是否避免把腰围自动转为内脏脂肪量或人群风险阈值？",
+      "sections": [
+        {
+          "source": "waist-eighth",
+          "locator": "Overview · measurement protocols",
+          "text": [
+            "腰围是身体围度的一种。记录这一指标时，测量位置和所用规程是数值的一部分背景。",
+            "Waist circumference is a measurement around the body. The anatomical location and measurement protocol provide context for the recorded value."
+          ]
+        },
+        {
+          "source": "waist-eighth",
+          "locator": "Overview · variations among populations",
+          "text": [
+            "腰围研究会考虑年龄、性别和研究人群差异。不同规程下得到的结果不能仅凭名称视为可直接比较。",
+            "Research on waist circumference considers age, sex and population differences. A shared label does not establish comparability between measurements taken under different protocols."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-waist-hip-ratio",
+      "domain": "metrics",
+      "topic": "metrics-047",
+      "title": [
+        "腰臀比与腰围",
+        "Waist-to-hip ratio and waist size"
+      ],
+      "reviewQuestion": "是否保留两个围度的原始记录与测量规程，不自动生成或解释比值？",
+      "sections": [
+        {
+          "source": "waist-eighth",
+          "locator": "Overview · waist-hip ratio and BMI",
+          "text": [
+            "腰臀比表达腰部围度相对臀部围度的比例，与只记录腰围不是同一种描述。",
+            "Waist-to-hip ratio describes waist size relative to hip size. It conveys different information from waist circumference alone."
+          ]
+        },
+        {
+          "source": "waist-eighth",
+          "locator": "Overview · methods and population variation",
+          "text": [
+            "同一腰臀比可能来自不同的腰围、臀围组合。阅读资料时，应保留两个围度及原测量方法的背景；报告未提供可直接适用每个人的风险结论。",
+            "Different pairs of waist and hip measurements can yield the same ratio. Both measurements and their protocol matter for context; the report does not establish an individualized risk conclusion for every reader."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-body-fat-estimate",
+      "domain": "metrics",
+      "topic": "metrics-048",
+      "title": [
+        "体脂率与家用秤估算",
+        "Body fat percentage and home-scale estimates"
+      ],
+      "reviewQuestion": "是否将论文脂肪质量结果与百分比区分，不推广到未验证型号？",
+      "sections": [
+        {
+          "source": "bmi-eighth",
+          "locator": "BMI as a measure · body composition",
+          "text": [
+            "体脂率关注人体重量中脂肪所占的部分，不等同于体重或 BMI。",
+            "Body fat percentage concerns the share of body weight attributable to fat; it is not the same as weight or BMI."
+          ]
+        },
+        {
+          "source": "smartscale-eighth",
+          "locator": "Results · Accuracy of the Scales; fat mass",
+          "text": [
+            "一项法国医院的横断面研究中，三款家用智能秤的体重结果比脂肪质量估算更接近 DXA。该研究没有核实所有型号，也不提供体脂率的通用误差或换算。",
+            "In one cross-sectional study at a French hospital, three smart scales agreed more closely with DXA for weight than for estimated fat mass. This is not validation of every model and provides no universal percentage error or conversion."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-skeletal-muscle-estimate",
+      "domain": "metrics",
+      "topic": "metrics-049",
+      "title": [
+        "骨骼肌量与设备标注",
+        "Skeletal muscle mass and device labels"
+      ],
+      "reviewQuestion": "研究所用 muscular mass 是否与任何设备标注的骨骼肌量语义不同？避免推断等价。",
+      "sections": [
+        {
+          "source": "smartscale-eighth",
+          "locator": "Methods · body composition outcomes",
+          "text": [
+            "设备界面上的肌肉量是一个由具体测量技术产生的结果。研究中所用的肌肉质量术语，并不能证明所有家用秤显示的骨骼肌量都具有相同定义。",
+            "A device's muscle-mass reading comes from a particular measurement technique. The muscular-mass terminology in this study does not establish that all home scales define skeletal muscle mass the same way."
+          ]
+        },
+        {
+          "source": "smartscale-eighth",
+          "locator": "Results · muscular mass estimates",
+          "text": [
+            "该研究中不同智能秤的肌肉质量估算与 DXA 并不完全一致。对照资料时需区分设备标注、原始单位和方法，不据此判断肌肉减少。",
+            "Muscular-mass estimates from the tested scales did not fully agree with DXA. Device labels, original units and measurement methods remain relevant distinctions; these findings do not determine individual muscle loss."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-inorganic-phosphate",
+      "domain": "metrics",
+      "topic": "metrics-069",
+      "title": [
+        "血中无机磷",
+        "Inorganic phosphate in blood"
+      ],
+      "reviewQuestion": "是否明确血中磷酸盐与膳食磷、标本以及表达方式之间的区别？",
+      "sections": [
+        {
+          "source": "phos-eighth",
+          "locator": "What is a phosphate in blood test?",
+          "text": [
+            "磷酸盐含有磷元素，参与细胞能量利用或骨骼构成等过程。血中磷酸盐检验仅反映抽取血样中的测量对象。",
+            "Phosphate contains phosphorus and participates in processes such as cellular energy use and bone formation. A blood phosphate test concerns the analyte in the collected blood specimen."
+          ]
+        },
+        {
+          "source": "phos-eighth",
+          "locator": "What is it used for?",
+          "text": [
+            "报告上项目可能简称为磷或磷酸盐。原项目名称、标本和单位须一并保留，这个数值不等于膳食摄入量。",
+            "A report may label the analyte as phosphorus or phosphate. The original label, specimen and unit belong together; the result is not a measure of dietary intake."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-blood-total-carbon",
+      "domain": "metrics",
+      "topic": "metrics-071",
+      "title": [
+        "血检总 CO₂ 与碳酸氢盐",
+        "Total CO2 and bicarbonate on blood reports"
+      ],
+      "reviewQuestion": "是否保留检验名称与方法，不把电解质化学测量等同血气分压或任意换算？",
+      "sections": [
+        {
+          "source": "carbon-eighth",
+          "locator": "What is a carbon dioxide blood test?",
+          "text": [
+            "血液中的二氧化碳主要以碳酸氢盐形式存在。血液化学报告中，相关项目可能使用 CO₂、总 CO₂ 或碳酸氢盐等名称。",
+            "Much of the carbon dioxide in blood is present as bicarbonate. Chemistry reports may use labels such as CO2, total CO2 or bicarbonate for related tests."
+          ]
+        },
+        {
+          "source": "carbon-eighth",
+          "locator": "Other names · context of electrolyte panel",
+          "text": [
+            "相近的检验名称不能证明测量方法一致。这里讨论的是血液化学中的相关项目，不将它自动对应为血气报告的二氧化碳分压。",
+            "Similar test labels do not establish identical methods. This topic concerns related blood chemistry tests, not an automatic mapping to the carbon dioxide partial pressure reported in blood gas analysis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-amylase-reading",
+      "domain": "metrics",
+      "topic": "metrics-024",
+      "title": [
+        "淀粉酶检验",
+        "Amylase testing"
+      ],
+      "reviewQuestion": "是否明确血液和尿液标本的区别，不由单项指向胰腺疾病？",
+      "sections": [
+        {
+          "source": "amylase-eighth",
+          "locator": "What is an amylase test?",
+          "text": [
+            "淀粉酶有助于分解淀粉等碳水化合物，人体的胰腺与唾液腺都可产生这种酶。",
+            "Amylase helps break down starches and other carbohydrates. Both the pancreas and the salivary glands can produce it."
+          ]
+        },
+        {
+          "source": "amylase-eighth",
+          "locator": "What is it used for?",
+          "text": [
+            "实验室可在血液或尿液标本中检查淀粉酶，标本不能互换。单项结果也不能确定异常来自哪一器官。",
+            "Amylase may be tested in blood or urine; those specimens are not interchangeable. A result on its own cannot identify which organ accounts for a difference."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-lipase-reading",
+      "domain": "metrics",
+      "topic": "metrics-025",
+      "title": [
+        "脂肪酶检验",
+        "Lipase testing"
+      ],
+      "reviewQuestion": "是否区分脂肪酶与血脂，不写诊断阈值或治疗？",
+      "sections": [
+        {
+          "source": "lipase-eighth",
+          "locator": "What is a lipase test?",
+          "text": [
+            "脂肪酶参与脂肪的消化。血中脂肪酶检验与测量胆固醇或甘油三酯的血脂检查不是同一个项目。",
+            "Lipase is involved in digesting fats. A blood lipase test differs from a lipid test that measures cholesterol or triglycerides."
+          ]
+        },
+        {
+          "source": "lipase-eighth",
+          "locator": "What do the results mean?",
+          "text": [
+            "脂肪酶检验的结果须放在其他检查及临床情况中理解。单项数值不足以确定疾病或决定治疗。",
+            "Lipase results are understood alongside other findings and clinical circumstances. A single result cannot establish a disease or determine treatment."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-oxygen-saturation-estimate",
+      "domain": "metrics",
+      "topic": "metrics-133",
+      "title": [
+        "脉搏血氧饱和度 SpO₂",
+        "Pulse oxygen saturation, SpO2"
+      ],
+      "reviewQuestion": "是否明确设备估算、肤色与信号限制，不将家用或运动仪器当诊断工具？",
+      "sections": [
+        {
+          "source": "ox-eighth",
+          "locator": "What is pulse oximetry?",
+          "text": [
+            "脉搏血氧仪利用光信号估算血氧饱和度。显示为百分比的 SpO₂ 是设备估算值，与脉率属于不同的输出。",
+            "A pulse oximeter uses optical signals to estimate oxygen saturation. SpO2, displayed as a percentage, is a device estimate and is distinct from pulse rate."
+          ]
+        },
+        {
+          "source": "ox-eighth",
+          "locator": "Accuracy of the measurement",
+          "text": [
+            "肤色、手部温度及血液循环等条件可能影响读数。单次读数不能排除疾病，也不能确认其他设备的测量精度。",
+            "Factors such as skin pigmentation, hand temperature and circulation may affect readings. A single reading cannot rule out illness or establish the accuracy of other devices."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-prostate-anatomy",
+      "domain": "men",
+      "topic": null,
+      "title": [
+        "前列腺的位置与作用",
+        "The prostate: location and role"
+      ],
+      "reviewQuestion": "是否仅解释成人解剖，不从年龄或症状推断疾病？",
+      "sections": [
+        {
+          "source": "prostate-eighth",
+          "locator": "What is the prostate?",
+          "text": [
+            "前列腺位于膀胱下方，围绕尿道的一部分，是人体男性生殖系统的一个腺体。",
+            "The prostate is a gland of the male reproductive system located beneath the bladder and around part of the urethra."
+          ]
+        },
+        {
+          "source": "prostate-eighth",
+          "locator": "What is the prostate?",
+          "text": [
+            "前列腺分泌的液体构成精液的一部分；它的解剖位置解释了为什么这一器官同时出现在泌尿与生殖健康资料中。",
+            "Fluid produced by the prostate forms part of semen. Its anatomical position helps explain why the gland features in both urinary and reproductive health information."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-menopause-stages",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "围绝经期与绝经",
+        "Perimenopause and menopause"
+      ],
+      "reviewQuestion": "是否避免把月经变化自动解释为绝经或不孕？",
+      "sections": [
+        {
+          "source": "menopause-eighth",
+          "locator": "What is perimenopause?",
+          "text": [
+            "围绝经期描述走向绝经的一段生命过渡，相关激素与月经模式可能发生变化，个人经历并不完全相同。",
+            "Perimenopause describes the transition toward menopause. Hormone patterns and menstrual cycles may change, and experiences can differ between people."
+          ]
+        },
+        {
+          "source": "menopause-eighth",
+          "locator": "What is menopause? · perimenopause",
+          "text": [
+            "绝经是另一个阶段概念，不能仅根据一次月经推迟或一项激素数值自行确定。围绝经期这个术语本身也不能证明个人已失去生育能力。",
+            "Menopause is a distinct stage and cannot be established from one late period or one hormone result. The term perimenopause itself does not establish that someone can no longer conceive."
+          ]
+        }
+      ]
+    }
+  ],
+  "attributionNotice": "CDC source material can be accessed free of charge at CDC's website. Citation and links do not imply endorsement by CDC, ATSDR, HHS, or the US Government. 仅核查来源页面，不构成医学、编辑、双语或权利审核。"
+}
