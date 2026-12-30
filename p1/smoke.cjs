@@ -13,7 +13,7 @@ function selectSmokeFlow(mode){
   'reference-display':referenceDisplayFlow,'conflict-native':conflictNativeFlow,'visit-privacy-native':visitPrivacyFlow,'calendar-legend-native':calendarLegendFlow,v2:v2Flow,'household-cabinet':householdCabinetFlow,'family-backup':familyBackupFlow,
   'r2-family-import':r2FamilyImportFlow,'private-space':privateSpaceFlow,privacy:privacyFlow,'d5-week':d5WeekFlow,'p2-week':weekFlow,
   'routine-alert':routineAlertFlow,'calendar-agenda':doseFlow,center:doseFlow,dose:doseFlow,snooze:doseFlow,
-  medication:medicationFlow,encounter:encounterFlow,episode:episodeFlow,routine:routineFlow,activity:activityFlow,tcx:activityFlow,
+  medication:medicationFlow,encounter:encounterFlow,episode:episodeFlow,routine:routineFlow,activity:activityFlow,tcx:activityFlow,'sd02-native':sd02NativeFlow,
   'sleep-sources':sleepSourcesFlow,sleep:sleepFlow,reminder:reminderFlow,'review-polish':reviewPolishFlow,'ocr-unit':ocrUnitFlow,
   'ocr-coverage':ocrCoverageFlow,'release-isolated':releaseIsolatedFlow,'reduced-motion':reducedMotionFlow,'ui-polish':uiPolishFlow,'keyboard-mark':keyboardMarkFlow,
  }
@@ -31,7 +31,11 @@ async function stopDesktop(currentBrowser,currentProcess,settleMs){
  }
  await new Promise(r=>setTimeout(r,settleMs))
 }
-module.exports={selectSmokeFlow,stopDesktop}
+async function tcxInvalidNotice(lang){
+ const {messages}=await import('./web/src/messages.ts')
+ return messages[lang].errImportTcxInvalid
+}
+module.exports={selectSmokeFlow,stopDesktop,tcxInvalidNotice}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -2428,6 +2432,23 @@ async function routineFlow(){
  console.log('PASS: routine schedule, sleep entry and correction, calendar, overview, 8 layouts, keyboard, opt-in export and restart')
 }
 
+async function sd02NativeFlow(){
+ const runNative=require('./sd02-native.cjs')
+ const enter=async register=>{
+  await launch()
+  assert(fs.statSync(dir+'-wv').isDirectory())
+  assert.match(page.url(),/^https?:\/\/tauri\.localhost\//)
+  console.log('SD02 isolated WebView2',browser.version())
+  await signIn(register)
+  await chooseMember()
+  await click('[data-test=activity]')
+  await page.locator('[data-test=tcx-open]').waitFor()
+  return page
+ }
+ await runNative({enter,stop,shot,settingsUi})
+ assert.deepEqual(errors,[])
+}
+
 async function tcxReview(){
  const wrap=body=>'<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities>'+body+'</Activities></TrainingCenterDatabase>'
  const entry=start=>'<Activity Sport="Other"><Id>'+start+'</Id><Lap StartTime="'+start+'"><TotalTimeSeconds>900</TotalTimeSeconds></Lap></Activity>'
@@ -2468,7 +2489,8 @@ async function tcxReview(){
   await page.waitForFunction(()=>document.querySelector('.tcx > [role=alert]')?.textContent.includes('week.tcx'))
   assert.equal(await rows.count(),4)
   await upload('<broken>')
-  await page.waitForFunction(()=>document.querySelector('.tcx > [role=alert]')?.textContent.match(/无法读取|Cannot read/))
+  await page.waitForFunction(expected=>document.querySelector('.tcx > [role=alert]')?.textContent===expected,await tcxInvalidNotice(lang))
+  assert.equal(await rows.count(),4)
   const local=await page.evaluate(()=>{const d=new Date();d.setHours(6,15,0,0);return d.toISOString()})
   await upload(wrap(entry(local)),'today.tcx')
   await rows.nth(4).locator('[data-test=tcx-match]').waitFor()
@@ -2550,10 +2572,23 @@ async function tcxReview(){
  assert.equal(await page.locator('[data-test=activity-item]').count(),0)
  await upload(xml)
  await rows.first().waitFor()
- await clickChrome('workspace-lock')
+ // Member actions sit under the modal. A plain request invokes the native lock
+ // through App.vue. Check the actual title-bar action separately after resume.
+ await page.evaluate(()=>window.dispatchEvent(new Event('hd-session-lock')))
  await page.waitForSelector('[data-test=locked-password] input')
  assert.equal(await rows.count(),0)
  assert.doesNotMatch(await page.locator('body').textContent(),/Watch A|week\.tcx/)
+ await fill('[data-test=locked-password] input',pass)
+ await click('[data-test=resume-locked]')
+ await page.waitForSelector('#app')
+ await click('[data-test=activity]')
+ await opener.click()
+ await page.waitForSelector('[data-test=tcx-file]',{state:'attached'})
+ assert.equal(await rows.count(),0)
+ await page.keyboard.press('Escape')
+ await page.waitForSelector('.t-dialog:visible',{state:'hidden'})
+ await clickChrome('workspace-lock')
+ await page.waitForSelector('[data-test=locked-password] input')
  assert.deepEqual(errors,[])
  console.log('PASS: TCX preview, import, primary switch, duplicate block, undo, overlap, repeated files, invalid dates/XML, source privacy, review, keyboard, 8 layouts, lock and unchanged week')
 }
