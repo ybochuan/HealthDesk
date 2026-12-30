@@ -1,0 +1,471 @@
+{
+  "schema": 1,
+  "group": "r3-c",
+  "baseCommit": "a3ffa4d030f130b8419de267657b12a77cbc54d0",
+  "state": "draft/unregistered",
+  "distribution": "blocked",
+  "records": [
+    {
+      "sourceId": "pre",
+      "originalUrl": "https://medlineplus.gov/lab-tests/prealbumin-blood-test/",
+      "originalPageDate": "2025-03-20",
+      "observedUrl": "https://medlineplus.gov/lab-tests/prealbumin-blood-test/",
+      "observedTitle": "Prealbumin Blood Test",
+      "observedPageDate": "2025-03-20",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L169",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is it used for?（L56–66）；What do the results mean?（L88起）",
+        "scope": "前白蛋白与营养、炎症及伤病因素的关系；不能单凭其识别营养不良。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "pt",
+      "originalUrl": "https://medlineplus.gov/lab-tests/prothrombin-time-test-and-inr-ptinr/",
+      "originalPageDate": "2024-05-15",
+      "observedUrl": "https://medlineplus.gov/lab-tests/prothrombin-time-test-and-inr-ptinr/",
+      "observedTitle": "Prothrombin Time Test and INR (PT/INR)",
+      "observedPageDate": "2024-05-15",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L203",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a prothrombin time test with an INR (PT/INR)?（L44–49）；What is it used for?（L52–61）",
+        "scope": "凝血时间与标准化比值概念；药物监测由临床人员处理，不设治疗目标。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "pth",
+      "originalUrl": "https://medlineplus.gov/lab-tests/parathyroid-hormone-pth-test/",
+      "originalPageDate": "2026-12-15",
+      "observedUrl": "https://medlineplus.gov/lab-tests/parathyroid-hormone-pth-test/",
+      "observedTitle": "Parathyroid Hormone (PTH) Test",
+      "observedPageDate": "2026-12-15",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L190",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a parathyroid hormone (PTH) test?（L44–55）；What is it used for?（L58–67）",
+        "scope": "PTH 与钙磷代谢及合并检查的一般概念，不用单项结果推定病因。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "ptt",
+      "originalUrl": "https://medlineplus.gov/lab-tests/partial-thromboplastin-time-ptt-test/",
+      "originalPageDate": "2026-07-14",
+      "observedUrl": "https://medlineplus.gov/lab-tests/partial-thromboplastin-time-ptt-test/",
+      "observedTitle": "Partial Thromboplastin Time (PTT) Test",
+      "observedPageDate": "2026-07-14",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L167",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a PTT (partial thromboplastin time) test?（L44起）；What is it used for?（L54起）",
+        "scope": "PTT检测原理及与其他凝血检查的区别；不做用药剂量计算。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "salt7",
+      "originalUrl": "https://www.cdc.gov/salt/about/index.html",
+      "originalPageDate": "2026-06-29",
+      "observedUrl": "https://www.cdc.gov/salt/about/index.html",
+      "observedTitle": "About Sodium and Health",
+      "observedPageDate": "2026-06-29",
+      "dateKind": "updated",
+      "dateLocator": "About this page L88–94",
+      "dateNote": "同页另列 Published 2024-05-15、Reviewed 2026-06-29。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Health risks（L35起）；Sodium in everyday foods adds up（L43起）；Sodium or salt?（L63起）",
+        "scope": "一般公众的食物钠与盐知识，非个体膳食或临床限盐处方。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "screen",
+      "originalUrl": "https://www.cancer.gov/about-cancer/screening/patient-screening-overview-pdq",
+      "originalPageDate": "2023-10-20",
+      "observedUrl": "https://www.cancer.gov/about-cancer/screening/patient-screening-overview-pdq",
+      "observedTitle": "Cancer Screening Overview (PDQ®)–Patient Version",
+      "observedPageDate": "2023-10-20",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Updated L240",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What Is Cancer Screening?（L15起）；What Is Informed and Shared Decision-Making?（L55起）；What Are the Goals of Screening Tests?（L65起）",
+        "scope": "患者版筛查目的、风险与收益及共同决策；不适用于症状诊断或生成个人筛查安排。"
+      },
+      "policyUrl": "https://www.cancer.gov/policies/copyright-reuse",
+      "rightsNote": "原政策文本通常可复用但保留机构署名和原题链接，存在例外及图像/标志限制；未核具体改写及分发授权。 PDQ原页 Permission to Use This Summary L226–228：不能把非完整且未持续更新的改写标为官方摘要；无图像复用。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "screening",
+      "originalUrl": "https://www.cancer.gov/about-cancer/screening/screening-tests",
+      "originalPageDate": "2024-09-27",
+      "observedUrl": "https://www.cancer.gov/about-cancer/screening/screening-tests",
+      "observedTitle": "Screening Tests",
+      "observedPageDate": "2024-09-27",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Updated L120",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "各癌种筛查章节（L32起）；其他测试章节（L64起）",
+        "scope": "不同癌种及检查的筛查概念，非普遍适用、非个人检查指令。"
+      },
+      "policyUrl": "https://www.cancer.gov/policies/copyright-reuse",
+      "rightsNote": "原政策文本通常可复用但保留机构署名和原题链接，存在例外及图像/标志限制；未核具体改写及分发授权。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "sedprep",
+      "originalUrl": "https://doi.org/10.11613/BM.2018.010707",
+      "originalPageDate": "2018-01-10",
+      "observedUrl": "https://hrcak.srce.hr/en/192386",
+      "observedTitle": "Preanalytics of urine sediment examination: effect of relative centrifugal force, tube type, volume of sample and supernatant removal",
+      "observedPageDate": "2018-02-15",
+      "dateKind": "publication listing date",
+      "dateLocator": "Hrčak 确切同 DOI 原刊条目 L113–115（Publication date）；原刊 PDF 首页 L29–32 DOI/卷期",
+      "dateNote": "旧 DOI 直开返回Internal Error；PMC同文入口要求验证。另找到确切同DOI/标题/作者/卷期的原刊PDF及期刊条目（不是重定向或相似文），条目列2018-02-15，原台账2018-01-10的日期类型/出处未核实，不能替换为同一时间。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "原刊PDF Abstract L10–18；Introduction L22–25；原刊页 https://hrcak.srce.hr/en/192386",
+        "scope": "特定实验室、特定前处理条件下的配对方法比较；仅用于理解前分析影响，不推广为通用实验流程、阈值或医嘱。"
+      },
+      "policyUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "rightsNote": "原刊PDF首页 L32 记录CC BY 4.0及标注修改、署名要求；不是发布签核，权利及双语均待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "sleep7",
+      "originalUrl": "https://www.cdc.gov/sleep/about/index.html",
+      "originalPageDate": "2024-05-15",
+      "observedUrl": "https://www.cdc.gov/sleep/about/index.html",
+      "observedTitle": "About Sleep",
+      "observedPageDate": "2024-05-15",
+      "dateKind": "page date",
+      "dateLocator": "页首 L20、页末 L165",
+      "dateNote": "页首/尾只列日期，未见发布/更新/审核标签，不猜日期类型。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Getting enough sleep（L31起）；Sleep quality（L118起）；Sleep disorders（L127起）",
+        "scope": "公众睡眠时长与质量一般概念；不是可穿戴分期的诊断依据。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "sleepdx",
+      "originalUrl": "https://www.nhlbi.nih.gov/health/insomnia/diagnosis",
+      "originalPageDate": "2022-03-24",
+      "observedUrl": "https://www.nhlbi.nih.gov/health/insomnia/diagnosis",
+      "observedTitle": "Insomnia Diagnosis",
+      "observedPageDate": "2022-03-24",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L131",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Sleep Diary（L103起）；Medical history and physical exam（L108起）；Diagnostic tests（L125起）",
+        "scope": "失眠评估通常涉及病史与睡眠记录；不是自测确诊标准。"
+      },
+      "policyUrl": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rightsNote": "原政策页面确有标志许可及不得暗示背书条款（L85–92）；台账所称多数文字公共领域问答未在本页明确核实，文字权利待复核。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "start",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+      "originalPageDate": "2025-12-04",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+      "observedTitle": "Adding Physical Activity as an Adult",
+      "observedPageDate": "2025-12-04",
+      "dateKind": "page date",
+      "dateLocator": "页首 L20、页末 L155",
+      "dateNote": "页首/尾只列 Dec. 4, 2025，未见发布/更新/审核标签。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Overview（L29起）；Plan（L40起）；Stick with it（L44起）",
+        "scope": "成人一般活动习惯与渐进安排，例子不作个体运动处方。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "steward",
+      "originalUrl": "https://doi.org/10.1017/ash.2021.167",
+      "originalPageDate": "2021-06-28",
+      "observedUrl": "https://www.cambridge.org/core/journals/antimicrobial-stewardship-and-healthcare-epidemiology/article/deconstructing-the-urinalysis-a-novel-approach-to-diagnostic-and-antimicrobial-stewardship/1ACC59DFB520536FB7782569DBFB1B03",
+      "observedTitle": "Deconstructing the urinalysis: A novel approach to diagnostic and antimicrobial stewardship",
+      "observedPageDate": "2021-06-28",
+      "dateKind": "online publication",
+      "dateLocator": "原刊 Published online L428、DOI L484",
+      "dateNote": "原 DOI 重定向至 Cambridge Core，最终URL单独记录，出版在线日期与台账一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Abstract（L470–472）；Utility of urinalysis（L496起）；Misuse of urinalysis（目录 L463）",
+        "scope": "关于尿常规误用和诊断管理的综述，强调临床背景；不把尿中单项发现当作感染确诊、抗生素适应证或治疗指令。"
+      },
+      "policyUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "rightsNote": "Cambridge原刊 L486–492 记录CC BY 4.0，作者及出处署名要求；不复用图表，分发双语及权利审核仍待完成。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "stress7",
+      "originalUrl": "https://www.cdc.gov/mental-health/living-with/index.html",
+      "originalPageDate": "2026-05-12",
+      "observedUrl": "https://www.cdc.gov/mental-health/living-with/index.html",
+      "observedTitle": "Managing Stress",
+      "observedPageDate": "2026-05-12",
+      "dateKind": "updated",
+      "dateLocator": "About this page L112–118",
+      "dateNote": "同页另列 Published 2024-10-15、Reviewed 2026-05-12。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "How it impacts everyday life（L40起）；Healthy ways to cope with stress（L52起）",
+        "scope": "一般公众压力及自我照护教育，不是心理诊断或治疗。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "tfour",
+      "originalUrl": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/",
+      "originalPageDate": "2024-12-12",
+      "observedUrl": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/",
+      "observedTitle": "Thyroxine (T4) Test",
+      "observedPageDate": "2024-12-12",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L200",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a thyroxine (T4) test?（L44起）；What is it used for?（L58起）",
+        "scope": "区分总T4与游离T4及合并甲状腺检查；非单项诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "trop",
+      "originalUrl": "https://medlineplus.gov/lab-tests/troponin-test/",
+      "originalPageDate": "2026-12-11",
+      "observedUrl": "https://medlineplus.gov/lab-tests/troponin-test/",
+      "observedTitle": "Troponin Test",
+      "observedPageDate": "2026-12-11",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L161",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a troponin test?（L44起）；What do the results mean?（L83起）",
+        "scope": "肌钙蛋白和心肌损伤的一般关系；不能用单值区分所有原因或排除急症。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "tsh",
+      "originalUrl": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+      "originalPageDate": "2024-10-30",
+      "observedUrl": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+      "observedTitle": "TSH (Thyroid-stimulating hormone) Test",
+      "observedPageDate": "2024-10-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L174",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a TSH Test?（L44起）；What is it used for?（L52起）；What do the results mean?（L95起）",
+        "scope": "TSH 与甲状腺功能检查的关系；应区分具体人群和检测背景，不自动判断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "tthree",
+      "originalUrl": "https://medlineplus.gov/lab-tests/triiodothyronine-t3-tests/",
+      "originalPageDate": "2024-01-10",
+      "observedUrl": "https://medlineplus.gov/lab-tests/triiodothyronine-t3-tests/",
+      "observedTitle": "Triiodothyronine (T3) Tests",
+      "observedPageDate": "2024-01-10",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L159",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a triiodothyronine (T3) test?（L44起）；What is it used for?（L61起）",
+        "scope": "总T3、游离T3及与其他甲状腺检测结合的概念；非个体诊断依据。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "urinecells",
+      "originalUrl": "https://medlineplus.gov/lab-tests/epithelial-cells-in-urine/",
+      "originalPageDate": "2024-11-12",
+      "observedUrl": "https://medlineplus.gov/lab-tests/epithelial-cells-in-urine/",
+      "observedTitle": "Epithelial Cells in Urine",
+      "observedPageDate": "2024-11-12",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L148",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is an epithelial cells in urine test?（L44起）；What do the results mean?（L83起）",
+        "scope": "尿上皮细胞类型及样本污染的可能性；不自动判定疾病。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "uro",
+      "originalUrl": "https://medlineplus.gov/lab-tests/urobilinogen-in-urine/",
+      "originalPageDate": "2024-11-25",
+      "observedUrl": "https://medlineplus.gov/lab-tests/urobilinogen-in-urine/",
+      "observedTitle": "Urobilinogen in Urine",
+      "observedPageDate": "2024-11-25",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L168",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a urobilinogen in urine test?（L44起）；What do the results mean?（L103起）",
+        "scope": "尿胆原与胆色素代谢的一般概念；其他检测及背景影响解释，不作单项诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "vitd",
+      "originalUrl": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+      "originalPageDate": "2024-12-04",
+      "observedUrl": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+      "observedTitle": "Vitamin D Test",
+      "observedPageDate": "2024-12-04",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L174",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a vitamin D test?（L44–55）；What is it used for?（L56–60）",
+        "scope": "区分25羟维生素D与活性维生素D检测，适用目的不同；不提供补充剂用量或统一阈值。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "water",
+      "originalUrl": "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html",
+      "originalPageDate": "2026-12-10",
+      "observedUrl": "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html",
+      "observedTitle": "About Water and Healthier Drinks",
+      "observedPageDate": "2026-12-10",
+      "dateKind": "updated",
+      "dateLocator": "About this page L108–113",
+      "dateNote": "另列 Published 2024-05-15、Reviewed 2026-03-05；不能混用。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Benefits of drinking water（L31起）；Meeting your water intake every day（L47起）；Healthier drink options（L63起）",
+        "scope": "公众饮水来源与需要因人而异的一般概念；不设特定医疗饮水量。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "weights7",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html",
+      "originalPageDate": "2023-12-06",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html",
+      "observedTitle": "What Counts as Physical Activity for Adults",
+      "observedPageDate": "2023-12-06",
+      "dateKind": "page date",
+      "dateLocator": "页首 L19、页末 L102",
+      "dateNote": "页首/尾只列日期，未见发布/更新/审核标签。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Aerobic activity - what counts?（L28起）；Muscle strengthening - what counts?（L62起）；What counts for children and older adults?（L75起）",
+        "scope": "成人一般有氧与力量活动类别；人群、健康情况和体能差异，不套用个体训练剂量。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "rightsDisposition": "pending"
+    }
+  ]
+}
