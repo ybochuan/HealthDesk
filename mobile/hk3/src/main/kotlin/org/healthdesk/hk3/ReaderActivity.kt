@@ -157,6 +157,8 @@ private fun Library(book: Book, text: Labels) {
                         modifier = Modifier.testTag("home")) { Text(text.home) }
                     Text(text.title, style = MaterialTheme.typography.headlineSmall)
                     Text(text.preview, style = MaterialTheme.typography.bodySmall)
+                    if (home) Text(text.referenceShort, Modifier.testTag("reference-short").padding(vertical = 8.dp),
+                        style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(value = query, onValueChange = {
                         if (it.length <= 128) { query = it; active = null }
                     }, label = { Text(text.search) }, modifier = Modifier.fillMaxWidth().testTag("search"),
@@ -211,8 +213,15 @@ private fun Library(book: Book, text: Labels) {
                             Text(source.locator)
                             if (id == "cn-sleep-literacy") Text(text.draft)
                             Text(text.stage(source.stage) + " · " + text.blocked)
+                            // Do not infer source-page dates from the version or locator strings.
+                            Text(text.originalDateNote, Modifier.testTag("source-date-note"),
+                                style = MaterialTheme.typography.bodySmall)
+                            Text(text.checkDateNote, Modifier.testTag("source-check-date-note"),
+                                style = MaterialTheme.typography.bodySmall)
                             Text(source.url, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 20.dp))
                         }
+                        Text(text.referenceFull, Modifier.testTag("reference-full").padding(vertical = 16.dp),
+                            style = MaterialTheme.typography.bodySmall)
                     }
                 }
             } else if (wide) {

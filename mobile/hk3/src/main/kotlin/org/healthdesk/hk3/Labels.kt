@@ -6,6 +6,11 @@ internal class Labels(val en: Boolean) {
     val title = label("健康知识库","Health library")
     val intro = label("选择一个领域，开始阅读","Choose a topic to start reading")
     val preview = label("离线预览 · 不保存浏览记录","Offline preview · No reading history")
+    val referenceShort = label("仅供健康科普与资料查阅参考，不替代专业医疗意见。","For general health education and reference only; does not replace professional medical advice.")
+    val referenceFull = label("本知识库仅供健康科普与资料查阅参考，不作为权威医学结论、诊断或治疗依据，不能替代专业医疗意见。如对健康状况、检查结果或内容有疑问，请咨询合格的专业人员或医疗机构。","This library is for general health education and reference only. It is not an authoritative medical conclusion, a diagnosis, or a basis for treatment, and it does not replace professional medical advice. If you have questions about your health, test results, or the content, consult a qualified health professional or healthcare institution.")
+    // Frozen V1 source projection has no structured original or check dates.
+    val originalDateNote = label("原始日期待核实","Original date not yet verified")
+    val checkDateNote = label("核查日期待核实","Check date not yet verified")
     val privacy = label("搜索仅在本机进行。离开应用后清空阅读页面。","Search stays on this device. Leaving the app clears the reading view.")
     val light = label("浅色","Light")
     val dark = label("深色","Dark")
@@ -26,6 +31,6 @@ internal class Labels(val en: Boolean) {
     fun stage(value: String) = when (value) {
         "initial" -> label("来源初核","Initial check")
         "title-only" -> label("仅核题名","Title only")
-        else -> label("待核实","Unverified")
+        else -> label("来源待核实","Source not yet verified")
     }
 }
