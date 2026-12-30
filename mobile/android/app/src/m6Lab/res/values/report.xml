@@ -1,0 +1,37 @@
+<resources>
+    <string name="d0_title">Report review · synthetic sample</string>
+    <string name="d0_scope">Synthetic text only. Do not enter personal data. Changes last only for this open member session.</string>
+    <string name="d0_confirm">Confirm result</string>
+    <string name="d0_skip">Skip permanently for this session</string>
+    <string name="d0_correct">Correct</string>
+    <string name="d0_void">Void</string>
+    <string name="d0_restore">Restore</string>
+    <string name="d0_missing">Not recorded</string>
+    <string name="d0_unavailable">Not provided by source</string>
+    <string name="d0_context">Context</string>
+    <string name="d0_range">Reference range as written</string>
+    <string name="d0_flag">Flag as written</string>
+    <string name="d0_metric">Metric</string>
+    <string name="d0_date">Sample date (YYYY-MM-DD)</string>
+    <string name="d0_value">Value</string>
+    <string name="d0_unit">Unit</string>
+    <string name="d0_no_range">Mark range as not provided</string>
+    <string name="d0_no_flag">Mark flag as not provided</string>
+    <string name="d0_duplicate">A current result has the same metric and date. Check for a duplicate.</string>
+    <string name="d0_reason">Reason for revision</string>
+    <string name="d0_apply">Apply to sample</string>
+    <string name="d0_cancel">Cancel</string>
+    <string name="d0_reload">Reload sample</string>
+    <string name="d0_pages">Pages</string>
+    <string name="d0_pending">Pending</string>
+    <string name="d0_active">Confirmed</string>
+    <string name="d0_failed">Simulated recognition failure on page</string>
+    <string name="d0_manual">Manual sample mark</string>
+    <string name="d0_skipped">Skipped</string>
+    <string name="d0_voided">Voided</string>
+    <string name="d0_original">Synthetic source line</string>
+    <string name="d0_anchor">Page and rectangle (x, y, width, height)</string>
+    <string name="d0_confidence">Source confidence</string>
+    <string name="d0_latest">Latest action</string>
+    <string name="d0_history">Review history</string>
+</resources>

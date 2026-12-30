@@ -1,0 +1,70 @@
+--- ReportRules.kt
++++ ReportRules.kt
+@@ -53,6 +52,0 @@
+-    val name get()="D0-synthetic.txt"
+-    val pages get()=3
+-    val issues get()=mapOf(3 to "failed")
+-    val byteCount get()=sampleText.toByteArray().size
+-    fun originalText()=sampleText
+-
+@@ -60,30 +54,4 @@
+-        careRequire(edit.space==space,"session.locked")
+-        careRequire(edit.document==document && edit.digest==digest,"record.stateConflict")
+-        input(careInstant(at) && edit.index in sampleRows.indices)
+-        input(edit.row==null || edit.row.rect.size==4)
+-        val e=edit.copy(row=edit.row?.freeze())
+-        val old=head(e.index)
+-        val anchor=sampleRows[e.index]
+-        val decision=e.action==ReviewAction.CONFIRM || e.action==ReviewAction.SKIP
+-        if(decision) {
+-            careRequire(old==null,"record.stateConflict")
+-            input(e.operation==null && e.expected==null && e.parent==null && e.reason.isEmpty() && e.row!=null)
+-            if(e.action==ReviewAction.SKIP) input(e.index in candidates.indices && e.row==anchor)
+-        } else {
+-            input(e.operation!=null && careId.matches(e.operation))
+-            steps.firstOrNull { it.edit.operation==e.operation }?.let {
+-                careRequire(it.edit==e,"operation.conflict")
+-                return this
+-            }
+-            if(old?.version==null) throw CareRejection("record.stateConflict")
+-            careRequire(e.expected==old.version && e.parent==old.edit.operation,"record.revisionConflict")
+-            careRequire(old.voided==(e.action==ReviewAction.RESTORE),"record.stateConflict")
+-            input(cleanReport(e.reason,200) && e.reason.isNotBlank())
+-            input((e.action==ReviewAction.CORRECT)==(e.row!=null) && e.row!=old.row)
+-        }
+-        val row=e.row ?: old?.row ?: throw CareRejection("report.pdfInputInvalid")
+-        input(row.page==anchor.page && row.rect==anchor.rect && row.confidence==anchor.confidence)
+-        input(row.validReportRow(pages,e.action==ReviewAction.SKIP))
+-        careRequire(steps.size<1024,"storage.failed")
+-        val version=if(e.action==ReviewAction.SKIP) null else (old?.version ?: 0)+1
+-        return ReportBook(space,document,source,opened,steps+ReportStep(e,row,at,version))
++        val old=head(edit.index)
++        val row=edit.row ?: old?.row ?: throw CareRejection("record.stateConflict")
++        val version=if(edit.action==ReviewAction.SKIP) null else (old?.version ?: 0)+1
++        return ReportBook(space,document,source,opened,steps+ReportStep(edit,row,at,version))
+@@ -91,25 +58,0 @@
+-}
+-
+-enum class ReportField { RECORDED, MISSING, NOT_PROVIDED }
+-const val REPORT_NOT_PROVIDED="原报告未提供"
+-fun reportField(text:String?)=when(text?.trim()) {
+-    null,"" -> ReportField.MISSING
+-    REPORT_NOT_PROVIDED -> ReportField.NOT_PROVIDED
+-    else -> ReportField.RECORDED
+-}
+-private fun input(ok:Boolean)=careRequire(ok,"report.pdfInputInvalid")
+-private fun cleanReport(s:String,n:Int)=s.codePointCount(0,s.length)<=n && s.none(Char::isISOControl) &&
+-    s.toByteArray().toString(Charsets.UTF_8)==s
+-private val reportNumber=Regex("""[0-9]{1,6}(\.[0-9]{1,4})?""")
+-internal fun ReportRow.validReportRow(pages:Int,pending:Boolean):Boolean {
+-    if(pages !in 1..40 || page !in 1..pages || rect.size!=4 || rect.any { it !in 0..1000 }) return false
+-    val (x,y,w,h)=rect
+-    if(w==0 || h==0 || x+w>1000 || y+h>1000) return false
+-    if(listOf(metric,unit,context,range,flag).any { it.trim()!=it || !cleanReport(it,96) }) return false
+-    if(metric.isEmpty() || unit.isEmpty() || !reportNumber.matches(value)) return false
+-    if(confidence!=null && (!confidence.isFinite() || confidence !in 0f..1f)) return false
+-    if(date.isEmpty()) return pending && confidence!=null
+-    return date.length==10 && runCatching {
+-        val day=java.time.LocalDate.parse(date)
+-        careDay(day) && day.toString()==date
+-    }.getOrDefault(false)

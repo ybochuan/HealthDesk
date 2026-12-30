@@ -1,0 +1,37 @@
+<resources>
+    <string name="d0_title">报告审核 · 合成样例</string>
+    <string name="d0_scope">仅供合成文本演练，请勿输入个人信息。变更仅保留在当前成员会话。</string>
+    <string name="d0_confirm">确认结果</string>
+    <string name="d0_skip">本次会话跳过该项</string>
+    <string name="d0_correct">更正</string>
+    <string name="d0_void">作废</string>
+    <string name="d0_restore">恢复</string>
+    <string name="d0_missing">未记录</string>
+    <string name="d0_unavailable">原报告未提供</string>
+    <string name="d0_context">情境</string>
+    <string name="d0_range">参考区间原文</string>
+    <string name="d0_flag">标记原文</string>
+    <string name="d0_metric">指标</string>
+    <string name="d0_date">采样日期（YYYY-MM-DD）</string>
+    <string name="d0_value">数值</string>
+    <string name="d0_unit">单位</string>
+    <string name="d0_no_range">标记原报告未提供区间</string>
+    <string name="d0_no_flag">标记原报告未提供标记</string>
+    <string name="d0_duplicate">已有同日同指标的结果，请核对是否重复。</string>
+    <string name="d0_reason">修订原因</string>
+    <string name="d0_apply">对样例执行</string>
+    <string name="d0_cancel">取消</string>
+    <string name="d0_reload">重新加载样例</string>
+    <string name="d0_pages">页数</string>
+    <string name="d0_pending">待核</string>
+    <string name="d0_active">已确认</string>
+    <string name="d0_failed">模拟识别失败，页码</string>
+    <string name="d0_manual">手动标注样例</string>
+    <string name="d0_skipped">已跳过</string>
+    <string name="d0_voided">已作废</string>
+    <string name="d0_original">合成原文行</string>
+    <string name="d0_anchor">页码与区域（横坐标、纵坐标、宽、高）</string>
+    <string name="d0_confidence">来源置信度</string>
+    <string name="d0_latest">最近操作</string>
+    <string name="d0_history">审核历史</string>
+</resources>

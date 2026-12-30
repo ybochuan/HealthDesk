@@ -1,0 +1,33 @@
+JUnit version 4.13.2
+....................................................E.E.E.E
+Time: 2.792
+There were 4 failures:
+1) rawFieldsAndBounds(org.healthdesk.care.ReportContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.ReportContractTest.reject(ReportContractTest.kt:14)
+	at org.healthdesk.care.ReportContractTest.reject$default(ReportContractTest.kt:13)
+	at org.healthdesk.care.ReportContractTest.rawFieldsAndBounds(ReportContractTest.kt:66)
+2) blobAndSourceIdentity(org.healthdesk.care.ReportContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.ReportContractTest.reject(ReportContractTest.kt:14)
+	at org.healthdesk.care.ReportContractTest.blobAndSourceIdentity(ReportContractTest.kt:32)
+3) revisionsAndReplay(org.healthdesk.care.ReportContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.ReportContractTest.reject(ReportContractTest.kt:14)
+	at org.healthdesk.care.ReportContractTest.revisionsAndReplay(ReportContractTest.kt:44)
+4) originalNotFact(org.healthdesk.care.ReportContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.ReportContractTest.reject(ReportContractTest.kt:14)
+	at org.healthdesk.care.ReportContractTest.reject$default(ReportContractTest.kt:13)
+	at org.healthdesk.care.ReportContractTest.originalNotFact(ReportContractTest.kt:22)
+
+FAILURES!!!
+Tests run: 55,  Failures: 4
