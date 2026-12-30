@@ -2209,3 +2209,8 @@ node p1/smoke.cjs
 ### 2026-12-30 09:34 CST — D1b-A 及 C2b-A 续接
 - 独立核远端 `candidate/06d1b-a-local@063291c0cab88c4a3dd41f130a1e2e70e184389f`，父ac6b944、2提交31路径。Codex保存JVM61/61、12步实际桌面对照、宿主8组、静态围栏8、Node58/58、gate34/34。源新增实验就诊表与无外链九字段/历史、复用既有FollowPanel；原生测试准备而未运行。远端README、green、host-green核对未独立重跑；D1b-B关闭，真实权限/原生/跨端未验。
 - 已继续 `C2b-A` 口腔无外链临床事实子切片，同一手机云会话 turn 01a2c495-73ad-773d-ba32-ea9cf41c68c0 admission started；真实复查/计划/就诊/药柜关联保持关闭。main82bbc8e未动，未触发正式CI或日用构建。
+
+
+### 2026-12-30 09:41 CST — C2b-A 及 C4批量续接
+- `candidate/06c2b-a-local@ea72aa33c07a81dbc1c488b6919adacf7e743496` 独立核远端、父063291c、2提交28路径、README/产品差异。Codex保存JVM65/65、共同向量68/68、含review旧15/15、实际桌面新混合18/18、宿主9/9、围栏9/9、Node58/58、gate34/34，未独立复跑。复用原口腔表新增六种无外链临床记录；review 只照录，不完成计划；旧器未知kind未证兼容，原生/真实权限/跨端仍待验。
+- 已继续 06c4 C4 批量导入/撤销纯合同子切片，同一手机会话 turn 01a2c49b-c9c4-7365-8ff4-13611a81fc49 started。固定合成批原子约束，不开放旧布局持久import、真实文件、C3b水快捷、外链或跨端。main82bbc8e未动。
