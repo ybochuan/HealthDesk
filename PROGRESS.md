@@ -2184,3 +2184,5 @@ node p1/smoke.cjs
 - 07:50 用户要求修复CI门禁；旧run52472956444实际完成Release构建、OCR/DirectML和前置证据后CDP未就绪，非Rust编译错误。云Linux Node24.24.0锁定R3 01c47f1原10/10 blob，复跑全部28/28通过（旧Windows同宿主symlink EPERM未掩盖）。PR#23原45dccf8非强推快进01c47f1，仅测试诊断/文档不改生产和门禁；实际CI 52640166045已运行、Android52640166034已排队，继续核验，无main/日用构建变化。根因与Windows检查仍开放。
 
 - 07:54用户授权CI拆分复审后合并。复核5并行lane、可信base精确draft预览、严格aggregate、依赖下载缓存、无门禁降低；Android run52640166034策略34/34后因event base f50aacf与实际合并ab2b4a5第一父82bbc8e不符被正确拒。Windows52640166045继续，暂不合；预备当前base独立0eb683f（父82bbc8e、tree 1f5ed17和实际合并树一致、19路径、push run0），需正式新PR无skip-ci、两套CI同一合并树全绿后才合。
+
+- 08:05 用户要求M8收尾：独立08e候选2f85c1d，实际源锁7/7、280唯一Gradle坐标均有声明SHA256、verification metadata 520组件927构件，240不在六锁内；两app releaseRuntime同84，9/9严格解析回归。仅实际源锁清单，0 APK/SBOM/版权终审；云端SDK/Gradle/ADB/emulator/KVM缺，08a正向升级0，T08负6/6保留。08a–e剩余真实验收表已登记，不合main、无CI/签名/日用。
