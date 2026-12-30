@@ -1,0 +1,2150 @@
+{
+  "schema": 1,
+  "purpose": "editorial review questions only; no package or reader connection",
+  "parent": "59a8b3d90fa633739f044d40f66a495879d1eb1c",
+  "frozenInputCommit": "f9467e6d835ed20f9853ac2420ddd3d6245a9512",
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "ledgerSha256": {
+    "articles.json": "7c21f1e571b9c754c0ea8350c61e27f69d81b0a498cf0378b1c43c0dcf2c25a6",
+    "sections.json": "2fd368e99bd847b97a500f6e0d407cabaeed748f457ea7ffe72758a0bea00960",
+    "sources.json": "acae20c4b2fdc0b54af6a5a880d8706b1cb80204f8a14ecc7585d5ddb561d037",
+    "summary.json": "a371ab5a4361f634f1b2253fc141477f5a05ec0d35e6d5b344c9c91de1450e8b"
+  },
+  "articles": [
+    {
+      "articleId": "hk4-mcv",
+      "activeBatch": 1,
+      "title": [
+        "平均红细胞体积（MCV）",
+        "Mean corpuscular volume (MCV)"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原 CBC 项目清单是否支持将 MCV 审定为红细胞平均体积，而非直径或计数；中英“大小/volume”是否需要统一为体积并保留报告单位？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "efa7c9b4fd4a59a97887615b0891195e4857a3e623e267dffdbb16c4ebba43ef",
+          "sourceId": "cbc",
+          "locator": "CBC 项目清单 · MCV",
+          "originalPageDate": "2024-10-15",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "63ebad7e07554bfb7e7f8137566ca2eaeb0361a408132e18198f9e3231bc97a4",
+          "sourceId": "cbc",
+          "locator": "CBC 项目清单 · 红细胞计数",
+          "originalPageDate": "2024-10-15",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-alp",
+      "activeBatch": 1,
+      "title": [
+        "碱性磷酸酶来自哪里",
+        "Where does alkaline phosphatase come from?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页组织来源与结果解释是否支持成人血清/血浆总 ALP 的表述，并明确总 ALP 不定位具体组织；英文是否保留总量与同工酶检测的区分？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "2bbe5f9b2f17912c612f19c1544845764e5fdb120ac27dd5e61039aad4c6cca9",
+          "sourceId": "alk",
+          "locator": "定义 · 组织来源",
+          "originalPageDate": "2024-11-05",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "09081c1fc8477cbd7fd1f6697a289343e724be8248a2105eae7831ad1af0c18c",
+          "sourceId": "alk",
+          "locator": "结果解释 · 其他检查",
+          "originalPageDate": "2024-11-05",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-protein-total",
+      "activeBatch": 1,
+      "title": [
+        "血清总蛋白包括什么",
+        "What does total serum protein include?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页是否支持所述白蛋白、球蛋白组成及作用；中文“血液总量”是否会误读为全身总量，需改由审核人区分血清浓度与各组分？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "406e6ff2857d4144c085b1bdd4eef6ebdfb1cda58416c47f006515ca55a1454d",
+          "sourceId": "protein",
+          "locator": "定义 · 两类蛋白",
+          "originalPageDate": "2024-10-20",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "fcd494896646126b3ff4540b9a0391cabdbb237b3c4602dfbb2d586c9c092c21",
+          "sourceId": "protein",
+          "locator": "定义 · 两类蛋白的作用",
+          "originalPageDate": "2024-10-20",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-ag-ratio",
+      "activeBatch": 1,
+      "title": [
+        "白球比怎样读",
+        "Reading the A/G ratio"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页 A/G 比值定义是否确认为白蛋白对球蛋白，是否应明确这是同次标本浓度的比例而非总蛋白量；中英两段是否均避免据比值反推总量？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "f0d8a390355e310c4e297f7a3fb11930f0e31ae2d2d61db410ef2f7ae8f27f9a",
+          "sourceId": "protein",
+          "locator": "定义 · 比值",
+          "originalPageDate": "2024-10-20",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "7649f8fa30edf21aafb7a0f0643918a306632e1403c51250e4ea3b70872f5ac9",
+          "sourceId": "protein",
+          "locator": "定义 · 总量与比例",
+          "originalPageDate": "2024-10-20",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-potassium",
+      "activeBatch": 1,
+      "title": [
+        "血钾与体内的钾",
+        "Blood potassium and potassium in the body"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页是否明确血钾测量标本及细胞内分布，若后者仅为原稿推论是否需要另查生理学依据；是否应限制在测量对象而非细胞内储备或临床判断？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "8b03a6a37b19ee8ff83a554cc65891ac6355aa1387c5a2b7d37c58cd07047c36",
+          "sourceId": "potassium",
+          "locator": "定义 · 电解质",
+          "originalPageDate": "2024-11-12",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "3b8750f4ffd25af2c92b5da0f8447a99f257590bbf69ddabe6300a9d0c95aff9",
+          "sourceId": "potassium",
+          "locator": "定义 · 分布",
+          "originalPageDate": "2024-11-12",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-sodium",
+      "activeBatch": 1,
+      "title": [
+        "血钠与膳食中的钠",
+        "Blood sodium and dietary sodium"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页液体平衡与肾脏排泄段是否支持区分血钠读数、每日膳食钠与单餐盐量；是否避免将不同标本或盐/钠数值直接互换？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "47375bb1ba2c2754779e19b74e4e580beb82e087228836ae56694a4dcd6fe78f",
+          "sourceId": "sodium",
+          "locator": "定义 · 液体平衡",
+          "originalPageDate": "2024-12-02",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "5219c3368806da69df78709d0a23b924b7158fa4f4a98f91da6ad5da99d3de02",
+          "sourceId": "sodium",
+          "locator": "定义 · 摄入和排泄",
+          "originalPageDate": "2024-12-02",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-lab-range",
+      "activeBatch": 1,
+      "title": [
+        "参考区间为何不同",
+        "Why reference ranges differ"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "原页参考区间与比较结果段是否支持方法、单位、实验室及适用人群共同决定可比性；中英是否均明确保留原报告区间而非统一标准？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "5fe1d6ee2485bec6ac190f09e2f159820557e5ba371de4187abceb44eb07a848",
+          "sourceId": "labs",
+          "locator": "参考区间 · 方法差异",
+          "originalPageDate": "2025-09-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "0545c9d971e6429f5a3826a5c9d694874b5a87463efcdaccd4e7e1dae6b708d4",
+          "sourceId": "labs",
+          "locator": "参考区间 · 比较结果",
+          "originalPageDate": "2025-09-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-lab-context",
+      "activeBatch": 1,
+      "title": [
+        "区间内外说明什么",
+        "What a reference range can tell you"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "原页区间内外段是否充分支持两个方向的限制；是否将“区间内”与“无病”、“区间外”与“确诊”清楚分开，并避免延误有症状者就医？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "8357fc4b1a7202522110542bf350efb0df6dc3c140aacc64593f919842067ecd",
+          "sourceId": "labs",
+          "locator": "参考区间 · 区间外",
+          "originalPageDate": "2025-09-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "6f1656dc910d230d7d69754a672ba6098c0e7d5c024262e2e59c9a6e9f941d38",
+          "sourceId": "labs",
+          "locator": "参考区间 · 区间内",
+          "originalPageDate": "2025-09-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-lab-words",
+      "activeBatch": 1,
+      "title": [
+        "阳性、阴性和不确定",
+        "Positive, negative and inconclusive results"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "原页定性结果定义是否允许阳性、阴性和不确定用于所有文中语境；是否需按具体检测目标、检测局限及后续确认条件限定两种语言？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "c269ee732d811b5eec87251d973b21dd8c191601fe31210941cf648bc52c5b3b",
+          "sourceId": "labs",
+          "locator": "定性报告 · 阳性和阴性",
+          "originalPageDate": "2025-09-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "a701e04ccc0497fbeba3db73ec7b6df54b88c1fa6120c924ecba8f71f9c7bd95",
+          "sourceId": "labs",
+          "locator": "定性报告 · 不确定及误差",
+          "originalPageDate": "2025-09-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-talk",
+      "activeBatch": 1,
+      "title": [
+        "用说话感受运动强度",
+        "The talk test during exercise"
+      ],
+      "domain": "training",
+      "reviewQuestion": "CDC 谈话测试是否针对相对强度的一般成人语境；是否需明确心肺疾病、语言障碍或环境因素的局限，不将说话感受映射为临床运动处方？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "2bedbb4651f61f1ea81315d93729adc7732ca325899b08433b137e0a00beff45",
+          "sourceId": "exercise",
+          "locator": "谈话测试 · 中等强度",
+          "originalPageDate": "2025-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "1cc01f130fac4ac1d27b4d0cc91102515851662143f9d7242d2b72f2433e08f6",
+          "sourceId": "exercise",
+          "locator": "谈话测试 · 较大强度",
+          "originalPageDate": "2025-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-effort",
+      "activeBatch": 1,
+      "title": [
+        "同样的活动为何感受不同",
+        "Why the same activity feels different"
+      ],
+      "domain": "training",
+      "reviewQuestion": "CDC 相对与绝对强度定义中 MET 参照含义是否准确，是否应区分估算值与实际个人能耗，避免两语把相同活动强度等同个体耗能？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "4330e5677184603ae66cb1ba973a48ed54615b56e599f55b4fdf31c644770089",
+          "sourceId": "exercise",
+          "locator": "相对强度 · 体能",
+          "originalPageDate": "2025-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "d6604ca5ccb7cb18e08683902ed8e7c8359c6e1b19b92973063359b5db3e0aca",
+          "sourceId": "exercise",
+          "locator": "绝对强度 · MET",
+          "originalPageDate": "2025-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-serving",
+      "activeBatch": 1,
+      "title": [
+        "美国食品标签上的一份",
+        "Serving sizes on US food labels"
+      ],
+      "domain": "nutrition",
+      "reviewQuestion": "FDA 第1节是否明确每份大小与每包份数、按份或按包装标示的前提；原页日期未知是否标注且不套用于中国标签、不演变为个人摄入建议？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "09894a8bd78f7552e2d2075d88682a81350669fc66406f5dc34bc4d29a012093",
+          "sourceId": "food",
+          "locator": "第 1 节 · 每份大小",
+          "originalPageDate": null,
+          "dateKind": null,
+          "dateNote": "原网页未标注日期",
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "592bf6f186fd3db6d7590ee76677ab368036afb187a0b5df7d0af34f30283bd5",
+          "sourceId": "food",
+          "locator": "第 1 节 · 每包份数",
+          "originalPageDate": null,
+          "dateKind": null,
+          "dateNote": "原网页未标注日期",
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-sugars",
+      "activeBatch": 1,
+      "title": [
+        "总糖和添加糖要相加吗",
+        "Should total and added sugars be added together?"
+      ],
+      "domain": "nutrition",
+      "reviewQuestion": "FDA 第3节是否支持总糖与添加糖的包含关系；中英是否均明确仅限美国营养标签、避免二者相加或把数值变成推荐量，日期未知如何保留？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "5481e71c183d63c3c10b7ee9286e435dadf990286c388d6faa9a972edb7d8054",
+          "sourceId": "food",
+          "locator": "第 3 节 · 总糖",
+          "originalPageDate": null,
+          "dateKind": null,
+          "dateNote": "原网页未标注日期",
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "8551e2e3684109ce9d5bbb2ac9966d8f130eb030489dce828ec6da1b6ddae83f",
+          "sourceId": "food",
+          "locator": "第 3 节 · 添加糖示例",
+          "originalPageDate": null,
+          "dateKind": null,
+          "dateNote": "原网页未标注日期",
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-stages",
+      "activeBatch": 1,
+      "title": [
+        "睡眠阶段怎样划分",
+        "How sleep stages are grouped"
+      ],
+      "domain": "sleep",
+      "reviewQuestion": "NHLBI 两类睡眠分期及眼动描述是否符合该页当前术语；是否避免把消费级设备分类当作临床睡眠分期，并维持两语阶段名称一致？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "f853f58c1d7450d5aff1ec80ea61159b22d636dd9859913cd67a97c797ee0668",
+          "sourceId": "sleep",
+          "locator": "非快速眼动睡眠 · 分期",
+          "originalPageDate": "2022-03-24",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "6db421b3561ff48c9bbf04882b49c8db0f021f435aa6e01c7ee5fb7ee0dee396",
+          "sourceId": "sleep",
+          "locator": "快速眼动睡眠 · 周期",
+          "originalPageDate": "2022-03-24",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-support",
+      "activeBatch": 1,
+      "title": [
+        "心理压力与日常支持",
+        "Stress and everyday support"
+      ],
+      "domain": "sleep",
+      "reviewQuestion": "NIMH 自我照顾与专业帮助段是否支持以持续困扰和功能影响作沟通提示，而非诊断；是否需核对危机求助措辞、地域适用性和两语语气？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "70805c9a2b31808486a6e688f8dbb647bcc5c9df13bf63c5642d23d1aee4a0a3",
+          "sourceId": "mind",
+          "locator": "自我照顾 · 放松与联系",
+          "originalPageDate": "2026-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "56ae6dc3201667acadfbf250499be2ed4dd5c85d1e6e7e0480fc9175561db7df",
+          "sourceId": "mind",
+          "locator": "寻求专业帮助 · 日常活动",
+          "originalPageDate": "2026-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-erection",
+      "activeBatch": 1,
+      "title": [
+        "勃起困难有哪些表现",
+        "How erection difficulties can present"
+      ],
+      "domain": "men",
+      "reviewQuestion": "NIDDK 症状与原因是否区分偶发变化、获得与维持困难，是否应说明原文适用成人且单一表现不足以推断病因或作勃起功能诊断？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "9d4357bb51b63e0d42dd16543c99bae5325d9a218804e2a0919b257edcf48975",
+          "sourceId": "ed",
+          "locator": "症状 · 获得和维持",
+          "originalPageDate": "2024-10",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "d899cd176a751c23bfd286218f0fa5d5803771712f8a719fa2e3846665efcfe8",
+          "sourceId": "ed",
+          "locator": "原因 · 身体与情绪",
+          "originalPageDate": "2024-10",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-period",
+      "activeBatch": 1,
+      "title": [
+        "月经周期从哪天算起",
+        "When does a menstrual cycle start?"
+      ],
+      "domain": "women",
+      "reviewQuestion": "OWH 周期定义是否支持从来潮首日至下一次来潮首日的间隔，是否明确区别周期长度与出血时长，并避免据此自动判断排卵或妊娠？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "fc277c8ca1ea83470e963862b96ba35c3640aacaefd5b4ffa78b1462e2eb95a6",
+          "sourceId": "cycle",
+          "locator": "周期定义 · 第一天",
+          "originalPageDate": "2026-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "367a0615f5f17f159badeb76eed243560c8165b1941f5ce7e33203c82fc8e220",
+          "sourceId": "cycle",
+          "locator": "周期长度 · 变化",
+          "originalPageDate": "2026-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-variation",
+      "activeBatch": 1,
+      "title": [
+        "周期会一直一样长吗",
+        "Do cycles always last the same length?"
+      ],
+      "domain": "women",
+      "reviewQuestion": "OWH 是否分别支持个体月份间变化和就诊记录提示；是否需限定常见变化的适用人群、不把记录作为正常/异常判读或自动提醒？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "018c642e5f9b7be0d894b17997de419da1eecadd7e666b7225c9f71f121daa7b",
+          "sourceId": "cycle",
+          "locator": "周期变化 · 月份",
+          "originalPageDate": "2026-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "b9f0b304123d591a820d53ea45753f052c61c2dad40076e3ddcb5a40743ae586",
+          "sourceId": "cycle",
+          "locator": "周期跟踪 · 就诊信息",
+          "originalPageDate": "2026-12-04",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-wellbeing",
+      "activeBatch": 1,
+      "title": [
+        "性健康包括哪些方面",
+        "What does sexual health include?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "WHO 工作定义是否被准确标为工作定义而非法律或临床标准；是否保留身体、情绪、心理、社会及免于强迫的对应语义，原网页未标日期如何注明？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "ce4bca5eb91c4d8a1fc77d883c734ddd977246c855c0e566d7c1a447b64b57a2",
+          "sourceId": "definition",
+          "locator": "性健康工作定义 · 身心与社会",
+          "originalPageDate": null,
+          "dateKind": null,
+          "dateNote": "原网页未标注日期",
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "c83a66932b072c8d6bab5976e30dc0f394b0c5e44ae5dba1fafa8bdb69ea7cb6",
+          "sourceId": "definition",
+          "locator": "性健康工作定义 · 尊重与安全",
+          "originalPageDate": null,
+          "dateKind": null,
+          "dateNote": "原网页未标注日期",
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-response",
+      "activeBatch": 1,
+      "title": [
+        "性反应的阶段有固定顺序吗",
+        "Do sexual responses follow a fixed order?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "原 Sexual Response Cycle 页是否将四阶段作为描述模型而非必经顺序，是否支持两方节奏可不同；非官方机构内容是否需另查独立证据和许可？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "d9d7f207b2d85cdabab34b7579e96f419142caf0a1779e5f6a59fa85cf61f4b1",
+          "sourceId": "response",
+          "locator": "四阶段模型 · 名称",
+          "originalPageDate": "2023-12-27",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "c5d7c60f8332d8234f51967ca6fad8c4848d508eba66060245c1fec3f189c17e",
+          "sourceId": "response",
+          "locator": "四阶段模型 · 个体差异",
+          "originalPageDate": "2023-12-27",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-recovery",
+      "activeBatch": 1,
+      "title": [
+        "什么是消退期和恢复时间",
+        "Resolution and recovery time"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "原页消退和不应期是否涵盖原稿所述的个体、年龄和适用人群差异；是否应审定“不应期”措辞避免暗示每位男性都必须如此？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "90286c7f6fe00765b3953a6bfcbe8d626fa0ed8e75cfb0450b3328477db00cd5",
+          "sourceId": "response",
+          "locator": "第四阶段 · 消退",
+          "originalPageDate": "2023-12-27",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "857b950c9c2294521b4f4fd736fe1cb4a8e06503c581d03d69572367adbfeedc",
+          "sourceId": "response",
+          "locator": "第四阶段 · 不应期",
+          "originalPageDate": "2023-12-27",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-consent",
+      "activeBatch": 1,
+      "title": [
+        "同意可以改变吗",
+        "Can consent change?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "OWH 原页是否明确具体活动、当下同意及撤回；中文和英文是否均不把关系、过去同意或沉默理解为授权，并避免将美国法律表述泛化？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "7d3bcf882af7b6b29a0bafa7a71542433dce37c5cb5e71eddb23e921ffa4595e",
+          "sourceId": "yes",
+          "locator": "同意的含义 · 具体活动",
+          "originalPageDate": "2026-11-17",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "48b4382dbab9a3a968a1c83915f2e659dff5851c32b7e8c197e9ed1b0d3765f6",
+          "sourceId": "yes",
+          "locator": "同意的含义 · 撤回",
+          "originalPageDate": "2026-11-17",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-pressure",
+      "activeBatch": 1,
+      "title": [
+        "怎样识别关系中的压力",
+        "Recognizing pressure in a relationship"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "OWH coercion 与 assault 两页是否分别支持非身体强迫及沉默不能视为同意；两语是否保持自愿、撤回与不归责受压者的边界？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "dacce93f84c88380c52fb11832f9d3ee860588017ff3c371e5264ff1adef8fd6",
+          "sourceId": "consent",
+          "locator": "定义 · 非身体强迫",
+          "originalPageDate": "2026-12-03",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "09c76d37c3a72e938ff83afd3bd233e58f45c69db45ea47ce069f53b31f08e6b",
+          "sourceId": "yes",
+          "locator": "不能视为同意的情况 · 沉默",
+          "originalPageDate": "2026-11-17",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-ed-visit",
+      "activeBatch": 1,
+      "title": [
+        "勃起困难就诊时会谈什么",
+        "Discussing erection difficulties at a visit"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "NIDDK 诊断页是否按可能询问与可能安排的检查表达，是否保留由临床人员决定的条件，而非承诺每人都需特定检查或自行用药？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "518db6da37e8703e6df263564e4b21a498bd07af3d15fc0ea8cc2d92472ace7b",
+          "sourceId": "function",
+          "locator": "病史询问 · 时间与用药",
+          "originalPageDate": "2024-10",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "5eb4bc2624dac2c3dd12eb9fff2ac07f27f2101fd57e5017375367ce2d3915a7",
+          "sourceId": "function",
+          "locator": "体格检查与实验室检查",
+          "originalPageDate": "2024-10",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-discomfort",
+      "activeBatch": 1,
+      "title": [
+        "绝经前后出现干涩或疼痛",
+        "Dryness or pain around menopause"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "OWH 绝经与性健康页是否支持干涩、组织变化及沟通提示；是否应限定个体差异和其他疼痛原因的可能性，不将症状自动归因于绝经？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "d367a19a20efd8f5784a23718533d9d345f1b4b426d6ba7c52247fcaaeb4ae6e",
+          "sourceId": "menopause",
+          "locator": "绝经相关变化 · 阴道组织",
+          "originalPageDate": "2026-10-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "074f4ddc3a00c57d587c3f52518dc65a7e86f40d32274f3e066f2c2e790eeb2d",
+          "sourceId": "menopause",
+          "locator": "干涩与疼痛 · 医疗支持",
+          "originalPageDate": "2026-10-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-condoms",
+      "activeBatch": 1,
+      "title": [
+        "安全套能提供哪些防护",
+        "What protection can condoms provide?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "WHO 两类安全套及 STI 传播段是否对不同病原、正确使用和覆盖范围作限定；是否需核对中英“减少风险”而非完全防护的表述？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "2aeedb2198ff90cc664b058df4ea768b5c97103a724894684ee6de0726a854d1",
+          "sourceId": "barrier",
+          "locator": "概述 · 两类安全套",
+          "originalPageDate": "2025-02-14",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "c1d2f6de794f938bb55aa80f0674b280fc243811f49448c525e294a4019cd443",
+          "sourceId": "sti",
+          "locator": "预防 · 覆盖范围",
+          "originalPageDate": "2026-11-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-lubricant",
+      "activeBatch": 1,
+      "title": [
+        "润滑剂与安全套的相容性",
+        "Lubricant compatibility with condoms"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "WHO 安全套页是否按材料及产品说明限定水性、硅基和油性润滑剂的相容性；原稿是否误将某材料的限制普遍化，需审核两语一致？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "d0f61544a07584fd74f6eab53056b16735d6986649a02888c1a6a0d2948c0ca8",
+          "sourceId": "barrier",
+          "locator": "概述 · 润滑作用",
+          "originalPageDate": "2025-02-14",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "2f6c896ab16729bbfb6cea2ab190ebb297df87d4ede6e118b97776eb26284a43",
+          "sourceId": "barrier",
+          "locator": "概述 · 润滑剂种类",
+          "originalPageDate": "2025-02-14",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-fertility",
+      "activeBatch": 1,
+      "title": [
+        "生育困难可能涉及哪些因素",
+        "What can contribute to fertility difficulties?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "WHO 不育事实页是否支持各系统可能因素及原因不明，是否明确其术语是专业评估而非单方责任，不凭未怀孕时间或一项指标诊断？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "70049aceafa25a605a8ff56fff8b1d0b31365e2b7246ced6b7c22a756dba2bfa",
+          "sourceId": "fertility",
+          "locator": "病因 · 男性和女性生殖系统",
+          "originalPageDate": "2025-11-28",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "66a433fc30e3e78d0eae066627a72fd5463deda30029d04ba6b64d3fe31fb64a",
+          "sourceId": "fertility",
+          "locator": "概述 · 原因未明",
+          "originalPageDate": "2025-11-28",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-contraception",
+      "activeBatch": 1,
+      "title": [
+        "选择避孕方法时可以问什么",
+        "Questions about contraceptive options"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "WHO 避孕方法页是否支持使用频率、持续性、可逆性及感染防护的区分；是否需审核“多数”范围及成人适用地区，避免个体方法推荐？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "55003d0908bd87c92be2bd9b7f00a35052d5b54b84f9bb37abceee769097624c",
+          "sourceId": "family",
+          "locator": "方法种类 · 使用方式",
+          "originalPageDate": "2025-07-03",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "e967612673aa8a0180439a2bb00e1a7d22ea57c86277f73783b6c8d8ac78c1b1",
+          "sourceId": "family",
+          "locator": "方法选择 · 个人需求与感染预防",
+          "originalPageDate": "2025-07-03",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-silent",
+      "activeBatch": 1,
+      "title": [
+        "没有症状还可能有感染吗",
+        "Can an infection go unnoticed?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "WHO STI 与 CDC 检测页是否支持无症状以及按接触和检测项目沟通的边界；两语是否避免把无症状或单次阴性当作无感染？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "ec32e4e1828b290ca1c6c3f1f4a893d74e78b8dd532d0486062c3b14e50e6492",
+          "sourceId": "sti",
+          "locator": "要点 · 无症状感染",
+          "originalPageDate": "2026-11-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "0c52a2c884c5d556af7319f8f1acf083fee71612621af3b1dd244a4e36bf63b5",
+          "sourceId": "testing",
+          "locator": "检测沟通 · 选择检测",
+          "originalPageDate": "2026-03-17",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-sampling",
+      "activeBatch": 1,
+      "title": [
+        "自行采样与自测有什么区别",
+        "Self-collection and self-testing"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "CDC 检测页能否明确自行采样后实验室分析与自行完成检测的区别；是否需核对不同感染、当地可用性及阳性/无效结果的确认边界？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "16a14d405b172f1d0d707f28c3983e410153d98de676a2d0779c3d6d5c75b658",
+          "sourceId": "testing",
+          "locator": "检测途径 · 自行采样",
+          "originalPageDate": "2026-03-17",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "04bb30885cd398b90b2370d971143a1e6375b9f75dee8ba7e352ef1d8925e2f3",
+          "sourceId": "testing",
+          "locator": "检测途径 · 自测",
+          "originalPageDate": "2026-03-17",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-hiv",
+      "activeBatch": 1,
+      "title": [
+        "HIV 检测在寻找什么",
+        "What do HIV tests look for?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "CDC HIV 检测页是否准确区分抗体、抗原抗体联合、核酸及各自检出时段；是否需明确检测标本、方法差异及临床确认，不提供自行排除规则？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "1629e28272a3e784ba872fdb9176e83b9d576834288eec1643538a9f7f1b3e82",
+          "sourceId": "hiv",
+          "locator": "检测种类 · 抗体和抗原",
+          "originalPageDate": "2026-09-15",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "b3c3a0834d60f87c35b31b296a23ad7368ae0d685e92f75ddffc2309859d9b07",
+          "sourceId": "hiv",
+          "locator": "核酸检测与窗口期",
+          "originalPageDate": "2026-09-15",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-later-life",
+      "activeBatch": 1,
+      "title": [
+        "绝经后如何谈亲密关系与防护",
+        "Intimacy and protection after menopause"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "OWH 绝经与性健康页是否分别支持兴趣、唤起与节奏差异及 STI 防护仍相关；是否避免将绝经后体验固定化或把无妊娠风险等同无感染风险？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "7ca155017d26f31cdfb3c76ca20899e17f3de10bda7efcfa7fab37ed9dd73c49",
+          "sourceId": "menopause",
+          "locator": "兴趣与沟通 · 伴侣",
+          "originalPageDate": "2026-10-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "11791dcb944a22d9d4398967b1aa28b82c9f2e100208058ea69634164e475baa",
+          "sourceId": "menopause",
+          "locator": "安全性行为 · 感染",
+          "originalPageDate": "2026-10-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-desire",
+      "activeBatch": 1,
+      "title": [
+        "性欲变化和压力、药物有关吗",
+        "Can stress or medication affect desire?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "NHS 低性欲页是否支持关系、情绪及可能药物因素，是否强调药物信息应由专业人员审核而不推断因果或自行停药？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "cb2fb2fa207b5b6cea20ca09cd21e4fe3564b02e4b55ee9bd18d7c8c264a2eef",
+          "sourceId": "libido",
+          "locator": "常见原因 · 关系和情绪",
+          "originalPageDate": "2026-05-26",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "cb7d016a97d335506a643715f299d0da1359044ee3b7ae53be077f1bc4164567",
+          "sourceId": "libido",
+          "locator": "寻求帮助 · 药物",
+          "originalPageDate": "2026-05-26",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-myths",
+      "activeBatch": 1,
+      "title": [
+        "自慰会损害视力或导致不育吗",
+        "Does masturbation harm vision or cause infertility?"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "Cleveland Clinic 误区段是否有独立研究依据支持视力、生育与勃起问题三个不同主张；是否需改由医学审阅人逐项核实并避免绝对结论？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "424da554bccaf09bbfbb8f2f794d916613538b0e0561fd58c8298ff09303ecdb",
+          "sourceId": "masturbation",
+          "locator": "常见误区 · 视力和生育",
+          "originalPageDate": "2022-10-25",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "501be106ad018203bf7bb5f614a2098ba471279eb5051de4cf1ca196eb59c15a",
+          "sourceId": "masturbation",
+          "locator": "常见误区 · 男性功能",
+          "originalPageDate": "2022-10-25",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-help",
+      "activeBatch": 1,
+      "title": [
+        "自慰相关困扰何时值得求助",
+        "When to seek support about masturbation"
+      ],
+      "domain": "sexual",
+      "reviewQuestion": "原页是否区分一般自慰与出现失控感、责任或关系受影响的具体困扰；是否需避免按频率贴标签，审核求助表达的非污名及中英一致性？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "4e6093422f09bfad005ab42e533c67bbd87a242bcf7b3ffd3500dc07001c014f",
+          "sourceId": "masturbation",
+          "locator": "日常影响 · 责任与关系",
+          "originalPageDate": "2022-10-25",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "1c2ead733d11cee5afbbd08c01e097500d09f39ba2b11bd054dce244c66ab226",
+          "sourceId": "masturbation",
+          "locator": "日常影响 · 咨询支持",
+          "originalPageDate": "2022-10-25",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-neutrophil-count",
+      "activeBatch": 2,
+      "title": [
+        "中性粒细胞绝对计数",
+        "Absolute neutrophil count"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "Blood Differential 页是否明确一定体积血液内的绝对计数，与百分比及白细胞总数的区别；若原页只讲分类数量，是否需要另一项实验室依据？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "57ee01cc5d2072991bd6e27e1d752c3362ead17e5b0eca9dea5ecbb8df929eb7",
+          "sourceId": "diff",
+          "locator": "白细胞分类 · 中性粒细胞",
+          "originalPageDate": "2024-10-09",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "595e082fd220f23631c4a2cd9c4eac089985e086f68b1403865814657433d340",
+          "sourceId": "diff",
+          "locator": "分类计数与白细胞总数",
+          "originalPageDate": "2024-10-09",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-neutrophil-share",
+      "activeBatch": 2,
+      "title": [
+        "中性粒细胞百分比的分母",
+        "What is the denominator for neutrophil percentage?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "Blood Differential 页是否支持百分比的分母及总数不同导致绝对量不同的示例；若原页无该示例，是否需标为独立解释且禁止自动换算？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "06c7e6c45dff80125af553a65029c39b151bc644cfee677047acc6c6af7c5399",
+          "sourceId": "diff",
+          "locator": "白细胞分类 · 百分比",
+          "originalPageDate": "2024-10-09",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "b7b6072b805a7ef76b671673c44b02ed2ecb01459fa8eef6f59ae76616458f72",
+          "sourceId": "diff",
+          "locator": "分类计数与总数 · 比例示例",
+          "originalPageDate": "2024-10-09",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-mch",
+      "activeBatch": 2,
+      "title": [
+        "MCH 中的平均值指什么",
+        "What is averaged in MCH?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "RBC Indices 项目清单是否准确区分 MCH 的平均血红蛋白量与 MCV 体积；中英缩写和原单位是否保持各自含义、没有自动计算？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "e6d408e4f24dd6951c4189e3110e7e77a8bd42a7294ebee09923e04dab18d6c9",
+          "sourceId": "indices",
+          "locator": "红细胞指数清单 · MCH",
+          "originalPageDate": "2024-10-07",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "519a7466ce9bae3b720d554c522de0c608c283d1ec3888c2b6445101013c4fe7",
+          "sourceId": "indices",
+          "locator": "红细胞指数清单 · MCH 与 MCV",
+          "originalPageDate": "2024-10-07",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-mchc",
+      "activeBatch": 2,
+      "title": [
+        "MCHC 怎样描述血红蛋白",
+        "What does MCHC describe?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "RBC Indices 页是否明确 MCHC 为浓度而非每细胞质量；两语是否完整保留 MCH/MCHC 区分及不同报告单位，不将其混用？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "de8b54e3f48e1666eed48d0292de349fa1a7cddae1d3b703d8a521cd87e71e0d",
+          "sourceId": "indices",
+          "locator": "红细胞指数清单 · MCHC",
+          "originalPageDate": "2024-10-07",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "7e993fb5b0efffd551939b981c86cc12ba8fc3baed1372305c5fd21568d00018",
+          "sourceId": "indices",
+          "locator": "红细胞指数清单 · MCH 对照",
+          "originalPageDate": "2024-10-07",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-mpv",
+      "activeBatch": 2,
+      "title": [
+        "平均血小板体积与血小板计数",
+        "Mean platelet volume and platelet count"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "MPV 页是否支持平均血小板体积与计数的区分，是否需核对标本及仪器影响，确保不据 MPV 单独诊断或自动计算凝血风险？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "bf114b1917837ad06b6b26b8bb8c469f88b00dc5b404f5ffda8390edc8aabc14",
+          "sourceId": "mpv",
+          "locator": "定义 · 血小板与平均大小",
+          "originalPageDate": "2024-10-30",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "7441f4c604b09ac1d1462cd9dd314c20f5515ea8ea5b43479e05ccf46f8aabac",
+          "sourceId": "mpv",
+          "locator": "用途与结果 · 配合计数",
+          "originalPageDate": "2024-10-30",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-reticulocytes",
+      "activeBatch": 2,
+      "title": [
+        "网织红细胞与红细胞生成",
+        "Reticulocytes and red cell production"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "网织红细胞页是否区分未成熟红细胞、绝对计数和比例；是否应审核原稿用“有多少”涵盖的测量语境及其不等同全部红细胞总数？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "0fe2d51ab21a751eb8c665afe076d3ac92a7135f12c29ebedc844acab2e33fb3",
+          "sourceId": "retic",
+          "locator": "定义 · 未成熟红细胞",
+          "originalPageDate": "2024-04-10",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "12ad90d767188de71efa947a8359397aceaa53246e3db6e1ff3e23c4059e1479",
+          "sourceId": "retic",
+          "locator": "定义 · 骨髓生成",
+          "originalPageDate": "2024-04-10",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-globulin",
+      "activeBatch": 2,
+      "title": [
+        "球蛋白是一种蛋白吗",
+        "Is globulin a single protein?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "总蛋白页是否逐项支持球蛋白分组、肝脏或免疫系统产生及运输/免疫作用；是否需避免把总球蛋白等同单一免疫球蛋白检验？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "82841b5bb5a1f960da869ed7559a7248847d6fc2fcf7a789f6e289d7787b25ed",
+          "sourceId": "protein",
+          "locator": "定义 · 蛋白分组",
+          "originalPageDate": "2024-10-20",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "42734e607d0fbe86c8acaab87cc289de806f8ea3cdaa4cef0657cd82b4b8ef0d",
+          "sourceId": "protein",
+          "locator": "定义 · 来源和作用",
+          "originalPageDate": "2024-10-20",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-bun",
+      "activeBatch": 2,
+      "title": [
+        "血尿素氮中的氮指什么",
+        "What does the nitrogen in BUN mean?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "BUN 页是否明确被测为尿素中的氮且与尿素浓度不同，是否需用原单位和标本说明防止跨项目直接比较、自动换算或肾功能诊断？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "fc72007f1fed1dba4fd4abe91f45b311318f439fbff20456f42f9d64db5ba2c5",
+          "sourceId": "bun",
+          "locator": "定义 · 蛋白质分解",
+          "originalPageDate": "2024-10-27",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "865534ed9ad90178360d1c99a8c66bd47243cb4def377a356e6a54b489f3e37e",
+          "sourceId": "bun",
+          "locator": "定义 · 肾脏排泄与项目名称",
+          "originalPageDate": "2024-10-27",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-chloride",
+      "activeBatch": 2,
+      "title": [
+        "血氯检查测什么",
+        "What does a blood chloride test measure?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页是否支持氯离子的体液及酸碱作用、膳食摄入和排出，以及联合电解质的语境；是否明确血氯不是氯化钠摄入量？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "f1fca109ba8fc45eb5c282fa3517b4ca06e73744c854d9ec6d2bec37df5a8c81",
+          "sourceId": "chloride",
+          "locator": "定义 · 电解质与酸碱平衡",
+          "originalPageDate": "2024-11-05",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "eea3fe70b5ff2f26b6be31e882656de8c06c42ed568899d9f8ba8fea93540759",
+          "sourceId": "chloride",
+          "locator": "定义 · 摄入、排出与联合检测",
+          "originalPageDate": "2024-11-05",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-total-calcium",
+      "activeBatch": 2,
+      "title": [
+        "总钙中的总指什么",
+        "What does total blood calcium include?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "钙检验页是否准确覆盖总钙的结合与游离形式及全身储量的区别；中英“总”是否限于标本，并不暗示骨钙或自动校正钙？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "5882f94f22b212715fd9d0750348e348d9097cf8395f84362449c5cf91cda89d",
+          "sourceId": "ca",
+          "locator": "用途 · 总钙检测",
+          "originalPageDate": "2024-12-02",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "d2f61c748a7f12f4e0033fe9a54f85a1577d056ced04d7e80b319bc9d97715ee",
+          "sourceId": "ca",
+          "locator": "定义 · 身体分布",
+          "originalPageDate": "2024-12-02",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-ionized-calcium",
+      "activeBatch": 2,
+      "title": [
+        "离子钙与游离钙",
+        "Ionized and free calcium"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "原页是否清楚区分离子/游离钙、与蛋白结合钙及总钙，是否需补核实际测定对象和单位，禁止合并相加或据单项自动判读？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "1c14c5fdb272577d007fd0e181356cc770ca52d3c2a9acb3ec106c6ffdedf1e5",
+          "sourceId": "ca",
+          "locator": "用途 · 游离钙",
+          "originalPageDate": "2024-12-02",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "9af29645304021a80d779c47c45b072a5cf217739d2df6fa5fd8712cfef3c9cd",
+          "sourceId": "ca",
+          "locator": "用途 · 两种检测",
+          "originalPageDate": "2024-12-02",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-magnesium",
+      "activeBatch": 2,
+      "title": [
+        "血镁能反映所有镁储备吗",
+        "Does blood magnesium reflect all magnesium stores?"
+      ],
+      "domain": "metrics",
+      "reviewQuestion": "镁检验页是否直接支持骨骼等组织储备及血镁不能全面表示体内储量；若缺支持是否需补权威来源并避免推断缺镁或补充剂需求？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "05318f614bc287f57703600445ca5f0cfdace7d359b6c6dbabec87a88a1ecb5e",
+          "sourceId": "mg",
+          "locator": "定义 · 肌肉和神经",
+          "originalPageDate": "2026-11-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "a1a26a148160f3fa258ac5e8b32e3c2b9845c6eff932e5f78b6f69b70a500da0",
+          "sourceId": "mg",
+          "locator": "其他信息 · 体内储备",
+          "originalPageDate": "2026-11-19",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-hand-timing",
+      "activeBatch": 2,
+      "title": [
+        "哪些时候容易通过手传播病原体",
+        "When can hands spread germs?"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC 传播与洗手时机段是否支持原稿所有例子、是否限一般生活场景；是否需核对时间表达与不替代医疗场所感染控制指南的边界？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "3d72b596657e12369e71e5aefd5069f08dea6c2abd4844157eb812abe61873e3",
+          "sourceId": "wash",
+          "locator": "传播途径 · 眼鼻口与食物",
+          "originalPageDate": "2024-02-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "161d5818042f14f36f988dcc0f704ee1dc003f9a07b0e03e652f3cf7d80e4b50",
+          "sourceId": "wash",
+          "locator": "关键时机 · 日常生活",
+          "originalPageDate": "2024-02-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-hand-steps",
+      "activeBatch": 2,
+      "title": [
+        "洗手时容易漏掉哪里",
+        "Which areas are easy to miss when washing hands?"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC 洗手步骤是否支持各部位、现有揉搓时长、冲洗与干燥的完整含义；两语是否准确并避免当作医疗无菌操作规程？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "af17dad9236ba0d408df52c39003b8bb3874d5f251fe939d2184b365c440914e",
+          "sourceId": "wash",
+          "locator": "五步洗手 · 涂抹与揉搓",
+          "originalPageDate": "2024-02-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "5f201fad53caee5f02d5df2739abd6ca7d64ec06641c4e673cb28c07e5d1bd08",
+          "sourceId": "wash",
+          "locator": "五步洗手 · 冲洗与干燥",
+          "originalPageDate": "2024-02-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-cough",
+      "activeBatch": 2,
+      "title": [
+        "咳嗽或打喷嚏时怎样遮挡",
+        "Covering coughs and sneezes"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC 呼吸道卫生页与洗手页是否分别支持纸巾、肘部及洗手的原稿表述；是否需核对适用的日常防护语境与降低传播风险而非保证不传染？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "0c2775c654f56bb49f9ce1dd83ff5b4097279a256b116b63722703c7bd3566a1",
+          "sourceId": "cough",
+          "locator": "日常措施 · 纸巾与肘部",
+          "originalPageDate": "2025-08-18",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "089eba5616774fad4fce629cef3d44bf87d2a59ba2e9baef0beed07a4fc65e8e",
+          "sourceId": "wash",
+          "locator": "关键时机 · 咳嗽之后",
+          "originalPageDate": "2024-02-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-cleaner-air",
+      "activeBatch": 2,
+      "title": [
+        "室内空气与呼吸道病毒",
+        "Indoor air and respiratory viruses"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC Cleaner Air 页是否支持室内/拥挤描述与具体换气措施；是否需核对室外空气质量、建筑条件等限制，不将单项措施表述为充分防护？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "46086834285093f25b4facd55fa865185e87acb623d37788945071e7f6f05e21",
+          "sourceId": "air",
+          "locator": "要点 · 室内与拥挤环境",
+          "originalPageDate": "2025-08-18",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "6c99f8d2947855f3fbb15f980a0331e9112511f52a01193c552681abe217495e",
+          "sourceId": "air",
+          "locator": "可行措施 · 换气与室外活动",
+          "originalPageDate": "2025-08-18",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-food-separation",
+      "activeBatch": 2,
+      "title": [
+        "怎样避免生肉汁液污染其他食物",
+        "Keeping raw meat juices away from other foods"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC 食品安全页是否准确区分生肉和海鲜的存放、砧板及盛放容器交叉污染；两语是否保留地区和家庭备餐适用范围？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "e18a2d474b2b0c7776d8ea0f99270758fdf937a6161aba65e7f569f4e58f8c25",
+          "sourceId": "safe",
+          "locator": "生熟分开 · 存放",
+          "originalPageDate": "2025-11-24",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "8f3e8e1a81a94b995024250ac4f0f5613c2ba9cd925696ef28ee45801570cf3a",
+          "sourceId": "safe",
+          "locator": "生熟分开 · 备餐",
+          "originalPageDate": "2025-11-24",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-food-temperature",
+      "activeBatch": 2,
+      "title": [
+        "肉的颜色能说明熟透了吗",
+        "Can meat color show whether cooking is safe?"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC 烹调页是否支持颜色/质地不可用于确认安全、食品温度计及食材差异；是否需明确应查相应地区指南且本稿不设置温度阈值？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "fe3f0040dbc55a6119ee0ea18c1f8601b081170ca0f45f5445d35d6aadb87db0",
+          "sourceId": "safe",
+          "locator": "充分烹调 · 颜色与质地",
+          "originalPageDate": "2025-11-24",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "e5727b4ef169eca8cb8c3da9c863c3b85ebbfd302029f3a07d790581b226fae3",
+          "sourceId": "safe",
+          "locator": "充分烹调 · 食品温度计",
+          "originalPageDate": "2025-11-24",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-antibiotics-virus",
+      "activeBatch": 2,
+      "title": [
+        "普通感冒与抗生素",
+        "Colds and antibiotics"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC Antibiotic Use 页是否明确普通感冒与病毒、某些细菌感染适用及鼻涕颜色非单独依据；是否避免自行判定病因、抗生素种类或处方？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "42450e57588376a6790bd3c33856ea2d43be1c731bd84d2d0305fbe33c905e1f",
+          "sourceId": "ab",
+          "locator": "适用范围 · 细菌与病毒",
+          "originalPageDate": "2026-12-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "3472622ec16187e1f38384ecbbeadcc04820c845f48b1791caea7c9203d39784",
+          "sourceId": "ab",
+          "locator": "不适用情况 · 流涕",
+          "originalPageDate": "2026-12-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    },
+    {
+      "articleId": "hk4-antibiotics-sharing",
+      "activeBatch": 2,
+      "title": [
+        "为什么不能共用剩余抗生素",
+        "Why avoid sharing leftover antibiotics?"
+      ],
+      "domain": "prevention",
+      "reviewQuestion": "CDC 按处方使用条目是否支持不共享、不自行留用及可能延误和副作用；是否保持两语不提用药方案、并将药物处置问题交专业人员核定？",
+      "reviews": {
+        "bilingual": null,
+        "editorial": null,
+        "medical": null,
+        "rights": null
+      },
+      "sectionBindings": [
+        {
+          "position": 1,
+          "sectionDigest": "5408b17a1d415f154753fc1d7243b2008b082cf4b263bcc504cbef95c483b97e",
+          "sourceId": "ab",
+          "locator": "按处方使用 · 不共用",
+          "originalPageDate": "2026-12-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        },
+        {
+          "position": 2,
+          "sectionDigest": "206eefe13b85c0a98aa521ae750e83e88b64e420e127f09e6f41773dc43e60c6",
+          "sourceId": "ab",
+          "locator": "按处方使用 · 不留作下次自用",
+          "originalPageDate": "2026-12-16",
+          "dateKind": null,
+          "dateNote": null,
+          "sourceReviewStatus": "pending"
+        }
+      ]
+    }
+  ]
+}
