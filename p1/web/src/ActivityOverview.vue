@@ -4,7 +4,7 @@ import {useI18n} from 'vue-i18n'
 import {ChevronLeft,ChevronRight,ChevronsUpDown} from 'lucide-vue-next'
 import {activities,type ActivityEvent} from './activity'
 import {sleeping,type SleepEvent} from './sleep'
-import {activityDailyNumbers,activityNavigation,activityOverviewWeek,canAdvanceActivityMonth,chooseActivityDay,monthDays,shiftActivityMonth,shiftActivityWeek,shiftDate,weekdayColumn,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
+import {activityDailyNumbers,activityNavigation,activityOverviewWeek,canAdvanceActivityMonth,chooseActivityDay,formatActivityOverviewValue,monthDays,shiftActivityMonth,shiftActivityWeek,shiftDate,weekdayColumn,type ActivityDrilldown,type ActivityNavigation} from './activity-overview'
 const props=defineProps<{date:string,name:string,events:ActivityEvent[],sleeps:SleepEvent[],weight?:string,role:string,resume?:ActivityNavigation}>()
 const emit=defineEmits<{family:[],drilldown:[ActivityDrilldown,ActivityNavigation]}>()
 const {t,locale}=useI18n()
@@ -47,10 +47,10 @@ const monthRings=computed(()=>{
 const day=computed(()=>sums.value.get(selected.value))
 const stats=computed(()=>[
  {key:'dayMinutes',n:day.value?.minutes,total:week.value.total,unit:t('v2Minutes'),color:'#fb64b6'},
- {key:'sportSteps',n:day.value?.steps,total:week.value.steps,unit:'',color:'#9ade00'},
+ {key:'sportSteps',n:day.value?.steps,total:week.value.steps,unit:t('sportStepUnit'),color:'#9ade00'},
  {key:'v2Distance',n:day.value?.metres==null?null:day.value.metres/1000,total:week.value.km,unit:'km',color:'#00bcff'}
 ])
-const fmt=(n:number|null|undefined)=>n==null?'—':n.toLocaleString(locale.value,{maximumFractionDigits:3})
+const fmt=(n:number|null|undefined,unit='')=>formatActivityOverviewValue(n,locale.value,unit)
 function choose(day:string){
  navigation.value=chooseActivityDay(navigation.value,day,props.date)
  hover.value=''
@@ -72,12 +72,13 @@ function moveMonth(step:-1|1){
    <div class="strip"><span>{{t('weight')}}</span>{{weight?weight+' kg':'—'}}</div>
    <small class="period-label">{{t('weekTotal')}} · {{weekRange}}</small>
    <div class="strip"><span>{{t('v2Records')}}</span>{{week.count}}</div>
-   <div class="strip"><span>{{t('v2Distance')}}</span>{{fmt(week.km)}} km</div>
+   <div class="strip"><span>{{t('v2Distance')}}</span>{{fmt(week.km,'km')}}</div>
+   <small class="period-label">{{t('sportOverviewRule')}}</small>
   </section>
   <section class="card">
-   <div class="spread wrap"><h3>{{hover||t('weekSteps')}}</h3>
+   <div class="spread wrap"><h3>{{hover?hover+' · '+t('sportSteps'):t('weekExerciseSteps')}}</h3>
     <div class="row period"><button class="ico" :aria-label="t('v2Prev')" @click="moveWeek(-1)"><ChevronLeft/></button>{{weekRange}}<button class="ico" :disabled="!view.period.hasNext" :aria-label="t('v2Next')" @click="moveWeek(1)"><ChevronRight/></button></div></div>
-   <strong>{{fmt(hover?sums.get(hover)?.steps:week.steps)}} <small>{{t('sportSteps')}}</small></strong>
+   <strong>{{fmt(hover?sums.get(hover)?.steps:week.steps,t('sportStepUnit'))}}</strong>
    <div class="bars">
     <button v-for="d in bars" :key="d.date" :disabled="d.date>date" :aria-label="d.date+' · '+t('sportSteps')+' '+fmt(d.steps)" :aria-pressed="selected===d.date" :data-day="d.date" @mouseenter="hover=d.date" @mouseleave="hover=''" @focus="hover=d.date" @blur="hover=''" @click="choose(d.date)">
      <span class="track"><i class="fill" :style="{height:(d.steps??0)/max*100+'%'}"/><small v-if="!d.steps">{{fmt(d.steps)}}</small></span>
@@ -106,7 +107,7 @@ function moveMonth(step:-1|1){
   </section>
   <section class="card">
    <div class="spread"><h3>{{selected}}</h3><button class="link" @click="emit('drilldown','activity',navigation)">{{t('activity')}}<ChevronRight/></button></div>
-   <div class="stats"><div v-for="stat in stats" :key="stat.key"><small><i :style="{background:stat.color}"/>{{t(stat.key)}}</small><br>{{fmt(stat.n)}} {{stat.unit}}</div></div>
+   <div class="stats"><div v-for="stat in stats" :key="stat.key"><small><i :style="{background:stat.color}"/>{{t(stat.key)}}</small><br>{{fmt(stat.n,stat.unit)}}</div></div>
    <svg class="rings" viewBox="0 0 200 200" aria-hidden="true"><g v-for="(stat,i) in stats" :key="stat.key" :stroke="stat.color">
     <circle cx="100" cy="100" :r="89-i*26" opacity=".16"/>
     <circle v-if="stat.n&&stat.total" cx="100" cy="100" :r="89-i*26" pathLength="100" stroke-dasharray="100 100" :stroke-dashoffset="100-100*stat.n/stat.total" transform="rotate(-90 100 100)"/>
