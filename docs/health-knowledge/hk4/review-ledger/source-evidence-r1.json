@@ -1,0 +1,667 @@
+{
+  "baseLedgerCommit": "59a8b3d90fa633739f044d40f66a495879d1eb1c",
+  "distribution": "blocked",
+  "frozenInputCommit": "f9467e6d835ed20f9853ac2420ddd3d6245a9512",
+  "ledgerSourcesSha256": "acae20c4b2fdc0b54af6a5a880d8706b1cb80204f8a14ecc7585d5ddb561d037",
+  "published": false,
+  "records": [
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed",
+      "dateLocator": "Reviewed；About this page",
+      "dateNote": "页首/页尾 Reviewed 2026-12-16；About this page 另列 Published 2024-05-15、Updated 2024-04-22，顺序看似异常但照实保留在备注，不判断其原因。",
+      "failureReason": null,
+      "ledgerRowDigest": "1452d8e317354c1526096887ce2861c582634478dc74e8c4324507bbc1fbd05d",
+      "observedPageDate": "2026-12-16",
+      "observedTitle": "Healthy Habits: Antibiotic Do's and Don'ts",
+      "originalPageDate": "2026-12-16",
+      "originalUrl": "https://www.cdc.gov/antibiotic-use/about/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsLocator": "CDC Use of Agency Materials，第1–4项及图片、标志与第三方例外条款；只作独立事实核对，署名、醒目无背书说明、官网免费获取及保留原意；不复用图标/照片/第三方材料，境外及双语权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "206eefe13b85c0a98aa521ae750e83e88b64e420e127f09e6f41773dc43e60c6",
+        "3472622ec16187e1f38384ecbbeadcc04820c845f48b1791caea7c9203d39784",
+        "42450e57588376a6790bd3c33856ea2d43be1c731bd84d2d0305fbe33c905e1f",
+        "5408b17a1d415f154753fc1d7243b2008b082cf4b263bcc504cbef95c483b97e"
+      ],
+      "sourceDigest": "c9e48b4e4067ab02bf8f94dd4dd07298d349bbf4527baac8902945dbce001aa8",
+      "sourceId": "ab",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Take antibiotics ONLY when you need them；Antibiotics DO NOT work on viruses；Take antibiotics exactly as prescribed",
+        "scope": "细菌/病毒、流涕及处方使用、不共用和不留存概念已定位；仅美国公众科普，不复述处方和药物处置步骤。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾",
+      "dateNote": "原页两处显示 2025-08-18；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "fe2ee2e82919f6181f3e5ffb0f4237d2133944bb8cc6f2217f8f317151fa76d6",
+      "observedPageDate": "2025-08-18",
+      "observedTitle": "Taking Steps for Cleaner Air for Respiratory Virus Prevention",
+      "originalPageDate": "2025-08-18",
+      "originalUrl": "https://www.cdc.gov/respiratory-viruses/prevention/air-quality.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsLocator": "CDC Use of Agency Materials，第1–4项及图片、标志与第三方例外条款；只作独立事实核对，署名、醒目无背书说明、官网免费获取及保留原意；不复用图标/照片/第三方材料，境外及双语权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "46086834285093f25b4facd55fa865185e87acb623d37788945071e7f6f05e21",
+        "6c99f8d2947855f3fbb15f980a0331e9112511f52a01193c552681abe217495e"
+      ],
+      "sourceDigest": "c098b38da4795c4ca8b3a21ffb9d12aebd65d000866a8422a54557962f18c325",
+      "sourceId": "air",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What to know；Recommendation；How it works；Steps you can take",
+        "scope": "室内拥挤、空气流动及通风或户外活动概念已定位；不外推机构通风指标或医疗场所规则。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-11-05，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "608c654473159a25c3f446a0a7b004b2fbb920492a471c89496b4fce5ddcd019",
+      "observedPageDate": "2024-11-05",
+      "observedTitle": "Alkaline Phosphatase",
+      "originalPageDate": "2024-11-05",
+      "originalUrl": "https://medlineplus.gov/lab-tests/alkaline-phosphatase/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "09081c1fc8477cbd7fd1f6697a289343e724be8248a2105eae7831ad1af0c18c",
+        "2bbe5f9b2f17912c612f19c1544845764e5fdb120ac27dd5e61039aad4c6cca9"
+      ],
+      "sourceDigest": "b76c30214d1b65b0da4017ad2db89f6c6279b712df5d7529f715d4fc45a9822d",
+      "sourceId": "alk",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an alkaline phosphatase test?；What do the results mean?",
+        "scope": "ALP 组织来源及结合其他检查解释的概念；不提疾病诊断或通用区间。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-10-27，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "cb8e9a68d2129c1c572f51e43247a478e39b0361651266a78c8ca84622081b5e",
+      "observedPageDate": "2024-10-27",
+      "observedTitle": "BUN (Blood Urea Nitrogen)",
+      "originalPageDate": "2024-10-27",
+      "originalUrl": "https://medlineplus.gov/lab-tests/bun-blood-urea-nitrogen/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "865534ed9ad90178360d1c99a8c66bd47243cb4def377a356e6a54b489f3e37e",
+        "fc72007f1fed1dba4fd4abe91f45b311318f439fbff20456f42f9d64db5ba2c5"
+      ],
+      "sourceDigest": "6ce2bd6df36121951ab8499c765e29652192e20a60c7409c37e3de24f55f6c97",
+      "sourceId": "bun",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a BUN (Blood Urea Nitrogen) Test?",
+        "scope": "尿素氮来源、蛋白分解及肾脏排出概念；保留原项目名称，不自行转换尿素或单位。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-12-02，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "52331bd09b224b09eef04efc8e958b28925de4da4d5810cac9a2b04d6e1e43e8",
+      "observedPageDate": "2024-12-02",
+      "observedTitle": "Calcium Blood Test",
+      "originalPageDate": "2024-12-02",
+      "originalUrl": "https://medlineplus.gov/lab-tests/calcium-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "1c14c5fdb272577d007fd0e181356cc770ca52d3c2a9acb3ec106c6ffdedf1e5",
+        "5882f94f22b212715fd9d0750348e348d9097cf8395f84362449c5cf91cda89d",
+        "9af29645304021a80d779c47c45b072a5cf217739d2df6fa5fd8712cfef3c9cd",
+        "d2f61c748a7f12f4e0033fe9a54f85a1577d056ced04d7e80b319bc9d97715ee"
+      ],
+      "sourceDigest": "f70aaaae837774fe4f02e90e73ea1b01747ff88b06dbc7cbe54819babd1f3f07",
+      "sourceId": "ca",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a calcium blood test?；What is it used for?",
+        "scope": "钙的体内分布、总钙包含结合与游离部分，离子钙为不同测试的概念；不提供校正公式或参考区间。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-10-15，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "ee9946016f6f4d1e5b35e62bb3ae78d2bb7bee5c7879c2bcf5db8d98b1a315aa",
+      "observedPageDate": "2024-10-15",
+      "observedTitle": "Complete Blood Count (CBC)",
+      "originalPageDate": "2024-10-15",
+      "originalUrl": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "63ebad7e07554bfb7e7f8137566ca2eaeb0361a408132e18198f9e3231bc97a4",
+        "efa7c9b4fd4a59a97887615b0891195e4857a3e623e267dffdbb16c4ebba43ef"
+      ],
+      "sourceDigest": "f96938f5e113bd36b73ab9efbd07c23ec2c8274449aeae32c7e1737185c7ee1e",
+      "sourceId": "cbc",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a Complete Blood Count?",
+        "scope": "CBC 项目中的红细胞计数与 MCV 概念；不把 CBC 同分类计数混同。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-11-05，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "752d0c1eff056d14425e7862fce4c61e0515d2b3d0ef29be5166026989885c98",
+      "observedPageDate": "2024-11-05",
+      "observedTitle": "Chloride Blood Test",
+      "originalPageDate": "2024-11-05",
+      "originalUrl": "https://medlineplus.gov/lab-tests/chloride-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "eea3fe70b5ff2f26b6be31e882656de8c06c42ed568899d9f8ba8fea93540759",
+        "f1fca109ba8fc45eb5c282fa3517b4ca06e73744c854d9ec6d2bec37df5a8c81"
+      ],
+      "sourceDigest": "e2a9f3b5092742beeefb836a7d9627a2970b9db6dc428fff227d8159d287cf66",
+      "sourceId": "chloride",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a chloride blood test?；What is it used for?",
+        "scope": "氯、电解质与酸碱平衡、摄入与排出及电解质联合检查概念；不作临床判读。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾",
+      "dateNote": "原页两处显示 2025-08-18；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "423b936ee86b819552ee3d4458c99afba1db147067715a9f4d714d151927b9c9",
+      "observedPageDate": "2025-08-18",
+      "observedTitle": "Hygiene and Respiratory Viruses Prevention",
+      "originalPageDate": "2025-08-18",
+      "originalUrl": "https://www.cdc.gov/respiratory-viruses/prevention/hygiene.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsLocator": "CDC Use of Agency Materials，第1–4项及图片、标志与第三方例外条款；只作独立事实核对，署名、醒目无背书说明、官网免费获取及保留原意；不复用图标/照片/第三方材料，境外及双语权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "0c2775c654f56bb49f9ce1dd83ff5b4097279a256b116b63722703c7bd3566a1"
+      ],
+      "sourceDigest": "2cc3e80512ce85a7e73df622cf36773bedc34b62e035cc8366bfe587ec3b143a",
+      "sourceId": "cough",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Recommendation；How it works；Steps you can take",
+        "scope": "咳嗽和喷嚏遮挡、纸巾与肘部概念已定位；不广化医疗场所指南。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾",
+      "dateNote": "原页两处显示 2025-12-04；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "d8854196d1f01c07a6f1e168cdf8132c3e28d1ffccd2e8bf40f535db46dc014d",
+      "observedPageDate": "2025-12-04",
+      "observedTitle": "How to Measure Physical Activity Intensity",
+      "originalPageDate": "2025-12-04",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/measuring/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsLocator": "CDC Use of Agency Materials，第1–4项及图片、标志与第三方例外条款；只作独立事实核对，署名、醒目无背书说明、官网免费获取及保留原意；不复用图标/照片/第三方材料，境外及双语权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "1cc01f130fac4ac1d27b4d0cc91102515851662143f9d7242d2b72f2433e08f6",
+        "2bedbb4651f61f1ea81315d93729adc7732ca325899b08433b137e0a00beff45",
+        "4330e5677184603ae66cb1ba973a48ed54615b56e599f55b4fdf31c644770089",
+        "d6604ca5ccb7cb18e08683902ed8e7c8359c6e1b19b92973063359b5db3e0aca"
+      ],
+      "sourceDigest": "421d525c13548f30a494b0d9d56dc710e1781d343ea2a402a4cd453dd93021d3",
+      "sourceId": "exercise",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Relative intensity；Tip / Talk Test；Absolute intensity",
+        "scope": "谈话测试、体能相关相对强度与 MET 绝对强度概念；不转换为个人训练目标。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated and reviewed",
+      "dateLocator": "About This Page",
+      "dateNote": "原页 About This Page 明确 Updated 和 Reviewed 同为 2026-09-15，初始 Published 2024-05-15。",
+      "failureReason": null,
+      "ledgerRowDigest": "97871caeed1f103504dbe80c9364cc2c83c020555536c8963c442a0c3c56d3b2",
+      "observedPageDate": "2026-09-15",
+      "observedTitle": "Getting Tested for HIV",
+      "originalPageDate": "2026-09-15",
+      "originalUrl": "https://www.cdc.gov/hiv/testing/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsLocator": "CDC Use of Agency Materials，第1–4项及图片、标志与第三方例外条款；只作独立事实核对，署名、醒目无背书说明、官网免费获取及保留原意；不复用图标/照片/第三方材料，境外及双语权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "1629e28272a3e784ba872fdb9176e83b9d576834288eec1643538a9f7f1b3e82",
+        "b3c3a0834d60f87c35b31b296a23ad7368ae0d685e92f75ddffc2309859d9b07"
+      ],
+      "sourceDigest": "a46a7c5952e2348755111dec0b05557f7d820f77d6b7c70c021a04e8450fbae1",
+      "sourceId": "hiv",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Types of tests；Antibody test；Antigen/antibody test；Nucleic acid test (NAT)；Testing results / Window period",
+        "scope": "抗体、抗原组合和核酸目标及检出时距因方法而异的概念；不转录窗口数值、暴露处置、诊断或自行复检流程。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-10-07，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "dfee1bf80a5dcb327a7e5397cc4fe0f230b91d446a8f7cb4460acf985599583e",
+      "observedPageDate": "2024-10-07",
+      "observedTitle": "Red Blood Cell (RBC) Indices",
+      "originalPageDate": "2024-10-07",
+      "originalUrl": "https://medlineplus.gov/lab-tests/red-blood-cell-rbc-indices/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "519a7466ce9bae3b720d554c522de0c608c283d1ec3888c2b6445101013c4fe7",
+        "7e993fb5b0efffd551939b981c86cc12ba8fc3baed1372305c5fd21568d00018",
+        "de8b54e3f48e1666eed48d0292de349fa1a7cddae1d3b703d8a521cd87e71e0d",
+        "e6d408e4f24dd6951c4189e3110e7e77a8bd42a7294ebee09923e04dab18d6c9"
+      ],
+      "sourceDigest": "5faac578609285cbc2cfa9c47b54e22d49e73b40ab38a47502b1fc9cf63ef24e",
+      "sourceId": "indices",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are red blood cell (RBC) indices?",
+        "scope": "MCV/MCH/MCHC 不同红细胞测量信息及其区分；不指定参考范围。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2025-09-04，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "a7efe9694e54c7b684d4ad95f4521121e82bc5e24e650031bd87ca0e27420a17",
+      "observedPageDate": "2025-09-04",
+      "observedTitle": "How to Understand Your Lab Results",
+      "originalPageDate": "2025-09-04",
+      "originalUrl": "https://medlineplus.gov/lab-tests/how-to-understand-your-lab-results/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "0545c9d971e6429f5a3826a5c9d694874b5a87463efcdaccd4e7e1dae6b708d4",
+        "5fe1d6ee2485bec6ac190f09e2f159820557e5ba371de4187abceb44eb07a848",
+        "6f1656dc910d230d7d69754a672ba6098c0e7d5c024262e2e59c9a6e9f941d38",
+        "8357fc4b1a7202522110542bf350efb0df6dc3c140aacc64593f919842067ecd",
+        "a701e04ccc0497fbeba3db73ec7b6df54b88c1fa6120c924ecba8f71f9c7bd95",
+        "c269ee732d811b5eec87251d973b21dd8c191601fe31210941cf648bc52c5b3b"
+      ],
+      "sourceDigest": "0c44953f14e85cc9f78353450dc54bab02060e6cd3b6510636ff474f2a5fd085",
+      "sourceId": "labs",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a reference range?；What do negative, positive, and inconclusive results mean?；What are false positive and false negative results?",
+        "scope": "方法/区间差异、区间内外非确定性与定性结果误差概念已定位；不改变历史数值或进行判读。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2026-11-19，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "a903659b905de907d3a3206ea82da5d1928ab1c81368dff7f4d84fa21bdcec1d",
+      "observedPageDate": "2026-11-19",
+      "observedTitle": "Magnesium Blood Test",
+      "originalPageDate": "2026-11-19",
+      "originalUrl": "https://medlineplus.gov/lab-tests/magnesium-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "05318f614bc287f57703600445ca5f0cfdace7d359b6c6dbabec87a88a1ecb5e",
+        "a1a26a148160f3fa258ac5e8b32e3c2b9845c6eff932e5f78b6f69b70a500da0"
+      ],
+      "sourceDigest": "684e23b125e919214bc7735cdb87bbd662eff10915d1bd33171e79efbe505291",
+      "sourceId": "mg",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a magnesium blood test?；Is there anything else I need to know about a magnesium blood test?",
+        "scope": "镁与肌肉/神经功能、血中浓度不直接反映全部储备的概念；不提供补充剂或治疗建议。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-10-30，与冻结日期一致。原页参考文献含晚于页尾日期的引用，实际版本仍需复核。",
+      "failureReason": null,
+      "ledgerRowDigest": "6eb10d6d4f760244c16294df741c49f5318d6c44c07d25fe3d23b2f53d6ba401",
+      "observedPageDate": "2024-10-30",
+      "observedTitle": "MPV Blood Test",
+      "originalPageDate": "2024-10-30",
+      "originalUrl": "https://medlineplus.gov/lab-tests/mpv-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "7441f4c604b09ac1d1462cd9dd314c20f5515ea8ea5b43479e05ccf46f8aabac",
+        "bf114b1917837ad06b6b26b8bb8c469f88b00dc5b404f5ffda8390edc8aabc14"
+      ],
+      "sourceDigest": "e24bb18a4733b12a6516ca3bc7876dc8cd21fc5401704499ffd522fa75e6fd5e",
+      "sourceId": "mpv",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an MPV Blood Test?；What do the results mean?",
+        "scope": "平均血小板体积和配合计数的概念；不据单项诊断。原页参考文献出现晚于页尾日期的引用，需后续人工核对实际版本，日期仍按原页标签保留。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-11-12，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "3061e53e58c1bd5b8982419e758d2a0f3beaffe6b396f17d841ab9858e7937f3",
+      "observedPageDate": "2024-11-12",
+      "observedTitle": "Potassium Blood Test",
+      "originalPageDate": "2024-11-12",
+      "originalUrl": "https://medlineplus.gov/lab-tests/potassium-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "3b8750f4ffd25af2c92b5da0f8447a99f257590bbf69ddabe6300a9d0c95aff9",
+        "8b03a6a37b19ee8ff83a554cc65891ac6355aa1387c5a2b7d37c58cd07047c36"
+      ],
+      "sourceDigest": "231b8812d10234308e2e59c621438e9bdb90ba88cd333cb3c64015550ae93af0",
+      "sourceId": "potassium",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a potassium blood test?",
+        "scope": "电解质、细胞内外分布与血液检测概念；不建议调整摄入、补充或用药。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        },
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-10-20，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "4609d30fbda4865cab98b82c9e8cac42ba09e92ccfaf024b68f0cd01fed7f8e5",
+      "observedPageDate": "2024-10-20",
+      "observedTitle": "Total Protein and Albumin/Globulin (A/G) Ratio",
+      "originalPageDate": "2024-10-20",
+      "originalUrl": "https://medlineplus.gov/lab-tests/total-protein-and-albumin-globulin-a-g-ratio/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "406e6ff2857d4144c085b1bdd4eef6ebdfb1cda58416c47f006515ca55a1454d",
+        "42734e607d0fbe86c8acaab87cc289de806f8ea3cdaa4cef0657cd82b4b8ef0d",
+        "7649f8fa30edf21aafb7a0f0643918a306632e1403c51250e4ea3b70872f5ac9",
+        "82841b5bb5a1f960da869ed7559a7248847d6fc2fcf7a789f6e289d7787b25ed",
+        "f0d8a390355e310c4e297f7a3fb11930f0e31ae2d2d61db410ef2f7ae8f27f9a",
+        "fcd494896646126b3ff4540b9a0391cabdbb237b3c4602dfbb2d586c9c092c21"
+      ],
+      "sourceDigest": "d3d345b0d87c0aabeb3344b4052b6c7885395ae044107315325ac8eb74aa4be8",
+      "sourceId": "protein",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a total protein and albumin/globulin (A/G) ratio test?；What is it used for?",
+        "scope": "总蛋白、白蛋白、球蛋白、比值、来源与功能等术语；不得自行计算或合并不同报告。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-04-10，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "8bb4305c6ec8931dd2848e836916957fa68f77b6bd8ec1610eb52c25959c8eb8",
+      "observedPageDate": "2024-04-10",
+      "observedTitle": "Reticulocyte Count",
+      "originalPageDate": "2024-04-10",
+      "originalUrl": "https://medlineplus.gov/lab-tests/reticulocyte-count/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "0fe2d51ab21a751eb8c665afe076d3ac92a7135f12c29ebedc844acab2e33fb3",
+        "12ad90d767188de71efa947a8359397aceaa53246e3db6e1ff3e23c4059e1479"
+      ],
+      "sourceDigest": "e49a8e0d7902a98c16e89543dbe7870bebf2d3bf1247579b8836c2e64f950cb7",
+      "sourceId": "retic",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a reticulocyte count?；What is it used for?",
+        "scope": "未成熟红细胞及骨髓生成概念；不判定贫血病因。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 1,
+          "snapshotSha256": "ed6516055a266c264dd2bbc83127101ae4984eac9c80293ef51a04b7cff25854"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页页尾 Last updated 2024-12-02，与冻结日期一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "33d8397c2119b8285947f11fc523f21fecb74e99f11309605f91f299c847d0d4",
+      "observedPageDate": "2024-12-02",
+      "observedTitle": "Sodium Blood Test",
+      "originalPageDate": "2024-12-02",
+      "originalUrl": "https://medlineplus.gov/lab-tests/sodium-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsLocator": "NLM 使用政策 Content that is not copyrighted / Medical test information；正文页面属于 Medical Tests。保留来源署名及原链接，排除授权百科、第三方链接/图像和资料；双语改写及境外权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "47375bb1ba2c2754779e19b74e4e580beb82e087228836ae56694a4dcd6fe78f",
+        "5219c3368806da69df78709d0a23b924b7158fa4f4a98f91da6ad5da99d3de02"
+      ],
+      "sourceDigest": "26bbfd6076d307d1938115d0b5564d331486932e780146d8fdecc9fb9cb6b6f6",
+      "sourceId": "sodium",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a sodium blood test?",
+        "scope": "液体平衡、钠摄入与肾脏排出概念；不输出水盐摄入调整或治疗。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 2,
+          "snapshotSha256": "b015e988b9f3adc9aa206c35958e986f31b8428616d60b4cc110548b801ad041"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾",
+      "dateNote": "原页两处显示 2024-02-16；没有明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "f9a3dd89208e20bc44c558e6f8ceb02b075447392cbe412e94eb04d8671e91e8",
+      "observedPageDate": "2024-02-16",
+      "observedTitle": "About Handwashing",
+      "originalPageDate": "2024-02-16",
+      "originalUrl": "https://www.cdc.gov/clean-hands/about/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsLocator": "CDC Use of Agency Materials，第1–4项及图片、标志与第三方例外条款；只作独立事实核对，署名、醒目无背书说明、官网免费获取及保留原意；不复用图标/照片/第三方材料，境外及双语权利待审。",
+      "rightsStatus": "pending",
+      "sectionDigests": [
+        "089eba5616774fad4fce629cef3d44bf87d2a59ba2e9baef0beed07a4fc65e8e",
+        "161d5818042f14f36f988dcc0f704ee1dc003f9a07b0e03e652f3cf7d80e4b50",
+        "3d72b596657e12369e71e5aefd5069f08dea6c2abd4844157eb812abe61873e3",
+        "5f201fad53caee5f02d5df2739abd6ca7d64ec06641c4e673cb28c07e5d1bd08",
+        "af17dad9236ba0d408df52c39003b8bb3874d5f251fe939d2184b365c440914e"
+      ],
+      "sourceDigest": "c565174db83650193a1c9a3fb90a3d91489bdc6d6811044c491c4096957a09ff",
+      "sourceId": "wash",
+      "sourceReviewStatus": "pending",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Why it's important；Key times to wash hands；How it works",
+        "scope": "传播路径、洗手关键时机和原页操作类别的概念已定位；仅核查来源不转述步骤。"
+      }
+    }
+  ],
+  "reviews": {
+    "bilingual": null,
+    "editorial": null,
+    "medical": null,
+    "rights": null
+  },
+  "round": "r1",
+  "schema": 1,
+  "state": "draft/unreviewed"
+}
