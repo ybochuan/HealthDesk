@@ -1,5 +1,10 @@
-import {clock,localZone} from './dailyTime.ts'
+import {clock,localZone,utcLabel} from './dailyTime.ts'
 import type {Moment} from './sleep.ts'
+
+export function activityRange(row:{start:Moment,end:Moment}){
+ const label=(m:Moment)=>[m.date,m.time,utcLabel(m.offset)].join(' ')
+ return label(row.start)+' → '+label(row.end)
+}
 
 // Only manual activity entry uses this resolver. Unchanged historical civil endpoints
 // retain their recorded zone and offset, including legacy/unknown zone rules.

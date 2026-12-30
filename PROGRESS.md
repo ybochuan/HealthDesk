@@ -2101,3 +2101,7 @@ node p1/smoke.cjs
 ## 2026-12-30 · SD02 01 代码盘点
 
 git fetch 后 main=origin/main 82bbc8e，候选 fd02cbd→e421be1，独立 candidate/sd02-offline。检查 activity.ts、ActivityPage/Overview、tcx.ts、TcxPreview、core/activity/tcx.rs 和 docs/26。手录已有起止/距离/步数/修订，TCX 有 XML 圈汇总、来源比对、确认与撤销，未提取轨迹曲线。FIT/GPX 无解析器，change_tcx 无对应来源及采样提交契约，限内存预览。睡眠两处单位和列表/修订偏移待修。本批仅 PROGRESS.md，npm ci --offline 成功，428 为原证据。
+
+## 2026-12-30 · SD02 02 普通显示修复
+
+aba1ce3 后改 src/ActivityOverview.vue、ActivityPage.vue、activity-time.ts、tests/activity-display.test.mjs。周/日睡眠空值共用格式器，运动列表与修订显示原偏移。node --test tests/activity-display.test.mjs 先失败2，node --test tests/activity*.test.mjs 后19/19。待浏览器联合检查。

@@ -88,12 +88,12 @@ function moveMonth(step:-1|1){
   </section>
   <section class="card">
    <div class="spread wrap"><h3>{{t('sleep')}} · {{weekRange}}</h3><button class="link" @click="emit('drilldown','sleep',navigation)">{{t('more')}}<ChevronRight/></button></div>
-   <strong>{{fmt(view.sleepTotal)}} <small>{{t('v2Minutes')}}</small></strong>
+   <strong>{{fmt(view.sleepTotal,t('v2Minutes'))}}</strong>
    <div class="sleep-ring">
     <svg viewBox="0 0 120 120"><circle v-for="(d,i) in view.nights" :key="d.date" cx="60" cy="60" r="49" pathLength="100" stroke-dasharray="10 90" :transform="'rotate('+(i*360/7-90)+' 60 60)'" :stroke="d.count?'#bd76fa':'var(--track)'"/></svg>
     <b>{{view.nights.filter(d=>d.count).length}} / 7</b>
    </div>
-   <div class="strip"><span>{{selected}}</span>{{fmt(view.night?.count?view.night.night+view.night.nap:null)}} {{t('v2Minutes')}}</div>
+   <div class="strip"><span>{{selected}}</span>{{fmt(view.night?.count?view.night.night+view.night.nap:null,t('v2Minutes'))}}</div>
   </section>
   <section class="card">
    <div class="spread wrap"><h3>{{t('calendar')}}</h3><button class="link" :aria-label="t('calendar')+' · '+selected" @click="emit('drilldown','calendar',navigation)">{{t('more')}}<ChevronRight/></button></div>
