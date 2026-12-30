@@ -1,4 +1,4 @@
-import {check,type Sample,type Track} from './activity-files.ts'
+import {check,sampleTime,type Sample,type Track} from './activity-files.ts'
 export {parseFit} from './activity-files.ts'
 import {minute} from './sleep.ts'
 import type {ActivityRecord} from './activity.ts'
@@ -78,8 +78,8 @@ function extract(activity:Element){
  return {sport,device,id,laps,...summarize(laps)}
 }
 export type Candidate=ReturnType<typeof extract>
-export type Preview={index:number,row?:Candidate,error?:string,points?:Sample[]}
-export function parseTcx(bytes:ArrayBuffer):Preview[]{
+export type Preview={index:number,row?:Candidate,error?:string,omitted?:boolean,points?:Sample[]}
+export function parseTcx(bytes:ArrayBuffer,remaining=50000):Preview[]{
  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
  if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error('import.tcxInvalid')
  const doc=new DOMParser().parseFromString(xml,'application/xml')
@@ -93,8 +93,12 @@ export function parseTcx(bytes:ArrayBuffer):Preview[]{
   try{
    const row=extract(entry)
    // Optional telemetry never changes the validated lap or its import identity.
-   try{return {index:i+1,row,points:tcxSamples(entry)}}
-   catch{return {index:i+1,row}}
+   try{
+    const points=tcxSamples(entry,remaining)
+    if(!points)return {index:i+1,row,omitted:true}
+    remaining-=points.length
+    return {index:i+1,row,points}
+   }catch{return {index:i+1,row,omitted:true}}
   }
   catch(e){return {index:i+1,error:e instanceof Error&&e.message==='import.tcxTimeInvalid'?'import.tcxTimeInvalid':'import.tcxInvalid'}}
  })
@@ -137,13 +141,13 @@ export function batchDuplicateKeys(entries:readonly {key:string,hash:string,inde
  }
  return duplicates
 }
-function tcxSamples(entry:Element){
+function tcxSamples(entry:Element,remaining:number){
  const points:Sample[]=[]
  let segment=0
  for(const lap of children(entry,'Lap'))for(const track of children(lap,'Track')){
   segment++
   for(const node of children(track,'Trackpoint')){
-   check(points.length<50000)
+   if(points.length>=remaining)return
    const time=field(node,'Time')
    if(time)instant(time)
    const point:Sample={time,segment}
@@ -179,7 +183,7 @@ function tcxSamples(entry:Element){
 
 function coordinate(el:Element,key:string,limit:number){
  const raw=el.getAttribute(key)?.trim()??''
- check(/^[+-]?\d+(\.\d+)?$/.test(raw)&&Math.abs(Number(raw))<=limit)
+ check(/^[+-]?\d+(\.\d+)?$/.test(raw)&&Math.abs(Number(raw))<=limit&&(key!=='lon'||Number(raw)<180))
 }
 function gpxSample(el:Element,segment:number):Sample{
  coordinate(el,'lat',90)
@@ -203,6 +207,10 @@ function gpxSample(el:Element,segment:number):Sample{
  return point
 }
 
+function elapsedSeconds(start:string,end:string){
+ const ns=sampleTime(end)-sampleTime(start)
+ return ((ns/1000000000n)+'.'+String(ns%1000000000n).padStart(9,'0')).replace(/\.?0+$/,'')
+}
 export function parseGpx(bytes:ArrayBuffer):Track[]{
  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
  check(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))
@@ -216,23 +224,23 @@ export function parseGpx(bytes:ArrayBuffer):Track[]{
   const points:Sample[]=[]
   const segments=children(track,'trkseg')
   check(segments.length&&segments.length<=500)
+  let previous:bigint|undefined
   const laps=segments.map((seg,segment)=>{
    const nodes=children(seg,'trkpt')
    count+=nodes.length
    check(nodes.length&&count<=50000)
-   let previous=-Infinity
    const startIndex=points.length
    for(const node of nodes){
     const point=gpxSample(node,segment)
     if(point.time){
-     const ms=Date.parse(point.time)
-     check(ms>=previous)
-     previous=ms
+     const time=sampleTime(point.time)
+     check(previous===undefined||time>=previous)
+     previous=time
     }
     points.push(point)
    }
    const start=points[startIndex].time,end=points[points.length-1].time
-   const seconds=nodes.length>1&&start&&end?String((Date.parse(end)-Date.parse(start))/1000):''
+   const seconds=nodes.length>1&&start&&end?elapsedSeconds(start,end):''
    return {start,seconds,metres:'',steps:''}
   })
   return {format:'GPX',source:[root.getAttribute('creator'),field(track,'name')].filter(Boolean).join(' · '),points,laps}

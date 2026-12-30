@@ -312,6 +312,7 @@ const pairs:Record<string,[string,string]>={
  curveSample:['逐点查看','Inspect sample'],
  curveEmpty:['— 无可绘制的定时读数','— No timed readings'],
  curveHint:['横轴为时间，滑块按文件顺序逐点查看。配速由正速度换算。曲线仅供预览。','Time runs left to right. Inspect samples in file order. Pace uses positive speed. Charts are preview only.'],
+ curveOmitted:['采样格式无效或超过本次 5 万点上限，已省略曲线。分圈仍可核对。','Chart omitted due to invalid samples or the 50,000-point preview limit. Laps remain available for review.'],
  curveUnavailable:['— 无可用采样点','— No samples available'],
  curveNotSaved:['档案未保存曲线采样点。','No chart samples stored in this record.'],
  trackHint:['FIT 和 GPX 仅在本次预览中显示，不入档、不计入统计。确认 TCX 或关闭窗口后清空。','FIT and GPX are preview only, excluded from records and totals. Saving TCX or closing clears all previews.'],

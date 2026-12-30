@@ -60,10 +60,12 @@ async function read(event:Event){
   if(request!==generation)return
   if(files.has(key)){notice.value=t('tcxAgain',{file:files.get(key)});return}
   const source=(files.size+1)+' · '+file.name
+  const remaining=50000-entries.value.reduce((n,r)=>n+(r.points?.length??0),0)
+   -tracks.value.reduce((n,r)=>n+r.points.length,0)
   if(format!=='tcx'){
    const rows=format==='fit'?[parseFit(bytes)]:parseGpx(bytes)
    const all=[...tracks.value,...rows.map((track,i)=>({...track,file:source+' #'+(i+1)}))]
-   if(entries.value.length+all.length>100||all.reduce((n,r)=>n+r.points.length,0)>50000||all.reduce((n,r)=>n+r.laps.length+(r.sessions?.length??0),0)>500){
+   if(entries.value.length+all.length>100||rows.reduce((n,r)=>n+r.points.length,0)>remaining||all.reduce((n,r)=>n+r.laps.length+(r.sessions?.length??0),0)>500){
     notice.value=t('trackLimit')
     return
    }
@@ -71,7 +73,7 @@ async function read(event:Event){
    tracks.value=all
    return
   }
-  const incoming=parseTcx(bytes)
+  const incoming=parseTcx(bytes,remaining)
   if(entries.value.length+tracks.value.length+incoming.length>100){notice.value=t('tcxLimit');return}
   files.set(key,source)
   entries.value.push(...incoming.map(item=>({...item,file:source,name:file.name,hash:key,key:crypto.randomUUID().replaceAll('-',''),decision:''})))
@@ -201,13 +203,13 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
     <template v-else>
      <div>{{item.row.sport}} · {{item.row.device||'—'}} · ID {{item.row.id||'—'}}</div>
      <div>{{item.row.laps[0].start}} → {{item.row.finish}}</div>
-     <b>{{item.row.seconds}} s · {{item.row.metres===null?'—':item.row.metres+' m'}} · {{t('sportSteps')}} {{item.row.steps??'—'}}</b>
+     <b data-test="tcx-total">{{item.row.seconds}} s · {{item.row.metres===null?'—':item.row.metres+' m'}} · {{t('sportSteps')}} {{item.row.steps??'—'}}</b>
      <small v-if="item.row.parts.length>1">{{t('tcxSpan')}} · {{item.row.parts.map(p=>p.date+' / '+p.seconds+' s').join(' · ')}}</small>
      <details><summary>{{t('tcxLaps',{n:item.row.laps.length})}}</summary>
       <p v-for="(lap,j) in item.row.laps" :key="j">{{lap.start}} · {{lap.seconds}} s · {{lap.metres?lap.metres+' m':'—'}} · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
      </details>
      <ActivityCurve v-if="item.points?.length" :points="item.points"/>
-     <small v-else>{{t('curveUnavailable')}}</small>
+     <small v-else>{{t(item.omitted?'curveOmitted':'curveUnavailable')}}</small>
      <div v-if="matches[i].length" class="comparison" data-test="tcx-match">
       <b>{{t('tcxCheck')}}</b>
       <p v-for="(text,k) in matches[i]" :key="k">{{text}}</p>
@@ -230,7 +232,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
    <p v-if="batchConflicts.size" role="alert" data-test="tcx-batch-duplicate">{{t('tcxBatchDuplicate')}}</p>
    <button v-if="entries.length" class="primary" data-test="tcx-confirm" :disabled="!canConfirm" @click="confirmImport">{{t('tcxConfirm',{n:chosen.length})}}</button>
    <p v-if="notice&&entries.length" role="status">{{notice}}</p>
-   <template v-if="!entries.length">
+   <template v-if="!entries.length&&!tracks.length">
     <h3 v-if="targets.length">{{t('tcxPrimary')}}</h3>
     <article v-for="record in targets" :key="record.id" class="stack">
      <div v-for="source in sources(record)" :key="source.edit.operation" class="spread wrap">

@@ -32,12 +32,13 @@ export function parseFit(buffer:ArrayBuffer):Track{
  check(crc(bytes.subarray(0,end))===data.getUint16(end,true))
  const definitions=new Map<number,Definition>()
  const points:Sample[]=[],laps:Lap[]=[],sessions:Lap[]=[]
+ let segment=0
  let cursor=header,activity=false,previous:number|undefined,records=0
  const byte=()=>data.getUint8(cursor++)
  while(cursor<end){
   check(++records<=100000)
   const tag=byte()
-  check(!(tag&128)) // compressed timestamp records unsupported
+  check(!(tag&0x90)) // compressed timestamp records unsupported
   const local=tag&15
   if(tag&64){
    check(byte()===0)
@@ -87,9 +88,12 @@ export function parseFit(buffer:ArrayBuffer):Track{
   }
   if(message===18||message===19){
    check(laps.length+sessions.length<500)
+   segment++ // Inline summary ends the prior run even without a following start.
    const summaries=message===18?sessions:laps
    summaries.push({start:timestamp(read(2,134)),seconds:scaled(read(7,134),1000),metres:scaled(read(9,134),100),steps:''})
   }
+  // Timer events delimit runs even when adjacent samples have valid values.
+  if(message===21&&read(0,0)===0)segment++
   if(message===20){
    const raw=read(253,134)
    const stamp=raw!==undefined&&raw>=0x10000000?raw:undefined
@@ -97,11 +101,21 @@ export function parseFit(buffer:ArrayBuffer):Track{
    if(stamp!==undefined)previous=stamp
    const distance=read(5,134)
    const speed=read(73,134)??read(6,132)
-   points.push({time:timestamp(stamp),segment:sessions.length,metres:distance===undefined?undefined:distance/100,hr:read(3,2),cadence:read(4,2),power:read(7,132),
+   points.push({time:timestamp(stamp),segment,metres:distance===undefined?undefined:distance/100,hr:read(3,2),cadence:read(4,2),power:read(7,132),
     speed:speed===undefined?undefined:speed/1000})
   }
  }
  check(cursor===end&&activity&&(points.length||laps.length||sessions.length))
+ // Summaries may be emitted after all records. Partition by their actual starts.
+ const starts=[...sessions,...laps].filter(s=>s.start).map(s=>Date.parse(s.start)).sort((a,b)=>a-b)
+ let boundary=0
+ for(const point of points){
+  if(point.time){
+   const time=Date.parse(point.time)
+   while(boundary<starts.length&&starts[boundary]<=time)boundary++
+  }
+  point.segment+=boundary
+ }
  return {format:'FIT',source:'',points,laps,sessions}
 }
 
@@ -111,29 +125,36 @@ export function readMetric(point:Sample,metric:Metric){
  return point[metric]
 }
 
+// XML timestamps are validated before reaching the chart. Subtract in integer
+// nanoseconds before converting the relative axis to floating point.
+export function sampleTime(iso:string){
+ const fraction=/\.(\d{1,9})/.exec(iso)?.[1]??''
+ const second=Date.parse(iso.replace(/\.\d+/,''))
+ return BigInt(second)*1000000n+BigInt(fraction.padEnd(9,'0'))
+}
 export function plotMetric(points:Sample[],metric:Metric){
- const times=points.map(p=>Date.parse(p.time))
- let first=Infinity,last=-Infinity,min=Infinity,max=-Infinity
- for(const time of times)if(Number.isFinite(time)){
-  first=Math.min(first,time)
-  last=Math.max(last,time)
+ const times=points.map(p=>p.time?sampleTime(p.time):undefined)
+ let first:bigint|undefined,last:bigint|undefined,min=Infinity,max=-Infinity
+ for(const time of times)if(time!==undefined){
+  if(first===undefined||time<first)first=time
+  if(last===undefined||time>last)last=time
  }
  type Dot={x:number,value:number,index:number}
  const runs:Dot[][]=[]
  let run:Dot[]=[]
  points.forEach((point,index)=>{
   const value=readMetric(point,metric),time=times[index]
-  if(!Number.isFinite(time)||value===undefined){
+  if(time===undefined||first===undefined||last===undefined||value===undefined){
    run=[]
    return
   }
-  if(!run.length||point.segment!==points[index-1].segment||time<=times[index-1]){
+  if(!run.length||point.segment!==points[index-1].segment||time<=times[index-1]!){
    run=[]
    runs.push(run)
   }
   min=Math.min(min,value)
   max=Math.max(max,value)
-  run.push({x:last===first?0.5:(time-first)/(last-first),value,index})
+  run.push({x:last===first?0.5:Number(time-first)/Number(last-first),value,index})
  })
- return {runs,min,max,first,last}
+ return {runs,min,max}
 }

@@ -13,7 +13,10 @@ export function fixture(summary=false, relative=false){
   body[14]=18
  }
  if(relative)body[body.length-9]=0
- const bytes=[12,16,0,0,body.length,0,0,0,46,70,73,84,...body]
+ return fitBytes(body)
+}
+export function fitBytes(body){
+ const bytes=[12,16,0,0,body.length&255,body.length>>8,0,0,46,70,73,84,...body]
  let crc=0
  for(const b of bytes){
   crc^=b

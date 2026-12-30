@@ -16,7 +16,7 @@ function label(value?:number){
   const seconds=Math.round(value*60)
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' min/km'
  }
- return value.toLocaleString(locale.value,{maximumFractionDigits:6})+' '+units[metric.value]
+ return value.toLocaleString(locale.value,{maximumFractionDigits:9})+' '+units[metric.value]
 }
 function position(x:number,value:number){
  const {max,min}=plot.value
@@ -26,10 +26,10 @@ const path=computed(()=>plot.value.runs.map(run=>
  'M'+run.map(p=>position(p.x,p.value)).join('L')+(run.length===1?'h0.01':'')
 ).join(''))
 const focus=computed(()=>{
- const time=Date.parse(selected.value.time),value=readMetric(selected.value,metric.value)
- if(value===undefined||!Number.isFinite(time))return
- const {first,last}=plot.value
- return position(last===first?0.5:(time-first)/(last-first),value)
+ for(const run of plot.value.runs){
+  const dot=run.find(p=>p.index===index.value)
+  if(dot)return position(dot.x,dot.value)
+ }
 })
 </script>
 <template>
