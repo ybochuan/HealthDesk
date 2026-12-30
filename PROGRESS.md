@@ -2097,3 +2097,7 @@ node p1/smoke.cjs
 - Android API36 合成4KB/16KB：H8 16/16、H9 18/18、T08 6/6，共40/40；独立guard不计。H9 Linux SQLCipher 1/1、R3组9/9（含复跑）；Windows正式0/1、真实双端/厂商及M8非空档案正向升级未验。H9防误写R2 9/9；旧Windows host11/12，不冒称全绿。
 - CI PR23 冻结本机Release默认lib676 pass/6 ignored、bins57/57、链接/OCR/pre通过，独立VM正式19/19、诊断6/6、CRT补齐后真实登录出现；547/547、构件SHA一致。仍有CDP readiness 158次80.014秒transport-error，smoke/post未过，不合PR23/18。保持原安全和验收门禁。
 - 普通七域与06f独立专题四份历史计划归档（源冻结、尚未完成/授权），不引入产品实现；本次仅归档文档，不包含运动工作台/健康知识库、日用构建或发行。详见[晚间验收收尾](docs/quality/2026-12-29-onsite-closeout.md)。
+
+## 2026-12-30 · SD02 01 代码盘点
+
+git fetch 后 main=origin/main 82bbc8e，候选 fd02cbd→e421be1，独立 candidate/sd02-offline。检查 activity.ts、ActivityPage/Overview、tcx.ts、TcxPreview、core/activity/tcx.rs 和 docs/26。手录已有起止/距离/步数/修订，TCX 有 XML 圈汇总、来源比对、确认与撤销，未提取轨迹曲线。FIT/GPX 无解析器，change_tcx 无对应来源及采样提交契约，限内存预览。睡眠两处单位和列表/修订偏移待修。本批仅 PROGRESS.md，npm ci --offline 成功，428 为原证据。
