@@ -4,7 +4,7 @@
   "distribution": "blocked",
   "checkedAt": "2026-12-30",
   "parent": "339312ea772235aadbe7a52f9cf8012171e83294",
-  "registration": "standalone editorial candidate only; no audit registration, package or reader connection; Python host unavailable",
+  "registration": "editorial audit only; no package or reader connection",
   "reviews": {
     "editorial": null,
     "medical": null,
