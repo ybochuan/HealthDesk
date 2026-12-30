@@ -2140,3 +2140,10 @@ bd20cbb 后修改 p1/web/src/{ActivityCurve.vue,TcxPreview.vue,activity-files.ts
 - cargo test --offline --locked --manifest-path p1/core/Cargo.toml --lib activity:: 3/3（681 filtered），p1/web 下 node --test tests/desktop-smoke-mode.test.mjs tests/activity*.test.mjs tests/tcx.test.mjs 47/47，npm test 445/445 无跳过；node design/v2/check.cjs 原型两宽通过。保留 Rust 编译告警、Vite 大块和 Playwright DEP0169 提示。
 - 本地 .p0/native-tcx3.log SHA256 516902FC33B3C53337E872C9B0709F7BD84B01A6E5B4DABEC6CC51DE379FFD1F，native-sd2.log 5E540625D82593326E1D037830DD942933DF181420AE5B443C5647DB4908DAC0，sd02-native-rust.log AAAA83BA87FF0F52267F20017B5102E317D3CD3C23BAC5385BCF04FF29BDE226，sd02-native-final-tests.log C2CDD20E4939CB208B5BC043812C1C8643CFA1B765B68B569830000119539170。合成截图 p1/out/sd02-*.png 仅本地。
 - 视口为 WebView2 逻辑尺寸，不代表物理 DPI、真实 Windows 锁屏或原生选档器实测。FIT/GPX 仍只预览，真实文件、完整协议、全量 Rust、远端 CI 和发行另验。未碰个人资料、日用安装、持久化、授权或 main。
+
+## 2026-12-30 · SD02 08 最终独立审查与 PR 前复验
+
+核对最新 origin/main 82bbc8e7229e8d1dbb9c54568364e2d34082f494 到候选 7a28d1e 共 11 提交、25 文件，主线独有提交 0，merge-tree 等于候选树，diff --check 通过。独立只读审查和修后复审未见剩余阻断。修补 dbad20b42843bf2b91ad615daa145cab7f2543c7 仅 p1/web/src/{tcx.ts,ActivityCurve.vue,messages.ts} 与 tests/{activity-review.py,activity-preview.py}。未改授权、持久化、工作流或日用安装。
+- RED 合成双轨 GPX 的超长 creator 被重复渲染、未知运动的 cadence 被标成转速。改为轨迹遍历前校验来源，保留 200 字符，拒绝 201 字符且不改变原预览；每分钟原值按中英文显示，不推断运动类型。Vite 本地 Edge 两套 Python 验收通过（review、四组 preview），npm test 445/445、npm run build（含 vue-tsc）通过，大分块告警保留。
+- 同一独立 target 重新 cargo build --locked --offline --manifest-path p1/core/Cargo.toml，debug EXE SHA256 5613C31C8B8543F125A1B7E90CDD849D8E15AA54211C4C33B93CE35C9EE72E98。新临时合成空间，原生 WebView2 159.0.4402.78 的 sd02-native、tcx 均 HD_SMOKE_PASS，四组 × 两宽和八次重启通过。本地 .p0/native-pr1.log、native-pr2.log。07 的原构件证据单列。
+- 提交此条时尚未运行本次 PR 的远端门禁。普通 PR 触发 [完整 Windows CI](https://github.com/ybochuan/HealthDesk/actions/workflows/main-regression.yml?query=branch%3Acandidate%2Fsd02-offline+event%3Apull_request)，最终状态按 PR 对应提交的 verify 与运行链接核对。保留 07 实机范围限制，不合主线。
