@@ -372,3 +372,8 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 
 - A1 独立候选 `candidate/sd02-t04-a1-native-dot-20261230@54b833d8ba77e6592e0d4b80c6def1b74d419627`，精确父28842a8。根核对远端HEAD、唯一4路径差异、cfg(test)声明、独立内存SQL与证明逻辑及日志。原生 Linux 辅助（非 Windows/Tauri）RED 缺末段0/1退出101，GREEN7/7、固定构件联合85/85（Accounts31 + sport14 + activity4 + R3 11 + family23 + W12 2），均退出0、0失败/忽略，default681注册无候选、旧5/5，模型B1 6/6、B2 7/7另列。只读复用 native CYCLING解析/owner/held raw/投影与完整事实段，None区别0、合法终点多指标、拒修改/跨成员/ABA/过期与晚撤权；成功 READPROOF_ONLY/PERSISTED_UNKNOWN。未验证Windows/旧EXE/Android、无生产持久写/marker/DDL/IPC/grant/发送或CI，main 82bbc8e 未改。
 - 用户18:35要求新开会话减上下文浪费，18:42已成功启动 A2 Codex 6.3 Astra Medium 新会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` turn `01a2c68a-ffec-74db-903f-6b5a2147f90c`，独立候选 `candidate/sd02-t04-a2-native-dot-20261230`，仅 native B2 所有权/restore mapping 只读合成证明（A1精确父），禁止正式 adoption、grant、receipt、scope扩大和持久业务写。A2结束即停于A3之前，不影响晚间 M8。跟踪任务已改为新会话。
+
+
+### 2026-12-30 18:50 CST · SD02 T04-A2 暂停
+
+A2 新 Codex 会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` 指定 turn `01a2c68a-ffec-74db-903f-6b5a2147f90c` 终止，平台风险检查返回 failed（无本轮结果或运行证据）；远端 A2 候选 ref 查询404，未形成可验证提交。A1 `54b833d`、main `82bbc8e` 仍精确不变。停止重试及自动承接，A2 原生测试未验证；不绕过风险检查，不影响晚间 M8，其他工作可继续。
