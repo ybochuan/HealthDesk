@@ -2097,3 +2097,53 @@ node p1/smoke.cjs
 - Android API36 合成4KB/16KB：H8 16/16、H9 18/18、T08 6/6，共40/40；独立guard不计。H9 Linux SQLCipher 1/1、R3组9/9（含复跑）；Windows正式0/1、真实双端/厂商及M8非空档案正向升级未验。H9防误写R2 9/9；旧Windows host11/12，不冒称全绿。
 - CI PR23 冻结本机Release默认lib676 pass/6 ignored、bins57/57、链接/OCR/pre通过，独立VM正式19/19、诊断6/6、CRT补齐后真实登录出现；547/547、构件SHA一致。仍有CDP readiness 158次80.014秒transport-error，smoke/post未过，不合PR23/18。保持原安全和验收门禁。
 - 普通七域与06f独立专题四份历史计划归档（源冻结、尚未完成/授权），不引入产品实现；本次仅归档文档，不包含运动工作台/健康知识库、日用构建或发行。详见[晚间验收收尾](docs/quality/2026-12-29-onsite-closeout.md)。
+
+## 2026-12-30 · SD02 01 代码盘点
+
+git fetch 后 main=origin/main 82bbc8e，候选 fd02cbd→e421be1，独立 candidate/sd02-offline。检查 activity.ts、ActivityPage/Overview、tcx.ts、TcxPreview、core/activity/tcx.rs 和 docs/26。手录已有起止/距离/步数/修订，TCX 有 XML 圈汇总、来源比对、确认与撤销，未提取轨迹曲线。FIT/GPX 无解析器，change_tcx 无对应来源及采样提交契约，限内存预览。睡眠两处单位和列表/修订偏移待修。本批仅 PROGRESS.md，npm ci --offline 成功，428 为原证据。
+
+## 2026-12-30 · SD02 02 普通显示修复
+
+aba1ce3 后改 src/ActivityOverview.vue、ActivityPage.vue、activity-time.ts、tests/activity-display.test.mjs。周/日睡眠空值共用格式器，运动列表与修订显示原偏移。node --test tests/activity-display.test.mjs 先失败2，node --test tests/activity*.test.mjs 后19/19。待浏览器联合检查。
+
+## 2026-12-30 · SD02 03 离线 FIT 和 GPX 预览
+
+9a09bec 后改 src/{TcxPreview.vue,tcx.ts,messages.ts,activity-files.ts}、tests/{activity-files.test.mjs,activity-preview.py,preview-harness.js}。复用 TCX 选档、摘要查重、清空和 XML 字段检查，分离只读数组。FIT 常规活动记录和圈、GPX 1.1 trkseg 与 Garmin HR/cad/speed 子集。拒绝压缩时间戳，不推算 GPS 距离。RED 两项 FIT 与 GPX 预览 0 行。node --test tests/activity*.test.mjs tests/tcx.test.mjs 30/30，vue-tsc --noEmit 成功。本地 Vite 127.0.0.1:5173 + python tests/activity-preview.py，Edge 英深 853×480、中浅 1440×900 合成 GPX 通过（首次脚手架超时已改用 Vite 模块）。无新提交契约、真实样本或 WebView2 证据。待曲线及联合回归。
+
+## 2026-12-30 · SD02 04 运动曲线与来源详情
+
+cd1a315 后改 src/{ActivityPage.vue,TcxPreview.vue,ActivityCurve.vue,activity-files.ts,tcx.ts,messages.ts} 和 tests/{activity-curve.test.mjs,activity-preview.py}。按时间绘制五指标，配速只换算正速度，缺测/换段断线，滑块读原顺序。TCX 可选 Trackpoint 和 TPX v2 独立于圈段提交，历史主来源仅展示已存圈段。RED 曲线单测 2、浏览器缺曲线。node --test tests/activity*.test.mjs tests/tcx.test.mjs 32/32，vue-tsc --noEmit、Edge 两组通过。未做真实设备，待全量。
+
+## 2026-12-30 · SD02 05 联合回归与 FIT 汇总补漏
+
+bd20cbb 后修改 p1/web/src/{ActivityCurve.vue,TcxPreview.vue,activity-files.ts,messages.ts}、tests/{activity-files.test.mjs,fixtures/activity-fit.mjs,activity-preview.py,preview-harness.js}。先复现会话独立摘要、相对时间两项失败及逐点累计距离失败。FIT 会话/圈段单列经过时间和距离，累计距离仅逐点显示，设备相对时间不造日期。复核远端 main 82bbc8e、原证据 e421be1 均未变。
+- Windows Node 24.22.3，在 p1/web 运行 node --test tests/activity*.test.mjs tests/tcx.test.mjs 34/34，npm test 436/436（0 失败、0 跳过，原基线 428），独立 vue-tsc --noEmit 和 npm run build 均 exit 0。npm 用本机 npm-cli.js，Vite 13.98s，Reports 与 index >500 kB 警告保留。本地 .p0/sd02-tests.log、sd02-build.log、dist/index.html SHA256 依次为 5489D4B9C62AEC6A3B9EE32620896A79B8BDFA8A5133B0B894FF890523DA0F97、B5D42C42D53DAF4BD39FD631843EE4AA9BEABA1B1C40B1E4342451AF8B12E9E5、5D9C5D612D9D5406E50955321BA41AA283596009A14F3E7AB80080696C5FAAC3。
+- node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort 与 python tests/activity-preview.py（Playwright Edge），中英文各深色 853×480 / 浅色 1440×900 四组成功。合成 Vue 运动页和概览，验证睡眠空值、重复时刻、历史圈段、错误与重复文件、三格式混合、配速/零功率/累计距离、键盘和关闭。独立 node design/v2/check.cjs 原型两宽均 OK。没有 Tauri/WebView2 或物理缩放实测。
+- 边界：仅本地前端，FIT 未覆盖压缩时间戳、开发者自定义字段含义及全量 profile；GPX 仅 1.1 轨迹及有限扩展，不推算 GPS 距离；TCX 可选曲线不写入来源。后续真实格式样本、原生提交和采样保存需另评估，未做数据库、SportRef、接收授权、远端 CI、日用安装或合并。
+
+## 2026-12-30 · SD02 06 独立审查及联合回归
+
+独立静态审查 e421be1..bb15541 并复核修补，产品 469784cec39c61b488b620423334bc7703100646，分支 candidate/sd02-offline。仅 p1/web/src/{ActivityCurve.vue,TcxPreview.vue,activity-files.ts,tcx.ts,messages.ts}、tests/{activity-review.py,activity-review.test.mjs,fixtures/activity-fit.mjs} 及 p1/smoke.cjs 的 tcxReview。
+- P1 原 TCX 仅按单项限点，混合文件可累积超过 5 万。现在按窗口共用，TCX 采样超限或无效时明确省略，合法圈段仍可决定。FIT/GPX 仅预览时收起历史 TCX 写操作。
+- P2 FIT 保留位与跨圈、跨会话、计时事件误连，兼顾尾置汇总和夹在记录间的摘要。GPX 禁止同轨跨段逆序、经度 +180，亚毫秒时间按整数纳秒比较并计算，读数最多显示九位小数。TCX 冒烟脚本精确定位决策控件和缺值汇总，保留冲突、挂接和撤销用例。
+- RED 新增 Node 首轮 5 项及复审流中边界 2 项失败；Edge 首轮复现 9 项（含冒烟选择器与旧单位断言）及单独暴露的历史撤销入口。初始计时夹具位置和测试代理复制错误修正后分别重跑。最终在 p1/web 执行 node --test tests/activity*.test.mjs tests/tcx.test.mjs 41/41，npm test 443/443、零跳过，vue-tsc --noEmit、npm run build、node --check ../smoke.cjs 均 exit 0。Vite 14.87s，Reports/index >500 kB 警告保留。
+- Vite 127.0.0.1:5173 + python tests/activity-review.py PASS（双向预算、时间、混合批次冲突和挂接、改名查重、关闭后迟到读、异常采样保圈段、捕获模拟 IPC 仅 TCX 请求），python tests/activity-preview.py 中英文各深 853×480/浅 1440×900 全过，node design/v2/check.cjs 原型两宽 OK。本地 .p0/sd02-review-tests.log SHA256 E858E12F4A262647CA6E02E6C56280984A626A8F1DBF69B4905C3DDD2830DEB2，sd02-review-build.log C80E91AC5585D3810F8F5BF2CBD24386537AC0977D5CB74D23F062EE905487B2。
+- 以上不证明真实 Tauri/WebView2、原生提交/撤销、设备样本、完整 FIT profile 或远端 CI。仍不支持压缩时间戳，未扩展任何持久化或授权，未构建安装日用版，未合主线。
+
+## 2026-12-30 · SD02 07 Windows Tauri / WebView2 隔离合成验收
+
+产品固定 04d11fbaee33df86cf7cb33f6e4f2c56af57b8c2，测试提交 80bcf11d28a86882b8dde183aa05a20415623ef0。仅改 p1/smoke.cjs、p1/sd02-native.cjs、p1/web/tests/desktop-smoke-mode.test.mjs。本轮实测补充 06 未验部分，保留原时点证据。
+- Windows x64，Node 24.22.3，cargo 1.100.1，Tauri 2.13.0，实际 WebView2 159.0.4402.78。复用本地缓存和仓库四个固定 OCR 模型（SHA 校验通过）。p1/web npm run build（vue-tsc + Vite 14.62s）后仓库根执行 cargo build --locked --offline --manifest-path p1/core/Cargo.toml，独立全新 CARGO_TARGET_DIR，默认 debug 10m32s。dist/index.html SHA256 CBA2B7E777C580C2994070F0774BB4FCFF42095A779F03F6CFA4204B9D0F3AC5，debug/healthdesk.exe 前后 SHA256 63A9C502C9F94D455790F897DC57D948E9CE3C122BA5E58AF1E6EB35E98EBAB9。
+- 设置 HD_PLAYWRIGHT 指向本地 playwright，TEMP/TMP 每轮独立短目录，HEALTHDESK_SMOKE_MODE 依次为 tcx、sd02-native，各执行 node p1/smoke.cjs <本轮debug EXE>。现有脚本生成随机 HEALTHDESK_TEST_ID 和独立 WEBVIEW2_USER_DATA_FOLDER，检查临时 accounts、tauri.localhost，新增流程另检查 WebView2 目录。通过回环 CDP 操作实际 debug WebView，未模拟 IPC。重启只复用本次合成账号，重新登录、选择成员。
+- RED 分派未注册，新增测试先失败；原 tcx 首轮 native-tcx1.log 损坏 XML 已被拒绝但旧文案导致超时，第二轮 native-tcx2.log 模态遮罩按设计拦截成员锁定按钮。两处都有失败测试后修脚本。按语言资源精确比较拒绝文案并检查原四项保留；弹窗内发已有普通 hd-session-lock 请求走原生 lock IPC，验证清空、重新解锁、再开空预览，退出弹窗再点真实标题栏锁定。未改产品或绕过模态锁定。原有换成员步骤沿用程序化家庭按钮点击，未验遮罩下鼠标切人。
+- tcx 第三轮 exit 0 + HD_SMOKE_PASS，涵盖手录挂接、重叠阻断、同批重复、主来源、撤销、周统计、换人及锁定清空。sd02-native 首轮与最终复跑均 exit 0 + HD_SMOKE_PASS。最终中文/英文 × 浅色/深色四组各在 1440×900 和 853×480 检查三格式混合预览与横向溢出（8/8），包括损坏 FIT、缺偏移 GPX、改名查重、功率零值、配速和缺值。每组均在小视口确认 2 项独立 TCX + 1 项挂接，Watch A 切到 B。重启核对两条记录、三份来源、B 缺距离、原始圈段和重复阻断；撤销后再重启核对空列表、周统计、审计及 FIT/GPX 未混入。每轮共 8 次进程重启。
+- cargo test --offline --locked --manifest-path p1/core/Cargo.toml --lib activity:: 3/3（681 filtered），p1/web 下 node --test tests/desktop-smoke-mode.test.mjs tests/activity*.test.mjs tests/tcx.test.mjs 47/47，npm test 445/445 无跳过；node design/v2/check.cjs 原型两宽通过。保留 Rust 编译告警、Vite 大块和 Playwright DEP0169 提示。
+- 本地 .p0/native-tcx3.log SHA256 516902FC33B3C53337E872C9B0709F7BD84B01A6E5B4DABEC6CC51DE379FFD1F，native-sd2.log 5E540625D82593326E1D037830DD942933DF181420AE5B443C5647DB4908DAC0，sd02-native-rust.log AAAA83BA87FF0F52267F20017B5102E317D3CD3C23BAC5385BCF04FF29BDE226，sd02-native-final-tests.log C2CDD20E4939CB208B5BC043812C1C8643CFA1B765B68B569830000119539170。合成截图 p1/out/sd02-*.png 仅本地。
+- 视口为 WebView2 逻辑尺寸，不代表物理 DPI、真实 Windows 锁屏或原生选档器实测。FIT/GPX 仍只预览，真实文件、完整协议、全量 Rust、远端 CI 和发行另验。未碰个人资料、日用安装、持久化、授权或 main。
+
+## 2026-12-30 · SD02 08 最终独立审查与 PR 前复验
+
+核对最新 origin/main 82bbc8e7229e8d1dbb9c54568364e2d34082f494 到候选 7a28d1e 共 11 提交、25 文件，主线独有提交 0，merge-tree 等于候选树，diff --check 通过。独立只读审查和修后复审未见剩余阻断。修补 dbad20b42843bf2b91ad615daa145cab7f2543c7 仅 p1/web/src/{tcx.ts,ActivityCurve.vue,messages.ts} 与 tests/{activity-review.py,activity-preview.py}。未改授权、持久化、工作流或日用安装。
+- RED 合成双轨 GPX 的超长 creator 被重复渲染、未知运动的 cadence 被标成转速。改为轨迹遍历前校验来源，保留 200 字符，拒绝 201 字符且不改变原预览；每分钟原值按中英文显示，不推断运动类型。Vite 本地 Edge 两套 Python 验收通过（review、四组 preview），npm test 445/445、npm run build（含 vue-tsc）通过，大分块告警保留。
+- 同一独立 target 重新 cargo build --locked --offline --manifest-path p1/core/Cargo.toml，debug EXE SHA256 5613C31C8B8543F125A1B7E90CDD849D8E15AA54211C4C33B93CE35C9EE72E98。新临时合成空间，原生 WebView2 159.0.4402.78 的 sd02-native、tcx 均 HD_SMOKE_PASS，四组 × 两宽和八次重启通过。本地 .p0/native-pr1.log、native-pr2.log。07 的原构件证据单列。
+- 提交此条时尚未运行本次 PR 的远端门禁。普通 PR 触发 [完整 Windows CI](https://github.com/ybochuan/HealthDesk/actions/workflows/main-regression.yml?query=branch%3Acandidate%2Fsd02-offline+event%3Apull_request)，最终状态按 PR 对应提交的 verify 与运行链接核对。保留 07 实机范围限制，不合主线。

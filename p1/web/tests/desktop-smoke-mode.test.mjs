@@ -20,7 +20,7 @@ test('integration modes, ordinary default and aliases dispatch without launching
   'd5-week':'d5WeekFlow','p2-week':'weekFlow','settings-center':'settingsCenterNativeFlow','ocr-coverage':'ocrCoverageFlow',
   'b-line':'bLineFlow','p4-forecast-smoke':'p4ForecastFlow','family-backup':'familyBackupFlow','reminder':'reminderFlow','privacy':'privacyFlow',
   'reference-display':'referenceDisplayFlow','conflict-native':'conflictNativeFlow','visit-privacy-native':'visitPrivacyFlow','calendar-legend-native':'calendarLegendFlow','p4-settings-default':'p4SettingsNativeFlow','p4-settings-candidate':'p4SettingsNativeFlow',
-  'calendar-agenda':'doseFlow',center:'doseFlow',dose:'doseFlow',snooze:'doseFlow',activity:'activityFlow',tcx:'activityFlow',
+  'calendar-agenda':'doseFlow',center:'doseFlow',dose:'doseFlow',snooze:'doseFlow',activity:'activityFlow',tcx:'activityFlow','sd02-native':'sd02NativeFlow',
  }
  assert.equal(selectSmokeFlow(undefined).name,'run')
  assert.equal(selectSmokeFlow('').name,'run')
@@ -49,4 +49,22 @@ test('desktop cleanup completes twice after a real signal-terminated process',as
   clearTimeout(timer)
   if(child.exitCode===null&&child.signalCode===null)child.kill()
  }
+})
+
+test('TCX malformed-file smoke checks the exact localized content error',async()=>{
+ const {messages}=await import('../src/messages.ts')
+ const {tcxInvalidNotice}=load()
+ for(const lang of ['zh','en']){
+  const text=messages[lang].errImportTcxInvalid
+  assert.ok(text)
+  assert.equal(await tcxInvalidNotice?.(lang),text)
+  assert.notEqual(text,messages[lang].tcxFileError)
+ }
+})
+
+test('TCX review requests native lock during modal and exercises the title button after unlock',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const review=readFileSync(script,'utf8').split('async function tcxReview(){')[1].split('async function activityFlow()')[0]
+ assert.match(review,/new Event\('hd-session-lock'\)[\s\S]*locked-password[\s\S]*resume-locked[\s\S]*clickChrome\('workspace-lock'\)/)
+ assert.doesNotMatch(review,/nativeLocked:true/)
 })

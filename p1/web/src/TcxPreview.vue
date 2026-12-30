@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import {errorMessageKey,isLockedError,presentError} from './errors.ts'
-import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
+import {shallowRef,computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileUp} from 'lucide-vue-next'
+import ActivityCurve from './ActivityCurve.vue'
+import {utcLabel} from './dailyTime'
 import Dialog from './P2Dialog.vue'
-import {batchDuplicateKeys,compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
+import type {Track} from './activity-files'
+import {parseFit,parseGpx,batchDuplicateKeys,compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
 import {invoke} from '@tauri-apps/api/core'
 import {minute} from './sleep'
 import {importBatches,sources,type ActivityEvent,type ActivityRecord} from './activity'
@@ -17,6 +20,7 @@ const open=ref(false),busy=ref(false),notice=ref('')
 const trigger=ref<HTMLButtonElement>(),input=ref<HTMLInputElement>()
 type Entry=Preview & {file:string,name:string,key:string,hash:string,decision:string}
 const entries=ref<Entry[]>([])
+const tracks=shallowRef<(Track & {file:string})[]>([])
 const files=new Map<string,string>()
 let generation=0
 function clear(){
@@ -25,6 +29,7 @@ function clear(){
  undo.value=''
  entries.value=[]
  files.clear()
+ tracks.value=[]
  open.value=busy.value=false
  success.value=false
  notice.value=''
@@ -45,7 +50,8 @@ async function read(event:Event){
  const request=generation
  success.value=false
  notice.value=''
- if(!/\.tcx$/i.test(file.name)||file.size>8*1024*1024){notice.value=t('tcxFileError');return}
+ const format=/\.(tcx|fit|gpx)$/i.exec(file.name)?.[1].toLowerCase()
+ if(!format||file.size>8*1024*1024){notice.value=t('tcxFileError');return}
  busy.value=true
  try{
   const bytes=await file.arrayBuffer()
@@ -53,19 +59,32 @@ async function read(event:Event){
   const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('')
   if(request!==generation)return
   if(files.has(key)){notice.value=t('tcxAgain',{file:files.get(key)});return}
-  const incoming=parseTcx(bytes)
-  if(entries.value.length+incoming.length>100){notice.value=t('tcxLimit');return}
   const source=(files.size+1)+' · '+file.name
+  const remaining=50000-entries.value.reduce((n,r)=>n+(r.points?.length??0),0)
+   -tracks.value.reduce((n,r)=>n+r.points.length,0)
+  if(format!=='tcx'){
+   const rows=format==='fit'?[parseFit(bytes)]:parseGpx(bytes)
+   const all=[...tracks.value,...rows.map((track,i)=>({...track,file:source+' #'+(i+1)}))]
+   if(entries.value.length+all.length>100||rows.reduce((n,r)=>n+r.points.length,0)>remaining||all.reduce((n,r)=>n+r.laps.length+(r.sessions?.length??0),0)>500){
+    notice.value=t('trackLimit')
+    return
+   }
+   files.set(key,source)
+   tracks.value=all
+   return
+  }
+  const incoming=parseTcx(bytes,remaining)
+  if(entries.value.length+tracks.value.length+incoming.length>100){notice.value=t('tcxLimit');return}
   files.set(key,source)
   entries.value.push(...incoming.map(item=>({...item,file:source,name:file.name,hash:key,key:crypto.randomUUID().replaceAll('-',''),decision:''})))
  }catch(err){
-  if(request===generation)notice.value=t(errorMessageKey(err instanceof Error?err.message:err))
+  if(request===generation)notice.value=format!=='tcx'?t('trackInvalid'):t(errorMessageKey(err instanceof Error?err.message:err))
  }finally{if(request===generation)busy.value=false}
 }
 const matches=computed(()=>entries.value.map(({row})=>{
  if(!row)return []
  const results=matchingRecords(row,props.records).map(({row:r})=>{
-  const time=(m:typeof r.start)=>m.date+' '+m.time+' ('+m.zone+')'
+  const time=(m:typeof r.start)=>m.date+' '+m.time+' '+utcLabel(m.offset)+' ('+m.zone+')'
   return t('tcxExisting')+' · '+t('sport_'+r.kind)+' · '+time(r.start)+' → '+time(r.end)+(r.distance?' · '+r.distance+' km':'')
  })
  for(const saved of imported.value){
@@ -78,7 +97,7 @@ const matches=computed(()=>entries.value.map(({row})=>{
  for(const item of entries.value){
   if(!item.row||item.row===row)continue
   const reason=compare(row,item.row)
-  if(reason)results.push(t(reason)+' · '+item.file+' #'+item.index+' · '+item.row.sport+' · '+item.row.laps[0].start+' → '+item.row.finish+' · '+(item.row.metres??'—')+' m')
+  if(reason)results.push(t(reason)+' · '+item.file+' #'+item.index+' · '+item.row.sport+' · '+item.row.laps[0].start+' → '+item.row.finish+' · '+(item.row.metres===null?'—':item.row.metres+' m'))
  }
  return results
 }))
@@ -99,7 +118,7 @@ const reviewed=computed(()=>entries.value.map(item=>{
  const duplicate=imported.value.some(({tcx:s})=>s&&(s.hash===item.hash&&s.index===item.index||
   s.device===row.device&&s.id===row.id&&s.sport===row.sport&&JSON.stringify(s.laps)===JSON.stringify(row.laps)))
  const links=props.records.filter(r=>!r.voided&&minute(r.row.start)<span.end&&minute(r.row.end)>span.start)
-  .map(r=>({id:r.id,label:t('sport_'+r.row.kind)+' · '+r.row.start.date+' '+r.row.start.time+' '+r.row.start.zone}))
+  .map(r=>({id:r.id,label:t('sport_'+r.row.kind)+' · '+r.row.start.date+' '+r.row.start.time+' '+utcLabel(r.row.start.offset)+' '+r.row.start.zone}))
  for(const other of entries.value){
   if(!other.row||other===item||other.decision!=='keep')continue
   const candidate=statisticalSpan(other.row)
@@ -125,6 +144,7 @@ async function change(request:object){
   emit('update',events)
   entries.value=[]
   files.clear()
+  tracks.value=[]
   undo.value=''
   success.value=true
   notice.value=t('tcxSaved')
@@ -151,36 +171,51 @@ function confirmImport(){
  })
  void change({action:'Import',choices})
 }
-const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.device:t('manual'),e.edit.row?.start.date,e.edit.row?.start.time,e.edit.row?.start.zone,e.edit.row?.distance&&e.edit.row.distance+' km'].filter(Boolean).join(' · ')
+const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.device:t('manual'),e.edit.row?.start.date,e.edit.row?.start.time,e.edit.row&&utcLabel(e.edit.row.start.offset),e.edit.row?.start.zone,e.edit.row?.distance&&e.edit.row.distance+' km'].filter(Boolean).join(' · ')
 </script>
 <template>
  <button ref="trigger" class="outline" data-test="tcx-open" @click="open=true"><FileUp/>{{t('tcxTitle')}}</button>
  <Dialog :visible="open" :header="t('tcxTitle')+' · '+member" width="720px" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">
   <div v-if="open" class="stack tcx">
    <p>{{t('tcxHint')}}</p>
+   <small>{{t('trackHint')}}</small>
    <div class="row wrap">
-    <input hidden type="file" accept=".tcx" ref="input" data-test="tcx-file" @change="read">
+    <input hidden type="file" accept=".tcx,.fit,.gpx" ref="input" data-test="tcx-file" @change="read">
     <button class="primary" :disabled="busy||saving" @click="input?.click()">{{t('tcxChoose')}}</button>
     <small role="status">{{t('tcxCount',{n:entries.length,p:pending})}}</small>
    </div>
    <p v-if="notice" :role="success?'status':'alert'">{{notice}}</p>
+   <article v-for="track in tracks" :key="track.file" class="stack" data-test="offline-row">
+    <strong>{{track.format}} · {{track.file}} · {{t('previewOnly')}}</strong>
+    <span>{{track.source||'—'}} · {{t('trackCount',{n:track.points.length})}}</span>
+    <span v-if="track.points.length">{{track.points[0].time||'—'}} → {{track.points.at(-1)?.time||'—'}}</span>
+    <p v-for="(session,j) in track.sessions" :key="j">{{t('trackSession')}} #{{j+1}} · {{session.start||'—'}} · {{session.seconds?session.seconds+' s':'—'}} · {{session.metres?session.metres+' m':'—'}}</p>
+    <ActivityCurve v-if="track.points.length" :points="track.points"/>
+    <small v-else>{{t('curveUnavailable')}}</small>
+    <details open>
+     <summary>{{t(track.format==='FIT'?'trackLaps':'trackSegments',{n:track.laps.length})}}</summary>
+     <p v-for="(lap,j) in track.laps" :key="j">#{{j+1}} · {{lap.start||'—'}} · {{lap.seconds?lap.seconds+' s':'—'}} · {{lap.metres?lap.metres+' m':'—'}}</p>
+    </details>
+   </article>
    <article v-for="(item,i) in entries" :key="i" class="stack" data-test="tcx-row">
     <strong>{{item.file}} #{{item.index}}</strong>
     <p v-if="!item.row" role="alert">{{t(errorMessageKey(item.error!))}}</p>
     <template v-else>
      <div>{{item.row.sport}} · {{item.row.device||'—'}} · ID {{item.row.id||'—'}}</div>
      <div>{{item.row.laps[0].start}} → {{item.row.finish}}</div>
-     <b>{{item.row.seconds}} s · {{item.row.metres??'—'}} m · {{t('sportSteps')}} {{item.row.steps??'—'}}</b>
+     <b data-test="tcx-total">{{item.row.seconds}} s · {{item.row.metres===null?'—':item.row.metres+' m'}} · {{t('sportSteps')}} {{item.row.steps??'—'}}</b>
      <small v-if="item.row.parts.length>1">{{t('tcxSpan')}} · {{item.row.parts.map(p=>p.date+' / '+p.seconds+' s').join(' · ')}}</small>
      <details><summary>{{t('tcxLaps',{n:item.row.laps.length})}}</summary>
-      <p v-for="(lap,j) in item.row.laps" :key="j">{{lap.start}} · {{lap.seconds}} s · {{lap.metres||'—'}} m · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
+      <p v-for="(lap,j) in item.row.laps" :key="j">{{lap.start}} · {{lap.seconds}} s · {{lap.metres?lap.metres+' m':'—'}} · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
      </details>
+     <ActivityCurve v-if="item.points?.length" :points="item.points"/>
+     <small v-else>{{t(item.omitted?'curveOmitted':'curveUnavailable')}}</small>
      <div v-if="matches[i].length" class="comparison" data-test="tcx-match">
       <b>{{t('tcxCheck')}}</b>
       <p v-for="(text,k) in matches[i]" :key="k">{{text}}</p>
      </div>
      <small v-else>{{t('tcxNew')}}</small>
-     <small>{{t('tcxRounded')}} · {{reviewed[i].span?.from}} → {{reviewed[i].span?.to}} · {{reviewed[i].span?.minutes}} {{t('sleepMinutes')}} · {{item.row.metres===null?'—':item.row.roundedMetres}} m</small>
+     <small>{{t('tcxRounded')}} · {{reviewed[i].span?.from}} → {{reviewed[i].span?.to}} · {{reviewed[i].span?.minutes}} {{t('sleepMinutes')}} · {{item.row.metres===null?'—':item.row.roundedMetres+' m'}}</small>
      <strong v-if="reviewed[i].duplicate" data-test="tcx-duplicate">{{t(errorMessageKey('import.tcxDuplicate'))}}</strong>
      <label v-else class="row wrap">{{t('tcxReview')}}
       <select :disabled="saving" v-model="item.decision" data-test="tcx-decision">
@@ -197,7 +232,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
    <p v-if="batchConflicts.size" role="alert" data-test="tcx-batch-duplicate">{{t('tcxBatchDuplicate')}}</p>
    <button v-if="entries.length" class="primary" data-test="tcx-confirm" :disabled="!canConfirm" @click="confirmImport">{{t('tcxConfirm',{n:chosen.length})}}</button>
    <p v-if="notice&&entries.length" role="status">{{notice}}</p>
-   <template v-if="!entries.length">
+   <template v-if="!entries.length&&!tracks.length">
     <h3 v-if="targets.length">{{t('tcxPrimary')}}</h3>
     <article v-for="record in targets" :key="record.id" class="stack">
      <div v-for="source in sources(record)" :key="source.edit.operation" class="spread wrap">
@@ -212,7 +247,7 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
      <details v-for="source in items" :key="source.edit.operation">
       <summary>{{label(source)}} · {{t(source.edit.action)}}</summary>
       <p>{{source.tcx?.sport}} · ID {{source.tcx?.id||'—'}}</p>
-      <p v-for="lap in source.tcx?.laps" :key="lap.start">{{lap.start}} · {{lap.seconds}} s · {{lap.metres||'—'}} m · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
+      <p v-for="lap in source.tcx?.laps" :key="lap.start">{{lap.start}} · {{lap.seconds}} s · {{lap.metres?lap.metres+' m':'—'}} · {{t('sportSteps')}} {{lap.steps||'—'}}</p>
      </details>
      <template v-if="undo===batch">
       <div v-if="conflicts.length" role="alert">{{t(errorMessageKey('import.tcxUndoConflict'))}}

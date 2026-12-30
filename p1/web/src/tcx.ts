@@ -1,3 +1,5 @@
+import {check,sampleTime,type Sample,type Track} from './activity-files.ts'
+export {parseFit} from './activity-files.ts'
 import {minute} from './sleep.ts'
 import type {ActivityRecord} from './activity.ts'
 
@@ -76,8 +78,8 @@ function extract(activity:Element){
  return {sport,device,id,laps,...summarize(laps)}
 }
 export type Candidate=ReturnType<typeof extract>
-export type Preview={index:number,row?:Candidate,error?:string}
-export function parseTcx(bytes:ArrayBuffer):Preview[]{
+export type Preview={index:number,row?:Candidate,error?:string,omitted?:boolean,points?:Sample[]}
+export function parseTcx(bytes:ArrayBuffer,remaining=50000):Preview[]{
  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
  if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))throw Error('import.tcxInvalid')
  const doc=new DOMParser().parseFromString(xml,'application/xml')
@@ -88,7 +90,16 @@ export function parseTcx(bytes:ArrayBuffer):Preview[]{
  const entries=group?children(group,'Activity'):[]
  if(!entries.length||entries.length>100)throw Error('import.tcxInvalid')
  return entries.map((entry,i)=>{
-  try{return {index:i+1,row:extract(entry)}}
+  try{
+   const row=extract(entry)
+   // Optional telemetry never changes the validated lap or its import identity.
+   try{
+    const points=tcxSamples(entry,remaining)
+    if(!points)return {index:i+1,row,omitted:true}
+    remaining-=points.length
+    return {index:i+1,row,points}
+   }catch{return {index:i+1,row,omitted:true}}
+  }
   catch(e){return {index:i+1,error:e instanceof Error&&e.message==='import.tcxTimeInvalid'?'import.tcxTimeInvalid':'import.tcxInvalid'}}
  })
 }
@@ -129,4 +140,111 @@ export function batchDuplicateKeys(entries:readonly {key:string,hash:string,inde
   check(sources,JSON.stringify([row.device,row.id,row.sport,row.laps.map(l=>[l.start,l.seconds,l.metres,l.steps])]),key)
  }
  return duplicates
+}
+function tcxSamples(entry:Element,remaining:number){
+ const points:Sample[]=[]
+ let segment=0
+ for(const lap of children(entry,'Lap'))for(const track of children(lap,'Track')){
+  segment++
+  for(const node of children(track,'Trackpoint')){
+   if(points.length>=remaining)return
+   const time=field(node,'Time')
+   if(time)instant(time)
+   const point:Sample={time,segment}
+   const heart=single(node,'HeartRateBpm')
+   const hr=heart?field(heart,'Value'):''
+   if(hr){
+    check(/^\d{1,3}$/.test(hr)&&Number(hr)<=255)
+    point.hr=Number(hr)
+   }
+   const cadence=field(node,'Cadence')
+   if(cadence){
+    check(/^\d{1,3}$/.test(cadence)&&Number(cadence)<=255)
+    point.cadence=Number(cadence)
+   }
+   const ext=single(node,'Extensions')
+   if(ext)for(const group of Array.from(ext.children)){
+    if(group.localName!=='TPX'||group.namespaceURI!=='http://www.garmin.com/xmlschemas/ActivityExtension/v2')continue
+    const speed=field(group,'Speed'),power=field(group,'Watts')
+    if(speed){
+     check(point.speed===undefined&&/^\d{1,6}(\.\d{1,9})?$/.test(speed))
+     point.speed=Number(speed)
+    }
+    if(power){
+     check(point.power===undefined&&/^\d{1,5}$/.test(power))
+     point.power=Number(power)
+    }
+   }
+   points.push(point)
+  }
+ }
+ return points
+}
+
+function coordinate(el:Element,key:string,limit:number){
+ const raw=el.getAttribute(key)?.trim()??''
+ check(/^[+-]?\d+(\.\d+)?$/.test(raw)&&Math.abs(Number(raw))<=limit&&(key!=='lon'||Number(raw)<180))
+}
+function gpxSample(el:Element,segment:number):Sample{
+ coordinate(el,'lat',90)
+ coordinate(el,'lon',180)
+ const time=field(el,'time')
+ if(time)instant(time)
+ const point:Sample={time,segment}
+ const extensions=single(el,'extensions')
+ if(!extensions)return point
+ for(const group of Array.from(extensions.children)){
+  if(group.localName!=='TrackPointExtension'||!/^http:\/\/www\.garmin\.com\/xmlschemas\/TrackPointExtension\/v[12]$/.test(group.namespaceURI??''))continue
+  for(const key of ['hr','cad','speed'] as const){
+   if(key==='speed'&&!group.namespaceURI?.endsWith('/v2'))continue
+   const raw=field(group,key)
+   if(!raw)continue
+   const name=key==='cad'?'cadence':key
+   check(point[name]===undefined&&(key==='speed'?/^\d{1,6}(\.\d{1,9})?$/.test(raw):/^\d{1,3}$/.test(raw)&&Number(raw)<=255))
+   point[name]=Number(raw)
+  }
+ }
+ return point
+}
+
+function elapsedSeconds(start:string,end:string){
+ const ns=sampleTime(end)-sampleTime(start)
+ return ((ns/1000000000n)+'.'+String(ns%1000000000n).padStart(9,'0')).replace(/\.?0+$/,'')
+}
+export function parseGpx(bytes:ArrayBuffer):Track[]{
+ const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+ check(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))
+ const doc=new DOMParser().parseFromString(xml,'application/xml')
+ const root=doc.documentElement
+ check(!doc.querySelector('parsererror')&&root.localName==='gpx'&&root.namespaceURI==='http://www.topografix.com/GPX/1/1'&&root.getAttribute('version')==='1.1')
+ const creator=root.getAttribute('creator')?.trim()??''
+ check(creator.length<=200)
+ const tracks=children(root,'trk')
+ check(tracks.length&&tracks.length<=100)
+ let count=0
+ return tracks.map(track=>{
+  const points:Sample[]=[]
+  const segments=children(track,'trkseg')
+  check(segments.length&&segments.length<=500)
+  let previous:bigint|undefined
+  const laps=segments.map((seg,segment)=>{
+   const nodes=children(seg,'trkpt')
+   count+=nodes.length
+   check(nodes.length&&count<=50000)
+   const startIndex=points.length
+   for(const node of nodes){
+    const point=gpxSample(node,segment)
+    if(point.time){
+     const time=sampleTime(point.time)
+     check(previous===undefined||time>=previous)
+     previous=time
+    }
+    points.push(point)
+   }
+   const start=points[startIndex].time,end=points[points.length-1].time
+   const seconds=nodes.length>1&&start&&end?elapsedSeconds(start,end):''
+   return {start,seconds,metres:'',steps:''}
+  })
+  return {format:'GPX',source:[creator,field(track,'name')].filter(Boolean).join(' · '),points,laps}
+ })
 }
