@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import * as api from '../src/activity-overview.ts'
 import {activities} from '../src/activity.ts'
@@ -67,4 +68,33 @@ test('activity drilldowns keep the selected calendar day but keep the whole elig
  assert.equal(api.activityDrilldownDate('activity',picked,'2026-12-21'),'2026-12-20')
  assert.equal(api.activityDrilldownDate('sleep',picked,'2026-12-21'),'2026-12-20')
  assert.equal(api.activityDrilldownDate('sleep',api.activityNavigation('2026-12-14'),cutoff),cutoff)
+})
+
+test('overview display keeps missing distinct from zero and omits orphan units',()=>{
+ assert.equal(typeof api.formatActivityOverviewValue,'function')
+ for(const locale of ['zh-CN','en-US']){
+  for(const value of [null,undefined])for(const unit of ['km','步','steps','min','']){
+   assert.equal(api.formatActivityOverviewValue(value,locale,unit),'—')
+  }
+  assert.equal(api.formatActivityOverviewValue(0,locale,'km'),'0 km')
+  assert.equal(api.formatActivityOverviewValue(1234.56789,locale,'km'),'1,234.568 km')
+  assert.equal(api.formatActivityOverviewValue(0,locale),'0')
+ }
+ assert.equal(api.formatActivityOverviewValue(0,'zh-CN','步'),'0步')
+ assert.equal(api.formatActivityOverviewValue(0,'en-US','steps'),'0 steps')
+ assert.equal(api.formatActivityOverviewValue(1.25,'de-DE','km'),'1,25 km')
+})
+
+test('overview bindings and bilingual copy keep exercise steps distinct (static template contract)',()=>{
+ const view=readFileSync(new URL('../src/ActivityOverview.vue',import.meta.url),'utf8')
+ const copy=readFileSync(new URL('../src/messages.ts',import.meta.url),'utf8')
+ assert.ok(view.includes("t('weekExerciseSteps')"))
+ assert.ok(view.includes("t('sportOverviewRule')"))
+ assert.ok(view.includes("fmt(week.km,'km')"))
+ assert.ok(view.includes("fmt(stat.n,stat.unit)"))
+ assert.ok(view.includes("fmt(hover?sums.get(hover)?.steps:week.steps,t('sportStepUnit'))"))
+ assert.ok(view.includes("t('v2Share')"))
+ assert.ok(copy.includes("weekExerciseSteps:['本周运动步数','Weekly exercise steps']"))
+ assert.ok(copy.includes("weekSteps:['本周步数','Weekly steps']"))
+ assert.ok(copy.includes("sportOverviewRule:['时长按记录日分段，次数、已填距离和运动步数按开始日汇总；运动步数不并入全天步数。','Minutes are split by record day. Sessions, logged distance and exercise steps count on the start date; exercise steps stay separate from daily steps.']"))
 })
