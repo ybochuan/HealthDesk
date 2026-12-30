@@ -1,0 +1,462 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "Sensors": {
+      "region": "CH",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "仅该论文作者 CC BY 4.0；独立事实表述，保留署名与修改说明；第三方材料另核。"
+    }
+  },
+  "sources": {
+    "testosterone-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Testosterone Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/testosterone-levels-test/",
+      "pageDate": "2025-06-05",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a testosterone levels test、What happens during a testosterone levels test、What do the results mean。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "fsh-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Follicle-Stimulating Hormone (FSH) Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/follicle-stimulating-hormone-fsh-levels-test/",
+      "pageDate": "2026-12-16",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a follicle-stimulating hormone levels test、What is it used for，成人卵泡发育和周期语境。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "lh-eleventh": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Luteinizing Hormone (LH) Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/luteinizing-hormone-lh-levels-test/",
+      "pageDate": "2026-12-22",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a luteinizing hormone levels test、What is it used for，成人男性生理作用。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    },
+    "prl-eleventh": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Prolactin Levels",
+      "url": "https://medlineplus.gov/lab-tests/prolactin-levels/",
+      "pageDate": "2024-01-03",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a prolactin test、What do the results mean，妊娠哺乳与结果背景。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    },
+    "estradiol-twelfth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Estrogen Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/estrogen-levels-test/",
+      "pageDate": "2025-07-30",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is an estrogen test、What do the results mean，成人 E2 与 E1/E3 区分。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests；排除授权百科、第三方图像与外部链接。"
+    },
+    "progesterone-twelfth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Progesterone Test",
+      "url": "https://medlineplus.gov/lab-tests/progesterone-test/",
+      "pageDate": "2025-08-05",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a progesterone test、What do the results mean，仅用于成人周期及报告阅读。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests；排除授权百科、第三方图像与外部链接。"
+    },
+    "amh-twelfth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Anti-Müllerian Hormone Test",
+      "url": "https://medlineplus.gov/lab-tests/anti-mullerian-hormone-test/",
+      "pageDate": "2026-08-11",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is an anti-müllerian hormone test、What is it used for，成人卵巢储备评估的限制。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests；排除授权百科、第三方图像与外部链接。"
+    },
+    "semen-twelfth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Semen Analysis",
+      "url": "https://medlineplus.gov/lab-tests/semen-analysis/",
+      "pageDate": "2025-06-10",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is it used for、What happens during a semen analysis、What do the results mean，仅成人样本概念及检测局限。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests；排除授权百科、第三方图像与外部链接。"
+    },
+    "respiration-twelfth": {
+      "type": "review paper",
+      "publisher": "Sensors",
+      "title": "The Importance of Respiratory Rate Monitoring: From Healthcare to Sport and Exercise",
+      "url": "https://www.mdpi.com/1424-8220/20/21/6396",
+      "pageDate": "2020-11-09",
+      "dateKind": "publication",
+      "verification": "原页 Publication History；Introduction、2.5、2.11.2，只取呼吸频率定义及测量场景差异。",
+      "rightsLocator": "原页版权段 Nicolò、Massaroni、Schena、Sacchetti，CC BY 4.0；不复用图表、具体数值或治疗建议。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-total-testosterone",
+      "domain": "metrics",
+      "topic": "metrics-104",
+      "title": [
+        "总睾酮（TT）",
+        "Total testosterone (TT)"
+      ],
+      "reviewQuestion": "是否清楚区分总量、游离与生物可利用部分，并避免以单次结果定性？",
+      "sections": [
+        {
+          "text": [
+            "总睾酮涵盖血液中与蛋白结合以及未结合的睾酮。成年男性和女性均有这种激素；总量并不等于游离部分。",
+            "Total testosterone includes protein-bound and unbound hormone in blood. Adults of both sexes produce it; the total is not the same as its free fraction."
+          ],
+          "source": "testosterone-tenth",
+          "locator": "What is a testosterone levels test?"
+        },
+        {
+          "text": [
+            "睾酮随时间变化，核读报告应保留采血时点和检验名称。单次结果需要结合症状、年龄和其他检查，不能直接用于确诊。",
+            "Concentrations fluctuate. Keep the collection time and test name with the report; clinicians interpret a result alongside age, symptoms and other findings."
+          ],
+          "source": "testosterone-tenth",
+          "locator": "What happens during a testosterone levels test?; What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-free-testosterone",
+      "domain": "metrics",
+      "topic": "metrics-105",
+      "title": [
+        "游离睾酮（FT）",
+        "Free testosterone (FT)"
+      ],
+      "reviewQuestion": "是否避免与总睾酮及生物可利用睾酮混用或擅自换算？",
+      "sections": [
+        {
+          "text": [
+            "游离睾酮是未与蛋白结合的部分。生物可利用睾酮还包含某些非 SHBG 结合的部分，因此三种检验并不是同一种数值。",
+            "Free testosterone is the fraction not attached to proteins. Bioavailable testosterone also includes certain non-SHBG-bound hormone; the three tests represent distinct quantities."
+          ],
+          "source": "testosterone-tenth",
+          "locator": "What is a testosterone levels test?"
+        },
+        {
+          "text": [
+            "应核对报告是否明确写为游离睾酮，并保留检验方法、单位及本院参考区间。本文不提供由总睾酮反推游离值的公式。",
+            "Check that the report explicitly identifies free testosterone and retain its method, units and local reference interval. No conversion from total testosterone is supplied here."
+          ],
+          "source": "testosterone-tenth",
+          "locator": "What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-estradiol",
+      "domain": "metrics",
+      "topic": "metrics-107",
+      "title": [
+        "雌二醇（E2）",
+        "Estradiol (E2)"
+      ],
+      "reviewQuestion": "是否仅限成人 E2 检验，不把其他雌激素或不同标本混作同指标？",
+      "sections": [
+        {
+          "text": [
+            "雌二醇属于雌激素家族，是非孕育龄女性主要的雌激素之一，男性体内也存在。它与雌酮 E1、雌三醇 E3 并非同一检验对象。",
+            "Estradiol belongs to the estrogen family and predominates in nonpregnant women of reproductive age. Men also produce it; estrone and estriol are separate analytes."
+          ],
+          "source": "estradiol-twelfth",
+          "locator": "What is an estrogen test?"
+        },
+        {
+          "text": [
+            "年龄、检测目的、妊娠及其他检验都会影响报告的解读。保留标本、E2 原名称和原区间；不将不同类型的雌激素并列为同一趋势。",
+            "Age, test purpose, pregnancy and accompanying findings affect interpretation. Retain specimen details, the E2 label and the original interval rather than merging different estrogens into one trend."
+          ],
+          "source": "estradiol-twelfth",
+          "locator": "What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-progesterone",
+      "domain": "metrics",
+      "topic": "metrics-108",
+      "title": [
+        "孕酮（P）",
+        "Progesterone (P)"
+      ],
+      "reviewQuestion": "是否保留周期及妊娠语境，不从单值推断排卵日或妊娠结局？",
+      "sections": [
+        {
+          "text": [
+            "孕酮血液检验反映这种激素的水平。排卵之后孕酮通常上升，并参与子宫内膜为妊娠作准备的过程。",
+            "A progesterone blood test measures a hormone that typically rises following ovulation and supports preparation of the uterine lining."
+          ],
+          "source": "progesterone-twelfth",
+          "locator": "What is a progesterone test?"
+        },
+        {
+          "text": [
+            "报告解读需要采样对应的周期阶段、是否妊娠及检查目的，医生可能安排重复检测。不能据单一读数确定排卵日期、妊娠位置或结局。",
+            "Interpretation depends on cycle stage at sampling, pregnancy status and the purpose of testing; repeated measurements may be needed. A single reading cannot establish ovulation timing, pregnancy location or outcome."
+          ],
+          "source": "progesterone-twelfth",
+          "locator": "What do the results mean?; Is there anything else I need to know about a progesterone test?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-lh-metric",
+      "domain": "metrics",
+      "topic": "metrics-109",
+      "title": [
+        "促黄体生成素（LH）",
+        "Luteinizing hormone (LH)"
+      ],
+      "reviewQuestion": "是否区分血液与尿液 LH，避免给出生育时间或疾病结论？",
+      "sections": [
+        {
+          "text": [
+            "LH 检验可以使用血液或尿液标本。月经周期中的 LH 变化与排卵有关；血液定量结果与尿检记录应分别保存。",
+            "LH can be tested in blood or urine. Its cyclical changes relate to ovulation; keep quantitative blood results separate from urine-test records."
+          ],
+          "source": "lh-eleventh",
+          "locator": "What is a luteinizing hormone (LH) levels test?"
+        },
+        {
+          "text": [
+            "医生结合年龄、病史、症状及 FSH 等结果理解 LH。单项 LH 不能作为排卵日期、生育能力或健康等级的自动判定。",
+            "Clinicians evaluate LH with medical history, age, symptoms and findings such as FSH. An isolated reading does not establish an ovulation date, fertility or health rating."
+          ],
+          "source": "lh-eleventh",
+          "locator": "What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-fsh-metric",
+      "domain": "metrics",
+      "topic": "metrics-110",
+      "title": [
+        "卵泡刺激素（FSH）",
+        "Follicle-stimulating hormone (FSH)"
+      ],
+      "reviewQuestion": "是否保留成人检验和生理阶段，避免 FSH 与 LH 的比值判读？",
+      "sections": [
+        {
+          "text": [
+            "FSH 血液检验测量由垂体释放的激素，作用涉及卵巢卵泡发育和睾丸精子生成。它不同于 LH。",
+            "A blood FSH measurement concerns a pituitary signal involved in ovarian follicle development and sperm production. FSH and LH are distinct hormones."
+          ],
+          "source": "fsh-tenth",
+          "locator": "What is a follicle-stimulating hormone (FSH) levels test?"
+        },
+        {
+          "text": [
+            "结果应放在年龄、生理阶段、症状和其他激素检查的背景中理解，不应脱离原报告区间直接计算疾病概率。",
+            "Age, reproductive stage, symptoms and other hormone findings matter. No disease probability should be calculated from an isolated result."
+          ],
+          "source": "fsh-tenth",
+          "locator": "What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-prolactin-metric",
+      "domain": "metrics",
+      "topic": "metrics-111",
+      "title": [
+        "泌乳素（PRL）",
+        "Prolactin (PRL)"
+      ],
+      "reviewQuestion": "是否区分采血时点、短时变化及长期异常，避免用户自行停药？",
+      "sections": [
+        {
+          "text": [
+            "PRL 是由垂体产生、可在血样中检测的激素。它的水平可随一天中的时间、用药及生理状态而变化。",
+            "PRL is a pituitary hormone measured in blood. Time of day, medicines and physiological circumstances can influence its concentration."
+          ],
+          "source": "prl-eleventh",
+          "locator": "What is a prolactin test?; Will I need to do anything to prepare for the test?"
+        },
+        {
+          "text": [
+            "压力或运动等因素可能造成短时升高。核读报告时保留采样时点及医嘱，是否重测由医务人员决定，不因读数自行停药。",
+            "Stress or exercise may cause temporary elevations. Keep the collection time and clinician instructions; decisions on repeat sampling or medication changes require professional guidance."
+          ],
+          "source": "prl-eleventh",
+          "locator": "What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-amh-metric",
+      "domain": "metrics",
+      "topic": "metrics-112",
+      "title": [
+        "抗缪勒管激素（AMH）",
+        "Anti-Müllerian hormone (AMH)"
+      ],
+      "reviewQuestion": "是否明确成年女性卵巢储备并非卵子质量、自然妊娠或绝经时间预测？",
+      "sections": [
+        {
+          "text": [
+            "AMH 可以通过血液检测，在成年女性生育评估中为卵巢储备提供线索。它与 FSH 等指标有不同的测量对象。",
+            "Blood AMH can contribute information about ovarian reserve in adult fertility assessments. It measures a different hormone from FSH."
+          ],
+          "source": "amh-twelfth",
+          "locator": "What is an anti-müllerian hormone (AMH) test?; What is it used for?"
+        },
+        {
+          "text": [
+            "储备评估不是卵子质量检查，也不能从 AMH 单值预测自然妊娠成功与否或实际绝经日期。需结合年龄、检查目的及其他资料。",
+            "Ovarian reserve is not a measure of egg quality. AMH alone cannot predict natural conception or the actual date of menopause; age and other clinical information matter."
+          ],
+          "source": "amh-twelfth",
+          "locator": "What is it used for?; What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-semen-volume",
+      "domain": "metrics",
+      "topic": "metrics-114",
+      "title": [
+        "精液量",
+        "Semen volume"
+      ],
+      "reviewQuestion": "是否明确样本完整性与精子数量无等同关系，不给出受孕或诊断阈值？",
+      "sections": [
+        {
+          "text": [
+            "精液量表示本次精液样本的体积，通常以毫升表示。它与整个样本的精子总数、单位体积精子浓度为不同字段。",
+            "Semen volume describes the amount collected, commonly in millilitres. It is distinct from the total sperm count and concentration."
+          ],
+          "source": "semen-twelfth",
+          "locator": "What is it used for?"
+        },
+        {
+          "text": [
+            "如果样本有遗漏，应告知检验人员，以免把不完整的采集结果误作真实体积变化。不能仅凭精液量判断生育能力。",
+            "Tell the laboratory if collection was incomplete; missing sample material can distort the recorded volume. Volume alone does not determine fertility."
+          ],
+          "source": "semen-twelfth",
+          "locator": "What happens during a semen analysis?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-respiration-rate",
+      "domain": "metrics",
+      "topic": "metrics-134",
+      "title": [
+        "呼吸频率（RR）",
+        "Respiratory rate (RR)"
+      ],
+      "reviewQuestion": "是否区分静息与运动、人工观察与设备估计，不用综述为设备或报警背书？",
+      "sections": [
+        {
+          "text": [
+            "呼吸频率描述单位时间内呼吸的次数，通常以次每分钟表达。运动中的呼吸频率会随活动强度而变化，应与静息记录保持场景区分。",
+            "Respiratory rate expresses breathing frequency, commonly in breaths per minute. It changes with exertion; activity and resting observations need separate context."
+          ],
+          "source": "respiration-twelfth",
+          "locator": "Introduction; 2.11.1 Current Evidence"
+        },
+        {
+          "text": [
+            "人工计数与传感器估计并非相同的测量过程。运动、姿势和信号伪差可能影响设备读数；保留测量来源与场景，不据此设置自动报警或诊断。",
+            "Manual observation and sensor estimates are different measurement processes. Movement, posture and signal artifacts may affect device readings; retain the source and context rather than applying automated diagnosis or alarms."
+          ],
+          "source": "respiration-twelfth",
+          "locator": "2.5.2 Measurement and Computing; 2.11.2 Measurement and Computing"
+        }
+      ]
+    },
+    {
+      "id": "hk4-men-lab-sample-literacy",
+      "domain": "men",
+      "topic": null,
+      "title": [
+        "精液报告与家用检测的区别",
+        "Laboratory semen reports and home tests"
+      ],
+      "reviewQuestion": "是否不将家用检测等同临床完整报告，不作生育或避孕承诺？",
+      "sections": [
+        {
+          "text": [
+            "家用精液检测产品所提供的测量项目可能有限。检验科完整报告往往包含多种样本特征，两者不应直接视为同等检查。",
+            "Home semen kits may report a limited set of measurements. A full laboratory analysis can contain several sample characteristics and should not be treated as equivalent."
+          ],
+          "source": "semen-twelfth",
+          "locator": "What happens during a semen analysis?"
+        },
+        {
+          "text": [
+            "同一人的精液特征也可能随日变化。医生有时需要重复取样并结合其他检查；任何单项家用结果都不能承诺生育或避孕效果。",
+            "Semen characteristics can vary across days. Clinicians may need repeat samples and other findings; no single home result guarantees fertility or contraception."
+          ],
+          "source": "semen-twelfth",
+          "locator": "What happens during a semen analysis?; What do the results mean?"
+        }
+      ]
+    },
+    {
+      "id": "hk4-women-estrogen-family",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "认识女性健康中的雌激素家族",
+        "The estrogen family in women's health"
+      ],
+      "reviewQuestion": "是否分别描述 E1、E2、E3，不将某一种激素定义为女性健康能力等级？",
+      "sections": [
+        {
+          "text": [
+            "雌激素不是单一物质。雌酮 E1、雌二醇 E2 和雌三醇 E3 是不同分子，妊娠与围绝经等生理阶段的组成和水平可以变化。",
+            "Estrogens form a family rather than a single substance. Estrone, estradiol and estriol are separate molecules whose relative levels vary with life stage."
+          ],
+          "source": "estradiol-twelfth",
+          "locator": "What is an estrogen test?"
+        },
+        {
+          "text": [
+            "解读女性激素检查时先辨认具体项目及检查目的，再结合生理阶段。不能用某一种雌激素读数为女性整体健康或性功能打分。",
+            "Identify the specific analyte and reason for testing before considering life stage. One estrogen measurement is not a score for overall health or sexual function."
+          ],
+          "source": "estradiol-twelfth",
+          "locator": "What do the results mean?"
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "men": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "women": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。"
+  },
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "parent": "822a4e3a8c232ae698cdc12cd72755144a16f282",
+  "registration": "editorial audit only; no package or reader connection",
+  "attributionNotice": "Source: MedlinePlus, National Library of Medicine. Respiratory monitoring review: Nicolò, Massaroni, Schena and Sacchetti (Sensors, 2020). 独立双语事实表述；不代表来源机构背书；禁止分发草稿。"
+}
