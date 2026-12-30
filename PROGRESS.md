@@ -2195,3 +2195,7 @@ node p1/smoke.cjs
 ### 2026-12-30 08:50 CST — SD02 T03-B5 原生既有合同回归
 - `candidate/sport-t03b-b5-native-20261230@b848169e0a75cce0512d743918432a18df0735c2`，Linux Rust/SQLCipher 新增3/3；R3 11/11（含新增3），已有家庭恢复23/23、运动14/14、owner24/24；默认681注册无B3/B4/B5。仅测试候选，当前普通体重/睡眠/步数收件及历史回执恢复保持，未知运动/版本拒绝；Android CANCELLED 与旧回执不得作为运动发送授权，尚未原生验证。T04未放行，完整持久resolver/adoption、原子marker、正式恢复及旧EXE仍待批准与验证。主线未变。
 - CI观察：52640166045 的 Release smoke 仍失败（子进程未退出，token missing、accounts/profile directory、stderr isolated-startup-notice、158次 transport-error），其他五项成功、aggregate失败；Android 52640166034 stale base 失败。未合并、未重跑。
+
+
+### 2026-12-30 09:22 CST — 手机06d继续执行
+- 实际额度5h恢复100%、周22%、credits0；原同一Codex会话06d中断turn failed，远端候选404。已送续接指令，admissionOutcome started、turn 01a2c48a-c912-7503-8c28-51f98cce9ca2。精确父08b6894e55a63d160da22242d891ed9b7ec8fd08；先检查旧RED和工作区，不声称完成、不合main/日用、不启真数据或权限。待结果复核后续下一阶段。
