@@ -430,3 +430,11 @@ A2 新 Codex 会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` 指定 turn `01a2c68a
 ### 2026-12-30 19:50 CST · HK4 R3 剩余66来源证据统一登记
 
 独立 `candidate/hk4-source-evidence-r3-unified-dot-20261230@5b54ec25ccc6a142576a8cc4059a67c653b37ae5`，精确父 a3ffa4d，仅7新增文件。三组预检 A58ee1bb、B73f46ed、Cad16114，22/22/22互不重叠，66条均原页可读或同DOI原刊证据（sedprep DOI直开未确认但同原刊PDF/条目确切；保留旧URL/日期，不冒充重定向）。两条观测日期差异（ACTH、sedprep）照实留待复核；六展示日期性质不明备注，58确认相同旧日期性质；不将版本变动的新日期替换旧冻结记录。196段源/批次/台账摘要绑定。原初105条无独立概念证据的 R1 19+R2 18+R3 66=103概念位置，另2受限8段仅元数据及限制线索并待替换/明确许可，现161来源ID/160网址均有台账证据或待审/限制备注。原103有日期未定性质中85确认，18原日期性质仍未确认（10早期+6本轮展示+2版本差异）；另2无日期不造日期。真实独立云Python3.12.16父80/80+3观察blob、123基线，新增7测试stub RED8失败断言+1错误退出1，GREEN7/7，完整130/130退出0。实际R3入口66/103定位/2未完成概念（受限）/批准0；原audit237/474/160及144方向、批准0不变；canonical 9702eb075638dd3af812a76e2b7c88f5217104af7a0706c60cadb1df32de3b45，JSON SHA256 6453de1a13883aaafb16cf9ed832f5702425c863c1ae3d9838d7a0210e76efb9，远端读回原80/80、新7/7。四审全部pending、禁止分发及正式包/读者接线，main82bbc8e不变。下一步按已确认参考声明及来源备注完善双端只读阅读器，M8今晚仍第一优先；不调用Codex。
+
+
+### 2026-12-30 20:00 CST · HK6 双端参考声明与来源备注候选
+
+- Windows 独立候选 `candidate/hk6-windows-reference-notice-dot-20261230@9b85bb6c93ef63359a730e149c1b16ce24909622`，精确父7b156cc，仅6路径（HK2 Reader/copy/A2Preview/style/test/review）。新增4/4文字测试、旧A2 10/10及A1 14/14；根云按远端真实7个Git blob逐字重建并运行 `node --test p1/web/hk2/reference-notice.test.mjs p1/web/hk2/a2-entry.test.mjs docs/health-knowledge/hk6-a1-anonymous-contract.test.cjs` 28/28 exit0。无Vue/SFC/Vite/真实WebView2或视觉验证。
+- Android 独立候选 `candidate/hk6-android-reference-notice-dot-20261230@dc68e3003fc78d931da0c055a71dd960f579e401`，直接父17ad4cd，原始父1160d047，累计2提交5路径；最初6/6、补空关联来源RED1/7→GREEN7/7。根云按远端真实7个Git blob逐字重建并运行 `node --test mobile/hk3/reference-notice.contract.test.cjs docs/health-knowledge/hk6-a1-anonymous-contract.test.cjs docs/health-knowledge/hk6-a3-android-host.test.cjs` 34/34 exit0（7新增、13 A3、14 A1）。Kotlin JUnit新增2方法、Compose新增1方法未原生编译/执行。空引用时提示仅是防御性UI，未放松现有冻结包完整性检查。
+- 两端简短及全文中英文逐字统一，空关联来源明确待核实；34个现存V1来源没有结构化日期，因此显示原始日期/核查日期待核实，不宣称原页无日期，不从version推断日期；来源初核/仅题名/待核实、原引用、冻结包、工程预览分发禁止及默认OFF均保留。两个客户端独立，仍无237篇HK4正文接入、权利/临床批准0不变、主线82bbc8e不变；未调用Codex、未构建日用版、未触发远端CI。
+- 后续验收：Windows隔离HK2/A2 Vite构建+真实WebView2缩放/主题/来源面板/全文；Android独立HK3 API36 4KB/16KB、短全文、双语、主题、来源展开和字号/折叠模式，实际0。两端均需原先隔离/合成环境与新候选精确SHA，先M8后适时安排HK6；不要以宿主测试代替原生通过。HK4目录索引/待审元数据与内部参考性质不等于授权/临床签审/正式分发。
