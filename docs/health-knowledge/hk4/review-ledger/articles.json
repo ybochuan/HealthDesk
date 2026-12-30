@@ -1,0 +1,5927 @@
+[
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-mcv",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 1,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "平均红细胞体积（MCV）",
+      "Mean corpuscular volume (MCV)"
+    ],
+    "topicId": "metrics-008",
+    "topicLabel": "MCV"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-alp",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 1,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "碱性磷酸酶来自哪里",
+      "Where does alkaline phosphatase come from?"
+    ],
+    "topicId": "metrics-016",
+    "topicLabel": "ALP"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-protein-total",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 1,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "血清总蛋白包括什么",
+      "What does total serum protein include?"
+    ],
+    "topicId": "metrics-017",
+    "topicLabel": "总蛋白"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-ag-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 1,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "白球比怎样读",
+      "Reading the A/G ratio"
+    ],
+    "topicId": "metrics-019",
+    "topicLabel": "白球比"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-potassium",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 1,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "血钾与体内的钾",
+      "Blood potassium and potassium in the body"
+    ],
+    "topicId": "metrics-064",
+    "topicLabel": "钾"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sodium",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 1,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "血钠与膳食中的钠",
+      "Blood sodium and dietary sodium"
+    ],
+    "topicId": "metrics-065",
+    "topicLabel": "钠"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-range",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人报告阅读。具体检测遵循出具机构说明，不能据此排除或确认疾病。",
+    "sectionCount": 2,
+    "title": [
+      "参考区间为何不同",
+      "Why reference ranges differ"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-context",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人报告阅读。具体检测遵循出具机构说明，不能据此排除或确认疾病。",
+    "sectionCount": 2,
+    "title": [
+      "区间内外说明什么",
+      "What a reference range can tell you"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-words",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人报告阅读。具体检测遵循出具机构说明，不能据此排除或确认疾病。",
+    "sectionCount": 2,
+    "title": [
+      "阳性、阴性和不确定",
+      "Positive, negative and inconclusive results"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-talk",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "一般成人活动感受。不能据此制定训练处方或判断运动安全。",
+    "sectionCount": 2,
+    "title": [
+      "用说话感受运动强度",
+      "The talk test during exercise"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-effort",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "一般成人活动感受。不能据此制定训练处方或判断运动安全。",
+    "sectionCount": 2,
+    "title": [
+      "同样的活动为何感受不同",
+      "Why the same activity feels different"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-serving",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅指美国 FDA Nutrition Facts 格式，不外推到其他地区标签或个人膳食目标。",
+    "sectionCount": 2,
+    "title": [
+      "美国食品标签上的一份",
+      "Serving sizes on US food labels"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sugars",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅指美国 FDA Nutrition Facts 格式，不外推到其他地区标签或个人膳食目标。",
+    "sectionCount": 2,
+    "title": [
+      "总糖和添加糖要相加吗",
+      "Should total and added sugars be added together?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-stages",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "一般成人科普。未涉及设备睡眠分期准确度、心理诊断或危机处置。",
+    "sectionCount": 2,
+    "title": [
+      "睡眠阶段怎样划分",
+      "How sleep stages are grouped"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-support",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "一般成人科普。未涉及设备睡眠分期准确度、心理诊断或危机处置。",
+    "sectionCount": 2,
+    "title": [
+      "心理压力与日常支持",
+      "Stress and everyday support"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-erection",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "men",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人勃起相关术语。不可推断个体病因或性能力。",
+    "sectionCount": 2,
+    "title": [
+      "勃起困难有哪些表现",
+      "How erection difficulties can present"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-period",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "自然月经周期基础概念。未涵盖特殊生理阶段，不用于预测排卵或避孕。",
+    "sectionCount": 2,
+    "title": [
+      "月经周期从哪天算起",
+      "When does a menstrual cycle start?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-variation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "自然月经周期基础概念。未涵盖特殊生理阶段，不用于预测排卵或避孕。",
+    "sectionCount": 2,
+    "title": [
+      "周期会一直一样长吗",
+      "Do cycles always last the same length?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-wellbeing",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "性健康包括哪些方面",
+      "What does sexual health include?"
+    ],
+    "topicId": "sexual-001",
+    "topicLabel": "性解剖与性生理"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-response",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "性反应的阶段有固定顺序吗",
+      "Do sexual responses follow a fixed order?"
+    ],
+    "topicId": "sexual-002",
+    "topicLabel": "性欲、感受与满足"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-recovery",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "什么是消退期和恢复时间",
+      "Resolution and recovery time"
+    ],
+    "topicId": "sexual-002",
+    "topicLabel": "性欲、感受与满足"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-consent",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "同意可以改变吗",
+      "Can consent change?"
+    ],
+    "topicId": "sexual-003",
+    "topicLabel": "亲密关系与沟通"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-pressure",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "怎样识别关系中的压力",
+      "Recognizing pressure in a relationship"
+    ],
+    "topicId": "sexual-003",
+    "topicLabel": "亲密关系与沟通"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-ed-visit",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "勃起困难就诊时会谈什么",
+      "Discussing erection difficulties at a visit"
+    ],
+    "topicId": "sexual-004",
+    "topicLabel": "男性性健康与功能"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-discomfort",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "绝经前后出现干涩或疼痛",
+      "Dryness or pain around menopause"
+    ],
+    "topicId": "sexual-005",
+    "topicLabel": "女性性健康与功能"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-condoms",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "安全套能提供哪些防护",
+      "What protection can condoms provide?"
+    ],
+    "topicId": "sexual-006",
+    "topicLabel": "性行为与安全"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lubricant",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "润滑剂与安全套的相容性",
+      "Lubricant compatibility with condoms"
+    ],
+    "topicId": "sexual-006",
+    "topicLabel": "性行为与安全"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-fertility",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "生育困难可能涉及哪些因素",
+      "What can contribute to fertility difficulties?"
+    ],
+    "topicId": "sexual-007",
+    "topicLabel": "生殖健康与生育"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-contraception",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "选择避孕方法时可以问什么",
+      "Questions about contraceptive options"
+    ],
+    "topicId": "sexual-008",
+    "topicLabel": "避孕与妊娠相关"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-silent",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "没有症状还可能有感染吗",
+      "Can an infection go unnoticed?"
+    ],
+    "topicId": "sexual-009",
+    "topicLabel": "STI/HIV与防护"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sampling",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "自行采样与自测有什么区别",
+      "Self-collection and self-testing"
+    ],
+    "topicId": "sexual-009",
+    "topicLabel": "STI/HIV与防护"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-hiv",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "HIV 检测在寻找什么",
+      "What do HIV tests look for?"
+    ],
+    "topicId": "sexual-009",
+    "topicLabel": "STI/HIV与防护"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-later-life",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "绝经后如何谈亲密关系与防护",
+      "Intimacy and protection after menopause"
+    ],
+    "topicId": "sexual-010",
+    "topicLabel": "不同人生阶段"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-desire",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "性欲变化和压力、药物有关吗",
+      "Can stress or medication affect desire?"
+    ],
+    "topicId": "sexual-011",
+    "topicLabel": "心理、药物及整体健康"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-myths",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "自慰会损害视力或导致不育吗",
+      "Does masturbation harm vision or cause infertility?"
+    ],
+    "topicId": "sexual-012",
+    "topicLabel": "常见误区与就医支持"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-help",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "sexual",
+    "firstBatch": 1,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人自愿阅读。无个人风险评估、法律意见、检测时点或治疗建议，服务可及性需当地核实。",
+    "sectionCount": 2,
+    "title": [
+      "自慰相关困扰何时值得求助",
+      "When to seek support about masturbation"
+    ],
+    "topicId": "sexual-012",
+    "topicLabel": "常见误区与就医支持"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-neutrophil-count",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "中性粒细胞绝对计数",
+      "Absolute neutrophil count"
+    ],
+    "topicId": "metrics-001",
+    "topicLabel": "中性粒细胞绝对计数"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-neutrophil-share",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "中性粒细胞百分比的分母",
+      "What is the denominator for neutrophil percentage?"
+    ],
+    "topicId": "metrics-002",
+    "topicLabel": "中性粒细胞百分比"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mch",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "MCH 中的平均值指什么",
+      "What is averaged in MCH?"
+    ],
+    "topicId": "metrics-009",
+    "topicLabel": "MCH"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mchc",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "MCHC 怎样描述血红蛋白",
+      "What does MCHC describe?"
+    ],
+    "topicId": "metrics-010",
+    "topicLabel": "MCHC"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mpv",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "平均血小板体积与血小板计数",
+      "Mean platelet volume and platelet count"
+    ],
+    "topicId": "metrics-013",
+    "topicLabel": "MPV"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-reticulocytes",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "网织红细胞与红细胞生成",
+      "Reticulocytes and red cell production"
+    ],
+    "topicId": "metrics-015",
+    "topicLabel": "网织红细胞"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-globulin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "球蛋白是一种蛋白吗",
+      "Is globulin a single protein?"
+    ],
+    "topicId": "metrics-018",
+    "topicLabel": "球蛋白"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-bun",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "血尿素氮中的氮指什么",
+      "What does the nitrogen in BUN mean?"
+    ],
+    "topicId": "metrics-026",
+    "topicLabel": "尿素/尿素氮（不同表达须区分）"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-chloride",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "血氯检查测什么",
+      "What does a blood chloride test measure?"
+    ],
+    "topicId": "metrics-066",
+    "topicLabel": "氯"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-total-calcium",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "总钙中的总指什么",
+      "What does total blood calcium include?"
+    ],
+    "topicId": "metrics-067",
+    "topicLabel": "总钙"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-ionized-calcium",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "离子钙与游离钙",
+      "Ionized and free calcium"
+    ],
+    "topicId": "metrics-068",
+    "topicLabel": "离子钙"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-magnesium",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 2,
+    "plannedPriority": "P0",
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人血液检验概念。未建立样本方法等价性、单位换算、参考值或临床规则。",
+    "sectionCount": 2,
+    "title": [
+      "血镁能反映所有镁储备吗",
+      "Does blood magnesium reflect all magnesium stores?"
+    ],
+    "topicId": "metrics-070",
+    "topicLabel": "镁"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-hand-timing",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "哪些时候容易通过手传播病原体",
+      "When can hands spread germs?"
+    ],
+    "topicId": "literacy-007",
+    "topicLabel": "疾病预防与日常保健"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-hand-steps",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "洗手时容易漏掉哪里",
+      "Which areas are easy to miss when washing hands?"
+    ],
+    "topicId": "literacy-007",
+    "topicLabel": "疾病预防与日常保健"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-cough",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "咳嗽或打喷嚏时怎样遮挡",
+      "Covering coughs and sneezes"
+    ],
+    "topicId": "literacy-007",
+    "topicLabel": "疾病预防与日常保健"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-cleaner-air",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "室内空气与呼吸道病毒",
+      "Indoor air and respiratory viruses"
+    ],
+    "topicId": "literacy-007",
+    "topicLabel": "疾病预防与日常保健"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-food-separation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "怎样避免生肉汁液污染其他食物",
+      "Keeping raw meat juices away from other foods"
+    ],
+    "topicId": "literacy-007",
+    "topicLabel": "疾病预防与日常保健"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-food-temperature",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "肉的颜色能说明熟透了吗",
+      "Can meat color show whether cooking is safe?"
+    ],
+    "topicId": "literacy-007",
+    "topicLabel": "疾病预防与日常保健"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-antibiotics-virus",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "普通感冒与抗生素",
+      "Colds and antibiotics"
+    ],
+    "topicId": "literacy-006",
+    "topicLabel": "用药健康常识"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-antibiotics-sharing",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-29",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 2,
+    "plannedPriority": null,
+    "reviewQuestion": null,
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人日常预防与用药常识。依据美国 CDC 公众教育资料，具体食品安全要求按当地规范，个体用药遵医嘱。",
+    "sectionCount": 2,
+    "title": [
+      "为什么不能共用剩余抗生素",
+      "Why avoid sharing leftover antibiotics?"
+    ],
+    "topicId": "literacy-006",
+    "topicLabel": "用药健康常识"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-cystatin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分了血中蛋白浓度与估算的滤过率，避免宣称某一种标志物总是更准确？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "胱抑素 C 与肾小球滤过率",
+      "Cystatin C and glomerular filtration rate"
+    ],
+    "topicId": "metrics-027",
+    "topicLabel": "胱抑素C"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-creatinine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确样本类型及比值中的分母，避免与已有血肌酐项目混同？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿肌酐和血肌酐怎样区分",
+      "Urine and blood creatinine"
+    ],
+    "topicId": "metrics-028",
+    "topicLabel": "尿肌酐"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-albumin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否将微量解释为量的描述，并正确区分白蛋白浓度、比值和定时排泄量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿微量白蛋白中的微量指什么",
+      "What does microalbumin mean in a urine report?"
+    ],
+    "topicId": "metrics-029",
+    "topicLabel": "尿微量白蛋白"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-glucose",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免依据尿糖推算血糖或排除糖尿病，并提示药物可能影响结果？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿糖能代替血糖吗",
+      "Can urine glucose stand in for blood glucose?"
+    ],
+    "topicId": "metrics-032",
+    "topicLabel": "尿糖"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-ketones",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分尿酮体和酮症酸中毒，避免仅凭饮食背景淡化严重情况？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿酮体从哪里来",
+      "Where do urine ketones come from?"
+    ],
+    "topicId": "metrics-033",
+    "topicLabel": "尿酮体"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-nitrites",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免用阴性排除尿路感染或用阳性直接决定用药？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿亚硝酸盐阴性能排除感染吗",
+      "Can a negative urine nitrite test rule out infection?"
+    ],
+    "topicId": "metrics-034",
+    "topicLabel": "尿亚硝酸盐"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-bilirubin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确尿液标本，避免从尿检直接判断血胆红素数值或病变部位？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿胆红素检测的是什么",
+      "What does a urine bilirubin test measure?"
+    ],
+    "topicId": "metrics-039",
+    "topicLabel": "尿胆红素"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urobilinogen",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分两种物质及检测项目，避免把尿胆原检出等同于疾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "尿胆原和胆红素有什么关系",
+      "How are urobilinogen and bilirubin related?"
+    ],
+    "topicId": "metrics-040",
+    "topicLabel": "尿胆原"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-random-plasma",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否限定为血浆检验，避免把指尖读数、任意餐后值或随机结果作为确诊依据？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "随机血浆葡萄糖的随机指什么",
+      "What does random mean in a plasma glucose test?"
+    ],
+    "topicId": "metrics-041",
+    "topicLabel": "随机血浆葡萄糖"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-ogtt-time",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分负荷前后和不同方案，未将非孕成人流程套用到妊娠检查？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "为什么糖耐量报告要标采血时间",
+      "Why collection times matter in an OGTT"
+    ],
+    "topicId": "metrics-042",
+    "topicLabel": "OGTT指定时间点"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-fasting-insulin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否保留采血准备条件，不从单次胰岛素结果推算胰岛素抵抗或建议调整药物？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "空腹胰岛素和空腹血糖测的是同一种物质吗",
+      "Do fasting insulin and fasting glucose measure the same thing?"
+    ],
+    "topicId": "metrics-043",
+    "topicLabel": "空腹胰岛素"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-c-peptide",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 3,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分内源分泌与外源胰岛素，避免直接换算剂量或判定糖尿病类型？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验概念。标本、采集条件和方法以原报告为准，不提供换算、阈值、诊断或用药决策。",
+    "sectionCount": 2,
+    "title": [
+      "C 肽与自身胰岛素分泌",
+      "C-peptide and the body's own insulin production"
+    ],
+    "topicId": "metrics-044",
+    "topicLabel": "C肽"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-kidney-pair",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分滤过与白蛋白漏出两类信息，未用其中一项替代完整的肾脏评估？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "肾脏检查为什么既抽血又留尿",
+      "Why kidney checks may involve both blood and urine"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-kidney-repeat",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分单次、晨尿和定时收集，避免以一次结果认定持续异常或指定复查次数？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "为什么复查时要核对留尿方式",
+      "Why check the collection method on a repeat urine test?"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-filtration",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否将估算、实测与原始肌酐值分开，未提供个人计算或分期？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "eGFR 开头的 e 是什么意思",
+      "What does the e in eGFR mean?"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-glucose-time",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否保留不同时间尺度及检测干扰，避免用单项结果自行确认或排除糖尿病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "血糖和糖化血红蛋白为什么不总是一致",
+      "Why glucose and A1C results may differ"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-purpose",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否限定为无症状筛查，避免把筛查当作症状就诊路径？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "建议做癌症筛查意味着已经发现癌症吗",
+      "Does an offer of cancer screening mean cancer has been found?"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-errors",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分假阳性和假阴性，避免把筛查阳性表述为确诊？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "筛查结果为什么还要进一步确认",
+      "Why screening results may need follow-up?"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-overdiagnosis",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分确有病变与误报，避免读者自行认定某一病变无害或停止治疗？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "过度诊断和假阳性有什么区别",
+      "How does overdiagnosis differ from a false positive?"
+    ],
+    "topicId": "literacy-009",
+    "topicLabel": "医学证据与辨识"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-benefit",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 3,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分发现率与死亡风险，未将美国筛查建议直接外推为本地年龄或频率要求？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检查与筛查常识。美国资料不作为当地筛查方案，不指定个人筛查时间、诊断或治疗。",
+    "sectionCount": 2,
+    "title": [
+      "怎样判断一项癌症筛查是否有益",
+      "How is the benefit of cancer screening assessed?"
+    ],
+    "topicId": "literacy-009",
+    "topicLabel": "医学证据与辨识"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-direct-bilirubin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否保留直接反应与结合胆红素的检测方法差异，避免将直接值当成总量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "直接胆红素和总胆红素怎样区分",
+      "Direct and total bilirubin"
+    ],
+    "topicId": "metrics-020",
+    "topicLabel": "直接胆红素"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-indirect-bilirubin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否限定为常用术语，避免将血液间接胆红素与尿试纸混用？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "间接胆红素与尿胆红素一样吗",
+      "Is indirect bilirubin the same as urine bilirubin?"
+    ],
+    "topicId": "metrics-021",
+    "topicLabel": "间接胆红素"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-prealbumin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免由前白蛋白推断摄入不足或直接建议补充蛋白？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "前白蛋白能单独说明营养状况吗",
+      "Can prealbumin alone show nutritional status?"
+    ],
+    "topicId": "metrics-022",
+    "topicLabel": "前白蛋白"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-esterase",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分试纸酶反应和细胞计数，未将反应直接解释为细菌感染？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "尿白细胞酯酶与白细胞计数",
+      "Urine leukocyte esterase and white cell counts"
+    ],
+    "topicId": "metrics-035",
+    "topicLabel": "尿白细胞酯酶"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-red",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否限定为单项研究观察，避免将处理差异外推为统一换算关系？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "尿红细胞计数为何要看样本处理方式",
+      "Why sample preparation matters for urine red cell counts"
+    ],
+    "topicId": "metrics-036",
+    "topicLabel": "尿红细胞计数"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-white",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免将尿白细胞等同于细菌，或仅据此建议抗生素？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "尿白细胞镜检能告诉我们什么",
+      "What can urine white cell microscopy show?"
+    ],
+    "topicId": "metrics-037",
+    "topicLabel": "尿白细胞计数"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-casts",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否说明不同管型的意义各异，避免把所有管型都等同于肾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "尿管型为什么要看镜检分类",
+      "Why microscopy distinguishes cast types"
+    ],
+    "topicId": "metrics-038",
+    "topicLabel": "尿沉渣管型"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipoprotein-a",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分 Lp(a) 颗粒与 LDL 胆固醇，避免从常规血脂推算或换算不同单位？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "脂蛋白（a）和 LDL 胆固醇",
+      "Lipoprotein(a) and LDL cholesterol"
+    ],
+    "topicId": "metrics-054",
+    "topicLabel": "脂蛋白(a)"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-homocysteine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免由单项结果推断维生素缺乏、推荐补充剂或计算个人心血管风险？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "同型半胱氨酸与维生素有什么关系",
+      "How is homocysteine related to vitamins?"
+    ],
+    "topicId": "metrics-056",
+    "topicLabel": "同型半胱氨酸"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-bnp",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否解释历史命名与主要来源，避免用单一标志物诊断心衰？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "BNP 名称里的脑是什么意思",
+      "Why does the name BNP mention the brain?"
+    ],
+    "topicId": "metrics-059",
+    "topicLabel": "BNP"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-nt-probnp",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免将两种检测的读数和参考范围直接互换？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "NT-proBNP 和 BNP 为什么分开列",
+      "Why are NT-proBNP and BNP listed separately?"
+    ],
+    "topicId": "metrics-060",
+    "topicLabel": "NT-proBNP"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-creatine-kinase",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 4,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分酶与肌酐，避免把近期运动当成结果变化的唯一原因？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "肌酸激酶与肌肉活动",
+      "Creatine kinase and muscle activity"
+    ],
+    "topicId": "metrics-061",
+    "topicLabel": "CK"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-sediment",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分化学反应与有形成分观察，未声称所有试纸检查均须镜检？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "为什么做过尿试纸还要镜检",
+      "Why use microscopy after a urine dipstick?"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-epithelial",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否将样本污染表述为一种可能性，避免仅凭细胞类型否定整份报告？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "尿液里为什么会看到上皮细胞",
+      "Why can epithelial cells appear in urine?"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-crystals",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免由结晶直接判断结石或推荐饮食治疗？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "尿结晶和结石是一回事吗",
+      "Are urine crystals the same as stones?"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-liver-panel",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否体现酶、蛋白与胆红素反映不同过程，避免将酶活性直接等同器官功能？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "肝功能检查为什么有许多项目",
+      "Why are there several liver panel tests?"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-bilirubin-path",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否限定于人体基础知识，未从单次结果定位梗阻？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "胆红素怎样从血液进入胆汁",
+      "How bilirubin moves from blood into bile"
+    ],
+    "topicId": "literacy-001",
+    "topicLabel": "人体基础"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipid-panel",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免重复计算，未建议自行重算 LDL 或替代原报告？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "总胆固醇和分项要相加吗",
+      "Should cholesterol fractions be added to the total?"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipid-particles",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否明确载体与所载物质，避免将颗粒数与胆固醇浓度等同？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "脂蛋白和胆固醇是同一种东西吗",
+      "Are lipoproteins and cholesterol the same thing?"
+    ],
+    "topicId": "literacy-001",
+    "topicLabel": "人体基础"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-troponin-series",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 4,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免将一次结果用于自行排除急症，明确不能等待复测才求助？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "为什么急诊可能多次检测肌钙蛋白",
+      "Why might emergency clinicians repeat a troponin test?"
+    ],
+    "topicId": "literacy-008",
+    "topicLabel": "就医与应急素养"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-serum-iron",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分采血时的血清铁与全身储备？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "血清铁测的是什么",
+      "What does serum iron measure?"
+    ],
+    "topicId": "metrics-072",
+    "topicLabel": "铁"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-parathyroid",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分甲状旁腺与甲状腺，避免推断个人钙补充需求？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "甲状旁腺激素与血钙",
+      "Parathyroid hormone and blood calcium"
+    ],
+    "topicId": "metrics-073",
+    "topicLabel": "PTH"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-thyrotropin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分垂体信号和甲状腺激素？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "促甲状腺激素由哪里产生",
+      "Where is TSH made?"
+    ],
+    "topicId": "metrics-074",
+    "topicLabel": "TSH"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-free-triiodothyronine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免将游离部分当作总量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "FT3 中的 F 代表什么",
+      "What does the F in FT3 mean?"
+    ],
+    "topicId": "metrics-075",
+    "topicLabel": "FT3"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-free-thyroxine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分 FT4 和 TSH 的来源与测量对象？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "游离甲状腺素测什么",
+      "What does free thyroxine measure?"
+    ],
+    "topicId": "metrics-076",
+    "topicLabel": "FT4"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-total-triiodothyronine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免重复计算及以单项判断甲状腺功能？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "总 T3 是否包括游离 T3",
+      "Does total T3 include free T3?"
+    ],
+    "topicId": "metrics-077",
+    "topicLabel": "总T3"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-total-thyroxine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免将蛋白结合状态当作激素生成量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "总 T4 中的结合部分",
+      "The bound fraction in total T4"
+    ],
+    "topicId": "metrics-078",
+    "topicLabel": "总T4"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-cortisol",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免将单次皮质醇读数解释为心理压力评分？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "皮质醇报告为什么要看采样时间",
+      "Why does sampling time matter for cortisol?"
+    ],
+    "topicId": "metrics-083",
+    "topicLabel": "皮质醇"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-corticotropin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分调节激素和应答激素，避免据此定位病变？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "ACTH 和皮质醇的关系",
+      "How ACTH relates to cortisol"
+    ],
+    "topicId": "metrics-084",
+    "topicLabel": "ACTH"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-ferritin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否保留炎症干扰，避免仅据此诊断铁过载？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "铁蛋白与铁储备",
+      "Ferritin and stored iron"
+    ],
+    "topicId": "metrics-085",
+    "topicLabel": "铁蛋白"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-transferrin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否明确转铁蛋白与铁蛋白的功能区别？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "转铁蛋白负责什么",
+      "What does transferrin do?"
+    ],
+    "topicId": "metrics-086",
+    "topicLabel": "转铁蛋白"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-binding-capacity",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免把容量直接等同于血清铁或转铁蛋白饱和度？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "总铁结合力与血清铁的区别",
+      "Total iron-binding capacity and serum iron"
+    ],
+    "topicId": "metrics-088",
+    "topicLabel": "总铁结合力"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hydroxyvitamin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 5,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分两种代谢形式，未给出补充剂量或目标值？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人的检验基础。以原报告的标本、方法和单位为准，不作换算、疾病判定或风险评分。",
+    "sectionCount": 2,
+    "title": [
+      "25 羟维生素 D 与活性维生素 D",
+      "25-hydroxyvitamin D and active vitamin D"
+    ],
+    "topicId": "metrics-091",
+    "topicLabel": "25-OH维生素D"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-anemia-labs",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免将所有贫血归为缺铁？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "查贫血为什么还要看铁相关检查",
+      "Why might anemia evaluation include iron tests?"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hematocrit-reading",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否保留比例和蛋白水平各自的含义？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "血细胞比容和血红蛋白读哪一行",
+      "Hematocrit and hemoglobin on a blood count"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-vitamin-absorption",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分摄入和吸收，避免自行开出补充方案？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "维生素 B12 的摄入与吸收",
+      "Vitamin B12 intake and absorption"
+    ],
+    "topicId": "literacy-001",
+    "topicLabel": "人体基础"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-mma-reading",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免把代谢物数值当作 B12 浓度？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "为什么查 B12 时可能看到 MMA",
+      "Why MMA may appear in a B12 workup"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-thyroid-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免根据抗体直接判定甲状腺功能或疾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "甲状腺抗体和激素检查有何区别",
+      "Thyroid antibody tests and hormone tests"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hormone-sampling",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否说明标本按检查目的选择，未暗示结果可以直接比较？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "同样是激素检查，为什么标本不同",
+      "Why hormone tests use different specimens"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-bone-nutrients",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 5,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免由单一指标评价骨密度或建议治疗？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人检查及就医常识。不能据此自行排除急症、调整治疗或安排复查。",
+    "sectionCount": 2,
+    "title": [
+      "维生素 D、钙和 PTH 各起什么作用",
+      "Vitamin D, calcium and PTH"
+    ],
+    "topicId": "literacy-001",
+    "topicLabel": "人体基础"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-crp",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免用 CRP 定位炎症、判断病原体或决定用药？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "C 反应蛋白能指出炎症位置吗",
+      "Can CRP pinpoint inflammation?"
+    ],
+    "topicId": "metrics-092",
+    "topicLabel": "CRP"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-sensitive-crp",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分检测灵敏度与疾病严重程度，避免自动计算心血管风险？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "超敏 CRP 的超敏指什么",
+      "What does high sensitivity mean in hs-CRP?"
+    ],
+    "topicId": "metrics-093",
+    "topicLabel": "hs-CRP"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-sedimentation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分红细胞沉降与红细胞数量，避免直接判断疾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "血沉观察什么变化",
+      "What does the ESR test observe?"
+    ],
+    "topicId": "metrics-094",
+    "topicLabel": "ESR"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-procalcitonin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否保留非感染因素，避免仅凭结果决定使用抗生素？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "降钙素原能识别哪种细菌吗",
+      "Can procalcitonin identify a bacterial species?"
+    ],
+    "topicId": "metrics-095",
+    "topicLabel": "降钙素原"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-igg",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免从总量推断针对单一感染的免疫保护？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "总 IgG 和针对某种病原体的抗体",
+      "Total IgG and antibodies to a specific germ"
+    ],
+    "topicId": "metrics-096",
+    "topicLabel": "IgG"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-iga",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分血液和分泌物标本，未将血中浓度当成黏膜保护评分？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "IgA 在哪里发挥作用",
+      "Where does IgA work?"
+    ],
+    "topicId": "metrics-097",
+    "topicLabel": "IgA"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-igm",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分总 IgM 和特异性抗体，避免将出现顺序解释为个人感染时间？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "IgM 能告诉我感染发生在哪一天吗",
+      "Can IgM tell me the date of infection?"
+    ],
+    "topicId": "metrics-098",
+    "topicLabel": "IgM"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-prothrombin-time",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否限定为实验室凝固时间，未外推实际伤口止血时长？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "凝血酶原时间中的秒数",
+      "Seconds on a prothrombin time report"
+    ],
+    "topicId": "metrics-099",
+    "topicLabel": "PT"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-normalized-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分秒数与标准化比值，未设抗凝目标或提示调整剂量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "INR 为什么单独列一行",
+      "Why is INR reported separately?"
+    ],
+    "topicId": "metrics-100",
+    "topicLabel": "INR"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-aptt",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免将两种计时结果直接相减或套用同一参考区间？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "APTT 与 PT 为什么同时出现",
+      "Why might APTT and PT appear together?"
+    ],
+    "topicId": "metrics-101",
+    "topicLabel": "APTT"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-fibrinogen",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否只解释蛋白转化，未将凝血因子检测与遗传检测混用？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "纤维蛋白原和纤维蛋白",
+      "Fibrinogen and fibrin"
+    ],
+    "topicId": "metrics-102",
+    "topicLabel": "纤维蛋白原"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-d-dimer",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免从单项结果确诊或排除血栓，未混用不同检测单位？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "D 二聚体能定位血栓吗",
+      "Can D-dimer locate a clot?"
+    ],
+    "topicId": "metrics-103",
+    "topicLabel": "D-二聚体"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-surface-antigen",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否保留近期接种可能短暂影响检测的例外，未据此判断传染性？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "乙肝表面抗原检测的是什么",
+      "What does the hepatitis B surface antigen test detect?"
+    ],
+    "topicId": "metrics-119",
+    "topicLabel": "乙肝表面抗原"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-surface-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否避免用一项抗体数值确定保护程度或决定补种？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "乙肝表面抗体和接种史",
+      "Hepatitis B surface antibody and vaccination history"
+    ],
+    "topicId": "metrics-120",
+    "topicLabel": "乙肝表面抗体"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-core-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否区分总抗体和 IgM，保留慢性感染活动时的例外？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "乙肝核心总抗体与 IgM 有何区别",
+      "How does total hepatitis B core antibody differ from IgM?"
+    ],
+    "topicId": "metrics-121",
+    "topicLabel": "乙肝核心抗体"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hc-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 6,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否保留既往感染、假阳性和近期暴露的局限，未将抗体反应性等同于当前感染？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "非孕成人检验概念。保留原始方法、单位和检测目标，不能据此确认或排除感染、血栓或其他疾病，不生成阈值、评分或用药决定。",
+    "sectionCount": 2,
+    "title": [
+      "丙肝抗体与病毒 RNA 各说明什么",
+      "What do hepatitis C antibody and RNA tests look for?"
+    ],
+    "topicId": "metrics-122",
+    "topicLabel": "丙肝抗体"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-inflammation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 6,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分身体反应与可能原因，避免以炎症标志物决定治疗？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般检查常识。美国资料仅用于解释检测原理，不提供个人筛查、复查或治疗计划。",
+    "sectionCount": 2,
+    "title": [
+      "炎症和感染是同一个概念吗",
+      "Are inflammation and infection the same thing?"
+    ],
+    "topicId": "literacy-002",
+    "topicLabel": "认识疾病"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-coagulation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 6,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分整体计时、因子数量与活性，避免自行判断出血风险？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般检查常识。美国资料仅用于解释检测原理，不提供个人筛查、复查或治疗计划。",
+    "sectionCount": 2,
+    "title": [
+      "凝血时间与凝血因子检测的区别",
+      "Clotting times and clotting factor tests"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-flu-test",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 6,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分出结果的速度和检测技术，避免单凭快慢判断准确性？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般检查常识。美国资料仅用于解释检测原理，不提供个人筛查、复查或治疗计划。",
+    "sectionCount": 2,
+    "title": [
+      "快速流感检测都查抗原吗",
+      "Do all rapid flu tests look for antigens?"
+    ],
+    "topicId": "literacy-003",
+    "topicLabel": "认识医学检查"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hepatitis-markers",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "prevention",
+    "firstBatch": 6,
+    "plannedPriority": null,
+    "reviewQuestion": "是否保持病种和具体靶点，不跨病毒套用解释？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般检查常识。美国资料仅用于解释检测原理，不提供个人筛查、复查或治疗计划。",
+    "sectionCount": 2,
+    "title": [
+      "肝炎报告上怎样区分抗原和抗体",
+      "Reading antigen and antibody labels on a hepatitis report"
+    ],
+    "topicId": "literacy-004",
+    "topicLabel": "体检报告阅读"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-aerobic",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免按项目名称给每个人固定强度等级？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "sectionCount": 2,
+    "title": [
+      "哪些活动算有氧运动",
+      "What counts as aerobic activity?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-resistance",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否只解释阻力来源，不给出个体负重或动作处方？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "sectionCount": 2,
+    "title": [
+      "力量训练一定要用哑铃吗",
+      "Does strength training require dumbbells?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-sets",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分次数与组数，未指定统一训练量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "sectionCount": 2,
+    "title": [
+      "力量训练中的次和组",
+      "Repetitions and sets in strength training"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-spread",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免要求一次完成或给出固定时长？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "sectionCount": 2,
+    "title": [
+      "有氧活动可以分段安排吗",
+      "Can aerobic activity be split into shorter sessions?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-muscle-groups",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否保留全身肌群概念，未将举例当成普适动作方案？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "sectionCount": 2,
+    "title": [
+      "怎样看力量训练覆盖了哪些部位",
+      "Which muscle groups does a strength routine cover?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-balance",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "training",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否保留老年人语境，避免提供未经安全评估的练习指令？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人活动与训练术语。老年人示例仅解释活动类型，不作个人运动处方、动作安全评估或设备判读。",
+    "sectionCount": 2,
+    "title": [
+      "为什么老年人活动中还会单列平衡练习",
+      "Why is balance listed separately for older adults?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-carbs",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免把所有碳水化合物等同于糖或主食？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sectionCount": 2,
+    "title": [
+      "一餐中的碳水化合物来自哪里",
+      "Where do carbohydrates in a meal come from?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-protein-sources",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否兼顾动植物来源，未按运动量计算补充剂用量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sectionCount": 2,
+    "title": [
+      "蛋白质和肌肉有什么关系",
+      "How is protein related to muscle?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-fat-types",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免把一种食物描述成只有一种脂肪，未开具饮食处方？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sectionCount": 2,
+    "title": [
+      "脂肪的种类和来源",
+      "Types and sources of dietary fat"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-juice",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分游离糖和添加糖，避免套用不同地区标签规则？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sectionCount": 2,
+    "title": [
+      "没有加糖的果汁也有游离糖吗",
+      "Can juice without added sugar contain free sugars?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-sodium-sources",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否保留调味品和加工食品来源，不从血钠推算摄入量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sectionCount": 2,
+    "title": [
+      "没放盐的菜为什么也可能含钠",
+      "Where can sodium come from besides table salt?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-fluids",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "nutrition",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分饮水与食物水分，不给出统一补液目标？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人膳食一般知识。食品举例不规定个人份量、补剂或饮水目标，特殊饮食需求另行评估。",
+    "sectionCount": 2,
+    "title": [
+      "喝水量和总水分摄入量",
+      "Drinking water and total water intake"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-bedtime",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分卧床、入睡与夜醒，未用时间差自动推断睡眠时长？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。",
+    "sectionCount": 2,
+    "title": [
+      "上床时间与入睡时间有什么区别",
+      "Bedtime and sleep onset"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-continuity",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免以疲倦或夜醒次数自行诊断睡眠障碍？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。",
+    "sectionCount": 2,
+    "title": [
+      "睡了很久，为什么还要谈睡眠质量",
+      "Why look beyond hours of sleep?"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-rhythm",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免把作息建议当作适合所有班次的固定时间表？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。",
+    "sectionCount": 2,
+    "title": [
+      "周末作息与生物钟",
+      "Weekend schedules and the body clock"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-evening",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免固定咖啡因截止时间及因果断言？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。",
+    "sectionCount": 2,
+    "title": [
+      "睡前环境与咖啡因",
+      "Evening surroundings and caffeine"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-stress-signs",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免由单一症状推断压力来源、量表得分或精神疾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。",
+    "sectionCount": 2,
+    "title": [
+      "压力可能怎样影响日常生活",
+      "How stress can affect daily life"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-news-break",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "sleep",
+    "firstBatch": 7,
+    "plannedPriority": null,
+    "reviewQuestion": "是否只提供一般应对选择，避免替代个人治疗或紧急援助？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人睡眠与压力常识。不能用于设备评分、睡眠障碍或心理疾病诊断，不代替医疗服务。",
+    "sectionCount": 2,
+    "title": [
+      "持续刷负面消息让人紧张时",
+      "When a stream of troubling news feels stressful"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-bmi-context",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确它只是体重与身高的关系，不能代替体成分或风险评估？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "BMI 是什么",
+      "What BMI describes"
+    ],
+    "topicId": "metrics-045",
+    "topicLabel": "BMI"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-waist-circumference",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免把腰围自动转为内脏脂肪量或人群风险阈值？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "腰围记录什么",
+      "What waist circumference records"
+    ],
+    "topicId": "metrics-046",
+    "topicLabel": "腰围"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-waist-hip-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否保留两个围度的原始记录与测量规程，不自动生成或解释比值？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "腰臀比与腰围",
+      "Waist-to-hip ratio and waist size"
+    ],
+    "topicId": "metrics-047",
+    "topicLabel": "腰臀比"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-body-fat-estimate",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否将论文脂肪质量结果与百分比区分，不推广到未验证型号？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "体脂率与家用秤估算",
+      "Body fat percentage and home-scale estimates"
+    ],
+    "topicId": "metrics-048",
+    "topicLabel": "体脂率"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-skeletal-muscle-estimate",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "研究所用 muscular mass 是否与任何设备标注的骨骼肌量语义不同？避免推断等价。",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "骨骼肌量与设备标注",
+      "Skeletal muscle mass and device labels"
+    ],
+    "topicId": "metrics-049",
+    "topicLabel": "骨骼肌量"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-inorganic-phosphate",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确血中磷酸盐与膳食磷、标本以及表达方式之间的区别？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "血中无机磷",
+      "Inorganic phosphate in blood"
+    ],
+    "topicId": "metrics-069",
+    "topicLabel": "无机磷"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-blood-total-carbon",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否保留检验名称与方法，不把电解质化学测量等同血气分压或任意换算？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "血检总 CO₂ 与碳酸氢盐",
+      "Total CO2 and bicarbonate on blood reports"
+    ],
+    "topicId": "metrics-071",
+    "topicLabel": "碳酸氢盐/总CO₂（区分方法）"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-amylase-reading",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确血液和尿液标本的区别，不由单项指向胰腺疾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "淀粉酶检验",
+      "Amylase testing"
+    ],
+    "topicId": "metrics-024",
+    "topicLabel": "淀粉酶"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-lipase-reading",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分脂肪酶与血脂，不写诊断阈值或治疗？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "脂肪酶检验",
+      "Lipase testing"
+    ],
+    "topicId": "metrics-025",
+    "topicLabel": "脂肪酶"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-oxygen-saturation-estimate",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 8,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否明确设备估算、肤色与信号限制，不将家用或运动仪器当诊断工具？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人一般指标术语与记录语境；不提供数值区间、报警阈值、疾病归因、个人处方、换算或设备等价。",
+    "sectionCount": 2,
+    "title": [
+      "脉搏血氧饱和度 SpO₂",
+      "Pulse oxygen saturation, SpO2"
+    ],
+    "topicId": "metrics-133",
+    "topicLabel": "SpO₂"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-prostate-anatomy",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "men",
+    "firstBatch": 8,
+    "plannedPriority": null,
+    "reviewQuestion": "是否仅解释成人解剖，不从年龄或症状推断疾病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人基础解剖教育；不用于疾病或生殖功能判断。",
+    "sectionCount": 2,
+    "title": [
+      "前列腺的位置与作用",
+      "The prostate: location and role"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-menopause-stages",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 8,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免把月经变化自动解释为绝经或不孕？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人生命阶段常识；不用于绝经、生育状态或其他疾病的自动判断。",
+    "sectionCount": 2,
+    "title": [
+      "围绝经期与绝经",
+      "Perimenopause and menopause"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-cgm-time-range",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确目标区间和统计时段都要保留，不将其用于诊断或给出个人目标？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "连续血糖报告的 TIR 指什么",
+      "What does CGM time in range mean?"
+    ],
+    "topicId": "metrics-051",
+    "topicLabel": "血糖连续监测TIR（条件定义）"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-resting-heart-rate",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否与既有脉搏区别来源及测量情境，不新增正常区间？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "静息心率与运动心率",
+      "Resting heart rate and exercise heart rate"
+    ],
+    "topicId": "metrics-135",
+    "topicLabel": "静息心率"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-hrv-sdnn",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否清楚保留正常搏动间隔、统计窗口和信号质量，避免压力评分？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "HRV 的 SDNN 关注什么",
+      "What does HRV SDNN describe?"
+    ],
+    "topicId": "metrics-136",
+    "topicLabel": "HRV-SDNN"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-hrv-rmssd",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免将研究条件外推到光学手环，或依据 HRV 直接估计心理状态？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "HRV 的 RMSSD 与 SDNN 有何不同",
+      "How RMSSD differs from SDNN"
+    ],
+    "topicId": "metrics-137",
+    "topicLabel": "HRV-RMSSD"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-vital-capacity",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分慢肺活量、用力肺活量和肺总量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "肺活量的容量指什么",
+      "What does vital capacity measure?"
+    ],
+    "topicId": "metrics-138",
+    "topicLabel": "肺活量"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-forced-expiratory-volume",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否将 FEV1 解释为体积而非瞬时流速，不给出阈值？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "FEV1 的一秒是什么",
+      "What is the first second in FEV1?"
+    ],
+    "topicId": "metrics-139",
+    "topicLabel": "FEV1"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-forced-vital-capacity",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免把 FVC 当作普通呼吸量、肺总容量或呼气训练成绩？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "FVC 为什么是用力肺活量",
+      "Why FVC refers to forced vital capacity"
+    ],
+    "topicId": "metrics-140",
+    "topicLabel": "FVC"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-expiratory-volume-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免自动套用气道阻塞阈值并将药前药后分开？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "FEV1/FVC 为什么是比值",
+      "Why FEV1/FVC is a ratio"
+    ],
+    "topicId": "metrics-141",
+    "topicLabel": "FEV1/FVC"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-sleep-efficiency",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否限定原研究分母、测量方法与适用范围，不建立睡眠健康评级？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "睡眠效率和睡眠时长有什么区别",
+      "Sleep efficiency and sleep duration"
+    ],
+    "topicId": "metrics-142",
+    "topicLabel": "睡眠效率"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-wake-after-sleep-onset",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 9,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分入睡前等待、夜间清醒、最终醒后仍在床及设备厂商总清醒字段？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "睡眠后的清醒时长包含什么",
+      "What is wake after sleep onset?"
+    ],
+    "topicId": "metrics-143",
+    "topicLabel": "睡眠清醒时长"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-male-bladder-symptoms",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "men",
+    "firstBatch": 9,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免从症状单独判断前列腺疾病或推荐药物？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "男性排尿困扰不只有漏尿",
+      "Men's urinary symptoms beyond leakage"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-female-bladder-health",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 9,
+    "plannedPriority": null,
+    "reviewQuestion": "是否避免把孕产或更年期漏尿说成必然，且不提供个人训练或用药处方？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "女性膀胱控制与生活阶段",
+      "Women's bladder control across life stages"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lymphocyte-absolute",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否与白细胞比例字段明确分开？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "淋巴细胞绝对计数",
+      "Absolute lymphocyte count"
+    ],
+    "topicId": "metrics-003",
+    "topicLabel": "淋巴细胞绝对计数"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lymphocyte-percentage",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免用比例推断绝对数量或病因？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "淋巴细胞比例",
+      "Lymphocyte percentage"
+    ],
+    "topicId": "metrics-004",
+    "topicLabel": "淋巴细胞百分比"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-monocyte-differential",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否不把两种测量口径视作同一个字段？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "单核细胞计数与比例",
+      "Monocyte count and percentage"
+    ],
+    "topicId": "metrics-005",
+    "topicLabel": "单核细胞计数/比例"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-eosinophil-differential",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否避免将单一读数解释为过敏或寄生虫感染？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "嗜酸性粒细胞计数与比例",
+      "Eosinophil count and percentage"
+    ],
+    "topicId": "metrics-006",
+    "topicLabel": "嗜酸性粒细胞计数/比例"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-basophil-differential",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分嗜碱与嗜酸，并避免据分类值直接判断过敏？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "嗜碱性粒细胞计数与比例",
+      "Basophil count and percentage"
+    ],
+    "topicId": "metrics-007",
+    "topicLabel": "嗜碱性粒细胞计数/比例"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-vitamin-b-twelve",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免从化验或症状推导补充剂剂量？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "维生素B12检测",
+      "Vitamin B12 testing"
+    ],
+    "topicId": "metrics-089",
+    "topicLabel": "维生素B12"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-folate-level",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分实验室读数与营养摄入量，不规定补充方案？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "叶酸检测",
+      "Folate testing"
+    ],
+    "topicId": "metrics-090",
+    "topicLabel": "叶酸"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lactate-dehydrogenase",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否说明非特异性，不将不同标本或运动乳酸混同？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "乳酸脱氢酶（LDH）",
+      "Lactate dehydrogenase (LDH)"
+    ],
+    "topicId": "metrics-063",
+    "topicLabel": "LDH"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-thyroid-peroxidase-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否与甲状腺功能检查明确区分，不自动推断自身免疫病？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "甲状腺过氧化物酶抗体（TPOAb）",
+      "Thyroid peroxidase antibody (TPOAb)"
+    ],
+    "topicId": "metrics-080",
+    "topicLabel": "TPOAb"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-thyroglobulin-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 10,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分抗体与甲状腺球蛋白本身，并避免自动判读？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "甲状腺球蛋白抗体（TgAb）",
+      "Thyroglobulin antibody (TgAb)"
+    ],
+    "topicId": "metrics-081",
+    "topicLabel": "TgAb"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-men-hormone-literacy",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "men",
+    "firstBatch": 10,
+    "plannedPriority": null,
+    "reviewQuestion": "是否仅作一般生理教育，无补充激素建议、性能评价或性别推断？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "男性健康中的睾酮",
+      "Testosterone in men's health"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-women-follicle-literacy",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 10,
+    "plannedPriority": null,
+    "reviewQuestion": "是否仅作成人生理教育，不从一次激素检测预测生育力或排卵？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "女性周期中的卵泡发育",
+      "Follicle development in the menstrual cycle"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-rdw-cv",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否按百分比保留原报告读数且不与 RDW-SD 合并？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "红细胞分布宽度变异系数（RDW-CV）",
+      "Red cell distribution width, coefficient of variation (RDW-CV)"
+    ],
+    "topicId": "metrics-011",
+    "topicLabel": "RDW-CV"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-rdw-sd",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否保留原标注 fL，避免假设不同仪器算法相同？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "红细胞分布宽度标准差（RDW-SD）",
+      "Red cell distribution width, standard deviation (RDW-SD)"
+    ],
+    "topicId": "metrics-012",
+    "topicLabel": "RDW-SD"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-urine-ph",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否仅描述尿液标本，不将其外推为血液酸碱度？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "尿液酸碱度（尿 pH）",
+      "Urine pH"
+    ],
+    "topicId": "metrics-031",
+    "topicLabel": "尿pH"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-a-one",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否明确蛋白浓度不同于 HDL-C？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "载脂蛋白 A-I（ApoA1）",
+      "Apolipoprotein A-I (ApoA1)"
+    ],
+    "topicId": "metrics-052",
+    "topicLabel": "载脂蛋白A1"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-b",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否只解释颗粒数量的间接信息，不提供风险阈值？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "载脂蛋白 B（ApoB）",
+      "Apolipoprotein B (ApoB)"
+    ],
+    "topicId": "metrics-053",
+    "topicLabel": "载脂蛋白B"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免把选定男性观察样本变成通用风险标准？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "载脂蛋白 B 与 A-I 比值（ApoB/ApoA1）",
+      "ApoB to ApoA1 ratio"
+    ],
+    "topicId": "metrics-055",
+    "topicLabel": "ApoB/ApoA1比"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-thyroglobulin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否明确与 TgAb 分开且不作癌症筛查结论？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "甲状腺球蛋白（Tg）",
+      "Thyroglobulin (Tg)"
+    ],
+    "topicId": "metrics-079",
+    "topicLabel": "甲状腺球蛋白"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-thyrotropin-receptor-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否避免与 TSH、TSI、TPOAb 合并或单独作诊断？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "促甲状腺激素受体抗体（TRAb）",
+      "Thyrotropin receptor antibodies (TRAb)"
+    ],
+    "topicId": "metrics-082",
+    "topicLabel": "TRAb"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-transferrin-saturation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否清楚区分铁浓度、总铁结合力和百分比，且不建立计算项？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "转铁蛋白饱和度（TSAT）",
+      "Transferrin saturation (TSAT)"
+    ],
+    "topicId": "metrics-087",
+    "topicLabel": "转铁蛋白饱和度"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-sex-hormone-binding-globulin",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 11,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否将结合蛋白和激素测量分别表示？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "性激素结合球蛋白（SHBG）",
+      "Sex hormone-binding globulin (SHBG)"
+    ],
+    "topicId": "metrics-106",
+    "topicLabel": "SHBG"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-male-lh-role",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "men",
+    "firstBatch": 11,
+    "plannedPriority": null,
+    "reviewQuestion": "是否仅讲成人男性生理机制，不把化验值当成生育能力或身份判断？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "男性垂体与睾丸之间的信号",
+      "Hormonal communication between the pituitary and testes"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-female-prolactin-lactation",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 11,
+    "plannedPriority": null,
+    "reviewQuestion": "是否区分生理阶段，不提出乳汁量判定或用药建议？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "女性妊娠、哺乳与泌乳素",
+      "Prolactin in pregnancy and breastfeeding"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-total-testosterone",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否清楚区分总量、游离与生物可利用部分，并避免以单次结果定性？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "总睾酮（TT）",
+      "Total testosterone (TT)"
+    ],
+    "topicId": "metrics-104",
+    "topicLabel": "总睾酮"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-free-testosterone",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否避免与总睾酮及生物可利用睾酮混用或擅自换算？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "游离睾酮（FT）",
+      "Free testosterone (FT)"
+    ],
+    "topicId": "metrics-105",
+    "topicLabel": "游离睾酮"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-estradiol",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否仅限成人 E2 检验，不把其他雌激素或不同标本混作同指标？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "雌二醇（E2）",
+      "Estradiol (E2)"
+    ],
+    "topicId": "metrics-107",
+    "topicLabel": "雌二醇"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-progesterone",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否保留周期及妊娠语境，不从单值推断排卵日或妊娠结局？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "孕酮（P）",
+      "Progesterone (P)"
+    ],
+    "topicId": "metrics-108",
+    "topicLabel": "孕酮"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-lh-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分血液与尿液 LH，避免给出生育时间或疾病结论？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "促黄体生成素（LH）",
+      "Luteinizing hormone (LH)"
+    ],
+    "topicId": "metrics-109",
+    "topicLabel": "LH"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-fsh-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否保留成人检验和生理阶段，避免 FSH 与 LH 的比值判读？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "卵泡刺激素（FSH）",
+      "Follicle-stimulating hormone (FSH)"
+    ],
+    "topicId": "metrics-110",
+    "topicLabel": "FSH"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-prolactin-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分采血时点、短时变化及长期异常，避免用户自行停药？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "泌乳素（PRL）",
+      "Prolactin (PRL)"
+    ],
+    "topicId": "metrics-111",
+    "topicLabel": "泌乳素"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-amh-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否明确成年女性卵巢储备并非卵子质量、自然妊娠或绝经时间预测？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "抗缪勒管激素（AMH）",
+      "Anti-Müllerian hormone (AMH)"
+    ],
+    "topicId": "metrics-112",
+    "topicLabel": "AMH"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-semen-volume",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否明确样本完整性与精子数量无等同关系，不给出受孕或诊断阈值？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "精液量",
+      "Semen volume"
+    ],
+    "topicId": "metrics-114",
+    "topicLabel": "精液量"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-respiration-rate",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 12,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分静息与运动、人工观察与设备估计，不用综述为设备或报警背书？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "呼吸频率（RR）",
+      "Respiratory rate (RR)"
+    ],
+    "topicId": "metrics-134",
+    "topicLabel": "呼吸频率"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-men-lab-sample-literacy",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "men",
+    "firstBatch": 12,
+    "plannedPriority": null,
+    "reviewQuestion": "是否不将家用检测等同临床完整报告，不作生育或避孕承诺？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "精液报告与家用检测的区别",
+      "Laboratory semen reports and home tests"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-women-estrogen-family",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "women",
+    "firstBatch": 12,
+    "plannedPriority": null,
+    "reviewQuestion": "是否分别描述 E1、E2、E3，不将某一种激素定义为女性健康能力等级？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。",
+    "sectionCount": 2,
+    "title": [
+      "认识女性健康中的雌激素家族",
+      "The estrogen family in women's health"
+    ],
+    "topicId": null,
+    "topicLabel": null
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-platelet-distribution-width",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分血小板体积分散程度与平均体积、计数，不推断血栓风险？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "血小板分布宽度（PDW）",
+      "Platelet distribution width (PDW)"
+    ],
+    "topicId": "metrics-014",
+    "topicLabel": "PDW"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-total-bile-acids",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否仅解释血清总量和测定局限，不外推不同标本或疾病结论？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "总胆汁酸（TBA）",
+      "Total bile acids (TBA)"
+    ],
+    "topicId": "metrics-023",
+    "topicLabel": "总胆汁酸"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-urine-protein-creatinine-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否区分尿总蛋白比值与单独尿蛋白浓度、白蛋白专测？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "尿蛋白肌酐比（UPCR）",
+      "Urine protein-to-creatinine ratio (UPCR)"
+    ],
+    "topicId": "metrics-030",
+    "topicLabel": "尿蛋白肌酐比"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-estimated-total-body-water",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0",
+    "reviewQuestion": "是否明确 BIA 是模型估计，不据体脂秤读数判断脱水、水肿或给补水方案？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "身体水分（估计）",
+      "Estimated total body water"
+    ],
+    "topicId": "metrics-050",
+    "topicLabel": "身体水分（估计）"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-cardiac-troponin-i",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否保持 I 类型、试剂及高敏方法独立，不以单项数值判断或排除急症？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "心肌肌钙蛋白 I（cTnI）",
+      "Cardiac troponin I (cTnI)"
+    ],
+    "topicId": "metrics-057",
+    "topicLabel": "肌钙蛋白I"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-cardiac-troponin-t",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否不将 cTnT 和 cTnI 或高敏与常规测定互换，不做急症判定？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "心肌肌钙蛋白 T（cTnT）",
+      "Cardiac troponin T (cTnT)"
+    ],
+    "topicId": "metrics-058",
+    "topicLabel": "肌钙蛋白T"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-creatine-kinase-mb",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否区分总 CK、同工酶活性及质量浓度，避免作心梗结论？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "肌酸激酶同工酶 MB（CK-MB）",
+      "Creatine kinase MB isoenzyme (CK-MB)"
+    ],
+    "topicId": "metrics-062",
+    "topicLabel": "CK-MB"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-beta-hcg",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否清楚区分总 β-hCG、游离 β 亚单位和定性妊娠试验，不据数值推断妊娠状态？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "β-人绒毛膜促性腺激素（β-hCG）",
+      "Beta human chorionic gonadotropin (beta-hCG)"
+    ],
+    "topicId": "metrics-113",
+    "topicLabel": "β-hCG"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-concentration",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否与整份标本中的精子总数分别表示，避免单项生育判断？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "精子浓度",
+      "Sperm concentration"
+    ],
+    "topicId": "metrics-115",
+    "topicLabel": "精子浓度"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-total-number",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分每次射出精液的总数与每毫升浓度，不自行重算或合并不同标本？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "精子总数",
+      "Total sperm number"
+    ],
+    "topicId": "metrics-116",
+    "topicLabel": "精子总数"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-motility",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否区分总运动比例、前向运动比例及活性，不引用诊断界限？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "精子运动性",
+      "Sperm motility"
+    ],
+    "topicId": "metrics-117",
+    "topicLabel": "精子运动性"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-morphology",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 13,
+    "plannedPriority": "P1",
+    "reviewQuestion": "是否仅描述显微镜形态分类，不把形态比例等同正常生育能力？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "精子形态",
+      "Sperm morphology"
+    ],
+    "topicId": "metrics-118",
+    "topicLabel": "精子形态"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-hiv-antigen-antibody",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否区分组合抗原抗体法、单独抗体和核酸检测，以及不同血标本，不以阴阳性或检测时距给用户确诊或排除结论？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "HIV 抗原/抗体组合检测",
+      "Combined HIV antigen/antibody test"
+    ],
+    "topicId": "metrics-123",
+    "topicLabel": "HIV抗原/抗体组合检测"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-syphilis-test-types",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否严格区分检测靶点及结果类型，不把一种抗体、滴度或筛查流程当成感染阶段或疗效的自动判断？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "梅毒螺旋体与非螺旋体检测",
+      "Treponemal and nontreponemal syphilis tests"
+    ],
+    "topicId": "metrics-124",
+    "topicLabel": "梅毒螺旋体/非螺旋体检测（分开表示）"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-hpv-nucleic-acid",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否限定宫颈筛查语境、保留核酸类型与标本部位，不将高危 HPV 阳性等同癌症或推断传播时间？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "HPV 核酸检测",
+      "HPV nucleic acid testing"
+    ],
+    "topicId": "metrics-125",
+    "topicLabel": "HPV核酸检测"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-fecal-immunochemical",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否区别 FIT、gFOBT、粪便 DNA 和组合检测，不给出筛查频率、定量阈值或癌症判定？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "粪便免疫化学试验（FIT）",
+      "Fecal immunochemical test (FIT)"
+    ],
+    "topicId": "metrics-126",
+    "topicLabel": "粪便免疫化学试验"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-psa-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否区分血 PSA 与游离 PSA/总 PSA 比，明确筛查用途存在适用条件，且不以单值确诊、排除或提供筛查策略？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "前列腺特异性抗原（PSA）",
+      "Prostate-specific antigen (PSA)"
+    ],
+    "topicId": "metrics-127",
+    "topicLabel": "PSA"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-free-total-psa-ratio",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否只解释原检验报告中比例概念，避免跨标本/方法自行计算、具体阈值、风险概率或扩大特定器械适用范围？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "游离 PSA/总 PSA 比",
+      "Free-to-total PSA ratio"
+    ],
+    "topicId": "metrics-128",
+    "topicLabel": "游离PSA/总PSA比"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-afp-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否限定非妊娠成人肿瘤标志物用途并与孕期 AFP 检查分开，避免一般筛查或单值确诊？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "甲胎蛋白（AFP）",
+      "Alpha-fetoprotein (AFP)"
+    ],
+    "topicId": "metrics-129",
+    "topicLabel": "AFP"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-cea-metric",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否限定通常为血液标本的辅助监测，不把其他体液或同名结果等同，也不宣传个人癌症筛查？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "癌胚抗原（CEA）",
+      "Carcinoembryonic antigen (CEA)"
+    ],
+    "topicId": "metrics-130",
+    "topicLabel": "CEA"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-ca-nineteen-nine",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否解释检测方法差异、非恶性原因及不产生该标志物的情况，不把该项等同胰腺癌筛查或诊断？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "糖类抗原 19-9（CA 19-9）",
+      "Carbohydrate antigen 19-9 (CA 19-9)"
+    ],
+    "topicId": "metrics-131",
+    "topicLabel": "CA19-9"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-ca-one-two-five",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P2",
+    "reviewQuestion": "是否明确普通风险人群不能用其作独立卵巢癌筛查、区分生理波动与疾病、不提供诊断界线？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "糖类抗原 125（CA-125）",
+      "Cancer antigen 125 (CA-125)"
+    ],
+    "topicId": "metrics-132",
+    "topicLabel": "CA125"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-energy-expenditure-types",
+    "audience": "adult",
+    "checkedAtAsRecorded": "2026-12-30",
+    "distribution": "blocked",
+    "domain": "metrics",
+    "firstBatch": 14,
+    "plannedPriority": "P0/P1",
+    "reviewQuestion": "是否明确基础代谢率与静息消耗测量条件不同，活动与总量不重复相加，设备估算不替代临床方法？",
+    "reviews": {
+      "bilingual": null,
+      "editorial": null,
+      "medical": null,
+      "rights": null
+    },
+    "scopeAsRecorded": "仅成年人体检指标与设备数据术语、检测目的和阅读限制；不提供临床阈值、个体筛查策略、检测窗口、诊断、治疗、疾病评分、计算或设备等价承诺。",
+    "sectionCount": 2,
+    "title": [
+      "基础、活动与总能量消耗",
+      "Basal, activity and total energy expenditure"
+    ],
+    "topicId": "metrics-144",
+    "topicLabel": "基础/活动/总消耗（分别表达）"
+  }
+]

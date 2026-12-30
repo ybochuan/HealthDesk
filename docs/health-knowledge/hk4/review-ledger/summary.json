@@ -1,0 +1,45 @@
+{
+  "distribution": "blocked",
+  "frozenInputCommit": "f9467e6d835ed20f9853ac2420ddd3d6245a9512",
+  "schema": 1,
+  "state": "draft/unreviewed",
+  "summary": {
+    "approved": 0,
+    "articles": 237,
+    "byDomain": {
+      "men": 6,
+      "metrics": 144,
+      "nutrition": 8,
+      "prevention": 38,
+      "sexual": 18,
+      "sleep": 8,
+      "training": 8,
+      "women": 7
+    },
+    "datePrecision": {
+      "day": 150,
+      "month": 9,
+      "unknown": 2
+    },
+    "linkOnly": 0,
+    "liveSourceChecksByThisTool": 0,
+    "metrics": 144,
+    "prevention": 38,
+    "reviewQuestionsMissing": 56,
+    "reviewedByThisTool": 0,
+    "revisedArticles": 7,
+    "sections": 474,
+    "sharedUrlSourceIds": {
+      "https://medlineplus.gov/lab-tests/blood-differential/": [
+        "diff",
+        "diff-tenth"
+      ]
+    },
+    "sourceDateKindNotRecorded": 103,
+    "sourceDateMissing": 2,
+    "sourceIds": 161,
+    "sourceRightsLocatorNotRecorded": 39,
+    "sourceVerificationFieldNotRecorded": 105,
+    "sources": 160
+  }
+}

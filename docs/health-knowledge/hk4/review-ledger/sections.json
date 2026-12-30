@@ -1,0 +1,3794 @@
+[
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-mcv",
+    "locator": "CBC 项目清单 · MCV",
+    "position": 1,
+    "sectionDigest": "efa7c9b4fd4a59a97887615b0891195e4857a3e623e267dffdbb16c4ebba43ef",
+    "sourceId": "cbc"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-mcv",
+    "locator": "CBC 项目清单 · 红细胞计数",
+    "position": 2,
+    "sectionDigest": "63ebad7e07554bfb7e7f8137566ca2eaeb0361a408132e18198f9e3231bc97a4",
+    "sourceId": "cbc"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-alp",
+    "locator": "定义 · 组织来源",
+    "position": 1,
+    "sectionDigest": "2bbe5f9b2f17912c612f19c1544845764e5fdb120ac27dd5e61039aad4c6cca9",
+    "sourceId": "alk"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-alp",
+    "locator": "结果解释 · 其他检查",
+    "position": 2,
+    "sectionDigest": "09081c1fc8477cbd7fd1f6697a289343e724be8248a2105eae7831ad1af0c18c",
+    "sourceId": "alk"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-protein-total",
+    "locator": "定义 · 两类蛋白",
+    "position": 1,
+    "sectionDigest": "406e6ff2857d4144c085b1bdd4eef6ebdfb1cda58416c47f006515ca55a1454d",
+    "sourceId": "protein"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-protein-total",
+    "locator": "定义 · 两类蛋白的作用",
+    "position": 2,
+    "sectionDigest": "fcd494896646126b3ff4540b9a0391cabdbb237b3c4602dfbb2d586c9c092c21",
+    "sourceId": "protein"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-ag-ratio",
+    "locator": "定义 · 比值",
+    "position": 1,
+    "sectionDigest": "f0d8a390355e310c4e297f7a3fb11930f0e31ae2d2d61db410ef2f7ae8f27f9a",
+    "sourceId": "protein"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-ag-ratio",
+    "locator": "定义 · 总量与比例",
+    "position": 2,
+    "sectionDigest": "7649f8fa30edf21aafb7a0f0643918a306632e1403c51250e4ea3b70872f5ac9",
+    "sourceId": "protein"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-potassium",
+    "locator": "定义 · 电解质",
+    "position": 1,
+    "sectionDigest": "8b03a6a37b19ee8ff83a554cc65891ac6355aa1387c5a2b7d37c58cd07047c36",
+    "sourceId": "potassium"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-potassium",
+    "locator": "定义 · 分布",
+    "position": 2,
+    "sectionDigest": "3b8750f4ffd25af2c92b5da0f8447a99f257590bbf69ddabe6300a9d0c95aff9",
+    "sourceId": "potassium"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sodium",
+    "locator": "定义 · 液体平衡",
+    "position": 1,
+    "sectionDigest": "47375bb1ba2c2754779e19b74e4e580beb82e087228836ae56694a4dcd6fe78f",
+    "sourceId": "sodium"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sodium",
+    "locator": "定义 · 摄入和排泄",
+    "position": 2,
+    "sectionDigest": "5219c3368806da69df78709d0a23b924b7158fa4f4a98f91da6ad5da99d3de02",
+    "sourceId": "sodium"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-range",
+    "locator": "参考区间 · 方法差异",
+    "position": 1,
+    "sectionDigest": "5fe1d6ee2485bec6ac190f09e2f159820557e5ba371de4187abceb44eb07a848",
+    "sourceId": "labs"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-range",
+    "locator": "参考区间 · 比较结果",
+    "position": 2,
+    "sectionDigest": "0545c9d971e6429f5a3826a5c9d694874b5a87463efcdaccd4e7e1dae6b708d4",
+    "sourceId": "labs"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-context",
+    "locator": "参考区间 · 区间外",
+    "position": 1,
+    "sectionDigest": "8357fc4b1a7202522110542bf350efb0df6dc3c140aacc64593f919842067ecd",
+    "sourceId": "labs"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-context",
+    "locator": "参考区间 · 区间内",
+    "position": 2,
+    "sectionDigest": "6f1656dc910d230d7d69754a672ba6098c0e7d5c024262e2e59c9a6e9f941d38",
+    "sourceId": "labs"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-words",
+    "locator": "定性报告 · 阳性和阴性",
+    "position": 1,
+    "sectionDigest": "c269ee732d811b5eec87251d973b21dd8c191601fe31210941cf648bc52c5b3b",
+    "sourceId": "labs"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lab-words",
+    "locator": "定性报告 · 不确定及误差",
+    "position": 2,
+    "sectionDigest": "a701e04ccc0497fbeba3db73ec7b6df54b88c1fa6120c924ecba8f71f9c7bd95",
+    "sourceId": "labs"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-talk",
+    "locator": "谈话测试 · 中等强度",
+    "position": 1,
+    "sectionDigest": "2bedbb4651f61f1ea81315d93729adc7732ca325899b08433b137e0a00beff45",
+    "sourceId": "exercise"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-talk",
+    "locator": "谈话测试 · 较大强度",
+    "position": 2,
+    "sectionDigest": "1cc01f130fac4ac1d27b4d0cc91102515851662143f9d7242d2b72f2433e08f6",
+    "sourceId": "exercise"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-effort",
+    "locator": "相对强度 · 体能",
+    "position": 1,
+    "sectionDigest": "4330e5677184603ae66cb1ba973a48ed54615b56e599f55b4fdf31c644770089",
+    "sourceId": "exercise"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-effort",
+    "locator": "绝对强度 · MET",
+    "position": 2,
+    "sectionDigest": "d6604ca5ccb7cb18e08683902ed8e7c8359c6e1b19b92973063359b5db3e0aca",
+    "sourceId": "exercise"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-serving",
+    "locator": "第 1 节 · 每份大小",
+    "position": 1,
+    "sectionDigest": "09894a8bd78f7552e2d2075d88682a81350669fc66406f5dc34bc4d29a012093",
+    "sourceId": "food"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-serving",
+    "locator": "第 1 节 · 每包份数",
+    "position": 2,
+    "sectionDigest": "592bf6f186fd3db6d7590ee76677ab368036afb187a0b5df7d0af34f30283bd5",
+    "sourceId": "food"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sugars",
+    "locator": "第 3 节 · 总糖",
+    "position": 1,
+    "sectionDigest": "5481e71c183d63c3c10b7ee9286e435dadf990286c388d6faa9a972edb7d8054",
+    "sourceId": "food"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sugars",
+    "locator": "第 3 节 · 添加糖示例",
+    "position": 2,
+    "sectionDigest": "8551e2e3684109ce9d5bbb2ac9966d8f130eb030489dce828ec6da1b6ddae83f",
+    "sourceId": "food"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-stages",
+    "locator": "非快速眼动睡眠 · 分期",
+    "position": 1,
+    "sectionDigest": "f853f58c1d7450d5aff1ec80ea61159b22d636dd9859913cd67a97c797ee0668",
+    "sourceId": "sleep"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-stages",
+    "locator": "快速眼动睡眠 · 周期",
+    "position": 2,
+    "sectionDigest": "6db421b3561ff48c9bbf04882b49c8db0f021f435aa6e01c7ee5fb7ee0dee396",
+    "sourceId": "sleep"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-support",
+    "locator": "自我照顾 · 放松与联系",
+    "position": 1,
+    "sectionDigest": "70805c9a2b31808486a6e688f8dbb647bcc5c9df13bf63c5642d23d1aee4a0a3",
+    "sourceId": "mind"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-support",
+    "locator": "寻求专业帮助 · 日常活动",
+    "position": 2,
+    "sectionDigest": "56ae6dc3201667acadfbf250499be2ed4dd5c85d1e6e7e0480fc9175561db7df",
+    "sourceId": "mind"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-erection",
+    "locator": "症状 · 获得和维持",
+    "position": 1,
+    "sectionDigest": "9d4357bb51b63e0d42dd16543c99bae5325d9a218804e2a0919b257edcf48975",
+    "sourceId": "ed"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-erection",
+    "locator": "原因 · 身体与情绪",
+    "position": 2,
+    "sectionDigest": "d899cd176a751c23bfd286218f0fa5d5803771712f8a719fa2e3846665efcfe8",
+    "sourceId": "ed"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-period",
+    "locator": "周期定义 · 第一天",
+    "position": 1,
+    "sectionDigest": "fc277c8ca1ea83470e963862b96ba35c3640aacaefd5b4ffa78b1462e2eb95a6",
+    "sourceId": "cycle"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-period",
+    "locator": "周期长度 · 变化",
+    "position": 2,
+    "sectionDigest": "367a0615f5f17f159badeb76eed243560c8165b1941f5ce7e33203c82fc8e220",
+    "sourceId": "cycle"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-variation",
+    "locator": "周期变化 · 月份",
+    "position": 1,
+    "sectionDigest": "018c642e5f9b7be0d894b17997de419da1eecadd7e666b7225c9f71f121daa7b",
+    "sourceId": "cycle"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-variation",
+    "locator": "周期跟踪 · 就诊信息",
+    "position": 2,
+    "sectionDigest": "b9f0b304123d591a820d53ea45753f052c61c2dad40076e3ddcb5a40743ae586",
+    "sourceId": "cycle"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-wellbeing",
+    "locator": "性健康工作定义 · 身心与社会",
+    "position": 1,
+    "sectionDigest": "ce4bca5eb91c4d8a1fc77d883c734ddd977246c855c0e566d7c1a447b64b57a2",
+    "sourceId": "definition"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-wellbeing",
+    "locator": "性健康工作定义 · 尊重与安全",
+    "position": 2,
+    "sectionDigest": "c83a66932b072c8d6bab5976e30dc0f394b0c5e44ae5dba1fafa8bdb69ea7cb6",
+    "sourceId": "definition"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-response",
+    "locator": "四阶段模型 · 名称",
+    "position": 1,
+    "sectionDigest": "d9d7f207b2d85cdabab34b7579e96f419142caf0a1779e5f6a59fa85cf61f4b1",
+    "sourceId": "response"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-response",
+    "locator": "四阶段模型 · 个体差异",
+    "position": 2,
+    "sectionDigest": "c5d7c60f8332d8234f51967ca6fad8c4848d508eba66060245c1fec3f189c17e",
+    "sourceId": "response"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-recovery",
+    "locator": "第四阶段 · 消退",
+    "position": 1,
+    "sectionDigest": "90286c7f6fe00765b3953a6bfcbe8d626fa0ed8e75cfb0450b3328477db00cd5",
+    "sourceId": "response"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-recovery",
+    "locator": "第四阶段 · 不应期",
+    "position": 2,
+    "sectionDigest": "857b950c9c2294521b4f4fd736fe1cb4a8e06503c581d03d69572367adbfeedc",
+    "sourceId": "response"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-consent",
+    "locator": "同意的含义 · 具体活动",
+    "position": 1,
+    "sectionDigest": "7d3bcf882af7b6b29a0bafa7a71542433dce37c5cb5e71eddb23e921ffa4595e",
+    "sourceId": "yes"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-consent",
+    "locator": "同意的含义 · 撤回",
+    "position": 2,
+    "sectionDigest": "48b4382dbab9a3a968a1c83915f2e659dff5851c32b7e8c197e9ed1b0d3765f6",
+    "sourceId": "yes"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-pressure",
+    "locator": "定义 · 非身体强迫",
+    "position": 1,
+    "sectionDigest": "dacce93f84c88380c52fb11832f9d3ee860588017ff3c371e5264ff1adef8fd6",
+    "sourceId": "consent"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-pressure",
+    "locator": "不能视为同意的情况 · 沉默",
+    "position": 2,
+    "sectionDigest": "09c76d37c3a72e938ff83afd3bd233e58f45c69db45ea47ce069f53b31f08e6b",
+    "sourceId": "yes"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-ed-visit",
+    "locator": "病史询问 · 时间与用药",
+    "position": 1,
+    "sectionDigest": "518db6da37e8703e6df263564e4b21a498bd07af3d15fc0ea8cc2d92472ace7b",
+    "sourceId": "function"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-ed-visit",
+    "locator": "体格检查与实验室检查",
+    "position": 2,
+    "sectionDigest": "5eb4bc2624dac2c3dd12eb9fff2ac07f27f2101fd57e5017375367ce2d3915a7",
+    "sourceId": "function"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-discomfort",
+    "locator": "绝经相关变化 · 阴道组织",
+    "position": 1,
+    "sectionDigest": "d367a19a20efd8f5784a23718533d9d345f1b4b426d6ba7c52247fcaaeb4ae6e",
+    "sourceId": "menopause"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-discomfort",
+    "locator": "干涩与疼痛 · 医疗支持",
+    "position": 2,
+    "sectionDigest": "074f4ddc3a00c57d587c3f52518dc65a7e86f40d32274f3e066f2c2e790eeb2d",
+    "sourceId": "menopause"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-condoms",
+    "locator": "概述 · 两类安全套",
+    "position": 1,
+    "sectionDigest": "2aeedb2198ff90cc664b058df4ea768b5c97103a724894684ee6de0726a854d1",
+    "sourceId": "barrier"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-condoms",
+    "locator": "预防 · 覆盖范围",
+    "position": 2,
+    "sectionDigest": "c1d2f6de794f938bb55aa80f0674b280fc243811f49448c525e294a4019cd443",
+    "sourceId": "sti"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lubricant",
+    "locator": "概述 · 润滑作用",
+    "position": 1,
+    "sectionDigest": "d0f61544a07584fd74f6eab53056b16735d6986649a02888c1a6a0d2948c0ca8",
+    "sourceId": "barrier"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-lubricant",
+    "locator": "概述 · 润滑剂种类",
+    "position": 2,
+    "sectionDigest": "2f6c896ab16729bbfb6cea2ab190ebb297df87d4ede6e118b97776eb26284a43",
+    "sourceId": "barrier"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-fertility",
+    "locator": "病因 · 男性和女性生殖系统",
+    "position": 1,
+    "sectionDigest": "70049aceafa25a605a8ff56fff8b1d0b31365e2b7246ced6b7c22a756dba2bfa",
+    "sourceId": "fertility"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-fertility",
+    "locator": "概述 · 原因未明",
+    "position": 2,
+    "sectionDigest": "66a433fc30e3e78d0eae066627a72fd5463deda30029d04ba6b64d3fe31fb64a",
+    "sourceId": "fertility"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-contraception",
+    "locator": "方法种类 · 使用方式",
+    "position": 1,
+    "sectionDigest": "55003d0908bd87c92be2bd9b7f00a35052d5b54b84f9bb37abceee769097624c",
+    "sourceId": "family"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-contraception",
+    "locator": "方法选择 · 个人需求与感染预防",
+    "position": 2,
+    "sectionDigest": "e967612673aa8a0180439a2bb00e1a7d22ea57c86277f73783b6c8d8ac78c1b1",
+    "sourceId": "family"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-silent",
+    "locator": "要点 · 无症状感染",
+    "position": 1,
+    "sectionDigest": "ec32e4e1828b290ca1c6c3f1f4a893d74e78b8dd532d0486062c3b14e50e6492",
+    "sourceId": "sti"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-silent",
+    "locator": "检测沟通 · 选择检测",
+    "position": 2,
+    "sectionDigest": "0c52a2c884c5d556af7319f8f1acf083fee71612621af3b1dd244a4e36bf63b5",
+    "sourceId": "testing"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sampling",
+    "locator": "检测途径 · 自行采样",
+    "position": 1,
+    "sectionDigest": "16a14d405b172f1d0d707f28c3983e410153d98de676a2d0779c3d6d5c75b658",
+    "sourceId": "testing"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-sampling",
+    "locator": "检测途径 · 自测",
+    "position": 2,
+    "sectionDigest": "04bb30885cd398b90b2370d971143a1e6375b9f75dee8ba7e352ef1d8925e2f3",
+    "sourceId": "testing"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-hiv",
+    "locator": "检测种类 · 抗体和抗原",
+    "position": 1,
+    "sectionDigest": "1629e28272a3e784ba872fdb9176e83b9d576834288eec1643538a9f7f1b3e82",
+    "sourceId": "hiv"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-hiv",
+    "locator": "核酸检测与窗口期",
+    "position": 2,
+    "sectionDigest": "b3c3a0834d60f87c35b31b296a23ad7368ae0d685e92f75ddffc2309859d9b07",
+    "sourceId": "hiv"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-later-life",
+    "locator": "兴趣与沟通 · 伴侣",
+    "position": 1,
+    "sectionDigest": "7ca155017d26f31cdfb3c76ca20899e17f3de10bda7efcfa7fab37ed9dd73c49",
+    "sourceId": "menopause"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-later-life",
+    "locator": "安全性行为 · 感染",
+    "position": 2,
+    "sectionDigest": "11791dcb944a22d9d4398967b1aa28b82c9f2e100208058ea69634164e475baa",
+    "sourceId": "menopause"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-desire",
+    "locator": "常见原因 · 关系和情绪",
+    "position": 1,
+    "sectionDigest": "cb2fb2fa207b5b6cea20ca09cd21e4fe3564b02e4b55ee9bd18d7c8c264a2eef",
+    "sourceId": "libido"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-desire",
+    "locator": "寻求帮助 · 药物",
+    "position": 2,
+    "sectionDigest": "cb7d016a97d335506a643715f299d0da1359044ee3b7ae53be077f1bc4164567",
+    "sourceId": "libido"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-myths",
+    "locator": "常见误区 · 视力和生育",
+    "position": 1,
+    "sectionDigest": "424da554bccaf09bbfbb8f2f794d916613538b0e0561fd58c8298ff09303ecdb",
+    "sourceId": "masturbation"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-myths",
+    "locator": "常见误区 · 男性功能",
+    "position": 2,
+    "sectionDigest": "501be106ad018203bf7bb5f614a2098ba471279eb5051de4cf1ca196eb59c15a",
+    "sourceId": "masturbation"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-help",
+    "locator": "日常影响 · 责任与关系",
+    "position": 1,
+    "sectionDigest": "4e6093422f09bfad005ab42e533c67bbd87a242bcf7b3ffd3500dc07001c014f",
+    "sourceId": "masturbation"
+  },
+  {
+    "activeBatch": 1,
+    "articleId": "hk4-help",
+    "locator": "日常影响 · 咨询支持",
+    "position": 2,
+    "sectionDigest": "1c2ead733d11cee5afbbd08c01e097500d09f39ba2b11bd054dce244c66ab226",
+    "sourceId": "masturbation"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-neutrophil-count",
+    "locator": "白细胞分类 · 中性粒细胞",
+    "position": 1,
+    "sectionDigest": "57ee01cc5d2072991bd6e27e1d752c3362ead17e5b0eca9dea5ecbb8df929eb7",
+    "sourceId": "diff"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-neutrophil-count",
+    "locator": "分类计数与白细胞总数",
+    "position": 2,
+    "sectionDigest": "595e082fd220f23631c4a2cd9c4eac089985e086f68b1403865814657433d340",
+    "sourceId": "diff"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-neutrophil-share",
+    "locator": "白细胞分类 · 百分比",
+    "position": 1,
+    "sectionDigest": "06c7e6c45dff80125af553a65029c39b151bc644cfee677047acc6c6af7c5399",
+    "sourceId": "diff"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-neutrophil-share",
+    "locator": "分类计数与总数 · 比例示例",
+    "position": 2,
+    "sectionDigest": "b7b6072b805a7ef76b671673c44b02ed2ecb01459fa8eef6f59ae76616458f72",
+    "sourceId": "diff"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mch",
+    "locator": "红细胞指数清单 · MCH",
+    "position": 1,
+    "sectionDigest": "e6d408e4f24dd6951c4189e3110e7e77a8bd42a7294ebee09923e04dab18d6c9",
+    "sourceId": "indices"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mch",
+    "locator": "红细胞指数清单 · MCH 与 MCV",
+    "position": 2,
+    "sectionDigest": "519a7466ce9bae3b720d554c522de0c608c283d1ec3888c2b6445101013c4fe7",
+    "sourceId": "indices"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mchc",
+    "locator": "红细胞指数清单 · MCHC",
+    "position": 1,
+    "sectionDigest": "de8b54e3f48e1666eed48d0292de349fa1a7cddae1d3b703d8a521cd87e71e0d",
+    "sourceId": "indices"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mchc",
+    "locator": "红细胞指数清单 · MCH 对照",
+    "position": 2,
+    "sectionDigest": "7e993fb5b0efffd551939b981c86cc12ba8fc3baed1372305c5fd21568d00018",
+    "sourceId": "indices"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mpv",
+    "locator": "定义 · 血小板与平均大小",
+    "position": 1,
+    "sectionDigest": "bf114b1917837ad06b6b26b8bb8c469f88b00dc5b404f5ffda8390edc8aabc14",
+    "sourceId": "mpv"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-mpv",
+    "locator": "用途与结果 · 配合计数",
+    "position": 2,
+    "sectionDigest": "7441f4c604b09ac1d1462cd9dd314c20f5515ea8ea5b43479e05ccf46f8aabac",
+    "sourceId": "mpv"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-reticulocytes",
+    "locator": "定义 · 未成熟红细胞",
+    "position": 1,
+    "sectionDigest": "0fe2d51ab21a751eb8c665afe076d3ac92a7135f12c29ebedc844acab2e33fb3",
+    "sourceId": "retic"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-reticulocytes",
+    "locator": "定义 · 骨髓生成",
+    "position": 2,
+    "sectionDigest": "12ad90d767188de71efa947a8359397aceaa53246e3db6e1ff3e23c4059e1479",
+    "sourceId": "retic"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-globulin",
+    "locator": "定义 · 蛋白分组",
+    "position": 1,
+    "sectionDigest": "82841b5bb5a1f960da869ed7559a7248847d6fc2fcf7a789f6e289d7787b25ed",
+    "sourceId": "protein"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-globulin",
+    "locator": "定义 · 来源和作用",
+    "position": 2,
+    "sectionDigest": "42734e607d0fbe86c8acaab87cc289de806f8ea3cdaa4cef0657cd82b4b8ef0d",
+    "sourceId": "protein"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-bun",
+    "locator": "定义 · 蛋白质分解",
+    "position": 1,
+    "sectionDigest": "fc72007f1fed1dba4fd4abe91f45b311318f439fbff20456f42f9d64db5ba2c5",
+    "sourceId": "bun"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-bun",
+    "locator": "定义 · 肾脏排泄与项目名称",
+    "position": 2,
+    "sectionDigest": "865534ed9ad90178360d1c99a8c66bd47243cb4def377a356e6a54b489f3e37e",
+    "sourceId": "bun"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-chloride",
+    "locator": "定义 · 电解质与酸碱平衡",
+    "position": 1,
+    "sectionDigest": "f1fca109ba8fc45eb5c282fa3517b4ca06e73744c854d9ec6d2bec37df5a8c81",
+    "sourceId": "chloride"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-chloride",
+    "locator": "定义 · 摄入、排出与联合检测",
+    "position": 2,
+    "sectionDigest": "eea3fe70b5ff2f26b6be31e882656de8c06c42ed568899d9f8ba8fea93540759",
+    "sourceId": "chloride"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-total-calcium",
+    "locator": "用途 · 总钙检测",
+    "position": 1,
+    "sectionDigest": "5882f94f22b212715fd9d0750348e348d9097cf8395f84362449c5cf91cda89d",
+    "sourceId": "ca"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-total-calcium",
+    "locator": "定义 · 身体分布",
+    "position": 2,
+    "sectionDigest": "d2f61c748a7f12f4e0033fe9a54f85a1577d056ced04d7e80b319bc9d97715ee",
+    "sourceId": "ca"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-ionized-calcium",
+    "locator": "用途 · 游离钙",
+    "position": 1,
+    "sectionDigest": "1c14c5fdb272577d007fd0e181356cc770ca52d3c2a9acb3ec106c6ffdedf1e5",
+    "sourceId": "ca"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-ionized-calcium",
+    "locator": "用途 · 两种检测",
+    "position": 2,
+    "sectionDigest": "9af29645304021a80d779c47c45b072a5cf217739d2df6fa5fd8712cfef3c9cd",
+    "sourceId": "ca"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-magnesium",
+    "locator": "定义 · 肌肉和神经",
+    "position": 1,
+    "sectionDigest": "05318f614bc287f57703600445ca5f0cfdace7d359b6c6dbabec87a88a1ecb5e",
+    "sourceId": "mg"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-magnesium",
+    "locator": "其他信息 · 体内储备",
+    "position": 2,
+    "sectionDigest": "a1a26a148160f3fa258ac5e8b32e3c2b9845c6eff932e5f78b6f69b70a500da0",
+    "sourceId": "mg"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-hand-timing",
+    "locator": "传播途径 · 眼鼻口与食物",
+    "position": 1,
+    "sectionDigest": "3d72b596657e12369e71e5aefd5069f08dea6c2abd4844157eb812abe61873e3",
+    "sourceId": "wash"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-hand-timing",
+    "locator": "关键时机 · 日常生活",
+    "position": 2,
+    "sectionDigest": "161d5818042f14f36f988dcc0f704ee1dc003f9a07b0e03e652f3cf7d80e4b50",
+    "sourceId": "wash"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-hand-steps",
+    "locator": "五步洗手 · 涂抹与揉搓",
+    "position": 1,
+    "sectionDigest": "af17dad9236ba0d408df52c39003b8bb3874d5f251fe939d2184b365c440914e",
+    "sourceId": "wash"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-hand-steps",
+    "locator": "五步洗手 · 冲洗与干燥",
+    "position": 2,
+    "sectionDigest": "5f201fad53caee5f02d5df2739abd6ca7d64ec06641c4e673cb28c07e5d1bd08",
+    "sourceId": "wash"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-cough",
+    "locator": "日常措施 · 纸巾与肘部",
+    "position": 1,
+    "sectionDigest": "0c2775c654f56bb49f9ce1dd83ff5b4097279a256b116b63722703c7bd3566a1",
+    "sourceId": "cough"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-cough",
+    "locator": "关键时机 · 咳嗽之后",
+    "position": 2,
+    "sectionDigest": "089eba5616774fad4fce629cef3d44bf87d2a59ba2e9baef0beed07a4fc65e8e",
+    "sourceId": "wash"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-cleaner-air",
+    "locator": "要点 · 室内与拥挤环境",
+    "position": 1,
+    "sectionDigest": "46086834285093f25b4facd55fa865185e87acb623d37788945071e7f6f05e21",
+    "sourceId": "air"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-cleaner-air",
+    "locator": "可行措施 · 换气与室外活动",
+    "position": 2,
+    "sectionDigest": "6c99f8d2947855f3fbb15f980a0331e9112511f52a01193c552681abe217495e",
+    "sourceId": "air"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-food-separation",
+    "locator": "生熟分开 · 存放",
+    "position": 1,
+    "sectionDigest": "e18a2d474b2b0c7776d8ea0f99270758fdf937a6161aba65e7f569f4e58f8c25",
+    "sourceId": "safe"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-food-separation",
+    "locator": "生熟分开 · 备餐",
+    "position": 2,
+    "sectionDigest": "8f3e8e1a81a94b995024250ac4f0f5613c2ba9cd925696ef28ee45801570cf3a",
+    "sourceId": "safe"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-food-temperature",
+    "locator": "充分烹调 · 颜色与质地",
+    "position": 1,
+    "sectionDigest": "fe3f0040dbc55a6119ee0ea18c1f8601b081170ca0f45f5445d35d6aadb87db0",
+    "sourceId": "safe"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-food-temperature",
+    "locator": "充分烹调 · 食品温度计",
+    "position": 2,
+    "sectionDigest": "e5727b4ef169eca8cb8c3da9c863c3b85ebbfd302029f3a07d790581b226fae3",
+    "sourceId": "safe"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-antibiotics-virus",
+    "locator": "适用范围 · 细菌与病毒",
+    "position": 1,
+    "sectionDigest": "42450e57588376a6790bd3c33856ea2d43be1c731bd84d2d0305fbe33c905e1f",
+    "sourceId": "ab"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-antibiotics-virus",
+    "locator": "不适用情况 · 流涕",
+    "position": 2,
+    "sectionDigest": "3472622ec16187e1f38384ecbbeadcc04820c845f48b1791caea7c9203d39784",
+    "sourceId": "ab"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-antibiotics-sharing",
+    "locator": "按处方使用 · 不共用",
+    "position": 1,
+    "sectionDigest": "5408b17a1d415f154753fc1d7243b2008b082cf4b263bcc504cbef95c483b97e",
+    "sourceId": "ab"
+  },
+  {
+    "activeBatch": 2,
+    "articleId": "hk4-antibiotics-sharing",
+    "locator": "按处方使用 · 不留作下次自用",
+    "position": 2,
+    "sectionDigest": "206eefe13b85c0a98aa521ae750e83e88b64e420e127f09e6f41773dc43e60c6",
+    "sourceId": "ab"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-cystatin",
+    "locator": "定义 · 胱抑素 C 段",
+    "position": 1,
+    "sectionDigest": "8ce30ac62c2d75b11c1ffbc648092c20f292e6983cdf52fe8844bbc3fdef2487",
+    "sourceId": "gfr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-cystatin",
+    "locator": "定义 · 肌酐和胱抑素 C 的估算用途",
+    "position": 2,
+    "sectionDigest": "581de4f563e4f83548cec43aaa77adcc3bb820944f72eda8326565fd839ef556",
+    "sourceId": "gfr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-creatinine",
+    "locator": "定义 · 血液与尿液标本",
+    "position": 1,
+    "sectionDigest": "12198d4050e878b9e63b358a4736efc759e5df4ad2bb3da5a68d5e94682e8637",
+    "sourceId": "cr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-creatinine",
+    "locator": "定义 · 尿白蛋白与尿肌酐的比较",
+    "position": 2,
+    "sectionDigest": "910da4e159870a2f58622f1de34bb6d5b12cae2e4b3456520755f858a0135ca8",
+    "sourceId": "acr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-albumin",
+    "locator": "定义 · 微量白蛋白",
+    "position": 1,
+    "sectionDigest": "055accb340d674c21ed08bd10294fd787bc95e868719de1ead3eb51ce42c98e1",
+    "sourceId": "acr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-albumin",
+    "locator": "尿白蛋白检查 · UACR",
+    "position": 2,
+    "sectionDigest": "5df6e68e73d1394818e4b0abfef3ea9a521640616c59289fc42cd31cf815ec99",
+    "sourceId": "kidney"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-glucose",
+    "locator": "定义 · 肾脏对葡萄糖的处理",
+    "position": 1,
+    "sectionDigest": "caf04ca4c26ba51a90b4aff5d668cb4426ca948869bd019de817fecdd869977c",
+    "sourceId": "gly"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-glucose",
+    "locator": "用途及其他信息 · 与血糖比较和药物影响",
+    "position": 2,
+    "sectionDigest": "609d898275339746cc46106355ef37990f2aa92c1b9a816814548f92132812c7",
+    "sourceId": "gly"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-ketones",
+    "locator": "定义 · 脂肪供能",
+    "position": 1,
+    "sectionDigest": "75dc68a0cf3ebee207c7b489997536ba0ff37cf8544d8277dea1e2bef495aa83",
+    "sourceId": "ket"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-ketones",
+    "locator": "定义与用途 · 酮症酸中毒及相关因素",
+    "position": 2,
+    "sectionDigest": "61b7fc3c17f390611f0d153cc8214e396c000e183853456072aaf157cff0cd79",
+    "sourceId": "ket"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-nitrites",
+    "locator": "定义 · 硝酸盐转化",
+    "position": 1,
+    "sectionDigest": "559eda3ce80eba1168e7a348cb6851b7b901292070ee7d362c16b2649dbf5a72",
+    "sourceId": "nit"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-nitrites",
+    "locator": "结果解释 · 未检出与其他尿检项目",
+    "position": 2,
+    "sectionDigest": "6b8dd22ac4915c7f7f683d0d106c4879c145e53246386134e98066969a99e607",
+    "sourceId": "nit"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-bilirubin",
+    "locator": "定义 · 红细胞分解和胆汁",
+    "position": 1,
+    "sectionDigest": "d1a5bc40d9697daa9bcf7466f0268203644daab6620e99ef5eaee4bc4a2b1afa",
+    "sourceId": "bili"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urine-bilirubin",
+    "locator": "定义 · 尿液中的胆红素",
+    "position": 2,
+    "sectionDigest": "19cfd2b9a93a1a82ee1ae5b8f6f394725189e6c8f3a6b6cf57c1f628e91e2f38",
+    "sourceId": "bili"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urobilinogen",
+    "locator": "定义 · 肠道内的转化",
+    "position": 1,
+    "sectionDigest": "16bf81c275a940b726bbdb6a8da6a991f5361e70ffe1cb0c685c2690045379e1",
+    "sourceId": "uro"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-urobilinogen",
+    "locator": "定义 · 排泄与再循环",
+    "position": 2,
+    "sectionDigest": "927a9a386e6bb43f07c851ff0708bdf05174ec8030df5560c551f6b45113b56a",
+    "sourceId": "uro"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-random-plasma",
+    "locator": "随机血浆葡萄糖检查 · 采血条件",
+    "position": 1,
+    "sectionDigest": "a95fb87cf92da801cac4194e5140271ecf697da5691e223ec998f9be89a04b4d",
+    "sourceId": "dm"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-random-plasma",
+    "locator": "空腹及随机血浆葡萄糖检查 · 检测情境",
+    "position": 2,
+    "sectionDigest": "1200ea1515103f396250a32974c7c52ec7ad3d4a37942f55c23efdb3fc8a7a20",
+    "sourceId": "dm"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-ogtt-time",
+    "locator": "口服葡萄糖耐量试验 · 空腹与饮用后采血",
+    "position": 1,
+    "sectionDigest": "461d8d441c84fe37da66638cf322225f1462d45f04ff70f0ab29563b26f4d504",
+    "sourceId": "dm"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-ogtt-time",
+    "locator": "口服葡萄糖耐量试验 · 采样时点差异",
+    "position": 2,
+    "sectionDigest": "8535d020d82509728ec645f2df6243a32f6f445127610aeaa8b457898f5c77cf",
+    "sourceId": "dm"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-fasting-insulin",
+    "locator": "定义及相关检查 · 胰岛素与葡萄糖",
+    "position": 1,
+    "sectionDigest": "75b7faa74432bce8ccfe035c9938dfd3888830a99a58e5684c060fa52f19922c",
+    "sourceId": "ins"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-fasting-insulin",
+    "locator": "检查准备 · 空腹与药物",
+    "position": 2,
+    "sectionDigest": "326d985656dafa0ca6eef8df94a97fb16d8412b687ae2708464ae8f23cb2a5bf",
+    "sourceId": "ins"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-c-peptide",
+    "locator": "定义 · 胰岛素生成",
+    "position": 1,
+    "sectionDigest": "137607ebe8db41a8921172d8090c1c8172b2281366d3a1447a9200663a50e7bd",
+    "sourceId": "cp"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-c-peptide",
+    "locator": "定义 · 外源胰岛素与样本",
+    "position": 2,
+    "sectionDigest": "cb7d46cd17bc089755117a435235468eb10c948f00eb33322514162aebd634c2",
+    "sourceId": "cp"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-kidney-pair",
+    "locator": "检查方法 · 血液与尿液检查清单",
+    "position": 1,
+    "sectionDigest": "021bb8f3c52b98b9fa9ee1a256ff99009c8ac23008285d4c6027ee4aa69d53b6",
+    "sourceId": "kidney"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-kidney-pair",
+    "locator": "检查方法 · 随访用途",
+    "position": 2,
+    "sectionDigest": "61de79e6f7acc30a3cbe5197241339c8d1ada123f37b482331a4f3846dbb4817",
+    "sourceId": "kidney"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-kidney-repeat",
+    "locator": "采样过程 · 单次、晨尿与全天收集",
+    "position": 1,
+    "sectionDigest": "550ba36fb3154902e0b7b442add9cbf57f6a965cf8efe36c339f52ced7bc42fa",
+    "sourceId": "acr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-kidney-repeat",
+    "locator": "尿白蛋白检查 · 复核结果",
+    "position": 2,
+    "sectionDigest": "f003b3f4c5bf9a4220225fe8d5d882d3c03e99c0b9bbe772c8c26cbeb60abc9d",
+    "sourceId": "kidney"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-filtration",
+    "locator": "定义 · 估算与实测",
+    "position": 1,
+    "sectionDigest": "3ac9d315b528e314ba5dec04f471082c7a4754ddd7ff539636c645efdc6c0a2a",
+    "sourceId": "gfr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-filtration",
+    "locator": "定义 · 肌酐生成差异",
+    "position": 2,
+    "sectionDigest": "bdfa1f2c9eb19e4f77a694769deb727b11300530e3e87b0248438ba8951b6f23",
+    "sourceId": "gfr"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-glucose-time",
+    "locator": "空腹血浆葡萄糖与 A1C · 时间范围",
+    "position": 1,
+    "sectionDigest": "14706acab4095f4675135b3e423c6da521b1b8111cfd0956f36821a29e30e442",
+    "sourceId": "dm"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-glucose-time",
+    "locator": "A1C · 贫血和血红蛋白变异",
+    "position": 2,
+    "sectionDigest": "79288f0d8a8b53c2d60ae7b33b31bc9c1cd500067aff0b0ea2167877d83cdd91",
+    "sourceId": "dm"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-purpose",
+    "locator": "筛查定义 · 无症状人群",
+    "position": 1,
+    "sectionDigest": "511382f10cc7f8463fc8a473a0d563af11b78b3c3209ad7c3f9df29e9825f11c",
+    "sourceId": "screen"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-purpose",
+    "locator": "筛查风险 · 假阴性与就医延误",
+    "position": 2,
+    "sectionDigest": "e3c2853cbd9a21e682f335738d9c4ad4f73dec51aee71692c7f2f1096d6982e0",
+    "sourceId": "screen"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-errors",
+    "locator": "筛查风险 · 假阳性",
+    "position": 1,
+    "sectionDigest": "42fedcb0929db4c024f88472044cebe4f70b958c0270b426ed29991eaa0a266d",
+    "sourceId": "screen"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-errors",
+    "locator": "筛查风险 · 假阴性",
+    "position": 2,
+    "sectionDigest": "3c423cc3b14c17164bee2ebdf2bdc055117c23bce9276486d88fba44f9e68d6d",
+    "sourceId": "screen"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-overdiagnosis",
+    "locator": "筛查风险 · 不引起症状的癌症",
+    "position": 1,
+    "sectionDigest": "e342de007408e4a6c52fae68bd93df3a20d968e4b70577db70f2714a007647d7",
+    "sourceId": "screen"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-overdiagnosis",
+    "locator": "筛查风险 · 假阳性与后续治疗",
+    "position": 2,
+    "sectionDigest": "a1d8d7abb6360fa0f746246426e96f1ae80c46eb9fda32cde97bd0855afe53f6",
+    "sourceId": "screen"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-benefit",
+    "locator": "开篇 · 有效筛查的条件",
+    "position": 1,
+    "sectionDigest": "27d26b3d9282bb5bd778c16121f290d761af616c906f7fca990b6aebe4f14596",
+    "sourceId": "screening"
+  },
+  {
+    "activeBatch": 3,
+    "articleId": "hk4-screening-benefit",
+    "locator": "开篇 · 获益和伤害",
+    "position": 2,
+    "sectionDigest": "659666dfd96108fe0dd110f27ee01018293163401018fe28dbbedc3cd8cf5d7a",
+    "sourceId": "screening"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-direct-bilirubin",
+    "locator": "定义与其他名称 · 总量和分项",
+    "position": 1,
+    "sectionDigest": "00bbd7917a2a1a9e8e9c14ed714f1942e22dfb285595d172144a5deb8a60a111",
+    "sourceId": "bil"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-direct-bilirubin",
+    "locator": "重氮法 · 直接反应",
+    "position": 2,
+    "sectionDigest": "32d85eaa74a098044c4da95950dca211f40c36cf14bba27d8b57b08dea4dc9f4",
+    "sourceId": "pigment"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-indirect-bilirubin",
+    "locator": "重氮法 · 间接分项",
+    "position": 1,
+    "sectionDigest": "7b09b1ea7ee3def0aafce96ae0a4ca9ef404634edfdf2eaa84230816ba9d8d06",
+    "sourceId": "pigment"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-indirect-bilirubin",
+    "locator": "尿液测定 · 水溶性",
+    "position": 2,
+    "sectionDigest": "b982507435d27b024b437e82bfad03227e414e5bc1562fc1debd274da3ad546a",
+    "sourceId": "pigment"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-prealbumin",
+    "locator": "定义 · 蛋白来源与运输",
+    "position": 1,
+    "sectionDigest": "6f3b156b9cd9e87c0cc0c47692dc7243e8a4255514d5335a5853511aa32accc5",
+    "sourceId": "pre"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-prealbumin",
+    "locator": "检验用途 · 营养评估局限",
+    "position": 2,
+    "sectionDigest": "38ce273aaee9e5a59d090bb4380c3d97582c6c7aecf0aded1b2e52746efbd8dd",
+    "sourceId": "pre"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-esterase",
+    "locator": "化学检查 · 白细胞酯酶",
+    "position": 1,
+    "sectionDigest": "3a97d246e2fa55b6667fcb3b6c633474f9cef7c4832014218e4271b910be711e",
+    "sourceId": "steward"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-esterase",
+    "locator": "化学检查与镜检 · 两种观察",
+    "position": 2,
+    "sectionDigest": "34fd62b55e6cae08696f9a4eb00e28ef855b6371d7d92bbbae06789bd0ec4468",
+    "sourceId": "steward"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-red",
+    "locator": "方法与结果 · 离心条件比较",
+    "position": 1,
+    "sectionDigest": "c157dd36cc2174ce1f9b885eb39ba51e46b562f4a6ead76c65afc432ebf39235",
+    "sourceId": "sedprep"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-red",
+    "locator": "诊断 · 尿样与经血",
+    "position": 2,
+    "sectionDigest": "540dca6cec798f18ae944e3ca6270d6396d62e6da818809f3a4b6515cfde6000",
+    "sourceId": "hem"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-white",
+    "locator": "显微镜检查 · 白细胞",
+    "position": 1,
+    "sectionDigest": "fb4b66052483e4362300eb915e2ba82c9c08cf786b0074fd2bcb5e25e35b4235",
+    "sourceId": "steward"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-white",
+    "locator": "显微镜检查 · 感染预测限制",
+    "position": 2,
+    "sectionDigest": "ab356ceb03dea4ad7190172876b42f7afb05d3e822d7fe78f7320466f492ae24",
+    "sourceId": "steward"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-casts",
+    "locator": "显微镜检查 · 试纸未覆盖的结构",
+    "position": 1,
+    "sectionDigest": "3dbe713e82dd22619a5b5a8f8bcca4b2f429f4740a501af848bf3be252280647",
+    "sourceId": "steward"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-urine-casts",
+    "locator": "统计方法与结果 · 管型分类",
+    "position": 2,
+    "sectionDigest": "ab9eb9ccb4010cd2771979d8ce12a2ff875201d40003e86faba4e72f5a6983de",
+    "sourceId": "sedprep"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipoprotein-a",
+    "locator": "定义 · 脂蛋白颗粒",
+    "position": 1,
+    "sectionDigest": "b086b12cc669d47ec97d3cee4909d9f79d2d62e5bb461253276514b69927651f",
+    "sourceId": "lp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipoprotein-a",
+    "locator": "定义 · 与常规胆固醇检测的区别",
+    "position": 2,
+    "sectionDigest": "84bb5d9752552f6724eaa34b61bc0810a3896b17616e0b207d6ff20e0338169d",
+    "sourceId": "lp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-homocysteine",
+    "locator": "定义 · 氨基酸转化",
+    "position": 1,
+    "sectionDigest": "26f52e8d6e58fa623b5bda96403889f974136c7925658ce076ff677b000fff7f",
+    "sourceId": "hcy"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-homocysteine",
+    "locator": "用途 · 维生素状态与心血管评估",
+    "position": 2,
+    "sectionDigest": "a859a366f89a7c23106956e138f72e47143a2b45078b3fa445213f4ce833120b",
+    "sourceId": "hcy"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-bnp",
+    "locator": "定义 · BNP 的命名",
+    "position": 1,
+    "sectionDigest": "016f1601ecd1f1896e654b88e36c12c8719426af72d459f14c96ddc8d1c5db0f",
+    "sourceId": "bnp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-bnp",
+    "locator": "定义 · 心脏负荷与激素作用",
+    "position": 2,
+    "sectionDigest": "358a7bb3b01a0fb8038c155c148e785e7a1a316fa905d0825ddd387fe33f369d",
+    "sourceId": "bnp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-nt-probnp",
+    "locator": "定义 · 两种检测对象",
+    "position": 1,
+    "sectionDigest": "f22e61dd7f527c7dfd10f5b6cd6c5d3226c7a9ab3cf61f66da2983607677ae79",
+    "sourceId": "bnp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-nt-probnp",
+    "locator": "结果解释 · 个人背景和其他检查",
+    "position": 2,
+    "sectionDigest": "feb3c0798f12539e60c170309cd16c1c599f3d26ea0fff7e794d722bf31299c5",
+    "sourceId": "bnp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-creatine-kinase",
+    "locator": "定义 · 肌肉能量与酶的类型",
+    "position": 1,
+    "sectionDigest": "6fa787a2daf425514dd770f7280c7501331f2b29db4b80c184c16e39bd697fa3",
+    "sourceId": "ck"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-creatine-kinase",
+    "locator": "用途 · 剧烈运动与复查",
+    "position": 2,
+    "sectionDigest": "8c5927af834a422143522a5f8445aebc1696642646832e528bb34e97dfab63b3",
+    "sourceId": "ck"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-sediment",
+    "locator": "化学检查与镜检 · 检测范围",
+    "position": 1,
+    "sectionDigest": "1d42e8876ea6c07b4432b8adc48bf4a52aef1181537a9e65147d8a2d7df69f90",
+    "sourceId": "steward"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-sediment",
+    "locator": "研究方法 · 样本制备",
+    "position": 2,
+    "sectionDigest": "67b8e2bfc204f643f42d6f8bbb7a1bc3d05982357d0b6817d08b192191ff669c",
+    "sourceId": "sedprep"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-epithelial",
+    "locator": "定义 · 上皮来源",
+    "position": 1,
+    "sectionDigest": "8a67c58c0a167b5ce39a5a8407ac81641b2156cc57cee8b7c42378109410bb40",
+    "sourceId": "urinecells"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-epithelial",
+    "locator": "结果解释 · 鳞状上皮细胞",
+    "position": 2,
+    "sectionDigest": "5bda1103adf0843cc2d7d01c818dadcb14848ec8136817005bb1fa3b6c3d9590",
+    "sourceId": "urinecells"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-crystals",
+    "locator": "定义 · 镜检观察",
+    "position": 1,
+    "sectionDigest": "49a01bbfbecdc11a59d31ca3f5ccaadbbb6c6dbd0e519ece6dc3a55a6c196971",
+    "sourceId": "crystals"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-crystals",
+    "locator": "定义 · 结晶聚集与结石",
+    "position": 2,
+    "sectionDigest": "7d5cd7bb1326900245307c35f9cb818d2bb89746cfe042a5541bd76b7922af90",
+    "sourceId": "crystals"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-liver-panel",
+    "locator": "定义 · 项目清单",
+    "position": 1,
+    "sectionDigest": "493bbf0820597577933015cdf9c97a0935697931091a3f9f7fd30297b4e333fd",
+    "sourceId": "liver"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-liver-panel",
+    "locator": "用途 · 判断原因的限制",
+    "position": 2,
+    "sectionDigest": "9b963b93eb262b2d0fc49253731ecf173eaacb4a58bca25562a952970d69b62e",
+    "sourceId": "liver"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-bilirubin-path",
+    "locator": "定义 · 红细胞更新",
+    "position": 1,
+    "sectionDigest": "6f8387ef788a2ffc721cf1cd1198c33778e5776a55ec259068670cbafb1a223d",
+    "sourceId": "bil"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-bilirubin-path",
+    "locator": "定义 · 胆汁排出途径",
+    "position": 2,
+    "sectionDigest": "889fabb5e966354f350ce570ad8456e3dc21bd025bbddb1e68efa17c07d2632e",
+    "sourceId": "bil"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipid-panel",
+    "locator": "用途 · 总胆固醇",
+    "position": 1,
+    "sectionDigest": "f67aea5bac78f12c7f2aad6774e7d4d9d5693aafec5e3c9bd5bda012dd2828a8",
+    "sourceId": "lipids"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipid-panel",
+    "locator": "用途 · 甘油三酯",
+    "position": 2,
+    "sectionDigest": "3752892156b40c3e3071503139636651000cc0fd5bb4bd47473aae04da08185f",
+    "sourceId": "lipids"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipid-particles",
+    "locator": "定义 · 颗粒与运输",
+    "position": 1,
+    "sectionDigest": "f7131f028fecf8df7c187ba6ed0848dbe122a394c543c9e86cc847c4e500eb2e",
+    "sourceId": "lp"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-lipid-particles",
+    "locator": "定义与用途 · HDL 和 LDL",
+    "position": 2,
+    "sectionDigest": "0970fcd62346ed283d76639296df211a5a4cf55569c3eb2a7b7592917cdf3baf",
+    "sourceId": "lipids"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-troponin-series",
+    "locator": "定义及用途 · 采血时间与复测",
+    "position": 1,
+    "sectionDigest": "3c16872c0f0ba8d12ce7a8429eab0c01794b96dc4596b2fd0997cfd75f0c32b4",
+    "sourceId": "trop"
+  },
+  {
+    "activeBatch": 4,
+    "articleId": "hk4-troponin-series",
+    "locator": "何时需要检查 · 紧急求助",
+    "position": 2,
+    "sectionDigest": "9522a8e16978842bf7f96d1eaf73e221dc27c9366957c09486a2e5e13f3b6103",
+    "sourceId": "trop"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-serum-iron",
+    "locator": "定义 · 血清铁",
+    "position": 1,
+    "sectionDigest": "1c81626fd50c1b5ade5c814a0c08b20e31bc44b0291f423482e14cac95e92d71",
+    "sourceId": "iron"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-serum-iron",
+    "locator": "检查种类 · 铁蛋白",
+    "position": 2,
+    "sectionDigest": "42666603333592d6f4f614eb725b332c911ceabd36782e14a0ee0f7fa363c35e",
+    "sourceId": "iron"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-parathyroid",
+    "locator": "定义 · 激素来源",
+    "position": 1,
+    "sectionDigest": "e6ab64a47d2e3165ec679a7e0920d6481d96bc7b118275462a6f73c982b28d6c",
+    "sourceId": "pth"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-parathyroid",
+    "locator": "定义 · 调节血钙",
+    "position": 2,
+    "sectionDigest": "bb61baa82026a9c0f23364d4c547ff5910dfc31f6288b99460fec802d0f2a19a",
+    "sourceId": "pth"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-thyrotropin",
+    "locator": "定义 · 垂体",
+    "position": 1,
+    "sectionDigest": "9329ee7eddf28862de96abdf7687130ca097396e8f99cdd4e7e73bdd35975bf4",
+    "sourceId": "tsh"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-thyrotropin",
+    "locator": "定义 · 反馈",
+    "position": 2,
+    "sectionDigest": "a13289cf541f8797393d63f87e6a0b313df10e8f7c6310d71911b819ab85afca",
+    "sourceId": "tsh"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-free-triiodothyronine",
+    "locator": "定义 · 血中两种形式",
+    "position": 1,
+    "sectionDigest": "7ad1ddaed4914de31ffd7c9b65f83164c0f78a875ed06096414a55411b4c28bc",
+    "sourceId": "tthree"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-free-triiodothyronine",
+    "locator": "检测种类 · 游离部分",
+    "position": 2,
+    "sectionDigest": "e90069c493d04daa93fbdf773de705f8c95a827dea289fbce24da9b5bebddf76",
+    "sourceId": "tthree"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-free-thyroxine",
+    "locator": "定义 · 甲状腺素",
+    "position": 1,
+    "sectionDigest": "6618075ae474e27e5bce00daa7a2ada28f20b43c79fb4ddbc09a078edd25b3e9",
+    "sourceId": "tfour"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-free-thyroxine",
+    "locator": "定义 · 调节信号",
+    "position": 2,
+    "sectionDigest": "d679acfaf16ac436d26dfc7a5b89890ae2d0c31d0912ba8c800e57c7624b3909",
+    "sourceId": "tsh"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-total-triiodothyronine",
+    "locator": "检测种类 · 总 T3",
+    "position": 1,
+    "sectionDigest": "a328058cc54a05734e1b9b98926e24499caf55b557b4ceb67b2c48a6e055dda9",
+    "sourceId": "tthree"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-total-triiodothyronine",
+    "locator": "结果解释 · 合并阅读",
+    "position": 2,
+    "sectionDigest": "6331994027d13ddb0269433921379977a77477d8e38765b95e49c56915c92d82",
+    "sourceId": "tthree"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-total-thyroxine",
+    "locator": "定义 · 结合形式",
+    "position": 1,
+    "sectionDigest": "cbe4c4bb4c5c258fcc78e95ae7a47a839abfcbd265282c0880e9b806cb15a813",
+    "sourceId": "tfour"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-total-thyroxine",
+    "locator": "检测种类 · 总量",
+    "position": 2,
+    "sectionDigest": "6f116551e12e705da84a93aeed0884b97c4e2b91c3be379eca56d1187e0ffea6",
+    "sourceId": "tfour"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-cortisol",
+    "locator": "定义 · 来源与标本",
+    "position": 1,
+    "sectionDigest": "b548c6fdab073c4b81e7c07ad0293953f7da622c3821982d344db174f54188f4",
+    "sourceId": "cort"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-cortisol",
+    "locator": "检查过程 · 血样时间",
+    "position": 2,
+    "sectionDigest": "cb8213b0a80e5bb4be09ccc069d4ca3987730bd34c933d521e91a10037db952a",
+    "sourceId": "cort"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-corticotropin",
+    "locator": "调节过程 · 垂体与肾上腺",
+    "position": 1,
+    "sectionDigest": "3c927d543e85da702c2bf901c6a5c1a8ee7ea1340abd37e68e892f059259eb29",
+    "sourceId": "acth"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-corticotropin",
+    "locator": "调节过程 · 反馈",
+    "position": 2,
+    "sectionDigest": "5ce780d8fa10ba455670a3a0a90b59545f7bad6fc5fc10a8dfa6fe8e2c191b3c",
+    "sourceId": "acth"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-ferritin",
+    "locator": "定义 · 储存",
+    "position": 1,
+    "sectionDigest": "fa7a7f0bb87e7596542de4eff1f9a7520d6913633ba57aa75ff9314219d28444",
+    "sourceId": "ferritin"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-ferritin",
+    "locator": "结果解释 · 炎症",
+    "position": 2,
+    "sectionDigest": "6351865a20d1ae2a298a12b280e505cee3dcad3b103f034e3c8f91e9cb204429",
+    "sourceId": "ferritin"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-transferrin",
+    "locator": "检查种类 · 转铁蛋白",
+    "position": 1,
+    "sectionDigest": "147ad7e43565d019b6dc4f094b545777068cf20327639b458ea49e898a335f10",
+    "sourceId": "iron"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-transferrin",
+    "locator": "定义 · 铁蛋白",
+    "position": 2,
+    "sectionDigest": "90200411d1d6f393be0a8690587d6d82f3db1f3e99b3c0f51afc5a12c71a7e0a",
+    "sourceId": "ferritin"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-binding-capacity",
+    "locator": "检查种类 · TIBC",
+    "position": 1,
+    "sectionDigest": "fb6b6c21e48e9b7bd64545f59fcbccb0f2b65863b54fe383815db2ddca62a3cd",
+    "sourceId": "iron"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-binding-capacity",
+    "locator": "检查种类 · 血清铁",
+    "position": 2,
+    "sectionDigest": "ce40f926986a75fc3e5488676be3c9f2fae83dd1658541fd3f093d825bdf6c93",
+    "sourceId": "iron"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hydroxyvitamin",
+    "locator": "定义 · 肝脏转化",
+    "position": 1,
+    "sectionDigest": "9d2f8421041503244fc15bf56fd00149bd16d02247ce1f65b0d0ff12df8920bb",
+    "sourceId": "vitd"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hydroxyvitamin",
+    "locator": "定义 · 活性形式",
+    "position": 2,
+    "sectionDigest": "7fd10bef8bf80bdddda5e66a68c720e717b581725f29ba1b8f7f3908780e03f1",
+    "sourceId": "vitd"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-anemia-labs",
+    "locator": "检验用途 · 贫血",
+    "position": 1,
+    "sectionDigest": "bbbb5da776e9a400bdf0d98d9003d5da0521f96645d3e8b4e5c0de809124d9bc",
+    "sourceId": "hgb"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-anemia-labs",
+    "locator": "定义与用途 · 铁状态",
+    "position": 2,
+    "sectionDigest": "d88df995c277ad76269f26d01aaa800506f892f3f758184694763b8d233e52ca",
+    "sourceId": "iron"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hematocrit-reading",
+    "locator": "定义 · 红细胞体积比例",
+    "position": 1,
+    "sectionDigest": "e43859baf49cde6b505f08c356d39b04caf46cfea3a52cb39a4aab4a16710118",
+    "sourceId": "hct"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hematocrit-reading",
+    "locator": "定义 · 血红蛋白",
+    "position": 2,
+    "sectionDigest": "4e1abc36224de707308d0b86c1cf0d020fb74d5b75ea20eeeb6996b65df4d5f5",
+    "sourceId": "hgb"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-vitamin-absorption",
+    "locator": "定义 · 来源和吸收",
+    "position": 1,
+    "sectionDigest": "cce528056bcf7c0c26bbc8ab642cfffe5591f2482b28f8e5f92d69169c04f020",
+    "sourceId": "mma"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-vitamin-absorption",
+    "locator": "定义 · 红细胞生成",
+    "position": 2,
+    "sectionDigest": "20b32a902218a01649ff99e146469b51ff42038a9b8b866aa8d92dfbfa53b6ff",
+    "sourceId": "mma"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-mma-reading",
+    "locator": "定义 · 标本和代谢物",
+    "position": 1,
+    "sectionDigest": "512bd458ca4cb2f72436d0ba768b404b026b7d432b479725c7faa45a6ec09dab",
+    "sourceId": "mma"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-mma-reading",
+    "locator": "定义 · B12 的作用",
+    "position": 2,
+    "sectionDigest": "197979d66f933b2f367b769686fde14401f2afff481e87c316ba91708e2566f8",
+    "sourceId": "mma"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-thyroid-antibody",
+    "locator": "定义与用途 · 抗体靶点",
+    "position": 1,
+    "sectionDigest": "5506f83b21615f008c09aef445c75e4537144a29fedfd4d6103406adfdd797d9",
+    "sourceId": "abthy"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-thyroid-antibody",
+    "locator": "定义 · 甲状腺素",
+    "position": 2,
+    "sectionDigest": "dab6bdf2f552067d236abc25d3ab658d22602293b3f72ab759d7b7c41f7bf67c",
+    "sourceId": "tfour"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hormone-sampling",
+    "locator": "检查过程 · 标本",
+    "position": 1,
+    "sectionDigest": "ad7127520c14eb3ed8a197be20e700ba22fcc3e7bd19744f6a61b8578f3d5ffd",
+    "sourceId": "cort"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-hormone-sampling",
+    "locator": "定义 · 血样",
+    "position": 2,
+    "sectionDigest": "cb0a93a3ba366720ccd117c21dbd34f39298aa7a3cd049a9758fc24fc308a4a0",
+    "sourceId": "acth"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-bone-nutrients",
+    "locator": "定义 · 钙吸收",
+    "position": 1,
+    "sectionDigest": "e843f4b117af4bb6c37586b11b754d928ad0a89dbd5e5e6e8f4678847b936c1c",
+    "sourceId": "vitd"
+  },
+  {
+    "activeBatch": 5,
+    "articleId": "hk4-bone-nutrients",
+    "locator": "定义 · 血钙调节",
+    "position": 2,
+    "sectionDigest": "507cd7e8e583fb4aab5a58f29c0670144cbc9e169325a861d1e865a05e5a022e",
+    "sourceId": "pth"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-crp",
+    "locator": "定义 · 炎症反应",
+    "position": 1,
+    "sectionDigest": "b3ce1ed33b27c6d4619144976a33e9370e22caee5cc68c58abb74f0704760452",
+    "sourceId": "crp"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-crp",
+    "locator": "结果解释 · 病因与部位",
+    "position": 2,
+    "sectionDigest": "a3472feb37a855ddaacd720ad54be9b1bc61645378e6538a4559785976f4c891",
+    "sourceId": "crp"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-sensitive-crp",
+    "locator": "补充信息 · 两种 CRP 检测",
+    "position": 1,
+    "sectionDigest": "c703cf09319528d90101c3799bfeb3bcc0b6293eb6fe08de2a1d7ac373e9e568",
+    "sourceId": "crp"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-sensitive-crp",
+    "locator": "补充信息 · 用途区别",
+    "position": 2,
+    "sectionDigest": "6d3904d2666be2f02aba0e4d9cea530591a165ddd3008fcde623b65febf497b0",
+    "sourceId": "crp"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-sedimentation",
+    "locator": "检测原理 · 红细胞沉降",
+    "position": 1,
+    "sectionDigest": "525316fe64778e27809156cb3bea3f164c86a9ac7164a08d77588e16b44aad7d",
+    "sourceId": "esr"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-sedimentation",
+    "locator": "用途 · 炎症相关检查",
+    "position": 2,
+    "sectionDigest": "8e76ef353840d151e75b863e335de24b99da3760ac06b1f9da9f6a5732e0784a",
+    "sourceId": "esr"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-procalcitonin",
+    "locator": "定义与其他信息 · 检验用途",
+    "position": 1,
+    "sectionDigest": "675c37d465c53269947bad40bbabe50e45352ee342bfc2181ef48631e4a9496d",
+    "sourceId": "pct"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-procalcitonin",
+    "locator": "结果解释 · 其他影响因素",
+    "position": 2,
+    "sectionDigest": "d32dc27d186aac9a498dcc89ec0fb667f479f290dc8ea2419e02708353d619c1",
+    "sourceId": "pct"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-igg",
+    "locator": "定义 · IgG",
+    "position": 1,
+    "sectionDigest": "4479894d25887b5120551db8d25f32044235f60e067ad467ea1578d14670938e",
+    "sourceId": "ig"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-igg",
+    "locator": "定义与别名 · 定量检测",
+    "position": 2,
+    "sectionDigest": "5da385547d41ae6b82d9116f3600444d9f8b1c929179e734b08694f9c5ce95a6",
+    "sourceId": "ig"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-iga",
+    "locator": "定义 · 消化道与呼吸道",
+    "position": 1,
+    "sectionDigest": "e6eb74f7235c953e72a632131f16d97b30c6479e3ce466bcb51c114df72b055d",
+    "sourceId": "ig"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-iga",
+    "locator": "定义 · 血液标本",
+    "position": 2,
+    "sectionDigest": "7467c5e31ebe7562a0b4560c6d62d2350548968e968a7fbe6435b8561c9fd3bf",
+    "sourceId": "ig"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-igm",
+    "locator": "定义 · 早期抗体反应",
+    "position": 1,
+    "sectionDigest": "ef99f6a2155976df91ad557696d3bd57cce1f3b1a76c6976c31ffeb4db628da4",
+    "sourceId": "ig"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-igm",
+    "locator": "定量检测 · 抗体类别",
+    "position": 2,
+    "sectionDigest": "329c6d485340f1f3264967dbc003f4a621c746eda2dc32ffba97b0c9a9332bf0",
+    "sourceId": "ig"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-prothrombin-time",
+    "locator": "定义 · 计时",
+    "position": 1,
+    "sectionDigest": "b03e9e6df2fc79f81379db32c4ce658728630e45e5e2d8394011756d961cc5d5",
+    "sourceId": "pt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-prothrombin-time",
+    "locator": "定义 · 凝血因子",
+    "position": 2,
+    "sectionDigest": "04ec918651c58f28552fec48cc809a759071307abd73e57614afba97431a485c",
+    "sourceId": "pt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-normalized-ratio",
+    "locator": "定义 · 方法差异",
+    "position": 1,
+    "sectionDigest": "247047edd8785e90d55a464d4cb87040d0a1d289ef66b6925619e2a570b4f445",
+    "sourceId": "pt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-normalized-ratio",
+    "locator": "用途 · 抗凝治疗监测",
+    "position": 2,
+    "sectionDigest": "c0f6444a5821e20ddf73d36347f0fcd325541c4cd6c96cb0f0a77a19d5700f6c",
+    "sourceId": "pt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-aptt",
+    "locator": "定义与别名 · 计时",
+    "position": 1,
+    "sectionDigest": "8212f8244264628c525e5f9ecb65d8563058d6c5443f3ada1dae11f87a4659a5",
+    "sourceId": "ptt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-aptt",
+    "locator": "定义 · 与 PT 联合检测",
+    "position": 2,
+    "sectionDigest": "e85439f090ca38faacb411ea3809e0304460c0ba67eaa97b553d324b60c4ef77",
+    "sourceId": "ptt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-fibrinogen",
+    "locator": "定义与别名 · 凝血因子",
+    "position": 1,
+    "sectionDigest": "6a93fc5b64751c1ce9279f0b23a69fda73875828e08ac2ea221a19f585d6a226",
+    "sourceId": "factors"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-fibrinogen",
+    "locator": "正常功能 · 纤维蛋白形成",
+    "position": 2,
+    "sectionDigest": "8b61013be8047db60e5b1f50352a3b75b80a2bc638ee4bfc600db715974ea195",
+    "sourceId": "fga"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-d-dimer",
+    "locator": "定义 · 凝块分解",
+    "position": 1,
+    "sectionDigest": "f4c35e74b0a00942a18059f2a774f6a190a3d7326826d2476d98ecab416d4642",
+    "sourceId": "dd"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-d-dimer",
+    "locator": "结果解释 · 定位与影响因素",
+    "position": 2,
+    "sectionDigest": "76206f9022b59ed252b2c10f1cd53ce88fcb4f9f8cca7e7dafa70b6054245c53",
+    "sourceId": "dd"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-surface-antigen",
+    "locator": "血清标志物 · HBsAg",
+    "position": 1,
+    "sectionDigest": "0e6d28e8b669eb70cce5b81ef44495b49df44b7919463621a7c04c41700274ca",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-surface-antigen",
+    "locator": "血清标志物 · 近期接种",
+    "position": 2,
+    "sectionDigest": "f78359c02cf1a8635fad749e82b61fe7f183d790ffe939e3d4a8d863eb169cc5",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-surface-antibody",
+    "locator": "血清标志物 · anti-HBs",
+    "position": 1,
+    "sectionDigest": "a6e04ad0b57d9ce6f6fa1f4ec729f3cdf51482305c1b12d7a89e115f5072233c",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-surface-antibody",
+    "locator": "血清标志物 · 恢复与抗体变化",
+    "position": 2,
+    "sectionDigest": "a55e9ce696000dfe9961776d3dc55924531e7d5aa64da5f0ec189ca8d3d74a24",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-core-antibody",
+    "locator": "血清标志物 · 总 anti-HBc",
+    "position": 1,
+    "sectionDigest": "0446cf9ecffcb788465b115f5e5c742567d345b24d8e4fbf570e58f38c177375",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hb-core-antibody",
+    "locator": "血清标志物 · IgM anti-HBc 及脚注",
+    "position": 2,
+    "sectionDigest": "1b8a8e5212c52ff7b68df61734f21ad7e8007498d1e5b2ac62716da164e5cec2",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hc-antibody",
+    "locator": "结果表 · 抗体有反应",
+    "position": 1,
+    "sectionDigest": "90c87b59b67226bf52b3be3db2af7b7782306558c1d7f9da662c83600c4b5060",
+    "sourceId": "hcv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hc-antibody",
+    "locator": "抗体检测 · 近期暴露",
+    "position": 2,
+    "sectionDigest": "9814293c85b7a0f98f459b95ae4b743a7155b189314f39b79cefc10db8a33cea",
+    "sourceId": "hcv"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-inflammation",
+    "locator": "定义 · 组织损伤与炎症",
+    "position": 1,
+    "sectionDigest": "055034711493a400411d78876de0cdfd7fcaa991254469710b042eb8fb88b4a5",
+    "sourceId": "crp"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-inflammation",
+    "locator": "检查用途 · 多种病因",
+    "position": 2,
+    "sectionDigest": "cb25e2f49b96526ff79cd606f7a3ed7991b2d58ec2d8d3db170c407ea3860673",
+    "sourceId": "esr"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-coagulation",
+    "locator": "定义 · 凝块形成所需时间",
+    "position": 1,
+    "sectionDigest": "cdffeb0eb29e89e0555fb8a34529a8b570e727192363b726cf68b4facc6fcc92",
+    "sourceId": "ptt"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-coagulation",
+    "locator": "定义 · 数量与功能",
+    "position": 2,
+    "sectionDigest": "016bd4f46cc952b2d51fbaf15a435d12a9fbc992df897e496877ec5b060cf144",
+    "sourceId": "factors"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-flu-test",
+    "locator": "检测种类 · 快速抗原",
+    "position": 1,
+    "sectionDigest": "768054fd2817f7e570a03d1eb61380b32143ce073871f7a70480e994feb8098d",
+    "sourceId": "flu"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-flu-test",
+    "locator": "检测种类 · 快速分子检测",
+    "position": 2,
+    "sectionDigest": "de804ff01cc7003721840f015042de11e1d756e647d2c5804ac3c2d6e0280779",
+    "sourceId": "flu"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hepatitis-markers",
+    "locator": "结果解释 · 病毒抗原与抗体",
+    "position": 1,
+    "sectionDigest": "3901b14c72e1986ecb43634049715e94fb20f051acb2ea64f997f3ee66b428fe",
+    "sourceId": "hep6"
+  },
+  {
+    "activeBatch": 6,
+    "articleId": "hk4-hepatitis-markers",
+    "locator": "乙肝三项 · 标志物名称",
+    "position": 2,
+    "sectionDigest": "054dd4c3fa30fb5f7853143d8ae854e5b83d46da25244c12ada32597278d4b09",
+    "sourceId": "hbv"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-aerobic",
+    "locator": "有氧活动 · 呼吸与心跳",
+    "position": 1,
+    "sectionDigest": "dcafb22812bfee488774232761cccd3322a2276c44faff2509f8f3735e0a7e28",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-aerobic",
+    "locator": "强度示例 · 骑行",
+    "position": 2,
+    "sectionDigest": "5f53852d7764c773470bdff46aa0b91f87ae6012d0c3490503746d8be92372af",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-resistance",
+    "locator": "力量活动 · 阻力来源",
+    "position": 1,
+    "sectionDigest": "60157cca76ac77d0c1252ec176d98436cdcb29ebed86df4ef89cda65f62bb39d",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-resistance",
+    "locator": "力量活动 · 动作示例",
+    "position": 2,
+    "sectionDigest": "534579dd34266750e674ed790fc6a5c0a06470d5f4fd247e821038da9e2019ac",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-sets",
+    "locator": "力量活动 · 一次动作",
+    "position": 1,
+    "sectionDigest": "5a3ab51b23bc604ecb8499a7096b1809ba4ddf31e313845a639e390be469cee7",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-sets",
+    "locator": "力量活动 · 组的含义",
+    "position": 2,
+    "sectionDigest": "6dcd3df062d8a8e8369ff52ad3ea1da15279a674469cb3d3ca1be26e5099ca26",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-spread",
+    "locator": "成人建议 · 分散活动",
+    "position": 1,
+    "sectionDigest": "62f43777be8e8f1e50a22c72202600a8eed01a558b93e6997feed164d05dba3d",
+    "sourceId": "activity"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-spread",
+    "locator": "活动计划 · 选择与坚持",
+    "position": 2,
+    "sectionDigest": "7cb096509ca9e8822dd409884bfb2ba5319045c8cca7d66127d5770a4ad76e9a",
+    "sourceId": "start"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-muscle-groups",
+    "locator": "力量活动 · 主要肌群",
+    "position": 1,
+    "sectionDigest": "426356fe42237198343924bbb5bb15247ffa94fd3705ffab2aa1c780d8598cb1",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-muscle-groups",
+    "locator": "力量活动 · 器械与自重",
+    "position": 2,
+    "sectionDigest": "263651d9552d64b1ef386a16e1e0e1ed543b42a4d863dea54ff74a9467c46660",
+    "sourceId": "weights7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-balance",
+    "locator": "老年人活动建议 · 三类活动",
+    "position": 1,
+    "sectionDigest": "01095fde7d8bf931d327099cc7ed35888a94f7159a94b18da88161789b8f8a60",
+    "sourceId": "older"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-balance",
+    "locator": "每周活动示例 · 平衡",
+    "position": 2,
+    "sectionDigest": "f8dffa0ba315bf76b3fc04257c496f773c65b7bb2dce5bad2bd3f757060c18de",
+    "sourceId": "older"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-carbs",
+    "locator": "碳水化合物 · 食物来源",
+    "position": 1,
+    "sectionDigest": "9d9ec1fa5344cd60ea4e9d89f6693e15b1c0ae40889973e08f0bfb32841f47ae",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-carbs",
+    "locator": "碳水化合物 · 全谷物",
+    "position": 2,
+    "sectionDigest": "d5cc5c33f5d19af1a012b97e85ef427c126a3bc158b83c774ce6533e6aa9a4f6",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-protein-sources",
+    "locator": "蛋白质 · 身体作用",
+    "position": 1,
+    "sectionDigest": "996be59639c953b08a28afb80ceb68b3a316a2d2838f5e6513f05680dde6a59d",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-protein-sources",
+    "locator": "蛋白质 · 食物选择",
+    "position": 2,
+    "sectionDigest": "6b47ed6f15d815594bf59ff6013db50d77f2209ede27826be64f2fd62eb7d694",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-fat-types",
+    "locator": "脂肪 · 作用与类型",
+    "position": 1,
+    "sectionDigest": "4baef41260a3d9c4b8a628aedaf1397406b66c7f79530e88ba6b4c6c63df127a",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-fat-types",
+    "locator": "脂肪 · 食物举例",
+    "position": 2,
+    "sectionDigest": "376aee2bc2928f7239744c3a2ddb030781c009794cd041da82dc8cf63b4ada50",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-juice",
+    "locator": "糖 · 游离糖的定义",
+    "position": 1,
+    "sectionDigest": "6d4b25ffde936cca08dc7f58adda8aa4d83b60f4669e4f01ed602db349481b69",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-juice",
+    "locator": "碳水化合物 · 果汁",
+    "position": 2,
+    "sectionDigest": "ab2d275c4388cbf58b81dbe0a8533520784bb5a32c4acca456a7ae6169345d8a",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-sodium-sources",
+    "locator": "要点 · 钠的来源",
+    "position": 1,
+    "sectionDigest": "14ac6ec3b2a42b8fad5b11613736f0661c9403ecea1fd58876281699999f6443",
+    "sourceId": "salt7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-sodium-sources",
+    "locator": "钠与钾 · 调味品",
+    "position": 2,
+    "sectionDigest": "4ce3722e45222516f5319604372b634f6b8c19d4ee93b968272f2a47eafde5d4",
+    "sourceId": "nutrition7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-fluids",
+    "locator": "日常摄入 · 饮料和食物",
+    "position": 1,
+    "sectionDigest": "9d4aac471e41070d3cc9807c5e4c5f8a29001cce87d69d4ee3490ca1eca3a879",
+    "sourceId": "water"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-fluids",
+    "locator": "水分需求 · 气候和活动",
+    "position": 2,
+    "sectionDigest": "d6f21f00b069b1704a5e198978e237f92ca7c77d5894d508f60f7eef07515660",
+    "sourceId": "water"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-bedtime",
+    "locator": "睡眠日记 · 上床和夜醒",
+    "position": 1,
+    "sectionDigest": "bd87028f618f283635451d3f3ebae301f42a6a19a5cb9099fde5b550f20ff4cf",
+    "sourceId": "sleep7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-bedtime",
+    "locator": "就诊准备 · 睡眠日记",
+    "position": 2,
+    "sectionDigest": "31b97a7378ae0c82df162bad21f1e1fbf353615115df73b27434328afd66f2c6",
+    "sourceId": "sleepdx"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-continuity",
+    "locator": "睡眠质量 · 连续性",
+    "position": 1,
+    "sectionDigest": "55de476703fa2505777cba7ccdef5cd53149885d93a1302d0f62ed7ba784b81d",
+    "sourceId": "sleep7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-continuity",
+    "locator": "睡眠质量 · 常见体验",
+    "position": 2,
+    "sectionDigest": "491e74c9eea0b24cea3cfc1352b31f04e5d0cc2968b66e32b74d1ed9e5c7d74a",
+    "sourceId": "sleep7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-rhythm",
+    "locator": "睡眠习惯 · 工作日与周末",
+    "position": 1,
+    "sectionDigest": "c7c03bacd7a33b745ec31bd6cf733a5d2348b1ab5c95fa126929257accb7cdfc",
+    "sourceId": "habits"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-rhythm",
+    "locator": "睡眠习惯 · 规律性",
+    "position": 2,
+    "sectionDigest": "978467eb1b03f04744957df5f91a6c359f170649516b73d75544762597ce05fd",
+    "sourceId": "habits"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-evening",
+    "locator": "睡眠习惯 · 光线与卧室",
+    "position": 1,
+    "sectionDigest": "3b7b5903c16d1d759ce1ddfdff80657bc3b89e20f2594ad0c98a6a57caeb1a99",
+    "sourceId": "habits"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-evening",
+    "locator": "睡眠习惯 · 刺激物",
+    "position": 2,
+    "sectionDigest": "ff1bd2a0785f08e3caadb7a880a62c079db9c97092cdb1d33545986383d1f368",
+    "sourceId": "habits"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-stress-signs",
+    "locator": "日常影响 · 感受和注意力",
+    "position": 1,
+    "sectionDigest": "884d87030854f99798789a06a33f533d6796377781581fbe153179f21febb222",
+    "sourceId": "stress7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-stress-signs",
+    "locator": "日常影响 · 作息和身体感受",
+    "position": 2,
+    "sectionDigest": "72980ba015dbd81f173f517ec0cde7a26acca85a67ded80d3c36cf6d71a40c10",
+    "sourceId": "stress7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-news-break",
+    "locator": "照顾心理状态 · 信息接触",
+    "position": 1,
+    "sectionDigest": "b013bf80bf7c94f2dcae4df5e7bd0e30100ce52d62a2272496089c26ae978edb",
+    "sourceId": "stress7"
+  },
+  {
+    "activeBatch": 7,
+    "articleId": "hk4-news-break",
+    "locator": "照顾心理状态 · 放松活动",
+    "position": 2,
+    "sectionDigest": "e1ab728cbaf08f5cf3c86e065a5b51ff74a7ff3e3d05ff7b3bbfa84adc97bbef",
+    "sourceId": "stress7"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-bmi-context",
+    "locator": "BMI as a measure",
+    "position": 1,
+    "sectionDigest": "63f11c2d448081411464fe0f8a2ae98cbf9e181e60747e4bd95899d4085c7cfa",
+    "sourceId": "bmi-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-bmi-context",
+    "locator": "BMI for screening",
+    "position": 2,
+    "sectionDigest": "2720e128e6c522f11588f82c3576070650370735fc37d67c2b0ad04a330bbe67",
+    "sourceId": "bmi-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-waist-circumference",
+    "locator": "Overview · measurement protocols",
+    "position": 1,
+    "sectionDigest": "ea1f3413da006bbb436da0bf9f090ff5a596c4cb473274bce655d10837f97bfb",
+    "sourceId": "waist-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-waist-circumference",
+    "locator": "Overview · variations among populations",
+    "position": 2,
+    "sectionDigest": "66a59d3023d547777d29f34358236dd1527bde31209f41f5f4f43c93464cc038",
+    "sourceId": "waist-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-waist-hip-ratio",
+    "locator": "Overview · waist-hip ratio and BMI",
+    "position": 1,
+    "sectionDigest": "f8a4bf99ba7ebf4d34e239a4fb4298d26653a5688f713af38cc1a0e7e830f1cb",
+    "sourceId": "waist-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-waist-hip-ratio",
+    "locator": "Overview · methods and population variation",
+    "position": 2,
+    "sectionDigest": "32d0eafce7eba7dccaacc4d0e8db64e262867514f7b6903e3c61703fc91c06ae",
+    "sourceId": "waist-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-body-fat-estimate",
+    "locator": "BMI as a measure · body composition",
+    "position": 1,
+    "sectionDigest": "20636dc5f927028ed1b108d38b3f42b51fe1c00ccfff26bbd73d75744c68b915",
+    "sourceId": "bmi-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-body-fat-estimate",
+    "locator": "Results · Accuracy of the Scales; fat mass",
+    "position": 2,
+    "sectionDigest": "1c44619c8bc0f8aaf725256671bccf0fd3b3a8d28da3dbe5b4955877d7135920",
+    "sourceId": "smartscale-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-skeletal-muscle-estimate",
+    "locator": "Methods · body composition outcomes",
+    "position": 1,
+    "sectionDigest": "ffa11d192e794dd3cc059d043ed3f69fa4f2916ee3c8ef3134038a2a3075449f",
+    "sourceId": "smartscale-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-skeletal-muscle-estimate",
+    "locator": "Results · muscular mass estimates",
+    "position": 2,
+    "sectionDigest": "f4f17da23f91ec5deb703beab6cbe878a5b915f2aff06627cebd63ec5401ec94",
+    "sourceId": "smartscale-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-inorganic-phosphate",
+    "locator": "What is a phosphate in blood test?",
+    "position": 1,
+    "sectionDigest": "2a770dd7ba2b48d114f4d717762693d19af871dcf88e06435f8b700e0d29600a",
+    "sourceId": "phos-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-inorganic-phosphate",
+    "locator": "What is it used for?",
+    "position": 2,
+    "sectionDigest": "1db47dff4d3a21d23f3bce31f5bef582e8158942697ef802deb1241d40d06503",
+    "sourceId": "phos-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-blood-total-carbon",
+    "locator": "What is a carbon dioxide blood test?",
+    "position": 1,
+    "sectionDigest": "8ab36c94b30f26b0fab334eec3b29852745417581809f54dbc5d8c35b8974894",
+    "sourceId": "carbon-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-blood-total-carbon",
+    "locator": "Other names · context of electrolyte panel",
+    "position": 2,
+    "sectionDigest": "ad03f0ad863b751cd34ce9a0a52f2b41894f13193a5f9308ad76cfbc31da9467",
+    "sourceId": "carbon-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-amylase-reading",
+    "locator": "What is an amylase test?",
+    "position": 1,
+    "sectionDigest": "e488564939745f5c8975006365986c4433646adcf29490646cec7f3a4a9c96d9",
+    "sourceId": "amylase-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-amylase-reading",
+    "locator": "What is it used for?",
+    "position": 2,
+    "sectionDigest": "851b9f32d13cbf576edd7cdcaee9869bb6cbd20a350aa2b3b44323755313a53d",
+    "sourceId": "amylase-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-lipase-reading",
+    "locator": "What is a lipase test?",
+    "position": 1,
+    "sectionDigest": "de36a96af4ee5626f1826f85b1d9f7e913ccfa85418d7b0b44687910616b7a2d",
+    "sourceId": "lipase-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-lipase-reading",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "f148333824ed49d3c8a13066adbde6c7e8c80be96bf4776e36941f0c7270718b",
+    "sourceId": "lipase-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-oxygen-saturation-estimate",
+    "locator": "What is pulse oximetry?",
+    "position": 1,
+    "sectionDigest": "4d80559f3a5e2e25136ba2a4636e0297849793423a06ef274cf1d6cd4214d1c4",
+    "sourceId": "ox-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-oxygen-saturation-estimate",
+    "locator": "Accuracy of the measurement",
+    "position": 2,
+    "sectionDigest": "c099552683a709f9e3acf4cb18e54c69fffe14a757ea25870ea8b6e24966a4ac",
+    "sourceId": "ox-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-prostate-anatomy",
+    "locator": "What is the prostate?",
+    "position": 1,
+    "sectionDigest": "b6ecf9c992daa944ded77eff7b2a83fd934ba5a6110a9f10661674cf19abcbdf",
+    "sourceId": "prostate-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-prostate-anatomy",
+    "locator": "What is the prostate?",
+    "position": 2,
+    "sectionDigest": "cdaff91d794de9dd0d8389ec718c1ce0437b728ab87aca05b41b611240ff6228",
+    "sourceId": "prostate-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-menopause-stages",
+    "locator": "What is perimenopause?",
+    "position": 1,
+    "sectionDigest": "f3200ebbb803cbf432ac5390d6cc50ad9e9a8a140647055dbcd7a4511a26d87b",
+    "sourceId": "menopause-eighth"
+  },
+  {
+    "activeBatch": 8,
+    "articleId": "hk4-menopause-stages",
+    "locator": "What is menopause? · perimenopause",
+    "position": 2,
+    "sectionDigest": "aeb1d7cc97cc70458e9df3c8dfe18b9ca9e0f54aeeafc01c047e7e7d631c8529",
+    "sourceId": "menopause-eighth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-cgm-time-range",
+    "locator": "Understanding CGM results · Time in range",
+    "position": 1,
+    "sectionDigest": "492c85563c3a84e0b414d9f796b78db8c7e5255d52fb9ae881e259992e78deaa",
+    "sourceId": "tir-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-cgm-time-range",
+    "locator": "Time in range · individual goals",
+    "position": 2,
+    "sectionDigest": "b6b48f387133b173319b07a9c51710e0be41f420ae3ac4048b713940d1cf33fb",
+    "sourceId": "tir-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-resting-heart-rate",
+    "locator": "What is a normal pulse? · pulse at rest",
+    "position": 1,
+    "sectionDigest": "3b987d2a190427491d6046b60ceaa8d0d90409da5c7803655885adc1845c9b2c",
+    "sourceId": "heart-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-resting-heart-rate",
+    "locator": "What is a normal pulse? · exercise and nervous signals",
+    "position": 2,
+    "sectionDigest": "7a2ee1fbb3e50f747915ae19914f0d6b115e96a3b7bf154638fa6715c6831006",
+    "sourceId": "heart-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-hrv-sdnn",
+    "locator": "Introduction · time-domain measures",
+    "position": 1,
+    "sectionDigest": "ee99a3a4c75d626267be386ab8c94667150f8d185ed5cb4908459fac1285052e",
+    "sourceId": "hrv-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-hrv-sdnn",
+    "locator": "Methods and Results · recording length",
+    "position": 2,
+    "sectionDigest": "7f0c652613c83e1a49425384dda40bbde0807bde2f0695d749008ce95d111d69",
+    "sourceId": "hrv-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-hrv-rmssd",
+    "locator": "Introduction · adjacent intervals",
+    "position": 1,
+    "sectionDigest": "64817fec95d522b64bd29b4295055fc490f1bc5be47885d2e2a4bf6c751ad75e",
+    "sourceId": "hrv-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-hrv-rmssd",
+    "locator": "Methods · preprocessing and agreement",
+    "position": 2,
+    "sectionDigest": "425604dcc2d04b4bb3e150a52372fb0d2415abf10628ce5c0bf310f56a60c0dd",
+    "sourceId": "hrv-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-vital-capacity",
+    "locator": "VC and Inspiratory Capacity Maneuver · VC definition",
+    "position": 1,
+    "sectionDigest": "f7999a3877dc26f59686642e78abbc795b320f4d5c37bb084fbf568ba364b0b7",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-vital-capacity",
+    "locator": "VC and Inspiratory Capacity Maneuver · slow maneuver",
+    "position": 2,
+    "sectionDigest": "477e958bc54a9c112a231ba88c413ddcda4a6f43819261d4704dab07ea61c366",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-forced-expiratory-volume",
+    "locator": "Overview · timed expiratory volume definition",
+    "position": 1,
+    "sectionDigest": "3dd04ceb3c6fb1eeb8ee4dfccae702f699e3b7fc930f3418ede2a39d386dcc79",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-forced-expiratory-volume",
+    "locator": "Equipment · Display and quality",
+    "position": 2,
+    "sectionDigest": "9d3727fccad4972334c11fe2bb1bc2449c2c953a92993276bff1156b3d5607b3",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-forced-vital-capacity",
+    "locator": "Overview · FVC definition",
+    "position": 1,
+    "sectionDigest": "ae24dfee8dd106805def52aedc19b9bbc3a10e841e33973451f69e2d9112cd0c",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-forced-vital-capacity",
+    "locator": "Grading the Quality of the Test Session",
+    "position": 2,
+    "sectionDigest": "7c98dd95421419ec87e302bd299f5d4da9b116787b873b494b3a2b875cc348cf",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-expiratory-volume-ratio",
+    "locator": "Reported Values · ratio of selected FEV1 and FVC",
+    "position": 1,
+    "sectionDigest": "8615ece6e273840f57de5ed4ed7571c4955f4523e3c303007f19f659067274b1",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-expiratory-volume-ratio",
+    "locator": "Reported Values · separate pre and post bronchodilator",
+    "position": 2,
+    "sectionDigest": "b69f9a26c1266fcac84c4d10c303e926e9709d095baad67be887c90ac10b21db",
+    "sourceId": "spiro-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-sleep-efficiency",
+    "locator": "Methods · sleep parameters computed",
+    "position": 1,
+    "sectionDigest": "8d9993be70e0f743bd871fceff7d3c9151a2e44e077af8534e7e6150a66bfe60",
+    "sourceId": "sleep-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-sleep-efficiency",
+    "locator": "Discussion · Sleep efficiency",
+    "position": 2,
+    "sectionDigest": "e6b78eb8ee0b6497679bc45d7f096b36b5a76d7ea8d9782bae77bfaee661712e",
+    "sourceId": "sleep-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-wake-after-sleep-onset",
+    "locator": "Methods · computed parameters and actigraphy",
+    "position": 1,
+    "sectionDigest": "f19c5dedbf31db6bdcbf3955fd661c58fcddbbb4389476c5c463fd8f63c5867d",
+    "sourceId": "sleep-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-wake-after-sleep-onset",
+    "locator": "Discussion · Sleep midpoint and recall",
+    "position": 2,
+    "sectionDigest": "20a60f61af63907000a0a2e1d6c0370882422817d1f818d044e7e4c77c3c183f",
+    "sourceId": "sleep-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-male-bladder-symptoms",
+    "locator": "How common · urinary symptoms in men",
+    "position": 1,
+    "sectionDigest": "c085791e165fae3e2034d0aa057c4a106dfd95795b79133018eb1da13175cd6d",
+    "sourceId": "bladder-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-male-bladder-symptoms",
+    "locator": "Related bladder symptoms and problems",
+    "position": 2,
+    "sectionDigest": "7710fbdca0d7773ac03ef345d8da34918a6ed063fb82df75ffced135c269161a",
+    "sourceId": "bladder-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-female-bladder-health",
+    "locator": "How common · pregnancy, childbirth and menopause",
+    "position": 1,
+    "sectionDigest": "51a859ace33bf963a28cac389f6bdd00a14c5211bf2bc09652739b21858d13bb",
+    "sourceId": "bladder-ninth"
+  },
+  {
+    "activeBatch": 9,
+    "articleId": "hk4-female-bladder-health",
+    "locator": "Stress incontinence · movement and bladder pressure",
+    "position": 2,
+    "sectionDigest": "1cc92261c187ac40997953262c7d3a96a3fb2218172c24472f8416d2c65ce0b1",
+    "sourceId": "bladder-ninth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lymphocyte-absolute",
+    "locator": "What is a blood differential test? · lymphocyte amount",
+    "position": 1,
+    "sectionDigest": "94ca438b4913f2fc095e828481a2779accb683fc9975b17ab2d20c7f962a3a07",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lymphocyte-absolute",
+    "locator": "What do the results mean? · context",
+    "position": 2,
+    "sectionDigest": "d6eb82c11385fa15a5dd89d8b1fdadf8a082c7db9ffa1614a7eb670f4cda9850",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lymphocyte-percentage",
+    "locator": "What is a blood differential test? · percentage",
+    "position": 1,
+    "sectionDigest": "f5f34ee6002030de69b3c247bbd06a635416d53f2867e8296222ce47e3c7b648",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lymphocyte-percentage",
+    "locator": "What is a blood differential test? · WBC count",
+    "position": 2,
+    "sectionDigest": "50e03c8b3ca212d96442f681fbb85ed18bd26937916a74824416a827ab28bfde",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-monocyte-differential",
+    "locator": "What is a blood differential test? · monocytes",
+    "position": 1,
+    "sectionDigest": "39fb2f5d7e7837ac8ba771e91f50df19a9b622a54f0b7ad16fa582f3d098d859",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-monocyte-differential",
+    "locator": "What is a blood differential test? · amount or percentage",
+    "position": 2,
+    "sectionDigest": "1473f3008b1d4e7eebe5d9eeaef0396c7eb2c56a6440ccac246aef7a5b14aaf0",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-eosinophil-differential",
+    "locator": "What is a blood differential test? · eosinophils",
+    "position": 1,
+    "sectionDigest": "9cb1fe01340e3276285d5dfbc188016552a072a375cd04c0481b41cf55b4ae34",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-eosinophil-differential",
+    "locator": "What do the results mean? · interpretation",
+    "position": 2,
+    "sectionDigest": "7923d26b5983fabd5067fd8fd34464e163f2f215ef54de1cf025cae68ae9fa3f",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-basophil-differential",
+    "locator": "What is a blood differential test? · basophils",
+    "position": 1,
+    "sectionDigest": "342f05de699a92128e10db73b54f1993a4c35e3588394cb604c2105d51074ef0",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-basophil-differential",
+    "locator": "What is a blood differential test? · amount or percentage",
+    "position": 2,
+    "sectionDigest": "66c3ebc3bb767d86bee981c1590a7d0f71aa3352af2a7d37fa08b2a20609746d",
+    "sourceId": "diff-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-vitamin-b-twelve",
+    "locator": "What is a vitamin B test? · B12",
+    "position": 1,
+    "sectionDigest": "424520fbeba5b374c707d622a4fda2ef4f2e97d0a1c8d4de38e034d150479f9a",
+    "sourceId": "vitamin-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-vitamin-b-twelve",
+    "locator": "What is it used for? · anemia",
+    "position": 2,
+    "sectionDigest": "41e5a5fab45351a95b2b910c5c33567976246abc87463ca1d2435dd62294e347",
+    "sourceId": "vitamin-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-folate-level",
+    "locator": "What is a vitamin B test? · B9",
+    "position": 1,
+    "sectionDigest": "940acf96637883cab9dc40e7e6317282cad50d7318defe93eaa61e7a10223c9c",
+    "sourceId": "vitamin-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-folate-level",
+    "locator": "What happens during a vitamin B test? · sample",
+    "position": 2,
+    "sectionDigest": "c131c848883acf95c4b8e0b1667e7673db1fc0ee7df49bde6d7a0f46dec8c4ac",
+    "sourceId": "vitamin-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lactate-dehydrogenase",
+    "locator": "What is a lactate dehydrogenase test? · tissue and sample",
+    "position": 1,
+    "sectionDigest": "21c1312d5e05b0dfe4fb6fb1d2546fc1e4416676c8c53c9de13d1596ba0d2cbe",
+    "sourceId": "ldh-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-lactate-dehydrogenase",
+    "locator": "What is it used for? · tissue damage",
+    "position": 2,
+    "sectionDigest": "90306abd68751bb23c8a4006d8518b6c6ae367aed8036ebd9970be1a2e0cbebb",
+    "sourceId": "ldh-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-thyroid-peroxidase-antibody",
+    "locator": "What is it used for? · antibody targets",
+    "position": 1,
+    "sectionDigest": "6abb70fb55bf11f10bcd485131ea4a145f31bf3f73e5f2932ff661781f1e5e74",
+    "sourceId": "thyroid-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-thyroid-peroxidase-antibody",
+    "locator": "What is it used for? · other thyroid tests",
+    "position": 2,
+    "sectionDigest": "a5cb2a19a94e97ca5680fec4113fb8cfe355c26044c94cea4e90fb6fe23a61ed",
+    "sourceId": "thyroid-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-thyroglobulin-antibody",
+    "locator": "What is it used for? · antibody targets",
+    "position": 1,
+    "sectionDigest": "5228857a774c4d31e6aca6f9d133aa378b3c56fcc0010c94140806cfa3e14b89",
+    "sourceId": "thyroid-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-thyroglobulin-antibody",
+    "locator": "What is it used for? · test selection",
+    "position": 2,
+    "sectionDigest": "fd180b8b70d435cf6ff0ad1c5fdbc324133559637568b0642e4e7d86075969c8",
+    "sourceId": "thyroid-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-men-hormone-literacy",
+    "locator": "What is a testosterone levels test? · roles",
+    "position": 1,
+    "sectionDigest": "0dd68568a9bc739b94765ef1183fbf61acc57e0ede1efa37dfbb34c8121d57d9",
+    "sourceId": "testosterone-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-men-hormone-literacy",
+    "locator": "What do the results mean? · clinical context",
+    "position": 2,
+    "sectionDigest": "76fba86369638c90d097ccb5a617db05043e3a01f715a09aabaf6b8005e65613",
+    "sourceId": "testosterone-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-women-follicle-literacy",
+    "locator": "What is a follicle-stimulating hormone levels test? · adult female physiology",
+    "position": 1,
+    "sectionDigest": "268cb4a60fa70dade1dec9bc82219a4c4f0fda13c6575e38500f5b9ddbf2e035",
+    "sourceId": "fsh-tenth"
+  },
+  {
+    "activeBatch": 10,
+    "articleId": "hk4-women-follicle-literacy",
+    "locator": "What is it used for? · women and cycle context",
+    "position": 2,
+    "sectionDigest": "da5151255b39ee68d2836b90e52622cae881c5a24f31787a762f0c241a62be34",
+    "sourceId": "fsh-tenth"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-rdw-cv",
+    "locator": "Introduction · RDW-CV definition",
+    "position": 1,
+    "sectionDigest": "53d8a2b6d3fcb8316bf1305022acd693df5a1432d2300eae23d69125e75fd806",
+    "sourceId": "rdw-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-rdw-cv",
+    "locator": "Introduction · analyzer and method differences",
+    "position": 2,
+    "sectionDigest": "b6a646491b1977bb239e95353d26f60d7e2ff76608ee5e2716cf8ff927826072",
+    "sourceId": "rdw-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-rdw-sd",
+    "locator": "Introduction · RDW-SD histogram definition",
+    "position": 1,
+    "sectionDigest": "073ec11a094d9aa972bacdd1501a63bc653c7d897baf51d56a7c7253c1460ecb",
+    "sourceId": "rdw-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-rdw-sd",
+    "locator": "Table 1 · method variability",
+    "position": 2,
+    "sectionDigest": "8720c9499086f93aa49b3bc1b6718cef3271abc0ea82efd43ef7c6c828393464",
+    "sourceId": "rdw-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-urine-ph",
+    "locator": "Summary · pH inspection",
+    "position": 1,
+    "sectionDigest": "abc979852821f7c9b4c84c82e6032e26a4f003a2884979454da0992ce04e150b",
+    "sourceId": "urineph-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-urine-ph",
+    "locator": "Summary · multiple urine properties",
+    "position": 2,
+    "sectionDigest": "fda33b54c1df818f70be46eba058acc03e6899da342d56111b52f3cd24d6a8c2",
+    "sourceId": "urineph-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-a-one",
+    "locator": "Introduction · ApoA-I structural role",
+    "position": 1,
+    "sectionDigest": "e3c1385a387a666788134d7825b6c338fcd761f0fba207081d1e5cd7c2f57fd3",
+    "sourceId": "apo-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-a-one",
+    "locator": "Methods 2.2 · distinct measurements",
+    "position": 2,
+    "sectionDigest": "9bab5a238584cc65f7cb7aef73bf4b6e10b75fdbcf380e67cb2a12470520ead4",
+    "sourceId": "apo-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-b",
+    "locator": "Introduction · ApoB structural component",
+    "position": 1,
+    "sectionDigest": "0b88485481bd940b7122c5bbfa3c63273852f80f28018f41a87234a736c1aec5",
+    "sourceId": "apo-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-b",
+    "locator": "Introduction · LDL-C and ApoB distinction",
+    "position": 2,
+    "sectionDigest": "fc718202709c90efcd9068968283224bab2400da6b873398f067d8c3851d5bad",
+    "sourceId": "apo-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-ratio",
+    "locator": "Methods 2.2 · calculated apolipoprotein ratio",
+    "position": 1,
+    "sectionDigest": "697db9676d0516aa40110691e07ba009f2e7446b7f40121800c5b3122431b8f6",
+    "sourceId": "apo-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-apolipoprotein-ratio",
+    "locator": "Methods 2.1 and Results · selected population",
+    "position": 2,
+    "sectionDigest": "e0afd59b61f55a825ea8ce0f74e6caa092c59ea984cbb150bb70ff875e941952",
+    "sourceId": "apo-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-thyroglobulin",
+    "locator": "What is a thyroglobulin test? · protein in blood",
+    "position": 1,
+    "sectionDigest": "c004962375b262ef22679351e330e97fa192cb878afdaa4208ed0b3a6e8ed239",
+    "sourceId": "thyroglobulin-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-thyroglobulin",
+    "locator": "What is it used for? · existing cancer follow-up",
+    "position": 2,
+    "sectionDigest": "fd13cb3c305f0f62f8ca37bba5f8c4a724f9f58d88d39b703df02f8f33032333",
+    "sourceId": "thyroglobulin-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-thyrotropin-receptor-antibody",
+    "locator": "What is it used for? · distinct antibody targets",
+    "position": 1,
+    "sectionDigest": "3e2e387c9257e4b0d43be5a3960c4f77fb6aee581e705aff92c75ef0ecf67523",
+    "sourceId": "thyroid-tenth"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-thyrotropin-receptor-antibody",
+    "locator": "What is it used for? · selection and other tests",
+    "position": 2,
+    "sectionDigest": "5cf8e956d6bd6cf19bacd21efc997aadd0d70e6247b23fe5b1441ca6d4cbc4dd",
+    "sourceId": "thyroid-tenth"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-transferrin-saturation",
+    "locator": "Description of Laboratory Methodology · Transferrin Saturation",
+    "position": 1,
+    "sectionDigest": "d06ae38466f0e5e24dd7b2332c585a0a5d4692f0e2083589708a4f6ca3ac3d23",
+    "sourceId": "iron-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-transferrin-saturation",
+    "locator": "Codebook · LBDPCT and separate iron and TIBC fields",
+    "position": 2,
+    "sectionDigest": "96f194678bfd798dc993c4227e61d8e0cb55f0563c763d702abd78c1d04dbcd9",
+    "sourceId": "iron-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-sex-hormone-binding-globulin",
+    "locator": "What is an SHBG blood test? · binding role",
+    "position": 1,
+    "sectionDigest": "1cc1ebf2377d229f4dfcc1e608ce517cf2a46c99dada9578d5e32a0d793f07d6",
+    "sourceId": "shbg-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-sex-hormone-binding-globulin",
+    "locator": "What do the results mean? · combined interpretation",
+    "position": 2,
+    "sectionDigest": "b022c3f3602c020dea2d025f54e3d817edb7876832f45f6735f8caaa9f79461e",
+    "sourceId": "shbg-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-male-lh-role",
+    "locator": "What is a luteinizing hormone levels test? · adult male role",
+    "position": 1,
+    "sectionDigest": "86d388221ecc5a7cf4237f58f9e1af37859c4368c1e9a3c5c954e690021ef0eb",
+    "sourceId": "lh-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-male-lh-role",
+    "locator": "What is it used for? · male evaluation",
+    "position": 2,
+    "sectionDigest": "aa41b6db7c545ff2e31299746f07ada41798f84270d9b5d3af82f0c96a8a6ee8",
+    "sourceId": "lh-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-female-prolactin-lactation",
+    "locator": "What is a prolactin test? · pregnancy and lactation",
+    "position": 1,
+    "sectionDigest": "d3fc3f3baa17fc1428db69fc4e6ae7b9179c41d511a3146fbd7ae026cebb4fbc",
+    "sourceId": "prl-eleventh"
+  },
+  {
+    "activeBatch": 11,
+    "articleId": "hk4-female-prolactin-lactation",
+    "locator": "What do the results mean? · nonpregnant/nonbreastfeeding context",
+    "position": 2,
+    "sectionDigest": "08153e17abce62c0d431fbff5c0cf77c12dec0999941e98cbfe7dccbd3911a07",
+    "sourceId": "prl-eleventh"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-total-testosterone",
+    "locator": "What is a testosterone levels test?",
+    "position": 1,
+    "sectionDigest": "48c70a9843b862a11567827867b6847d08a73173f212fc64385ccbcca5728307",
+    "sourceId": "testosterone-tenth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-total-testosterone",
+    "locator": "What happens during a testosterone levels test?; What do the results mean?",
+    "position": 2,
+    "sectionDigest": "b2c8598972458ba9f91f13d939708d04871bf51c39d7bd5728acb1b807727a58",
+    "sourceId": "testosterone-tenth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-free-testosterone",
+    "locator": "What is a testosterone levels test?",
+    "position": 1,
+    "sectionDigest": "be1493244d82a74a9409d7bea57e42dc4971da1a8832960e5c64999da08962b5",
+    "sourceId": "testosterone-tenth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-free-testosterone",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "7e46020054dae59b571e57f4473144fbbf38882f7d3f7de13660656de03b8126",
+    "sourceId": "testosterone-tenth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-estradiol",
+    "locator": "What is an estrogen test?",
+    "position": 1,
+    "sectionDigest": "1f977d56f61a9dd48c23bf896a1f0050fd9343b5ca50fb4d38192247d902a242",
+    "sourceId": "estradiol-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-estradiol",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "01400f0e7c8fa91efcac813cae4c750c4f56b5afb1fd6835dee07b38dc54a596",
+    "sourceId": "estradiol-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-progesterone",
+    "locator": "What is a progesterone test?",
+    "position": 1,
+    "sectionDigest": "614543998fa01eb99fe5b1b5c7fa0d12337c9308ca9170bbbf73fb33e2f766d8",
+    "sourceId": "progesterone-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-progesterone",
+    "locator": "What do the results mean?; Is there anything else I need to know about a progesterone test?",
+    "position": 2,
+    "sectionDigest": "34647cfb6d8849755e39499ce6bbc339834dad4f28835d51c746b0a9099b8d9f",
+    "sourceId": "progesterone-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-lh-metric",
+    "locator": "What is a luteinizing hormone (LH) levels test?",
+    "position": 1,
+    "sectionDigest": "12e9e44dfefcf10dde2aab1522490d39cfbe7cfcac042bb68790e375f21ee0b6",
+    "sourceId": "lh-eleventh"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-lh-metric",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "5b872d0ffdab4c6830eaac03c6c209357908975b7a30b8c745e14dc193022043",
+    "sourceId": "lh-eleventh"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-fsh-metric",
+    "locator": "What is a follicle-stimulating hormone (FSH) levels test?",
+    "position": 1,
+    "sectionDigest": "07cb8a5baef4e64b10fbf511714dfb18ba755034a281c757acbc654fc11ba137",
+    "sourceId": "fsh-tenth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-fsh-metric",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "2d4d7af088e0a7249b432475531b35f60c3d8c3eaaa0d614c1b902d59e72e3fe",
+    "sourceId": "fsh-tenth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-prolactin-metric",
+    "locator": "What is a prolactin test?; Will I need to do anything to prepare for the test?",
+    "position": 1,
+    "sectionDigest": "988a4ca7ccd5a8a4694b14aba808e125b7cb4dfae630d8ff61f65e594b280411",
+    "sourceId": "prl-eleventh"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-prolactin-metric",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "b8040288a8b0230a21607bfbfac74943739d907136a27d902afa46ee409389c0",
+    "sourceId": "prl-eleventh"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-amh-metric",
+    "locator": "What is an anti-müllerian hormone (AMH) test?; What is it used for?",
+    "position": 1,
+    "sectionDigest": "437a0c2c7b4afd917f15ca0d31d6aa40f2460a6e1a65262ac57f52a5e5f619de",
+    "sourceId": "amh-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-amh-metric",
+    "locator": "What is it used for?; What do the results mean?",
+    "position": 2,
+    "sectionDigest": "cff3568df417f6428f595e84a471558e227b6e036e7f34384a153c522255258b",
+    "sourceId": "amh-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-semen-volume",
+    "locator": "What is it used for?",
+    "position": 1,
+    "sectionDigest": "b9f03fb8edabb199ecd9dc7e2937ea9390343cf7cbc5c689ce21afb44bd5cdb0",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-semen-volume",
+    "locator": "What happens during a semen analysis?",
+    "position": 2,
+    "sectionDigest": "538c38e412b41768712deb9fe8f2e6d414eab391ec9c7df008c21afe39efb782",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-respiration-rate",
+    "locator": "Introduction; 2.11.1 Current Evidence",
+    "position": 1,
+    "sectionDigest": "7f532498b9701c0b812fc575a8c3c47961edbf93f59d6c808c47d33de71aad91",
+    "sourceId": "respiration-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-respiration-rate",
+    "locator": "2.5.2 Measurement and Computing; 2.11.2 Measurement and Computing",
+    "position": 2,
+    "sectionDigest": "aa5777b193d749ce7a0291870becbdaf0f2b91d693549139a8c35eb18ffea61e",
+    "sourceId": "respiration-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-men-lab-sample-literacy",
+    "locator": "What happens during a semen analysis?",
+    "position": 1,
+    "sectionDigest": "fd8d28a1349095fc09f2a6208f29313e581f69077c076e215b3dbd11c6106df9",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-men-lab-sample-literacy",
+    "locator": "What happens during a semen analysis?; What do the results mean?",
+    "position": 2,
+    "sectionDigest": "fb06c5cb63757430d1ba84569c27a9a11be33577a87bb998cd4162e9b36926e4",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-women-estrogen-family",
+    "locator": "What is an estrogen test?",
+    "position": 1,
+    "sectionDigest": "62f50cc61d1f81a5f92a33e93b3caeab8567446bfec0cf0abea131f52b37fc1e",
+    "sourceId": "estradiol-twelfth"
+  },
+  {
+    "activeBatch": 12,
+    "articleId": "hk4-women-estrogen-family",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "754f876d6c593bf1e75e457b05061f30ad3c8cb64453125ddfdd9c490f1dd82b",
+    "sourceId": "estradiol-twelfth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-platelet-distribution-width",
+    "locator": "Introduction · PDW definition",
+    "position": 1,
+    "sectionDigest": "4a04fcefa181ea01e895dfee876c13a2731070f7c96a5844433cb3e39837bfa1",
+    "sourceId": "pdw-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-platelet-distribution-width",
+    "locator": "Discussion · limitations of technology and cohort",
+    "position": 2,
+    "sectionDigest": "034527881554994ce4052336775bfb34b7d94523fd924165a8f67dc36aa763bf",
+    "sourceId": "pdw-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-total-bile-acids",
+    "locator": "Introduction · total serum bile acids",
+    "position": 1,
+    "sectionDigest": "ad9f5ea947d4997d59919344dc84105172d416539c0ed3fb369c5e74f0afa0a9",
+    "sourceId": "bile-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-total-bile-acids",
+    "locator": "Discussion · different analytical responses",
+    "position": 2,
+    "sectionDigest": "0f32439c849eddeb4462e9d1f4baa739a13fa840691a6b06ed8e7dfdca49f5bc",
+    "sourceId": "bile-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-urine-protein-creatinine-ratio",
+    "locator": "Materials and Methods · Study protocol and subjects",
+    "position": 1,
+    "sectionDigest": "bb74f1a802e61c6630f43f66a9ff4f43984c22ccd03678b6c8928680240aebd2",
+    "sourceId": "upcr-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-urine-protein-creatinine-ratio",
+    "locator": "Discussion · urine concentration and limitations",
+    "position": 2,
+    "sectionDigest": "555eb37c95f889b8bdb1b827e42f120939c37aeb1fb854a3fa067339e318ab4c",
+    "sourceId": "upcr-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-estimated-total-body-water",
+    "locator": "Introduction · measured impedance and derived values",
+    "position": 1,
+    "sectionDigest": "e3a7f0bb291e1a4340d57a8f8d12cacd59ea71a0e2cddcda3f8f484fd8241fdb",
+    "sourceId": "water-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-estimated-total-body-water",
+    "locator": "Introduction · variability in measurement conditions",
+    "position": 2,
+    "sectionDigest": "ede6a5288c8b07e0c3800cf3b6c3fa0d4a406cb6efb9a030324d9cabae84a23a",
+    "sourceId": "water-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-cardiac-troponin-i",
+    "locator": "Discussion · distinct cardiac troponin components",
+    "position": 1,
+    "sectionDigest": "68d58fd6f98ec0bbe84c20a45baaf0377f098425e0d3bb26eee7e289e56dc72a",
+    "sourceId": "troponin-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-cardiac-troponin-i",
+    "locator": "Study limitations · assay calibration and standardization",
+    "position": 2,
+    "sectionDigest": "3d3b12859ac541c0bdc7651a34543b3cf419d388492c525cc614bf771bc3683a",
+    "sourceId": "troponin-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-cardiac-troponin-t",
+    "locator": "Introduction and Discussion · distinct cTnI and cTnT signals",
+    "position": 1,
+    "sectionDigest": "4806b250bb1ffcb7566eb843031be197c8b50285e6a25762f584ef051a5ddbff",
+    "sourceId": "troponin-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-cardiac-troponin-t",
+    "locator": "Materials and Methods and Study limitations · assay-specific context",
+    "position": 2,
+    "sectionDigest": "98fedd182cae1fe803f82e5fe2f43e197490dd0526ed0beee85396cdc22e9004",
+    "sourceId": "troponin-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-creatine-kinase-mb",
+    "locator": "What is a creatine kinase (CK) test? · different isoenzymes",
+    "position": 1,
+    "sectionDigest": "904fadad5ef64c767f2587fd37fea84f55800ffd8b879bdd568eaed9f2b27fe5",
+    "sourceId": "ckmb-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-creatine-kinase-mb",
+    "locator": "What do the results mean? · CK-MB causes and other findings",
+    "position": 2,
+    "sectionDigest": "4f7f7038aa0d276ee21827799abc9f3d1bb2036adfd6a96a26d62f70a98c6eb4",
+    "sourceId": "ckmb-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-beta-hcg",
+    "locator": "Introduction · molecular structure and isoforms",
+    "position": 1,
+    "sectionDigest": "5e00926d4355b0443265f18cea5f3ea75d99942375150d8067ce4914fb2f5151",
+    "sourceId": "hcg-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-beta-hcg",
+    "locator": "Recognition of hCG isoforms and Units of measurement",
+    "position": 2,
+    "sectionDigest": "f43b9e4037181168ed0b773ff844d29d69d864acf4d7858a8e4bcde7507982a7",
+    "sourceId": "hcg-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-concentration",
+    "locator": "What is it used for? · concentration",
+    "position": 1,
+    "sectionDigest": "680187abe88aa652eb825b5c0f5c131ddc65a55d6afd65f2d09efa39a5f6a96b",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-concentration",
+    "locator": "What happens during a semen analysis? · day-to-day variation",
+    "position": 2,
+    "sectionDigest": "279579827348fc76019082a2e8e3aa8e351efda6cc8c58b19829da0eeb96a4a9",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-total-number",
+    "locator": "What is it used for? · count and volume",
+    "position": 1,
+    "sectionDigest": "24dbc041403afefb45fc1eb5b3d49dc4cafc0f803378db7b63eee790e5c673f5",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-total-number",
+    "locator": "What happens during a semen analysis? · sample completeness",
+    "position": 2,
+    "sectionDigest": "e47d5f934ac790fe840d4be56e4d42200d588503c3d8eb5571fdb2357d51164e",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-motility",
+    "locator": "Section 2.4.6.1 and 2.4.6.2 · movement categories",
+    "position": 1,
+    "sectionDigest": "eed4d64a49e4f2a10b8f740614eda3063c453ec5b5846c118ab02b36f5bdf133",
+    "sourceId": "semen-who-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-motility",
+    "locator": "Section 2.4.6 and 2.4.7 · temperature and vitality distinction",
+    "position": 2,
+    "sectionDigest": "41cdbc3c1362b71d522498eb61899dcf2680b2e711efe7c21b45ee7038da2cd4",
+    "sourceId": "semen-who-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-morphology",
+    "locator": "Section 2.4.9 · morphology and typical forms",
+    "position": 1,
+    "sectionDigest": "b25ad3dae434bae431a5d5927e9c0a11a0c15f45b2e957fd9a9dd7296401d032",
+    "sourceId": "semen-who-thirteenth"
+  },
+  {
+    "activeBatch": 13,
+    "articleId": "hk4-sperm-morphology",
+    "locator": "What do the results mean? · abnormal results and fertility",
+    "position": 2,
+    "sectionDigest": "58535e2099db30b48a6cf0ff92b4d2f6ad0c343f0728522cc41d55711ceaff84",
+    "sourceId": "semen-twelfth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-hiv-antigen-antibody",
+    "locator": "What is an HIV test?; What happens during an HIV test?",
+    "position": 1,
+    "sectionDigest": "760b7234ae1a32153dafca29b7ce16973c67d28a9dc813f9d064f1ac6d5b05f5",
+    "sourceId": "hiv-combination-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-hiv-antigen-antibody",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "b54a2f36173f070b598920895e80d56da3b45bea97fe6e53ccb0daeb29491c32",
+    "sourceId": "hiv-combination-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-syphilis-test-types",
+    "locator": "What are syphilis tests?",
+    "position": 1,
+    "sectionDigest": "2f82dc2d0480680ecab7de655742b02a5d768cb466621e00fc7910202abf0217",
+    "sourceId": "syphilis-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-syphilis-test-types",
+    "locator": "Summary; Treponemal Tests; Traditional and Reverse Algorithms for Syphilis Screening",
+    "position": 2,
+    "sectionDigest": "52ec2fe88221a1c4591c30c781c48f5b26f6ee7f96b3c2cfbae335de1818c933",
+    "sourceId": "syphilis-cdc-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-hpv-nucleic-acid",
+    "locator": "What is an HPV test?; What happens during an HPV test?",
+    "position": 1,
+    "sectionDigest": "7e80655a48b25a40df0f2a09203fee542e7584e9c4c9f73dbc78e947dcf71806",
+    "sourceId": "hpv-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-hpv-nucleic-acid",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "fc480aea7d0999472f82946ff8101de8531beb9eca28bc0c628bda8a833a44a4",
+    "sourceId": "hpv-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-fecal-immunochemical",
+    "locator": "What happens during a fecal occult blood test?",
+    "position": 1,
+    "sectionDigest": "da16ba5aa9796c161d9959fb16f831041e5d58906379372ce78e37e882a1e4f5",
+    "sourceId": "fit-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-fecal-immunochemical",
+    "locator": "What do the results mean?",
+    "position": 2,
+    "sectionDigest": "92c39d5a3fb7c2490ac440d3a8a9eb993960be023fc2438b0b4130b6b092d1ea",
+    "sourceId": "fit-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-psa-metric",
+    "locator": "What is a PSA test?; What happens during a PSA test?",
+    "position": 1,
+    "sectionDigest": "23e8dd79f19465a9f6c0e0be8b3f5f968f865cdff28b11c000926848b62447fc",
+    "sourceId": "psa-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-psa-metric",
+    "locator": "Will I need to do anything to prepare for the test?; What do the results mean?",
+    "position": 2,
+    "sectionDigest": "22ada7ebbd4a3c344ae309bfcb3c51adf1934907f7a517e2ca882df8f0d67f87",
+    "sourceId": "psa-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-free-total-psa-ratio",
+    "locator": "SSED p.1 II Indications for Use; p.3 V.3 Results Interpretation",
+    "position": 1,
+    "sectionDigest": "b677571c7d44c3ea03360f944da91b1005f951616d14460280534de5939d4571",
+    "sourceId": "free-psa-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-free-total-psa-ratio",
+    "locator": "SSED p.3 V.3 Results Interpretation; pp.4–5 VIII Potential Adverse Effects",
+    "position": 2,
+    "sectionDigest": "0e784ee3b7023825aa7e2df1bd13e9e1495fd2d32542e97362b5a7e891a7b262",
+    "sourceId": "free-psa-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-afp-metric",
+    "locator": "What is an AFP (alpha-fetoprotein) tumor marker test?; Is there anything else I need to know about an AFP tumor marker test?",
+    "position": 1,
+    "sectionDigest": "b0d5a2cd45ee8410c38ff449746e2ccf451b3b832ccf38c62c497e0889c7cff5",
+    "sourceId": "afp-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-afp-metric",
+    "locator": "What is it used for?; What do the results mean?",
+    "position": 2,
+    "sectionDigest": "78d321d7b79cb0987a599fa037673dbd26744995e704d4d8caf7f94248f4b272",
+    "sourceId": "afp-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-cea-metric",
+    "locator": "What is a CEA test?; What is it used for?",
+    "position": 1,
+    "sectionDigest": "aca030a1b14d430c68d33bac5f4fae1a4cfc489a9a3f4677de027201ccd26e5f",
+    "sourceId": "cea-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-cea-metric",
+    "locator": "What is it used for?; Will I need to do anything to prepare for the test?",
+    "position": 2,
+    "sectionDigest": "1cedf4dedea1b7e4f8729ee87772938d3c0d1fcc7ae72b8c8846bdddf9765837",
+    "sourceId": "cea-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-ca-nineteen-nine",
+    "locator": "What is a CA 19-9 blood test?; What is it used for?",
+    "position": 1,
+    "sectionDigest": "74c4a42983dd93df99c6deeac23886052a55c83665cb415caf3862eb7ca9bd63",
+    "sourceId": "ca-nineteen-nine-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-ca-nineteen-nine",
+    "locator": "What is it used for?; Is there anything else I need to know about a CA 19-9 test?",
+    "position": 2,
+    "sectionDigest": "cf4f8417a7a471a8741fc58c91ab8c66a0ed61a10d35efb4eb8e33a65ac81a4c",
+    "sourceId": "ca-nineteen-nine-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-ca-one-two-five",
+    "locator": "What is a CA-125 blood test?; What is it used for?",
+    "position": 1,
+    "sectionDigest": "0f18cd28a7d4b6d568aecf62b802aac51cee8583d6643228425dc873b013e0b9",
+    "sourceId": "ca-one-two-five-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-ca-one-two-five",
+    "locator": "What is it used for?; What do the results mean?",
+    "position": 2,
+    "sectionDigest": "b27da369a0b746928e0ad9683c4ca967b0e45be0a4f21fe6ee5621c1e422c7ac",
+    "sourceId": "ca-one-two-five-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-energy-expenditure-types",
+    "locator": "Components of Total Energy Expenditure; Resting energy expenditure",
+    "position": 1,
+    "sectionDigest": "e0ea4f5eec88fd4b500dfb137e214bd8aeb6f5e8df9c05055cddfa2581487a76",
+    "sourceId": "energy-definition-fourteenth"
+  },
+  {
+    "activeBatch": 14,
+    "articleId": "hk4-energy-expenditure-types",
+    "locator": "3.7.4 Energy Expenditure; Discussion",
+    "position": 2,
+    "sectionDigest": "b8574cf26101e46409c79ea3409434ee413872177f55ba8475a3d0db06d51112",
+    "sourceId": "energy-wearable-fourteenth"
+  }
+]
