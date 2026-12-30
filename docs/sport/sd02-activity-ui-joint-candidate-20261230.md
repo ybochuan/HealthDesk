@@ -31,3 +31,8 @@ node --test tests/activity-time.test.mjs tests/activity-overview.test.mjs tests/
 - `p1/web/src/messages.ts`: `4fab2655ca32d1f04214ddd7c5576d95548d0b23`
 - `p1/web/tests/activity-overview.test.mjs`: `ce82ade30497a04e2805b9232584f4ae416742b0`
 本证据文档为第9路径。未执行远端 CI、不合并主线。
+
+
+## 2026-12-30 20:36 CST 本机前端实测
+
+在 Windows 独立 LF worktree 固定产品候选 fd02cbd，Node v24.22.3，与本机已有依赖的 package.json blob bae92d7d6d76e29a4b2b689db1978eafcd794b2a 和 package-lock blob 9393660584973e6fc946861f0bca15511184ee0d 完全一致；复制本机已有 node_modules 到独立工作区（原依赖不修改，无 reparse points，offline 禁下载）。单项 27/27 exit0，全量 node --experimental-strip-types --test tests/*.test.mjs **428/428**、0失败0跳过，真实 vue-tsc --noEmit exit0、Vite build exit0（15.12s），既有大 chunk 警告保留。对应实际日志 SHA256：sd02-local-full-test.log 583295396C772893545827020365082888E8E6ADAED47489C3F9C4DA785CACB7；sd02-local-vite.log 83EB8A4A942F3A9481EEFDCCD1A7CA5EE796322938EEAD7FCEB83C60F4E1B8D1；dist/index.html 169112D4B1C174A23319EE3499FF5B8B04F841C1CCC78443720D18D1582E45B2。原日志保存在独立工作区 p1/web，产物未安装/发布。源码无 tracked 变更；本机日用 main f0fdf66 不动。此结果完成 Windows 前端全量回归及编译，尚未真实 Tauri/WebView2 操作、Rust 后端、时区切换真实 UI 或运动供应商接入验证。不是 T04/A2 的受阻任务、未修改同步/持久层、未调用 Codex、未运行远端 CI。
