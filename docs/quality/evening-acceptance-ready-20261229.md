@@ -366,3 +366,9 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ### 2026-12-30 18:40 CST · HK4 144/144 指标选题草稿完成
 
 独立候选 `candidate/hk4-fourteenth-dot-20261230@f9467e6d835ed20f9853ac2420ddd3d6245a9512`，精确父 `bc28bbe`；新增11篇/22段/13个原页，累计237篇、474段、160个不同来源页，冻结v1.1指标选题144/144、剩0；男性6、女性7、两性18、预防38、运动8、营养8、睡眠8。独立云Python 3.12.16：父51/51输入Git blob逐字核对、86/86基线，8新增RED/16个失败断言退出1 → GREEN8/8，完整94/94退出0；历史1–13 summary逐字相同，第14入口11/22/13/批准0、22段摘要。冻结 SHA256 `e90e9645f8aa35bc70965af258a03e51eed4324a75771509e229b69ed85c95b3`。根复查唯一提交4路径、13来源/11文章/22段、四审null、main 82bbc8e 未动。原始来源日期及限定权利仍独立核验，不凭出处判断许可。工程草稿覆盖100%，不是数据映射或专业审核/上线100%；禁止分发、入包或读者接线。下一步以精确冻结稿进行逐篇证据/语义及来源权利审核清单、HK6双端候选原生验收；今晚优先 M8，暂不触日用/CI。
+
+
+### 2026-12-30 18:42 CST · SD02 T04-A1 完成，A2 新会话承接
+
+- A1 独立候选 `candidate/sd02-t04-a1-native-dot-20261230@54b833d8ba77e6592e0d4b80c6def1b74d419627`，精确父28842a8。根核对远端HEAD、唯一4路径差异、cfg(test)声明、独立内存SQL与证明逻辑及日志。原生 Linux 辅助（非 Windows/Tauri）RED 缺末段0/1退出101，GREEN7/7、固定构件联合85/85（Accounts31 + sport14 + activity4 + R3 11 + family23 + W12 2），均退出0、0失败/忽略，default681注册无候选、旧5/5，模型B1 6/6、B2 7/7另列。只读复用 native CYCLING解析/owner/held raw/投影与完整事实段，None区别0、合法终点多指标、拒修改/跨成员/ABA/过期与晚撤权；成功 READPROOF_ONLY/PERSISTED_UNKNOWN。未验证Windows/旧EXE/Android、无生产持久写/marker/DDL/IPC/grant/发送或CI，main 82bbc8e 未改。
+- 用户18:35要求新开会话减上下文浪费，18:42已成功启动 A2 Codex 6.3 Astra Medium 新会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` turn `01a2c68a-ffec-74db-903f-6b5a2147f90c`，独立候选 `candidate/sd02-t04-a2-native-dot-20261230`，仅 native B2 所有权/restore mapping 只读合成证明（A1精确父），禁止正式 adoption、grant、receipt、scope扩大和持久业务写。A2结束即停于A3之前，不影响晚间 M8。跟踪任务已改为新会话。
