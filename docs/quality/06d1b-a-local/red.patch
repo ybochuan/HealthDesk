@@ -1,0 +1,18 @@
+--- EncounterRules.kt
++++ EncounterRules.kt
+@@ -41,4 +40,0 @@
+-        if(request.row!=null) {
+-            careRequire(row!=last?.row)
+-            row.validate(now.toLocalDate())
+-        }
+@@ -54,10 +49,0 @@
+-
+-private fun EncounterRow.validate(today:LocalDate) {
+-    val day=try { LocalDate.parse(date) } catch(_:DateTimeException) { throw CareRejection("input.invalid") }
+-    careRequire(careDay(day) && day.toString()==date && day<=today)
+-    careRequire(hospital.isNotBlank() && reason.isNotBlank())
+-    careRequire(listOf(hospital,department,doctor).all { cleanEncounter(it,120) })
+-    careRequire(listOf(reason,diagnosis,advice,revisit,note).all {
+-        it.codePointCount(0,it.length)<=2000 && '\u0000' !in it && it.toByteArray().toString(Charsets.UTF_8)==it
+-    })
+-}

@@ -1,0 +1,26 @@
+<resources>
+    <string name="vis_title">Medical visits</string>
+    <string name="vis_scope">Record the original wording. Follow-up plans are managed separately. No links or reminders are created.</string>
+    <string name="vis_create">New visit</string>
+    <string name="vis_edit">Correct</string>
+    <string name="vis_void">Void</string>
+    <string name="vis_restore">Restore</string>
+    <string name="vis_date">Visit date (YYYY-MM-DD)</string>
+    <string name="vis_hospital">Hospital or clinic (required)</string>
+    <string name="vis_department">Department</string>
+    <string name="vis_doctor">Doctor</string>
+    <string name="vis_reason">Reason for visit (required)</string>
+    <string name="vis_diagnosis">Diagnosis as written</string>
+    <string name="vis_advice">Advice as written</string>
+    <string name="vis_revisit">Return visit instructions as written</string>
+    <string name="vis_note">Notes</string>
+    <string name="vis_change">Reason for change</string>
+    <string name="vis_confirm">Confirm</string>
+    <string name="vis_cancel">Cancel</string>
+    <string name="vis_missing">Not recorded</string>
+    <string name="vis_reload">Reload</string>
+    <string name="vis_plans">Open separate follow-up plans</string>
+    <string name="vis_empty">No visits recorded</string>
+    <string name="vis_voided">Voided</string>
+    <string name="vis_history">Revision history</string>
+</resources>

@@ -1,0 +1,28 @@
+JUnit version 4.13.2
+.........................................................E.E..E
+Time: 3.023
+There were 3 failures:
+1) historyAndConflicts(org.healthdesk.care.EncounterContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EncounterContractTest.reject(EncounterContractTest.kt:18)
+	at org.healthdesk.care.EncounterContractTest.reject$default(EncounterContractTest.kt:17)
+	at org.healthdesk.care.EncounterContractTest.historyAndConflicts(EncounterContractTest.kt:43)
+2) originalTextAndLimits(org.healthdesk.care.EncounterContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EncounterContractTest.reject(EncounterContractTest.kt:18)
+	at org.healthdesk.care.EncounterContractTest.reject$default(EncounterContractTest.kt:17)
+	at org.healthdesk.care.EncounterContractTest.originalTextAndLimits(EncounterContractTest.kt:33)
+3) strictDatesAndRequiredText(org.healthdesk.care.EncounterContractTest)
+java.lang.AssertionError: expected org.healthdesk.care.CareRejection to be thrown, but nothing was thrown
+	at org.junit.Assert.assertThrows(Assert.java:1028)
+	at org.junit.Assert.assertThrows(Assert.java:981)
+	at org.healthdesk.care.EncounterContractTest.reject(EncounterContractTest.kt:18)
+	at org.healthdesk.care.EncounterContractTest.reject$default(EncounterContractTest.kt:17)
+	at org.healthdesk.care.EncounterContractTest.strictDatesAndRequiredText(EncounterContractTest.kt:22)
+
+FAILURES!!!
+Tests run: 60,  Failures: 3

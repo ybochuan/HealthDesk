@@ -65,6 +65,7 @@ import org.healthdesk.contract.Failure
     if(state.meals.open) { MealPanel(state.meals);return }
     if(state.episodes.open) { EpisodePanel(state.episodes);return }
     if(state.reports.open) { ReportPanel(state.reports);return }
+    if(state.encounters.open) { EncounterPanel(state.encounters) { state.follow.show() };return }
     if(state.follow.open) { FollowPanel(state.follow);return }
     if(state.motion.open) { MotionEditor(state.motion,onDate);return }
     if(state.sleep.open) { SleepEditor(state.sleep,onDate);return }
@@ -212,6 +213,7 @@ import org.healthdesk.contract.Failure
     if(date==null) HdButton(stringResource(R.string.c3_title),state.ready) { state.meals.show() }
     if(date==null) HdButton(stringResource(R.string.d1_title),state.ready) { state.episodes.show() }
     if(date==null) HdButton(stringResource(R.string.d0_title),state.ready) { state.reports.show() }
+    if(date==null) HdButton(stringResource(R.string.vis_title),state.ready) { state.encounters.show() }
     FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         FilterOption(stringResource(R.string.weight_title),state.metric==null && state.selected==null,state.ready) { state.metric=null;state.selected=null }
         Metric.entries.forEach { kind ->

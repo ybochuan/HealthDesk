@@ -1,0 +1,26 @@
+<resources>
+    <string name="vis_title">就诊记录</string>
+    <string name="vis_scope">按原文记录。复查计划单独管理，不自动关联或提醒。</string>
+    <string name="vis_create">新增就诊</string>
+    <string name="vis_edit">更正</string>
+    <string name="vis_void">作废</string>
+    <string name="vis_restore">恢复</string>
+    <string name="vis_date">就诊日期（YYYY-MM-DD）</string>
+    <string name="vis_hospital">医院或诊所（必填）</string>
+    <string name="vis_department">科室</string>
+    <string name="vis_doctor">医生</string>
+    <string name="vis_reason">就诊原因（必填）</string>
+    <string name="vis_diagnosis">诊断原文</string>
+    <string name="vis_advice">建议原文</string>
+    <string name="vis_revisit">复诊原文</string>
+    <string name="vis_note">备注</string>
+    <string name="vis_change">变更原因</string>
+    <string name="vis_confirm">确认</string>
+    <string name="vis_cancel">取消</string>
+    <string name="vis_missing">未记录</string>
+    <string name="vis_reload">重新加载</string>
+    <string name="vis_plans">打开独立复查计划</string>
+    <string name="vis_empty">暂无就诊记录</string>
+    <string name="vis_voided">已作废</string>
+    <string name="vis_history">修订历史</string>
+</resources>

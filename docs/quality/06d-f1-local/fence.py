@@ -52,5 +52,6 @@ allow.update(str(lab/"res"/locale/"report.xml") for locale in ("values","values-
 allow.add(str(src/"M6ReportNativeTest.kt").replace("/m6Lab/","/m6Test/"))
 allow.update("mobile/android/m6CareLab/src/"+name for name in (
     "main/kotlin/org/healthdesk/care/ReportRules.kt","test/kotlin/org/healthdesk/care/ReportContractTest.kt"))
+allow.update(runpy.run_path("docs/quality/06d1b-a-local/hooks.py")["added_paths"](src,lab))
 assert changed-existing==allow,(changed-existing)^allow
 print(f"D0 source checks OK. 7 hooks, 10 desktop locks, Android metadata, C2 types, {len(keys)} strings x 2")

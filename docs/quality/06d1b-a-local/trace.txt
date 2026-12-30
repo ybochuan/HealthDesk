@@ -1,0 +1,12 @@
+visit|1|create|0||2024-02-29| Fixture A |||  原因  |原文一\n第二行| Advice A |复诊文字|
+visit|2|create|0||2024-03-01|Fixture B|科室|医生|Example B||||备注
+plan|3|create|0|  Plan A  |2027-03-01
+visit|1|correct|1|fixture correction|2024-03-01| Fixture A |D|Dr|  原因  |更正原文| Advice A |复诊文字|保留
+plan|4|create|0|Plan B|2027-03-02
+plan|3|postpone|1|date changed|2027-04-01
+visit|1|voidResult|2|fixture archive
+plan|4|dismiss|1||
+visit|2|correct|1|fixture correction|2024-02-01|Fixture B|||Example B||A\nB||
+visit|1|reinstate|3|fixture restore
+plan|4|restore|2||
+visit|2|voidResult|2|fixture archive

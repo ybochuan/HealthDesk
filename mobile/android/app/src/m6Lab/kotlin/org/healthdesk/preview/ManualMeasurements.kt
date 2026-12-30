@@ -65,6 +65,7 @@ internal class ManualStore(private val room:MemberDatabase,private val space:Str
     val meals by lazy { MealRepository(room,space,slot) }
     val episodes by lazy { EpisodeRepository(room,space,slot) }
     val reports by lazy { ReportSession(room,space,slot) }
+    val encounters by lazy { EncounterRepository(room,space,slot) }
     private val source=if(slot==Slot.A) "SELF_MANUAL" else "CAREGIVER_MANUAL"
     private val db get()=room.openHelper.writableDatabase
     private fun exists():Boolean {

@@ -16,7 +16,8 @@ hooks={
 }
 
 def before_reports(path):
-    data=path.read_bytes()
+    import runpy
+    data=runpy.run_path("docs/quality/06d1b-a-local/hooks.py")["before_encounters"](path)
     for anchor,added in hooks[path.name]:
         full=(anchor+added).encode()
         assert data.count(full)==1 and data.count(added.encode())==1, (path,added)

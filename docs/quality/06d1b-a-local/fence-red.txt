@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c1-f1-local/fence.py", line 41, in <module>
+    assert current == git("show", parent+":"+path), path
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: mobile/android/app/src/m6Lab/kotlin/org/healthdesk/preview/ManualState.kt
+docs/quality/06c1-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c2-f1-local/fence.py", line 68, in <module>
+    assert expected.encode()==before_meals(path), name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ManualMeasurements.kt
+docs/quality/06c2-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c4-f1-local/fence.py", line 23, in <module>
+    assert subprocess.check_output(["git","hash-object","--stdin"],input=data).decode().strip()==blob,name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ManualMeasurements
+docs/quality/06c4-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c3-f1-local/fence.py", line 32, in <module>
+    assert adapter["before_meals"](path)==git("show",base+":"+str(path)),name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ManualMeasurements.kt
+docs/quality/06c3-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06d1-f1-local/fence.py", line 30, in <module>
+    assert adapter["before_episodes"](path)==git("show",base+":"+str(path)),name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ManualMeasurements.kt
+docs/quality/06d1-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06d-f1-local/fence.py", line 30, in <module>
+    assert adapter["before_reports"](path)==git("show",base+":"+str(path)),name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ManualMeasurements.kt
+docs/quality/06d-f1-local=1

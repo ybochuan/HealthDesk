@@ -1,0 +1,22 @@
+JUnit version 4.13.2
+.............................................................
+Time: 2.861
+
+OK (61 tests)
+
+ACTUAL cycle.ts oracle 14/14
+Actual TS projection/stat stage checks=15; FDI arch checks=2; kind group checks=3. Not native validation.
+Applicable fields 56/77; 14 local events replayed, clinical review omitted; 15 TS stats snapshots match
+f9d04285fd42975c394515fb48dd9603591aa6847ac7f6079fbe37b92b3b7e5c  /tmp/tmp.eza8Z93tyn/ts
+f9d04285fd42975c394515fb48dd9603591aa6847ac7f6079fbe37b92b3b7e5c  /tmp/tmp.eza8Z93tyn/jvm
+Actual TS C3 timeline=16, field preflight=18, template/snapshot/duplicate/kinds=7, water preset=2, C4 view=5, water separation=3
+C3a unlinked fields=75, timeline=16
+f728cdfe37241d3c7963738b1289fd592bc5f9eb5d1cc729c94ba4b4a71527e0  /tmp/tmp.eza8Z93tyn/jvm
+Actual episode.ts timeline=20, tie/fold/level/duration/future/archive/status=11
+D1a common fields 56, encoded replay and TS trace 20
+792fada92347dc9834b851661ed822c11a651c436e16f724ea1e7d61fedf4a69  /tmp/tmp.eza8Z93tyn/jvm
+Actual reports.ts timeline=15, field labels=6, skip UI observations=2, synthetic text cells=6
+D0 common row cases 61 x 2, desktop trace 15
+f4bfd7629bc393595c3fab8b5d39975dc605ae1864ff775d672a1d941805c3c9  /tmp/tmp.eza8Z93tyn/jvm
+12 D1b-A stages: encounter fields, histories, follow state and test-only date keys
+08ad53892d1afc8894293671b7667784bb7974f771ba1c3a4d1baa12fb8e9386  /tmp/tmp.eza8Z93tyn/jvm
