@@ -311,3 +311,7 @@ T02-B 固定草案tree b4064a22、1130 tracked+4模型，18份fixtures逐SHA重�
 ### 2026-12-30 09:48 CST — C4批量合同与联合原生准备
 - `candidate/06c4-batch-local@73ab12170a05726531eb3572b20aec8b077dde5b` 独立核远端父ea72aa3、2提交10路径全为独立测试目录。Codex保存RED7/7→GREEN7/7、实际桌面对照116/116、既有65/65、宿主9组、围栏10、Node58、gate34，独立复核SHA/范围与README未重跑。batch.patch仅临时模型，Android以及旧事件格式不动；不开放真实导入或C3b。正式批量格式、容量、回执、旧版拒写、非空升级后验。
 - 已发同一手机Codex联合原生验收准备/精确兼容审查 turn 01a2c4a1-b1ad-72e4-bfb7-470bb4736358 started。核真实注册/工具链；仅已有锁定离线环境可编候选，不装额外SDK，不启模拟器/Windows/CI/日用、不混06f或放开真实权限。无环境则形成最小执行清单和明确阻塞。main82bbc8e未变。
+
+
+### 2026-12-30 09:54 CST — M6普通域联合原生验收准备完成，暂停Codex兜底
+- `candidate/m6-ordinary-native@cd0f165ef0f0c5a25d28a2fc7004ab78895d850b` 独立核远端，父73ab121、1提交11路径全部独立验收目录，Android tree不变。Codex记录74 Android路径/141 pins、16类30源码方法，精确白名单普通9+共用1、前台1另行；解析器合成5/5、旧围栏9/9+C4、CI静态34/34。独立核README/变更，不冒为真机。云端缺JDK17、SDK36、build-tools36.0.0、Gradle8.11.1及缓存；未编译/签署、实际原生两页0/10各，真实MemberGate、Compose、Room/SQLCipher、非空恢复待验。旧前台脚本限HealthDesk_API36_M4，16KB不能直接复用。C2b新kind旧版拒写，C4批量格式，D0原件，D1b-B权威与06f独立安全门均保留。下一步仅已批准本机隔离完整工具链和真实测试；停止重复派单，暂停兜底检查，等待设备环境及后续指令。main82bbc8e未动。
