@@ -22,6 +22,7 @@ SNAPSHOTS = {
     9: "88972dea0b1b5a0a16be73686f19b048f3aad53e12561c44b09577e18bb87aca",
     10: "993f5c76c0a0057af8d15438b497f8fccf8735c80cc020b9ed1efa0d3be3b9c2",
     11: "801dcd6802ed3b6d0fd5046e0524be7b507560b502912b84a8dea7e610eac572",
+    12: "a96db2142a273535d7fb3ff31b7ef160d769f2d078d1b444e5fc1df782b6eebf",
 }
 
 
@@ -38,7 +39,8 @@ def load(number=1):
                 7: "seventh.json", 8: "eighth-editorial-candidate.json",
                 9: "ninth-editorial-candidate.json",
                 10: "tenth-editorial-candidate.json",
-                11: "eleventh-editorial-candidate.json"}[number]
+                11: "eleventh-editorial-candidate.json",
+                12: "twelfth-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -162,18 +164,37 @@ ELEVENTH_POLICIES = {
 }
 
 
+# Twelfth batch binds exact URLs, page dates and source-specific scope.
+TWELFTH_SOURCES = {
+    "testosterone-tenth": ("NLM", "https://medlineplus.gov/lab-tests/testosterone-levels-test/", "2025-06-05", "updated"),
+    "fsh-tenth": ("NLM", "https://medlineplus.gov/lab-tests/follicle-stimulating-hormone-fsh-levels-test/", "2026-12-16", "updated"),
+    "lh-eleventh": ("NLM", "https://medlineplus.gov/lab-tests/luteinizing-hormone-lh-levels-test/", "2026-12-22", "updated"),
+    "prl-eleventh": ("NLM", "https://medlineplus.gov/lab-tests/prolactin-levels/", "2024-01-03", "updated"),
+    "estradiol-twelfth": ("NLM", "https://medlineplus.gov/lab-tests/estrogen-levels-test/", "2025-07-30", "updated"),
+    "progesterone-twelfth": ("NLM", "https://medlineplus.gov/lab-tests/progesterone-test/", "2025-08-05", "updated"),
+    "amh-twelfth": ("NLM", "https://medlineplus.gov/lab-tests/anti-mullerian-hormone-test/", "2026-08-11", "updated"),
+    "semen-twelfth": ("NLM", "https://medlineplus.gov/lab-tests/semen-analysis/", "2025-06-10", "updated"),
+    "respiration-twelfth": ("Sensors", "https://www.mdpi.com/1424-8220/20/21/6396", "2020-11-09", "publication"),
+}
+TWELFTH_POLICIES = {
+    "NLM": "https://medlineplus.gov/about/using/usingcontent/",
+    "Sensors": "https://creativecommons.org/licenses/by/4.0/",
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
-    if number in (8, 9, 10, 11):
+    if number in (8, 9, 10, 11, 12):
         keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
         require(batch.get("state") == "draft/unreviewed"
                 and batch.get("distribution") == "blocked"
                 and batch.get("parent") == ({8: "339312ea772235aadbe7a52f9cf8012171e83294",
                                              9: "cc23bad46c98a9fca91e2b08873ba0a6f436717e",
                                              10: "520a44795c151752090c41dd638916a159dad333",
-                                             11: "b7026138d1cd0f5b61e1e1fad3490eaf9e8fdb63"}[number])
+                                             11: "b7026138d1cd0f5b61e1e1fad3490eaf9e8fdb63",
+                                             12: "822a4e3a8c232ae698cdc12cd72755144a16f282"}[number])
                 and batch.get("registration") == "editorial audit only; no package or reader connection"
                 and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
@@ -186,7 +207,7 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    if number in (8, 9, 10, 11):
+    if number in (8, 9, 10, 11, 12):
         source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
@@ -226,6 +247,10 @@ def validate(batch, number=1):
             require(ELEVENTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
                     and plain(src["verification"]), "source scope")
             require(publishers[name]["policy"] == ELEVENTH_POLICIES[name], "source policy")
+        elif number == 12:
+            require(TWELFTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            require(publishers[name]["policy"] == TWELFTH_POLICIES[name], "source policy")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -245,7 +270,7 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
-    elif number in (8, 9, 10, 11):
+    elif number in (8, 9, 10, 11, 12):
         domains = {"metrics", "men", "women"}
     elif number >= 2:
         domains = {"metrics", "prevention"}
@@ -371,7 +396,7 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
-            if number in (8, 9, 10, 11):
+            if number in (8, 9, 10, 11, 12):
                 version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"
