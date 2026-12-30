@@ -21,6 +21,7 @@ SNAPSHOTS = {
     8: "192592381d78d9fb3fd82751203600805e24102f84d19c2a03d4d8bf5e58d023",
     9: "88972dea0b1b5a0a16be73686f19b048f3aad53e12561c44b09577e18bb87aca",
     10: "993f5c76c0a0057af8d15438b497f8fccf8735c80cc020b9ed1efa0d3be3b9c2",
+    11: "801dcd6802ed3b6d0fd5046e0524be7b507560b502912b84a8dea7e610eac572",
 }
 
 
@@ -36,7 +37,8 @@ def load(number=1):
                 4: "fourth.json", 5: "fifth.json", 6: "sixth.json",
                 7: "seventh.json", 8: "eighth-editorial-candidate.json",
                 9: "ninth-editorial-candidate.json",
-                10: "tenth-editorial-candidate.json"}[number]
+                10: "tenth-editorial-candidate.json",
+                11: "eleventh-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -140,17 +142,38 @@ TENTH_SOURCES = {
 }
 
 
+# Eleventh batch binds the original source date, scope and page-specific policy clues.
+ELEVENTH_SOURCES = {
+    "rdw-eleventh": ("Journal of Clinical Medicine", "https://www.mdpi.com/2077-0383/11/7/1951", "2022-03-31", "publication"),
+    "urineph-eleventh": ("NLM", "https://medlineplus.gov/urinalysis.html", "2024-10-09", "updated"),
+    "apo-eleventh": ("Disease Markers", "https://onlinelibrary.wiley.com/doi/10.1155/2015/591454", "2015-03-23", "publication"),
+    "thyroglobulin-eleventh": ("NLM", "https://medlineplus.gov/lab-tests/thyroglobulin/", "2026-01-15", "updated"),
+    "thyroid-tenth": ("NLM", "https://medlineplus.gov/lab-tests/thyroid-antibody-tests/", "2026-09-28", "updated"),
+    "iron-eleventh": ("CDC", "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/FETIB_J.htm", "2020-02", "first published month"),
+    "shbg-eleventh": ("NLM", "https://medlineplus.gov/lab-tests/shbg-blood-test/", "2026-01-12", "updated"),
+    "lh-eleventh": ("NLM", "https://medlineplus.gov/lab-tests/luteinizing-hormone-lh-levels-test/", "2026-12-22", "updated"),
+    "prl-eleventh": ("NLM", "https://medlineplus.gov/lab-tests/prolactin-levels/", "2024-01-03", "updated"),
+}
+ELEVENTH_POLICIES = {
+    "NLM": "https://medlineplus.gov/about/using/usingcontent/",
+    "CDC": "https://www.cdc.gov/other/agencymaterials.html",
+    "Journal of Clinical Medicine": "https://creativecommons.org/licenses/by/4.0/",
+    "Disease Markers": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4380097/pdf/",
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
-    if number in (8, 9, 10):
+    if number in (8, 9, 10, 11):
         keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
         require(batch.get("state") == "draft/unreviewed"
                 and batch.get("distribution") == "blocked"
                 and batch.get("parent") == ({8: "339312ea772235aadbe7a52f9cf8012171e83294",
                                              9: "cc23bad46c98a9fca91e2b08873ba0a6f436717e",
-                                             10: "520a44795c151752090c41dd638916a159dad333"}[number])
+                                             10: "520a44795c151752090c41dd638916a159dad333",
+                                             11: "b7026138d1cd0f5b61e1e1fad3490eaf9e8fdb63"}[number])
                 and batch.get("registration") == "editorial audit only; no package or reader connection"
                 and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
@@ -163,7 +186,7 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    if number in (8, 9, 10):
+    if number in (8, 9, 10, 11):
         source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
@@ -199,6 +222,10 @@ def validate(batch, number=1):
                     and plain(src["verification"]), "source scope")
             require(publishers[name]["policy"] == "https://medlineplus.gov/about/using/usingcontent/",
                     "source policy")
+        elif number == 11:
+            require(ELEVENTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            require(publishers[name]["policy"] == ELEVENTH_POLICIES[name], "source policy")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -208,7 +235,8 @@ def validate(batch, number=1):
         if number >= 2:
             stamp = src["pageDate"]
             require(isinstance(stamp, str), "page date")
-            if number >= 3 and src["publisher"] in ("NIDDK", "AAFP"):
+            if (number >= 3 and src["publisher"] in ("NIDDK", "AAFP")
+                    or number == 11 and src["dateKind"] == "first published month"):
                 require(re.fullmatch(r"\d{4}-\d{2}", stamp), "review month")
                 stamp += "-01"  # Compare months without inventing a day in review output.
             require(re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp)
@@ -217,7 +245,7 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
-    elif number in (8, 9, 10):
+    elif number in (8, 9, 10, 11):
         domains = {"metrics", "men", "women"}
     elif number >= 2:
         domains = {"metrics", "prevention"}
@@ -343,7 +371,7 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
-            if number in (8, 9, 10):
+            if number in (8, 9, 10, 11):
                 version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"

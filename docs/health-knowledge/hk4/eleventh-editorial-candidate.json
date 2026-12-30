@@ -1,0 +1,472 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "NLM": {
+      "region": "US",
+      "policy": "https://medlineplus.gov/about/using/usingcontent/",
+      "rights": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。"
+    },
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    },
+    "Journal of Clinical Medicine": {
+      "region": "CH",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "仅该文作者 CC BY 4.0；独立改写，署名、修改说明及第三方材料待审核。"
+    },
+    "Disease Markers": {
+      "region": "US",
+      "policy": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4380097/pdf/",
+      "rights": "原论文声明 Creative Commons Attribution License，版本未确认；不得以此推断分发或翻译获批。"
+    }
+  },
+  "sources": {
+    "rdw-eleventh": {
+      "type": "review paper",
+      "publisher": "Journal of Clinical Medicine",
+      "title": "Red Blood Cell Distribution Width in Heart Failure: Pathophysiology, Prognostic Role, Controversies and Dilemmas",
+      "url": "https://www.mdpi.com/2077-0383/11/7/1951",
+      "pageDate": "2022-03-31",
+      "dateKind": "publication",
+      "verification": "出版社原页 Publication History；Introduction 及 Table 1 方法差异，仅取指标定义而非心衰预后结论。",
+      "rightsLocator": "原页版权段作者署名 Xanthopoulos 等，CC BY 4.0；不复用表格、图、数值区间。"
+    },
+    "urineph-eleventh": {
+      "type": "health topic summary",
+      "publisher": "NLM",
+      "title": "Urinalysis",
+      "url": "https://medlineplus.gov/urinalysis.html",
+      "pageDate": "2024-10-09",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；Summary，酸度作为尿液检查之一。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    },
+    "apo-eleventh": {
+      "type": "research paper",
+      "publisher": "Disease Markers",
+      "title": "The Apolipoprotein B/Apolipoprotein A-I Ratio as a Potential Marker of Plasma Atherogenicity",
+      "url": "https://onlinelibrary.wiley.com/doi/10.1155/2015/591454",
+      "pageDate": "2015-03-23",
+      "dateKind": "publication",
+      "verification": "出版社原页 First published；Introduction、Materials and Methods、Results，仅取术语与观察样本限制。",
+      "rightsLocator": "原论文 PDF 首页面 copyright，Kaneva 等，Creative Commons Attribution License，版本未确认；只写独立事实，不复用表图或阈值。"
+    },
+    "thyroglobulin-eleventh": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Thyroglobulin",
+      "url": "https://medlineplus.gov/lab-tests/thyroglobulin/",
+      "pageDate": "2026-01-15",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a thyroglobulin test、What is it used for，区分蛋白与肿瘤诊断。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    },
+    "thyroid-tenth": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Thyroid Antibody Tests",
+      "url": "https://medlineplus.gov/lab-tests/thyroid-antibody-tests/",
+      "pageDate": "2026-09-28",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a thyroid antibody test、What is it used for，区分抗体靶点。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 段，区别外部授权百科及图像；不复用图表。"
+    },
+    "iron-eleventh": {
+      "type": "survey laboratory methodology",
+      "publisher": "CDC",
+      "title": "Iron Status - Serum (FETIB_J), NHANES 2017-2018",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/FETIB_J.htm",
+      "pageDate": "2020-02",
+      "dateKind": "first published month",
+      "verification": "原页 First Published February 2020；Description of Laboratory Methodology 与 Codebook 仅用于名词方法说明。",
+      "rightsLocator": "CDC Use of Agency Materials 第 1–4 项，归属与地区权利待核；不复用原图表和公式。"
+    },
+    "shbg-eleventh": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "SHBG Blood Test",
+      "url": "https://medlineplus.gov/lab-tests/shbg-blood-test/",
+      "pageDate": "2026-01-12",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is an SHBG blood test、What do the results mean，激素结合与解释限制。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    },
+    "lh-eleventh": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Luteinizing Hormone (LH) Levels Test",
+      "url": "https://medlineplus.gov/lab-tests/luteinizing-hormone-lh-levels-test/",
+      "pageDate": "2026-12-22",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a luteinizing hormone levels test、What is it used for，成人男性生理作用。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    },
+    "prl-eleventh": {
+      "type": "medical test education",
+      "publisher": "NLM",
+      "title": "Prolactin Levels",
+      "url": "https://medlineplus.gov/lab-tests/prolactin-levels/",
+      "pageDate": "2024-01-03",
+      "dateKind": "updated",
+      "verification": "原页 Last updated；What is a prolactin test、What do the results mean，妊娠哺乳与结果背景。",
+      "rightsLocator": "MedlinePlus 使用政策 Medical Tests 或 Health Topics Summary；排除链接百科、外部图像与图表。"
+    }
+  },
+  "limits": {
+    "metrics": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "men": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "women": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。"
+  },
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "parent": "b7026138d1cd0f5b61e1e1fad3490eaf9e8fdb63",
+  "registration": "editorial audit only; no package or reader connection",
+  "attributionNotice": "Source: MedlinePlus, National Library of Medicine; CDC/NCHS. RDW: Xanthopoulos et al.; apolipoprotein: Kaneva et al. 独立事实表述，不表示来源机构背书；原资料免费获取，禁止分发草稿。",
+  "articles": [
+    {
+      "id": "hk4-rdw-cv",
+      "domain": "metrics",
+      "topic": "metrics-011",
+      "title": [
+        "红细胞分布宽度变异系数（RDW-CV）",
+        "Red cell distribution width, coefficient of variation (RDW-CV)"
+      ],
+      "reviewQuestion": "是否按百分比保留原报告读数且不与 RDW-SD 合并？",
+      "sections": [
+        {
+          "source": "rdw-eleventh",
+          "locator": "Introduction · RDW-CV definition",
+          "text": [
+            "RDW-CV 描述红细胞体积的相对离散程度，以百分比表示。",
+            "RDW-CV expresses relative variation in red cell volume as a percentage."
+          ]
+        },
+        {
+          "source": "rdw-eleventh",
+          "locator": "Introduction · analyzer and method differences",
+          "text": [
+            "仪器和算法可能不同，应核对原报告项目与区间，不把 RDW-CV 当成 RDW-SD。",
+            "Methods and analyzers can differ; use the report's own label and interval rather than treating RDW-CV as RDW-SD."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-rdw-sd",
+      "domain": "metrics",
+      "topic": "metrics-012",
+      "title": [
+        "红细胞分布宽度标准差（RDW-SD）",
+        "Red cell distribution width, standard deviation (RDW-SD)"
+      ],
+      "reviewQuestion": "是否保留原标注 fL，避免假设不同仪器算法相同？",
+      "sections": [
+        {
+          "source": "rdw-eleventh",
+          "locator": "Introduction · RDW-SD histogram definition",
+          "text": [
+            "RDW-SD 是红细胞体积分布宽度的一种表达，常用 fL 表示。",
+            "RDW-SD is a measure of the width of the red cell volume distribution, commonly reported in fL."
+          ]
+        },
+        {
+          "source": "rdw-eleventh",
+          "locator": "Table 1 · method variability",
+          "text": [
+            "它不是百分比；比较时先核对实验室方法和名称，不自行换算为 RDW-CV。",
+            "It is not a percentage; check laboratory methods and labels before comparison and do not convert it into RDW-CV yourself."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-urine-ph",
+      "domain": "metrics",
+      "topic": "metrics-031",
+      "title": [
+        "尿液酸碱度（尿 pH）",
+        "Urine pH"
+      ],
+      "reviewQuestion": "是否仅描述尿液标本，不将其外推为血液酸碱度？",
+      "sections": [
+        {
+          "source": "urineph-eleventh",
+          "locator": "Summary · pH inspection",
+          "text": [
+            "尿 pH 表示尿液的酸碱程度，是尿常规中的化学检查项目之一。",
+            "Urine pH describes the acidity or alkalinity of urine and can form part of routine urinalysis."
+          ]
+        },
+        {
+          "source": "urineph-eleventh",
+          "locator": "Summary · multiple urine properties",
+          "text": [
+            "尿常规还会观察其他成分和细胞；不要用单项尿 pH 代表整份检查或血液酸碱状态。",
+            "Urinalysis examines other substances and cells as well; a urine pH value does not summarize the entire test or blood acid-base status."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-apolipoprotein-a-one",
+      "domain": "metrics",
+      "topic": "metrics-052",
+      "title": [
+        "载脂蛋白 A-I（ApoA1）",
+        "Apolipoprotein A-I (ApoA1)"
+      ],
+      "reviewQuestion": "是否明确蛋白浓度不同于 HDL-C？",
+      "sections": [
+        {
+          "source": "apo-eleventh",
+          "locator": "Introduction · ApoA-I structural role",
+          "text": [
+            "载脂蛋白 A-I 是高密度脂蛋白颗粒中的主要结构蛋白。",
+            "ApoA-I is a principal structural protein of high-density lipoprotein particles."
+          ]
+        },
+        {
+          "source": "apo-eleventh",
+          "locator": "Methods 2.2 · distinct measurements",
+          "text": [
+            "ApoA1 测量的是蛋白浓度，HDL-C 描述所携带的胆固醇，不是同一检验。",
+            "ApoA1 quantifies a protein, whereas HDL-C describes the cholesterol carried; these are distinct tests."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-apolipoprotein-b",
+      "domain": "metrics",
+      "topic": "metrics-053",
+      "title": [
+        "载脂蛋白 B（ApoB）",
+        "Apolipoprotein B (ApoB)"
+      ],
+      "reviewQuestion": "是否只解释颗粒数量的间接信息，不提供风险阈值？",
+      "sections": [
+        {
+          "source": "apo-eleventh",
+          "locator": "Introduction · ApoB structural component",
+          "text": [
+            "ApoB 是多种脂蛋白颗粒的结构成分，其测量量可提供有关这些颗粒数量的信息。",
+            "ApoB forms part of several lipoprotein particle types; its measured amount provides information about their number."
+          ]
+        },
+        {
+          "source": "apo-eleventh",
+          "locator": "Introduction · LDL-C and ApoB distinction",
+          "text": [
+            "与 LDL-C 所反映的胆固醇量不同，ApoB 记录不能用 LDL-C 数字替代。",
+            "Unlike LDL-C, which describes cholesterol quantity, ApoB cannot be replaced by an LDL-C reading."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-apolipoprotein-ratio",
+      "domain": "metrics",
+      "topic": "metrics-055",
+      "title": [
+        "载脂蛋白 B 与 A-I 比值（ApoB/ApoA1）",
+        "ApoB to ApoA1 ratio"
+      ],
+      "reviewQuestion": "是否避免把选定男性观察样本变成通用风险标准？",
+      "sections": [
+        {
+          "source": "apo-eleventh",
+          "locator": "Methods 2.2 · calculated apolipoprotein ratio",
+          "text": [
+            "这个比值比较两种载脂蛋白的测量浓度，而非两种胆固醇读数。应以报告的比值字段为准。",
+            "This ratio compares two apolipoprotein concentrations rather than two cholesterol values. Keep the ratio as reported."
+          ]
+        },
+        {
+          "source": "apo-eleventh",
+          "locator": "Methods 2.1 and Results · selected population",
+          "text": [
+            "相关观察研究仅纳入条件特定的成年男性，不能把研究结果直接当作所有人的风险标准。",
+            "The cited observational study involved selected adult men; its findings do not establish a universal risk standard."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-thyroglobulin",
+      "domain": "metrics",
+      "topic": "metrics-079",
+      "title": [
+        "甲状腺球蛋白（Tg）",
+        "Thyroglobulin (Tg)"
+      ],
+      "reviewQuestion": "是否明确与 TgAb 分开且不作癌症筛查结论？",
+      "sections": [
+        {
+          "source": "thyroglobulin-eleventh",
+          "locator": "What is a thyroglobulin test? · protein in blood",
+          "text": [
+            "甲状腺球蛋白是甲状腺产生的蛋白，Tg 检验测量血液中的该蛋白。它与测量抗体的 TgAb 不同。",
+            "Thyroglobulin is produced by the thyroid. The Tg test measures this protein in blood rather than an antibody to it."
+          ]
+        },
+        {
+          "source": "thyroglobulin-eleventh",
+          "locator": "What is it used for? · existing cancer follow-up",
+          "text": [
+            "它可用于部分已确诊甲状腺癌患者的随访，单一读数不能确立癌症诊断。",
+            "It may contribute to follow-up after some thyroid cancer diagnoses, but one reading cannot establish a cancer diagnosis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-thyrotropin-receptor-antibody",
+      "domain": "metrics",
+      "topic": "metrics-082",
+      "title": [
+        "促甲状腺激素受体抗体（TRAb）",
+        "Thyrotropin receptor antibodies (TRAb)"
+      ],
+      "reviewQuestion": "是否避免与 TSH、TSI、TPOAb 合并或单独作诊断？",
+      "sections": [
+        {
+          "source": "thyroid-tenth",
+          "locator": "What is it used for? · distinct antibody targets",
+          "text": [
+            "TRAb 是以促甲状腺激素受体为靶点的抗体，并非促甲状腺激素 TSH 本身。",
+            "TRAb targets the receptor for thyroid-stimulating hormone, rather than the hormone itself."
+          ]
+        },
+        {
+          "source": "thyroid-tenth",
+          "locator": "What is it used for? · selection and other tests",
+          "text": [
+            "医生可在甲状腺自身免疫问题的评估中选择这一检验，并结合其他甲状腺检查及病史。",
+            "A clinician may select this test when evaluating thyroid autoimmunity alongside other thyroid findings and medical history."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-transferrin-saturation",
+      "domain": "metrics",
+      "topic": "metrics-087",
+      "title": [
+        "转铁蛋白饱和度（TSAT）",
+        "Transferrin saturation (TSAT)"
+      ],
+      "reviewQuestion": "是否清楚区分铁浓度、总铁结合力和百分比，且不建立计算项？",
+      "sections": [
+        {
+          "source": "iron-eleventh",
+          "locator": "Description of Laboratory Methodology · Transferrin Saturation",
+          "text": [
+            "转铁蛋白饱和度描述结合铁的能力有多少已被占用，通常以百分比报告。",
+            "Transferrin saturation expresses how much iron-binding capacity is occupied, typically as a percentage."
+          ]
+        },
+        {
+          "source": "iron-eleventh",
+          "locator": "Codebook · LBDPCT and separate iron and TIBC fields",
+          "text": [
+            "它与血清铁和总铁结合力相关，但三者的报告单位和意义不同，不要互相替代。",
+            "It relates to serum iron and total iron-binding capacity, but the three report different quantities and must remain separate."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sex-hormone-binding-globulin",
+      "domain": "metrics",
+      "topic": "metrics-106",
+      "title": [
+        "性激素结合球蛋白（SHBG）",
+        "Sex hormone-binding globulin (SHBG)"
+      ],
+      "reviewQuestion": "是否将结合蛋白和激素测量分别表示？",
+      "sections": [
+        {
+          "source": "shbg-eleventh",
+          "locator": "What is an SHBG blood test? · binding role",
+          "text": [
+            "SHBG 主要由肝脏产生，可以与睾酮、雌激素等结合。它本身不是睾酮或雌激素。",
+            "SHBG is produced mainly in the liver and can bind testosterone and estrogens. It is not itself either hormone."
+          ]
+        },
+        {
+          "source": "shbg-eleventh",
+          "locator": "What do the results mean? · combined interpretation",
+          "text": [
+            "医生可能将 SHBG 与总睾酮一同看，帮助了解激素结合情况。单项不应自动推算游离睾酮。",
+            "Clinicians may review SHBG alongside total testosterone to understand hormone binding. Do not derive free testosterone automatically from this value alone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-male-lh-role",
+      "domain": "men",
+      "topic": null,
+      "title": [
+        "男性垂体与睾丸之间的信号",
+        "Hormonal communication between the pituitary and testes"
+      ],
+      "reviewQuestion": "是否仅讲成人男性生理机制，不把化验值当成生育能力或身份判断？",
+      "sections": [
+        {
+          "source": "lh-eleventh",
+          "locator": "What is a luteinizing hormone levels test? · adult male role",
+          "text": [
+            "黄体生成素（LH）参与垂体与睾丸之间的调节，能促进睾丸合成睾酮。",
+            "LH participates in pituitary-to-testis signaling and stimulates testosterone production in the testes."
+          ]
+        },
+        {
+          "source": "lh-eleventh",
+          "locator": "What is it used for? · male evaluation",
+          "text": [
+            "医生可结合其他资料评估相关困扰，但单项 LH 不能代表整体生育能力。",
+            "Clinicians may assess related concerns using additional information, but an LH reading alone does not represent overall fertility."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-female-prolactin-lactation",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "女性妊娠、哺乳与泌乳素",
+        "Prolactin in pregnancy and breastfeeding"
+      ],
+      "reviewQuestion": "是否区分生理阶段，不提出乳汁量判定或用药建议？",
+      "sections": [
+        {
+          "source": "prl-eleventh",
+          "locator": "What is a prolactin test? · pregnancy and lactation",
+          "text": [
+            "泌乳素来源于垂体，在妊娠期间参与乳腺发育，并在分娩后帮助乳汁生成。",
+            "Prolactin comes from the pituitary; it contributes to breast development during pregnancy and milk production after birth."
+          ]
+        },
+        {
+          "source": "prl-eleventh",
+          "locator": "What do the results mean? · nonpregnant/nonbreastfeeding context",
+          "text": [
+            "妊娠和哺乳是解释泌乳素的重要背景。不同阶段的检查结果不能脱离症状与其他资料直接相比。",
+            "Pregnancy and breastfeeding are important context for prolactin; results from different stages need clinical context and other information before comparison."
+          ]
+        }
+      ]
+    }
+  ]
+}
