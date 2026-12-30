@@ -8,7 +8,8 @@ import logo from '../../../design/v2/brand-lockup.svg?inline'
 import night from '../../../design/v2/brand-lockup-dark.svg?inline'
 import './reader.css'
 
-const props=defineProps<{library:Library;revoked:boolean;failRead?:()=>boolean}>()
+const props=defineProps<{library:Library;revoked:boolean;failRead?:()=>boolean;initialId?:string}>()
+const emit=defineEmits<{privacy:[]}>()
 const api=reader(props.library)
 const lang=ref<'zh'|'en'>('zh'),dark=ref(false),large=ref(false)
 const t=(key:keyof typeof copy)=>copy[key][lang.value==='zh'?0:1]
@@ -74,10 +75,11 @@ function jump(i:number){
   const section=pane.value?.querySelectorAll<HTMLElement>('article section')[i]
   section?.focus({preventScroll:true});section?.scrollIntoView({block:'start'})
 }
-function hide(){if(document.hidden)forget()}
+function privacy(){forget();emit('privacy')}
+function hide(){if(document.hidden)privacy()}
 watch(()=>props.revoked,v=>{if(v){api.withdraw();home()}},{immediate:true,flush:'sync'})
-onMounted(()=>{window.addEventListener('pagehide',forget);document.addEventListener('visibilitychange',hide)})
-onBeforeUnmount(()=>{window.removeEventListener('pagehide',forget);document.removeEventListener('visibilitychange',hide);home()})
+onMounted(()=>{window.addEventListener('pagehide',privacy);document.addEventListener('visibilitychange',hide);if(props.initialId&&!props.revoked)void open(props.initialId)})
+onBeforeUnmount(()=>{window.removeEventListener('pagehide',privacy);document.removeEventListener('visibilitychange',hide);home()})
 </script>
 <template>
 <div class="hk" :class="{dark,large}" :lang="lang" @keydown.esc.prevent="back">
@@ -88,7 +90,7 @@ onBeforeUnmount(()=>{window.removeEventListener('pagehide',forget);document.remo
     </label>
     <div class="tools">
       <button data-sources :disabled="revoked" @click="reset('',true)" :aria-label="t('sources')"><BookText/><span>{{t('sources')}}</span></button>
-      <button data-language @click="lang=lang==='zh'?'en':'zh'">{{lang==='zh'?'EN':'中文'}}</button>
+      <button data-language @click="lang=lang==='zh'?'en':'zh';if(initialId)privacy()">{{lang==='zh'?'EN':'中文'}}</button>
       <button data-theme @click="dark=!dark" :aria-label="t('theme')"><Sun v-if="dark"/><Moon v-else/></button>
     </div>
   </header>
