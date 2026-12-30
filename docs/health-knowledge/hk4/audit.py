@@ -19,6 +19,7 @@ SNAPSHOTS = {
     6: "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9",
     7: "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c",
     8: "192592381d78d9fb3fd82751203600805e24102f84d19c2a03d4d8bf5e58d023",
+    9: "88972dea0b1b5a0a16be73686f19b048f3aad53e12561c44b09577e18bb87aca",
 }
 
 
@@ -32,7 +33,8 @@ def unique(pairs):
 def load(number=1):
     filename = {1: "drafts.json", 2: "second.json", 3: "third.json",
                 4: "fourth.json", 5: "fifth.json", 6: "sixth.json",
-                7: "seventh.json", 8: "eighth-editorial-candidate.json"}[number]
+                7: "seventh.json", 8: "eighth-editorial-candidate.json",
+                9: "ninth-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -109,15 +111,32 @@ EIGHTH_SOURCES = {
 }
 
 
+# Ninth sources: bind page, date precision and rights clues; no licence promotion.
+NINTH_SOURCES = {
+    "tir-ninth": ("CDC", "https://www.cdc.gov/diabetes/treatment/continuous-glucose-monitors.html", "2025-09-30", "page date"),
+    "heart-ninth": ("NHLBI", "https://www.nhlbi.nih.gov/health/heart/heart-beats", "2025-06-25", "updated"),
+    "hrv-ninth": ("PLOS ONE", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0138921", "2015-09-28", "publication"),
+    "spiro-ninth": ("American Journal of Respiratory and Critical Care Medicine", "https://academic.oup.com/ajrccm/article/200/8/e70/8497012", "2019-10-15", "publication"),
+    "sleep-ninth": ("Journal of Clinical Sleep Medicine", "https://pmc.ncbi.nlm.nih.gov/articles/PMC8314633/", "2021-07-01", "issue collection date"),
+    "bladder-ninth": ("NIDDK", "https://www.niddk.nih.gov/health-information/urologic-diseases/bladder-control-problems/definition-facts", "2021-07", "reviewed month"),
+}
+NINTH_PAPER_POLICIES = {
+    "PLOS ONE": "https://creativecommons.org/licenses/by/4.0/",
+    "American Journal of Respiratory and Critical Care Medicine": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "Journal of Clinical Sleep Medicine": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8314633/",
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
-    if number == 8:
+    if number in (8, 9):
         keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
         require(batch.get("state") == "draft/unreviewed"
                 and batch.get("distribution") == "blocked"
-                and batch.get("parent") == "339312ea772235aadbe7a52f9cf8012171e83294"
+                and batch.get("parent") == ({8: "339312ea772235aadbe7a52f9cf8012171e83294",
+                                             9: "cc23bad46c98a9fca91e2b08873ba0a6f436717e"}[number])
                 and batch.get("registration") == "editorial audit only; no package or reader connection"
                 and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
@@ -130,7 +149,7 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
-    if number == 8:
+    if number in (8, 9):
         source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
@@ -156,6 +175,11 @@ def validate(batch, number=1):
             if name == "JMIR mHealth and uHealth":
                 require(publishers[name]["policy"] == "https://creativecommons.org/licenses/by/4.0/"
                         and "CC BY 4.0" in publishers[name]["rights"], "paper licence")
+        elif number == 9:
+            require(NINTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            if name in NINTH_PAPER_POLICIES:
+                require(publishers[name]["policy"] == NINTH_PAPER_POLICIES[name], "paper licence")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -174,7 +198,7 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
-    elif number == 8:
+    elif number in (8, 9):
         domains = {"metrics", "men", "women"}
     elif number >= 2:
         domains = {"metrics", "prevention"}
@@ -300,7 +324,7 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
-            if number == 8:
+            if number in (8, 9):
                 version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"

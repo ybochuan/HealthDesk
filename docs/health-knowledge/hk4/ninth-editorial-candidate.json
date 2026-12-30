@@ -1,0 +1,452 @@
+{
+  "checkedAt": "2026-12-30",
+  "audience": "adult",
+  "reviews": {
+    "editorial": null,
+    "medical": null,
+    "bilingual": null,
+    "rights": null
+  },
+  "publishers": {
+    "CDC": {
+      "region": "US",
+      "policy": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。"
+    },
+    "NHLBI": {
+      "region": "US",
+      "policy": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rights": "版权问答说明多数信息属公有领域。核查第三方例外，保留原格式出版物完整性，不使用标识或暗示背书。"
+    },
+    "NIDDK": {
+      "region": "US",
+      "policy": "https://www.niddk.nih.gov/copyright",
+      "rights": "机构版权声明含例外，逐页确认第三方材料。"
+    },
+    "PLOS ONE": {
+      "region": "International",
+      "policy": "https://creativecommons.org/licenses/by/4.0/",
+      "rights": "论文原页明确 CC BY，许可及署名仅限该论文；不复用原图表，双语和分发仍需审阅。"
+    },
+    "American Journal of Respiratory and Critical Care Medicine": {
+      "region": "International",
+      "policy": "https://creativecommons.org/licenses/by-nc/4.0/",
+      "rights": "原刊页标注 ATS 版权及 CC BY-NC 4.0；商业使用及译权须另核，当前仅取事实与原创表达，禁止分发。"
+    },
+    "Journal of Clinical Sleep Medicine": {
+      "region": "US",
+      "policy": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8314633/",
+      "rights": "PMC 原页明确 © 2021 American Academy of Sleep Medicine；未确认开放重用许可，禁止分发，翻译及分发权限仍须单独核查。"
+    }
+  },
+  "sources": {
+    "tir-ninth": {
+      "type": "public health education",
+      "publisher": "CDC",
+      "title": "Continuous Glucose Monitors",
+      "url": "https://www.cdc.gov/diabetes/treatment/continuous-glucose-monitors.html",
+      "pageDate": "2025-09-30",
+      "dateKind": "page date",
+      "verification": "原页首尾日期、Understanding CGM results / Time in range，内容来源 NCCDPHP；仅成人糖尿病教育语境。",
+      "rightsLocator": "官网材料政策第 1–4 项；本页图不复用。"
+    },
+    "heart-ninth": {
+      "type": "public health education",
+      "publisher": "NHLBI",
+      "title": "How the Heart Works: How the Heart Beats",
+      "url": "https://www.nhlbi.nih.gov/health/heart/heart-beats",
+      "pageDate": "2025-06-25",
+      "dateKind": "updated",
+      "verification": "原页页尾 Last updated；What is a normal pulse? 中比较静息与运动情境。",
+      "rightsLocator": "机构版权问答；本页 Nucleus Medical Media 动画明确保留版权，不使用。"
+    },
+    "hrv-ninth": {
+      "type": "original measurement study",
+      "publisher": "PLOS ONE",
+      "title": "Validity of (Ultra-)Short Recordings for Heart Rate Variability Measurements",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0138921",
+      "pageDate": "2015-09-28",
+      "dateKind": "publication",
+      "verification": "原刊 Published；Introduction、Methods、Results，3387 名成人录音长度比较，不是消费设备验证。",
+      "rightsLocator": "原刊 Copyright 行，链接实测 CC BY 4.0；作者 Munoz 等。"
+    },
+    "spiro-ninth": {
+      "type": "professional technical statement",
+      "publisher": "American Journal of Respiratory and Critical Care Medicine",
+      "title": "Standardization of Spirometry 2019 Update",
+      "url": "https://academic.oup.com/ajrccm/article/200/8/e70/8497012",
+      "pageDate": "2019-10-15",
+      "dateKind": "publication",
+      "verification": "原刊 Published；Overview、Reported Values、VC and Inspiratory Capacity Maneuver、Grading the Quality of the Test Session。",
+      "rightsLocator": "原刊页尾 © 2019 ATS 及 CC BY-NC 4.0；不复用图片或表格。"
+    },
+    "sleep-ninth": {
+      "type": "original measurement study",
+      "publisher": "Journal of Clinical Sleep Medicine",
+      "title": "Evaluation of the Consensus Sleep Diary in a community sample: comparison with single-channel electroencephalography, actigraphy, and retrospective questionnaire",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8314633/",
+      "pageDate": "2021-07-01",
+      "dateKind": "issue collection date",
+      "verification": "PMC 原始论文正文与卷期收录日期；Methods、Discussion、Sleep efficiency；成人社区样本，不外推所有设备。",
+      "rightsLocator": "PMC Copyright and License information 段标注 © 2021 American Academy of Sleep Medicine；未确认重用授权，不复用原图表或问卷。"
+    },
+    "bladder-ninth": {
+      "type": "public health education",
+      "publisher": "NIDDK",
+      "title": "Definition & Facts for Bladder Control Problems (Urinary Incontinence)",
+      "url": "https://www.niddk.nih.gov/health-information/urologic-diseases/bladder-control-problems/definition-facts",
+      "pageDate": "2021-07",
+      "dateKind": "reviewed month",
+      "verification": "原页 Last Reviewed July 2021；Stress incontinence、How common、Related bladder symptoms。",
+      "rightsLocator": "NIDDK Copyright 页面例外；不使用图像。"
+    }
+  },
+  "articles": [
+    {
+      "id": "hk4-cgm-time-range",
+      "domain": "metrics",
+      "topic": "metrics-051",
+      "title": [
+        "连续血糖报告的 TIR 指什么",
+        "What does CGM time in range mean?"
+      ],
+      "reviewQuestion": "是否明确目标区间和统计时段都要保留，不将其用于诊断或给出个人目标？",
+      "sections": [
+        {
+          "source": "tir-ninth",
+          "locator": "Understanding CGM results · Time in range",
+          "text": [
+            "连续监测报告里的 TIR 描述在指定时段内，监测葡萄糖落在目标区间的时间占比。它不是某一次抽血的浓度。",
+            "A CGM report uses TIR to summarize the share of a period when monitored glucose lies within a target range. It is not a single blood test concentration."
+          ]
+        },
+        {
+          "source": "tir-ninth",
+          "locator": "Time in range · individual goals",
+          "text": [
+            "阅读 TIR 时要同时看报告的目标区间和统计时间。不同目标下的百分比不能直接作同一指标比较。",
+            "Read the percentage alongside its target bounds and reporting period. Percentages based on different targets should not be treated as equivalent."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-resting-heart-rate",
+      "domain": "metrics",
+      "topic": "metrics-135",
+      "title": [
+        "静息心率与运动心率",
+        "Resting heart rate and exercise heart rate"
+      ],
+      "reviewQuestion": "是否与既有脉搏区别来源及测量情境，不新增正常区间？",
+      "sections": [
+        {
+          "source": "heart-ninth",
+          "locator": "What is a normal pulse? · pulse at rest",
+          "text": [
+            "静息心率描述安静状态下心脏跳动的快慢。它不等于一整天所有心率的平均值。",
+            "Resting heart rate describes how quickly the heart beats in a resting state, rather than averaging every heartbeat across the entire day."
+          ]
+        },
+        {
+          "source": "heart-ninth",
+          "locator": "What is a normal pulse? · exercise and nervous signals",
+          "text": [
+            "身体活动改变供氧需求，心率也会随之变化。对照两次读数时，应保留活动状态与记录来源。",
+            "Physical activity changes oxygen demand and the heartbeat responds. Keep the activity context and measurement source when comparing readings."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hrv-sdnn",
+      "domain": "metrics",
+      "topic": "metrics-136",
+      "title": [
+        "HRV 的 SDNN 关注什么",
+        "What does HRV SDNN describe?"
+      ],
+      "reviewQuestion": "是否清楚保留正常搏动间隔、统计窗口和信号质量，避免压力评分？",
+      "sections": [
+        {
+          "source": "hrv-ninth",
+          "locator": "Introduction · time-domain measures",
+          "text": [
+            "SDNN 用于描述一段记录中正常心搏之间时间间隔的整体离散程度。它与每分钟心跳次数不同。",
+            "SDNN characterizes the spread of intervals between normal beats during a recording. It is distinct from the number of beats per minute."
+          ]
+        },
+        {
+          "source": "hrv-ninth",
+          "locator": "Methods and Results · recording length",
+          "text": [
+            "该成人研究比较不同长度记录，发现 SDNN 会受到录制时长的影响。不同设备或时间窗口的结果不应无条件合并。",
+            "In this adult study, SDNN agreement depended on how much recording time was available. Results across devices or windows should not be pooled without checking their methods."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-hrv-rmssd",
+      "domain": "metrics",
+      "topic": "metrics-137",
+      "title": [
+        "HRV 的 RMSSD 与 SDNN 有何不同",
+        "How RMSSD differs from SDNN"
+      ],
+      "reviewQuestion": "是否避免将研究条件外推到光学手环，或依据 HRV 直接估计心理状态？",
+      "sections": [
+        {
+          "source": "hrv-ninth",
+          "locator": "Introduction · adjacent intervals",
+          "text": [
+            "RMSSD 更关注相邻正常心搏间隔彼此改变的幅度；SDNN 则描述所选时段内间隔的整体变化。",
+            "RMSSD emphasizes changes from one normal beat interval to the next, while SDNN considers the overall spread within the selected period."
+          ]
+        },
+        {
+          "source": "hrv-ninth",
+          "locator": "Methods · preprocessing and agreement",
+          "text": [
+            "信号中的异常搏动或干扰会影响这类统计。即使设备都显示 RMSSD，也需要核对记录方式与质量处理。",
+            "Artifacts and abnormal beats can affect these statistics. Devices using the same label may differ in their acquisition and quality processing."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-vital-capacity",
+      "domain": "metrics",
+      "topic": "metrics-138",
+      "title": [
+        "肺活量的容量指什么",
+        "What does vital capacity measure?"
+      ],
+      "reviewQuestion": "是否区分慢肺活量、用力肺活量和肺总量？",
+      "sections": [
+        {
+          "source": "spiro-ninth",
+          "locator": "VC and Inspiratory Capacity Maneuver · VC definition",
+          "text": [
+            "肺活量描述从充分吸气到充分呼气所能移动的气体体积。充分呼气之后肺内仍有残余气体。",
+            "Vital capacity describes the amount of air moved between full inhalation and full exhalation. Air remains in the lungs even after full exhalation."
+          ]
+        },
+        {
+          "source": "spiro-ninth",
+          "locator": "VC and Inspiratory Capacity Maneuver · slow maneuver",
+          "text": [
+            "有的肺功能报告列出慢肺活量，有的列出用力肺活量。名称与操作方式不同，需要保留原报告标签。",
+            "A report may list slow vital capacity or forced vital capacity. Preserve the original label because the maneuvers differ."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-forced-expiratory-volume",
+      "domain": "metrics",
+      "topic": "metrics-139",
+      "title": [
+        "FEV1 的一秒是什么",
+        "What is the first second in FEV1?"
+      ],
+      "reviewQuestion": "是否将 FEV1 解释为体积而非瞬时流速，不给出阈值？",
+      "sections": [
+        {
+          "source": "spiro-ninth",
+          "locator": "Overview · timed expiratory volume definition",
+          "text": [
+            "FEV1 是用力呼气操作开始后第一秒内排出的气体体积，不是某一瞬间的气流速度。",
+            "FEV1 is the volume of air expelled during the first second of a forced expiration, not the flow speed at a single instant."
+          ]
+        },
+        {
+          "source": "spiro-ninth",
+          "locator": "Equipment · Display and quality",
+          "text": [
+            "肺功能测量会观察操作开始时的表现，呼气努力程度和起始吸气状态都可能影响结果的可解释性。",
+            "Spirometry quality review considers the start of the maneuver. Expiratory effort and the starting lung volume can affect interpretation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-forced-vital-capacity",
+      "domain": "metrics",
+      "topic": "metrics-140",
+      "title": [
+        "FVC 为什么是用力肺活量",
+        "Why FVC refers to forced vital capacity"
+      ],
+      "reviewQuestion": "是否避免把 FVC 当作普通呼吸量、肺总容量或呼气训练成绩？",
+      "sections": [
+        {
+          "source": "spiro-ninth",
+          "locator": "Overview · FVC definition",
+          "text": [
+            "FVC 是充分吸气后，通过用力而完整的呼气排出的空气体积。它与一次平静呼吸经过的空气量不同。",
+            "FVC measures the volume expelled with a complete forced expiration after a full inhalation. It differs from the air moved in an ordinary breath."
+          ]
+        },
+        {
+          "source": "spiro-ninth",
+          "locator": "Grading the Quality of the Test Session",
+          "text": [
+            "肺功能报告的操作质量等级描述多次呼气记录的可靠程度，不直接等于肺部健康等级。",
+            "A spirometry quality grade concerns the consistency of test maneuvers, rather than grading the health of the lungs."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-expiratory-volume-ratio",
+      "domain": "metrics",
+      "topic": "metrics-141",
+      "title": [
+        "FEV1/FVC 为什么是比值",
+        "Why FEV1/FVC is a ratio"
+      ],
+      "reviewQuestion": "是否避免自动套用气道阻塞阈值并将药前药后分开？",
+      "sections": [
+        {
+          "source": "spiro-ninth",
+          "locator": "Reported Values · ratio of selected FEV1 and FVC",
+          "text": [
+            "FEV1/FVC 把第一秒的呼气体积与用力肺活量联系起来。报告按检验规范选取有效结果，不能随意把不同日期的两个值拼成比值。",
+            "The FEV1/FVC ratio relates first-second expired volume to forced vital capacity. Laboratories select reportable results according to their test procedure; values from different dates should not be combined."
+          ]
+        },
+        {
+          "source": "spiro-ninth",
+          "locator": "Reported Values · separate pre and post bronchodilator",
+          "text": [
+            "同一次肺功能评估可能包含支气管舒张剂使用前后的不同结果。阅读时要核对两组记录，不把它们混作一次测量。",
+            "A lung function assessment may include separate measurements before and after a bronchodilator. Keep those groups distinct."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-sleep-efficiency",
+      "domain": "metrics",
+      "topic": "metrics-142",
+      "title": [
+        "睡眠效率和睡眠时长有什么区别",
+        "Sleep efficiency and sleep duration"
+      ],
+      "reviewQuestion": "是否限定原研究分母、测量方法与适用范围，不建立睡眠健康评级？",
+      "sections": [
+        {
+          "source": "sleep-ninth",
+          "locator": "Methods · sleep parameters computed",
+          "text": [
+            "常见睡眠日记研究将睡眠效率描述为在床时间中实际睡着的占比；睡眠时长则记录睡着持续了多久。",
+            "Sleep diary research commonly describes sleep efficiency as the share of time in bed spent sleeping, whereas duration describes how long sleep lasts."
+          ]
+        },
+        {
+          "source": "sleep-ninth",
+          "locator": "Discussion · Sleep efficiency",
+          "text": [
+            "社区成人研究发现，同一晚用日记、动作传感器和单通道脑电得到的效率并非总是一致。比较时要保留方法。",
+            "A community adult study found that diary, motion sensing and single-channel EEG estimates did not always agree for the same nights. Keep the method attached to the result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-wake-after-sleep-onset",
+      "domain": "metrics",
+      "topic": "metrics-143",
+      "title": [
+        "睡眠后的清醒时长包含什么",
+        "What is wake after sleep onset?"
+      ],
+      "reviewQuestion": "是否区分入睡前等待、夜间清醒、最终醒后仍在床及设备厂商总清醒字段？",
+      "sections": [
+        {
+          "source": "sleep-ninth",
+          "locator": "Methods · computed parameters and actigraphy",
+          "text": [
+            "夜间入睡后清醒时长（WASO）描述已经入睡后、睡眠期间清醒的累计时间。入睡前等待和最后醒来后的时间是另一些概念。",
+            "Wake after sleep onset (WASO) concerns accumulated wakefulness during the sleep period after falling asleep. Time before first sleep and wakefulness after the final awakening are distinct concepts."
+          ]
+        },
+        {
+          "source": "sleep-ninth",
+          "locator": "Discussion · Sleep midpoint and recall",
+          "text": [
+            "夜间醒过的片段可能不容易完整回忆，日记记录与设备估计也可能不同。读取表格时要核对原字段含义。",
+            "Brief waking episodes can be hard to recall, and diary estimates may differ from device estimates. Check what the original field represents."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-male-bladder-symptoms",
+      "domain": "men",
+      "topic": null,
+      "title": [
+        "男性排尿困扰不只有漏尿",
+        "Men's urinary symptoms beyond leakage"
+      ],
+      "reviewQuestion": "是否避免从症状单独判断前列腺疾病或推荐药物？",
+      "sections": [
+        {
+          "source": "bladder-ninth",
+          "locator": "How common · urinary symptoms in men",
+          "text": [
+            "男性也可能出现膀胱控制困难。随着年龄变化，有些男性会同时遇到其他下尿路症状。",
+            "Men can also experience bladder control difficulties. With age, some men encounter other lower urinary tract symptoms."
+          ]
+        },
+        {
+          "source": "bladder-ninth",
+          "locator": "Related bladder symptoms and problems",
+          "text": [
+            "漏尿、频繁排尿、排尿费力和排不尽感是不同的描述。就医时可分别向专业人员说明，不凭其中一项判断原因。",
+            "Leakage, frequent urination, difficulty passing urine and difficulty emptying the bladder describe different experiences. Describe them separately to a clinician rather than assuming a cause."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hk4-female-bladder-health",
+      "domain": "women",
+      "topic": null,
+      "title": [
+        "女性膀胱控制与生活阶段",
+        "Women's bladder control across life stages"
+      ],
+      "reviewQuestion": "是否避免把孕产或更年期漏尿说成必然，且不提供个人训练或用药处方？",
+      "sections": [
+        {
+          "source": "bladder-ninth",
+          "locator": "How common · pregnancy, childbirth and menopause",
+          "text": [
+            "女性在孕产及更年期等阶段可能遇到膀胱控制问题。虽然较常见，但不必将漏尿视为每位女性都要接受的日常现象。",
+            "Bladder control issues can occur around pregnancy, childbirth and menopause. Leakage is relatively common but need not be accepted as an inevitable part of life."
+          ]
+        },
+        {
+          "source": "bladder-ninth",
+          "locator": "Stress incontinence · movement and bladder pressure",
+          "text": [
+            "咳嗽或活动时漏尿与突然产生强烈尿意后漏尿，出现的情境不同，有助于专业人员了解困扰。",
+            "Leakage with coughing or movement differs in context from leakage following a sudden strong urge. These descriptions help clinicians understand the concern."
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "metrics": "仅成人指标术语、测量语境和阅读限制；无参考区间、医学映射、判读、评分或设备等价承诺。",
+    "men": "成人男性一般健康教育；不诊断、不作个体用药或治疗建议。",
+    "women": "成人女性一般健康教育；不诊断、不作个体孕产或治疗建议。"
+  },
+  "state": "draft/unreviewed",
+  "distribution": "blocked",
+  "parent": "cc23bad46c98a9fca91e2b08873ba0a6f436717e",
+  "registration": "editorial audit only; no package or reader connection",
+  "attributionNotice": "来源含 CDC、NHLBI 与 NIDDK，原资料可在官网获取；不表示机构或美国政府认可产品。论文权利逐项待审。"
+}
