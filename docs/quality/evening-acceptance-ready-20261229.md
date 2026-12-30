@@ -388,3 +388,8 @@ A2 新 Codex 会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` 指定 turn `01a2c68a
 
 - 墙钟时间 `candidate/sd02-activity-wall-time-dot-20261230@4b33c5f628c59242d75e2948d07ee18408858632`，精确父 c50af86、一提交4路径（ActivityPage.vue、activity-time.ts、activity-time.test.mjs、证据文档）。复用 dailyTime clock/utcLabel，重复时刻需明确选择 UTC 偏移，原历史端点不重算，非法/春季缺失时刻拒绝，详情显示记录偏移。旧午夜表与统计分支不改。真实 Node24.24 只读云内存 loader 冻结18个blob：旧逻辑适配 RED 3/6失败退出1，GREEN6/6退出0，旧activity3、overview6、sleep1合计10/10退出0；非Vue/Windows或全量验收。根复查精确父/单提交差异后挂牌。
 - 显示 `candidate/sd02-activity-display-dot-20261230@7c9a682f1beb63cb14f230e2508da46867768768`，同精确父 c50af86、ahead4/behind0、仅4路径(ActivityOverview、activity-overview、messages、test)。实际 Node24.24 基线10/10，RED 2失败退出1，GREEN12/12退出0，4 blob读回复跑12/12；一项静态模板契约，非SFC或实际界面。运动步数与全天区分，统计口径说明，缺失—无单位/真实零保留0及单位，中英标题，公式和圆环不改。Vue/Vite、Windows实机及全量组均未验证。两候选独立未合，main 82bbc8e 不变，不修改 T04-A2、不调用Codex、无CI或日用构建；晚间M8优先。
+
+
+### 2026-12-30 19:07 CST · A2 业务数据验收准备及协作调整
+
+用户19:06明确后续由小川处理、不交Codex。独立普通业务审核 `audit/sd02-display-data-quality-20261230@a037b50daa3c5d379d19b163fd448803909bfc71`（父c50af86、仅 doc `docs/sport/sd02-a2-business-data-checklist-20261230.md`）已读回核对7项：原详情来源/时间、原单位精度、圈与采样、重复统计、恢复后业务内容一致、旧TCX/manual活动兼容、双端显示语义对齐。基于冻结FIT合成原值书面验收条件，无新的运行证据、无生产实现；A2原生验证仍暂停、无候选提交，不重试或绕过风险检查；主线82bbc8e不变，M8优先。无Codex续派。
