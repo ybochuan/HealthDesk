@@ -74,3 +74,18 @@ M=业务枚举可确定知识ID（新匿名入口仍未实现）；C=从已确�
 - A2 Windows候选：设置/业务按钮→匿名Reader→关闭原位置；报告和趋势range/flag/原件返回不变、旧显式比较不变；锁/切成员/退出/报告撤销/pending时回退不泄露，双语言浅深主题与键盘焦点，窄/宽屏。真实 Windows WebView2，快照前后健康库/成员隔离、网络0；无适配时 fallback，不开放主线。
 - A3 Android候选：真实 Android16 API36，4K/16K，单屏/折叠/分屏/200%字体/IME，普通MemberGate+锁/切成员/后台与Reader生命周期；所有入口匿名，HK3 asset只读/损坏验证，独立程序和数据库不交叉，验证新默认构建不可达与无新增危险权限。报告/扩展域需实际生产源码和原生验收先落地再接。
 - A4 双端公开包版本/撤回、更新不触发、无记录传输、来源显示一致，正式审核权利/医学/编辑/双语齐备且有用户新的发布授权才允许开启生产候选，不据本设计进行。无证据不标通过。
+
+## 6. A0补充：V1原生服务端契约与HK6拟议接口的区别
+
+追加静态读回，主线与冻结父树以下4文件 blob 均一致（4/4）：
+
+| 原生文件和证据 | 真实行为 | HK6新增条件（未实现） |
+|---|---|---|
+| `p1/core/src/main.rs` 6618a018daeed364e5ace82601828db67105b5ea L2105–2117 | 注册全局 ReferenceState，Updater根目录 medical-reference-updates；V1 info/search/detail 与 update_status/check/install/rollback 同时注册、未受HK6 feature控制；非会员DB调用。 | HK6默认关闭只指新入口/新适配器，不能声称原有V1 IPC默认注册为0，也不能删除原有V1命令；新接口不注册任何更新方法。 |
+| `p1/core/src/medical_reference_commands.rs` a6f06bd8041cf3ea5d2eff0ea5870c9070097020 L118–159 | info无业务参数；search(query:String,category:Option<String>,limit:Option<usize>,offset:Option<usize>)，默认24条/offset0；detail(id:String)。三者返回CommandResult<Value>，不接受显式member/token。 | 结构上无成员字段不等于证明拒绝未知字段/匿名输入来源/无日志。新适配器严格对象白名单与额外字段拒绝、限制query只来自用户主动检索或公开术语、业务点击只送固定ID。旧 IPC 不改。 |
+| `p1/core/src/medical_reference/mod.rs` 373bf4c8cbc27342a6fc97c52035256d3a99f234 L374–460 | V1 info返回schemaVersion=1/version/categories/indicatorCount/sourceCount；search UTF-8字节<=512、禁止控制字符、非空category须key、offset<=4096、limit 1–100，返回items+total；item去除sections/rules/sourceIds。detail按key(id)精确查，非法input.invalid，不存在REFERENCE_NOT_FOUND；返回旧payload（含sections/rules/sourceIds）及sources。 | 新query实行双端约定96字符并<=512 UTF-8字节、拒绝控制字符；明确limit/offset边界。新detail仅批准章节/来源显示投影，不继承V1 rules/旧正文就等同签核。未知或撤回ID不可用，不近义词回退。原返回体schema1不是 HK1 schema2 包或拟议read approval协议。 |
+| 同上 L192–269 | V1 搜索为发现：全半角/连字符/小写/空白规整、紧缩词、前缀/子串及受限多词排名；稳定ID分页。 | 搜索可复用发现语义但不能用于业务记录身份映射；后者仅精确词候选或固定枚举，用户确认；上述173词键静态去重并不是原生搜索无歧义证明。 |
+| `medical_reference_commands.rs` L70–97；L30–67 | 普通read前后检查 active_version/revoked、打开并校验同版本快照；有变化或STALE最多重试3次，撤回即拒绝。独立analysis_generation用于P4分析，更新操作奇偶generation/单调+2，invalidate分析状态；analysis stamp用try_lock和generation检查。普通read没有取该generation，不能声称普通查询已解决同版本ABA或返回UI generation。 | 新知识包快照generation需独立契约；每次查询/详情捕获版本+单调代数，交付前重新核对，拒绝撤回/版本变化/ABA/跨会话迟到；UI view generation与包generation分开，不能以P4分析generation替代业务匿名入口生命周期。此处是新候选验收项，不断言旧V1存在可重现漏洞；不修改旧reader。 |
+| `p1/core/src/medical_reference_update.rs` 2054bfa90019b9db203aea5db44a978f662713df L1,191–216,225–283,343–354,385–397,514–544；commands L161–219 | 原生V1 status/pristine判定和 active_path选择内置或已安装资源，pristine不创建文件/联网；update状态目录有独立state.sqlite，维护active/revoked/rollback。manifest/签名校验既有路径；check/install需要明确consent，rollback本地带expected版本。 | 仅复用只读公开知识结构/安全经验，不启用或调用V1 check/install/rollback来更新HK6；HK5合成结果不是原生update consent/发布审批，V1 state.sqlite也不是新知识或健康数据DB。不能声称已安装包或签名校验自动满足医学/权利审核；新包状态/撤回必须独立门禁。 |
+
+旧reader `p1/web/src/MedicalReference.vue` L59/73/115 的调用结构与原生签名一致；旧Web输入maxlength=96只是界面约束，不把它写成原生限制。以上均为源码静态复核，未执行任何原生/CI/更新/网络/设备测试。
