@@ -457,3 +457,11 @@ A2 新 Codex 会话 `6b34dffd-cc10-83ee-8745-f6da657ea0dc` 指定 turn `01a2c68a
 ### 2026-12-30 21:02 CST · M8 产品范围与优先顺序复核
 
 `candidate/m8-product-acceptance-roadmap-dot-20261230@9058a8916453769d3d13878ee107fdabc3737547` 精确父 e632ad8，一份新增路线文档。实际只读主线 82bbc8e 的 Hdmb/Snapshot/LocalTransfer/MemberStore 及 Windows 家庭备份；现有 HDMB/1 为受限空档案，现有 Snapshot/导入不能恢复非空普通记录；两轨 app Gradle versionCode 都3。M8 分 A0/A1 原位升级用户可见普通记录历史保留、A2/A3 完整保全/失败恢复；B/C 正式版本化非空档案数据与独立客户端语义对齐为新功能；M6 20/20 与 T08 负控6/6不得计入M8正向0。推荐先独立评审调试版真实递增构件、在合成正常UI内做 A0/A1，完整保全另审；已发用户选择（先隔离原位升级/先开发非空归档/先CI）。当前只文档、未执行/未改代码及正式权限。CI PR23 仍 open、同head，hosted精确构件 artifacts=0；本机D81.52GiB、main82bbc8e clean，无可核实运行中隔离VM。无Codex/CI/日用版；已通过M6/HK6不重复。
+
+
+### 2026-12-30 21:43 CST · M8-A0/A1 双页真实原位升级用户可见子门通过
+
+- 用户21:17明确选先隔离原位升级。独立旧2d732ca3/ba833a7e和新cae76e5/dc84803c两个LF worktree，旧无改动，新仅隔离Debug版本声明3/0.3-m2→4/0.4-m8-synthetic，正式版本/源码权限不变。JDK17/Gradle8.11.1/API36严格offline，两轨65/65执行各exit0；四APK实物均唯一同签v2 signer831183b5，old app0e1478ed/test1daef703、new appb95e3d3b/test67a0982d，4 ZIP/P16、两APP合计12 ELF≥16KB真实核验成功。测试APK仅构建验证未安装或执行，A1使用正常UI非原始见证。
+- 4KB fresh Pixel7 API36/4096，v3初装21:26:04，API36 appId vs userId 解析误报后，以已装APK原哈希/pm UID严格确认续接，没有重装。正式正常系统认证，合成A 71.23→71.24与理由、B 82.34各独立可见；锁定后实际覆盖v4 21:34:57，同boot、UID10216和firstInstall不变。再次正常认证两成员，A history和滚动页9/13、B history7个有序可见观察相等（含时间、来源、精度、修订理由），证据14条SHA 12d7d890271322d791cbccaf8f9adfdf3316900487e2976e7645c10cd3aa8695。4K A1通过，关闭保留。
+- 16KB fresh Pixel7 API36/16384、官方 noncompat false/true，old firstInstall21:40:10；命令流初次EOF只完成v3安装、未设置合成锁或录入，原1条证据 SHA669d05a4保留；r2严格同boot/UID10213/old APK SHA续接、不重装清库。非空正常UI合成录入、B初始0条、A修订，先锁定后同签同包实际 v4 21:42:30；首次安装与UID和boot身份不变；升级后 A/B 各1读数、独立历史、A9+13及B7有序显示同旧（重叠观察不称独立字段）。r2退出0，18条证据SHA1482e837aa7eb8677cfc9026c53b2e5410a57d747ccb58d4503235ca9cf9214b，安装后新APK SHA b95e3d3b236c06d869f91599135d3776aaabda5800b6619b2f5a948bafbc59d4，noncompat/离线状态保持。与4K不同boot，两专用机均关闭未删除，真实证据 D:/HD-M8-A0A1-20261230，合成凭据仅进程内未打印/上传。
+- 独立候选 `candidate/m8-a0a1-onsite-observable-dot-20261230@f656cc41efc0fb110fde9b1e50d3a8c1ba609c7f` 从cef63dd追加16KB证据，原文保留；A0四构件及A1双页真实可见普通测量原位升级通过。**不等于完整M8/T08-A原始保全，A2/A3未知字段/未完成状态/正式回执仍未验，B/C非空可携归档/跨端未实现。** 未授权原始见证、真实数据与生产权限，旧负控保持，正式main82bbc8e本机远端均未改、无Codex/CI/日用版。
