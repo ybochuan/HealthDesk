@@ -2188,3 +2188,5 @@ node p1/smoke.cjs
 - 08:05 用户要求M8收尾：独立08e候选2f85c1d，实际源锁7/7、280唯一Gradle坐标均有声明SHA256、verification metadata 520组件927构件，240不在六锁内；两app releaseRuntime同84，9/9严格解析回归。仅实际源锁清单，0 APK/SBOM/版权终审；云端SDK/Gradle/ADB/emulator/KVM缺，08a正向升级0，T08负6/6保留。08a–e剩余真实验收表已登记，不合main、无CI/签名/日用。
 
 - 08:22运动T03-B3真实Linux候选473bfcc（父076a950）：251/251冻结blob及4 OCR资源哈希，Rust1.101辅助锁287项均原558子集；真实SQLCipher合成成员TCX attach/select/undo历史readproof RED0/2→2/2，owner24/24、activity4/4、sport10/10共38/38（已含B3），默认681注册/B3候选0/旧域5/5。仅test、legacy当前与retired来源统计、成员/修订/票据与原raw不变，persisted FIT仍Unknown；不代表T04持久ref、Windows/真实设备或同步。远端4路径全增、main不动、push run0。
+
+- 08:41运动T03-B4真实Linux候选2b97404（父473bfcc），251/251源锁、4 OCR精确资源、Rust1.101辅助287锁原558子集；原生RED0/4→4/4，独立候选14+24+4+W12 2=44/44含B4，默认681注册/B3或B4候选0/旧域5/5。实证90现有marker身份组合；旧标记11+draft sport表的加密合成库冻结旧Rust只读opener可打开，严格same_layout拒绝，本次fixture-only gate拒绝，源字节不变；新版本标记与合法sport事实必须原子提交，+3200仅无冲突检查不分配；正式旧EXE/Windows、原生SportRef持久化仍未验。远端3路径全增，无main/CI/产品DDL变更。
