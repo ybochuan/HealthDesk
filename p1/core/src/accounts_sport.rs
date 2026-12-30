@@ -614,3 +614,57 @@ impl Accounts {
         self.revalidate_member(&authority)
     }
 }
+
+// B3 test-only readproof. The current effective primary is not evidence that
+// TCX never existed: both live and retired legacy source counts remain visible
+// to the native history review. No positive persisted reference/authorization.
+#[derive(Debug,PartialEq,Eq)]
+struct LegacyHistoryReadproof {
+    revision:usize, active:bool, selected_tcx:bool, live_tcx:usize, retired_tcx:usize,
+    persisted_fit:PersistedFitReview,
+}
+impl Accounts {
+    fn sport_history_probe(&mut self, token:&str, ticket:&str, claim:&StagedSportRef, target:&str, expected:usize) -> Result<LegacyHistoryReadproof> {
+        let preview=self.sport_inspect(token,ticket)?;
+        let authority=self.capture_member(token)?;
+        self.revalidate_member(&authority)?;
+        let (result,deadline)={
+            let opened=self.current()?.checked(token)?;
+            let held=opened.sport_pending.tickets.get(ticket).ok_or(ec::SESSION_LOCKED)?;
+            held.check_delivery(Instant::now())?;
+            if !same_authority(&held.authority,&authority)||held.preview!=preview{return Err(ec::SESSION_LOCKED);}
+            let deadline=held.deadline;
+            let tx=opened.db.transaction_with_behavior(rusqlite::TransactionBehavior::Deferred).storage()?;
+            let result=(||{
+                authority.check()?;
+                held.check_delivery(Instant::now())?;
+                let events=activity::list(&tx,None)?;
+                let history=hash(&serde_json::to_vec(&events).storage()?);
+                if history!=preview.history_hash{return Err(ec::RECORD_REVISION_CONFLICT);}
+                let rebuilt=inspect_bytes(&held.authority,&held.raw,held.preview.day,history,ticket.to_owned())?;
+                if rebuilt!=held.preview||StagedSportRef::from_preview(&rebuilt)!=*claim{return Err(ec::INPUT_INVALID);}
+                let (revision,active,selected_tcx,live_tcx,retired_tcx)=activity::sport_legacy_history(&events,target,expected)?;
+                held.check_delivery(Instant::now())?;
+                authority.check()?;
+                Ok(LegacyHistoryReadproof{revision,active,selected_tcx,live_tcx,retired_tcx,
+                    persisted_fit:PersistedFitReview::Unknown})
+            })();
+            // Never persist, including on failure: this is a read-only snapshot.
+            tx.rollback().storage()?;
+            (result,deadline)
+        };
+        self.revalidate_member(&authority)?;
+        let opened=self.current()?.checked(token)?;
+        if activity_history_hash(&opened.db)?!=preview.history_hash{
+            opened.sport_pending.tickets.remove(ticket);
+            return Err(ec::RECORD_REVISION_CONFLICT);
+        }
+        let held=opened.sport_pending.tickets.get(ticket).ok_or(ec::SESSION_LOCKED)?;
+        if !same_authority(&held.authority,&authority)||held.deadline!=deadline||held.preview!=preview{
+            return Err(ec::SESSION_LOCKED);
+        }
+        held.check_delivery(Instant::now())?;
+        authority.check()?;
+        result
+    }
+}

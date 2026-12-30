@@ -335,6 +335,28 @@ pub(super) fn ordinary_export_records(events:&[ActivityEvent])->Result<Vec<Activ
     Ok(result)
 }
 
+// Test-only B3 readproof of actual validated legacy events, not a grant or a
+// persisted SportRef. Undo removes a current selectable source, never history.
+#[cfg(all(test,feature="sport-workbench-candidate"))]
+pub(super) fn sport_legacy_history(events:&[ActivityEvent],target:&str,expected:usize)
+    ->Result<(usize,bool,bool,usize,usize)> {
+    validate(events)?;
+    let history:Vec<_>=events.iter().filter(|e|e.edit.id==target).collect();
+    if history.is_empty(){return Err(ec::RECORD_STATE_CONFLICT);}
+    if history.len()!=expected{return Err(ec::RECORD_REVISION_CONFLICT);}
+    let retired_batches:HashSet<_>=history.iter().filter(|e|e.edit.action=="tcxUndo")
+        .map(|e|e.edit.reason.as_str()).collect();
+    let mut live=0;
+    let mut retired=0;
+    for event in history.iter().filter(|e|e.tcx.is_some()){
+        if retired_batches.contains(event.edit.reason.as_str()){retired+=1;}
+        else{live+=1;}
+    }
+    let rows=ordinary_export_records(events)?;
+    let active=rows.iter().find(|e|e.id==target);
+    Ok((history.len(),active.is_some(),active.is_some_and(|e|e.source_imported),live,retired))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

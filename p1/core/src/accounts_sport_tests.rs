@@ -730,3 +730,91 @@ fn t03_a_real_guard_revoked_during_ref_proof_denies_and_rolls_back() -> Result<(
     assert!(a.current()?.checked(&resumed.token)?.sport_pending.tickets.is_empty());
     Ok(())
 }
+
+// T03-B3: real legacy journal history readproof; no persistent SportRef or new activity writes.
+#[test]
+fn t03_b3_tcx_history_readproof_after_attach_select_and_undo() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T03 B3 synthetic",PASS,true)?;
+    let s=a.enter(&f.token,&f.self_member_id)?;
+    let token=&s.token;
+    let target=id()?;
+    let manual=a.current()?.save_activity(token,t02_c_manual(&target,"00:00","00:03")?)?;
+    let p=a.sport_preview_utc(token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let before=stamp(&mut a,token)?;
+    let raw_before=t03_a_raw_rows(&mut a,token)?;
+    let one=a.sport_history_probe(token,&p.ticket,&claim,&target,1)?;
+    assert_eq!((one.revision,one.active,one.selected_tcx,one.live_tcx,one.retired_tcx),(1,true,false,0,0));
+    assert_eq!(a.sport_history_probe(token,&p.ticket,&claim,&target,0).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let mut wrong=claim.clone();wrong.fact_hash[0]^=1;
+    assert_eq!(a.sport_history_probe(token,&p.ticket,&wrong,&target,1).err(),Some(ec::INPUT_INVALID));
+    assert_eq!(stamp(&mut a,token)?,before);
+    assert_eq!(t03_a_raw_rows(&mut a,token)?,raw_before);
+    let attached=a.current()?.change_tcx(token,manual.len(),t02_c_tcx(&target,true,"b","2026-12-01T00:02:00Z")?)?;
+    assert_eq!(a.sport_history_probe(token,&p.ticket,&claim,&target,2).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p=a.sport_preview_utc(token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let before=stamp(&mut a,token)?;
+    let raw_before=t03_a_raw_rows(&mut a,token)?;
+    let two=a.sport_history_probe(token,&p.ticket,&claim,&target,2)?;
+    assert_eq!((two.revision,two.active,two.selected_tcx,two.live_tcx,two.retired_tcx),(2,true,false,1,0));
+    assert_eq!(two.persisted_fit,PersistedFitReview::Unknown);
+    assert_eq!(stamp(&mut a,token)?,before);
+    assert_eq!(t03_a_raw_rows(&mut a,token)?,raw_before);
+    let payload=serde_json::to_value(attached.last().ok_or(ec::INPUT_INVALID)?).storage()?;
+    let select:TcxRequest=serde_json::from_value(serde_json::json!({"action":"Select","target":target,"operation":payload["edit"]["operation"]})).storage()?;
+    let selected=a.current()?.change_tcx(token,attached.len(),select)?;
+    assert_eq!(a.sport_history_probe(token,&p.ticket,&claim,&target,3).err(),Some(ec::RECORD_REVISION_CONFLICT));
+    let p=a.sport_preview_utc(token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let three=a.sport_history_probe(token,&p.ticket,&claim,&target,3)?;
+    assert_eq!((three.revision,three.active,three.selected_tcx,three.live_tcx,three.retired_tcx),(3,true,true,1,0));
+    let undo:TcxRequest=serde_json::from_value(serde_json::json!({"action":"Undo","batch":payload["edit"]["reason"]})).storage()?;
+    a.current()?.change_tcx(token,selected.len(),undo)?;
+    let p=a.sport_preview_utc(token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let before=stamp(&mut a,token)?;
+    let raw_before=t03_a_raw_rows(&mut a,token)?;
+    let four=a.sport_history_probe(token,&p.ticket,&claim,&target,4)?;
+    assert_eq!((four.revision,four.active,four.selected_tcx,four.live_tcx,four.retired_tcx),(4,true,false,0,1));
+    assert_eq!(four.persisted_fit,PersistedFitReview::Unknown);
+    assert_eq!(stamp(&mut a,token)?,before);
+    assert_eq!(t03_a_raw_rows(&mut a,token)?,raw_before);
+    Ok(())
+}
+
+#[test]
+fn t03_b3_undone_standalone_retains_history_and_member_scope() -> Result<()> {
+    let scratch=Scratch::new()?;
+    let raw=scratch.bytes();
+    let mut a=Accounts::new_with_barrier(scratch.0.join("accounts"),AccessBarrier::new())?;
+    let f=a.authenticate("T03 B3 synthetic",PASS,true)?;
+    let owner=f.self_member_id.clone();
+    let f=a.add_member(&f.token,"Synthetic child","child","","")?;
+    let child=f.members.iter().find(|m|m.id!=owner).unwrap().id.clone();
+    let s=a.enter(&f.token,&owner)?;
+    let target=id()?;
+    let imported=a.current()?.change_tcx(&s.token,0,t02_c_tcx(&target,false,"a","2026-12-01T00:00:00Z")?)?;
+    let payload=serde_json::to_value(&imported[0]).storage()?;
+    let undo:TcxRequest=serde_json::from_value(serde_json::json!({"action":"Undo","batch":payload["edit"]["reason"]})).storage()?;
+    a.current()?.change_tcx(&s.token,imported.len(),undo)?;
+    let p=a.sport_preview_utc(&s.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let claim=StagedSportRef::from_preview(&p);
+    let before=stamp(&mut a,&s.token)?;
+    let old=a.sport_history_probe(&s.token,&p.ticket,&claim,&target,2)?;
+    assert_eq!((old.revision,old.active,old.selected_tcx,old.live_tcx,old.retired_tcx),(2,false,false,0,1));
+    assert_eq!(a.sport_history_probe(&s.token,&p.ticket,&claim,&id()?,0).err(),Some(ec::RECORD_STATE_CONFLICT));
+    assert_eq!(stamp(&mut a,&s.token)?,before);
+    let f=a.leave(&s.token)?;
+    let c=a.enter(&f.token,&child)?;
+    assert!(a.sport_history_probe(&c.token,&p.ticket,&claim,&target,2).is_err());
+    let q=a.sport_preview_utc(&c.token,&raw,DayConfirmation::ConfirmedUtc)?;
+    let child_claim=StagedSportRef::from_preview(&q);
+    let child_before=stamp(&mut a,&c.token)?;
+    assert_eq!(a.sport_history_probe(&c.token,&q.ticket,&child_claim,&target,2).err(),Some(ec::RECORD_STATE_CONFLICT));
+    assert_eq!(stamp(&mut a,&c.token)?,child_before);
+    Ok(())
+}
