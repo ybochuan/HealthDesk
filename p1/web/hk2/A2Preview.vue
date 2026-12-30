@@ -2,6 +2,7 @@
 // Standalone candidate; all fixture state is invented and local to this host.
 import {nextTick,onBeforeUnmount,onMounted,ref} from 'vue'
 import Reader from './Reader.vue'
+import {copy} from './copy.ts'
 import {EntryGate,labels,syntheticLibrary} from './a2-entry.mjs'
 const gate=new EntryGate(), library=syntheticLibrary()
 const enabled=ref(false), selected=ref(null), publicId=ref('bp'), hint=ref(null), confirm=ref(false)
@@ -38,6 +39,8 @@ onBeforeUnmount(()=>{window.removeEventListener('pagehide',invalidate);document.
     <button v-for="event in ['lock','member','logout','locale','background']" :key="event" @click="invalidate">{{event}}</button>
   </header>
   <section v-if="enabled&&packageState==='approved-test'" v-show="!selected">
+    <p data-reference-brief lang="zh">{{copy.referenceBrief[0]}}</p>
+    <p data-reference-brief lang="en">{{copy.referenceBrief[1]}}</p>
     <h2>公开主题 / Public topics</h2>
     <select v-model="publicId"><option v-for="label in labels" :key="label.id" :value="label.id">{{label.zh}} · {{label.en}}</option></select>
     <button @click="launch(gate.beginPublic(publicId))">浏览 / Browse</button>

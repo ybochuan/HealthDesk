@@ -2,7 +2,7 @@
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from 'vue'
 import {Activity,Apple,ArrowLeft,ArrowUpRight,BookOpen,BookText,ChevronRight,Dumbbell,HeartHandshake,House,Moon,MoonStar,Search,ShieldPlus,Sun,UserRound,UsersRound,X} from 'lucide-vue-next'
 import {categoryLabel} from '../src/medical-reference-copy'
-import {copy} from './copy'
+import {copy,sourceNotice} from './copy'
 import {match,reader,type Entry,type Library} from './catalog'
 import logo from '../../../design/v2/brand-lockup.svg?inline'
 import night from '../../../design/v2/brand-lockup-dark.svg?inline'
@@ -127,14 +127,18 @@ onBeforeUnmount(()=>{window.removeEventListener('pagehide',privacy);document.rem
             <h1 v-else>{{t('sources')}}</h1>
             <section tabindex="-1">
               <h2>{{t('reference')}} · {{refs.length}}</h2><p>{{t('scope')}}</p>
+              <p v-if="!refs.length" data-source-missing>{{t('sourceMissing')}}</p>
               <details v-for="s in refs" :key="s.id" :data-citation="s.id">
-                <summary>{{lang==='zh'?s.titleZh:s.titleEn}}</summary>
-                <p>{{s.publisher}} · {{s.version}}</p><p>{{s.locator}}</p>
-                <p>{{t(s.stage==='initial'?'checked':s.stage==='title-only'?'titleOnly':'unknown')}} · {{t('rights')}}</p>
+                <summary>{{lang==='zh'?s.titleZh:s.titleEn}}
+                  <small class="source-note" data-source-stage>{{sourceNotice(s.stage,lang).stage}} · {{t('rights')}}</small>
+                  <small class="source-note" data-source-date>{{sourceNotice(s.stage,lang).originalDate}} · {{sourceNotice(s.stage,lang).checkDate}}</small>
+                </summary>
+                <p>{{s.publisher}} · {{t('sourceVersion')}}: {{s.version}}</p><p>{{s.locator}}</p>
                 <p v-if="s.id==='cn-sleep-literacy'">{{t('draft')}}</p>
                 <small>{{s.url}}</small>
               </details>
               <p v-if="sources"><small>HK1 · SHA-256 · {{library.hash}}</small></p>
+              <aside data-reference-full>{{t('referenceFull')}}</aside>
             </section>
           </article>
           <aside class="toc" v-if="detail"><strong>{{t('toc')}}</strong>
@@ -171,6 +175,7 @@ onBeforeUnmount(()=>{window.removeEventListener('pagehide',privacy);document.rem
       </template>
       <template v-else>
         <section class="hero"><div><small>{{t('offline')}} · HK2</small><h1>{{t('library')}}</h1><p>{{t('intro')}}</p></div><BookOpen/></section>
+        <p data-reference-brief>{{t('referenceBrief')}}</p>
         <h2>{{t('title')}}</h2>
         <div class="grid">
           <button v-for="(d,i) in library.domains" :key="d.id" :data-domain="d.id" :disabled="!count(d.id)" @click="reset(d.id)">

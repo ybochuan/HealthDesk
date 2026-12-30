@@ -56,3 +56,5 @@ summary{padding:10px 0;color:var(--accent)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .filters select{margin:0;flex:1 1 160px;min-width:0;text-overflow:ellipsis}
 .filters [data-source-filter]{flex:2 1 240px}
+
+.hk summary .source-note{display:block;line-height:1.5;color:var(--sub)}
