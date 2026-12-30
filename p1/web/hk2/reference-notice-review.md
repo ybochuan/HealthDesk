@@ -8,3 +8,8 @@
 Vue/Vite/compiler-sfc缺失，完整 SFC/Vite/真实浏览器/Windows WebView2/主题及字号布局实测0；未跑全量前端/原生测试或网络观测，没有触发远端CI及日用版。此为独立候选，未获发布批准，不能升级HK4审核状态或正式上线。未来结构化真实日期/来源核查日必须有证据并单独保存后才能替换当前未知提示。
 
 在有正常前端依赖的检出环境，从 p1/web/hk2 可使用 `node --test reference-notice.test.mjs a2-entry.test.mjs` 检查文本/合同；SFC与实机验收另行执行。
+
+
+## 2026-12-30 20:48 CST · Windows 独立候选实际构建
+
+本机独立 LF worktree 固定父9b85bb6，Node24.22.3、Python3.14.11/SQLite3.50.4、同锁 package.json/package-lock blob bae92d7/9393660，复制已安装依赖（无联网下载）；执行 `node --test hk2/reference-notice.test.mjs hk2/a2-entry.test.mjs ../../docs/health-knowledge/hk6-a1-anonymous-contract.test.cjs hk2/catalog.test.mjs tests/medical-reference-view.test.mjs` **36/36**, failure0/skip0，真实 Vite A2 build（1.75s，1568 modules）和独立 HK2 工程阅读器 build（1.58s，1564 modules）均 exit0。工程读取原冻结 HK1 SHA256 ae60a7555d7d57d6356e34487d8c289d655f9021dd839369e72c9bff9b25711a；未加载 HK4 237 篇草稿、未变更冻结包、门禁/发布状态不改。日志哈希 SHA256 host 9AB494190B0DFA0D1E2F594EBFE066658E03DEA2898DDE9ADD511426F5D2BC21；A2 Vite 0D98011C1888E745121BEB972F4A0F6E0645BC5A33CC2F9188D84795CC7EE604；HK2 build 30DE1EAFF00ED7D6C3AA871B0486E7D0916EEE1EFB89B1A3D716B1E11EE20B8E；HK2 index.html AAE9CE8C85CECBA6BE9962156B83486D6F36C58C4B2AC25F43D47A8036B24C75。浏览器本地文件打开未获允许，停止该动作，不以其他方式绕过。真实 Windows WebView2/交互/布局尚无新实测；用户可自愿在合适的隔离本地环境点验，不以构建代替。无 main/日用/CI/Codex 操作。
