@@ -4,8 +4,12 @@ import java.time.*
 import java.util.Collections
 
 enum class OralKind(val key:String) {
-    BRUSH("brush"), FLOSS("floss"), RINSE("rinse"), OTHER_CARE("otherCare"), OPEN("open"), REPLACE("replace");
-    val care get()=this!=OPEN && this!=REPLACE
+    BRUSH("brush"), FLOSS("floss"), RINSE("rinse"), OTHER_CARE("otherCare"), OPEN("open"), REPLACE("replace"),
+    PROFILE("profile"), SYMPTOM("symptom"), CLEANING("cleaning"), CHECKUP("checkup"),
+    TREATMENT("treatment"), REVIEW("review");
+    val care get()=this==BRUSH || this==FLOSS || this==RINSE || this==OTHER_CARE
+    val supply get()=this==OPEN || this==REPLACE
+    val clinical get()=!care && !supply
 }
 enum class OralAction { CREATE, EDIT, VOID, RESTORE }
 data class OralRow(val kind:OralKind,val date:String,val time:String,val seconds:Int?,val teeth:List<Int>,
@@ -86,5 +90,9 @@ private fun OralRow.validate(now:LocalDateTime) {
         when(it/10) { in 1..4 -> it%10 in 1..8; in 5..8 -> it%10 in 1..5; else -> false }
     })
     careRequire(oralText(product,120) && oralText(detail,200) && oralText(note,1000))
-    careRequire(kind.care || product.isNotBlank())
+    if(kind.supply) careRequire(product.isNotBlank())
+    if(kind.clinical) {
+        careRequire(product.isEmpty() && detail.isNotBlank())
+        careRequire(kind!=OralKind.PROFILE || teeth.isNotEmpty())
+    }
 }

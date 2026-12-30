@@ -25,9 +25,11 @@ for name,blob in {
 assert not git("diff","--name-only",base,"--","p1","mobile/android/app/build.gradle",
                "mobile/android/settings.gradle","mobile/android/app/src/main","mobile/android/app/src/noM6",
                "mobile/android/contract","docs/quality/06b1-f1-local",".github")
+clinical=runpy.run_path("docs/quality/06c2b-a-local/paths.py")["files"]
 for file in git("diff","--name-only","82bbc8e7229e8d1dbb9c54568364e2d34082f494",base,"--","mobile/android").splitlines():
     if Path(file).name not in {"ManualState.kt","MeasurementUi.kt","ManualMeasurements.kt"}:
-        assert git("hash-object",file)==git("rev-parse",base+":"+file),file
+        actual=git("rev-parse","063291c0cab88c4a3dd41f130a1e2e70e184389f:"+file) if file in clinical else git("hash-object",file)
+        assert actual==git("rev-parse",base+":"+file),file
 
 ui=(src/"LifePanel.kt").read_text()+(src/"MeasurementUi.kt").read_text()
 keys=set(re.findall(r"R\.string\.(c4_\w+)",ui))

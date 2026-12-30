@@ -29,4 +29,13 @@
     <string name="c2_reload">重新读取记录</string>
     <string name="c2_history">历史版本</string>
     <string name="c2_empty">暂无记录</string>
+    <string name="c2_profile">牙位档案</string>
+    <string name="c2_symptom">口腔症状</string>
+    <string name="c2_cleaning">洁牙</string>
+    <string name="c2_checkup">口腔检查</string>
+    <string name="c2_treatment">口腔治疗</string>
+    <string name="c2_review">口腔复查记录</string>
+    <string name="c2_clinical_detail">详情原文（必填）</string>
+    <string name="c2_profile_hint">牙位档案至少填写一个 FDI 牙位编号。</string>
+    <string name="c2_review_hint">仅照录本次口腔复查，不创建或完成复查计划。</string>
 </resources>

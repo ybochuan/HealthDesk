@@ -22,6 +22,7 @@ for name in adapter["hooks"]:
 assert sum(map(len,adapter["hooks"].values()))==7
 existing=set(git("ls-tree","-r","--name-only",base,"mobile/android").decode().splitlines())
 changed=set(git("diff","--name-only",base,"--","mobile/android").decode().splitlines())
+changed -= runpy.run_path("docs/quality/06c2b-a-local/paths.py")["files"]
 assert changed & existing == {str(src/name) for name in adapter["hooks"]}
 assert not git("diff","--name-only",base,"--","p1",".github","docs/quality/06b1-f1-local")
 ui=(src/"MeasurementUi.kt").read_text()+(src/"EncounterPanel.kt").read_text()

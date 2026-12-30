@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c4-f1-local/fence.py", line 30, in <module>
+    assert git("hash-object",file)==git("rev-parse",base+":"+file),file
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: mobile/android/app/src/m6Lab/kotlin/org/healthdesk/preview/OralPanel.kt
+docs/quality/06c4-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c3-f1-local/fence.py", line 36, in <module>
+    assert changed & existing == {str(src/name) for name in adapter["hooks"]}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+docs/quality/06c3-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06d1-f1-local/fence.py", line 34, in <module>
+    assert changed & existing == {str(src/name) for name in adapter["hooks"]}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+docs/quality/06d1-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06d-f1-local/fence.py", line 34, in <module>
+    assert changed & existing == {str(src/name) for name in adapter["hooks"]}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+docs/quality/06d-f1-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06d1b-a-local/fence.py", line 25, in <module>
+    assert changed & existing == {str(src/name) for name in adapter["hooks"]}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+docs/quality/06d1b-a-local=1
+Traceback (most recent call last):
+  File "/workspace/HealthDesk/docs/quality/06c2b-a-local/fence.py", line 31, in <module>
+    assert token not in path.read_text(),(path,token)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (PosixPath('mobile/android/app/src/m6Lab/kotlin/org/healthdesk/preview/OralRepository.kt'), 'lot:')
+C2b-A clinical fence=1

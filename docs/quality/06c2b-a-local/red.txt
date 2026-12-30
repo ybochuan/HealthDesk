@@ -1,0 +1,35 @@
+JUnit version 4.13.2
+..............................................................E.E.E.E
+Time: 2.334
+There were 4 failures:
+1) mixedHistory(org.healthdesk.care.OralClinicalTest)
+java.lang.AssertionError: missing desktop kind treatment
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.healthdesk.care.OralClinicalTest.row(OralClinicalTest.kt:16)
+	at org.healthdesk.care.OralClinicalTest.mixedHistory(OralClinicalTest.kt:62)
+2) profileAndWallTime(org.healthdesk.care.OralClinicalTest)
+java.lang.AssertionError: missing desktop kind profile
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.healthdesk.care.OralClinicalTest.row(OralClinicalTest.kt:16)
+	at org.healthdesk.care.OralClinicalTest.profileAndWallTime(OralClinicalTest.kt:35)
+3) clinicalFields(org.healthdesk.care.OralClinicalTest)
+java.lang.AssertionError: missing desktop kind profile
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.healthdesk.care.OralClinicalTest.row(OralClinicalTest.kt:16)
+	at org.healthdesk.care.OralClinicalTest.clinicalFields(OralClinicalTest.kt:25)
+4) reviewDoesNotAffectCareStats(org.healthdesk.care.OralClinicalTest)
+java.lang.AssertionError: missing desktop kind review
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.healthdesk.care.OralClinicalTest.row(OralClinicalTest.kt:16)
+	at org.healthdesk.care.OralClinicalTest.reviewDoesNotAffectCareStats(OralClinicalTest.kt:48)
+
+FAILURES!!!
+Tests run: 65,  Failures: 4

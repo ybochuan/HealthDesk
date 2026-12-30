@@ -70,4 +70,40 @@ class M6OralNativeTest {
             assertEquals(CareSource.SELF_MANUAL,history.last().source)
         }
     }
+
+    /** Dedicated synthetic install only. No real authorization or plan linkage. */
+    @Test fun standaloneClinicalAndCareShareOneHistory() {
+        val key=newId()
+        val care=OralRow(OralKind.BRUSH,"2001-01-01","08:00",0,listOf(11,85),"fixture","","")
+        val profile=care.copy(kind=OralKind.PROFILE,product="",seconds=null,detail="  synthetic  ")
+        val review=profile.copy(kind=OralKind.REVIEW,teeth=emptyList())
+        open().use { a -> open(Slot.B).use { b ->
+            val repo=a.measurements.oral
+            val empty=repo.read { true }
+            reject("input.invalid") {
+                repo.change(empty.command(key,newId(),OralAction.CREATE,profile.copy(teeth=emptyList()),"")) { true }
+            }
+            a.verifyEmptyScope()
+            val first=repo.change(empty.command(key,newId(),OralAction.CREATE,care,"")) { true }
+            val edit=first.command(key,newId(),OralAction.EDIT,profile,"fixture")
+            reject("session.locked") { b.measurements.oral.change(edit) { true } }
+            var calls=0
+            reject("session.locked") { repo.change(edit) { ++calls==1 } }
+            assertEquals(care,repo.read { true }.heads.single().row)
+            val second=repo.change(edit) { true }
+            val third=repo.change(second.command(key,newId(),OralAction.EDIT,review,"fixture")) { true }
+            val archived=repo.change(third.command(key,newId(),OralAction.VOID,null,"fixture")) { true }
+            repo.change(archived.command(key,newId(),OralAction.RESTORE,null,"fixture")) { true }
+            assertEquals(0,b.measurements.oral.read { true }.size)
+            assertTrue(a.measurements.care.read { true }.events.isEmpty())
+            assertEquals(0,a.measurements.encounters.read { true }.size)
+            reject("restore.schemaUnsupported") { a.verifyEmptyScope() }
+        } }
+        open(create=false).use { a ->
+            val history=a.measurements.oral.read { true }.history(key)
+            assertEquals(listOf(care,profile,review,review,review),history.map { it.row })
+            assertTrue(history[3].voided)
+            assertFalse(history.last().voided)
+        }
+    }
 }

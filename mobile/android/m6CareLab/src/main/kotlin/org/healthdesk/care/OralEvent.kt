@@ -3,7 +3,7 @@ package org.healthdesk.care
 import java.io.*
 import java.time.*
 
-/** A closed local event format for unlinked care and supplies only.
+/** A closed local event format for unlinked care, supplies and clinical records.
  * Replay uses the original acceptance clock, not the current device zone. */
 object OralEvent {
     const val MAX_BYTES=16384

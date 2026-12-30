@@ -1,0 +1,9 @@
+state host checks OK
+cycle state and fake rows OK
+Oral state and fake rows only OK
+Clinical draft switches, profile FDI, cancel, review history and prior C2a fake rows OK
+Life state and fake rows only OK
+Meal template, duplicate confirmation, stale origin, owner day, history and fake rows OK
+Episode draft, gap, explicit fold, edit, archive and fake rows OK
+Report synthetic session: explicit review, skip, revisions, duplicate, isolation, late denial, zero writes OK
+Unlinked visit: draft cancel, lossless fields, stale correction, void/restore, clear, denied reads and fake rows OK

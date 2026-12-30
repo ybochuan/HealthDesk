@@ -1,0 +1,8 @@
+6bcca2c6cd22f8035cf30fe69db8d83606a1f14f	mobile/android/app/src/m6Lab/kotlin/org/healthdesk/preview/OralPanel.kt
+c33b774da7e32e13a4a2281d4a199d8602d26e21	mobile/android/app/src/m6Lab/kotlin/org/healthdesk/preview/OralState.kt
+6278ae87cae0dc96f2cad8bef3b61153dcb9147d	mobile/android/app/src/m6Lab/res/values-zh/oral.xml
+af44e2e9f1d44982bff7258d3daf96e0ced14038	mobile/android/app/src/m6Lab/res/values/oral.xml
+615dbdec16f02438711d6a355665971b84e7f27c	mobile/android/app/src/m6Test/kotlin/org/healthdesk/preview/M6OralNativeTest.kt
+9b231099e155cf030e03cd82d8507d24247bae56	mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/OralEvent.kt
+3aa2f505dd87e071d58c1de75aeaacbc039a69d6	mobile/android/m6CareLab/src/main/kotlin/org/healthdesk/care/OralRules.kt
+c4f724035b34b7d44b26287472550786e19157e2	mobile/android/m6CareLab/src/test/kotlin/org/healthdesk/care/OralClinicalTest.kt

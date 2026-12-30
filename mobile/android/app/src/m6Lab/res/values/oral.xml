@@ -29,4 +29,13 @@
     <string name="c2_reload">Reload records</string>
     <string name="c2_history">Revision history</string>
     <string name="c2_empty">No records</string>
+    <string name="c2_profile">Tooth profile</string>
+    <string name="c2_symptom">Oral symptom</string>
+    <string name="c2_cleaning">Professional cleaning</string>
+    <string name="c2_checkup">Dental examination</string>
+    <string name="c2_treatment">Dental treatment</string>
+    <string name="c2_review">Dental follow-up visit</string>
+    <string name="c2_clinical_detail">Details as recorded (required)</string>
+    <string name="c2_profile_hint">Enter at least one FDI tooth number for a profile.</string>
+    <string name="c2_review_hint">Recording this visit does not create or complete a follow-up plan.</string>
 </resources>

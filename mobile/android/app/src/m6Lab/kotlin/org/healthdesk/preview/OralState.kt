@@ -8,6 +8,7 @@ internal class OralDraft(val action:OralAction,head:OralVersion?) {
     val record=head?.edit?.record ?: newId()
     val operation=newId()
     var kind by mutableStateOf(head?.row?.kind ?: OralKind.BRUSH)
+        private set
     var date by mutableStateOf(head?.row?.date.orEmpty())
     var time by mutableStateOf(head?.row?.time.orEmpty())
     var seconds by mutableStateOf(head?.row?.seconds?.toString().orEmpty())
@@ -17,6 +18,12 @@ internal class OralDraft(val action:OralAction,head:OralVersion?) {
     var note by mutableStateOf(head?.row?.note.orEmpty())
     var reason by mutableStateOf("")
     val editing get()=action==OralAction.CREATE || action==OralAction.EDIT
+    fun selectKind(next:OralKind) {
+        if(!editing) return
+        kind=next
+        if(!next.care) seconds=""
+        if(next.clinical) product=""
+    }
     fun row():OralRow? {
         if(!editing) return null
         val duration=seconds.takeIf { it.isNotEmpty() }?.let {

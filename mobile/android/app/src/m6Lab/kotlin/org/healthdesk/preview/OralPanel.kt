@@ -14,6 +14,12 @@ import org.healthdesk.preview.design.*
     OralKind.OTHER_CARE -> R.string.c2_other
     OralKind.OPEN -> R.string.c2_open
     OralKind.REPLACE -> R.string.c2_replace
+    OralKind.PROFILE -> R.string.c2_profile
+    OralKind.SYMPTOM -> R.string.c2_symptom
+    OralKind.CLEANING -> R.string.c2_cleaning
+    OralKind.CHECKUP -> R.string.c2_checkup
+    OralKind.TREATMENT -> R.string.c2_treatment
+    OralKind.REVIEW -> R.string.c2_review
 })
 
 @Composable private fun oralAction(action:OralAction)=stringResource(when(action) {
@@ -25,8 +31,12 @@ import org.healthdesk.preview.design.*
 
 @Composable private fun oralLabel(version:OralVersion):String {
     val r=version.row
-    val value=if(!r.kind.care) r.product else if(r.seconds==null) stringResource(R.string.c2_unknown)
-        else r.seconds.toString()+" "+stringResource(R.string.c2_unit)
+    val value=when {
+        r.kind.clinical -> r.detail
+        r.kind.supply -> r.product
+        r.seconds==null -> stringResource(R.string.c2_unknown)
+        else -> r.seconds.toString()+" "+stringResource(R.string.c2_unit)
+    }
     val prefix=if(version.voided) stringResource(R.string.weight_voided)+" · " else ""
     return prefix+listOf(r.date,r.time,oralKind(r.kind),value).joinToString(" · ")
 }
@@ -37,16 +47,17 @@ import org.healthdesk.preview.design.*
     if(f.editing) {
         OralKind.entries.forEach { kind ->
             FilterOption(oralKind(kind),f.kind==kind,ready) {
-                f.kind=kind
-                if(!kind.care) f.seconds=""
+                f.selectKind(kind)
             }
         }
         LocalField(f.date,stringResource(R.string.c2_date),10,ready) { f.date=it }
         LocalField(f.time,stringResource(R.string.c2_time),5,ready) { f.time=it }
         if(f.kind.care) LocalField(f.seconds,stringResource(R.string.c2_seconds),10,ready) { f.seconds=it }
         LocalField(f.teeth,stringResource(R.string.c2_teeth),208,ready) { f.teeth=it }
-        LocalField(f.product,stringResource(if(f.kind.care) R.string.c2_product else R.string.c2_required),240,ready) { f.product=it }
-        LocalField(f.detail,stringResource(R.string.c2_detail),400,ready) { f.detail=it }
+        if(f.kind==OralKind.PROFILE) Text(stringResource(R.string.c2_profile_hint))
+        if(f.kind==OralKind.REVIEW) Text(stringResource(R.string.c2_review_hint))
+        if(!f.kind.clinical) LocalField(f.product,stringResource(if(f.kind.care) R.string.c2_product else R.string.c2_required),240,ready) { f.product=it }
+        LocalField(f.detail,stringResource(if(f.kind.clinical) R.string.c2_clinical_detail else R.string.c2_detail),400,ready) { f.detail=it }
         LocalField(f.note,stringResource(R.string.c2_note),2000,ready) { f.note=it }
     }
     if(f.action!=OralAction.CREATE) LocalField(f.reason,stringResource(R.string.c2_reason),400,ready) { f.reason=it }
