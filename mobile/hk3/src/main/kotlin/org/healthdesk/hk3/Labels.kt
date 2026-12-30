@@ -11,6 +11,7 @@ internal class Labels(val en: Boolean) {
     // Frozen V1 source projection has no structured original or check dates.
     val originalDateNote = label("原始日期待核实","Original date not yet verified")
     val checkDateNote = label("核查日期待核实","Check date not yet verified")
+    val sourceMissing = label("来源待核实（暂无关联来源）","Source not yet verified (no linked source)")
     val privacy = label("搜索仅在本机进行。离开应用后清空阅读页面。","Search stays on this device. Leaving the app clears the reading view.")
     val light = label("浅色","Light")
     val dark = label("深色","Dark")

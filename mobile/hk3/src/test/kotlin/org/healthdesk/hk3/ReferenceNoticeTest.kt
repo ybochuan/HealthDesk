@@ -20,6 +20,8 @@ class ReferenceNoticeTest {
         assertEquals("Original date not yet verified", en.originalDateNote)
         assertEquals("核查日期待核实", zh.checkDateNote)
         assertEquals("Check date not yet verified", en.checkDateNote)
+        assertEquals("来源待核实（暂无关联来源）", zh.sourceMissing)
+        assertEquals("Source not yet verified (no linked source)", en.sourceMissing)
         for (stage in listOf("", "unknown", "unverified")) {
             assertEquals("来源待核实", zh.stage(stage))
             assertEquals("Source not yet verified", en.stage(stage))

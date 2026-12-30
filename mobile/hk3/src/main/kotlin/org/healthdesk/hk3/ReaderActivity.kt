@@ -203,6 +203,8 @@ private fun Library(book: Book, text: Labels) {
                             Text(part.title.show(text.en), style = MaterialTheme.typography.titleMedium)
                             Text(part.body.show(text.en), Modifier.padding(bottom = 16.dp))
                         }
+                        if (item.sources.isEmpty()) Text(text.sourceMissing, Modifier.testTag("source-missing"),
+                            style = MaterialTheme.typography.bodySmall)
                         var expanded by remember { mutableStateOf(false) }
                         OutlinedButton(onClick = { expanded = !expanded },
                             modifier = Modifier.testTag("citations")) { Text(text.sources + " · " + item.sources.size) }

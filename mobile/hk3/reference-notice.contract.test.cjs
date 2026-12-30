@@ -60,3 +60,10 @@ test('source card retains metadata and status with visible date and check uncert
   assert.match(input.reader,/if \(item\.kind == "metric"\) text\.pending else text\.sample/);
   assert.match(input.reader,/if \(item\.sections\.isEmpty\(\)\) Text\(text\.hold\)/);
 });
+
+test('missing linked source warning is bilingual and visible only on an empty source list, even before disclosure',()=>{
+  assert.deepEqual(pair('sourceMissing'),['来源待核实（暂无关联来源）','Source not yet verified (no linked source)']);
+  assert.match(input.reader,/if \(item\.sources\.isEmpty\(\)\) Text\(text\.sourceMissing,\s*Modifier\.testTag\("source-missing"\)/);
+  assert.equal((input.reader.match(/Text\(text\.sourceMissing/g)||[]).length,1);
+  assert.match(input.reader,/item\.sources\.isEmpty\(\)\) Text\(text\.sourceMissing,[\s\S]*?var expanded by remember/);
+});
