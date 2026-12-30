@@ -1,0 +1,2325 @@
+{
+  "approved": 0,
+  "baseReviewCommit": "a3ffa4d030f130b8419de267657b12a77cbc54d0",
+  "distribution": "blocked",
+  "frozenInputCommit": "f9467e6d835ed20f9853ac2420ddd3d6245a9512",
+  "previousEvidenceSha256": [
+    "0eefaeade9da8cd6dfe43f8ea19721f0b4d2d5b3888ce2a3a21b91e7b2e77dc2",
+    "f4d425c42afc2141f4f9784bd8162400a0b6f10f7d5b307363a99415b56302c3"
+  ],
+  "previousRecords": 39,
+  "previousSourceIds": [
+    "ab",
+    "air",
+    "alk",
+    "barrier",
+    "bun",
+    "ca",
+    "cbc",
+    "chloride",
+    "consent",
+    "cough",
+    "cycle",
+    "definition",
+    "diff",
+    "ed",
+    "exercise",
+    "family",
+    "fertility",
+    "food",
+    "function",
+    "hiv",
+    "indices",
+    "labs",
+    "libido",
+    "masturbation",
+    "menopause",
+    "mg",
+    "mind",
+    "mpv",
+    "potassium",
+    "protein",
+    "response",
+    "retic",
+    "safe",
+    "sleep",
+    "sodium",
+    "sti",
+    "testing",
+    "wash",
+    "yes"
+  ],
+  "records": [
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-09-28，与冻结记录一致。旧地址重定向到官方目标，保留原URL与观察URL，不能静默合并历史源ID。",
+      "failureReason": null,
+      "ledgerRowDigest": "850a14e3880c18726588148988b97fdf7d557c2df7ebaa0d819a4f299e0c9ee0",
+      "observedPageDate": "2026-09-28",
+      "observedTitle": "Thyroid Antibody Tests",
+      "observedUrl": "https://medlineplus.gov/lab-tests/thyroid-antibody-tests/",
+      "originalPageDate": "2026-09-28",
+      "originalUrl": "https://medlineplus.gov/lab-tests/thyroid-antibodies/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "5506f83b21615f008c09aef445c75e4537144a29fedfd4d6103406adfdd797d9"
+      ],
+      "sourceDigest": "8fec9cf79e3fbe0007ca9283896e19fb015e35d300755930b3f4781d0601302c",
+      "sourceId": "abthy",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a thyroid antibody test?; What is it used for?",
+        "scope": "甲状腺抗体靶点及用途定位，仅作检验术语依据，不能用单抗体推断诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-05-27，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "cdf70fdf1959557f1f88368c36c28dace9c5a9ead7a40cb87575b8c6a78edce0",
+      "observedPageDate": "2025-05-27",
+      "observedTitle": "Microalbumin Creatinine Ratio",
+      "observedUrl": "https://medlineplus.gov/lab-tests/microalbumin-creatinine-ratio/",
+      "originalPageDate": "2025-05-27",
+      "originalUrl": "https://medlineplus.gov/lab-tests/microalbumin-creatinine-ratio/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "055accb340d674c21ed08bd10294fd787bc95e868719de1ead3eb51ce42c98e1",
+        "550ba36fb3154902e0b7b442add9cbf57f6a965cf8efe36c339f52ced7bc42fa",
+        "910da4e159870a2f58622f1de34bb6d5b12cae2e4b3456520755f858a0135ca8"
+      ],
+      "sourceDigest": "9ba018cc30d9b0ab747a67271873ee97767d8604e9755f00e984e7c5f8c65452",
+      "sourceId": "acr",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a microalbumin creatinine ratio test?; What happens during a microalbumin creatinine ratio test?",
+        "scope": "尿白蛋白与尿肌酐比较、微量白蛋白以及不同采样情境概念；区分单次、晨尿、全天标本，不提供收集操作、阈值或判读。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-12-29 与冻结日期 2023-12-05 不同，旧记录不改、需审核版本差异。",
+      "failureReason": null,
+      "ledgerRowDigest": "d8fc70c8d5e62d895f4501c5efe0990673c6dc4aa88b714829212241bfbe6d36",
+      "observedPageDate": "2026-12-29",
+      "observedTitle": "Adrenocorticotropic Hormone (ACTH)",
+      "observedUrl": "https://medlineplus.gov/lab-tests/adrenocorticotropic-hormone-acth/",
+      "originalPageDate": "2023-12-05",
+      "originalUrl": "https://medlineplus.gov/lab-tests/adrenocorticotropic-hormone-acth/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "3c927d543e85da702c2bf901c6a5c1a8ee7ea1340abd37e68e892f059259eb29",
+        "5ce780d8fa10ba455670a3a0a90b59545f7bad6fc5fc10a8dfa6fe8e2c191b3c",
+        "cb0a93a3ba366720ccd117c21dbd34f39298aa7a3cd049a9758fc24fc308a4a0"
+      ],
+      "sourceDigest": "0222bdf4c13e693b8d2c4e8467a8c82e0c303fdd33f96b69ac70b104dc821c06",
+      "sourceId": "acth",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an adrenocorticotropic hormone (ACTH) test?; What happens during an ACTH test?",
+        "scope": "垂体—肾上腺反馈、血标本相关概念仍可在新页面定位；旧版与新版逐句差异未核，不将当前日期替换旧记录或据单项诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾显示日期",
+      "dateNote": "原页显示 2023-12-20；未明确发布日期、更新或复审性质。",
+      "failureReason": null,
+      "ledgerRowDigest": "db28673238e928b3524061c7a37603d82481baebb18bd5aec9b7997a40267ab6",
+      "observedPageDate": "2023-12-20",
+      "observedTitle": "Adult Activity: An Overview",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+      "originalPageDate": "2023-12-20",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "CDC Use of Agency Materials 第1–4项及图像、标识、第三方例外；须署名、显著无背书声明、保留原意及官网免费可查说明；不复用图像或具体指南数值，权利待审。",
+      "sectionDigests": [
+        "62f43777be8e8f1e50a22c72202600a8eed01a558b93e6997feed164d05dba3d"
+      ],
+      "sourceDigest": "b5169d5c55084b26d551265ee4d4805bcfbfe7b553a4144c8e6fd719595a9d42",
+      "sourceId": "activity",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Recommendations for adults; Move more, sit less.",
+        "scope": "成人活动可分散安排的公众科普语境；不转录时间、强度数值，不转换为个人运动目标。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        },
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-10-27，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "334788e72896f45857aa64b5f7c68e80853f75887590f21a5d897020ce1410a7",
+      "observedPageDate": "2024-10-27",
+      "observedTitle": "Bilirubin Blood Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+      "originalPageDate": "2024-10-27",
+      "originalUrl": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "00bbd7917a2a1a9e8e9c14ed714f1942e22dfb285595d172144a5deb8a60a111",
+        "6f8387ef788a2ffc721cf1cd1198c33778e5776a55ec259068670cbafb1a223d",
+        "889fabb5e966354f350ce570ad8456e3dc21bd025bbddb1e68efa17c07d2632e"
+      ],
+      "sourceDigest": "ed2972340b0dd781f334a58e1fa88cdf587de153145e17ead237c8b5815e104a",
+      "sourceId": "bil",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a bilirubin blood test?; Other names",
+        "scope": "胆红素生成、胆汁路径及不同检测项目名称；不将分项互换或自行解释异常。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-02，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "35fa5f5c229e4c227886d72434f162d0d442b07bf9a9d96a8c2e3755449daa40",
+      "observedPageDate": "2024-12-02",
+      "observedTitle": "Bilirubin in Urine",
+      "observedUrl": "https://medlineplus.gov/lab-tests/bilirubin-in-urine/",
+      "originalPageDate": "2024-12-02",
+      "originalUrl": "https://medlineplus.gov/lab-tests/bilirubin-in-urine/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "19cfd2b9a93a1a82ee1ae5b8f6f394725189e6c8f3a6b6cf57c1f628e91e2f38",
+        "d1a5bc40d9697daa9bcf7466f0268203644daab6620e99ef5eaee4bc4a2b1afa"
+      ],
+      "sourceDigest": "b5f8b64371ffd7a75c47070c15038afcd4ddbefb7e046d486d5e15cbc7799a0c",
+      "sourceId": "bili",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a bilirubin in urine test?",
+        "scope": "尿胆红素与红细胞代谢及胆汁概念；与血液胆红素检验分开，非诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-12-15，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "4bde00501964e8a5eae8779683b1d5aec69c2110fa7144329742b4d2e655ccae",
+      "observedPageDate": "2026-12-15",
+      "observedTitle": "Natriuretic Peptide Tests (BNP, NT-proBNP)",
+      "observedUrl": "https://medlineplus.gov/lab-tests/natriuretic-peptide-tests-bnp-nt-probnp/",
+      "originalPageDate": "2026-12-15",
+      "originalUrl": "https://medlineplus.gov/lab-tests/natriuretic-peptide-tests-bnp-nt-probnp/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "016f1601ecd1f1896e654b88e36c12c8719426af72d459f14c96ddc8d1c5db0f",
+        "358a7bb3b01a0fb8038c155c148e785e7a1a316fa905d0825ddd387fe33f369d",
+        "f22e61dd7f527c7dfd10f5b6cd6c5d3226c7a9ab3cf61f66da2983607677ae79",
+        "feb3c0798f12539e60c170309cd16c1c599f3d26ea0fff7e794d722bf31299c5"
+      ],
+      "sourceDigest": "7f1b23662c431c799d57ca3baaf9139ab1e41c202eda0ad83b069bbdb74c004c",
+      "sourceId": "bnp",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are natriuretic peptide tests (BNP, NT-proBNP)?; What do the results mean?",
+        "scope": "命名、心脏相关肽及两项检测对象、结合背景的局限；不作心衰判定或阈值。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-11-19，与冻结记录一致。旧地址重定向到官方目标，保留原URL与观察URL，不能静默合并历史源ID。",
+      "failureReason": null,
+      "ledgerRowDigest": "7d40cbcd998d584f62492526c21050e2f609ee8aa5cdd439a1ab801cfd3b4dc3",
+      "observedPageDate": "2026-11-19",
+      "observedTitle": "Creatine Kinase Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/creatine-kinase-test/",
+      "originalPageDate": "2026-11-19",
+      "originalUrl": "https://medlineplus.gov/lab-tests/creatine-kinase/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "6fa787a2daf425514dd770f7280c7501331f2b29db4b80c184c16e39bd697fa3",
+        "8c5927af834a422143522a5f8445aebc1696642646832e528bb34e97dfab63b3"
+      ],
+      "sourceDigest": "c0159874ae985da3f48de8c12151afa4e2793c26f809882bfc5e2e68c35364f3",
+      "sourceId": "ck",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a creatine kinase (CK) test?; What is it used for?; Will I need to do anything to prepare for the test?",
+        "scope": "肌酸激酶、同工酶类型与运动、复测背景；保留 CK 与 CK-MB 等区别，不推断个人肌肉或心脏损伤。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-23，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "2bbe1ad1c4033b33d80f6959d17c3e4663e721f5695575064deffe326a5de0c7",
+      "observedPageDate": "2024-12-23",
+      "observedTitle": "Cortisol Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/cortisol-test/",
+      "originalPageDate": "2024-12-23",
+      "originalUrl": "https://medlineplus.gov/lab-tests/cortisol-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "ad7127520c14eb3ed8a197be20e700ba22fcc3e7bd19744f6a61b8578f3d5ffd",
+        "b548c6fdab073c4b81e7c07ad0293953f7da622c3821982d344db174f54188f4",
+        "cb8213b0a80e5bb4be09ccc069d4ca3987730bd34c933d521e91a10037db952a"
+      ],
+      "sourceDigest": "255a038740d484cfed630c3e130eb499e9d3148a993a4c44542c485496d13dab",
+      "sourceId": "cort",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a cortisol test?; What happens during a cortisol test?",
+        "scope": "皮质醇及血、尿、唾液标本、采样时点差异；不列具体采样窗口或诊断界限。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-06-25，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "47616c799a0d4c634a7baeba98ca3bb517675444b115afd5ad8b8564f9277604",
+      "observedPageDate": "2025-06-25",
+      "observedTitle": "C-Peptide Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/c-peptide-test/",
+      "originalPageDate": "2025-06-25",
+      "originalUrl": "https://medlineplus.gov/lab-tests/c-peptide-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "137607ebe8db41a8921172d8090c1c8172b2281366d3a1447a9200663a50e7bd",
+        "cb7d46cd17bc089755117a435235468eb10c948f00eb33322514162aebd634c2"
+      ],
+      "sourceDigest": "08b806d157d91e67f72f6611b76873f9961bdb44b33d2c58686e1ff56fe44d13",
+      "sourceId": "cp",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a C-peptide test?; What happens during a C-peptide test?",
+        "scope": "C肽与内源胰岛素的关系及外源胰岛素语境、不同标本；不指导用药或糖尿病判定。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-12-28，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "c6cd6c74e5e1375674b991a24535cedd39f1282068f2306fdcd7439cfe6d55a1",
+      "observedPageDate": "2026-12-28",
+      "observedTitle": "Creatinine Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "originalPageDate": "2026-12-28",
+      "originalUrl": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "12198d4050e878b9e63b358a4736efc759e5df4ad2bb3da5a68d5e94682e8637"
+      ],
+      "sourceDigest": "26ac4568039041cb2f6b9bc744021b833b7b367125ef7ae806b9fc94fb575c0c",
+      "sourceId": "cr",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a creatinine test?",
+        "scope": "肌酐概念及血、尿检验对象区分；不将血/尿肌酐视为同一趋势。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-06-11，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "71bc8a8d56f0b4a21d27dabdcef9a742fcdd3e8b80f0f384d99d767945e8088e",
+      "observedPageDate": "2025-06-11",
+      "observedTitle": "C-Reactive Protein (CRP) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/",
+      "originalPageDate": "2025-06-11",
+      "originalUrl": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "055034711493a400411d78876de0cdfd7fcaa991254469710b042eb8fb88b4a5",
+        "6d3904d2666be2f02aba0e4d9cea530591a165ddd3008fcde623b65febf497b0",
+        "a3472feb37a855ddaacd720ad54be9b1bc61645378e6538a4559785976f4c891",
+        "b3ce1ed33b27c6d4619144976a33e9370e22caee5cc68c58abb74f0704760452",
+        "c703cf09319528d90101c3799bfeb3bcc0b6293eb6fe08de2a1d7ac373e9e568"
+      ],
+      "sourceDigest": "f88841ad86466829f79a1392cb3b0736df4a00d6657e0bcb08fa9ce116ed20bd",
+      "sourceId": "crp",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a c-reactive (CRP) protein test?; What do the results mean?; Is there anything else I need to know about a CRP test?",
+        "scope": "炎症相关指标、不能定位病因或部位，以及常规 CRP 与 hs-CRP 用途不同；不复制原页阈值或做心血管预测。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-19，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "0243da9ed398e8d86e69425255afc5c1c8a324c3329abf71503e8f2164129830",
+      "observedPageDate": "2024-12-19",
+      "observedTitle": "Crystals in Urine",
+      "observedUrl": "https://medlineplus.gov/lab-tests/crystals-in-urine/",
+      "originalPageDate": "2024-12-19",
+      "originalUrl": "https://medlineplus.gov/lab-tests/crystals-in-urine/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "49a01bbfbecdc11a59d31ca3f5ccaadbbb6c6dbd0e519ece6dc3a55a6c196971",
+        "7d5cd7bb1326900245307c35f9cb818d2bb89746cfe042a5541bd76b7922af90"
+      ],
+      "sourceDigest": "7ee0efb056fe93430a6df4d694276a3da8776dbe125279680bc067c3db4b455e",
+      "sourceId": "crystals",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a crystals in urine test?; What is it used for?",
+        "scope": "尿结晶、镜检与结晶聚集的概念；不能单凭结晶确定结石。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-04-11，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "3361576100e3aa8fbeefda16cfc83a060f9dde77b784e860a55e187fabfdf7e5",
+      "observedPageDate": "2024-04-11",
+      "observedTitle": "D-Dimer Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/d-dimer-test/",
+      "originalPageDate": "2024-04-11",
+      "originalUrl": "https://medlineplus.gov/lab-tests/d-dimer-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "76206f9022b59ed252b2c10f1cd53ce88fcb4f9f8cca7e7dafa70b6054245c53",
+        "f4c35e74b0a00942a18059f2a774f6a190a3d7326826d2476d98ecab416d4642"
+      ],
+      "sourceDigest": "1a490f5b4306fcc7f9c58d49b04df730a1044e90ca66c04ad886658f277f4874",
+      "sourceId": "dd",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a D-dimer test?; What do the results mean?",
+        "scope": "凝块分解相关产物、不同因素可影响且位置需其他检查；不依据该值排除或确定血栓，不给检测算法。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed month",
+      "dateLocator": "Last Reviewed",
+      "dateNote": "原页 Last Reviewed 2022-07，仅月精度，不补造日。",
+      "failureReason": null,
+      "ledgerRowDigest": "860ce8f95a901112751500b7bb3892b2ea8da3214aa5f9d5b68e2048cab90c95",
+      "observedPageDate": "2022-07",
+      "observedTitle": "Diabetes Tests & Diagnosis",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+      "originalPageDate": "2022-07",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsDisposition": "pending",
+      "rightsNote": "NIDDK Copyright 原页多数信息无版权限制、原样使用须署名；编辑内容移除机构徽标，不暗示背书或提供具体医嘱；本页表来源ADA，不复制表格、第三方材料或诊断阈值，权利待审核。",
+      "sectionDigests": [
+        "1200ea1515103f396250a32974c7c52ec7ad3d4a37942f55c23efdb3fc8a7a20",
+        "14706acab4095f4675135b3e423c6da521b1b8111cfd0956f36821a29e30e442",
+        "461d8d441c84fe37da66638cf322225f1462d45f04ff70f0ab29563b26f4d504",
+        "79288f0d8a8b53c2d60ae7b33b31bc9c1cd500067aff0b0ea2167877d83cdd91",
+        "8535d020d82509728ec645f2df6243a32f6f445127610aeaa8b457898f5c77cf",
+        "a95fb87cf92da801cac4194e5140271ecf697da5691e223ec998f9be89a04b4d"
+      ],
+      "sourceDigest": "9fbab8762e193d5931e1015e9c9faa019385327cd733deddd3b34f370b609127",
+      "sourceId": "dm",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What tests are used to diagnose diabetes? / Fasting plasma glucose test; A1C test; Random plasma glucose test; Oral glucose tolerance test",
+        "scope": "不同血糖检查的采样情境、A1C时间语境及方法局限；限定知识参考，不复制诊断值、筛查年龄或孕期策略。原页2022年审阅，较旧规则待专业审核。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-02，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "f5bcaa8b6cafa7cbb7a11de9f856e443ba7bd483c07bac7b91c3be4a0cd5e692",
+      "observedPageDate": "2024-12-02",
+      "observedTitle": "Erythrocyte Sedimentation Rate (ESR)",
+      "observedUrl": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/",
+      "originalPageDate": "2024-12-02",
+      "originalUrl": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "525316fe64778e27809156cb3bea3f164c86a9ac7164a08d77588e16b44aad7d",
+        "8e76ef353840d151e75b863e335de24b99da3760ac06b1f9da9f6a5732e0784a",
+        "cb25e2f49b96526ff79cd606f7a3ed7991b2d58ec2d8d3db170c407ea3860673"
+      ],
+      "sourceDigest": "8ff76dec53c373cfb8dcc4dc9c285b4ae9e4a9b89bb7402d9b922cdef1d30902",
+      "sourceId": "esr",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an erythrocyte sedimentation rate (ESR)?; What is it used for?; What do the results mean?",
+        "scope": "红细胞沉降、炎症相关用途及非特异性概念；不定位病因或提供区间。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-03-18，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "9f8178527df6718b2987d19172c3bba7e16702aabf9735d4554d501e828090c6",
+      "observedPageDate": "2025-03-18",
+      "observedTitle": "Coagulation Factor Tests",
+      "observedUrl": "https://medlineplus.gov/lab-tests/coagulation-factor-tests/",
+      "originalPageDate": "2025-03-18",
+      "originalUrl": "https://medlineplus.gov/lab-tests/coagulation-factor-tests/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "016bd4f46cc952b2d51fbaf15a435d12a9fbc992df897e496877ec5b060cf144",
+        "6a93fc5b64751c1ce9279f0b23a69fda73875828e08ac2ea221a19f585d6a226"
+      ],
+      "sourceDigest": "3da55acb46e0285d4f37c7e9615a2ba99175f1fc55413a62dd6e4ac07b49e6d4",
+      "sourceId": "factors",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are coagulation factor tests?; What is it used for?",
+        "scope": "凝血因子数量和功能检测的区别；不把不同因子或方法混作同一项目。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-03-18，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "746b21b0ea2e11015cd203b609546b240dd05dbf7bf6bcaa2941e65da36a86c7",
+      "observedPageDate": "2025-03-18",
+      "observedTitle": "Ferritin Blood Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+      "originalPageDate": "2025-03-18",
+      "originalUrl": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "6351865a20d1ae2a298a12b280e505cee3dcad3b103f034e3c8f91e9cb204429",
+        "90200411d1d6f393be0a8690587d6d82f3db1f3e99b3c0f51afc5a12c71a7e0a",
+        "fa7a7f0bb87e7596542de4eff1f9a7520d6913633ba57aa75ff9314219d28444"
+      ],
+      "sourceDigest": "493a93d10fe58df7b24d4e6c62d3e78d2af3ab031034fe8e27c7e44e8a7f2a15",
+      "sourceId": "ferritin",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a ferritin blood test?; What do the results mean?",
+        "scope": "铁储存蛋白及炎症等背景对结果的影响；不以单项判定缺铁或给补铁建议。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2012-02-01，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "6ef01b3bc02ba3249b828819347b8d7cf99322c573180a38dfda6850054feed0",
+      "observedPageDate": "2012-02-01",
+      "observedTitle": "FGA gene",
+      "observedUrl": "https://medlineplus.gov/genetics/gene/fga/",
+      "originalPageDate": "2012-02-01",
+      "originalUrl": "https://medlineplus.gov/genetics/gene/fga/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Summaries on Genetics pages 包括 gene pages；仅 FGA 正常功能文字的事实定位，不复用授权图像、第三方数据库、外链或正文，权利仍待审。",
+      "sectionDigests": [
+        "8b61013be8047db60e5b1f50352a3b75b80a2bc638ee4bfc600db715974ea195"
+      ],
+      "sourceDigest": "16194e4231d505e59f2ea7f1aec61713d60ae9e5560a2f0611333dd1c85f34b1",
+      "sourceId": "fga",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Normal Function",
+        "scope": "纤维蛋白原亚基与纤维蛋白形成的原理；仅遗传学页面的正常功能小节，不引入遗传病推断、图像或外部数据库。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-09-30，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "baf6219007a254abeea0a5d8a3964b1f899c83bae746b4f7eb48c0676aaeb247",
+      "observedPageDate": "2025-09-30",
+      "observedTitle": "Flu (Influenza) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/flu-influenza-test/",
+      "originalPageDate": "2025-09-30",
+      "originalUrl": "https://medlineplus.gov/lab-tests/flu-influenza-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "768054fd2817f7e570a03d1eb61380b32143ce073871f7a70480e994feb8098d",
+        "de804ff01cc7003721840f015042de11e1d756e647d2c5804ac3c2d6e0280779"
+      ],
+      "sourceDigest": "f933f182fd5487a04d8e276bc1661ffa4dc41bab8414ee9c5eeb8e16d84fd195",
+      "sourceId": "flu",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a flu (influenza) test? / types of flu tests",
+        "scope": "快速抗原与快速分子检查的检测对象和不同方法类别；不复制检测时效、产品选择或个体诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-09-30，与冻结记录一致。旧地址重定向到官方目标，保留原URL与观察URL，不能静默合并历史源ID。",
+      "failureReason": null,
+      "ledgerRowDigest": "2a383fa88645bde5e0cb8df091fda30c42eb791e2879fce2bfaf98d6b3a90f2a",
+      "observedPageDate": "2026-09-30",
+      "observedTitle": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+      "observedUrl": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+      "originalPageDate": "2026-09-30",
+      "originalUrl": "https://medlineplus.gov/lab-tests/glomerular-filtration-rate-gfr-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "3ac9d315b528e314ba5dec04f471082c7a4754ddd7ff539636c645efdc6c0a2a",
+        "581de4f563e4f83548cec43aaa77adcc3bb820944f72eda8326565fd839ef556",
+        "8ce30ac62c2d75b11c1ffbc648092c20f292e6983cdf52fe8844bbc3fdef2487",
+        "bdfa1f2c9eb19e4f77a694769deb727b11300530e3e87b0248438ba8951b6f23"
+      ],
+      "sourceDigest": "22bd90505fc72b39e27c06e3f92cc753bf5f8df699120a4b0c54659013f04a71",
+      "sourceId": "gfr",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are estimated glomerular filtration rate (eGFR) and GFR tests?",
+        "scope": "肌酐与胱抑素C估算语境、估算与实测概念及肌酐生成差异；不计算eGFR、不比较不同公式或作分期诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-12，与冻结记录一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "08829aedbc58c6c48355e28d9619dc3058b138bf68fb236cb8aa33121252c242",
+      "observedPageDate": "2024-12-12",
+      "observedTitle": "Glucose in Urine Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/glucose-in-urine-test/",
+      "originalPageDate": "2024-12-12",
+      "originalUrl": "https://medlineplus.gov/lab-tests/glucose-in-urine-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "sectionDigests": [
+        "609d898275339746cc46106355ef37990f2aa92c1b9a816814548f92132812c7",
+        "caf04ca4c26ba51a90b4aff5d668cb4426ca948869bd019de817fecdd869977c"
+      ],
+      "sourceDigest": "aba6e8221fb4553f51b01d280f065e3d715fb212ed336c9b3b14cf97e602b467",
+      "sourceId": "gly",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a glucose in urine test?; What is it used for?; Will I need to do anything to prepare for the test?; What do the results mean?",
+        "scope": "肾脏处理葡萄糖、尿/血检查区别及药物等影响因素；不判定糖尿病或给药物建议。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "正文末尾 Last updated on",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "eec035c102ac2a6163fa5d102cf423b1c28cbd60cfc6083dfee4885fdf221d77",
+      "observedPageDate": "2022-03-24",
+      "observedTitle": "Sleep Deprivation and Deficiency Healthy Sleep Habits",
+      "observedUrl": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+      "originalPageDate": "2022-03-24",
+      "originalUrl": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+      "policyUrl": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rightsDisposition": "pending",
+      "rightsNote": "版权问答说明多数信息属公有领域。核查第三方例外，保留原格式出版物完整性，不使用标识或暗示背书。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "3b7b5903c16d1d759ce1ddfdff80657bc3b89e20f2594ad0c98a6a57caeb1a99",
+        "978467eb1b03f04744957df5f91a6c359f170649516b73d75544762597ce05fd",
+        "c7c03bacd7a33b745ec31bd6cf733a5d2348b1ab5c95fa126929257accb7cdfc",
+        "ff1bd2a0785f08e3caadb7a880a62c079db9c97092cdb1d33545986383d1f368"
+      ],
+      "sourceDigest": "48d7b27d5c6189e5f4a50cc08cc4ae8b7de70c3be674ef0411b83802267876e6",
+      "sourceId": "habits",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Healthy Sleep Habits；正文睡眠习惯条目及 Strategies for shift workers",
+        "scope": "公众睡眠教育，关注规律作息、睡眠环境以及轮班场景；不用于睡眠障碍诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾日期说明 Reviewed",
+      "dateNote": "页面顶部日期与审阅日一致；另列首次发布2024-05-15、更新2026-08-14。",
+      "failureReason": null,
+      "ledgerRowDigest": "720a5ea9cf30cc696ab370ee82224972d57d2de44dd5a429b6197959881aa683",
+      "observedPageDate": "2026-11-02",
+      "observedTitle": "Clinical Testing and Diagnosis for Hepatitis B",
+      "observedUrl": "https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html",
+      "originalPageDate": "2026-11-02",
+      "originalUrl": "https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "0446cf9ecffcb788465b115f5e5c742567d345b24d8e4fbf570e58f38c177375",
+        "054dd4c3fa30fb5f7853143d8ae854e5b83d46da25244c12ada32597278d4b09",
+        "0e6d28e8b669eb70cce5b81ef44495b49df44b7919463621a7c04c41700274ca",
+        "1b8a8e5212c52ff7b68df61734f21ad7e8007498d1e5b2ac62716da164e5cec2",
+        "a55e9ce696000dfe9961776d3dc55924531e7d5aa64da5f0ec189ca8d3d74a24",
+        "a6e04ad0b57d9ce6f6fa1f4ec729f3cdf51482305c1b12d7a89e115f5072233c",
+        "f78359c02cf1a8635fad749e82b61fe7f183d790ffe939e3d4a8d863eb169cc5"
+      ],
+      "sourceDigest": "e8c1506d28e42ddd10b9cde3b3cca646a8eb7902904183bbc2b86083b480d712",
+      "sourceId": "hbv",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Recommended tests；How to interpret test results",
+        "scope": "面向美国医疗专业人员的HBV血清学检验背景；抗原、抗体与既往/现时感染状态需结合专业判断，非自动判读。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "a5b72c35437d3a4bf7d62d5f42934bb3344735126ed73abd35aa33ebfdeb9379",
+      "observedPageDate": "2024-11-25",
+      "observedTitle": "Hematocrit Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+      "originalPageDate": "2024-11-25",
+      "originalUrl": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "e43859baf49cde6b505f08c356d39b04caf46cfea3a52cb39a4aab4a16710118"
+      ],
+      "sourceDigest": "5aa920ce1c353a064c397524bcd6be5559fdc39f47dc1b14850bf8b7ad600f00",
+      "sourceId": "hct",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a hematocrit test?；What do the results mean?",
+        "scope": "血细胞比容与体液状态等影响因素的一般检验科普，非单项诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾日期说明 Reviewed",
+      "dateNote": "页面顶部日期与审阅日一致；另列首次发布2024-05-15、更新2025-01-31。",
+      "failureReason": null,
+      "ledgerRowDigest": "6c5b997cc2ae6a5edecf4b516203d6cffb8b8520d045f3b6245371afaa7fa837",
+      "observedPageDate": "2026-11-02",
+      "observedTitle": "Clinical Screening and Diagnosis for Hepatitis C",
+      "observedUrl": "https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/index.html",
+      "originalPageDate": "2026-11-02",
+      "originalUrl": "https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "90c87b59b67226bf52b3be3db2af7b7782306558c1d7f9da662c83600c4b5060",
+        "9814293c85b7a0f98f459b95ae4b743a7155b189314f39b79cefc10db8a33cea"
+      ],
+      "sourceDigest": "2c5555c383cdb1aef7d89a3c44856ba129d0101e9f1cf9f62de5478ac6e864fc",
+      "sourceId": "hcv",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Recommended tests；HCV antibody tests；NAT testing for HCV RNA detection",
+        "scope": "面向美国医疗专业人员；区分抗体与病毒RNA检测的目的，不复制结果组合算法。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "f5658ba3838ed8b137af4d9d2a2b7abe73ba4c5fefbad722a3c52a54559381ac",
+      "observedPageDate": "2025-07-01",
+      "observedTitle": "Homocysteine Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/homocysteine-test/",
+      "originalPageDate": "2025-07-01",
+      "originalUrl": "https://medlineplus.gov/lab-tests/homocysteine-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "26f52e8d6e58fa623b5bda96403889f974136c7925658ce076ff677b000fff7f",
+        "a859a366f89a7c23106956e138f72e47143a2b45078b3fa445213f4ce833120b"
+      ],
+      "sourceDigest": "e807af5e8beabf643cd386bdc941bdd488125c538b62d92363af3bbbc732208c",
+      "sourceId": "hcy",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a homocysteine test?；What is it used for?；What do the results mean?",
+        "scope": "血液同型半胱氨酸与B族维生素代谢背景，非独立心血管风险判定。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾 Last Reviewed",
+      "dateNote": "原页仅提供年月，无日级日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "f31bb15ad2c372a149504aca67c2a21f49822f48c5f8292fa4cb9019f840f02d",
+      "observedPageDate": "2022-10",
+      "observedTitle": "Hematuria (Blood in the Urine)",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/hematuria-blood-urine",
+      "originalPageDate": "2022-10",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/hematuria-blood-urine",
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsDisposition": "pending",
+      "rightsNote": "机构版权声明含例外，逐页确认第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "540dca6cec798f18ae944e3ca6270d6396d62e6da818809f3a4b6515cfde6000"
+      ],
+      "sourceDigest": "5962a8541fc4cbd7e5507711f8ce7c31284b79d9ebf7799751bf3b96db0d3d3c",
+      "sourceId": "hem",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is hematuria?；What causes hematuria?；Urinalysis",
+        "scope": "公众泌尿健康科普；肉眼与镜下血尿、检验背景，不据单项判定病因。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "911fbcdae4793e08ddebe48decdf3876382e30720dcc2292d585dbee158a9558",
+      "observedPageDate": "2025-09-29",
+      "observedTitle": "Hepatitis Testing",
+      "observedUrl": "https://medlineplus.gov/lab-tests/hepatitis-testing/",
+      "originalPageDate": "2025-09-29",
+      "originalUrl": "https://medlineplus.gov/lab-tests/hepatitis-testing/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "3901b14c72e1986ecb43634049715e94fb20f051acb2ea64f997f3ee66b428fe"
+      ],
+      "sourceDigest": "9db3a180eac816f65e5d29c901d3c5cce8ac2de214a565bbfa6cd130db087f83",
+      "sourceId": "hep6",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is hepatitis testing?；What is it used for?",
+        "scope": "不同病毒性肝炎类型和血液检验用途的公众教育，非感染分型或治疗指导。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "b4668433d47c989d43e06b6ba416453ea011dcccaeecd70052a8577d05cc2245",
+      "observedPageDate": "2024-10-27",
+      "observedTitle": "Hemoglobin Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+      "originalPageDate": "2024-10-27",
+      "originalUrl": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "4e1abc36224de707308d0b86c1cf0d020fb74d5b75ea20eeeb6996b65df4d5f5",
+        "bbbb5da776e9a400bdf0d98d9003d5da0521f96645d3e8b4e5c0de809124d9bc"
+      ],
+      "sourceDigest": "fe880dcdf33f3dc98d7ce38e3e3a4ab82c463ad8101ee94f9a0f16649add6926",
+      "sourceId": "hgb",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a Hemoglobin Test?；What do the results mean?",
+        "scope": "血红蛋白的携氧及血液检测概念；不能凭单项数值诊断贫血及其原因。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "4a580be7d04f2f5058ed3dc566eb32551737f34e9276746a25f0b2e804fa6e87",
+      "observedPageDate": "2025-06-12",
+      "observedTitle": "Immunoglobulins Blood Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/immunoglobulins-blood-test/",
+      "originalPageDate": "2025-06-12",
+      "originalUrl": "https://medlineplus.gov/lab-tests/immunoglobulins-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "329c6d485340f1f3264967dbc003f4a621c746eda2dc32ffba97b0c9a9332bf0",
+        "4479894d25887b5120551db8d25f32044235f60e067ad467ea1578d14670938e",
+        "5da385547d41ae6b82d9116f3600444d9f8b1c929179e734b08694f9c5ce95a6",
+        "7467c5e31ebe7562a0b4560c6d62d2350548968e968a7fbe6435b8561c9fd3bf",
+        "e6eb74f7235c953e72a632131f16d97b30c6479e3ce466bcb51c114df72b055d",
+        "ef99f6a2155976df91ad557696d3bd57cce1f3b1a76c6976c31ffeb4db628da4"
+      ],
+      "sourceDigest": "9cd4ba88150c404ca2d7961acd8cb38b7eea064a03933ecae6c99f8e7a705041",
+      "sourceId": "ig",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an immunoglobulins blood test?；What is it used for?",
+        "scope": "IgG、IgA、IgM 等血液免疫球蛋白的一般检测背景；非免疫疾病诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。 原URL重定向，保留起始与最终URL。",
+      "failureReason": null,
+      "ledgerRowDigest": "bce8d3959bbff9bd27127c2e2018a998df0201843fcf22be7b36b2090706d131",
+      "observedPageDate": "2026-09-30",
+      "observedTitle": "Insulin in Blood Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/insulin-in-blood-test/",
+      "originalPageDate": "2026-09-30",
+      "originalUrl": "https://medlineplus.gov/lab-tests/insulin-in-blood/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "326d985656dafa0ca6eef8df94a97fb16d8412b687ae2708464ae8f23cb2a5bf",
+        "75b7faa74432bce8ccfe035c9938dfd3888830a99a58e5684c060fa52f19922c"
+      ],
+      "sourceDigest": "2477ff5277c8e7aaf417ea3a842b55c2240d3c7dd9f6b18eb5041b023d7af6a2",
+      "sourceId": "ins",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an insulin in blood test?；What do the results mean?",
+        "scope": "血液胰岛素及其与血糖的关联；采样和临床背景相关，非独立判定胰岛素抵抗。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "db860716e0bdcda86c2ccded44040fb301fa5118fc6902c5b9d69b53f3b8bf16",
+      "observedPageDate": "2024-04-10",
+      "observedTitle": "Iron Tests",
+      "observedUrl": "https://medlineplus.gov/lab-tests/iron-tests/",
+      "originalPageDate": "2024-04-10",
+      "originalUrl": "https://medlineplus.gov/lab-tests/iron-tests/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "147ad7e43565d019b6dc4f094b545777068cf20327639b458ea49e898a335f10",
+        "1c81626fd50c1b5ade5c814a0c08b20e31bc44b0291f423482e14cac95e92d71",
+        "42666603333592d6f4f614eb725b332c911ceabd36782e14a0ee0f7fa363c35e",
+        "ce40f926986a75fc3e5488676be3c9f2fae83dd1658541fd3f093d825bdf6c93",
+        "d88df995c277ad76269f26d01aaa800506f892f3f758184694763b8d233e52ca",
+        "fb6b6c21e48e9b7bd64545f59fcbccb0f2b65863b54fe383815db2ddca62a3cd"
+      ],
+      "sourceDigest": "efeae48f46c22103601a34c9469c69738f90c727e21f4920874ac7f91e15b6bb",
+      "sourceId": "iron",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are iron tests?；What are they used for?；What do the results mean?",
+        "scope": "铁储备、运输与血液铁指标的用途差异；不自动认定缺铁或给予补铁方案。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "4876f14a175d978e333be851731764380662d8536598e748da351ee5e932fdd9",
+      "observedPageDate": "2024-11-12",
+      "observedTitle": "Ketones in Urine",
+      "observedUrl": "https://medlineplus.gov/lab-tests/ketones-in-urine/",
+      "originalPageDate": "2024-11-12",
+      "originalUrl": "https://medlineplus.gov/lab-tests/ketones-in-urine/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "61b7fc3c17f390611f0d153cc8214e396c000e183853456072aaf157cff0cd79",
+        "75dc68a0cf3ebee207c7b489997536ba0ff37cf8544d8277dea1e2bef495aa83"
+      ],
+      "sourceDigest": "4b5d6b97daecd7ee20e058d7bee9359ca94375f92b28e8e1837ad392211e5f2f",
+      "sourceId": "ket",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a ketones in urine test?；What is it used for?",
+        "scope": "尿酮与脂肪代谢及糖尿病相关检验背景；尿样不等同血酮测量，不自动判断急症。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾 Last Reviewed",
+      "dateNote": "原页仅提供年月，无日级日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "ac8d6ccca9ef377adcc62c5082fec998955211d96546e358d14243dbaa4f2bf4",
+      "observedPageDate": "2016-10",
+      "observedTitle": "Chronic Kidney Disease Tests & Diagnosis",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+      "originalPageDate": "2016-10",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsDisposition": "pending",
+      "rightsNote": "机构版权声明含例外，逐页确认第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "021bb8f3c52b98b9fa9ee1a256ff99009c8ac23008285d4c6027ee4aa69d53b6",
+        "5df6e68e73d1394818e4b0abfef3ea9a521640616c59289fc42cd31cf815ec99",
+        "61de79e6f7acc30a3cbe5197241339c8d1ada123f37b482331a4f3846dbb4817",
+        "f003b3f4c5bf9a4220225fe8d5d882d3c03e99c0b9bbe772c8c26cbeb60abc9d"
+      ],
+      "sourceDigest": "1a08e66bc5421a0b58daf4f9108728142989930f6bf8f8672bbb6935672923d9",
+      "sourceId": "kidney",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Blood test for GFR；Urine Test for Albumin",
+        "scope": "肾病检测与随访的一般公众信息；滤过率估计与尿白蛋白信息不同，不作自动分期。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "e3514e64fdf047c5997bfb4d3ce8f90ef21f60b83e29425a5578eb95c7c4dd98",
+      "observedPageDate": "2024-10-15",
+      "observedTitle": "Cholesterol Levels",
+      "observedUrl": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "originalPageDate": "2024-10-15",
+      "originalUrl": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "0970fcd62346ed283d76639296df211a5a4cf55569c3eb2a7b7592917cdf3baf",
+        "3752892156b40c3e3071503139636651000cc0fd5bb4bd47473aae04da08185f",
+        "f67aea5bac78f12c7f2aad6774e7d4d9d5693aafec5e3c9bd5bda012dd2828a8"
+      ],
+      "sourceDigest": "659776fa37842a57b25cfa9ee735c810d2c431a82eee96b6c7d261effb7a2e8c",
+      "sourceId": "lipids",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a cholesterol test?；What do the results mean?",
+        "scope": "血脂项目的检验概念；非个人风险计算或治疗目标。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "9bc0644c5b24c3ab9940aaa6626382ab7f444d49db6b91c80556b50b49c709ec",
+      "observedPageDate": "2026-12-28",
+      "observedTitle": "Liver Function Tests",
+      "observedUrl": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "originalPageDate": "2026-12-28",
+      "originalUrl": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "493bbf0820597577933015cdf9c97a0935697931091a3f9f7fd30297b4e333fd",
+        "9b963b93eb262b2d0fc49253731ecf173eaacb4a58bca25562a952970d69b62e"
+      ],
+      "sourceDigest": "42d202b2ea888fbd2cec49837993c3f014b24f77787890b2dc40adb623a2e5e5",
+      "sourceId": "liver",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What are liver function tests?；What do the results mean?",
+        "scope": "多项肝相关血液指标的检测背景，不能将单项异常直接认定为肝病或肝功能损伤。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "7343e62c5ce52e77fe46275a57ad3d28eca71757c00a052ab94ab77ca4df6922",
+      "observedPageDate": "2025-03-13",
+      "observedTitle": "Lipoprotein (a) Blood Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/lipoprotein-a-blood-test/",
+      "originalPageDate": "2025-03-13",
+      "originalUrl": "https://medlineplus.gov/lab-tests/lipoprotein-a-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "84bb5d9752552f6724eaa34b61bc0810a3896b17616e0b207d6ff20e0338169d",
+        "b086b12cc669d47ec97d3cee4909d9f79d2d62e5bb461253276514b69927651f",
+        "f7131f028fecf8df7c187ba6ed0848dbe122a394c543c9e86cc847c4e500eb2e"
+      ],
+      "sourceDigest": "27ec7ce81b7571a5ab9f02eb99da436d5f0ed3a6b55d15f0e98e54cab672202f",
+      "sourceId": "lp",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a lipoprotein (a) blood test?；What is it used for?",
+        "scope": "脂蛋白(a)与心血管风险关联的公众科普，非独立个体风险或治疗判断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "bf7309481fcfdac3649b6dc541509ac691d30be0fc3786e74343dd51ec6ab85f",
+      "observedPageDate": "2024-06-10",
+      "observedTitle": "Methylmalonic Acid (MMA) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/methylmalonic-acid-mma-test/",
+      "originalPageDate": "2024-06-10",
+      "originalUrl": "https://medlineplus.gov/lab-tests/methylmalonic-acid-mma-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "197979d66f933b2f367b769686fde14401f2afff481e87c316ba91708e2566f8",
+        "20b32a902218a01649ff99e146469b51ff42038a9b8b866aa8d92dfbfa53b6ff",
+        "512bd458ca4cb2f72436d0ba768b404b026b7d432b479725c7faa45a6ec09dab",
+        "cce528056bcf7c0c26bbc8ab642cfffe5591f2482b28f8e5f92d69169c04f020"
+      ],
+      "sourceDigest": "dab987fbf625be88b7cf045d708779af6a38532e5bceede62e959b44dc2b657f",
+      "sourceId": "mma",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a methylmalonic acid (MMA) test?；What do the results mean?",
+        "scope": "血液或尿液MMA、维生素B12代谢背景；不能仅凭单项确诊营养缺乏。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "3e4f6edf5ebd5f2bfe8d1a6256bdb80e0d1e57efe2e79263e3a119d5feae6b43",
+      "observedPageDate": "2024-11-05",
+      "observedTitle": "Nitrites in Urine",
+      "observedUrl": "https://medlineplus.gov/lab-tests/nitrites-in-urine/",
+      "originalPageDate": "2024-11-05",
+      "originalUrl": "https://medlineplus.gov/lab-tests/nitrites-in-urine/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "559eda3ce80eba1168e7a348cb6851b7b901292070ee7d362c16b2649dbf5a72",
+        "6b8dd22ac4915c7f7f683d0d106c4879c145e53246386134e98066969a99e607"
+      ],
+      "sourceDigest": "6b761f6608f7410717dc8733baee6c101a80ed8b58cf194054eb25711d7731aa",
+      "sourceId": "nit",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a nitrites in urine test?；What do the results mean?",
+        "scope": "尿亚硝酸盐的细菌相关检验概念；不能单项排除或确诊感染。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed-date",
+      "dateLocator": "标题下方日期",
+      "dateNote": "页面显示日级日期，未明确标明发布、审阅或更新时间。",
+      "failureReason": null,
+      "ledgerRowDigest": "8ad579a4142a1d57feded7c78ed372412377043e2245da321d6006636cb7cebd",
+      "observedPageDate": "2026-01-26",
+      "observedTitle": "Healthy diet",
+      "observedUrl": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "originalPageDate": "2026-01-26",
+      "originalUrl": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsDisposition": "pending",
+      "rightsNote": "WHO政策列明适用许可的出版物非商业共享和改编条件及同许可要求；该事实页未确认特定许可，不能推定全站开放；数据库收录/双语改写仍待权利核查。",
+      "sectionDigests": [
+        "376aee2bc2928f7239744c3a2ddb030781c009794cd041da82dc8cf63b4ada50",
+        "4baef41260a3d9c4b8a628aedaf1397406b66c7f79530e88ba6b4c6c63df127a",
+        "4ce3722e45222516f5319604372b634f6b8c19d4ee93b968272f2a47eafde5d4",
+        "6b47ed6f15d815594bf59ff6013db50d77f2209ede27826be64f2fd62eb7d694",
+        "6d4b25ffde936cca08dc7f58adda8aa4d83b60f4669e4f01ed602db349481b69",
+        "996be59639c953b08a28afb80ceb68b3a316a2d2838f5e6513f05680dde6a59d",
+        "9d9ec1fa5344cd60ea4e9d89f6693e15b1c0ae40889973e08f0bfb32841f47ae",
+        "ab2d275c4388cbf58b81dbe0a8533520784bb5a32c4acca456a7ae6169345d8a",
+        "d5cc5c33f5d19af1a012b97e85ef427c126a3bc158b83c774ce6533e6aa9a4f6"
+      ],
+      "sourceDigest": "e91eef00e11f7f63c75675898d00a3b62849176de74d009ff799c2abc4fdd487",
+      "sourceId": "nutrition7",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Overview；WHO guidance on healthy diets（Carbohydrates、Fats、Protein、Foods）",
+        "scope": "一般人群健康膳食事实说明，营养需求与人群、文化和个体背景有关，不作为个人处方。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "displayed-date",
+      "dateLocator": "标题下方及页尾日期",
+      "dateNote": "页面显示日级日期，未明确标明发布、审阅或更新时间。",
+      "failureReason": null,
+      "ledgerRowDigest": "61f887cd21aff6281e4d34692161b5d775be63015446a2e33058c6254d2628c0",
+      "observedPageDate": "2025-12-04",
+      "observedTitle": "Older Adult Activity: An Overview",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html",
+      "originalPageDate": "2025-12-04",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "01095fde7d8bf931d327099cc7ed35888a94f7159a94b18da88161789b8f8a60",
+        "f8dffa0ba315bf76b3fc04257c496f773c65b7bb2dce5bad2bd3f757060c18de"
+      ],
+      "sourceDigest": "cd99aa07adf4e88b7641f2d44448cb4eef91b501e4096eaa877d3b944ed596a0",
+      "sourceId": "older",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Key points；Recommendations；Benefits",
+        "scope": "面向美国65岁及以上人群的活动科普；不同能力或健康状况不应直接套用统一计划。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "c05047233ae5e1dbe7d647e6188e6b2bc9a1ab88666531cda9718eaae57b2610",
+      "observedPageDate": "2025-03-13",
+      "observedTitle": "Procalcitonin Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/procalcitonin-test/",
+      "originalPageDate": "2025-03-13",
+      "originalUrl": "https://medlineplus.gov/lab-tests/procalcitonin-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "sectionDigests": [
+        "675c37d465c53269947bad40bbabe50e45352ee342bfc2181ef48631e4a9496d",
+        "d32dc27d186aac9a498dcc89ec0fb667f479f290dc8ea2419e02708353d619c1"
+      ],
+      "sourceDigest": "94697ddacb794a5e4b1ca2682401134fd29eaf519a5d676b77e81ea49f15d206",
+      "sourceId": "pct",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a procalcitonin test?；What is it used for?；What do the results mean?",
+        "scope": "降钙素原作为感染相关辅助检验的概念；非单项确诊感染、排除感染或抗菌药决策。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "published",
+      "dateLocator": "期刊原页顶部 Published/Copyright；文末 Published Online",
+      "dateNote": "明确为网络发表日期。",
+      "failureReason": null,
+      "ledgerRowDigest": "51f2a50e63531d9a6f1b9908741ed3a98792614818337e5d513c027d912aceed",
+      "observedPageDate": "2021-07-09",
+      "observedTitle": "Measurement and clinical usefulness of bilirubin in liver disease",
+      "observedUrl": "https://www.degruyterbrill.com/document/doi/10.1515/almed-2021-0047/html",
+      "originalPageDate": "2021-07-09",
+      "originalUrl": "https://doi.org/10.1515/almed-2021-0047",
+      "policyUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "rightsDisposition": "pending",
+      "rightsNote": "期刊原页文末明确标注CC BY 4.0；官方许可摘要要求署名、链接、标注改动且不暗示背书、无新增限制；排除图表及第三方材料，权利审查待完成。",
+      "sectionDigests": [
+        "32d85eaa74a098044c4da95950dca211f40c36cf14bba27d8b57b08dea4dc9f4",
+        "7b09b1ea7ee3def0aafce96ae0a4ca9ef404634edfdf2eaa84230816ba9d8d06",
+        "b982507435d27b024b437e82bfad03227e414e5bc1562fc1debd274da3ad546a"
+      ],
+      "sourceDigest": "b3433587a29ab111de4887da3583b455db9ca8c1247b16d0f37abffdcb7d8818",
+      "sourceId": "pigment",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Biochemistry and metabolism；Testing methods（Diazo method、Urine bilirubin）；Clinical significance",
+        "scope": "专业检验医学综述；胆红素代谢、测量方法和不同组分概念，不将方法测值或组分自动判为疾病。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L169",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "0459f189a3179a47ee338bb4840fa67c5533b6067209a047cccca1154d8fc9d9",
+      "observedPageDate": "2025-03-20",
+      "observedTitle": "Prealbumin Blood Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/prealbumin-blood-test/",
+      "originalPageDate": "2025-03-20",
+      "originalUrl": "https://medlineplus.gov/lab-tests/prealbumin-blood-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "38ce273aaee9e5a59d090bb4380c3d97582c6c7aecf0aded1b2e52746efbd8dd",
+        "6f3b156b9cd9e87c0cc0c47692dc7243e8a4255514d5335a5853511aa32accc5"
+      ],
+      "sourceDigest": "3f784ae433d02e5d27e9ce0f7ceb4f639216e0105123b1f15ce79d74df9413ce",
+      "sourceId": "pre",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is it used for?（L56–66）；What do the results mean?（L88起）",
+        "scope": "前白蛋白与营养、炎症及伤病因素的关系；不能单凭其识别营养不良。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L203",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "e782038bb9a88fb30f4403290e5f5561e8f5d66a16a9111fe90bc6de54eb2064",
+      "observedPageDate": "2024-05-15",
+      "observedTitle": "Prothrombin Time Test and INR (PT/INR)",
+      "observedUrl": "https://medlineplus.gov/lab-tests/prothrombin-time-test-and-inr-ptinr/",
+      "originalPageDate": "2024-05-15",
+      "originalUrl": "https://medlineplus.gov/lab-tests/prothrombin-time-test-and-inr-ptinr/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "04ec918651c58f28552fec48cc809a759071307abd73e57614afba97431a485c",
+        "247047edd8785e90d55a464d4cb87040d0a1d289ef66b6925619e2a570b4f445",
+        "b03e9e6df2fc79f81379db32c4ce658728630e45e5e2d8394011756d961cc5d5",
+        "c0f6444a5821e20ddf73d36347f0fcd325541c4cd6c96cb0f0a77a19d5700f6c"
+      ],
+      "sourceDigest": "2f1ed33b53c8d735d846b792ed063ccca8a9a9422cef96422747c8513d57dbd1",
+      "sourceId": "pt",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a prothrombin time test with an INR (PT/INR)?（L44–49）；What is it used for?（L52–61）",
+        "scope": "凝血时间与标准化比值概念；药物监测由临床人员处理，不设治疗目标。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L190",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "6f7006c8deca26104dccd8464fddf3637692ee8314e28f8a66676a53dbd8e126",
+      "observedPageDate": "2026-12-15",
+      "observedTitle": "Parathyroid Hormone (PTH) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/parathyroid-hormone-pth-test/",
+      "originalPageDate": "2026-12-15",
+      "originalUrl": "https://medlineplus.gov/lab-tests/parathyroid-hormone-pth-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "507cd7e8e583fb4aab5a58f29c0670144cbc9e169325a861d1e865a05e5a022e",
+        "bb61baa82026a9c0f23364d4c547ff5910dfc31f6288b99460fec802d0f2a19a",
+        "e6ab64a47d2e3165ec679a7e0920d6481d96bc7b118275462a6f73c982b28d6c"
+      ],
+      "sourceDigest": "0c55c2943fff3c4ee1e211f8de812789ec4cd1f01be66c039ea2affb4cc01582",
+      "sourceId": "pth",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a parathyroid hormone (PTH) test?（L44–55）；What is it used for?（L58–67）",
+        "scope": "PTH 与钙磷代谢及合并检查的一般概念，不用单项结果推定病因。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 6,
+          "snapshotSha256": "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L167",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "e95db4fa81c1786e8b548a9f54c6ca5bc7835196fa18462407d57306dbb2225a",
+      "observedPageDate": "2026-07-14",
+      "observedTitle": "Partial Thromboplastin Time (PTT) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/partial-thromboplastin-time-ptt-test/",
+      "originalPageDate": "2026-07-14",
+      "originalUrl": "https://medlineplus.gov/lab-tests/partial-thromboplastin-time-ptt-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "8212f8244264628c525e5f9ecb65d8563058d6c5443f3ada1dae11f87a4659a5",
+        "cdffeb0eb29e89e0555fb8a34529a8b570e727192363b726cf68b4facc6fcc92",
+        "e85439f090ca38faacb411ea3809e0304460c0ba67eaa97b553d324b60c4ef77"
+      ],
+      "sourceDigest": "e76056fda6a879201204a9ad3156e792192a23975df344ff0c5e786923fe8e61",
+      "sourceId": "ptt",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a PTT (partial thromboplastin time) test?（L44起）；What is it used for?（L54起）",
+        "scope": "PTT检测原理及与其他凝血检查的区别；不做用药剂量计算。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "About this page L88–94",
+      "dateNote": "同页另列 Published 2024-05-15、Reviewed 2026-06-29。",
+      "failureReason": null,
+      "ledgerRowDigest": "c6dbd77b6aeac5b37a1eb9e8fd498dea434c62a6ec9426f8bf8c089587a82845",
+      "observedPageDate": "2026-06-29",
+      "observedTitle": "About Sodium and Health",
+      "observedUrl": "https://www.cdc.gov/salt/about/index.html",
+      "originalPageDate": "2026-06-29",
+      "originalUrl": "https://www.cdc.gov/salt/about/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "sectionDigests": [
+        "14ac6ec3b2a42b8fad5b11613736f0661c9403ecea1fd58876281699999f6443"
+      ],
+      "sourceDigest": "89666c3a3b3b55dd85be514e6dded50569dc7f1a6020c8bb3c5075c264acb4ba",
+      "sourceId": "salt7",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Health risks（L35起）；Sodium in everyday foods adds up（L43起）；Sodium or salt?（L63起）",
+        "scope": "一般公众的食物钠与盐知识，非个体膳食或临床限盐处方。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Updated L240",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "f7054eeece98e4fe3a5cbe39382400d9e338bbb2e60a7770839621cd44bae2f0",
+      "observedPageDate": "2023-10-20",
+      "observedTitle": "Cancer Screening Overview (PDQ®)–Patient Version",
+      "observedUrl": "https://www.cancer.gov/about-cancer/screening/patient-screening-overview-pdq",
+      "originalPageDate": "2023-10-20",
+      "originalUrl": "https://www.cancer.gov/about-cancer/screening/patient-screening-overview-pdq",
+      "policyUrl": "https://www.cancer.gov/policies/copyright-reuse",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策文本通常可复用但保留机构署名和原题链接，存在例外及图像/标志限制；未核具体改写及分发授权。 PDQ原页 Permission to Use This Summary L226–228：不能把非完整且未持续更新的改写标为官方摘要；无图像复用。",
+      "sectionDigests": [
+        "3c423cc3b14c17164bee2ebdf2bdc055117c23bce9276486d88fba44f9e68d6d",
+        "42fedcb0929db4c024f88472044cebe4f70b958c0270b426ed29991eaa0a266d",
+        "511382f10cc7f8463fc8a473a0d563af11b78b3c3209ad7c3f9df29e9825f11c",
+        "a1d8d7abb6360fa0f746246426e96f1ae80c46eb9fda32cde97bd0855afe53f6",
+        "e342de007408e4a6c52fae68bd93df3a20d968e4b70577db70f2714a007647d7",
+        "e3c2853cbd9a21e682f335738d9c4ad4f73dec51aee71692c7f2f1096d6982e0"
+      ],
+      "sourceDigest": "065b538631badf415d71059a9f1c2b84fbe7722cc85a2935f7f19e25cf9835f8",
+      "sourceId": "screen",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What Is Cancer Screening?（L15起）；What Is Informed and Shared Decision-Making?（L55起）；What Are the Goals of Screening Tests?（L65起）",
+        "scope": "患者版筛查目的、风险与收益及共同决策；不适用于症状诊断或生成个人筛查安排。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Updated L120",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "64b8fbfca4cb2f296d09d0944fff2fb530cc0c0959a365614d0181217679a839",
+      "observedPageDate": "2024-09-27",
+      "observedTitle": "Screening Tests",
+      "observedUrl": "https://www.cancer.gov/about-cancer/screening/screening-tests",
+      "originalPageDate": "2024-09-27",
+      "originalUrl": "https://www.cancer.gov/about-cancer/screening/screening-tests",
+      "policyUrl": "https://www.cancer.gov/policies/copyright-reuse",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策文本通常可复用但保留机构署名和原题链接，存在例外及图像/标志限制；未核具体改写及分发授权。",
+      "sectionDigests": [
+        "27d26b3d9282bb5bd778c16121f290d761af616c906f7fca990b6aebe4f14596",
+        "659666dfd96108fe0dd110f27ee01018293163401018fe28dbbedc3cd8cf5d7a"
+      ],
+      "sourceDigest": "4152958c011c4b86e257f43652f68cb72c4fc31570aabb27ceca3c26c2e4edfe",
+      "sourceId": "screening",
+      "status": "page-observed",
+      "verification": {
+        "locator": "各癌种筛查章节（L32起）；其他测试章节（L64起）",
+        "scope": "不同癌种及检查的筛查概念，非普遍适用、非个人检查指令。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "publication listing date",
+      "dateLocator": "Hrčak 确切同 DOI 原刊条目 L113–115（Publication date）；原刊 PDF 首页 L29–32 DOI/卷期",
+      "dateNote": "旧 DOI 直开返回Internal Error；PMC同文入口要求验证。另找到确切同DOI/标题/作者/卷期的原刊PDF及期刊条目（不是重定向或相似文），条目列2018-02-15，原台账2018-01-10的日期类型/出处未核实，不能替换为同一时间。",
+      "failureReason": null,
+      "ledgerRowDigest": "8de8c888f8569c13249cf114954389b777e274531fcff184f72b38c7b8a91067",
+      "observedPageDate": "2018-02-15",
+      "observedTitle": "Preanalytics of urine sediment examination: effect of relative centrifugal force, tube type, volume of sample and supernatant removal",
+      "observedUrl": "https://hrcak.srce.hr/en/192386",
+      "originalPageDate": "2018-01-10",
+      "originalUrl": "https://doi.org/10.11613/BM.2018.010707",
+      "policyUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原刊PDF首页 L32 记录CC BY 4.0及标注修改、署名要求；不是发布签核，权利及双语均待审。",
+      "sectionDigests": [
+        "67b8e2bfc204f643f42d6f8bbb7a1bc3d05982357d0b6817d08b192191ff669c",
+        "ab9eb9ccb4010cd2771979d8ce12a2ff875201d40003e86faba4e72f5a6983de",
+        "c157dd36cc2174ce1f9b885eb39ba51e46b562f4a6ead76c65afc432ebf39235"
+      ],
+      "sourceDigest": "c23efaa85adbc0f58c92415fa87c617f6638d523d5c5931034b64c15380342d3",
+      "sourceId": "sedprep",
+      "status": "page-observed",
+      "verification": {
+        "locator": "原刊PDF Abstract L10–18；Introduction L22–25；原刊页 https://hrcak.srce.hr/en/192386",
+        "scope": "特定实验室、特定前处理条件下的配对方法比较；仅用于理解前分析影响，不推广为通用实验流程、阈值或医嘱。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "page date",
+      "dateLocator": "页首 L20、页末 L165",
+      "dateNote": "页首/尾只列日期，未见发布/更新/审核标签，不猜日期类型。",
+      "failureReason": null,
+      "ledgerRowDigest": "31bcc0b50f6f9b247244521b7bb5f1f825bdf7326880498f2153e4a706a3326d",
+      "observedPageDate": "2024-05-15",
+      "observedTitle": "About Sleep",
+      "observedUrl": "https://www.cdc.gov/sleep/about/index.html",
+      "originalPageDate": "2024-05-15",
+      "originalUrl": "https://www.cdc.gov/sleep/about/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "sectionDigests": [
+        "491e74c9eea0b24cea3cfc1352b31f04e5d0cc2968b66e32b74d1ed9e5c7d74a",
+        "55de476703fa2505777cba7ccdef5cd53149885d93a1302d0f62ed7ba784b81d",
+        "bd87028f618f283635451d3f3ebae301f42a6a19a5cb9099fde5b550f20ff4cf"
+      ],
+      "sourceDigest": "4313c906366e69cf8a0b6732f67147194946ec8e0b2f012605e894e08b760c08",
+      "sourceId": "sleep7",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Getting enough sleep（L31起）；Sleep quality（L118起）；Sleep disorders（L127起）",
+        "scope": "公众睡眠时长与质量一般概念；不是可穿戴分期的诊断依据。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L131",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "137e4f991af54098b8c7535618c8008b8b70065a16426925e0480fa962ffac90",
+      "observedPageDate": "2022-03-24",
+      "observedTitle": "Insomnia Diagnosis",
+      "observedUrl": "https://www.nhlbi.nih.gov/health/insomnia/diagnosis",
+      "originalPageDate": "2022-03-24",
+      "originalUrl": "https://www.nhlbi.nih.gov/health/insomnia/diagnosis",
+      "policyUrl": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策页面确有标志许可及不得暗示背书条款（L85–92）；台账所称多数文字公共领域问答未在本页明确核实，文字权利待复核。",
+      "sectionDigests": [
+        "31b97a7378ae0c82df162bad21f1e1fbf353615115df73b27434328afd66f2c6"
+      ],
+      "sourceDigest": "85274fc48afc9c1b97eb6a0d6cffc70567f0fe5280cdef052dc3f2ea4c2bd989",
+      "sourceId": "sleepdx",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Sleep Diary（L103起）；Medical history and physical exam（L108起）；Diagnostic tests（L125起）",
+        "scope": "失眠评估通常涉及病史与睡眠记录；不是自测确诊标准。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "page date",
+      "dateLocator": "页首 L20、页末 L155",
+      "dateNote": "页首/尾只列 Dec. 4, 2025，未见发布/更新/审核标签。",
+      "failureReason": null,
+      "ledgerRowDigest": "588653771e28b77d9e722fc70e6f2ac7a3f24243935156f4874492bad5653bff",
+      "observedPageDate": "2025-12-04",
+      "observedTitle": "Adding Physical Activity as an Adult",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+      "originalPageDate": "2025-12-04",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "sectionDigests": [
+        "7cb096509ca9e8822dd409884bfb2ba5319045c8cca7d66127d5770a4ad76e9a"
+      ],
+      "sourceDigest": "7d87dfe3b9994f54e26d8495ef0ae7b9a6ab2dfbbffc544b817462d97ce3dd5e",
+      "sourceId": "start",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Overview（L29起）；Plan（L40起）；Stick with it（L44起）",
+        "scope": "成人一般活动习惯与渐进安排，例子不作个体运动处方。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "online publication",
+      "dateLocator": "原刊 Published online L428、DOI L484",
+      "dateNote": "原 DOI 重定向至 Cambridge Core，最终URL单独记录，出版在线日期与台账一致。",
+      "failureReason": null,
+      "ledgerRowDigest": "bce57aeabf8f17e65444d98b8954bf14371577fbea288543e073ea457ca2cdb7",
+      "observedPageDate": "2021-06-28",
+      "observedTitle": "Deconstructing the urinalysis: A novel approach to diagnostic and antimicrobial stewardship",
+      "observedUrl": "https://www.cambridge.org/core/journals/antimicrobial-stewardship-and-healthcare-epidemiology/article/deconstructing-the-urinalysis-a-novel-approach-to-diagnostic-and-antimicrobial-stewardship/1ACC59DFB520536FB7782569DBFB1B03",
+      "originalPageDate": "2021-06-28",
+      "originalUrl": "https://doi.org/10.1017/ash.2021.167",
+      "policyUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "rightsDisposition": "pending",
+      "rightsNote": "Cambridge原刊 L486–492 记录CC BY 4.0，作者及出处署名要求；不复用图表，分发双语及权利审核仍待完成。",
+      "sectionDigests": [
+        "1d42e8876ea6c07b4432b8adc48bf4a52aef1181537a9e65147d8a2d7df69f90",
+        "34fd62b55e6cae08696f9a4eb00e28ef855b6371d7d92bbbae06789bd0ec4468",
+        "3a97d246e2fa55b6667fcb3b6c633474f9cef7c4832014218e4271b910be711e",
+        "3dbe713e82dd22619a5b5a8f8bcca4b2f429f4740a501af848bf3be252280647",
+        "ab356ceb03dea4ad7190172876b42f7afb05d3e822d7fe78f7320466f492ae24",
+        "fb4b66052483e4362300eb915e2ba82c9c08cf786b0074fd2bcb5e25e35b4235"
+      ],
+      "sourceDigest": "8fe571b06ca6397e443069974be51ced2c8f250d4c7e18510b8f98a8f2dbe866",
+      "sourceId": "steward",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Abstract（L470–472）；Utility of urinalysis（L496起）；Misuse of urinalysis（目录 L463）",
+        "scope": "关于尿常规误用和诊断管理的综述，强调临床背景；不把尿中单项发现当作感染确诊、抗生素适应证或治疗指令。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "About this page L112–118",
+      "dateNote": "同页另列 Published 2024-10-15、Reviewed 2026-05-12。",
+      "failureReason": null,
+      "ledgerRowDigest": "eb110e40d8a1a14d531b5a347ff0a6559b33b09ab124080a12869f61a0aa5307",
+      "observedPageDate": "2026-05-12",
+      "observedTitle": "Managing Stress",
+      "observedUrl": "https://www.cdc.gov/mental-health/living-with/index.html",
+      "originalPageDate": "2026-05-12",
+      "originalUrl": "https://www.cdc.gov/mental-health/living-with/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "sectionDigests": [
+        "72980ba015dbd81f173f517ec0cde7a26acca85a67ded80d3c36cf6d71a40c10",
+        "884d87030854f99798789a06a33f533d6796377781581fbe153179f21febb222",
+        "b013bf80bf7c94f2dcae4df5e7bd0e30100ce52d62a2272496089c26ae978edb",
+        "e1ab728cbaf08f5cf3c86e065a5b51ff74a7ff3e3d05ff7b3bbfa84adc97bbef"
+      ],
+      "sourceDigest": "97629290d11f19c392507a14c897da4e2ce9e7e98bd26cd1930d1afdf8c28be9",
+      "sourceId": "stress7",
+      "status": "page-observed",
+      "verification": {
+        "locator": "How it impacts everyday life（L40起）；Healthy ways to cope with stress（L52起）",
+        "scope": "一般公众压力及自我照护教育，不是心理诊断或治疗。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L200",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "829297f145fdb4b5e92b303415e75e4b005c3f98ae2d43b7f6cd4827f2a35f81",
+      "observedPageDate": "2024-12-12",
+      "observedTitle": "Thyroxine (T4) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/",
+      "originalPageDate": "2024-12-12",
+      "originalUrl": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "6618075ae474e27e5bce00daa7a2ada28f20b43c79fb4ddbc09a078edd25b3e9",
+        "6f116551e12e705da84a93aeed0884b97c4e2b91c3be379eca56d1187e0ffea6",
+        "cbe4c4bb4c5c258fcc78e95ae7a47a839abfcbd265282c0880e9b806cb15a813",
+        "dab6bdf2f552067d236abc25d3ab658d22602293b3f72ab759d7b7c41f7bf67c"
+      ],
+      "sourceDigest": "ff10cc9888f6a632faa3ff45051e2e57a80c194e8b861c6b896eb504a06a0d1d",
+      "sourceId": "tfour",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a thyroxine (T4) test?（L44起）；What is it used for?（L58起）",
+        "scope": "区分总T4与游离T4及合并甲状腺检查；非单项诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L161",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "df5da1325eb25648fc704ea39a5fe771073de7336ae594e8481fb69d2c6de9ad",
+      "observedPageDate": "2026-12-11",
+      "observedTitle": "Troponin Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/troponin-test/",
+      "originalPageDate": "2026-12-11",
+      "originalUrl": "https://medlineplus.gov/lab-tests/troponin-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "3c16872c0f0ba8d12ce7a8429eab0c01794b96dc4596b2fd0997cfd75f0c32b4",
+        "9522a8e16978842bf7f96d1eaf73e221dc27c9366957c09486a2e5e13f3b6103"
+      ],
+      "sourceDigest": "122356ff2b2f59e6667b6126d61ee528a4efbb102114429771a82ba2fb2dc195",
+      "sourceId": "trop",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a troponin test?（L44起）；What do the results mean?（L83起）",
+        "scope": "肌钙蛋白和心肌损伤的一般关系；不能用单值区分所有原因或排除急症。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L174",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "bf2c85986e85c919df8ce9a21ff38baac6ef665dddd30dad741e9fb753c80209",
+      "observedPageDate": "2024-10-30",
+      "observedTitle": "TSH (Thyroid-stimulating hormone) Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+      "originalPageDate": "2024-10-30",
+      "originalUrl": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "9329ee7eddf28862de96abdf7687130ca097396e8f99cdd4e7e73bdd35975bf4",
+        "a13289cf541f8797393d63f87e6a0b313df10e8f7c6310d71911b819ab85afca",
+        "d679acfaf16ac436d26dfc7a5b89890ae2d0c31d0912ba8c800e57c7624b3909"
+      ],
+      "sourceDigest": "4754712eeb06f9ddc73247f319f0601c928b0df15152b8dcd69c12c09c0aba04",
+      "sourceId": "tsh",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a TSH Test?（L44起）；What is it used for?（L52起）；What do the results mean?（L95起）",
+        "scope": "TSH 与甲状腺功能检查的关系；应区分具体人群和检测背景，不自动判断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L159",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "fd20821a61e56f6d03f58ec7f603fc58bf4a432e6a95665279ff7f6a57de79fc",
+      "observedPageDate": "2024-01-10",
+      "observedTitle": "Triiodothyronine (T3) Tests",
+      "observedUrl": "https://medlineplus.gov/lab-tests/triiodothyronine-t3-tests/",
+      "originalPageDate": "2024-01-10",
+      "originalUrl": "https://medlineplus.gov/lab-tests/triiodothyronine-t3-tests/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "6331994027d13ddb0269433921379977a77477d8e38765b95e49c56915c92d82",
+        "7ad1ddaed4914de31ffd7c9b65f83164c0f78a875ed06096414a55411b4c28bc",
+        "a328058cc54a05734e1b9b98926e24499caf55b557b4ceb67b2c48a6e055dda9",
+        "e90069c493d04daa93fbdf773de705f8c95a827dea289fbce24da9b5bebddf76"
+      ],
+      "sourceDigest": "936602958b1815f883c90353ac999e2cdb88e731f0400f95f73d242cf59bcc99",
+      "sourceId": "tthree",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a triiodothyronine (T3) test?（L44起）；What is it used for?（L61起）",
+        "scope": "总T3、游离T3及与其他甲状腺检测结合的概念；非个体诊断依据。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 4,
+          "snapshotSha256": "abac6d11e88df625d325d20d960196039fea194f9beb1f5e55908d3414e9c2dc"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L148",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "4ae92ddedbdf6a5ce1e40f9d476139351c544a4095020da2971926586cefb246",
+      "observedPageDate": "2024-11-12",
+      "observedTitle": "Epithelial Cells in Urine",
+      "observedUrl": "https://medlineplus.gov/lab-tests/epithelial-cells-in-urine/",
+      "originalPageDate": "2024-11-12",
+      "originalUrl": "https://medlineplus.gov/lab-tests/epithelial-cells-in-urine/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "5bda1103adf0843cc2d7d01c818dadcb14848ec8136817005bb1fa3b6c3d9590",
+        "8a67c58c0a167b5ce39a5a8407ac81641b2156cc57cee8b7c42378109410bb40"
+      ],
+      "sourceDigest": "8de4313dcbd59637eae852cfe6c288538a6c1b7996973b66746a7709bd7e04ec",
+      "sourceId": "urinecells",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is an epithelial cells in urine test?（L44起）；What do the results mean?（L83起）",
+        "scope": "尿上皮细胞类型及样本污染的可能性；不自动判定疾病。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 3,
+          "snapshotSha256": "15e8bdd2dc6f46916085719e7432a46936294aa39e6931388fe3fc1b3e333d97"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L168",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "699cf08211c78ba4eb1b2f9f8731cdbe1b2032aaaf9cb9867355b4cae069f428",
+      "observedPageDate": "2024-11-25",
+      "observedTitle": "Urobilinogen in Urine",
+      "observedUrl": "https://medlineplus.gov/lab-tests/urobilinogen-in-urine/",
+      "originalPageDate": "2024-11-25",
+      "originalUrl": "https://medlineplus.gov/lab-tests/urobilinogen-in-urine/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "16bf81c275a940b726bbdb6a8da6a991f5361e70ffe1cb0c685c2690045379e1",
+        "927a9a386e6bb43f07c851ff0708bdf05174ec8030df5560c551f6b45113b56a"
+      ],
+      "sourceDigest": "7896d3ad8f7817b09bf06f2af06aa3fc8ee9b38374844c5019852b75996e4a55",
+      "sourceId": "uro",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a urobilinogen in urine test?（L44起）；What do the results mean?（L103起）",
+        "scope": "尿胆原与胆色素代谢的一般概念；其他检测及背景影响解释，不作单项诊断。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 5,
+          "snapshotSha256": "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 L174",
+      "dateNote": "原页明确标注的日期与原台账一致；不等同于本轮专业审核。",
+      "failureReason": null,
+      "ledgerRowDigest": "254753301890085f22d2f4dcb9122a2eb949d07625aebd652604c2d9c800dc26",
+      "observedPageDate": "2024-12-04",
+      "observedTitle": "Vitamin D Test",
+      "observedUrl": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+      "originalPageDate": "2024-12-04",
+      "originalUrl": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsDisposition": "pending",
+      "rightsNote": "原政策 Medical test information 属公有领域列项；受许可内容、第三方图像和外链不在此范围。仍需逐项权利及双语审查，不发布。",
+      "sectionDigests": [
+        "7fd10bef8bf80bdddda5e66a68c720e717b581725f29ba1b8f7f3908780e03f1",
+        "9d2f8421041503244fc15bf56fd00149bd16d02247ce1f65b0d0ff12df8920bb",
+        "e843f4b117af4bb6c37586b11b754d928ad0a89dbd5e5e6e8f4678847b936c1c"
+      ],
+      "sourceDigest": "55ef2d3640cbae2f06b199f8d7d8b2e4cef254b3bb494ad8e03072b2935f8dde",
+      "sourceId": "vitd",
+      "status": "page-observed",
+      "verification": {
+        "locator": "What is a vitamin D test?（L44–55）；What is it used for?（L56–60）",
+        "scope": "区分25羟维生素D与活性维生素D检测，适用目的不同；不提供补充剂用量或统一阈值。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "updated",
+      "dateLocator": "About this page L108–113",
+      "dateNote": "另列 Published 2024-05-15、Reviewed 2026-03-05；不能混用。",
+      "failureReason": null,
+      "ledgerRowDigest": "18cfbc07f0374515ea49955cb2ab4e11a922f7eb9b3eb9ecc6046f2d3a653046",
+      "observedPageDate": "2026-12-10",
+      "observedTitle": "About Water and Healthier Drinks",
+      "observedUrl": "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html",
+      "originalPageDate": "2026-12-10",
+      "originalUrl": "https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "sectionDigests": [
+        "9d4aac471e41070d3cc9807c5e4c5f8a29001cce87d69d4ee3490ca1eca3a879",
+        "d6f21f00b069b1704a5e198978e237f92ca7c77d5894d508f60f7eef07515660"
+      ],
+      "sourceDigest": "2fe78e75ddea19a68354f0239a5bfefe5867f30eb78368d77a88293bde050343",
+      "sourceId": "water",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Benefits of drinking water（L31起）；Meeting your water intake every day（L47起）；Healthier drink options（L63起）",
+        "scope": "公众饮水来源与需要因人而异的一般概念；不设特定医疗饮水量。"
+      }
+    },
+    {
+      "batchBindings": [
+        {
+          "batch": 7,
+          "snapshotSha256": "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c"
+        }
+      ],
+      "checkDate": "2026-12-30",
+      "dateKind": "page date",
+      "dateLocator": "页首 L19、页末 L102",
+      "dateNote": "页首/尾只列日期，未见发布/更新/审核标签。",
+      "failureReason": null,
+      "ledgerRowDigest": "92547220e0239b59dc2414fc506d1bc31406d6de86d203c4ffff8d68a4c42ac7",
+      "observedPageDate": "2023-12-06",
+      "observedTitle": "What Counts as Physical Activity for Adults",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html",
+      "originalPageDate": "2023-12-06",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html",
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsDisposition": "pending",
+      "rightsNote": "原机构材料政策 L21–33：多数内容公共领域，须署名、清楚无背书、不改变实质内容、标明官网免费；第三方及跨法域例外仍核。未作改写或分发授权。",
+      "sectionDigests": [
+        "263651d9552d64b1ef386a16e1e0e1ed543b42a4d863dea54ff74a9467c46660",
+        "426356fe42237198343924bbb5bb15247ffa94fd3705ffab2aa1c780d8598cb1",
+        "534579dd34266750e674ed790fc6a5c0a06470d5f4fd247e821038da9e2019ac",
+        "5a3ab51b23bc604ecb8499a7096b1809ba4ddf31e313845a639e390be469cee7",
+        "5f53852d7764c773470bdff46aa0b91f87ae6012d0c3490503746d8be92372af",
+        "60157cca76ac77d0c1252ec176d98436cdcb29ebed86df4ef89cda65f62bb39d",
+        "6dcd3df062d8a8e8369ff52ad3ea1da15279a674469cb3d3ca1be26e5099ca26",
+        "dcafb22812bfee488774232761cccd3322a2276c44faff2509f8f3735e0a7e28"
+      ],
+      "sourceDigest": "f54803eceb1ac6022d7721ea6661c83b1551d203fd0f69806c07ac746aa634ca",
+      "sourceId": "weights7",
+      "status": "page-observed",
+      "verification": {
+        "locator": "Aerobic activity - what counts?（L28起）；Muscle strengthening - what counts?（L62起）；What counts for children and older adults?（L75起）",
+        "scope": "成人一般有氧与力量活动类别；人群、健康情况和体能差异，不套用个体训练剂量。"
+      }
+    }
+  ],
+  "reviews": {
+    "bilingual": null,
+    "editorial": null,
+    "medical": null,
+    "rights": null
+  },
+  "round": "r3",
+  "schema": 3,
+  "state": "draft/unreviewed",
+  "summary": {
+    "activeSections": 196,
+    "additionalDateKindConfirmed": 58,
+    "approved": 0,
+    "combinedConceptLocations": 103,
+    "conceptLocations": 66,
+    "metadataRightsHold": 0,
+    "observedDateChangedOrDifferentKind": 2,
+    "observedDateKindUnspecified": 6,
+    "pagesObserved": 66,
+    "priorRightsLocatorNotes": 39,
+    "records": 66,
+    "remainingOriginalDateKindNotConfirmed": 18,
+    "sourceUnverified": 0,
+    "unverifiedConceptLocations": 2
+  }
+}

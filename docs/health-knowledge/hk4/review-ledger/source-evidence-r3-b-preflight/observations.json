@@ -1,0 +1,471 @@
+{
+  "schema": 1,
+  "group": "r3-b",
+  "baseCommit": "a3ffa4d030f130b8419de267657b12a77cbc54d0",
+  "state": "draft/unregistered",
+  "distribution": "blocked",
+  "records": [
+    {
+      "sourceId": "habits",
+      "originalUrl": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+      "originalPageDate": "2022-03-24",
+      "observedUrl": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+      "observedTitle": "Sleep Deprivation and Deficiency Healthy Sleep Habits",
+      "observedPageDate": "2022-03-24",
+      "dateKind": "updated",
+      "dateLocator": "正文末尾 Last updated on",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Healthy Sleep Habits；正文睡眠习惯条目及 Strategies for shift workers",
+        "scope": "公众睡眠教育，关注规律作息、睡眠环境以及轮班场景；不用于睡眠障碍诊断。"
+      },
+      "policyUrl": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
+      "rightsNote": "版权问答说明多数信息属公有领域。核查第三方例外，保留原格式出版物完整性，不使用标识或暗示背书。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hbv",
+      "originalUrl": "https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html",
+      "originalPageDate": "2026-11-02",
+      "observedUrl": "https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/index.html",
+      "observedTitle": "Clinical Testing and Diagnosis for Hepatitis B",
+      "observedPageDate": "2026-11-02",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾日期说明 Reviewed",
+      "dateNote": "页面顶部日期与审阅日一致；另列首次发布2024-05-15、更新2026-08-14。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Recommended tests；How to interpret test results",
+        "scope": "面向美国医疗专业人员的HBV血清学检验背景；抗原、抗体与既往/现时感染状态需结合专业判断，非自动判读。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hct",
+      "originalUrl": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+      "originalPageDate": "2024-11-25",
+      "observedUrl": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+      "observedTitle": "Hematocrit Test",
+      "observedPageDate": "2024-11-25",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a hematocrit test?；What do the results mean?",
+        "scope": "血细胞比容与体液状态等影响因素的一般检验科普，非单项诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hcv",
+      "originalUrl": "https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/index.html",
+      "originalPageDate": "2026-11-02",
+      "observedUrl": "https://www.cdc.gov/hepatitis-c/hcp/diagnosis-testing/index.html",
+      "observedTitle": "Clinical Screening and Diagnosis for Hepatitis C",
+      "observedPageDate": "2026-11-02",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾日期说明 Reviewed",
+      "dateNote": "页面顶部日期与审阅日一致；另列首次发布2024-05-15、更新2025-01-31。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Recommended tests；HCV antibody tests；NAT testing for HCV RNA detection",
+        "scope": "面向美国医疗专业人员；区分抗体与病毒RNA检测的目的，不复制结果组合算法。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hcy",
+      "originalUrl": "https://medlineplus.gov/lab-tests/homocysteine-test/",
+      "originalPageDate": "2025-07-01",
+      "observedUrl": "https://medlineplus.gov/lab-tests/homocysteine-test/",
+      "observedTitle": "Homocysteine Test",
+      "observedPageDate": "2025-07-01",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a homocysteine test?；What is it used for?；What do the results mean?",
+        "scope": "血液同型半胱氨酸与B族维生素代谢背景，非独立心血管风险判定。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hem",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/hematuria-blood-urine",
+      "originalPageDate": "2022-10",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/urologic-diseases/hematuria-blood-urine",
+      "observedTitle": "Hematuria (Blood in the Urine)",
+      "observedPageDate": "2022-10",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾 Last Reviewed",
+      "dateNote": "原页仅提供年月，无日级日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is hematuria?；What causes hematuria?；Urinalysis",
+        "scope": "公众泌尿健康科普；肉眼与镜下血尿、检验背景，不据单项判定病因。"
+      },
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsNote": "机构版权声明含例外，逐页确认第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hep6",
+      "originalUrl": "https://medlineplus.gov/lab-tests/hepatitis-testing/",
+      "originalPageDate": "2025-09-29",
+      "observedUrl": "https://medlineplus.gov/lab-tests/hepatitis-testing/",
+      "observedTitle": "Hepatitis Testing",
+      "observedPageDate": "2025-09-29",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is hepatitis testing?；What is it used for?",
+        "scope": "不同病毒性肝炎类型和血液检验用途的公众教育，非感染分型或治疗指导。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "hgb",
+      "originalUrl": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+      "originalPageDate": "2024-10-27",
+      "observedUrl": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+      "observedTitle": "Hemoglobin Test",
+      "observedPageDate": "2024-10-27",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a Hemoglobin Test?；What do the results mean?",
+        "scope": "血红蛋白的携氧及血液检测概念；不能凭单项数值诊断贫血及其原因。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "ig",
+      "originalUrl": "https://medlineplus.gov/lab-tests/immunoglobulins-blood-test/",
+      "originalPageDate": "2025-06-12",
+      "observedUrl": "https://medlineplus.gov/lab-tests/immunoglobulins-blood-test/",
+      "observedTitle": "Immunoglobulins Blood Test",
+      "observedPageDate": "2025-06-12",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is an immunoglobulins blood test?；What is it used for?",
+        "scope": "IgG、IgA、IgM 等血液免疫球蛋白的一般检测背景；非免疫疾病诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "ins",
+      "originalUrl": "https://medlineplus.gov/lab-tests/insulin-in-blood/",
+      "originalPageDate": "2026-09-30",
+      "observedUrl": "https://medlineplus.gov/lab-tests/insulin-in-blood-test/",
+      "observedTitle": "Insulin in Blood Test",
+      "observedPageDate": "2026-09-30",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。 原URL重定向，保留起始与最终URL。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is an insulin in blood test?；What do the results mean?",
+        "scope": "血液胰岛素及其与血糖的关联；采样和临床背景相关，非独立判定胰岛素抵抗。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "iron",
+      "originalUrl": "https://medlineplus.gov/lab-tests/iron-tests/",
+      "originalPageDate": "2024-04-10",
+      "observedUrl": "https://medlineplus.gov/lab-tests/iron-tests/",
+      "observedTitle": "Iron Tests",
+      "observedPageDate": "2024-04-10",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What are iron tests?；What are they used for?；What do the results mean?",
+        "scope": "铁储备、运输与血液铁指标的用途差异；不自动认定缺铁或给予补铁方案。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "ket",
+      "originalUrl": "https://medlineplus.gov/lab-tests/ketones-in-urine/",
+      "originalPageDate": "2024-11-12",
+      "observedUrl": "https://medlineplus.gov/lab-tests/ketones-in-urine/",
+      "observedTitle": "Ketones in Urine",
+      "observedPageDate": "2024-11-12",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a ketones in urine test?；What is it used for?",
+        "scope": "尿酮与脂肪代谢及糖尿病相关检验背景；尿样不等同血酮测量，不自动判断急症。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "kidney",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+      "originalPageDate": "2016-10",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/tests-diagnosis",
+      "observedTitle": "Chronic Kidney Disease Tests & Diagnosis",
+      "observedPageDate": "2016-10",
+      "dateKind": "reviewed",
+      "dateLocator": "页尾 Last Reviewed",
+      "dateNote": "原页仅提供年月，无日级日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Blood test for GFR；Urine Test for Albumin",
+        "scope": "肾病检测与随访的一般公众信息；滤过率估计与尿白蛋白信息不同，不作自动分期。"
+      },
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsNote": "机构版权声明含例外，逐页确认第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "lipids",
+      "originalUrl": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "originalPageDate": "2024-10-15",
+      "observedUrl": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+      "observedTitle": "Cholesterol Levels",
+      "observedPageDate": "2024-10-15",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a cholesterol test?；What do the results mean?",
+        "scope": "血脂项目的检验概念；非个人风险计算或治疗目标。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "liver",
+      "originalUrl": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "originalPageDate": "2026-12-28",
+      "observedUrl": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+      "observedTitle": "Liver Function Tests",
+      "observedPageDate": "2026-12-28",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What are liver function tests?；What do the results mean?",
+        "scope": "多项肝相关血液指标的检测背景，不能将单项异常直接认定为肝病或肝功能损伤。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "lp",
+      "originalUrl": "https://medlineplus.gov/lab-tests/lipoprotein-a-blood-test/",
+      "originalPageDate": "2025-03-13",
+      "observedUrl": "https://medlineplus.gov/lab-tests/lipoprotein-a-blood-test/",
+      "observedTitle": "Lipoprotein (a) Blood Test",
+      "observedPageDate": "2025-03-13",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a lipoprotein (a) blood test?；What is it used for?",
+        "scope": "脂蛋白(a)与心血管风险关联的公众科普，非独立个体风险或治疗判断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "mma",
+      "originalUrl": "https://medlineplus.gov/lab-tests/methylmalonic-acid-mma-test/",
+      "originalPageDate": "2024-06-10",
+      "observedUrl": "https://medlineplus.gov/lab-tests/methylmalonic-acid-mma-test/",
+      "observedTitle": "Methylmalonic Acid (MMA) Test",
+      "observedPageDate": "2024-06-10",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a methylmalonic acid (MMA) test?；What do the results mean?",
+        "scope": "血液或尿液MMA、维生素B12代谢背景；不能仅凭单项确诊营养缺乏。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "nit",
+      "originalUrl": "https://medlineplus.gov/lab-tests/nitrites-in-urine/",
+      "originalPageDate": "2024-11-05",
+      "observedUrl": "https://medlineplus.gov/lab-tests/nitrites-in-urine/",
+      "observedTitle": "Nitrites in Urine",
+      "observedPageDate": "2024-11-05",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a nitrites in urine test?；What do the results mean?",
+        "scope": "尿亚硝酸盐的细菌相关检验概念；不能单项排除或确诊感染。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "nutrition7",
+      "originalUrl": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "originalPageDate": "2026-01-26",
+      "observedUrl": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+      "observedTitle": "Healthy diet",
+      "observedPageDate": "2026-01-26",
+      "dateKind": "displayed-date",
+      "dateLocator": "标题下方日期",
+      "dateNote": "页面显示日级日期，未明确标明发布、审阅或更新时间。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Overview；WHO guidance on healthy diets（Carbohydrates、Fats、Protein、Foods）",
+        "scope": "一般人群健康膳食事实说明，营养需求与人群、文化和个体背景有关，不作为个人处方。"
+      },
+      "policyUrl": "https://www.who.int/about/policies/publishing/copyright",
+      "rightsNote": "WHO政策列明适用许可的出版物非商业共享和改编条件及同许可要求；该事实页未确认特定许可，不能推定全站开放；数据库收录/双语改写仍待权利核查。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "older",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html",
+      "originalPageDate": "2025-12-04",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/older-adults.html",
+      "observedTitle": "Older Adult Activity: An Overview",
+      "observedPageDate": "2025-12-04",
+      "dateKind": "displayed-date",
+      "dateLocator": "标题下方及页尾日期",
+      "dateNote": "页面显示日级日期，未明确标明发布、审阅或更新时间。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Key points；Recommendations；Benefits",
+        "scope": "面向美国65岁及以上人群的活动科普；不同能力或健康状况不应直接套用统一计划。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "机构材料条款第 1–4 项要求署名、醒目无背书声明、保留原意及标明官网免费获取。第三方权利和双语改写仍待核。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "pct",
+      "originalUrl": "https://medlineplus.gov/lab-tests/procalcitonin-test/",
+      "originalPageDate": "2025-03-13",
+      "observedUrl": "https://medlineplus.gov/lab-tests/procalcitonin-test/",
+      "observedTitle": "Procalcitonin Test",
+      "observedPageDate": "2025-03-13",
+      "dateKind": "updated",
+      "dateLocator": "页尾 Last updated",
+      "dateNote": "明确为原页更新日期，不是首次发布日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a procalcitonin test?；What is it used for?；What do the results mean?",
+        "scope": "降钙素原作为感染相关辅助检验的概念；非单项确诊感染、排除感染或抗菌药决策。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "Medical Tests 列入公有领域说明，保留署名链接，排除第三方材料。 2026-12-30 已打开原台账政策页；保留待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "pigment",
+      "originalUrl": "https://doi.org/10.1515/almed-2021-0047",
+      "originalPageDate": "2021-07-09",
+      "observedUrl": "https://www.degruyterbrill.com/document/doi/10.1515/almed-2021-0047/html",
+      "observedTitle": "Measurement and clinical usefulness of bilirubin in liver disease",
+      "observedPageDate": "2021-07-09",
+      "dateKind": "published",
+      "dateLocator": "期刊原页顶部 Published/Copyright；文末 Published Online",
+      "dateNote": "明确为网络发表日期。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Biochemistry and metabolism；Testing methods（Diazo method、Urine bilirubin）；Clinical significance",
+        "scope": "专业检验医学综述；胆红素代谢、测量方法和不同组分概念，不将方法测值或组分自动判为疾病。"
+      },
+      "policyUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "rightsNote": "期刊原页文末明确标注CC BY 4.0；官方许可摘要要求署名、链接、标注改动且不暗示背书、无新增限制；排除图表及第三方材料，权利审查待完成。",
+      "rightsDisposition": "pending"
+    }
+  ]
+}

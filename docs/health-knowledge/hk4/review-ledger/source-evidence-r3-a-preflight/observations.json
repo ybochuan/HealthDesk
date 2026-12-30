@@ -1,0 +1,471 @@
+{
+  "schema": 1,
+  "group": "r3-a",
+  "baseCommit": "a3ffa4d030f130b8419de267657b12a77cbc54d0",
+  "state": "draft/unregistered",
+  "distribution": "blocked",
+  "records": [
+    {
+      "sourceId": "abthy",
+      "originalUrl": "https://medlineplus.gov/lab-tests/thyroid-antibodies/",
+      "originalPageDate": "2026-09-28",
+      "observedUrl": "https://medlineplus.gov/lab-tests/thyroid-antibody-tests/",
+      "observedTitle": "Thyroid Antibody Tests",
+      "observedPageDate": "2026-09-28",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-09-28，与冻结记录一致。旧地址重定向到官方目标，保留原URL与观察URL，不能静默合并历史源ID。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a thyroid antibody test?; What is it used for?",
+        "scope": "甲状腺抗体靶点及用途定位，仅作检验术语依据，不能用单抗体推断诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "acr",
+      "originalUrl": "https://medlineplus.gov/lab-tests/microalbumin-creatinine-ratio/",
+      "originalPageDate": "2025-05-27",
+      "observedUrl": "https://medlineplus.gov/lab-tests/microalbumin-creatinine-ratio/",
+      "observedTitle": "Microalbumin Creatinine Ratio",
+      "observedPageDate": "2025-05-27",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-05-27，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a microalbumin creatinine ratio test?; What happens during a microalbumin creatinine ratio test?",
+        "scope": "尿白蛋白与尿肌酐比较、微量白蛋白以及不同采样情境概念；区分单次、晨尿、全天标本，不提供收集操作、阈值或判读。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "acth",
+      "originalUrl": "https://medlineplus.gov/lab-tests/adrenocorticotropic-hormone-acth/",
+      "originalPageDate": "2023-12-05",
+      "observedUrl": "https://medlineplus.gov/lab-tests/adrenocorticotropic-hormone-acth/",
+      "observedTitle": "Adrenocorticotropic Hormone (ACTH)",
+      "observedPageDate": "2026-12-29",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-12-29 与冻结日期 2023-12-05 不同，旧记录不改、需审核版本差异。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is an adrenocorticotropic hormone (ACTH) test?; What happens during an ACTH test?",
+        "scope": "垂体—肾上腺反馈、血标本相关概念仍可在新页面定位；旧版与新版逐句差异未核，不将当前日期替换旧记录或据单项诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "activity",
+      "originalUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+      "originalPageDate": "2023-12-20",
+      "observedUrl": "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html",
+      "observedTitle": "Adult Activity: An Overview",
+      "observedPageDate": "2023-12-20",
+      "dateKind": "displayed date, kind unspecified",
+      "dateLocator": "页首与页尾显示日期",
+      "dateNote": "原页显示 2023-12-20；未明确发布日期、更新或复审性质。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Recommendations for adults; Move more, sit less.",
+        "scope": "成人活动可分散安排的公众科普语境；不转录时间、强度数值，不转换为个人运动目标。"
+      },
+      "policyUrl": "https://www.cdc.gov/other/agencymaterials.html",
+      "rightsNote": "CDC Use of Agency Materials 第1–4项及图像、标识、第三方例外；须署名、显著无背书声明、保留原意及官网免费可查说明；不复用图像或具体指南数值，权利待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "bil",
+      "originalUrl": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+      "originalPageDate": "2024-10-27",
+      "observedUrl": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+      "observedTitle": "Bilirubin Blood Test",
+      "observedPageDate": "2024-10-27",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-10-27，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a bilirubin blood test?; Other names",
+        "scope": "胆红素生成、胆汁路径及不同检测项目名称；不将分项互换或自行解释异常。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "bili",
+      "originalUrl": "https://medlineplus.gov/lab-tests/bilirubin-in-urine/",
+      "originalPageDate": "2024-12-02",
+      "observedUrl": "https://medlineplus.gov/lab-tests/bilirubin-in-urine/",
+      "observedTitle": "Bilirubin in Urine",
+      "observedPageDate": "2024-12-02",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-02，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a bilirubin in urine test?",
+        "scope": "尿胆红素与红细胞代谢及胆汁概念；与血液胆红素检验分开，非诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "bnp",
+      "originalUrl": "https://medlineplus.gov/lab-tests/natriuretic-peptide-tests-bnp-nt-probnp/",
+      "originalPageDate": "2026-12-15",
+      "observedUrl": "https://medlineplus.gov/lab-tests/natriuretic-peptide-tests-bnp-nt-probnp/",
+      "observedTitle": "Natriuretic Peptide Tests (BNP, NT-proBNP)",
+      "observedPageDate": "2026-12-15",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-12-15，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What are natriuretic peptide tests (BNP, NT-proBNP)?; What do the results mean?",
+        "scope": "命名、心脏相关肽及两项检测对象、结合背景的局限；不作心衰判定或阈值。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "ck",
+      "originalUrl": "https://medlineplus.gov/lab-tests/creatine-kinase/",
+      "originalPageDate": "2026-11-19",
+      "observedUrl": "https://medlineplus.gov/lab-tests/creatine-kinase-test/",
+      "observedTitle": "Creatine Kinase Test",
+      "observedPageDate": "2026-11-19",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-11-19，与冻结记录一致。旧地址重定向到官方目标，保留原URL与观察URL，不能静默合并历史源ID。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a creatine kinase (CK) test?; What is it used for?; Will I need to do anything to prepare for the test?",
+        "scope": "肌酸激酶、同工酶类型与运动、复测背景；保留 CK 与 CK-MB 等区别，不推断个人肌肉或心脏损伤。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "cort",
+      "originalUrl": "https://medlineplus.gov/lab-tests/cortisol-test/",
+      "originalPageDate": "2024-12-23",
+      "observedUrl": "https://medlineplus.gov/lab-tests/cortisol-test/",
+      "observedTitle": "Cortisol Test",
+      "observedPageDate": "2024-12-23",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-23，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a cortisol test?; What happens during a cortisol test?",
+        "scope": "皮质醇及血、尿、唾液标本、采样时点差异；不列具体采样窗口或诊断界限。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "cp",
+      "originalUrl": "https://medlineplus.gov/lab-tests/c-peptide-test/",
+      "originalPageDate": "2025-06-25",
+      "observedUrl": "https://medlineplus.gov/lab-tests/c-peptide-test/",
+      "observedTitle": "C-Peptide Test",
+      "observedPageDate": "2025-06-25",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-06-25，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a C-peptide test?; What happens during a C-peptide test?",
+        "scope": "C肽与内源胰岛素的关系及外源胰岛素语境、不同标本；不指导用药或糖尿病判定。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "cr",
+      "originalUrl": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "originalPageDate": "2026-12-28",
+      "observedUrl": "https://medlineplus.gov/lab-tests/creatinine-test/",
+      "observedTitle": "Creatinine Test",
+      "observedPageDate": "2026-12-28",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-12-28，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a creatinine test?",
+        "scope": "肌酐概念及血、尿检验对象区分；不将血/尿肌酐视为同一趋势。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "crp",
+      "originalUrl": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/",
+      "originalPageDate": "2025-06-11",
+      "observedUrl": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/",
+      "observedTitle": "C-Reactive Protein (CRP) Test",
+      "observedPageDate": "2025-06-11",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-06-11，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a c-reactive (CRP) protein test?; What do the results mean?; Is there anything else I need to know about a CRP test?",
+        "scope": "炎症相关指标、不能定位病因或部位，以及常规 CRP 与 hs-CRP 用途不同；不复制原页阈值或做心血管预测。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "crystals",
+      "originalUrl": "https://medlineplus.gov/lab-tests/crystals-in-urine/",
+      "originalPageDate": "2024-12-19",
+      "observedUrl": "https://medlineplus.gov/lab-tests/crystals-in-urine/",
+      "observedTitle": "Crystals in Urine",
+      "observedPageDate": "2024-12-19",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-19，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a crystals in urine test?; What is it used for?",
+        "scope": "尿结晶、镜检与结晶聚集的概念；不能单凭结晶确定结石。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "dd",
+      "originalUrl": "https://medlineplus.gov/lab-tests/d-dimer-test/",
+      "originalPageDate": "2024-04-11",
+      "observedUrl": "https://medlineplus.gov/lab-tests/d-dimer-test/",
+      "observedTitle": "D-Dimer Test",
+      "observedPageDate": "2024-04-11",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-04-11，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a D-dimer test?; What do the results mean?",
+        "scope": "凝块分解相关产物、不同因素可影响且位置需其他检查；不依据该值排除或确定血栓，不给检测算法。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "dm",
+      "originalUrl": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+      "originalPageDate": "2022-07",
+      "observedUrl": "https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis",
+      "observedTitle": "Diabetes Tests & Diagnosis",
+      "observedPageDate": "2022-07",
+      "dateKind": "reviewed month",
+      "dateLocator": "Last Reviewed",
+      "dateNote": "原页 Last Reviewed 2022-07，仅月精度，不补造日。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What tests are used to diagnose diabetes? / Fasting plasma glucose test; A1C test; Random plasma glucose test; Oral glucose tolerance test",
+        "scope": "不同血糖检查的采样情境、A1C时间语境及方法局限；限定知识参考，不复制诊断值、筛查年龄或孕期策略。原页2022年审阅，较旧规则待专业审核。"
+      },
+      "policyUrl": "https://www.niddk.nih.gov/copyright",
+      "rightsNote": "NIDDK Copyright 原页多数信息无版权限制、原样使用须署名；编辑内容移除机构徽标，不暗示背书或提供具体医嘱；本页表来源ADA，不复制表格、第三方材料或诊断阈值，权利待审核。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "esr",
+      "originalUrl": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/",
+      "originalPageDate": "2024-12-02",
+      "observedUrl": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/",
+      "observedTitle": "Erythrocyte Sedimentation Rate (ESR)",
+      "observedPageDate": "2024-12-02",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-02，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is an erythrocyte sedimentation rate (ESR)?; What is it used for?; What do the results mean?",
+        "scope": "红细胞沉降、炎症相关用途及非特异性概念；不定位病因或提供区间。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "factors",
+      "originalUrl": "https://medlineplus.gov/lab-tests/coagulation-factor-tests/",
+      "originalPageDate": "2025-03-18",
+      "observedUrl": "https://medlineplus.gov/lab-tests/coagulation-factor-tests/",
+      "observedTitle": "Coagulation Factor Tests",
+      "observedPageDate": "2025-03-18",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-03-18，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What are coagulation factor tests?; What is it used for?",
+        "scope": "凝血因子数量和功能检测的区别；不把不同因子或方法混作同一项目。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "ferritin",
+      "originalUrl": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+      "originalPageDate": "2025-03-18",
+      "observedUrl": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+      "observedTitle": "Ferritin Blood Test",
+      "observedPageDate": "2025-03-18",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-03-18，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a ferritin blood test?; What do the results mean?",
+        "scope": "铁储存蛋白及炎症等背景对结果的影响；不以单项判定缺铁或给补铁建议。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "fga",
+      "originalUrl": "https://medlineplus.gov/genetics/gene/fga/",
+      "originalPageDate": "2012-02-01",
+      "observedUrl": "https://medlineplus.gov/genetics/gene/fga/",
+      "observedTitle": "FGA gene",
+      "observedPageDate": "2012-02-01",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2012-02-01，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "Normal Function",
+        "scope": "纤维蛋白原亚基与纤维蛋白形成的原理；仅遗传学页面的正常功能小节，不引入遗传病推断、图像或外部数据库。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Summaries on Genetics pages 包括 gene pages；仅 FGA 正常功能文字的事实定位，不复用授权图像、第三方数据库、外链或正文，权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "flu",
+      "originalUrl": "https://medlineplus.gov/lab-tests/flu-influenza-test/",
+      "originalPageDate": "2025-09-30",
+      "observedUrl": "https://medlineplus.gov/lab-tests/flu-influenza-test/",
+      "observedTitle": "Flu (Influenza) Test",
+      "observedPageDate": "2025-09-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2025-09-30，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a flu (influenza) test? / types of flu tests",
+        "scope": "快速抗原与快速分子检查的检测对象和不同方法类别；不复制检测时效、产品选择或个体诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "gfr",
+      "originalUrl": "https://medlineplus.gov/lab-tests/glomerular-filtration-rate-gfr-test/",
+      "originalPageDate": "2026-09-30",
+      "observedUrl": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+      "observedTitle": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+      "observedPageDate": "2026-09-30",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2026-09-30，与冻结记录一致。旧地址重定向到官方目标，保留原URL与观察URL，不能静默合并历史源ID。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What are estimated glomerular filtration rate (eGFR) and GFR tests?",
+        "scope": "肌酐与胱抑素C估算语境、估算与实测概念及肌酐生成差异；不计算eGFR、不比较不同公式或作分期诊断。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    },
+    {
+      "sourceId": "gly",
+      "originalUrl": "https://medlineplus.gov/lab-tests/glucose-in-urine-test/",
+      "originalPageDate": "2024-12-12",
+      "observedUrl": "https://medlineplus.gov/lab-tests/glucose-in-urine-test/",
+      "observedTitle": "Glucose in Urine Test",
+      "observedPageDate": "2024-12-12",
+      "dateKind": "updated",
+      "dateLocator": "Last updated",
+      "dateNote": "原页 Last updated 2024-12-12，与冻结记录一致。",
+      "checkDate": "2026-12-30",
+      "status": "page-observed",
+      "failureReason": null,
+      "verification": {
+        "locator": "What is a glucose in urine test?; What is it used for?; Will I need to do anything to prepare for the test?; What do the results mean?",
+        "scope": "肾脏处理葡萄糖、尿/血检查区别及药物等影响因素；不判定糖尿病或给药物建议。"
+      },
+      "policyUrl": "https://medlineplus.gov/about/using/usingcontent/",
+      "rightsNote": "NLM MedlinePlus 使用政策 Content that is not copyrighted/Medical test information；当前医学检测页面文字属列明类别；保留机构署名、原页链接及核查日，排除第三方百科、参考文献、授权图像与外链，双语/地域和权利仍待审。",
+      "rightsDisposition": "pending"
+    }
+  ]
+}
