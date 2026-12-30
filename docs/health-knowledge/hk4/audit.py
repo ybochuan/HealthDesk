@@ -18,6 +18,7 @@ SNAPSHOTS = {
     5: "d9ccf053436ae54d3cdeb3c5e6b7c96ccca7adff8eb4e996c8f96f934e5d56ae",
     6: "f687f25c35b14045c0eb5e3782e9dfe046362e6324f57a2853ee7ba82440d8b9",
     7: "f8143b82afb86b02e7fc541e13ad1327400c41e4ceecd5905c3787b272093b9c",
+    8: "192592381d78d9fb3fd82751203600805e24102f84d19c2a03d4d8bf5e58d023",
 }
 
 
@@ -31,7 +32,7 @@ def unique(pairs):
 def load(number=1):
     filename = {1: "drafts.json", 2: "second.json", 3: "third.json",
                 4: "fourth.json", 5: "fifth.json", 6: "sixth.json",
-                7: "seventh.json"}[number]
+                7: "seventh.json", 8: "eighth-editorial-candidate.json"}[number]
     return json.loads((HERE / filename).read_text("utf-8"), object_pairs_hook=unique)
 
 
@@ -93,10 +94,32 @@ SEVENTH_SOURCES = {
 }
 
 
+# Preserve the exact cited source and original date precision for batch eight.
+EIGHTH_SOURCES = {
+    "bmi-eighth": ("CDC", "https://www.cdc.gov/bmi/about/index.html", "2025-12-16", "updated"),
+    "waist-eighth": ("WHO", "https://www.who.int/publications/i/item/9789241501491", "2011-05-16", "publication listing date"),
+    "smartscale-eighth": ("JMIR mHealth and uHealth", "https://mhealth.jmir.org/2021/4/e22487/", "2021-04-30", "publication"),
+    "phos-eighth": ("NLM", "https://medlineplus.gov/lab-tests/phosphate-in-blood-test/", "2026-12-03", "updated"),
+    "carbon-eighth": ("NLM", "https://medlineplus.gov/lab-tests/carbon-dioxide-co2-in-blood/", "2024-11-12", "updated"),
+    "amylase-eighth": ("NLM", "https://medlineplus.gov/lab-tests/amylase-test/", "2024-12-09", "updated"),
+    "lipase-eighth": ("NLM", "https://medlineplus.gov/lab-tests/lipase-tests/", "2025-05-07", "updated"),
+    "ox-eighth": ("NLM", "https://medlineplus.gov/lab-tests/pulse-oximetry/", "2024-09-12", "updated"),
+    "prostate-eighth": ("NIDDK", "https://www.niddk.nih.gov/health-information/urologic-diseases/prostate-problems", "2016-03", "reviewed month"),
+    "menopause-eighth": ("HHS OWH", "https://womenshealth.gov/menopause/menopause-basics", "2026-10-19", "updated"),
+}
+
+
 def validate(batch, number=1):
     keys = {"limits", "audience", "checkedAt", "reviews", "publishers", "sources", "articles"}
     if number == 5:
         keys.add("revisions")
+    if number == 8:
+        keys.update(("state", "distribution", "parent", "registration", "attributionNotice"))
+        require(batch.get("state") == "draft/unreviewed"
+                and batch.get("distribution") == "blocked"
+                and batch.get("parent") == "339312ea772235aadbe7a52f9cf8012171e83294"
+                and batch.get("registration") == "editorial audit only; no package or reader connection"
+                and plain(batch.get("attributionNotice")), "draft only")
     require(set(batch) == keys
             and batch["audience"] == "adult" and batch["reviews"] ==
             dict.fromkeys(("editorial", "medical", "bilingual", "rights")), "draft only")
@@ -107,6 +130,8 @@ def validate(batch, number=1):
     source_fields = {"type", "publisher", "title", "url", "pageDate"}
     if number >= 3:
         source_fields.add("rightsLocator")
+    if number == 8:
+        source_fields.update(("dateKind", "verification"))
     for source_id, src in sources.items():
         require(set(src) == source_fields
                 and src["publisher"] in publishers and plain(src["title"])
@@ -125,6 +150,12 @@ def validate(batch, number=1):
                 require(publishers[name]["policy"] == publishers["NLM"]["policy"], "genetics policy")
         elif number == 7:
             require(SEVENTH_SOURCES.get(source_id) == (name, src["url"]), "source scope")
+        elif number == 8:
+            require(EIGHTH_SOURCES.get(source_id) == (name, src["url"], src["pageDate"], src["dateKind"])
+                    and plain(src["verification"]), "source scope")
+            if name == "JMIR mHealth and uHealth":
+                require(publishers[name]["policy"] == "https://creativecommons.org/licenses/by/4.0/"
+                        and "CC BY 4.0" in publishers[name]["rights"], "paper licence")
         elif number >= 4:
             require(number == 4 or name not in LINK_ONLY, "restricted source")
             require(name in FOURTH_SOURCES and re.fullmatch(FOURTH_SOURCES[name], src["url"]),
@@ -143,6 +174,8 @@ def validate(batch, number=1):
     domains = {d for d, _, _ in knowledge.DOMAINS}
     if number == 7:
         domains = {"training", "nutrition", "sleep"}
+    elif number == 8:
+        domains = {"metrics", "men", "women"}
     elif number >= 2:
         domains = {"metrics", "prevention"}
     require(set(batch["limits"]) == domains and all(map(plain, batch["limits"].values())), "limits")
@@ -267,6 +300,8 @@ def sheet(batch, number=1):
             name = src["publisher"]
             pub = batch["publishers"][name]
             version = src["pageDate"] or "原页日期待核"
+            if number == 8:
+                version += " (" + src["dateKind"] + ")"
             link = f"[{name} · {src['title']}](<{src['url']}>)"
             policy = f"[许可线索]({pub['policy']})"
             context = [a["id"], a["title"], a["topic"], a["domain"],
