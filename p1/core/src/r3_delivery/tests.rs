@@ -517,3 +517,7 @@ fn m3_confirmation_fences_and_atomic_revision_conflict() -> Result<()> {
     assert_eq!(ingest_ledger::receipts(db, &guard, None, 10)?.len(), 1);
     Ok(())
 }
+
+#[cfg(feature = "sport-workbench-candidate")]
+#[path = "b5_wire_tests.rs"]
+mod b5_wire_tests;
