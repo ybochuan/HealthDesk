@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import {errorMessageKey,isLockedError,presentError} from './errors.ts'
-import {computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
+import {shallowRef,computed,nextTick,onBeforeUnmount,ref,watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {FileUp} from 'lucide-vue-next'
 import Dialog from './P2Dialog.vue'
-import {batchDuplicateKeys,compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
+import type {Track} from './activity-files'
+import {parseFit,parseGpx,batchDuplicateKeys,compare,matchingRecords,parseTcx,statisticalSpan,type Preview} from './tcx'
 import {invoke} from '@tauri-apps/api/core'
 import {minute} from './sleep'
 import {importBatches,sources,type ActivityEvent,type ActivityRecord} from './activity'
@@ -17,6 +18,7 @@ const open=ref(false),busy=ref(false),notice=ref('')
 const trigger=ref<HTMLButtonElement>(),input=ref<HTMLInputElement>()
 type Entry=Preview & {file:string,name:string,key:string,hash:string,decision:string}
 const entries=ref<Entry[]>([])
+const tracks=shallowRef<(Track & {file:string})[]>([])
 const files=new Map<string,string>()
 let generation=0
 function clear(){
@@ -25,6 +27,7 @@ function clear(){
  undo.value=''
  entries.value=[]
  files.clear()
+ tracks.value=[]
  open.value=busy.value=false
  success.value=false
  notice.value=''
@@ -45,7 +48,8 @@ async function read(event:Event){
  const request=generation
  success.value=false
  notice.value=''
- if(!/\.tcx$/i.test(file.name)||file.size>8*1024*1024){notice.value=t('tcxFileError');return}
+ const format=/\.(tcx|fit|gpx)$/i.exec(file.name)?.[1].toLowerCase()
+ if(!format||file.size>8*1024*1024){notice.value=t('tcxFileError');return}
  busy.value=true
  try{
   const bytes=await file.arrayBuffer()
@@ -53,13 +57,24 @@ async function read(event:Event){
   const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(b=>b.toString(16).padStart(2,'0')).join('')
   if(request!==generation)return
   if(files.has(key)){notice.value=t('tcxAgain',{file:files.get(key)});return}
-  const incoming=parseTcx(bytes)
-  if(entries.value.length+incoming.length>100){notice.value=t('tcxLimit');return}
   const source=(files.size+1)+' · '+file.name
+  if(format!=='tcx'){
+   const rows=format==='fit'?[parseFit(bytes)]:parseGpx(bytes)
+   const all=[...tracks.value,...rows.map((track,i)=>({...track,file:source+' #'+(i+1)}))]
+   if(entries.value.length+all.length>100||all.reduce((n,r)=>n+r.points.length,0)>50000||all.reduce((n,r)=>n+r.laps.length,0)>500){
+    notice.value=t('trackLimit')
+    return
+   }
+   files.set(key,source)
+   tracks.value=all
+   return
+  }
+  const incoming=parseTcx(bytes)
+  if(entries.value.length+tracks.value.length+incoming.length>100){notice.value=t('tcxLimit');return}
   files.set(key,source)
   entries.value.push(...incoming.map(item=>({...item,file:source,name:file.name,hash:key,key:crypto.randomUUID().replaceAll('-',''),decision:''})))
  }catch(err){
-  if(request===generation)notice.value=t(errorMessageKey(err instanceof Error?err.message:err))
+  if(request===generation)notice.value=format!=='tcx'?t('trackInvalid'):t(errorMessageKey(err instanceof Error?err.message:err))
  }finally{if(request===generation)busy.value=false}
 }
 const matches=computed(()=>entries.value.map(({row})=>{
@@ -125,6 +140,7 @@ async function change(request:object){
   emit('update',events)
   entries.value=[]
   files.clear()
+ tracks.value=[]
   undo.value=''
   success.value=true
   notice.value=t('tcxSaved')
@@ -158,12 +174,22 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
  <Dialog :visible="open" :header="t('tcxTitle')+' · '+member" width="720px" :footer="false" :close-on-overlay-click="false" destroy-on-close @close="close">
   <div v-if="open" class="stack tcx">
    <p>{{t('tcxHint')}}</p>
+   <small>{{t('trackHint')}}</small>
    <div class="row wrap">
-    <input hidden type="file" accept=".tcx" ref="input" data-test="tcx-file" @change="read">
+    <input hidden type="file" accept=".tcx,.fit,.gpx" ref="input" data-test="tcx-file" @change="read">
     <button class="primary" :disabled="busy||saving" @click="input?.click()">{{t('tcxChoose')}}</button>
     <small role="status">{{t('tcxCount',{n:entries.length,p:pending})}}</small>
    </div>
    <p v-if="notice" :role="success?'status':'alert'">{{notice}}</p>
+   <article v-for="track in tracks" :key="track.file" class="stack" data-test="offline-row">
+    <strong>{{track.format}} · {{track.file}} · {{t('previewOnly')}}</strong>
+    <span>{{track.source||'—'}} · {{t('trackCount',{n:track.points.length})}}</span>
+    <span v-if="track.points.length">{{track.points[0].time||'—'}} → {{track.points.at(-1)?.time||'—'}}</span>
+    <details open>
+     <summary>{{t(track.format==='FIT'?'tcxLaps':'trackSegments',{n:track.laps.length})}}</summary>
+     <p v-for="(lap,j) in track.laps" :key="j">#{{j+1}} · {{lap.start||'—'}} · {{lap.seconds?lap.seconds+' s':'—'}} · {{lap.metres?lap.metres+' m':'—'}}</p>
+    </details>
+   </article>
    <article v-for="(item,i) in entries" :key="i" class="stack" data-test="tcx-row">
     <strong>{{item.file}} #{{item.index}}</strong>
     <p v-if="!item.row" role="alert">{{t(errorMessageKey(item.error!))}}</p>

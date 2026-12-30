@@ -1,3 +1,5 @@
+import {check,type Sample,type Track} from './activity-files.ts'
+export {parseFit} from './activity-files.ts'
 import {minute} from './sleep.ts'
 import type {ActivityRecord} from './activity.ts'
 
@@ -129,4 +131,65 @@ export function batchDuplicateKeys(entries:readonly {key:string,hash:string,inde
   check(sources,JSON.stringify([row.device,row.id,row.sport,row.laps.map(l=>[l.start,l.seconds,l.metres,l.steps])]),key)
  }
  return duplicates
+}
+function coordinate(el:Element,key:string,limit:number){
+ const raw=el.getAttribute(key)?.trim()??''
+ check(/^[+-]?\d+(\.\d+)?$/.test(raw)&&Math.abs(Number(raw))<=limit)
+}
+function gpxSample(el:Element,segment:number):Sample{
+ coordinate(el,'lat',90)
+ coordinate(el,'lon',180)
+ const time=field(el,'time')
+ if(time)instant(time)
+ const point:Sample={time,segment}
+ const extensions=single(el,'extensions')
+ if(!extensions)return point
+ for(const group of Array.from(extensions.children)){
+  if(group.localName!=='TrackPointExtension'||!/^http:\/\/www\.garmin\.com\/xmlschemas\/TrackPointExtension\/v[12]$/.test(group.namespaceURI??''))continue
+  for(const key of ['hr','cad','speed'] as const){
+   if(key==='speed'&&!group.namespaceURI?.endsWith('/v2'))continue
+   const raw=field(group,key)
+   if(!raw)continue
+   const name=key==='cad'?'cadence':key
+   check(point[name]===undefined&&(key==='speed'?/^\d{1,6}(\.\d+)?$/.test(raw):/^\d{1,3}$/.test(raw)&&Number(raw)<=255))
+   point[name]=Number(raw)
+  }
+ }
+ return point
+}
+
+export function parseGpx(bytes:ArrayBuffer):Track[]{
+ const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes)
+ check(!/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml))
+ const doc=new DOMParser().parseFromString(xml,'application/xml')
+ const root=doc.documentElement
+ check(!doc.querySelector('parsererror')&&root.localName==='gpx'&&root.namespaceURI==='http://www.topografix.com/GPX/1/1'&&root.getAttribute('version')==='1.1')
+ const tracks=children(root,'trk')
+ check(tracks.length&&tracks.length<=100)
+ let count=0
+ return tracks.map(track=>{
+  const points:Sample[]=[]
+  const segments=children(track,'trkseg')
+  check(segments.length&&segments.length<=500)
+  const laps=segments.map((seg,segment)=>{
+   const nodes=children(seg,'trkpt')
+   count+=nodes.length
+   check(nodes.length&&count<=50000)
+   let previous=-Infinity
+   const startIndex=points.length
+   for(const node of nodes){
+    const point=gpxSample(node,segment)
+    if(point.time){
+     const ms=Date.parse(point.time)
+     check(ms>=previous)
+     previous=ms
+    }
+    points.push(point)
+   }
+   const start=points[startIndex].time,end=points[points.length-1].time
+   const seconds=nodes.length>1&&start&&end?String((Date.parse(end)-Date.parse(start))/1000):''
+   return {start,seconds,metres:'',steps:''}
+  })
+  return {format:'GPX',source:[root.getAttribute('creator'),field(track,'name')].filter(Boolean).join(' · '),points,laps}
+ })
 }

@@ -2105,3 +2105,7 @@ git fetch 后 main=origin/main 82bbc8e，候选 fd02cbd→e421be1，独立 candi
 ## 2026-12-30 · SD02 02 普通显示修复
 
 aba1ce3 后改 src/ActivityOverview.vue、ActivityPage.vue、activity-time.ts、tests/activity-display.test.mjs。周/日睡眠空值共用格式器，运动列表与修订显示原偏移。node --test tests/activity-display.test.mjs 先失败2，node --test tests/activity*.test.mjs 后19/19。待浏览器联合检查。
+
+## 2026-12-30 · SD02 03 离线 FIT 和 GPX 预览
+
+9a09bec 后改 src/{TcxPreview.vue,tcx.ts,messages.ts,activity-files.ts}、tests/{activity-files.test.mjs,activity-preview.py,preview-harness.js}。复用 TCX 选档、摘要查重、清空和 XML 字段检查，分离只读数组。FIT 常规活动记录和圈、GPX 1.1 trkseg 与 Garmin HR/cad/speed 子集。拒绝压缩时间戳，不推算 GPS 距离。RED 两项 FIT 与 GPX 预览 0 行。node --test tests/activity*.test.mjs tests/tcx.test.mjs 30/30，vue-tsc --noEmit 成功。本地 Vite 127.0.0.1:5173 + python tests/activity-preview.py，Edge 英深 853×480、中浅 1440×900 合成 GPX 通过（首次脚手架超时已改用 Vite 模块）。无新提交契约、真实样本或 WebView2 证据。待曲线及联合回归。
