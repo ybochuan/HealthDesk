@@ -1,5 +1,9 @@
 # HealthDesk 项目进度
 
+## 2026-12-30 · SD02 T04-A1 原生 FIT 只读证明（独立候选）
+
+[证据、命令及未验边界](docs/sport/sd02-t04-a1-native-readproof-20261230.md) · 基于 28842a8，合成 Accounts 持有原始 FIT，内存 SQLite 逐行核对规范事实与当前成员。缺末段 RED 0/1 → A1 7/7。Linux 候选联合 85/85（含 A1、B3/B4/B5），默认 OFF 注册 681、定向 5/5。未批准正式持久写，未执行 Windows 或旧发行 EXE。停在 A2 前待复核。
+
 ## 2026-12-28 · SD01-B 对齐 + SD02-A 隔离 Rust → SQLCipher → 详情/回执（Dot 候选）
 
 - [隔离实跑与边界](docs/sport/sd02a-dot.md)：重建后 Rust 7/7（候选4/4、合同3/3），Kotlin ratio 19正9负+旧18 golden，真实 SQLCipher 4.6.1，确认单条 FIT 原生重算摘要、合成票据与幂等、9表原子写/回滚、跨成员/过期/重叠拒绝、重开与4096点无截断。默认测试入口0。只在 scratch 测试库，主线/生产IPC/真实成员/Android/marker未改；真实 Vault、旧 ActivityEvent 与 Windows 全套门禁仍待。独立候选，不是日用可发布版本。

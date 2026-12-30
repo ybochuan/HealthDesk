@@ -818,3 +818,7 @@ fn t03_b3_undone_standalone_retains_history_and_member_scope() -> Result<()> {
     assert_eq!(stamp(&mut a,&c.token)?,child_before);
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "sport/t04_a1_native_readproof_tests.rs"]
+mod t04_a1;
