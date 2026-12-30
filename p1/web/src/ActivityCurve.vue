@@ -46,7 +46,9 @@ const focus=computed(()=>{
    <path :d="path" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
    <circle v-if="focus" :transform="'translate('+focus+')'" r="5" fill="var(--main)" stroke="var(--card)" stroke-width="2"/>
   </svg>
-  <output>#{{index+1}} · {{selected.time||'—'}} · <b>{{label(readMetric(selected,metric))}}</b></output>
+  <output>#{{index+1}} · {{selected.time||'—'}} · <b>{{label(readMetric(selected,metric))}}</b>
+   <span v-if="selected.metres!==undefined"> · {{t('curveDistance')}} {{selected.metres}} m</span>
+  </output>
   <input v-if="points.length>1" v-model.number="index" type="range" min="0" :max="points.length-1" :aria-label="t('curveSample')" :aria-valuetext="(index+1)+' · '+(selected.time||'—')+' · '+label(readMetric(selected,metric))">
   <small>{{t('curveHint')}}</small>
  </section>

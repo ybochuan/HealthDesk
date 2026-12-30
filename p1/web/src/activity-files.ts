@@ -1,7 +1,7 @@
 import type {Lap} from './tcx.ts'
 
-export type Sample={time:string,segment:number,hr?:number,speed?:number,cadence?:number,power?:number}
-export type Track={format:'FIT'|'GPX',source:string,laps:Lap[],points:Sample[]}
+export type Sample={time:string,segment:number,metres?:number,hr?:number,speed?:number,cadence?:number,power?:number}
+export type Track={format:'FIT'|'GPX',source:string,sessions?:Lap[],laps:Lap[],points:Sample[]}
 export function check(valid:unknown):asserts valid{
  if(!valid)throw Error('Invalid activity file')
 }
@@ -19,7 +19,7 @@ function crc(bytes:Uint8Array){
 
 type Field={id:number,size:number,type:number}
 type Definition={message:number,little:boolean,fields:Field[],extra:number}
-const timestamp=(n?:number)=>n===undefined?'':new Date(Date.UTC(1989,11,31)+n*1000).toISOString()
+const timestamp=(n?:number)=>n===undefined||n<0x10000000?'':new Date(Date.UTC(1989,11,31)+n*1000).toISOString()
 const scaled=(n:number|undefined,scale:number)=>n===undefined?'':String(n/scale)
 
 // Single activity file. Skip unrelated messages and developer payloads by declared size.
@@ -31,7 +31,7 @@ export function parseFit(buffer:ArrayBuffer):Track{
  if(header===14&&data.getUint16(12,true))check(crc(bytes.subarray(0,14))===0)
  check(crc(bytes.subarray(0,end))===data.getUint16(end,true))
  const definitions=new Map<number,Definition>()
- const points:Sample[]=[],laps:Lap[]=[]
+ const points:Sample[]=[],laps:Lap[]=[],sessions:Lap[]=[]
  let cursor=header,activity=false,previous:number|undefined,records=0
  const byte=()=>data.getUint8(cursor++)
  while(cursor<end){
@@ -82,24 +82,27 @@ export function parseFit(buffer:ArrayBuffer):Track{
    return n===2**(size*8)-1?undefined:n
   }
   if(message===0){
-   check(!activity&&!points.length&&!laps.length&&read(0,0)===4)
+   check(!activity&&!points.length&&!laps.length&&!sessions.length&&read(0,0)===4)
    activity=true
   }
-  if(message===19){
-   check(laps.length<500)
-   laps.push({start:timestamp(read(2,134)),seconds:scaled(read(7,134),1000),metres:scaled(read(9,134),100),steps:''})
+  if(message===18||message===19){
+   check(laps.length+sessions.length<500)
+   const summaries=message===18?sessions:laps
+   summaries.push({start:timestamp(read(2,134)),seconds:scaled(read(7,134),1000),metres:scaled(read(9,134),100),steps:''})
   }
   if(message===20){
-   const stamp=read(253,134)
+   const raw=read(253,134)
+   const stamp=raw!==undefined&&raw>=0x10000000?raw:undefined
    check(points.length<50000&&(stamp===undefined||previous===undefined||stamp>=previous))
    if(stamp!==undefined)previous=stamp
+   const distance=read(5,134)
    const speed=read(73,134)??read(6,132)
-   points.push({time:timestamp(stamp),segment:0,hr:read(3,2),cadence:read(4,2),power:read(7,132),
+   points.push({time:timestamp(stamp),segment:sessions.length,metres:distance===undefined?undefined:distance/100,hr:read(3,2),cadence:read(4,2),power:read(7,132),
     speed:speed===undefined?undefined:speed/1000})
   }
  }
- check(cursor===end&&activity&&(points.length||laps.length))
- return {format:'FIT',source:'',points,laps}
+ check(cursor===end&&activity&&(points.length||laps.length||sessions.length))
+ return {format:'FIT',source:'',points,laps,sessions}
 }
 
 export type Metric='hr'|'speed'|'pace'|'cadence'|'power'

@@ -63,7 +63,7 @@ async function read(event:Event){
   if(format!=='tcx'){
    const rows=format==='fit'?[parseFit(bytes)]:parseGpx(bytes)
    const all=[...tracks.value,...rows.map((track,i)=>({...track,file:source+' #'+(i+1)}))]
-   if(entries.value.length+all.length>100||all.reduce((n,r)=>n+r.points.length,0)>50000||all.reduce((n,r)=>n+r.laps.length,0)>500){
+   if(entries.value.length+all.length>100||all.reduce((n,r)=>n+r.points.length,0)>50000||all.reduce((n,r)=>n+r.laps.length+(r.sessions?.length??0),0)>500){
     notice.value=t('trackLimit')
     return
    }
@@ -187,9 +187,11 @@ const label=(e:ActivityEvent)=>[e.tcx?e.tcx.file+' #'+e.tcx.index+' · '+e.tcx.d
     <strong>{{track.format}} · {{track.file}} · {{t('previewOnly')}}</strong>
     <span>{{track.source||'—'}} · {{t('trackCount',{n:track.points.length})}}</span>
     <span v-if="track.points.length">{{track.points[0].time||'—'}} → {{track.points.at(-1)?.time||'—'}}</span>
-    <ActivityCurve :points="track.points"/>
+    <p v-for="(session,j) in track.sessions" :key="j">{{t('trackSession')}} #{{j+1}} · {{session.start||'—'}} · {{session.seconds?session.seconds+' s':'—'}} · {{session.metres?session.metres+' m':'—'}}</p>
+    <ActivityCurve v-if="track.points.length" :points="track.points"/>
+    <small v-else>{{t('curveUnavailable')}}</small>
     <details open>
-     <summary>{{t(track.format==='FIT'?'tcxLaps':'trackSegments',{n:track.laps.length})}}</summary>
+     <summary>{{t(track.format==='FIT'?'trackLaps':'trackSegments',{n:track.laps.length})}}</summary>
      <p v-for="(lap,j) in track.laps" :key="j">#{{j+1}} · {{lap.start||'—'}} · {{lap.seconds?lap.seconds+' s':'—'}} · {{lap.metres?lap.metres+' m':'—'}}</p>
     </details>
    </article>

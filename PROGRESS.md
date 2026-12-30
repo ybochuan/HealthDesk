@@ -2113,3 +2113,10 @@ aba1ce3 后改 src/ActivityOverview.vue、ActivityPage.vue、activity-time.ts、
 ## 2026-12-30 · SD02 04 运动曲线与来源详情
 
 cd1a315 后改 src/{ActivityPage.vue,TcxPreview.vue,ActivityCurve.vue,activity-files.ts,tcx.ts,messages.ts} 和 tests/{activity-curve.test.mjs,activity-preview.py}。按时间绘制五指标，配速只换算正速度，缺测/换段断线，滑块读原顺序。TCX 可选 Trackpoint 和 TPX v2 独立于圈段提交，历史主来源仅展示已存圈段。RED 曲线单测 2、浏览器缺曲线。node --test tests/activity*.test.mjs tests/tcx.test.mjs 32/32，vue-tsc --noEmit、Edge 两组通过。未做真实设备，待全量。
+
+## 2026-12-30 · SD02 05 联合回归与 FIT 汇总补漏
+
+bd20cbb 后修改 p1/web/src/{ActivityCurve.vue,TcxPreview.vue,activity-files.ts,messages.ts}、tests/{activity-files.test.mjs,fixtures/activity-fit.mjs,activity-preview.py,preview-harness.js}。先复现会话独立摘要、相对时间两项失败及逐点累计距离失败。FIT 会话/圈段单列经过时间和距离，累计距离仅逐点显示，设备相对时间不造日期。复核远端 main 82bbc8e、原证据 e421be1 均未变。
+- Windows Node 24.22.3，在 p1/web 运行 node --test tests/activity*.test.mjs tests/tcx.test.mjs 34/34，npm test 436/436（0 失败、0 跳过，原基线 428），独立 vue-tsc --noEmit 和 npm run build 均 exit 0。npm 用本机 npm-cli.js，Vite 13.98s，Reports 与 index >500 kB 警告保留。本地 .p0/sd02-tests.log、sd02-build.log、dist/index.html SHA256 依次为 5489D4B9C62AEC6A3B9EE32620896A79B8BDFA8A5133B0B894FF890523DA0F97、B5D42C42D53DAF4BD39FD631843EE4AA9BEABA1B1C40B1E4342451AF8B12E9E5、5D9C5D612D9D5406E50955321BA41AA283596009A14F3E7AB80080696C5FAAC3。
+- node node_modules/vite/bin/vite.js --host 127.0.0.1 --strictPort 与 python tests/activity-preview.py（Playwright Edge），中英文各深色 853×480 / 浅色 1440×900 四组成功。合成 Vue 运动页和概览，验证睡眠空值、重复时刻、历史圈段、错误与重复文件、三格式混合、配速/零功率/累计距离、键盘和关闭。独立 node design/v2/check.cjs 原型两宽均 OK。没有 Tauri/WebView2 或物理缩放实测。
+- 边界：仅本地前端，FIT 未覆盖压缩时间戳、开发者自定义字段含义及全量 profile；GPX 仅 1.1 轨迹及有限扩展，不推算 GPS 距离；TCX 可选曲线不写入来源。后续真实格式样本、原生提交和采样保存需另评估，未做数据库、SportRef、接收授权、远端 CI、日用安装或合并。
