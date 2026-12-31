@@ -1,0 +1,15 @@
+<resources>
+    <string name="mwp_badge">Fictional data · Preview only · Nothing saved</string>
+    <string name="mwp_scope">Workout steps exclude all-day totals. The example workout runs from Sunday 23:50 to Monday 00:10. Only the start day gets the start, distance and steps. A dash means unknown.</string>
+    <string name="mwp_title">Week to date · %1$s</string>
+    <string name="mwp_unknown">unknown</string>
+    <string name="mwp_minutes">Workout minutes</string>
+    <string name="mwp_starts">Workouts started</string>
+    <string name="mwp_distance">Reported distance</string>
+    <string name="mwp_steps">Workout steps</string>
+    <string name="mwp_summary">%1$s %2$s, %3$s %4$s, %5$s %6$s, %7$s %8$s.</string>
+    <string name="mwp_empty">No workouts through the selected date this week.</string>
+    <string name="mwp_tail">Monday · 10 minutes from Sunday’s workout. Tuesday to Sunday are beyond the cutoff.</string>
+    <string name="mwp_start">Sunday · 10 minutes. No workouts Monday to Saturday.</string>
+    <string name="mwp_axis">M|T|W|T|F|S|S</string>
+</resources>

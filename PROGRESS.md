@@ -1,5 +1,10 @@
 # HealthDesk 项目进度
 
+## 2027-01-01 00:02 CST · 手机运动工作台展示 02 独立合成 Debug 验收
+
+- [原生验收、摘要与命令](docs/quality/motion-display-02-native-20261231.md)。冻结 a5d4a6f，原补丁五文件未改。离线 assembleDebug 与 assembleDebugAndroidTest 通过，API 36 两台全新专用 AVD 串行执行 MotionWeekPreviewTest.readOnlyWeeklyCards，4 KB、16 KB 各 16/16，中英、浅深、320/840 dp、1×/2×。显示设置已恢复并回读，两台已关闭。
+- 仅固定周概览及 Compose 语义。下一步人工目视换行、孤点及 TalkBack 听辨，未截屏，未覆盖真实业务或发布。候选未提交、推送或合入。
+
 ## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
 
 - [PR #19](https://github.com/ybochuan/HealthDesk/pull/19) 先合 M1–M4；[PR #20](https://github.com/ybochuan/HealthDesk/pull/20) 已于2026-12-29 04:04:35 CST closed/merged，最终产品源码合并点 `cae76e58754a0efd96514ecf2ce5a293b0126c17`（tree `dc84803c742e7cc7e3190a4a9eeb5de410a1087a`）。保留此前D6、PR21/22可信CI等既有证据；原历史时间点中的候选/未合/红灯不改写，此条更新当前状态。

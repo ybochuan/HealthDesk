@@ -1,0 +1,15 @@
+<resources>
+    <string name="mwp_badge">虚构数据 · 仅预览，不保存</string>
+    <string name="mwp_scope">运动步数不含全天步数。样例从周日 23:50 持续至周一 00:10，开始次数、距离和步数只计入周日。破折号表示未知。</string>
+    <string name="mwp_title">本周运动 · %1$s</string>
+    <string name="mwp_unknown">未知</string>
+    <string name="mwp_minutes">运动分钟</string>
+    <string name="mwp_starts">开始次数</string>
+    <string name="mwp_distance">已填距离</string>
+    <string name="mwp_steps">运动步数</string>
+    <string name="mwp_summary">%1$s %2$s，%3$s %4$s，%5$s %6$s，%7$s %8$s。</string>
+    <string name="mwp_empty">本周截至所选日期暂无记录</string>
+    <string name="mwp_tail">周一 · 10 分钟，延续自上周日。周二至周日尚未纳入统计。</string>
+    <string name="mwp_start">周日 · 10 分钟。周一至周六无记录。</string>
+    <string name="mwp_axis">一|二|三|四|五|六|日</string>
+</resources>
