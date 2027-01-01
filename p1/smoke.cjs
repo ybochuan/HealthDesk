@@ -1,5 +1,5 @@
-// Desktop smoke test. Run only against the P1 debug build; a random test namespace
-// and separate WebView2 directory keep it away from the user's profiles.
+// Desktop smoke test. Ordinary flows require a P1 debug build and random synthetic root.
+// Release-isolated alone requires an explicit executable and native isolated-root startup.
 // Keep dispatch in this self-contained harness: external Windows staging jobs copy this file.
 // Validate before loading Playwright, creating test roots or starting any process.
 function selectSmokeFlow(mode){
@@ -35,7 +35,116 @@ async function tcxInvalidNotice(lang){
  const {messages}=await import('./web/src/messages.ts')
  return messages[lang].errImportTcxInvalid
 }
-module.exports={selectSmokeFlow,stopDesktop,tcxInvalidNotice}
+// GAP-07/01: full compile-isolated list is checked against the native handler
+// by gap01-release-gate.test.cjs; additions must update both, not weaken the gate.
+function defaultCompileIsolatedCommands(){
+ return [
+  'b2_status','b2_init','b2_authorize','b2_view',
+  'b2_summary','b2_original','b2_prepare_write','b2_confirm_write',
+  'b2_revoke','b2_set_enabled','private_exists','private_prepare',
+  'private_confirm','private_view','private_original','private_close',
+  'private15_status','private15_init','private15_authorize','private15_view',
+  'private15_original','private15_prepare_write','private15_confirm_write','private15_prepare_export',
+  'private15_confirm_export','private15_revoke','private15_disable','private15_enable',
+  'private15_test_barrier','private15_test_status','private15_test_advance','private15_test_hook',
+  'p4_forecast_smoke','p4_weather_history','p4_weather_providers','p4_commercial_weather_quota_status',
+  'activate_p4_commercial_weather_quota','prepare_p4_commercial_weather','start_p4_commercial_weather','cancel_p4_commercial_weather',
+  'p4_weather_credential','p4_save_weather_credential_host','p4_save_weather_credential_key','p4_revoke_weather_credential_key',
+  'prepare_p4_weather_live','start_p4_weather_live','cancel_p4_weather_live','prepare_p4_location',
+  'start_p4_location','cancel_p4_location','prepare_p4_air_live','start_p4_air_live',
+  'cancel_p4_air_live','device_registry','device_pair_begin','device_pair_approve',
+  'device_pair_cancel','device_binding_change','r3_local_receipt','r3_inbox_list',
+  'r3_inbox_review','r3_inbox_confirm','r3_inbox_reject','r3_inbox_cancel',
+ ]
+}
+function isMissingCommand(command,error){
+ return typeof error==='string'&&error==='Command '+command+' not found'
+}
+function resolveSmokeExecutable(mode,explicit,fallback){
+ const path=require('node:path')
+ if(mode==='release-isolated'&&(!explicit||!path.isAbsolute(explicit)))throw Error('Release isolated smoke requires an explicit absolute executable path')
+ return path.resolve(explicit||fallback)
+}
+async function assertCompileIsolated(page,token){
+ const names=defaultCompileIsolatedCommands()
+ const results=await page.evaluate(async({names,token})=>{
+  const out=[]
+  for(const name of names){
+   try{await window.__TAURI_INTERNALS__.invoke(name,token===undefined?{}:{token});out.push('unexpected success')}
+   catch(e){out.push(typeof e==='string'?e:'unexpected error shape')}
+  }
+  return out
+ },{names,token})
+ assert.equal(results.length,names.length)
+ for(const [i,name] of names.entries())assert(isMissingCommand(name,results[i]),name+': '+results[i])
+}
+// Only categories and counts: never paths, token bytes, logs or addresses.
+function releaseStartupEvidence(root,child,stats){
+ const fs=require('node:fs'),path=require('node:path')
+ const kind=name=>{
+  try{
+   const st=fs.lstatSync(path.join(root,name))
+   return st.isSymbolicLink()?'link':st.isDirectory()?'directory':st.isFile()?'file':'other'
+  }catch(e){return e.code==='ENOENT'?'missing':'unavailable'}
+ }
+ return {childExit:child.exitCode,childSignal:child.signalCode,
+  token:kind('.healthdesk-isolated-token'),accounts:kind('accounts'),profile:kind('webview2-profile'),
+  stdoutBytes:stats.stdoutBytes,stderrBytes:stats.stderrBytes,attempts:stats.attempts,
+  lastProbe:stats.lastProbe,elapsedMs:Math.round(stats.elapsedMs)}
+}
+// Classify a single fixed diagnostic statement by exact streamed bytes.
+// Retain only bounded match state and byte count; unknown text is never stored.
+function createReleaseStderrClassifier(){
+ const notice='HealthDesk isolated smoke mode: data root is isolated from the daily profile.'
+ const expected=[Buffer.from(notice+'\n'),Buffer.from(notice+'\r\n')]
+ let bytes=0,matches=[true,true]
+ return {
+  push(chunk){
+   const start=bytes;bytes+=chunk.length
+   for(let i=0;i<matches.length;i++){
+    if(!matches[i])continue
+    const pattern=expected[i]
+    if(bytes>pattern.length){matches[i]=false;continue}
+    for(let j=0;j<chunk.length;j++){
+     if(chunk[j]!==pattern[start+j]){matches[i]=false;break}
+    }
+   }
+  },
+  summary(){
+   return {bytes,kind:bytes===0?'none':matches.some((match,i)=>match&&bytes===expected[i].length)?'isolated-startup-notice':'unknown'}
+  }
+ }
+}
+// Observed failure stage only, not an inference about the underlying cause.
+function releaseFailureStage(launchError,evidence){
+ if(launchError)return 'spawn-error'
+ if(evidence.childExit!==null||evidence.childSignal!==null)return 'child-exited'
+ if(evidence.token!=='missing')return 'isolation-token-not-consumed'
+ if(evidence.accounts!=='directory')return 'isolation-accounts-not-directory'
+ if(evidence.profile!=='directory')return 'isolation-profile-not-directory'
+ if(evidence.lastProbe==='transport-error')return 'readiness-transport-error'
+ if(evidence.lastProbe==='not-ok')return 'readiness-http-not-ok'
+ return 'readiness-not-confirmed'
+}
+async function waitForReleaseStartup({child,state,now,delay,launchFailed,probe}){
+ const started=now(),deadline=started+80000
+ for(let i=0;i<160&&now()<deadline;i++){
+  if(launchFailed()||child.exitCode!==null||child.signalCode!==null)break
+  state.attempts++
+  try{
+   const left=Math.max(1,Math.ceil(deadline-now()))
+   const ok=await probe(Math.min(left,1000))
+   state.lastProbe=ok===true?'ok':'not-ok'
+   if(ok===true&&now()<deadline&&!launchFailed()&&child.exitCode===null&&child.signalCode===null){
+    state.elapsedMs=now()-started;return true
+   }
+  }catch{state.lastProbe='transport-error'}
+  if(now()<deadline)await delay(Math.min(500,deadline-now()))
+ }
+ state.elapsedMs=now()-started
+ return false
+}
+module.exports={selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -61,7 +170,7 @@ async function waitForLockedAlert(read){
 }
 
 const id=randomUUID().replaceAll('-',''),dir=path.join(os.tmpdir(),'healthdesk-e2e-'+id)
-const app=path.resolve(process.argv[2]||path.join(__dirname,'out','HealthDesk-P1.exe'))
+const app=resolveSmokeExecutable(mode,process.argv[2],path.join(__dirname,'out','HealthDesk-P1.exe'))
 const pass='Demo-only-2026!',backupPass='Test-backup-only-2026!'
 let processHandle,browser,page
 const errors=[]
@@ -4038,8 +4147,7 @@ async function p4ForecastFlow(){
  console.log('PASS real forecast IPC, draft and favorites, partial response, pause, lock and late delivery')
 }
 
-// Q8 P6: run only on independently packaged default EXE with an isolated
-// synthetic member. Check capability gates before read-only denial probes.
+// M3: run on explicitly built debug default/candidate EXE with an isolated synthetic member.
 async function m3Flow(){
  const candidate=mode==='m3-candidate'
  fs.mkdirSync(path.join(__dirname,'out'),{recursive:true})
@@ -4120,11 +4228,11 @@ async function q8DefaultClosureFlow(){
  },session.token)
  assert.equal(historyResult,'Command p4_weather_history not found')
  const updater=await call('app_update_info');assert.equal(updater.enabled,false);assert.equal(updater.lastAttempt,null)
- // The valid member session matters: a generic expired/invalid-token rejection is not feature closure.
+ // GAP-02/M3: these 64 entries are absent at compile time, not runtime-denied.
+ // A valid synthetic member token is forwarded; match the native not-found string exactly.
+ await assertCompileIsolated(page,session.token)
+ // Runtime-gated entries remain registered and must still return exact business denial codes.
  for(const [cmd,args,code] of [
-  ['device_registry',{token:session.token},'device.candidateDisabled'],
-  ['private_exists',{token:session.token},'private.previewUnavailable'],
-  ['private15_status',{token:session.token},'private.previewUnavailable'],
   ['safety_status',{token:session.token},'private.previewUnavailable'],
   ['p4_device_settings',{token:session.token,change:null},'ai.permissionDenied'],
   ['app_update_transfer_status',{},'appUpdate.disabled'],
@@ -4610,23 +4718,45 @@ async function releaseIsolatedFlow(){
  const env={...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port}
  delete env.HEALTHDESK_TEST_ID;delete env.WEBVIEW2_USER_DATA_FOLDER
  processHandle=spawn(app,['--isolated-data-root',root],{windowsHide:true,env})
- processHandle.stdout?.on('data',()=>{});processHandle.stderr?.on('data',()=>{})
- let ready=false
- for(let i=0;i<160;i++){
-  if(processHandle.exitCode!==null)throw Error('Desktop exited '+processHandle.exitCode)
-  try{if((await fetch('http://127.0.0.1:'+port+'/json/version')).ok){ready=true;break}}catch{}
-  await delay(500)
+ let launchError=false
+ const stats={stdoutBytes:0,stderrBytes:0,attempts:0,lastProbe:'not-run',elapsedMs:0}
+ const stderrClassifier=createReleaseStderrClassifier()
+ processHandle.once('error',()=>{launchError=true})
+ processHandle.stdout?.on('data',b=>{stats.stdoutBytes+=b.length})
+ processHandle.stderr?.on('data',b=>{stats.stderrBytes+=b.length;stderrClassifier.push(b)})
+ const ready=await waitForReleaseStartup({child:processHandle,state:stats,now:()=>performance.now(),delay,launchFailed:()=>launchError,
+  probe:async ms=>{
+   const response=await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(ms)})
+   response.body?.cancel().catch(()=>{})
+   return response.ok
+  }})
+ const evidence=()=>releaseStartupEvidence(root,processHandle,stats)
+ const failure=()=>{
+  const observed=evidence()
+  return {launchError,...observed,stage:releaseFailureStage(launchError,observed),stderr:stderrClassifier.summary()}
  }
- assert(ready,'isolated desktop CDP ready')
+ if(!ready)throw Error('Isolated Desktop startup not ready: '+JSON.stringify(failure()))
  browser=await chromium.connectOverCDP('http://127.0.0.1:'+port)
  page=browser.contexts()[0].pages()[0]
  page.setDefaultTimeout(12000)
  await page.waitForSelector('.gate')
  assert(!fs.existsSync(path.join(root,'.healthdesk-isolated-token')),'one-time token consumed')
  assert(fs.lstatSync(path.join(root,'accounts'),{throwIfNoEntry:false})?.isDirectory(),'accounts live in isolated root')
+ assert(fs.lstatSync(path.join(root,'webview2-profile'),{throwIfNoEntry:false})?.isDirectory(),'WebView2 profile lives in isolated root')
+ // This is a startup/default-absence gate only; full valid-member physical smoke is batch 3.
+ const flags=await page.evaluate(async()=>{
+  const invoke=(name)=>window.__TAURI_INTERNALS__.invoke(name)
+  const names=['device_candidate_enabled','safety_candidate_enabled','b2_candidate_enabled','preview_enabled','preview_v15_enabled']
+  const states=[]
+  for(const name of names)states.push(await invoke(name))
+  const updater=await invoke('app_update_info')
+  return {states,updater:updater.enabled}
+ })
+ assert.deepEqual(flags,{states:[false,false,false,false,false],updater:false})
+ await assertCompileIsolated(page)
  await stop()
  fs.rmSync(root,{recursive:true,force:true})
- console.log('release isolated root smoke skeleton OK')
+ console.log('PASS release isolated startup, candidate flags and 64 compile-absent commands (no member/record/OCR runtime acceptance)')
 }
 execute().catch(async e=>{
  if(mode==='private-space'&&page&&!page.isClosed()){

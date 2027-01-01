@@ -4,6 +4,18 @@
 
 - [原生验收、摘要与命令](docs/quality/motion-display-02-native-20261231.md)。冻结 a5d4a6f，原补丁五文件未改。离线 assembleDebug 与 assembleDebugAndroidTest 通过，API 36 两台全新专用 AVD 串行执行 MotionWeekPreviewTest.readOnlyWeeklyCards，4 KB、16 KB 各 16/16，中英、浅深、320/840 dp、1×/2×。显示设置已恢复并回读，两台已关闭。
 - 仅固定周概览及 Compose 语义。下一步人工目视换行、孤点及 TalkBack 听辨，未截屏，未覆盖真实业务或发布。候选未提交、推送或合入。
+## 2026-12-29 · 桌面 CI 拆分首轮回归与最小修复候选
+
+- [PR #23 首轮 Windows](https://github.com/ybochuan/HealthDesk/actions/runs/52460692873) 44m03s，旧串行72.99/82.53/87.52min；quick、Web、隔离候选、P4成功，默认与Release失败，聚合正确失败；[Android](https://github.com/ybochuan/HealthDesk/actions/runs/52460692895) 11/11全绿（15m10s，静态编译和APK，不等于实机）。
+- 默认门天气 broker 57/59；旧轮同一源码59/59（28.41s），本轮42.55s。只将该完整suite串行调度，不改生产、TLS断言、时限或错误门禁；具体 I/O 根因未证实。
+- Release Core676通过/6忽略、bin57通过、实际链接与OCR校验通过；DirectML来源regular-file检查失败。锁定ort-sys 2.0.0-rc.15上游先尝试符号链接；候选仅在已绑定Cargo构建证据时将相同字节正规化为普通DLL，来源、OCR及smoke前后hash门均保留。
+- 本地Node24.24 五组契约32/32，拓扑两条新断言分别RED→GREEN，合成真实文件链接/provenance/CLI回归5/5；PyYAML核对7 jobs、4触发，五路独立及聚合不变。Windows真实二轮、TLS及Release启动smoke待验；不合main、不发布、不构建日用版。[详细记录](docs/quality/main-ci-rollout-20261229.md)。
+
+## 2026-12-29 · 桌面 CI 分层正式候选（待 GitHub Windows 验证）
+
+- 基于当前 main f50aacf（M1–M7 产品仍为 cae76e5）与冻结桌面最小搬迁候选 f863de2，旧PR18红灯及证据保留，准备新PR而非重写旧分支。
+- 五路 Windows 完整门禁：Web/契约、Rust默认、隔离候选、P4候选、0-feature Release/真实链接/OCR/隔离 smoke。Quick impact 与 aggregate verify 保持严格；保留现 Android 工作流、产品及锁；Release 商业天气测试按原真实 build predicate 分层，生产限制未改。
+- 本轮冻结11条测试相关源blob实核，原Node25/25；新增无自动nightly回归先5/6红、去掉待批准自动schedule后全25/25。保留PR/main/tag/merge queue/manual触发及全部门禁。首次新版实际完整Windows/Android与关键路径仍待，非性能达标或生产发布证明。
 
 ## 2026-12-29 04:06 · M1–M7现有切片源代码合主线，Android八模式 hosted 静态门禁通过
 

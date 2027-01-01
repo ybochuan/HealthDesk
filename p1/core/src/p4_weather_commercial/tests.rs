@@ -1,4 +1,5 @@
 use super::*;
+#[cfg(debug_assertions)]
 use crate::p4_weather::model::{Basis, Condition, Current, Values};
 use std::path::PathBuf;
 struct Temp(PathBuf);
@@ -67,6 +68,7 @@ fn configured() -> Result<(Temp, Mutex<Accounts>, String, P4CommercialWeather)> 
     }
     Ok((d, a, t, P4CommercialWeather::default()))
 }
+#[cfg(debug_assertions)]
 fn synthetic_current() -> CurrentResult {
     CurrentResult {
         valid_at: chrono::Utc::now().timestamp(),
@@ -85,9 +87,12 @@ fn synthetic_current() -> CurrentResult {
         },
     }
 }
-#[cfg(any(
-    feature = "p4-weather-commercial-live-candidate",
-    not(feature = "p4-weatherapi-live-candidate")
+#[cfg(all(
+    debug_assertions,
+    any(
+        feature = "p4-weather-commercial-live-candidate",
+        not(feature = "p4-weatherapi-live-candidate")
+    )
 ))]
 #[test]
 fn explicit_activation_exact_preview_single_charge_delivery_and_replay_denial() -> Result<()> {
@@ -151,9 +156,12 @@ fn explicit_activation_exact_preview_single_charge_delivery_and_replay_denial() 
     assert_eq!(o.quota_status(&a, &t, OK)?["quota"]["used24h"], 1);
     Ok(())
 }
-#[cfg(any(
-    feature = "p4-weather-commercial-live-candidate",
-    not(feature = "p4-weatherapi-live-candidate")
+#[cfg(all(
+    debug_assertions,
+    any(
+        feature = "p4-weather-commercial-live-candidate",
+        not(feature = "p4-weatherapi-live-candidate")
+    )
 ))]
 #[test]
 fn pause_revoke_and_superseded_ticket_cannot_publish_or_refund() -> Result<()> {
@@ -207,7 +215,7 @@ fn pause_revoke_and_superseded_ticket_cannot_publish_or_refund() -> Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "p4-weatherapi-live-candidate")]
+#[cfg(all(debug_assertions, feature = "p4-weatherapi-live-candidate"))]
 #[test]
 fn selected_weatherapi_can_activate_shared_quota_without_qweather() -> Result<()> {
     let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
@@ -239,6 +247,7 @@ fn selected_weatherapi_can_activate_shared_quota_without_qweather() -> Result<()
 // These tests exercise the same slot owner and actual account/credential metadata,
 // native grant lifecycle and persistent installation quota used by IPC. Only the
 // already separately TLS-tested sender's returned data is synthetic here.
+#[cfg(debug_assertions)]
 fn finish_once(
     d: &Temp,
     s: &Scope,
@@ -321,9 +330,12 @@ fn capability_manifest_has_only_the_compiled_products_and_no_authorization() {
     );
 }
 
-#[cfg(any(
-    feature = "p4-weather-commercial-live-candidate",
-    not(feature = "p4-weatherapi-live-candidate")
+#[cfg(all(
+    debug_assertions,
+    any(
+        feature = "p4-weather-commercial-live-candidate",
+        not(feature = "p4-weatherapi-live-candidate")
+    )
 ))]
 #[test]
 fn invalid_products_and_busy_slot_do_not_replace_or_charge_existing_ticket() -> Result<()> {
@@ -382,7 +394,7 @@ fn invalid_products_and_busy_slot_do_not_replace_or_charge_existing_ticket() -> 
     Ok(())
 }
 
-#[cfg(feature = "p4-weather-qweather-extended-candidate")]
+#[cfg(all(debug_assertions, feature = "p4-weather-qweather-extended-candidate"))]
 fn synthetic_extended(product: CommercialProduct, city: PublicCity) -> Result<CommercialData> {
     use crate::p4_weather::{
         model::{Day, Hour},
@@ -426,7 +438,7 @@ fn synthetic_extended(product: CommercialProduct, city: PublicCity) -> Result<Co
         .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
 }
 
-#[cfg(feature = "p4-weather-qweather-extended-candidate")]
+#[cfg(all(debug_assertions, feature = "p4-weather-qweather-extended-candidate"))]
 #[test]
 fn every_qweather_product_has_independent_frozen_ticket_single_debit_and_safe_projection(
 ) -> Result<()> {
@@ -525,7 +537,7 @@ fn every_qweather_product_has_independent_frozen_ticket_single_debit_and_safe_pr
     Ok(())
 }
 
-#[cfg(feature = "p4-weatherapi-live-candidate")]
+#[cfg(any(not(debug_assertions), feature = "p4-weatherapi-live-candidate"))]
 fn configured_weatherapi() -> Result<(Temp, Mutex<Accounts>, String, P4CommercialWeather)> {
     let (d, a, t) = setup()?;
     select(&a, &t, 0, "shenzhen", false)?;
@@ -544,7 +556,7 @@ fn configured_weatherapi() -> Result<(Temp, Mutex<Accounts>, String, P4Commercia
     }
     Ok((d, a, t, P4CommercialWeather::default()))
 }
-#[cfg(feature = "p4-weatherapi-live-candidate")]
+#[cfg(all(debug_assertions, feature = "p4-weatherapi-live-candidate"))]
 fn synthetic_forecast(city: PublicCity, old: bool) -> Result<CommercialData> {
     let now = chrono::Utc::now().timestamp();
     let update = now - now.rem_euclid(60) - if old { 3600 } else { 0 };
@@ -569,7 +581,7 @@ fn synthetic_forecast(city: PublicCity, old: bool) -> Result<CommercialData> {
     .map(CommercialData::Forecast3)
     .map_err(|_| ec::AI_INCOMPATIBLE_RESPONSE)
 }
-#[cfg(feature = "p4-weatherapi-live-candidate")]
+#[cfg(all(debug_assertions, feature = "p4-weatherapi-live-candidate"))]
 #[test]
 fn weatherapi_fixed_only_free_forecast_tickets_and_expired_current_never_leak() -> Result<()> {
     let _legacy_fixture = crate::weather_access::legacy_fixture_scope();
@@ -631,6 +643,7 @@ fn weatherapi_fixed_only_free_forecast_tickets_and_expired_current_never_leak() 
 }
 
 #[cfg(all(
+    debug_assertions,
     feature = "p4-weatherapi-live-candidate",
     feature = "p4-weather-commercial-live-candidate"
 ))]
@@ -689,5 +702,83 @@ fn source_switch_and_aba_across_products_retires_ticket_without_new_installation
     // Late previous callbacks cannot clear a new exact ticket.
     assert!(o.validate_delivery(&a, &t, wid, OK).is_err());
     o.cancel(&a, &t, id, OK)?;
+    Ok(())
+}
+
+// The positive owner lifecycle fixtures are a debug-only compatibility test.
+// Release must reject all products even when a legacy test fixture supplies
+// otherwise valid account, provider, city and credential metadata.
+#[cfg(not(debug_assertions))]
+#[test]
+fn release_refuses_configured_products_without_activation_ticket_or_debit() -> Result<()> {
+    assert!(!crate::legacy_weather_access_available());
+    for provider in [SOURCE, WeatherCredentialProvider::Weatherapi] {
+        let fixture = crate::weather_access::legacy_fixture_scope();
+        let (d, a, t, owner) = match provider {
+            WeatherCredentialProvider::Qweather => configured()?,
+            WeatherCredentialProvider::Weatherapi => configured_weatherapi()?,
+        };
+        assert_eq!(
+            P4CommercialWeather::products(),
+            json!({"qweather":[],"weatherapi":[]})
+        );
+        assert!(!available_for(provider));
+        let initial = QuotaStatus {
+            activation: QuotaActivation::NeedsActivation,
+            used_24h: 0,
+            used_31d: 0,
+        };
+        assert_eq!(quota::status(&d.0).map_err(quota_error)?, initial);
+        for product in CommercialProduct::ALL {
+            assert!(!product.compiled());
+            assert!(!product.enabled());
+            assert_eq!(
+                CommercialProduct::select(provider, Some(product.id())),
+                Err(ec::AI_PERMISSION_DENIED),
+            );
+            assert_eq!(
+                owner.prepare(&a, &t, 1, 1, Some(product.id()), OK),
+                Err(ec::AI_PERMISSION_DENIED),
+            );
+        }
+        assert_eq!(
+            owner.prepare(&a, &t, 1, 1, None, OK),
+            Err(ec::AI_PERMISSION_DENIED),
+        );
+        assert_eq!(
+            owner.activate(&a, &t, 1, 1, true, OK),
+            Err(ec::AI_PERMISSION_DENIED),
+        );
+        assert!(lock(&owner.0)?.active.is_none());
+        assert_eq!(
+            owner.run(&a, &t, "never-issued", true, OK, |_, _, _| {
+                panic!("Release must not enter sender")
+            }),
+            Err(ec::AI_AUTHORIZATION_CHANGED),
+        );
+        assert_eq!(
+            owner.validate_delivery(&a, &t, "never-issued", OK),
+            Err(ec::AI_AUTHORIZATION_CHANGED),
+        );
+        assert_eq!(quota::status(&d.0).map_err(quota_error)?, initial);
+        assert_eq!(
+            owner.quota_status(&a, &t, OK)?,
+            json!({"state":"notActivated","quota":null})
+        );
+        assert!(lock(&owner.0)?.active.is_none());
+        // Outside the synthetic compatibility fixture, production's shared
+        // service fence denies the historical owner before any access.
+        drop(fixture);
+        assert!(!crate::legacy_weather_access_available());
+        assert_eq!(
+            owner.activate(&a, &t, 1, 1, true, OK),
+            Err(ec::INTERNAL_UNAVAILABLE),
+        );
+        assert_eq!(
+            owner.prepare(&a, &t, 1, 1, None, OK),
+            Err(ec::INTERNAL_UNAVAILABLE),
+        );
+        assert_eq!(P4CommercialWeather::products(), json!({"qweather":[],"weatherapi":[]}));
+    }
     Ok(())
 }
