@@ -61,3 +61,8 @@ test('CI contains a separately bounded default Release link/OCR/isolated smoke l
  assert.match(lane,/node p1\/smoke\.cjs \$exe/)
  assert(!/package\.ps1|install\.exe|debug\/healthdesk\.exe/.test(lane))
 })
+
+// The existing CI release-gate entrypoint also runs all startup-diagnostic regressions.
+require('./release-startup-diagnostic.test.cjs')
+require('./release-startup-diagnostic-r3.test.cjs')
+require('./release-startup-diagnostic-r4.test.cjs')

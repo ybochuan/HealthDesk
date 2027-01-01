@@ -78,6 +78,34 @@ async function assertCompileIsolated(page,token){
  assert.equal(results.length,names.length)
  for(const [i,name] of names.entries())assert(isMissingCommand(name,results[i]),name+': '+results[i])
 }
+// Diagnostic-only fixed categories. Never retain error message, stack, endpoint, or unknown code.
+const releaseTransportKinds=['refused','reset','timeout','aborted','unreachable','other']
+function classifyReleaseTransportError(error){
+ try{
+  const name=error?.name,code=error?.cause?.code??error?.code
+  if(name==='TimeoutError')return 'timeout'
+  if(name==='AbortError'||code==='ABORT_ERR')return 'aborted'
+  switch(code){
+   case 'ECONNREFUSED':return 'refused'
+   case 'ECONNRESET':return 'reset'
+   case 'ETIMEDOUT':
+   case 'UND_ERR_CONNECT_TIMEOUT':
+   case 'UND_ERR_HEADERS_TIMEOUT':
+   case 'UND_ERR_BODY_TIMEOUT':return 'timeout'
+   case 'ENETUNREACH':
+   case 'EHOSTUNREACH':return 'unreachable'
+   default:return 'other'
+  }
+ }catch{return 'other'}
+}
+function releaseTransportEvidence(stats){
+ if(!stats.transportFailureCounts)return {}
+ const safeCount=n=>Number.isInteger(n)&&n>=0&&n<=160?n:0
+ return {
+  lastTransportFailure:releaseTransportKinds.includes(stats.lastTransportFailure)?stats.lastTransportFailure:'other',
+  transportFailureCounts:Object.fromEntries(releaseTransportKinds.map(kind=>[kind,safeCount(stats.transportFailureCounts[kind])]))
+ }
+}
 // Only categories and counts: never paths, token bytes, logs or addresses.
 function releaseStartupEvidence(root,child,stats){
  const fs=require('node:fs'),path=require('node:path')
@@ -90,7 +118,7 @@ function releaseStartupEvidence(root,child,stats){
  return {childExit:child.exitCode,childSignal:child.signalCode,
   token:kind('.healthdesk-isolated-token'),accounts:kind('accounts'),profile:kind('webview2-profile'),
   stdoutBytes:stats.stdoutBytes,stderrBytes:stats.stderrBytes,attempts:stats.attempts,
-  lastProbe:stats.lastProbe,elapsedMs:Math.round(stats.elapsedMs)}
+  lastProbe:stats.lastProbe,elapsedMs:Math.round(stats.elapsedMs),...releaseTransportEvidence(stats)}
 }
 // Classify a single fixed diagnostic statement by exact streamed bytes.
 // Retain only bounded match state and byte count; unknown text is never stored.
@@ -138,13 +166,19 @@ async function waitForReleaseStartup({child,state,now,delay,launchFailed,probe})
    if(ok===true&&now()<deadline&&!launchFailed()&&child.exitCode===null&&child.signalCode===null){
     state.elapsedMs=now()-started;return true
    }
-  }catch{state.lastProbe='transport-error'}
+  }catch(error){
+   state.lastProbe='transport-error'
+   const category=classifyReleaseTransportError(error)
+   state.lastTransportFailure=category
+   state.transportFailureCounts??=Object.fromEntries(releaseTransportKinds.map(kind=>[kind,0]))
+   state.transportFailureCounts[category]++
+  }
   if(now()<deadline)await delay(Math.min(500,deadline-now()))
  }
  state.elapsedMs=now()-started
  return false
 }
-module.exports={selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage}
+module.exports={selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage,classifyReleaseTransportError}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
