@@ -246,7 +246,53 @@ if($observedPid -gt 0){
   return {status:'collected',webview2Machine:registration(sample.webview2Machine),webview2User:registration(sample.webview2User),toolchain,childState,mainWindowHandle}
  }catch{return {status:'unavailable'}}
 }
-module.exports={releaseWindowsHostEvidence,selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage,classifyReleaseTransportError}
+// Ordinary entry UI evidence on the already-started synthetic child only.
+// The provider matches fixed public labels/roles in memory; never reads field
+// values, emits actual names or walks other windows. No observation can pass
+// the existing readiness gate. Unavailable accessibility is inconclusive.
+function releaseEntryAccessibilityEvidence({platform=process.platform,hosted=process.env.GITHUB_ACTIONS==='true',child,run}={}){
+ if(platform!=='win32'||hosted!==true)return 'not-observed'
+ try{
+  if(!Number.isSafeInteger(child?.pid)||child.pid<=0||child.pid>0x7fffffff)return 'not-observed'
+  if(child.exitCode!==null||child.signalCode!==null)return 'child-ended'
+  const script=String.raw`
+$ErrorActionPreference='Stop'
+try{
+ $p=Get-Process -Id ${child.pid} -ErrorAction Stop
+ if($p.HasExited){'child-ended';return}
+ if($p.ProcessName -ine 'healthdesk' -or $p.MainWindowHandle -eq [IntPtr]::Zero){
+  'accessibility-unavailable';return
+ }
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+ $root=[System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+ if($null -eq $root -or $root.Current.IsOffscreen){'accessibility-unavailable';return}
+ function Has-PublicControl($element,[System.Windows.Automation.ControlType]$role,[string]$publicName){
+  $conditions=[System.Windows.Automation.Condition[]]@(
+   [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,$role),
+   [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty,$publicName),
+   [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::IsOffscreenProperty,$false)
+  )
+  $condition=[System.Windows.Automation.AndCondition]::new($conditions)
+  return $null -ne $element.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
+ }
+ $button=[System.Windows.Automation.ControlType]::Button
+ $text=[System.Windows.Automation.ControlType]::Text
+ $zh=(Has-PublicControl $root $button '登录') -and (Has-PublicControl $root $button '注册') -and (
+  (Has-PublicControl $root $text '欢迎使用 HealthDesk') -or (Has-PublicControl $root $text '注册本机账号'))
+ $en=(Has-PublicControl $root $button 'Sign in') -and (Has-PublicControl $root $button 'Register') -and (
+  (Has-PublicControl $root $text 'Welcome to HealthDesk') -or (Has-PublicControl $root $text 'Create a local account'))
+ if($zh -or $en){'entry-accessibility-observed'}else{'window-only'}
+}catch{'accessibility-unavailable'}
+`
+  const invoke=run??require('node:child_process').spawnSync
+  const result=invoke('powershell.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',script],
+   {timeout:4000,maxBuffer:256,windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','pipe']})
+  if(result?.status!==0||typeof result.stdout!=='string'||Buffer.byteLength(result.stdout)>256)return 'accessibility-unavailable'
+  const observation=result.stdout.trim()
+  return ['entry-accessibility-observed','window-only','accessibility-unavailable','child-ended'].includes(observation)?observation:'accessibility-unavailable'
+ }catch{return 'accessibility-unavailable'}
+}
+module.exports={releaseEntryAccessibilityEvidence,releaseWindowsHostEvidence,selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage,classifyReleaseTransportError}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -4837,7 +4883,8 @@ async function releaseIsolatedFlow(){
   const observed=evidence()
   // Existing readiness has already failed. The bounded extra observation cannot pass the gate.
   return {launchError,...observed,stage:releaseFailureStage(launchError,observed),stderr:stderrClassifier.summary(),
-   windowsHost:releaseWindowsHostEvidence({child:processHandle})}
+   windowsHost:releaseWindowsHostEvidence({child:processHandle}),
+   entryAccessibility:releaseEntryAccessibilityEvidence({child:processHandle})}
  }
  if(!ready)throw Error('Isolated Desktop startup not ready: '+JSON.stringify(failure()))
  browser=await chromium.connectOverCDP('http://127.0.0.1:'+port)
