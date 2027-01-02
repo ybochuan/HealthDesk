@@ -178,7 +178,75 @@ async function waitForReleaseStartup({child,state,now,delay,launchFailed,probe})
  state.elapsedMs=now()-started
  return false
 }
-module.exports={selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage,classifyReleaseTransportError}
+// Hosted Windows Release failure evidence only. Query documented Runtime
+// registrations and the single already-started synthetic child; never print
+// paths, process identifiers/titles, raw tool output, or diagnostic errors.
+function releaseWindowsHostEvidence({platform=process.platform,hosted=process.env.GITHUB_ACTIONS==='true',child,run}={}){
+ if(platform!=='win32'||hosted!==true)return {status:'not-observed'}
+ try{
+  const ownChild=Number.isSafeInteger(child?.pid)&&child.pid>0&&child.pid<=0x7fffffff&&child.exitCode===null&&child.signalCode===null
+  const observedPid=ownChild?child.pid:0
+  const script=String.raw`
+$ErrorActionPreference='Stop'
+function Read-RuntimeRegistration([string]$key){
+ try{
+  if(!(Test-Path -LiteralPath $key -ErrorAction Stop)){return @{status='not-registered';version=$null}}
+  $value=Get-ItemPropertyValue -LiteralPath $key -Name pv -ErrorAction Stop
+  if($value -is [string] -and $value -cmatch '^[0-9]{1,6}(\.[0-9]{1,6}){3}$' -and $value -ne '0.0.0.0'){
+   return @{status='registered';version=$value}
+  }
+  if($null -eq $value -or $value -eq '' -or $value -eq '0.0.0.0'){
+   return @{status='not-registered';version=$null}
+  }
+ }catch{}
+ return @{status='unavailable';version=$null}
+}
+function Tool-Available([string]$name){
+ try{return [bool](Get-Command -Name $name -CommandType Application -ErrorAction SilentlyContinue)}catch{return $null}
+}
+$childState='not-observed'
+$mainWindowHandle='not-observed'
+$observedPid=${observedPid}
+if($observedPid -gt 0){
+ $childState='unavailable'
+ $mainWindowHandle='unavailable'
+ try{
+  $p=Get-Process -Id $observedPid -ErrorAction Stop
+  if($p.ProcessName -ieq 'healthdesk' -and !$p.HasExited){
+   $childState='observed'
+   if($p.MainWindowHandle -eq [IntPtr]::Zero){$mainWindowHandle='absent'}
+   else{$mainWindowHandle='present'}
+  }
+ }catch{}
+}
+@{
+ webview2Machine=(Read-RuntimeRegistration 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}')
+ webview2User=(Read-RuntimeRegistration 'HKCU:\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}')
+ toolchain=@{cl=(Tool-Available 'cl.exe');link=(Tool-Available 'link.exe');nmake=(Tool-Available 'nmake.exe');rc=(Tool-Available 'rc.exe')}
+ childState=$childState
+ mainWindowHandle=$mainWindowHandle
+}|ConvertTo-Json -Compress -Depth 3
+`
+  const invoke=run??require('node:child_process').spawnSync
+  const result=invoke('pwsh.exe',['-NoLogo','-NoProfile','-NonInteractive','-Command',script],
+   {timeout:4000,maxBuffer:4096,windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','pipe']})
+  if(result?.status!==0||typeof result.stdout!=='string'||Buffer.byteLength(result.stdout)>4096)return {status:'unavailable'}
+  const sample=JSON.parse(result.stdout)
+  if(!sample||typeof sample!=='object'||Array.isArray(sample))return {status:'unavailable'}
+  const registration=value=>{
+   if(value?.status==='registered'&&typeof value.version==='string'&&/^[0-9]{1,6}(\.[0-9]{1,6}){3}$/.test(value.version)&&!/[^0-9.]/.test(value.version)&&value.version.split('.').some(part=>Number(part)>0))
+    return {status:'registered',version:value.version}
+   if(value?.status==='not-registered'&&value.version===null)return {status:'not-registered',version:null}
+   return {status:'unavailable',version:null}
+  }
+  const toolchain=Object.fromEntries(['cl','link','nmake','rc'].map(name=>[name,
+   typeof sample.toolchain?.[name]==='boolean'?sample.toolchain[name]:null]))
+  const childState=ownChild?(sample.childState==='observed'?'observed':'unavailable'):'not-observed'
+  const mainWindowHandle=!ownChild?'not-observed':childState==='observed'&&['present','absent'].includes(sample.mainWindowHandle)?sample.mainWindowHandle:'unavailable'
+  return {status:'collected',webview2Machine:registration(sample.webview2Machine),webview2User:registration(sample.webview2User),toolchain,childState,mainWindowHandle}
+ }catch{return {status:'unavailable'}}
+}
+module.exports={releaseWindowsHostEvidence,selectSmokeFlow,stopDesktop,tcxInvalidNotice,defaultCompileIsolatedCommands,isMissingCommand,resolveSmokeExecutable,releaseStartupEvidence,waitForReleaseStartup,createReleaseStderrClassifier,releaseFailureStage,classifyReleaseTransportError}
 if(require.main!==module)return
 const mode=process.env.HEALTHDESK_SMOKE_MODE
 const execute=selectSmokeFlow(mode)
@@ -4767,7 +4835,9 @@ async function releaseIsolatedFlow(){
  const evidence=()=>releaseStartupEvidence(root,processHandle,stats)
  const failure=()=>{
   const observed=evidence()
-  return {launchError,...observed,stage:releaseFailureStage(launchError,observed),stderr:stderrClassifier.summary()}
+  // Existing readiness has already failed. The bounded extra observation cannot pass the gate.
+  return {launchError,...observed,stage:releaseFailureStage(launchError,observed),stderr:stderrClassifier.summary(),
+   windowsHost:releaseWindowsHostEvidence({child:processHandle})}
  }
  if(!ready)throw Error('Isolated Desktop startup not ready: '+JSON.stringify(failure()))
  browser=await chromium.connectOverCDP('http://127.0.0.1:'+port)

@@ -66,3 +66,4 @@ test('CI contains a separately bounded default Release link/OCR/isolated smoke l
 require('./release-startup-diagnostic.test.cjs')
 require('./release-startup-diagnostic-r3.test.cjs')
 require('./release-startup-diagnostic-r4.test.cjs')
+require('./release-startup-diagnostic-r5.test.cjs')
